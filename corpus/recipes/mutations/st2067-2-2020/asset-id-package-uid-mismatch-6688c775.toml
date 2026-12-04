@@ -1,0 +1,37 @@
+format = 2
+name = "asset-id-package-uid-mismatch"
+seed = 39
+description = 'The App #2E 2020 "app2e2020-unplayed" package with these changes: in the audio Track File that no CPL plays, the byte 32 of the PackageID of the SourcePackage is set to ff; the byte 32 of the LinkedPackageID of the EssenceData is set to ff; the byte 32 of the SourcePackageID of SourceClip 1 is set to ff. This breaks ST 2067-2:2020 §7.3.1 (asset Id package uid mismatch), reported as an error.'
+expect = "ST2067-2:2020:7.3.1/AssetIdPackageUidMismatch Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[track_file]]
+role = "unplayed"
+kind = "audio"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/unplayed/item/SourcePackage/PackageID"
+value = "patch:31:ff"
+
+[[mutation]]
+target = "trackfile/unplayed/item/EssenceData/LinkedPackageID"
+value = "patch:31:ff"
+
+[[mutation]]
+target = "trackfile/unplayed/item/SourceClip#0/SourcePackageID"
+value = "patch:31:ff"

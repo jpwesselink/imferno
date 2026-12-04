@@ -255,6 +255,59 @@ pub fn preset_expect(name: &str) -> Option<String> {
     .then(|| "valid".to_string())
 }
 
+/// The seed a built-in preset is committed with under
+/// `corpus/recipes/presets/` (the lists of valid presets above and
+/// [`PRESET_FAULTS`]); `None` for a name that is not one of them.
+pub fn committed_preset(name: &str) -> Option<u64> {
+    PRESET_FAULTS
+        .iter()
+        .map(|(n, s, _)| (*n, *s))
+        .chain(
+            [
+                CLEAN_PRESETS,
+                IAB_PRESETS,
+                OPL_PRESETS,
+                PLUGIN_PRESETS,
+                UNPLAYED_PRESETS,
+            ]
+            .concat(),
+        )
+        .find(|(n, _)| *n == name)
+        .map(|(_, s)| s)
+}
+
+/// The committed recipe of two CPLs, of App #2E 2023 and 2026, sharing
+/// one picture Track File.
+pub const TWO_EDITIONS: &str = r#"
+format = 2
+name = "app2e-two-editions"
+seed = 7
+description = "Two CPLs, one of App #2E 2023 and one of App #2E 2026, that share one HD picture Track File. The first plays stereo audio, the second 5.1 audio."
+expect = "valid"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+app = "app2e2023"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "audio-51"
+kind = "audio"
+channels = 6
+
+[[cpl]]
+app = "app2e2023"
+track_files = ["picture", "audio"]
+
+[[cpl]]
+app = "app2e2026"
+track_files = ["picture", "audio-51"]
+"#;
+
 /// One rule and the change that breaks it.
 #[derive(Debug, Clone, Copy)]
 pub struct RuleMutation {
@@ -1597,6 +1650,9 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     // Asset Map).
     m("ST2067-2:2020:7.3.1/AssetIdNotType5", E, &[("pkl/Id#5", "text:urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"), ("assetmap/Id#6", "text:urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")]),
     on(APP2_2016, "ST2067-2:2016:7.3.1/AssetIdNotType5", E, &[("pkl/Id#5", "text:urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"), ("assetmap/Id#6", "text:urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")]),
+    // ST 2067-2:2013 §4.2: every UUID is version 4, the README's too; a
+    // Type 5 Id (as 2016 and 2020 §7.3.1 give it) is not.
+    on(APP2_2013, "ST2067-2:2013:4.2/UuidNotVersion4", E, &[("pkl/Id#5", "text:urn:uuid:aaaaaaaa-aaaa-5aaa-8aaa-aaaaaaaaaaaa"), ("assetmap/Id#6", "text:urn:uuid:aaaaaaaa-aaaa-5aaa-8aaa-aaaaaaaaaaaa")]),
     on(APP2E_2020_OPL, "ST2067-2:2020:7.3.1/AssetIdDocumentIdMismatch", E, &[("opl/0/Id#0", "text:urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")]),
     // Each Sequence plays its Resource twice; the second Resource of the
     // Main Image track plays the timed text Track File.
@@ -1791,6 +1847,32 @@ mod tests {
             );
             assert!(e.mutations.iter().all(|(t, _)| !t.is_empty()));
         }
+    }
+
+    /// The README cases pick the README's Id by its number in the Packing
+    /// List and the Asset Map: those numbers must name the README of the
+    /// preset each starts from.
+    #[test]
+    fn readme_id_cases_change_the_readme() {
+        let readme = [("pkl/Id#5", ""), ("assetmap/Id#6", "")];
+        let mut n = 0;
+        for e in RULE_MUTATIONS {
+            let targets: Vec<&str> = e.mutations.iter().map(|(t, _)| *t).collect();
+            if targets != readme.map(|(t, _)| t) {
+                continue;
+            }
+            n += 1;
+            let said = crate::describe::changes(e.base, e.mutations);
+            assert_eq!(said.len(), 1, "{}: {said:?}", e.code);
+            assert!(
+                said[0].starts_with("the Id of the README in the Packing List and the Asset Map"),
+                "{} on {}: {}",
+                e.code,
+                e.base.0,
+                said[0]
+            );
+        }
+        assert_eq!(n, 3);
     }
 
     #[test]

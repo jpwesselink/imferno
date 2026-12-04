@@ -302,7 +302,7 @@ fn recipe_to_id_to_identical_bytes() {
         (id.as_str(), tree_hash(&a).as_str()),
         (
             "app2e2020-uhd-pcm51-f4b96cab",
-            "0aa5a2b7466fa1421632d8e7cf72ea6c1a5da5d60c0500c295d3ad09f71afd43"
+            "2fa96a4bfa4fc029d68d9c6815fc61ddaea5748da08e947652cdd34f6a2fb6d6"
         ),
         "case {id}"
     );

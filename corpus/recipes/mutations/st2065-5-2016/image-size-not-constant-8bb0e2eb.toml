@@ -1,0 +1,25 @@
+format = 2
+name = "image-size-not-constant"
+seed = 20
+description = 'The App #5 (ACES) base package with one change: in the picture Track File, in the essence, "v/1" is replaced with "v/1/". This breaks ST 2065-5:2016 §6 (image size not constant), reported as an error.'
+expect = "ST2065-5:2016:6/ImageSizeNotConstant Error"
+
+[[track_file]]
+role = "picture"
+kind = "aces"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app5v2018"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/essence"
+value = "replace:v/1=>v/1/"

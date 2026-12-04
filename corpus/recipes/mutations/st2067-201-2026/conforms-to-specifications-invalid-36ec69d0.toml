@@ -1,0 +1,29 @@
+format = 2
+name = "conforms-to-specifications-invalid"
+seed = 16
+description = 'The App #2E 2020 "app2e2020-iab" package with one change: in the IAB Track File, the ConformsToSpecifications of the Preface is set to a batch of 2 ULs: 060e2b34.0401010d.01010201.02000000 and 060e2b34.0401010d.01010201.02000000. This breaks ST 2067-201:2026 §5.2 (conforms to specifications invalid), reported as an error.'
+expect = "ST2067-201:2026:5.2/ConformsToSpecificationsInvalid Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[track_file]]
+role = "iab"
+kind = "iab"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text", "iab"]
+
+[[mutation]]
+target = "trackfile/iab/item/Preface/ConformsToSpecifications"
+value = "hex:0000000200000010060e2b340401010d0101020102000000060e2b340401010d0101020102000000"

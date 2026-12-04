@@ -24,16 +24,36 @@ pub const MEDIA_TYPE: &str = "text/markdown";
 /// Where the recipes live.
 pub const REPOSITORY: &str = "https://github.com/jpwesselink/imferno";
 
-/// The repository's license text; the README names its copyright line.
+/// The repository's license text; the README names its copyright holder.
 const LICENSE: &str = include_str!("../../../LICENSE");
 
-/// The copyright line of the repository's LICENSE.
-pub fn copyright() -> &'static str {
-    LICENSE
+/// The copyright line of the repository's LICENSE without its years:
+/// `Copyright (c) JP Wesselink`. The years stay in LICENSE only, so a new
+/// year changes no README and no case ID.
+pub fn copyright() -> String {
+    copyright_without_years(LICENSE)
+}
+
+/// The copyright line of `license` (`Copyright (c) <years> <holder>`)
+/// without its years.
+fn copyright_without_years(license: &str) -> String {
+    let line = license
         .lines()
         .map(str::trim)
-        .find(|l| l.starts_with("Copyright"))
+        .find_map(|l| l.strip_prefix("Copyright (c)"))
         .expect("LICENSE has a copyright line")
+        .trim();
+    let holder = match line.split_once(' ') {
+        Some((years, holder))
+            if years
+                .chars()
+                .all(|c| c.is_ascii_digit() || c == '-' || c == ',') =>
+        {
+            holder.trim()
+        }
+        _ => line,
+    };
+    format!("Copyright (c) {holder}")
 }
 
 /// What each built-in preset is, by name.
@@ -236,7 +256,7 @@ pub const PRESET_DESCRIPTIONS: &[(&str, &str)] = &[
     ),
     (
         "app2e2020-index-rate-mismatch",
-        "The App #2E 2020 base package with the picture's index table at an edit rate of 25/1 while the track runs at 24/1. This goes against ST 377-1:2011 §11.2.3.",
+        "The App #2E 2020 base package with the picture's index table at an edit rate of 25/1 while the track runs at 24/1. This goes against the recommendation of ST 377-1:2011 §11.2.3 (index edit rate not track edit rate); imferno reports it as a warning.",
     ),
     (
         "app2e2020-mcatitle-missing",
@@ -385,171 +405,19 @@ fn app_label(preset: &str) -> String {
     }
 }
 
-/// At most 60 characters of `value`, in quotes.
-fn quoted(value: &str) -> String {
-    let v: String = value.chars().take(60).collect();
-    if v.len() < value.len() {
-        format!("\"{v}…\"")
-    } else {
-        format!("\"{v}\"")
-    }
-}
-
-/// A value without its type prefix (`u32:5` → `5`).
-fn plain_value(value: &str) -> &str {
-    for p in ["u8:", "u16:", "u32:", "u64:", "i64:", "rational:"] {
-        if let Some(v) = value.strip_prefix(p) {
-            return v;
-        }
-    }
-    value
-}
-
-/// `Element#2` → `the third Element element`.
-fn element(e: &str) -> String {
-    let (name, k) = match e.split_once('#') {
-        Some((n, k)) => (n, k.parse::<usize>().ok()),
-        None => (e, None),
-    };
-    if name == "?xml" {
-        return "the XML declaration".to_string();
-    }
-    let word = match k.map(|k| k + 1) {
-        None | Some(1) => return format!("the {name} element"),
-        Some(2) => "second",
-        Some(3) => "third",
-        Some(4) => "fourth",
-        Some(5) => "fifth",
-        Some(6) => "sixth",
-        Some(n) => return format!("{name} element number {n}"),
-    };
-    format!("the {word} {name} element")
-}
-
-/// What an XML edit does to `subject`.
-fn xml_change(subject: &str, value: &str) -> String {
-    if value == "remove" {
-        format!("{subject} is removed")
-    } else if value == "duplicate" {
-        format!("{subject} is duplicated")
-    } else if let Some(v) = value.strip_prefix("text:") {
-        format!("{subject} is set to {}", quoted(v))
-    } else if let Some(v) = value.strip_prefix("insert-after:") {
-        format!("{} is inserted after {subject}", quoted(v))
-    } else if let Some(v) = value.strip_prefix("insert-before:") {
-        format!("{} is inserted before {subject}", quoted(v))
-    } else if let Some(v) = value.strip_prefix("attr:") {
-        format!("{subject} gets the attribute {}", quoted(v))
-    } else if let Some(v) = value.strip_prefix("rename:") {
-        format!("{subject} is renamed to {v}")
-    } else if let Some(v) = value.strip_prefix("text-of:") {
-        format!("{subject} is given the text of {}", element(v))
-    } else {
-        format!("{subject} is set to {}", quoted(value))
-    }
-}
-
-/// `timed-text` → `timed text`.
-fn role_words(role: &str) -> String {
-    role.replace('-', " ")
-}
-
-/// One mutation in words.
-fn mutation_words(target: &str, value: &str) -> String {
-    let parts: Vec<&str> = target.split('/').collect();
-    let doc = |p: &[&str]| -> (String, usize) {
-        match p[0] {
-            "pkl" => ("the Packing List".into(), 1),
-            "assetmap" => ("the Asset Map".into(), 1),
-            "cpl" if p.get(1) == Some(&"0") => ("the CPL".into(), 2),
-            "cpl" => (format!("CPL {}", p.get(1).unwrap_or(&"?")), 2),
-            "opl" => ("the Output Profile List".into(), 2),
-            "scm" => ("the Sidecar Composition Map".into(), 2),
-            other => (other.to_string(), 1),
-        }
-    };
-    if parts[0] == "trackfile" && parts.len() >= 3 {
-        let role = role_words(parts[1]);
-        let rest = &parts[2..];
-        let tf = format!("the {role} Track File");
-        return match rest {
-            ["omit"] if value == "file" => format!("the file of {tf} is not written"),
-            ["omit"] => format!("{tf} is left out"),
-            ["item", set, elem] => {
-                let set = if *set == "descriptor" {
-                    "File Descriptor".to_string()
-                } else {
-                    set.replace('#', " number ")
-                };
-                if value == "remove" {
-                    format!("in {tf}, the {elem} item of the {set} is removed")
-                } else {
-                    format!(
-                        "in {tf}, the {elem} item of the {set} is set to {}",
-                        quoted(plain_value(value))
-                    )
-                }
-            }
-            ["klv", "remove"] => format!("in {tf}, the {value} set is removed"),
-            ["klv", "duplicate"] => format!("in {tf}, the {value} set is written twice"),
-            ["klv", "move-after"] => format!("in {tf}, the sets are reordered: {value}"),
-            ["klv", rest @ ..] => format!(
-                "in {tf}, the {} is set to {}",
-                rest.join(" ").replace('_', " "),
-                quoted(plain_value(value))
-            ),
-            ["encryption", field] => format!(
-                "in {tf}, the encrypted triplets' {} is set to {}",
-                field.replace('_', " ").replace('#', " number "),
-                quoted(plain_value(value))
-            ),
-            _ => format!(
-                "in {tf}, the {} is set to {}",
-                rest.join(" ").replace('_', " "),
-                quoted(plain_value(value))
-            ),
-        };
-    }
-    let (d, skip) = doc(&parts);
-    let rest = &parts[skip.min(parts.len())..];
-    match rest {
-        ["cert", which, field] => format!(
-            "the {which} certificate {d} is signed with gets {} {}",
-            field.replace('_', " "),
-            quoted(value)
-        ),
-        [e] => xml_change(&format!("{} of {d}", element(e)), value),
-        _ => format!("{target} is set to {}", quoted(value)),
-    }
-}
-
 /// The description of a rule mutation: what it starts from, what it
-/// changes and which rule and clause that breaks.
+/// changes (every change, see [`crate::describe`]) and what that does: an
+/// error breaks the rule's clause; a warning or a notice goes against a
+/// recommendation of it.
 pub fn mutation_description(m: &RuleMutation) -> String {
-    let mut changes: Vec<String> = m
-        .mutations
-        .iter()
-        .take(3)
-        .map(|(t, v)| mutation_words(t, v))
-        .collect();
-    if m.mutations.len() > 3 {
-        changes.push(format!(
-            "and {} more (see the recipe)",
-            m.mutations.len() - 3
-        ));
-    }
-    let one = if changes.len() == 1 {
+    let changes = crate::describe::changes(m.base, m.mutations);
+    let one = if m.mutations.len() == 1 {
         "one change"
     } else {
         "these changes"
     };
-    let severity = match m.severity {
-        "Error" => "an error",
-        "Warning" => "a warning",
-        _ => "a notice",
-    };
     format!(
-        "The {} {} package with {one}: {}. This breaks {}, reported as {severity}.",
+        "The {} {} package with {one}: {}. {}",
         app_label(m.base.0),
         if m.base.0.ends_with("-base") {
             "base".to_string()
@@ -557,29 +425,47 @@ pub fn mutation_description(m: &RuleMutation) -> String {
             format!("\"{}\"", m.base.0)
         },
         changes.join("; "),
-        rule_ref(m.code),
+        consequence(m.code, m.severity),
     )
 }
 
+/// What a finding of `code` with `severity` means, in a sentence.
+pub fn consequence(code: &str, severity: &str) -> String {
+    match severity {
+        "Warning" => format!(
+            "This goes against the recommendation of {}; imferno reports it as a warning.",
+            rule_ref(code)
+        ),
+        "Info" => format!(
+            "This goes against the recommendation of {}; imferno reports it as a notice.",
+            rule_ref(code)
+        ),
+        _ => format!("This breaks {}, reported as an error.", rule_ref(code)),
+    }
+}
+
 /// Where the recipe of case `id` is committed, under `corpus/recipes/`:
-/// `presets/` for a built-in preset, `mutations/<spec>-<edition>/` for a
-/// rule mutation; `None` for another recipe.
+/// `presets/` for a built-in preset with its committed seed, and
+/// `mutations/<spec>-<edition>/` for an entry of the rule mutation table;
+/// `None` for any other recipe (another seed, a fuzz seed, a recipe of
+/// one's own).
 fn recipe_path(r: &Recipe, id: &str) -> Option<String> {
-    if preset_description(&r.name).is_some() {
+    use crate::rule_cases::{committed_preset, RULE_MUTATIONS, TWO_EDITIONS};
+    let same = |other: Result<Recipe, RecipeError>| {
+        other.and_then(|o| o.id()).is_ok_and(|other| other == id)
+    };
+    if committed_preset(&r.name) == Some(r.seed) && same(Recipe::preset(&r.name, r.seed)) {
         return Some(format!("presets/{id}.toml"));
     }
-    match Expect::parse(r.expect.as_deref()?).ok()? {
-        Expect::Finding { code, .. } => {
-            let mut parts = code.split(':');
-            let spec = parts.next()?;
-            let edition = parts.next()?;
-            Some(format!(
-                "mutations/{}/{id}.toml",
-                format!("{spec}-{edition}").to_ascii_lowercase()
-            ))
-        }
-        Expect::Valid => None,
+    if r.name == "app2e-two-editions" && same(Recipe::from_toml(TWO_EDITIONS)) {
+        return Some(format!("presets/{id}.toml"));
     }
+    let code = r.expect.as_deref()?.split_once(' ')?.0;
+    let m = RULE_MUTATIONS
+        .iter()
+        .filter(|m| m.code == code && m.slug() == r.name && m.base.1 == r.seed)
+        .find(|m| same(m.recipe()))?;
+    Some(format!("mutations/{}/{id}.toml", m.spec_edition()))
 }
 
 /// The README of the package of normalized recipe `r`, case `id`.
@@ -624,7 +510,8 @@ pub fn readme(r: &Recipe, id: &str) -> String {
             "Generated by imferno-builder from the recipe `corpus/recipes/{path}` in {REPOSITORY}\n"
         )),
         None => t.push_str(&format!(
-            "Generated by imferno-builder (see {REPOSITORY}) from the recipe of case {id}\n"
+            "Generated by imferno-builder ({REPOSITORY}) from a recipe that is not part of \
+             its committed test cases\n"
         )),
     }
     t.push_str(&format!(
@@ -638,13 +525,48 @@ pub fn readme(r: &Recipe, id: &str) -> String {
 mod tests {
     use super::*;
 
+    /// The README names the copyright holder of the LICENSE file as it is
+    /// on disk now, read here without the function under test: the third
+    /// line of the MIT text, `Copyright (c) <years> <holder>`.
     #[test]
-    fn copyright_is_the_license_line() {
+    fn copyright_is_the_license_holder_without_years() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../LICENSE");
+        let text = std::fs::read_to_string(path).unwrap();
+        let lines: Vec<&str> = text.lines().collect();
+        assert_eq!(lines[0], "MIT License");
+        let rest = lines[2].strip_prefix("Copyright (c) ").unwrap();
+        let (years, holder) = rest.split_once(' ').unwrap();
+        assert!(
+            years
+                .split('-')
+                .all(|y| y.len() == 4 && y.chars().all(|c| c.is_ascii_digit())),
+            "{years}"
+        );
+        assert_eq!(copyright(), format!("Copyright (c) {holder}"));
+        assert!(!copyright().contains(years));
+    }
+
+    /// Another year range in LICENSE gives the same README bytes, so the
+    /// same case IDs.
+    #[test]
+    fn license_years_do_not_change_the_readme() {
         let line = LICENSE
             .lines()
             .find(|l| l.starts_with("Copyright (c) "))
             .unwrap();
-        assert_eq!(copyright(), line);
+        let holder = line.splitn(4, ' ').nth(3).unwrap();
+        for years in ["2025", "2025-2026", "2025-2031", "2030"] {
+            let other = LICENSE.replace(line, &format!("Copyright (c) {years} {holder}"));
+            assert_eq!(copyright_without_years(&other), copyright(), "{years}");
+        }
+        let r = Recipe::preset("app2e2020-base", 5)
+            .unwrap()
+            .normalized()
+            .unwrap();
+        let id = r.id().unwrap();
+        let text = readme(&r, &id);
+        assert!(text.contains(&format!("{}. MIT License", copyright())));
+        assert!(!text.contains(line), "{text}");
     }
 
     #[test]
@@ -680,7 +602,7 @@ mod tests {
         let id = r.id().unwrap();
         assert_eq!(
             r.description,
-            "The App #2E 2020 base package with one change: the fourth Type element of the \
+            "The App #2E 2020 base package with one change: the Type of the CPL in the \
              Packing List is set to \"text/xml;bad\". This breaks ST 429-8:2007 §6.5 (type not \
              MIME), reported as an error."
         );
@@ -691,6 +613,99 @@ mod tests {
         assert!(text.contains(&format!(
             "`corpus/recipes/mutations/st429-8-2007/{id}.toml`"
         )));
+    }
+
+    /// A warning or a notice goes against a recommendation; only an error
+    /// breaks its clause.
+    #[test]
+    fn warnings_and_notices_do_not_break_the_rule() {
+        for m in crate::rule_cases::RULE_MUTATIONS {
+            let d = mutation_description(m);
+            let breaks = d.contains(". This breaks ");
+            match m.severity {
+                "Error" | "Critical" => assert!(breaks, "{d}"),
+                "Warning" => assert!(
+                    !breaks && d.ends_with("; imferno reports it as a warning."),
+                    "{d}"
+                ),
+                _ => assert!(
+                    !breaks && d.ends_with("; imferno reports it as a notice."),
+                    "{d}"
+                ),
+            }
+        }
+    }
+
+    /// Every change is said, without the syntax of the recipe.
+    #[test]
+    fn descriptions_say_every_change_in_words() {
+        for m in crate::rule_cases::RULE_MUTATIONS {
+            // The preset it starts from is named as it is.
+            let d = mutation_description(m).replace(m.base.0, "");
+            for bad in [
+                "see the recipe",
+                "hex:",
+                "replace:",
+                "insert-after:",
+                "insert-before:",
+                "text-of:",
+                "u32:",
+                "rational:",
+                " = false",
+                " = true",
+                "element number 0",
+                "is changed",
+                "picture2",
+                "sadm Track",
+                "iab Track",
+                "isxd Track",
+                "unplayed",
+            ] {
+                assert!(!d.contains(bad), "{}: {bad:?} in {d}", m.code);
+            }
+        }
+    }
+
+    /// The hand-written description of each preset of `PRESET_FAULTS` names
+    /// the standard, edition and clause of the finding it is built for.
+    #[test]
+    fn preset_fault_descriptions_cite_their_clause() {
+        for (name, _, fault) in crate::rule_cases::PRESET_FAULTS {
+            let d = preset_description(name).unwrap();
+            let Some((code, severity)) = fault else {
+                assert!(!d.contains("This breaks"), "{name}: {d}");
+                continue;
+            };
+            let (spec, edition, clause, _) = code_parts(code);
+            let cited = format!("{spec}:{edition} {}", clause_ref(clause));
+            assert!(d.contains(&cited), "{name}: {cited} not in {d}");
+            assert_eq!(
+                d.contains("This breaks"),
+                matches!(*severity, "Error" | "Critical"),
+                "{name}: {d}"
+            );
+        }
+    }
+
+    /// A recipe that is not committed (another seed) does not point at a
+    /// recipe file.
+    #[test]
+    fn readme_of_a_recipe_not_committed_names_no_recipe_file() {
+        let r = Recipe::preset("app2e2020-base", 99)
+            .unwrap()
+            .normalized()
+            .unwrap();
+        let id = r.id().unwrap();
+        let text = readme(&r, &id);
+        assert!(!text.contains("corpus/recipes"), "{text}");
+        assert!(
+            text.contains("not part of its committed test cases"),
+            "{text}"
+        );
+        let two = Recipe::from_toml(crate::rule_cases::TWO_EDITIONS).unwrap();
+        let id = two.id().unwrap();
+        assert!(readme(&two.normalized().unwrap(), &id)
+            .contains(&format!("`corpus/recipes/presets/{id}.toml`")));
     }
 
     #[test]

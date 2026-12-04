@@ -1182,7 +1182,10 @@ fn status(v: &str) -> Option<PartitionStatus> {
     })
 }
 
-fn parse_xml_mutation(m: &MutationSpec, r: &Recipe) -> Result<Option<XmlEdit>, RecipeError> {
+pub(crate) fn parse_xml_mutation(
+    m: &MutationSpec,
+    r: &Recipe,
+) -> Result<Option<XmlEdit>, RecipeError> {
     let bad = |why: &str| invalid(format!("mutation {:?} = {:?}: {why}", m.target, m.value));
     let (doc, element) = if let Some(rest) = m.target.strip_prefix("cpl/") {
         let (n, e) = rest

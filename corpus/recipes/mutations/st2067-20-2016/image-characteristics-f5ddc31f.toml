@@ -1,0 +1,61 @@
+format = 2
+name = "image-characteristics"
+seed = 2
+description = "The App #2 2016 base package with these changes: in the picture Track File, the StoredWidth, StoredHeight, SampledWidth, SampledHeight, DisplayWidth and DisplayHeight of the File Descriptor are set to 3840, 2160, 3840, 2160, 3840 and 2160; the Xsiz, Ysiz, XTsiz and YTsiz of the JPEG2000SubDescriptor are set to 3840, 2160, 3840 and 2160. This breaks ST 2067-20:2016 §5.1.2 (image characteristics), reported as an error."
+expect = "ST2067-20:2016:5.1.2/ImageCharacteristics Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2016"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/item/descriptor/StoredWidth"
+value = "u32:3840"
+
+[[mutation]]
+target = "trackfile/picture/item/descriptor/StoredHeight"
+value = "u32:2160"
+
+[[mutation]]
+target = "trackfile/picture/item/descriptor/SampledWidth"
+value = "u32:3840"
+
+[[mutation]]
+target = "trackfile/picture/item/descriptor/SampledHeight"
+value = "u32:2160"
+
+[[mutation]]
+target = "trackfile/picture/item/descriptor/DisplayWidth"
+value = "u32:3840"
+
+[[mutation]]
+target = "trackfile/picture/item/descriptor/DisplayHeight"
+value = "u32:2160"
+
+[[mutation]]
+target = "trackfile/picture/item/JPEG2000SubDescriptor/Xsiz"
+value = "u32:3840"
+
+[[mutation]]
+target = "trackfile/picture/item/JPEG2000SubDescriptor/Ysiz"
+value = "u32:2160"
+
+[[mutation]]
+target = "trackfile/picture/item/JPEG2000SubDescriptor/XTsiz"
+value = "u32:3840"
+
+[[mutation]]
+target = "trackfile/picture/item/JPEG2000SubDescriptor/YTsiz"
+value = "u32:2160"

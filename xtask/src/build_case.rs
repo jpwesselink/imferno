@@ -276,35 +276,7 @@ pub const PRESETS: &[(&str, u64, &str)] = &[
 ];
 
 /// Two CPLs of App #2E 2023 and 2026 sharing one picture Track File.
-pub const TWO_EDITIONS: &str = r#"
-format = 2
-name = "app2e-two-editions"
-seed = 7
-description = "Two CPLs, one of App #2E 2023 and one of App #2E 2026, that share one HD picture Track File. The first plays stereo audio, the second 5.1 audio."
-expect = "valid"
-
-[[track_file]]
-role = "picture"
-kind = "picture"
-app = "app2e2023"
-
-[[track_file]]
-role = "audio"
-kind = "audio"
-
-[[track_file]]
-role = "audio-51"
-kind = "audio"
-channels = 6
-
-[[cpl]]
-app = "app2e2023"
-track_files = ["picture", "audio"]
-
-[[cpl]]
-app = "app2e2026"
-track_files = ["picture", "audio-51"]
-"#;
+pub use imferno_builder::rule_cases::TWO_EDITIONS;
 
 pub fn workspace_root() -> &'static Path {
     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -366,8 +338,14 @@ fn fail(msg: impl std::fmt::Display) -> ! {
     std::process::exit(2);
 }
 
-/// Width of `--list` lines.
-const LIST_WIDTH: usize = 110;
+/// Width of `--list` lines: the terminal's (`COLUMNS`), else 100.
+fn list_width() -> usize {
+    std::env::var("COLUMNS")
+        .ok()
+        .and_then(|c| c.trim().parse::<usize>().ok())
+        .filter(|w| *w >= 40)
+        .unwrap_or(100)
+}
 
 /// A committed case, as `--list` shows it.
 #[derive(Debug, Clone)]
@@ -438,31 +416,56 @@ pub fn listed_cases() -> Vec<(String, Vec<Listed>)> {
     out
 }
 
-/// `text` cut to `width` characters, with `…` when cut.
-fn cut(text: &str, width: usize) -> String {
-    if text.chars().count() <= width {
-        return text.to_string();
+/// `text` in lines of at most `width` characters, broken between words
+/// (a longer word gets a line of its own).
+fn wrap(text: &str, width: usize) -> Vec<String> {
+    let mut lines = Vec::new();
+    let mut line = String::new();
+    for word in text.split_whitespace() {
+        if !line.is_empty() && line.chars().count() + 1 + word.chars().count() > width {
+            lines.push(std::mem::take(&mut line));
+        }
+        if !line.is_empty() {
+            line.push(' ');
+        }
+        line.push_str(word);
     }
-    let mut s: String = text.chars().take(width.saturating_sub(1)).collect();
-    s.push('…');
-    s
+    if !line.is_empty() {
+        lines.push(line);
+    }
+    lines
 }
 
-/// `--list`: each case ID, for a fault its rule code and severity, and
-/// its description on the line below, cut to `width`.
+/// The kind of a case, as `examples.json` names it: `preset` for a valid
+/// package, `mutation` for a package with one fault (a rule mutation or a
+/// preset of `PRESET_FAULTS`).
+fn kind(c: &Listed) -> &'static str {
+    if c.fault.is_some() {
+        "mutation"
+    } else {
+        "preset"
+    }
+}
+
+/// `--list`: each case ID with its kind and, for a fault, the severity and
+/// rule code of its finding, in full; the description below it, wrapped
+/// to `width`.
 pub fn list_text(width: usize) -> String {
+    const INDENT: &str = "      ";
     let mut t = String::new();
     for (label, cases) in listed_cases() {
         t.push_str(&format!("{label} ({})\n", cases.len()));
         for c in cases {
-            let head = match &c.fault {
-                None => format!("  {}  preset", c.id),
-                Some((code, severity)) => format!("  {}  fault {code} {severity}", c.id),
-            };
-            t.push_str(&cut(&head, width));
-            t.push('\n');
-            if !c.description.is_empty() {
-                t.push_str(&format!("      {}\n", cut(&c.description, width - 6)));
+            match &c.fault {
+                None => t.push_str(&format!("  {}  {}\n", c.id, kind(&c))),
+                Some((code, severity)) => {
+                    t.push_str(&format!("  {}  {} {severity} {code}\n", c.id, kind(&c)))
+                }
+            }
+            for line in wrap(&c.description, width.saturating_sub(INDENT.len()).max(20)) {
+                t.push_str(INDENT);
+                t.push_str(&line);
+                t.push('\n');
             }
         }
         t.push('\n');
@@ -480,7 +483,7 @@ pub fn list_json() -> serde_json::Value {
                 .map(|c| {
                     serde_json::json!({
                         "id": c.id,
-                        "kind": if c.fault.is_some() { "fault" } else { "preset" },
+                        "kind": kind(&c),
                         "code": c.fault.as_ref().map(|f| f.0.clone()),
                         "severity": c.fault.as_ref().map(|f| f.1.clone()),
                         "description": c.description,
@@ -513,12 +516,18 @@ pub fn run(args: impl Iterator<Item = String>) {
     let (mut all, mut list, mut write, mut validate) = (false, false, false, false);
     let mut fuzz = false;
     let mut json = false;
+    let mut format = false;
     let mut args = args.peekable();
     while let Some(a) = args.next() {
         match a.as_str() {
             "--all" => all = true,
             "--list" => list = true,
-            "--format" => match args.next().as_deref() {
+            "--format" => match {
+                format = true;
+                args.next()
+            }
+            .as_deref()
+            {
                 Some("json") => json = true,
                 Some("text") => json = false,
                 _ => fail("--format needs text or json"),
@@ -553,12 +562,16 @@ pub fn run(args: impl Iterator<Item = String>) {
             }
         }
     }
+    if format && !list {
+        usage();
+        fail("--format applies to --list");
+    }
     if list {
         if json {
             let text = serde_json::to_string_pretty(&list_json()).expect("JSON");
             println!("{text}");
         } else {
-            print!("{}", list_text(LIST_WIDTH));
+            print!("{}", list_text(list_width()));
         }
         return;
     }
@@ -827,12 +840,67 @@ mod tests {
         for (_, cases) in &groups[1..] {
             assert!(cases.iter().all(|c| c.fault.is_some()));
         }
-        let text = list_text(LIST_WIDTH);
-        assert!(
-            text.lines().all(|l| l.chars().count() <= LIST_WIDTH),
-            "a line is too long"
-        );
+        // The header line of a case is never cut; a description is
+        // wrapped between words, within the width.
+        let width = 60;
+        let text = list_text(width);
+        for (_, cases) in &groups {
+            for c in cases {
+                let head = match &c.fault {
+                    None => format!("  {}  preset\n", c.id),
+                    Some((code, sev)) => format!("  {}  mutation {sev} {code}\n", c.id),
+                };
+                assert!(text.contains(&head), "{head}");
+                let words: Vec<&str> = c.description.split_whitespace().collect();
+                let at = text.find(&head).unwrap() + head.len();
+                let shown: Vec<&str> = text[at..]
+                    .lines()
+                    .take_while(|l| l.starts_with("      "))
+                    .flat_map(str::split_whitespace)
+                    .collect();
+                assert_eq!(shown, words, "{}", c.id);
+            }
+        }
+        assert!(text
+            .lines()
+            .filter(|l| l.starts_with("      "))
+            .all(|l| l.chars().count() <= width || !l.trim().contains(' ')));
         assert!(text.contains("  asset-id-not-type5-"));
+    }
+
+    #[test]
+    fn wrap_breaks_between_words() {
+        assert_eq!(wrap("aa bb cc dd", 5), ["aa bb", "cc dd"]);
+        assert_eq!(wrap("aaaaaaa b", 3), ["aaaaaaa", "b"]);
+        assert!(wrap("", 10).is_empty());
+    }
+
+    /// The JSON kinds are those of examples.json.
+    #[test]
+    fn list_json_kinds_are_those_of_the_examples() {
+        let text = std::fs::read_to_string(crate::examples::examples_path()).unwrap();
+        let examples: serde_json::Value = serde_json::from_str(&text).unwrap();
+        let kinds: std::collections::HashMap<String, String> = examples["examples"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|e| {
+                (
+                    e["id"].as_str().unwrap().to_string(),
+                    e["kind"].as_str().unwrap().to_string(),
+                )
+            })
+            .collect();
+        for g in list_json().as_array().unwrap() {
+            for c in g["cases"].as_array().unwrap() {
+                let id = c["id"].as_str().unwrap();
+                assert_eq!(
+                    Some(c["kind"].as_str().unwrap()),
+                    kinds.get(id).map(String::as_str),
+                    "{id}"
+                );
+            }
+        }
     }
 
     /// Every committed recipe hashes to its file name and builds.

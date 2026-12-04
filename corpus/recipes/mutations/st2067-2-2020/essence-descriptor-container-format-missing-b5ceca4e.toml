@@ -1,0 +1,29 @@
+format = 2
+name = "essence-descriptor-container-format-missing"
+seed = 15
+description = 'The App #2E 2020 "app2e2020-isxd" package with one change: the ContainerFormat of the ISXDDataEssenceDescriptor of EssenceDescriptor 4 in the CPL is removed. This breaks ST 2067-2:2020 §6.8 (essence descriptor container format missing), reported as an error.'
+expect = "ST2067-2:2020:6.8/EssenceDescriptorContainerFormatMissing Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[track_file]]
+role = "isxd"
+kind = "isxd"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text", "isxd"]
+
+[[mutation]]
+target = "cpl/0/ContainerFormat#3"
+value = "remove"

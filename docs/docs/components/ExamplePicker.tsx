@@ -187,7 +187,7 @@ export default function ExamplePicker({
                     {groups.map((g) => (
                         <optgroup key={g.label} label={g.label}>
                             {g.items.map((e) => (
-                                <option key={e.id} value={e.id} title={e.description}>
+                                <option key={e.id} value={e.id} title={e.rule}>
                                     {optionText(e)}
                                 </option>
                             ))}
@@ -207,9 +207,6 @@ export default function ExamplePicker({
             <p role="status" aria-live="polite" className={`${building || error ? 'mt-2' : ''} mb-0 text-[11px] ${error && !building ? 'text-red-500' : 'text-zinc-500 dark:text-zinc-400'}`}>
                 {building ? `Building ${building.id}…` : error}
             </p>
-            {current?.example.description && (
-                <p className="mt-2 mb-0 text-xs text-zinc-700 dark:text-zinc-200 break-words">{current.example.description}</p>
-            )}
             {current && (
                 <p className="mt-2 mb-0 text-xs text-zinc-600 dark:text-zinc-300 break-words">
                     <span className="text-zinc-400 dark:text-zinc-500">Expected: </span>

@@ -45,6 +45,7 @@
 //! ```
 
 pub mod crypt;
+pub mod describe;
 pub mod edit;
 pub mod edition;
 pub mod hostile;

@@ -101,6 +101,10 @@
     {
       "label": "#207 feat/st2067-2-complete",
       "path": "/pr-207/"
+    },
+    {
+      "label": "#208 feat/mxf-outline",
+      "path": "/pr-208/"
     }
   ],
   "latest": "/v3.0.1/"

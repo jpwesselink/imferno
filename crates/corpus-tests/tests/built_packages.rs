@@ -305,7 +305,7 @@ fn recipe_to_name_to_identical_bytes() {
         (
             "presets/app2e2020-uhd-b12-pcm51",
             "920b3741",
-            "f68226f78946882016c8c16563689fc6f9aa8d47a7d7aeee9113eeee21c38071"
+            "61e15ba95e8df67f6ea1e4e3d1727fb190e2f76ef9a5fe166f3372f70a415927"
         ),
         "case {id}"
     );

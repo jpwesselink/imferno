@@ -1017,10 +1017,16 @@ impl TimedTextBuilder {
             String::new()
         };
         let head = format!("<head><metadata>{resource_id}{provenance}</metadata></head>");
-        // The same provenance, shown: "Imferno testing materials." in the
-        // brand colour, the rest in the text colour.
-        let shown = crate::readme::essence_provenance(&self.role);
+        // The copyright, shown on two lines: "Imferno testing materials." in
+        // the brand colour, the rest in the text colour, the repository on
+        // the second line. The format and role stay in the metadata only.
+        let shown = crate::readme::essence_copyright();
         let (opening, rest) = shown.split_at(crate::readme::ESSENCE_OPENING.len());
+        let rest = rest.replacen(
+            &format!(" {}", crate::readme::REPOSITORY),
+            &format!("<br/>{}", crate::readme::REPOSITORY),
+            1,
+        );
         format!(
             "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\
 <tt xmlns=\"http://www.w3.org/ns/ttml\" xmlns:ttp=\"http://www.w3.org/ns/ttml#parameter\" \
@@ -2282,10 +2288,10 @@ mod plugin_tests {
             "<ttm:copyright>{}</ttm:copyright>",
             crate::readme::essence_copyright()
         )));
-        let rest = &line["Imferno testing materials.".len()..];
-        assert!(doc.contains(&format!(
-            "<span tts:color=\"#f97316\">Imferno testing materials.</span>{rest}</p>"
-        )));
+        assert!(doc.contains(
+            "<span tts:color=\"#f97316\">Imferno testing materials.</span> (C) JP Wesselink. \
+MIT License.<br/>https://github.com/jpwesselink/imferno</p>"
+        ));
         assert!(FONT.starts_with(b"OTTO"));
     }
 

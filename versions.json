@@ -101,6 +101,10 @@
     {
       "label": "#215 feat/multi-volume",
       "path": "/pr-215/"
+    },
+    {
+      "label": "#216 feat/readable-case-names",
+      "path": "/pr-216/"
     }
   ],
   "latest": "/v3.0.1/"

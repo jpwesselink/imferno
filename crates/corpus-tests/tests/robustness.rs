@@ -141,6 +141,64 @@ const EXPECTED: &[(&str, &[&str])] = &[
         "sparse-4gib",
         &["SizeMismatch", "ChecksumMismatch", "RandomIndexPackMissing"],
     ),
+    ("volumes-index-conflict", &["VolumeSetInconsistent"]),
+    ("volumes-index-outside", &["VolumeSetInconsistent"]),
+    ("volumes-index-missing", &["VolumeSetInconsistent"]),
+    ("volumes-assetmap-differs", &["VolumeSetInconsistent"]),
+    ("volumes-chunk-volume-outside", &["VolumeSetInconsistent"]),
+    ("volumes-chunk-offset-huge", &["ChunksNotJoined"]),
+    ("volumes-chunks-overlap", &["ChunksNotJoined"]),
+    ("volumes-chunk-length-beyond", &["ChunksNotJoined"]),
+    ("volumes-count-huge", &["VolumeCountNotOne"]),
+    // The volume folders say they are no volume set (VolumeCount 0), and
+    // the folder given holds no Asset Map.
+    ("volumes-count-zero", &[REJECTED]),
+    ("volumes-many-folders", &["VolumeSetInconsistent"]),
+    ("volumes-index-contested", &["VolumeSetInconsistent"]),
+    ("volumes-5k-chunks", &["ChunksNotJoined"]),
+    ("volumes-100k-chunks", &["ChunksNotJoined"]),
+];
+
+/// For the volume cases, exactly how many findings of a rule (by name) the
+/// report has: each problem once, and at most 10 of a kind listed, the
+/// rest counted in one more (10 + 1).
+const EXPECTED_COUNTS: &[(&str, &[(&str, usize)])] = &[
+    (
+        "volumes-index-conflict",
+        &[("VolumeSetInconsistent", 1), ("MultiVolumePackage", 0)],
+    ),
+    (
+        "volumes-index-contested",
+        &[
+            ("VolumeSetInconsistent", 1),
+            ("VolumesNotGiven", 1),
+            ("FileNotFound", 0),
+        ],
+    ),
+    (
+        "volumes-index-outside",
+        &[("VolumeSetInconsistent", 1), ("VolumesNotGiven", 1)],
+    ),
+    (
+        "volumes-index-missing",
+        &[("VolumeSetInconsistent", 1), ("VolumesNotGiven", 1)],
+    ),
+    (
+        "volumes-assetmap-differs",
+        &[("VolumeSetInconsistent", 1), ("MultiVolumePackage", 1)],
+    ),
+    (
+        "volumes-chunk-volume-outside",
+        &[("VolumeSetInconsistent", 1)],
+    ),
+    ("volumes-chunk-offset-huge", &[("ChunksNotJoined", 1)]),
+    ("volumes-chunks-overlap", &[("ChunksNotJoined", 1)]),
+    ("volumes-chunk-length-beyond", &[("ChunksNotJoined", 1)]),
+    ("volumes-5k-chunks", &[("ChunksNotJoined", 1)]),
+    ("volumes-100k-chunks", &[("ChunksNotJoined", 1)]),
+    // 997 more folders: 256 are looked at; 10 findings listed (the first
+    // that the rest were not looked at), 1 counting the others.
+    ("volumes-many-folders", &[("VolumeSetInconsistent", 11)]),
 ];
 
 const DIR_VAR: &str = "IMFERNO_HOSTILE_DIR";
@@ -180,14 +238,29 @@ fn hostile_child() {
                     }
                 };
                 let errors: Vec<_> = r.critical.iter().chain(&r.errors).cloned().collect();
+                // How many findings of each rule (by name), every severity.
+                let mut per_rule = std::collections::BTreeMap::<&str, usize>::new();
+                for i in r
+                    .critical
+                    .iter()
+                    .chain(&r.errors)
+                    .chain(&r.warnings)
+                    .chain(&r.info)
+                {
+                    let name = i.code.rsplit('/').next().unwrap_or(&i.code);
+                    *per_rule.entry(name).or_insert(0) += 1;
+                }
+                let per_rule: Vec<String> =
+                    per_rule.iter().map(|(n, c)| format!("{n}:{c}")).collect();
                 format!(
-                    "report critical={} errors={} warnings={} fully_validated={} codes=[{}] notices=[{}]",
+                    "report critical={} errors={} warnings={} fully_validated={} codes=[{}] notices=[{}] counts=[{}]",
                     r.critical.len(),
                     r.errors.len(),
                     r.warnings.len(),
                     r.is_fully_validated,
                     names(&errors),
                     names(&r.warnings),
+                    per_rule.join(","),
                 )
             }
         },
@@ -384,6 +457,12 @@ fn run_case(case: &HostileCase, random_access: bool) -> Result<String, String> {
             ));
         }
     }
+    for (rule, want) in expected_counts(case) {
+        let got = count_of(&line, rule);
+        if got != *want {
+            return Err(format!("{got} findings of {rule}, not {want} ({summary})"));
+        }
+    }
     Ok(summary)
 }
 
@@ -392,6 +471,27 @@ fn expected(case: &HostileCase) -> Option<&'static [&'static str]> {
         .iter()
         .find(|(n, _)| *n == case.name)
         .map(|(_, e)| *e)
+}
+
+fn expected_counts(case: &HostileCase) -> &'static [(&'static str, usize)] {
+    EXPECTED_COUNTS
+        .iter()
+        .find(|(n, _)| *n == case.name)
+        .map_or(&[], |(_, e)| *e)
+}
+
+/// How many findings of `rule` (by name) a result line counts.
+fn count_of(line: &str, rule: &str) -> usize {
+    let Some(at) = line.find("counts=[") else {
+        return 0;
+    };
+    let rest = &line[at + "counts=[".len()..];
+    rest[..rest.find(']').unwrap_or(rest.len())]
+        .split(',')
+        .filter_map(|e| e.split_once(':'))
+        .find(|(n, _)| *n == rule)
+        .and_then(|(_, c)| c.parse().ok())
+        .unwrap_or(0)
 }
 
 /// The rule names of the Errors, Criticals and notices of a result line,

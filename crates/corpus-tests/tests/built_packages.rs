@@ -3,13 +3,14 @@
 //! gives exactly the rule that mutation breaks.
 //!
 //! No package is read from disk: each is described by a recipe and named by
-//! its case ID (`<name>-<hash>`). A failure names the case ID and the
-//! recipe, which is all it takes to rebuild the package byte for byte.
+//! its case name (`presets/<preset>`, `mutations/<spec>-<edition>/<rule>`).
+//! A failure names the case and the recipe, which is all it takes to
+//! rebuild the package byte for byte.
 
 use std::collections::BTreeSet;
 use std::path::Path;
 
-use imferno_builder::recipe::case_id_from_annotation;
+use imferno_builder::recipe::case_from_annotation;
 use imferno_builder::{build_case, Imp, Recipe, TrackFile};
 use imferno_core::package::{read_dir, Imferno, ValidationOptions};
 use imferno_core::{Severity, ValidationIssue, ValidationReport};
@@ -41,7 +42,7 @@ fn validate(imp: &Imp) -> ValidationReport {
 
 fn preset(name: &str, seed: u64) -> (String, Imp) {
     let recipe = Recipe::preset(name, seed).unwrap_or_else(|e| panic!("preset {name}: {e}"));
-    let id = recipe.id().unwrap();
+    let id = recipe.case_name().unwrap();
     let imp = Imp::from_recipe(&recipe).unwrap_or_else(|e| panic!("case {id}: {e}"));
     (format!("{id} (preset {name}, seed {seed})"), imp)
 }
@@ -217,7 +218,7 @@ fn other_seeds_other_ids_still_no_errors() {
 
 /// Two CPLs of different App #2E editions sharing one image Track File.
 const TWO_EDITIONS: &str = r#"
-format = 2
+format = 3
 name = "app2e-two-editions"
 seed = 7
 
@@ -247,7 +248,7 @@ track_files = ["picture", "audio-51"]
 #[test]
 fn two_cpls_of_two_editions_share_a_track_file() {
     let recipe = Recipe::from_toml(TWO_EDITIONS).unwrap();
-    let id = recipe.id().unwrap();
+    let id = recipe.case_name().unwrap();
     let imp = Imp::from_recipe(&recipe).unwrap();
     let dir = tempfile::tempdir().unwrap();
     let written = imp.write_to_parent(dir.path()).unwrap();
@@ -278,10 +279,11 @@ fn tree_hash(dir: &Path) -> String {
 }
 
 #[test]
-fn recipe_to_id_to_identical_bytes() {
+fn recipe_to_name_to_identical_bytes() {
     let recipes = tempfile::tempdir().unwrap();
-    let recipe = Recipe::preset("app2e2020-uhd-pcm51", 42).unwrap();
+    let recipe = Recipe::preset("app2e2020-uhd-b12-pcm51", 6).unwrap();
     let id = recipe.save(recipes.path()).unwrap();
+    let hash = recipe.hash().unwrap();
     let one = tempfile::tempdir().unwrap();
     let two = tempfile::tempdir().unwrap();
     Imp::from_recipe(&recipe)
@@ -292,17 +294,18 @@ fn recipe_to_id_to_identical_bytes() {
         .unwrap()
         .write_to_parent(two.path())
         .unwrap();
-    // The case ID names the package directory.
+    // The case name names the package directory.
     let (a, b) = (one.path().join(&id), two.path().join(&id));
     assert_eq!(tree_hash(&a), tree_hash(&b), "case {id}");
     // The bytes are fixed by the recipe and the builder format: when this
     // changes, raise imferno_builder::FORMAT and update it.
-    assert_eq!(imferno_builder::FORMAT, 2);
+    assert_eq!(imferno_builder::FORMAT, 3);
     assert_eq!(
-        (id.as_str(), tree_hash(&a).as_str()),
+        (id.as_str(), hash.as_str(), tree_hash(&a).as_str()),
         (
-            "app2e2020-uhd-pcm51-f4b96cab",
-            "2fa96a4bfa4fc029d68d9c6815fc61ddaea5748da08e947652cdd34f6a2fb6d6"
+            "presets/app2e2020-uhd-b12-pcm51",
+            "01bdd0da",
+            "bfa040d9b5921c77d745efede5fb678db614b1962b0324b7057bbd03e69a9566"
         ),
         "case {id}"
     );
@@ -317,9 +320,11 @@ fn package_names_its_case() {
     let cpl = std::fs::read_to_string(cpl).unwrap();
     let start = cpl.find("<Annotation>").unwrap() + "<Annotation>".len();
     let end = cpl.find("</Annotation>").unwrap();
-    let id = case_id_from_annotation(&cpl[start..end]).unwrap();
-    assert_eq!(Some(&id), imp.case_id.as_ref());
-    assert!(written.dir.ends_with(&id));
+    let case = case_from_annotation(&cpl[start..end]).unwrap();
+    assert_eq!(Some(&case), imp.case.as_ref());
+    assert!(written.dir.ends_with(&case.name));
+    let readme = std::fs::read_to_string(written.dir.join("README.md")).unwrap();
+    assert!(readme.contains(&format!("- Recipe hash: `{}`", case.hash)));
 }
 
 #[test]
@@ -422,6 +427,8 @@ fn isxd_track_file_outside_an_isxd_virtual_track() {
     let (_, base) = preset("app2e2020-isxd", 15);
     let mut recipe = Recipe::preset("app2e2020-isxd", 15).unwrap();
     recipe.name = "isxd-virtual-track-missing".into();
+    // Another package: not the committed case of the preset.
+    recipe.case = None;
     recipe
         .mutations
         .push(imferno_builder::recipe::MutationSpec {
@@ -461,7 +468,7 @@ fn rule_mutations_add_exactly_their_rule() {
         });
         let (base, before_report, before) = (&*base, &*before_report, &*before);
         let recipe = entry.recipe().unwrap();
-        let case = recipe.id().unwrap();
+        let case = recipe.case_name().unwrap();
         let report = validate(&Imp::from_recipe(&recipe).unwrap());
         let after = code_counts(&report);
         let diff = |a: &std::collections::BTreeMap<String, usize>,
@@ -480,11 +487,16 @@ fn rule_mutations_add_exactly_their_rule() {
             .filter(|i| i.code == entry.code)
             .map(|i| format!("{:?}", i.severity))
             .collect();
-        let ok = !gained.is_empty()
-            && gained.iter().all(|c| c == entry.code)
+        // What comes with the rule by necessity (see COMPANIONS).
+        let with = entry.companions();
+        let ok = gained.iter().any(|c| c == entry.code)
+            && gained
+                .iter()
+                .all(|c| c == entry.code || with.contains(&c.as_str()))
             && lost.is_empty()
             && severities == BTreeSet::from([entry.severity.to_string()])
-            && report.is_fully_validated == before_report.is_fully_validated;
+            && (report.is_fully_validated == before_report.is_fully_validated
+                || (!with.is_empty() && !report.is_fully_validated));
         if !ok {
             failures.push(format!(
                 "case {case} ({}) against {base}: gained {gained:?}, lost {lost:?}, \

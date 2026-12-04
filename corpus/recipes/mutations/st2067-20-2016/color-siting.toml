@@ -1,0 +1,26 @@
+format = 3
+name = "color-siting"
+case = "mutations/st2067-20-2016/color-siting"
+seed = 2
+description = "The App #2 2016 base package with one change: in the picture Track File, the ColorSiting of the File Descriptor is set to 3. This breaks ST 2067-20:2016 §6.1.2.3.1 (color siting), reported as an error."
+expect = "ST2067-20:2016:6.1.2.3.1/ColorSiting Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2016"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/item/descriptor/ColorSiting"
+value = "u8:3"

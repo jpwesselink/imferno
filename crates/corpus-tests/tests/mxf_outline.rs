@@ -42,20 +42,12 @@ fn field<'a>(set: &'a MetadataSet, name: &str) -> Option<&'a str> {
         .map(|f| f.value.as_str())
 }
 
-/// A package of a preset recipe, written to a temporary folder.
+/// A package of a committed preset recipe (`presets/<preset>`), written to
+/// a temporary folder.
 fn preset_package(prefix: &str) -> (tempfile::TempDir, PathBuf) {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../corpus/recipes/presets");
-    let path = std::fs::read_dir(&dir)
-        .expect("corpus/recipes/presets")
-        .flatten()
-        .map(|e| e.path())
-        .find(|p| {
-            p.file_stem()
-                .and_then(|s| s.to_str())
-                .and_then(|s| s.strip_prefix(prefix))
-                .is_some_and(|rest| rest.starts_with('-') && rest.len() == 9)
-        })
-        .unwrap_or_else(|| panic!("no preset {prefix}"));
+    let path = dir.join(format!("{prefix}.toml"));
+    assert!(path.is_file(), "no preset {prefix}");
     let recipe = Recipe::from_toml(&std::fs::read_to_string(&path).unwrap()).unwrap();
     let tmp = tempfile::tempdir().unwrap();
     let pkg = tmp.path().join(prefix);

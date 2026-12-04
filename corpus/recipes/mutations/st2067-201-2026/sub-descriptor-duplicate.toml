@@ -1,0 +1,30 @@
+format = 3
+name = "sub-descriptor-duplicate"
+case = "mutations/st2067-201-2026/sub-descriptor-duplicate"
+seed = 16
+description = 'The App #2E 2020 "app2e2020-iab" package with one change: in the IAB Track File, a second IABSoundfieldLabelSubDescriptor is added, a copy of the first. This breaks ST 2067-201:2026 §5.10.2 (sub descriptor duplicate), reported as an error.'
+expect = "ST2067-201:2026:5.10.2/SubDescriptorDuplicate Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[track_file]]
+role = "iab"
+kind = "iab"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text", "iab"]
+
+[[mutation]]
+target = "trackfile/iab/add_sub_descriptor"
+value = "IABSoundfieldLabelSubDescriptor from IABSoundfieldLabelSubDescriptor"

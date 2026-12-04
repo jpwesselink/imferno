@@ -474,7 +474,7 @@ fn rules_data(spec: Spec, covers: &BTreeMap<String, Vec<Cover>>) -> serde_json::
             let own = covers.get(&id).map(Vec::as_slice).unwrap_or_default();
             let package = packages
                 .get(&code)
-                .map(|p| serde_json::json!({ "id": p.id, "url": p.url() }));
+                .map(|p| serde_json::json!({ "name": p.name, "url": p.url() }));
             let why = match package {
                 Some(_) => None,
                 None => crate::rule_status::reason(&id).map(text_html),

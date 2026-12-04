@@ -698,6 +698,10 @@ export const codes = {
     NotValidated: "XSD/NotValidated",
   },
   IMFERNO: {
+    MultiVolumePackage: "IMFERNO/MultiVolumePackage",
+    VolumesNotGiven: "IMFERNO/VolumesNotGiven",
+    VolumeSetInconsistent: "IMFERNO/VolumeSetInconsistent",
+    ChunksNotJoined: "IMFERNO/ChunksNotJoined",
     ExtensionSequenceNotValidated: "IMFERNO/ExtensionSequenceNotValidated",
     MarkerLabelScopeNotValidated: "IMFERNO/MarkerLabelScopeNotValidated",
     OplNotFullyValidated: "IMFERNO/OplNotFullyValidated",

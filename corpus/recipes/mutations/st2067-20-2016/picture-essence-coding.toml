@@ -1,0 +1,26 @@
+format = 3
+name = "picture-essence-coding"
+case = "mutations/st2067-20-2016/picture-essence-coding"
+seed = 2
+description = "The App #2 2016 base package with one change: in the picture Track File, the PictureCompression of the File Descriptor is set to the UL 060e2b34.04010107.04010202.03010100. This breaks ST 2067-20:2016 §6.1.2.1.8 (picture essence coding), reported as an error."
+expect = "ST2067-20:2016:6.1.2.1.8/PictureEssenceCoding Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2016"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/item/descriptor/PictureCompression"
+value = "hex:060e2b34040101070401020203010100"

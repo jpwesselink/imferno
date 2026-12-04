@@ -182,7 +182,7 @@ type RuleRow = {
   reports: string;
   interpretation: string | null;
   requirements: string;
-  package: { id: string; url: string } | null;
+  package: { name: string; url: string } | null;
   noPackage: string | null;
 };
 type Rules = {
@@ -235,7 +235,7 @@ export function RulesTables({ rules }: { rules: Rules }) {
                 <td>
                   {r.package ? (
                     <a className="rp-link" href={r.package.url}>
-                      <code>{r.package.id}</code>
+                      <code>{r.package.name}</code>
                     </a>
                   ) : (
                     <>

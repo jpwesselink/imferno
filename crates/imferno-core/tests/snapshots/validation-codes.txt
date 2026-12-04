@@ -1635,6 +1635,10 @@ XSD/NotValidated | OPL-2014 | absent
 XSD/NotValidated | AM-2014 | absent
 XSD/NotValidated | custom | absent
 XSD/NotValidated | NoSchema | XSD:NoSchema/NotValidated | Info | may | unverified
+IMFERNO/MultiVolumePackage | - | IMFERNO:Package/MultiVolumePackage | Info | may | unverified
+IMFERNO/VolumesNotGiven | - | IMFERNO:Package/VolumesNotGiven | Info | may | unverified
+IMFERNO/VolumeSetInconsistent | - | IMFERNO:Package/VolumeSetInconsistent | Warning | should | unverified
+IMFERNO/ChunksNotJoined | - | IMFERNO:Package/ChunksNotJoined | Warning | should | unverified
 IMFERNO/ExtensionSequenceNotValidated | - | IMFERNO:Cpl/ExtensionSequenceNotValidated | Warning | should | unverified
 IMFERNO/MarkerLabelScopeNotValidated | - | IMFERNO:Cpl/MarkerLabelScopeNotValidated | Warning | should | unverified
 IMFERNO/OplNotFullyValidated | - | IMFERNO:Package/OplNotFullyValidated | Warning | should | unverified

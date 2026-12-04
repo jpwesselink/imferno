@@ -7,10 +7,12 @@
 //! system randomness, so the same calls give the same bytes, and adding a
 //! Track File does not change the identifiers of the others.
 //!
-//! A [`Recipe`] (`case.toml`) describes a whole package; its case ID
-//! (`<name>-<hash>`, e.g. `app2e2020-uhd-pcm51-1a2b3c4d`) names it, and
-//! [`build_case`] rebuilds it byte for byte from the recipe file. The CPL
-//! Annotation records the case ID and the builder format ([`FORMAT`]).
+//! A [`Recipe`] (`case.toml`) describes a whole package. A committed
+//! recipe is named by its path under `corpus/recipes/`, e.g.
+//! `presets/app2e2020-uhd-b12-pcm51`, which its `case` field states, and
+//! [`build_case`] rebuilds it byte for byte from the recipe file. The
+//! README and the CPL Annotation record the case name, the recipe hash and
+//! the builder format ([`FORMAT`]).
 //!
 //! Three layers, each usable on its own:
 //! - [`klv`]: KLV triplets, BER lengths, local sets, Primer Pack.
@@ -18,7 +20,7 @@
 //!   serialization with partition offsets, index tables and the Random
 //!   Index Pack recomputed on each write.
 //! - [`track_file`] and [`imp`]: edition-aware presets and the package
-//!   writer; [`recipe`]: recipes and case IDs.
+//!   writer; [`recipe`]: recipes and case names.
 //!
 //! Signed documents ([`sign`]) and encrypted Track Files ([`crypt`]) use
 //! keys derived from the seed: TEST values that anyone can derive, never
@@ -39,7 +41,7 @@
 //! Imp::new(app).seed(42).add_track_file(picture).add_track_file(audio)
 //!     .write_to_dir("/tmp/imp").unwrap();
 //!
-//! // A preset recipe; the package goes to /tmp/<case ID>.
+//! // A preset recipe; the package goes to /tmp/<case name>.
 //! let recipe = imferno_builder::Recipe::preset("app2e2020-uhd-pcm51", 42).unwrap();
 //! Imp::from_recipe(&recipe).unwrap().write_to_parent("/tmp").unwrap();
 //! ```
@@ -60,11 +62,15 @@ pub mod register;
 pub mod rule_cases;
 pub mod sign;
 pub mod track_file;
+pub mod volume_cases;
 pub mod xml_edit;
 
 pub use edition::{App, App2, App2E, Core};
-pub use imp::{CplSpec, Imp, PackageFiles, WrittenImp};
-pub use recipe::{build_case, build_case_in_memory, find_recipe, Recipe, RecipeError, FORMAT};
+pub use imp::{CplSpec, Imp, PackageFiles, Volumes, WrittenImp};
+pub use recipe::{
+    build_case, build_case_in_memory, case_names, find_recipe, matching_cases, Case, Recipe,
+    RecipeError, FORMAT,
+};
 pub use track_file::{EssenceKind, TrackFile};
 
 use sha2::{Digest, Sha256};

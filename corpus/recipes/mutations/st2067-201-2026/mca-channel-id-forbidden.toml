@@ -1,0 +1,30 @@
+format = 3
+name = "mca-channel-id-forbidden"
+case = "mutations/st2067-201-2026/mca-channel-id-forbidden"
+seed = 16
+description = 'The App #2E 2020 "app2e2020-iab" package with one change: in the IAB Track File, the MCAChannelID of the IABSoundfieldLabelSubDescriptor is set to 1. This breaks ST 2067-201:2026 Annex C.2 (MCA channel Id forbidden), reported as an error.'
+expect = "ST2067-201:2026:C.2/MCAChannelIDForbidden Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[track_file]]
+role = "iab"
+kind = "iab"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text", "iab"]
+
+[[mutation]]
+target = "trackfile/iab/item/IABSoundfieldLabelSubDescriptor/MCAChannelID"
+value = "u32:1"

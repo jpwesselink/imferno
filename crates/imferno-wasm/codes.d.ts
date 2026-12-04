@@ -698,6 +698,10 @@ export declare const codes: {
     readonly NotValidated: "XSD/NotValidated";
   };
   readonly IMFERNO: {
+    readonly MultiVolumePackage: "IMFERNO/MultiVolumePackage";
+    readonly VolumesNotGiven: "IMFERNO/VolumesNotGiven";
+    readonly VolumeSetInconsistent: "IMFERNO/VolumeSetInconsistent";
+    readonly ChunksNotJoined: "IMFERNO/ChunksNotJoined";
     readonly ExtensionSequenceNotValidated: "IMFERNO/ExtensionSequenceNotValidated";
     readonly MarkerLabelScopeNotValidated: "IMFERNO/MarkerLabelScopeNotValidated";
     readonly OplNotFullyValidated: "IMFERNO/OplNotFullyValidated";

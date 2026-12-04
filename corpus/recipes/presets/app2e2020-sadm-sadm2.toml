@@ -1,0 +1,32 @@
+format = 3
+name = "app2e2020-sadm-sadm2"
+case = "presets/app2e2020-sadm-sadm2"
+seed = 21
+description = "A valid App #2E 2020 package whose S-ADM audio Virtual Track plays two MGA S-ADM Track Files one after the other."
+expect = "valid"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[track_file]]
+role = "sadm"
+kind = "sadm"
+frames = 2
+
+[[track_file]]
+role = "sadm2"
+kind = "sadm"
+frames = 1
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text", "sadm+sadm2"]

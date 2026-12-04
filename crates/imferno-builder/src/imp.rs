@@ -76,10 +76,10 @@ pub struct Imp {
     pub title: String,
     /// `None`: derived from the seed.
     pub issue_date: Option<Timestamp>,
-    /// The case ID this package was built from: it names the output
-    /// directory and goes, with the builder format, into the CPL
-    /// Annotation.
-    pub case_id: Option<String>,
+    /// The case this package was built from: its name names the output
+    /// directory, and name and recipe hash go, with the builder format,
+    /// into the CPL Annotation.
+    pub case: Option<crate::recipe::Case>,
     pub track_files: Vec<TrackFile>,
     /// The CPLs; empty: one CPL of `app` playing every Track File.
     pub cpls: Vec<CplSpec>,
@@ -112,6 +112,34 @@ pub struct Imp {
     /// listed in the Packing List and Asset Map after every other asset;
     /// `None`: no README.
     pub readme: Option<String>,
+    /// The volumes the package spans (ST 429-9:2007); `None`: one volume,
+    /// written as before.
+    pub volumes: Option<Volumes>,
+}
+
+/// A package that spans several volumes (ST 429-9:2007 §5.4, §7, §8): one
+/// folder per volume (`vol1/`, `vol2/`, …), each with the same Asset Map
+/// (Annex A.4) and a VOLINDEX.xml giving its Index (Annex A.5). The
+/// documents (CPLs, Packing List, OPLs, SCMs, README.md) are on volume 1.
+/// ST 429-9:2014 allows one volume only.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Volumes {
+    /// The VolumeCount, 2 or more.
+    pub count: u32,
+    /// Track Files (by role) written whole on another volume than 1.
+    pub placed: Vec<(String, u32)>,
+    /// Track Files (by role) split into chunks, one per volume listed, in
+    /// order: chunk `n` of a file of `len` bytes holds bytes from
+    /// `n * ceil(len / chunks)`, its file named after the Track File with
+    /// `.aa`, `.ab`, … added (as in the ST 429-9:2007 sample).
+    pub split: Vec<(String, Vec<u32>)>,
+}
+
+/// The chunk file name suffix `n` (from 0): `.aa`, `.ab`, … `.az`, `.ba`.
+fn chunk_suffix(n: usize) -> String {
+    let a = b'a' + (n / 26 % 26) as u8;
+    let b = b'a' + (n % 26) as u8;
+    format!(".{}{}", a as char, b as char)
 }
 
 const AM_NS: &str = "http://www.smpte-ra.org/schemas/429-9/2007/AM";
@@ -206,7 +234,7 @@ impl Imp {
             seed: 1,
             title: "imferno-builder".into(),
             issue_date: None,
-            case_id: None,
+            case: None,
             track_files: Vec::new(),
             cpls: Vec::new(),
             resource_hashes: false,
@@ -219,6 +247,7 @@ impl Imp {
             cert_edits: Vec::new(),
             unwritten: Vec::new(),
             readme: None,
+            volumes: None,
         }
     }
 
@@ -282,8 +311,8 @@ impl Imp {
     /// The CPL Annotation: the case and builder format when built from a
     /// case, the title otherwise.
     pub fn annotation(&self) -> String {
-        match &self.case_id {
-            Some(id) => crate::recipe::annotation(id),
+        match &self.case {
+            Some(case) => crate::recipe::annotation(case),
             None => self.title.clone(),
         }
     }
@@ -652,11 +681,11 @@ impl Imp {
         self.write_to_dir_with(dir, |_| {})
     }
 
-    /// Write the package into `parent/<case ID>` (or `parent/<CPL Id>`
+    /// Write the package into `parent/<case name>` (or `parent/<CPL Id>`
     /// when it was not built from a case).
     pub fn write_to_parent(&self, parent: impl AsRef<Path>) -> std::io::Result<WrittenImp> {
-        let name = match &self.case_id {
-            Some(id) => id.clone(),
+        let name = match &self.case {
+            Some(case) => case.name.clone(),
             None => self.cpl_id().to_string(),
         };
         self.write_to_dir(parent.as_ref().join(name))
@@ -752,8 +781,9 @@ impl Imp {
         let pkl = self.finish(&pkl, Doc::Pkl);
         let pkl_name = format!("PKL_{pkl_id}.xml");
 
+        let volume_count = self.volumes.as_ref().map_or(1, |v| v.count);
         let mut am = format!(
-            "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<AssetMap xmlns=\"{AM_NS}\">\n  <Id>{}</Id>\n  <AnnotationText>{}</AnnotationText>\n  <Creator>imferno-builder</Creator>\n  <VolumeCount>1</VolumeCount>\n  <IssueDate>{date}</IssueDate>\n  <Issuer>imferno</Issuer>\n  <AssetList>\n",
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<AssetMap xmlns=\"{AM_NS}\">\n  <Id>{}</Id>\n  <AnnotationText>{}</AnnotationText>\n  <Creator>imferno-builder</Creator>\n  <VolumeCount>{volume_count}</VolumeCount>\n  <IssueDate>{date}</IssueDate>\n  <Issuer>imferno</Issuer>\n  <AssetList>\n",
             urn(self.package_id("assetmap")),
             esc(&self.title)
         );
@@ -770,19 +800,70 @@ impl Imp {
             .collect();
         entries.push((pkl_id, pkl_name.clone(), pkl.len() as u64, true));
         entries.extend(assets.iter().filter(|a| is_readme(&a.1)).map(entry));
+        // The Track File of each file name, for its volumes.
+        let role_of = |name: &str| -> Option<&str> {
+            self.track_files
+                .iter()
+                .zip(&docs.track_files)
+                .find(|(_, (n, _))| n == name)
+                .map(|(t, _)| t.role.as_str())
+        };
+        // The chunks of each entry: (file name, volume, offset, length).
+        let chunks_of = |name: &str, len: u64| -> Vec<(String, u32, u64, u64)> {
+            let Some(v) = &self.volumes else {
+                return vec![(name.to_string(), 1, 0, len)];
+            };
+            let role = role_of(name);
+            if let Some((_, vols)) = v.split.iter().find(|(r, _)| Some(r.as_str()) == role) {
+                let n = vols.len().max(1) as u64;
+                let step = len.div_ceil(n);
+                return vols
+                    .iter()
+                    .enumerate()
+                    .map(|(k, vol)| {
+                        let offset = (k as u64 * step).min(len);
+                        let end = ((k as u64 + 1) * step).min(len);
+                        (
+                            format!("{name}{}", chunk_suffix(k)),
+                            *vol,
+                            offset,
+                            end - offset,
+                        )
+                    })
+                    .collect();
+            }
+            let vol = v
+                .placed
+                .iter()
+                .find(|(r, _)| Some(r.as_str()) == role)
+                .map_or(1, |(_, vol)| *vol);
+            vec![(name.to_string(), vol, 0, len)]
+        };
         for (id, name, len, is_pkl) in &entries {
             am.push_str(&format!(
-                "    <Asset>\n      <Id>{}</Id>\n{}      <ChunkList>\n        <Chunk>\n          <Path>{}</Path>\n          <VolumeIndex>1</VolumeIndex>\n          <Offset>0</Offset>\n          <Length>{len}</Length>\n        </Chunk>\n      </ChunkList>\n    </Asset>\n",
+                "    <Asset>\n      <Id>{}</Id>\n{}      <ChunkList>\n",
                 urn(*id),
-                if *is_pkl { "      <PackingList>true</PackingList>\n" } else { "" },
-                esc(name)
+                if *is_pkl {
+                    "      <PackingList>true</PackingList>\n"
+                } else {
+                    ""
+                },
             ));
+            for (path, vol, offset, length) in chunks_of(name, *len) {
+                am.push_str(&format!(
+                    "        <Chunk>\n          <Path>{}</Path>\n          <VolumeIndex>{vol}</VolumeIndex>\n          <Offset>{offset}</Offset>\n          <Length>{length}</Length>\n        </Chunk>\n",
+                    esc(&path)
+                ));
+            }
+            am.push_str("      </ChunkList>\n    </Asset>\n");
         }
         am.push_str("  </AssetList>\n</AssetMap>\n");
         let am = xml_edit::apply_all(&am, Doc::AssetMap, &self.xml_edits);
-        let volindex = format!(
-            "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<VolumeIndex xmlns=\"{AM_NS}\">\n  <Index>1</Index>\n</VolumeIndex>\n"
-        );
+        let volindex = |index: u32| {
+            format!(
+                "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<VolumeIndex xmlns=\"{AM_NS}\">\n  <Index>{index}</Index>\n</VolumeIndex>\n"
+            )
+        };
 
         let unwritten: Vec<&str> = self
             .track_files
@@ -791,14 +872,39 @@ impl Imp {
             .filter(|(t, _)| self.unwritten.contains(&t.role))
             .map(|(_, (name, _))| name.as_str())
             .collect();
-        let mut files: Vec<(String, Vec<u8>)> = assets
-            .iter()
-            .filter(|(_, name, _, _)| !unwritten.contains(&name.as_str()))
-            .map(|(_, name, bytes, _)| (name.clone(), bytes.to_vec()))
-            .collect();
-        files.push((pkl_name, pkl.into_bytes()));
-        files.push(("ASSETMAP.xml".to_string(), am.into_bytes()));
-        files.push(("VOLINDEX.xml".to_string(), volindex.into_bytes()));
+        let mut files: Vec<(String, Vec<u8>)> = Vec::new();
+        match &self.volumes {
+            None => {
+                files.extend(
+                    assets
+                        .iter()
+                        .filter(|(_, name, _, _)| !unwritten.contains(&name.as_str()))
+                        .map(|(_, name, bytes, _)| (name.clone(), bytes.to_vec())),
+                );
+                files.push((pkl_name, pkl.into_bytes()));
+                files.push(("ASSETMAP.xml".to_string(), am.into_bytes()));
+                files.push(("VOLINDEX.xml".to_string(), volindex(1).into_bytes()));
+            }
+            // One folder per volume: the chunks of each asset on theirs,
+            // the documents on volume 1, the Asset Map and a Volume Index
+            // on each.
+            Some(v) => {
+                for (_, name, bytes, _) in &assets {
+                    if unwritten.contains(&name.as_str()) {
+                        continue;
+                    }
+                    for (path, vol, offset, length) in chunks_of(name, bytes.len() as u64) {
+                        let range = offset as usize..(offset + length) as usize;
+                        files.push((format!("vol{vol}/{path}"), bytes[range].to_vec()));
+                    }
+                }
+                files.push((format!("vol1/{pkl_name}"), pkl.into_bytes()));
+                for vol in 1..=v.count {
+                    files.push((format!("vol{vol}/ASSETMAP.xml"), am.clone().into_bytes()));
+                    files.push((format!("vol{vol}/VOLINDEX.xml"), volindex(vol).into_bytes()));
+                }
+            }
+        }
         PackageFiles {
             files,
             cpl_ids,

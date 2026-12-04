@@ -2,7 +2,8 @@
 // corpus/recipes/examples.json, grouped and named for a <select>.
 
 export interface Example {
-    id: string;
+    /** The case name: the path of its recipe under corpus/recipes, e.g. `presets/app2e2020-base`. */
+    name: string;
     title: string;
     kind: 'preset' | 'mutation';
     standard: string;
@@ -10,9 +11,10 @@ export interface Example {
     description?: string;
     /** A fault: the catalogue text of the rule it breaks (the option's tooltip). */
     rule?: string;
-    /** A fault: the case ID of the package it changes one thing of. */
+    /** A fault: the case name of the package it changes one thing of. */
     base?: string;
-    expected: { code: string; severity: string } | null;
+    /** The finding the example adds, and the codes that come with it by necessity. */
+    expected: { code: string; severity: string; also?: string[] } | null;
 }
 
 /** `ST 2067-2:2020` → [2067, 2, 2020]: the order of the groups. */

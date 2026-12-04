@@ -1,0 +1,26 @@
+format = 3
+name = "this-partition-offset"
+case = "mutations/st377-1-2011/this-partition-offset"
+seed = 5
+description = "The App #2E 2020 base package with one change: in the picture Track File, the ThisPartition of partition 2's partition pack is set to 12345. This breaks ST 377-1:2011 §7.1 (this partition offset), reported as an error."
+expect = "ST377-1:2011:7.1/ThisPartitionOffset Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/klv/partition/1/this"
+value = "u64:12345"

@@ -1,0 +1,26 @@
+format = 3
+name = "timecode-start-address-out-of-range"
+case = "mutations/st2067-3-2020/timecode-start-address-out-of-range"
+seed = 5
+description = 'The App #2E 2020 base package with one change: the EssenceDescriptorList of the CPL gets a CompositionTimecode element with TimecodeDropFrame "false", TimecodeRate "24" and TimecodeStartAddress "00:00:00:30" after it. This breaks ST 2067-3:2020 §8 (timecode start address out of range), reported as an error.'
+expect = "ST2067-3:2020:8/TimecodeStartAddressOutOfRange Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "cpl/0/EssenceDescriptorList"
+value = "insert-after:<CompositionTimecode><TimecodeDropFrame>false</TimecodeDropFrame><TimecodeRate>24</TimecodeRate><TimecodeStartAddress>00:00:00:30</TimecodeStartAddress></CompositionTimecode>"

@@ -1,5 +1,6 @@
 format = 3
 name = "deprecated-color-scheme"
+case = "mutations/st2067-102-2022/deprecated-color-scheme"
 seed = 12
 description = 'The App #2E 2020 "app2e2020-opl" package with these changes: Macro 2 in the Output Profile List gets the attribute xmlns:crop="http://www.smpte-ra.org/ns/2067-101/2018/crop-macro"; Macro 2 in the Output Profile List gets the attribute xmlns:cs="http://www.smpte-ra.org/schemas/2067-102/2017"; the FillColor of the OutputImageSequence of Macro 2 in the Output Profile List gets the attribute xsi:type="cs:xvYCC-YCbCr-10-ColorEncodingType". This goes against the recommendation of ST 2067-102:2022 §10 (deprecated color scheme); imferno reports it as a warning.'
 expect = "ST2067-102:2022:10/DeprecatedColorScheme Warning"

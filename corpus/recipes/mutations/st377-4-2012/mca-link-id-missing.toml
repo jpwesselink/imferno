@@ -1,5 +1,6 @@
 format = 3
 name = "mca-link-id-missing"
+case = "mutations/st377-4-2012/mca-link-id-missing"
 seed = 5
 description = "The App #2E 2020 base package with one change: in the audio Track File, the MCALinkID of AudioChannelLabelSubDescriptor 1 is removed. This breaks ST 377-4:2012 §6.3 (MCA link Id missing), reported as an error."
 expect = "ST377-4:2012:6.3/MCALinkIDMissing Error"

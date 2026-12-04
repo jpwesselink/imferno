@@ -1,5 +1,6 @@
 format = 3
 name = "content-version-id-duplicate"
+case = "mutations/st2067-3-2020/content-version-id-duplicate"
 seed = 5
 description = "The App #2E 2020 base package with one change: the ContentVersion in the CPL is duplicated. This breaks ST 2067-3:2020 §6.1.9 (content version Id duplicate), reported as an error."
 expect = "ST2067-3:2020:6.1.9/ContentVersionIdDuplicate Error"

@@ -1,5 +1,6 @@
 format = 3
 name = "horizontal-subsampling"
+case = "mutations/st2067-20-2016/horizontal-subsampling"
 seed = 2
 description = "The App #2 2016 base package with one change: in the picture Track File, the HorizontalSubsampling of the File Descriptor is set to 4. This breaks ST 2067-20:2016 §6.1.2.3.2 (horizontal subsampling), reported as an error."
 expect = "ST2067-20:2016:6.1.2.3.2/HorizontalSubsampling Error"

@@ -1,5 +1,6 @@
 format = 3
 name = "generation-id-not-resolved"
+case = "mutations/st2067-5-2020/generation-id-not-resolved"
 seed = 5
 description = "The App #2E 2020 base package with one change: in the picture Track File, the GenerationID of the Identification is set to the bytes 00112233445566778899aabbccddeeff. This breaks ST 2067-5:2020 §5.3.1 (generation Id not resolved), reported as an error."
 expect = "ST2067-5:2020:5.3.1/GenerationIdNotResolved Error"

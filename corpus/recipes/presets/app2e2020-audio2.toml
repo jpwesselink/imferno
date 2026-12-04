@@ -1,5 +1,6 @@
 format = 3
 name = "app2e2020-audio2"
+case = "presets/app2e2020-audio2"
 seed = 36
 description = "A valid App #2E 2020 package whose audio Virtual Track plays two audio Track Files one after the other."
 expect = "valid"

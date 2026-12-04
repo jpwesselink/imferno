@@ -1,5 +1,6 @@
 format = 3
 name = "scanning-direction"
+case = "mutations/st2067-50-2018/scanning-direction"
 seed = 20
 description = "The App #5 (ACES) base package with one change: in the picture Track File, the ScanningDirection of the File Descriptor is set to 1. This breaks ST 2067-50:2018 §5.2 (scanning direction), reported as an error."
 expect = "ST2067-50:2018:5.2/ScanningDirection Error"

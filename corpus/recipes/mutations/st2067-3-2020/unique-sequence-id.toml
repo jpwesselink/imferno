@@ -1,5 +1,6 @@
 format = 3
 name = "unique-sequence-id"
+case = "mutations/st2067-3-2020/unique-sequence-id"
 seed = 5
 description = 'The App #2E 2020 base package with these changes: the Id of the MainImageSequence in the CPL is set to "urn:uuid:11111111-1111-4111-8111-111111111111"; the Id of the MainAudioSequence in the CPL is set to "urn:uuid:11111111-1111-4111-8111-111111111111". This breaks ST 2067-3:2020 §6.10.1 (unique sequence Id), reported as an error.'
 expect = "ST2067-3:2020:6.10.1/UniqueSequenceId Error"

@@ -1,5 +1,6 @@
 format = 3
 name = "app2e2020-opl"
+case = "presets/app2e2020-opl"
 seed = 12
 description = "A valid App #2E 2020 package with an Output Profile List for its CPL: image decode, crop, scale and encode macros and an audio routing macro."
 expect = "valid"

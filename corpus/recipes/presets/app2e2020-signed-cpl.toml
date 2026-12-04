@@ -1,5 +1,6 @@
 format = 3
 name = "app2e2020-signed-cpl"
+case = "presets/app2e2020-signed-cpl"
 seed = 24
 description = "A valid App #2E 2020 package whose CPL is signed. The keys and certificates are made up for testing and must not be trusted."
 expect = "valid"

@@ -1,5 +1,6 @@
 format = 3
 name = "mca-channel-id-present"
+case = "mutations/st2067-203-2023/mca-channel-id-present"
 seed = 18
 description = 'The App #2E 2020 "app2e2020-sadm" package with one change: in the S-ADM Track File, the MCAChannelID of the MGASoundfieldGroupLabelSubDescriptor is set to 1. This breaks ST 2067-203:2023 §5.6.2 (MCA channel Id present), reported as an error.'
 expect = "ST2067-203:2023:5.6.2/MCAChannelIDPresent Error"

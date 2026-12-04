@@ -1,5 +1,6 @@
 format = 3
 name = "signature-issuer-serial-mismatch"
+case = "mutations/st2067-2-2020/signature-issuer-serial-mismatch"
 seed = 24
 description = 'The App #2E 2020 "app2e2020-signed-cpl" package with one change: the X509SerialNumber of the X509IssuerSerial of X509Data 2 of the KeyInfo in the CPL is set to "12345". This breaks ST 2067-2:2020 §6.9 (signature issuer serial mismatch), reported as an error.'
 expect = "ST2067-2:2020:6.9/SignatureIssuerSerialMismatch Error"

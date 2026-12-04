@@ -1,5 +1,6 @@
 format = 3
 name = "cpl-id-asset-map-mismatch"
+case = "mutations/st2067-2-2020/cpl-id-asset-map-mismatch"
 seed = 5
 description = 'The App #2E 2020 base package with one change: the Id of the CPL is set to "urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa". This breaks ST 2067-2:2020 §7.3.1 (CPL Id asset map mismatch), reported as an error.'
 expect = "ST2067-2:2020:7.3.1/CplIdAssetMapMismatch Error"

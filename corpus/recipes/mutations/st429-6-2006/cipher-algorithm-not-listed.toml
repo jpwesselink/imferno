@@ -1,5 +1,6 @@
 format = 3
 name = "cipher-algorithm-not-listed"
+case = "mutations/st429-6-2006/cipher-algorithm-not-listed"
 seed = 28
 description = 'The App #2E 2020 "app2e2020-encrypted" package with one change: in the picture Track File, the CipherAlgorithm of the CryptographicContext is set to the UL 060e2b34.04010107.02090201.02000000. This breaks ST 429-6:2006 §6.5 (cipher algorithm not listed), reported as an error.'
 expect = "ST429-6:2006:6.5/CipherAlgorithmNotListed Error"

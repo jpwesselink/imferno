@@ -1,5 +1,6 @@
 format = 3
 name = "app2e2020-iab"
+case = "presets/app2e2020-iab"
 seed = 16
 description = "A valid App #2E 2020 package with an IAB immersive audio Track File, checked against ST 2067-201:2026."
 expect = "valid"

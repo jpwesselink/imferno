@@ -1,5 +1,6 @@
 format = 3
 name = "pixel-value-out-of-range"
+case = "mutations/st2067-102-2014/pixel-value-out-of-range"
 seed = 12
 description = 'The App #2E 2020 "app2e2020-opl" package with one change: the FillColor of the OutputImageSequence of Macro 2 in the Output Profile List is set to "0 0 1024". This breaks ST 2067-102:2014 §4.2 (pixel value out of range), reported as an error.'
 expect = "ST2067-102:2014:4.2/PixelValueOutOfRange Error"

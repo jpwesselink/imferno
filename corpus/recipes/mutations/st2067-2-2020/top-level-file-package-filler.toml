@@ -1,5 +1,6 @@
 format = 3
 name = "top-level-file-package-filler"
+case = "mutations/st2067-2-2020/top-level-file-package-filler"
 seed = 5
 description = "The App #2E 2020 base package with one change: in the picture Track File, a Filler is added to the Sequence of the Top-Level File Package. This breaks ST 2067-2:2020 §5.1.8 (top level file package filler), reported as an error."
 expect = "ST2067-2:2020:5.1.8/TopLevelFilePackageFiller Error"

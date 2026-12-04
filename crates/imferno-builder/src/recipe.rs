@@ -6,21 +6,24 @@
 //! (mutations) applied to an otherwise valid package. It is the source of
 //! truth: [`Imp::from_recipe`] builds the package from it, byte for byte.
 //!
-//! A committed recipe is named by its path under `corpus/recipes/`
-//! without `.toml`, e.g. `presets/app2e2020-base` or
-//! `mutations/st2067-2-2020/active-area-outside-display`: its case name
-//! ([`Recipe::case_name`]). Any other recipe is named by its `name`. The
+//! A committed recipe carries its case name in its `case` field: its path
+//! under `corpus/recipes/` without `.toml`, e.g. `presets/app2e2020-base`
+//! or `mutations/st2067-2-2020/active-area-outside-display`
+//! ([`Recipe::case_name`]). The name is part of the recipe, so part of its
+//! hash, and never depends on other recipes or on code tables. A recipe
+//! without `case` is named by its `name`. The
 //! recipe hash ([`Recipe::hash`]) is the first 8 hex digits of the SHA-256
 //! of the normalized recipe (defaults filled in, keys sorted), seed and
 //! format included: the package's README and CPL Annotation carry it, so
 //! they say which recipe made the bytes. [`build_case`] reads
-//! `<name>.toml` in a directory, checks that it is still the recipe of
-//! that case, and builds it. The built-in presets ([`Recipe::preset`]) are
+//! `<name>.toml` in a directory, checks that its `case` is that path, and
+//! builds it. The built-in presets ([`Recipe::preset`]) are
 //! named recipe constructors.
 //!
 //! ```toml
 //! format = 3
 //! name = "app2e-two-editions"
+//! case = "presets/app2e-two-editions"
 //! seed = 7
 //! description = "Two CPLs, App #2E 2023 and 2026, that share one picture Track File."
 //! expect = "valid"
@@ -104,8 +107,8 @@ pub fn annotation(case: &Case) -> String {
     )
 }
 
-/// The case in a CPL Annotation written by [`annotation`]; an error when
-/// another builder format wrote it.
+/// The case in a CPL Annotation written by [`annotation`]; an error
+/// ([`RecipeError::PackageFormat`]) when another builder format wrote it.
 pub fn case_from_annotation(text: &str) -> Result<Case, RecipeError> {
     let bad = || RecipeError::Invalid(format!("not a builder annotation: {text:?}"));
     let rest = text
@@ -115,7 +118,7 @@ pub fn case_from_annotation(text: &str) -> Result<Case, RecipeError> {
     let (format, case) = rest.split_once(" case ").ok_or_else(bad)?;
     let found: u32 = format.parse().map_err(|_| bad())?;
     if found != FORMAT {
-        return Err(RecipeError::Format { found });
+        return Err(RecipeError::PackageFormat { found });
     }
     let (name, hash) = case.rsplit_once(" recipe ").ok_or_else(bad)?;
     Ok(Case {
@@ -135,10 +138,15 @@ pub enum RecipeError {
     Format {
         found: u32,
     },
-    /// The recipe file of a case is no longer the recipe of that case.
-    Changed {
+    /// A package built by another builder format (its CPL Annotation).
+    PackageFormat {
+        found: u32,
+    },
+    /// The recipe file of case `name` names another case in its `case`
+    /// field (`None`: it has none).
+    WrongCase {
         name: String,
-        now: String,
+        says: Option<String>,
     },
     Io(String),
 }
@@ -152,10 +160,22 @@ impl fmt::Display for RecipeError {
                 f,
                 "recipe of builder format {found}; this builder builds format {FORMAT}"
             ),
-            RecipeError::Changed { name, now } => write!(
+            RecipeError::PackageFormat { found } => write!(
                 f,
-                "recipe changed: the file of case {name} is now the recipe of case {now}"
+                "package built by builder format {found}; this builder builds format {FORMAT}"
             ),
+            RecipeError::WrongCase { name, says } => match says {
+                Some(c) => write!(
+                    f,
+                    "the recipe file of case {name} says case = {c:?}; a committed recipe \
+                     names its own path"
+                ),
+                None => write!(
+                    f,
+                    "the recipe file of case {name} has no case field; a committed recipe \
+                     names its own path"
+                ),
+            },
             RecipeError::Io(e) => write!(f, "{e}"),
         }
     }
@@ -175,6 +195,14 @@ pub struct Recipe {
     pub format: u32,
     /// Lowercase letters, digits and hyphens.
     pub name: String,
+    /// The case name of a committed recipe: its path under
+    /// `corpus/recipes/` without `.toml`, folders of lowercase letters,
+    /// digits and hyphens, the last part its `name` (e.g.
+    /// `mutations/st2067-2-2020/active-area-outside-display`). Part of the
+    /// hash; once committed, a case name is never given to another
+    /// package. `None`: not committed, named by `name`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub case: Option<String>,
     pub seed: u64,
     /// What the package is, in one or two plain sentences, and for a fault
     /// case what was changed and which rule and clause it breaks. Written
@@ -534,6 +562,28 @@ impl Recipe {
             return Err(RecipeError::Format { found: self.format });
         }
         check_name(&self.name)?;
+        if let Some(c) = &self.case {
+            let parts: Vec<&str> = c.split('/').collect();
+            if parts.len() < 2 {
+                return Err(invalid(format!(
+                    "case {c:?}: a folder and a name, e.g. presets/{}",
+                    self.name
+                )));
+            }
+            for p in &parts {
+                check_name(p).map_err(|_| {
+                    invalid(format!(
+                        "case {c:?}: lowercase letters, digits and single hyphens between /"
+                    ))
+                })?;
+            }
+            if parts.last() != Some(&self.name.as_str()) {
+                return Err(invalid(format!(
+                    "case {c:?} does not end in its name {:?}",
+                    self.name
+                )));
+            }
+        }
         if let Some(e) = &self.expect {
             crate::readme::Expect::parse(e)?;
         }
@@ -775,12 +825,11 @@ impl Recipe {
             .collect())
     }
 
-    /// The case name: the path of the recipe under `corpus/recipes/`
-    /// without `.toml` when it is a committed recipe ([`committed_name`]),
-    /// else its `name`.
+    /// The case name: its `case` (the path of a committed recipe under
+    /// `corpus/recipes/` without `.toml`), else its `name`.
     pub fn case_name(&self) -> Result<String, RecipeError> {
         self.normalized()?;
-        Ok(committed_name(self).unwrap_or_else(|| self.name.clone()))
+        Ok(self.case.clone().unwrap_or_else(|| self.name.clone()))
     }
 
     /// The case name and recipe hash.
@@ -819,7 +868,9 @@ impl Recipe {
     /// first in its Sequence); `signed-cpl`, `signed-pkl`, `signed-scm`
     /// (the document signed with TEST-ONLY keys, see [`crate::sign`]);
     /// `encrypted`, `integrity` (the picture in Encrypted Triplets, see
-    /// [`crate::crypt`]). The name is the preset.
+    /// [`crate::crypt`]). The name is the preset; the case is
+    /// `presets/<preset>` when `seed` is the seed it is committed with
+    /// ([`crate::rule_cases::committed_preset`]), none otherwise.
     pub fn preset(preset: &str, seed: u64) -> Result<Recipe, RecipeError> {
         let parts: Vec<&str> = preset.split('-').collect();
         let a = app(parts[0])?;
@@ -1040,6 +1091,8 @@ impl Recipe {
         let recipe = Recipe {
             format: FORMAT,
             name: preset.to_string(),
+            case: (crate::rule_cases::committed_preset(preset) == Some(seed))
+                .then(|| format!("presets/{preset}")),
             seed,
             description: crate::readme::preset_description(preset)
                 .unwrap_or_default()
@@ -2415,33 +2468,6 @@ impl Imp {
     }
 }
 
-/// The case name of `r` when it is a committed recipe, its path under
-/// `corpus/recipes/` without `.toml`: `presets/<name>` for a built-in
-/// preset with its committed seed, and `mutations/<spec>-<edition>/<name>`
-/// for an entry of the rule mutation table; `None` for any other recipe
-/// (another seed, a fuzz seed, a recipe of one's own).
-pub fn committed_name(r: &Recipe) -> Option<String> {
-    use crate::rule_cases::{committed_preset, RULE_MUTATIONS, TWO_EDITIONS};
-    let n = r.normalized().ok()?;
-    let same = |other: Result<Recipe, RecipeError>| {
-        other
-            .and_then(|o| o.normalized())
-            .is_ok_and(|other| other == n)
-    };
-    if committed_preset(&n.name) == Some(n.seed) && same(Recipe::preset(&n.name, n.seed)) {
-        return Some(format!("presets/{}", n.name));
-    }
-    if n.name == "app2e-two-editions" && same(Recipe::from_toml(TWO_EDITIONS)) {
-        return Some(format!("presets/{}", n.name));
-    }
-    let code = n.expect.as_deref()?.split_once(' ')?.0;
-    let m = RULE_MUTATIONS
-        .iter()
-        .filter(|m| m.code == code && m.base.1 == n.seed && m.name() == n.name)
-        .find(|m| same(m.recipe()))?;
-    Some(format!("mutations/{}/{}", m.spec_edition(), n.name))
-}
-
 /// The recipe file of case `name` under `dir`: `<dir>/<name>.toml`.
 pub fn find_recipe(name: &str, dir: impl AsRef<Path>) -> Option<std::path::PathBuf> {
     if name.is_empty()
@@ -2488,27 +2514,29 @@ pub fn case_names(dir: impl AsRef<Path>) -> Vec<String> {
 /// for `mutations/st2067-2-2020/active-area-outside-display`). More than
 /// one: the short name is ambiguous.
 pub fn matching_cases(query: &str, dir: impl AsRef<Path>) -> Vec<String> {
-    if find_recipe(query, &dir).is_some() {
+    // Compared as text, not looked up on disk: on a case-insensitive file
+    // system `Presets/App2e2020-Base` would find a file too.
+    let names = case_names(dir);
+    if names.iter().any(|n| n == query) {
         return vec![query.to_string()];
     }
-    case_names(dir)
+    names
         .into_iter()
         .filter(|n| n.rsplit('/').next() == Some(query))
         .collect()
 }
 
 /// The package of case `name`, from its recipe `<dir>/<name>.toml`, after
-/// checking that the file is still the recipe of that case.
+/// checking that the recipe's `case` is `name`.
 pub fn build_case(name: &str, dir: impl AsRef<Path>) -> Result<Imp, RecipeError> {
     let path = find_recipe(name, &dir).unwrap_or_else(|| dir.as_ref().join(format!("{name}.toml")));
     let text = std::fs::read_to_string(&path)
         .map_err(|e| RecipeError::Io(format!("case {name}: {}: {e}", path.display())))?;
     let recipe = Recipe::from_toml(&text)?;
-    let now = recipe.case_name()?;
-    if now != name {
-        return Err(RecipeError::Changed {
+    if recipe.case.as_deref() != Some(name) {
+        return Err(RecipeError::WrongCase {
             name: name.to_string(),
-            now,
+            says: recipe.case,
         });
     }
     Imp::from_recipe(&recipe)
@@ -2630,6 +2658,11 @@ track_files = ["picture", "audio"]
         renamed.name = "other".into();
         assert_ne!(renamed.hash().unwrap(), hash);
         assert_eq!(renamed.case_name().unwrap(), "other");
+        // The case name is part of the recipe, so of its hash.
+        let mut committed = base.clone();
+        committed.case = Some("presets/two-editions".into());
+        assert_ne!(committed.hash().unwrap(), hash);
+        assert_eq!(committed.case_name().unwrap(), "presets/two-editions");
     }
 
     #[test]
@@ -2647,6 +2680,11 @@ track_files = ["picture", "audio"]
                 .contains("3 channels")
         );
         assert!(err(&TWO.replace("name = \"two-editions\"", "name = \"Two\"")).contains("name"));
+        let case = |c: &str| err(&TWO.replace("seed = 7", &format!("case = \"{c}\"\nseed = 7")));
+        assert!(case("two-editions").contains("a folder and a name"));
+        assert!(case("presets/other").contains("does not end in its name"));
+        assert!(case("../two-editions").contains("lowercase letters"));
+        assert!(case("Presets/two-editions").contains("lowercase letters"));
         assert!(err(&TWO.replace(
             "[\"picture\", \"audio\"]\n\n[[cpl]]",
             "[\"picture\", \"sound\"]\n\n[[cpl]]"
@@ -2732,10 +2770,10 @@ track_files = ["picture", "audio"]
         std::fs::remove_dir_all(&dy).unwrap();
     }
 
-    /// A committed recipe file edited by hand is no longer the recipe of
-    /// its case, and is refused.
+    /// A committed recipe names its own path in its `case` field; a file
+    /// whose `case` names another path, or none, is refused.
     #[test]
-    fn changed_recipe_is_refused() {
+    fn recipe_file_must_name_its_own_path() {
         let dir =
             std::env::temp_dir().join(format!("imferno-builder-recipe-{}", std::process::id()));
         let r = Recipe::preset("app2e2020-base", 5).unwrap();
@@ -2743,13 +2781,22 @@ track_files = ["picture", "audio"]
         assert_eq!(name, "presets/app2e2020-base");
         assert!(build_case(&name, &dir).is_ok());
         let path = dir.join(format!("{name}.toml"));
-        let text = std::fs::read_to_string(&path)
-            .unwrap()
-            .replace("seed = 5", "seed = 9");
-        std::fs::write(&path, text).unwrap();
+        let text = std::fs::read_to_string(&path).unwrap();
+        let moved = dir.join("mutations/x-1/app2e2020-base.toml");
+        std::fs::create_dir_all(moved.parent().unwrap()).unwrap();
+        std::fs::write(&moved, &text).unwrap();
+        let e = build_case("mutations/x-1/app2e2020-base", &dir).unwrap_err();
+        assert!(matches!(e, RecipeError::WrongCase { .. }), "{e}");
+        assert!(e
+            .to_string()
+            .contains("says case = \"presets/app2e2020-base\""));
+        std::fs::write(
+            &path,
+            text.replace("case = \"presets/app2e2020-base\"\n", ""),
+        )
+        .unwrap();
         let e = build_case(&name, &dir).unwrap_err();
-        assert!(matches!(e, RecipeError::Changed { .. }), "{e}");
-        assert!(e.to_string().contains("recipe changed"));
+        assert!(e.to_string().contains("has no case field"), "{e}");
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
@@ -2774,6 +2821,8 @@ track_files = ["picture", "audio"]
             ["mutations/x-1/b", "mutations/y-2/b"]
         );
         assert!(matching_cases("c", &dir).is_empty());
+        // Compared as text, even where the file system ignores case.
+        assert!(matching_cases("Presets/A", &dir).is_empty());
         assert_eq!(find_recipe("../presets/a", &dir), None);
         std::fs::remove_dir_all(&dir).unwrap();
     }
@@ -2791,9 +2840,11 @@ track_files = ["picture", "audio"]
             )
         );
         assert_eq!(case_from_annotation(&annotation(&case)).unwrap(), case);
+        let old = case_from_annotation("imferno-builder format 2 case x-12345678").unwrap_err();
+        assert_eq!(old, RecipeError::PackageFormat { found: 2 });
         assert_eq!(
-            case_from_annotation("imferno-builder format 0 case x recipe 1"),
-            Err(RecipeError::Format { found: 0 })
+            old.to_string(),
+            format!("package built by builder format 2; this builder builds format {FORMAT}")
         );
     }
 }

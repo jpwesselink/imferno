@@ -1,5 +1,6 @@
 format = 3
 name = "mca-label-not-per-table8"
+case = "mutations/st2067-2-2020/mca-label-not-per-table8"
 seed = 5
 description = 'The App #2E 2020 base package with one change: in the audio Track File, the MCATagSymbol of the SoundfieldGroupLabelSubDescriptor is set to "sgXX". This breaks ST 2067-2:2020 §5.3.6.6 (MCA label not per table 8), reported as an error.'
 expect = "ST2067-2:2020:5.3.6.6/MCALabelNotPerTable8 Error"

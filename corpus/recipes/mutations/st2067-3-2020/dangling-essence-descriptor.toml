@@ -1,5 +1,6 @@
 format = 3
 name = "dangling-essence-descriptor"
+case = "mutations/st2067-3-2020/dangling-essence-descriptor"
 seed = 5
 description = "The App #2E 2020 base package with these changes: EssenceDescriptor 3 in the CPL is duplicated, and the copy gets new Ids. This breaks ST 2067-3:2020 §6.1.10.1 (dangling essence descriptor), reported as an error."
 expect = "ST2067-3:2020:6.1.10.1/DanglingEssenceDescriptor Error"

@@ -1,5 +1,6 @@
 format = 3
 name = "segment-duration-integer-edit-units"
+case = "mutations/st2067-3-2020/segment-duration-integer-edit-units"
 seed = 5
 description = 'The App #2E 2020 base package with one change: the SourceDuration of the Resource of the MainAudioSequence in the CPL is set to "5999". This breaks ST 2067-3:2020 §7.3 (segment duration integer edit units), reported as an error.'
 expect = "ST2067-3:2020:7.3/SegmentDurationIntegerEditUnits Error"

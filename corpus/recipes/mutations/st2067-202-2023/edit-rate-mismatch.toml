@@ -1,5 +1,6 @@
 format = 3
 name = "edit-rate-mismatch"
+case = "mutations/st2067-202-2023/edit-rate-mismatch"
 seed = 15
 description = 'The App #2E 2020 "app2e2020-isxd" package with these changes: the EditRate of the Resource of the ISXDSequence in the CPL is set to "48 1"; the IntrinsicDuration of the Resource of the ISXDSequence in the CPL is set to "6"; the SourceDuration of the Resource of the ISXDSequence in the CPL is set to "6". This breaks ST 2067-202:2023 §6 (edit rate mismatch), reported as an error.'
 expect = "ST2067-202:2023:6/EditRateMismatch Error"

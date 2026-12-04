@@ -1,5 +1,6 @@
 format = 3
 name = "target-frame-file-format"
+case = "mutations/st2067-50-2018/target-frame-file-format"
 seed = 20
 description = "The App #5 (ACES) base package with one change: in the picture Track File, the resource of Generic Stream partition 1 is set to the bytes 474946383961010001000000002c00000000010001000002003b. This breaks ST 2067-50:2018 §7.2 (target frame file format), reported as an error."
 expect = "ST2067-50:2018:7.2/TargetFrameFileFormat Error"

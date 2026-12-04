@@ -1,5 +1,6 @@
 format = 3
 name = "app5v2018-picture2"
+case = "presets/app5v2018-picture2"
 seed = 23
 description = "A valid App #5 (ACES) package whose Main Image Virtual Track plays two ACES picture Track Files one after the other."
 expect = "valid"

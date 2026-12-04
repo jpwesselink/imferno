@@ -1,5 +1,6 @@
 format = 3
 name = "app2e2020-iab-iab2"
+case = "presets/app2e2020-iab-iab2"
 seed = 30
 description = "A valid App #2E 2020 package whose IAB Virtual Track plays two IAB Track Files one after the other."
 expect = "valid"

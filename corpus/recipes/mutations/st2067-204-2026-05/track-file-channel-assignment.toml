@@ -1,5 +1,6 @@
 format = 3
 name = "track-file-channel-assignment"
+case = "mutations/st2067-204-2026-05/track-file-channel-assignment"
 seed = 19
 description = 'The App #2E 2026 "app2e2026-adm" package with one change: in the ADM Track File, the ChannelAssignment of the File Descriptor is set to the UL 060e2b34.0401010d.04020210.05020000. This breaks ST 2067-204:2026-05 §5.1 (track file channel assignment), reported as an error.'
 expect = "ST2067-204:2026-05:5.1/TrackFileChannelAssignment Error"

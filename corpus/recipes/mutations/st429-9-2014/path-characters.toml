@@ -1,5 +1,6 @@
 format = 3
 name = "path-characters"
+case = "mutations/st429-9-2014/path-characters"
 seed = 5
 description = 'The App #2E 2020 base package with one change: in the timed text Track File, the file is named "timed text.mxf". This breaks ST 429-9:2014 Annex A.2 (path characters), reported as an error.'
 expect = "ST429-9:2014:A.2/PathCharacters Error"

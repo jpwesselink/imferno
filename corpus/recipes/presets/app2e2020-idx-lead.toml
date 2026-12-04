@@ -1,5 +1,6 @@
 format = 3
 name = "app2e2020-idx-lead"
+case = "presets/app2e2020-idx-lead"
 seed = 5
 description = "The App #2E 2020 base package with the picture's index table placed before the essence instead of after it. This breaks ST 2067-2:2020 §5.1.4."
 expect = "ST2067-2:2020:5.1.4/IndexPartitionNotFollowing Error"

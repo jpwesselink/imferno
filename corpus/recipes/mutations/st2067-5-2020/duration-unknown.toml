@@ -1,5 +1,6 @@
 format = 3
 name = "duration-unknown"
+case = "mutations/st2067-5-2020/duration-unknown"
 seed = 5
 description = "The App #2E 2020 base package with these changes: in the picture Track File, the ComponentLength of SourceClip 2 is set to -1; the ComponentLength of Sequence 2 is set to -1. This breaks ST 2067-5:2020 §5.3 (duration unknown), reported as an error."
 expect = "ST2067-5:2020:5.3/DurationUnknown Error"

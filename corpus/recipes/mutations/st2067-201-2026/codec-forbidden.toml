@@ -1,5 +1,6 @@
 format = 3
 name = "codec-forbidden"
+case = "mutations/st2067-201-2026/codec-forbidden"
 seed = 16
 description = 'The App #2E 2020 "app2e2020-iab" package with one change: in the IAB Track File, the Codec of the File Descriptor is set to the UL 060e2b34.0401010d.04030301.00000000. This breaks ST 2067-201:2026 §5.9 (codec forbidden), reported as an error.'
 expect = "ST2067-201:2026:5.9/CodecForbidden Error"

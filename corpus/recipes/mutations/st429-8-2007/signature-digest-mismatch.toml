@@ -1,5 +1,6 @@
 format = 3
 name = "signature-digest-mismatch"
+case = "mutations/st429-8-2007/signature-digest-mismatch"
 seed = 24
 description = 'The App #2E 2020 "app2e2020-signed-pkl" package with one change: the DigestValue of the Reference in the Packing List is set to "AAAAAAAAAAAAAAAAAAAAAAAAAAA=". This breaks ST 429-8:2007 §5.10 (signature digest mismatch), reported as an error.'
 expect = "ST429-8:2007:5.10/SignatureDigestMismatch Error"

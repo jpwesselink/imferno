@@ -1,5 +1,6 @@
 format = 3
 name = "container-constraints-sub-descriptor-missing"
+case = "mutations/st2067-203-2023/container-constraints-sub-descriptor-missing"
 seed = 18
 description = 'The App #2E 2020 "app2e2020-sadm" package with these changes: in the S-ADM Track File, the ContainerConstraintsSubDescriptor set is removed; the SubDescriptors of the File Descriptor is set to a list of MGAAudioMetadataSubDescriptor 1, SADMAudioMetadataSubDescriptor 1 and MGASoundfieldGroupLabelSubDescriptor 1. This breaks ST 2067-203:2023 §5.1 (container constraints sub descriptor missing), reported as an error.'
 expect = "ST2067-203:2023:5.1/ContainerConstraintsSubDescriptorMissing Error"

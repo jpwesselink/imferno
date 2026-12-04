@@ -1,5 +1,6 @@
 format = 3
 name = "virtual-track-parameter-set-id-duplicate"
+case = "mutations/st2067-204-2026-05/virtual-track-parameter-set-id-duplicate"
 seed = 19
 description = 'The App #2E 2026 "app2e2026-adm" package with these changes: the ADMAudioSequence in the CPL is duplicated, and the copy gets new Ids; the ADMAudioVirtualTrackParameterSet of the ExtensionProperties in the CPL is duplicated, and the copy gets new Ids. This breaks ST 2067-204:2026-05 §6.3.4.2 (virtual track parameter set Id duplicate), reported as an error.'
 expect = "ST2067-204:2026-05:6.3.4.2/VirtualTrackParameterSetIdDuplicate Error"

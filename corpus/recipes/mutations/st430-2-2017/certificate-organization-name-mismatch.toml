@@ -1,5 +1,6 @@
 format = 3
 name = "certificate-organization-name-mismatch"
+case = "mutations/st430-2-2017/certificate-organization-name-mismatch"
 seed = 24
 description = 'The App #2E 2020 "app2e2020-signed-cpl" package with one change: the O of the subject of the signer certificate of the chain that signs the CPL is set to "other.test-only". This breaks ST 430-2:2017 §5.3.2 (certificate organization name mismatch), reported as an error.'
 expect = "ST430-2:2017:5.3.2/CertificateOrganizationNameMismatch Error"

@@ -1,5 +1,6 @@
 format = 3
 name = "hash-algorithm-without-hash"
+case = "mutations/st2067-3-2020/hash-algorithm-without-hash"
 seed = 5
 description = "The App #2E 2020 base package with one change: the TrackFileId of the Resource of the SubtitlesSequence in the CPL gets a HashAlgorithm element after it. This breaks ST 2067-3:2020 §6.12.5 (hash algorithm without hash), reported as an error."
 expect = "ST2067-3:2020:6.12.5/HashAlgorithmWithoutHash Error"

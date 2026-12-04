@@ -1,5 +1,6 @@
 format = 3
 name = "timed-text-resource-mime-type-unsupported"
+case = "mutations/st2067-2-2020/timed-text-resource-mime-type-unsupported"
 seed = 5
 description = 'The App #2E 2020 base package with one change: in the timed text Track File, an image resource "a.png" (as image/jpeg) is added. This breaks ST 2067-2:2020 §5.4.5 (timed text resource MIME type unsupported), reported as an error.'
 expect = "ST2067-2:2020:5.4.5/TimedTextResourceMIMETypeUnsupported Error"

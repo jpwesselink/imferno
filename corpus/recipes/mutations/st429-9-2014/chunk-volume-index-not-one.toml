@@ -1,5 +1,6 @@
 format = 3
 name = "chunk-volume-index-not-one"
+case = "mutations/st429-9-2014/chunk-volume-index-not-one"
 seed = 5
 description = 'The App #2E 2020 base package with one change: the VolumeIndex of the Chunk of the picture Track File in the Asset Map is set to "2". This breaks ST 429-9:2014 §7.2 (chunk volume index not one), reported as an error.'
 expect = "ST429-9:2014:7.2/ChunkVolumeIndexNotOne Error"

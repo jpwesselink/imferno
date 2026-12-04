@@ -1,5 +1,6 @@
 format = 3
 name = "picture-element-key"
+case = "mutations/st2065-5-2016/picture-element-key"
 seed = 20
 description = "The App #5 (ACES) base package with one change: in the picture Track File, the essence element key is set to the UL 060e2b34.01020101.0d010301.15011301. This breaks ST 2065-5:2016 §7.1 (picture element key), reported as an error."
 expect = "ST2065-5:2016:7.1/PictureElementKey Error"

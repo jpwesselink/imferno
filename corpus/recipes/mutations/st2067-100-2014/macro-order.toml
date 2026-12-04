@@ -1,5 +1,6 @@
 format = 3
 name = "macro-order"
+case = "mutations/st2067-100-2014/macro-order"
 seed = 12
 description = 'The App #2E 2020 "app2e2020-opl" package with one change: the Handle of the InputImageSequence of Macro 2 in the Output Profile List is set to "macros/encode/outputs/images". This breaks ST 2067-100:2014 §7 (macro order), reported as an error.'
 expect = "ST2067-100:2014:7/MacroOrder Error"

@@ -1,5 +1,6 @@
 format = 3
 name = "signer-not-signing-certificate"
+case = "mutations/st2067-9-2018/signer-not-signing-certificate"
 seed = 24
 description = 'The App #2E 2020 "app2e2020-scm-signed-scm" package with one change: the X509SerialNumber of the X509IssuerSerial of the X509Data of the Signer in the Sidecar Composition Map is set to "42". This breaks ST 2067-9:2018 §7.2.4 (signer not signing certificate), reported as an error.'
 expect = "ST2067-9:2018:7.2.4/SignerNotSigningCertificate Error"

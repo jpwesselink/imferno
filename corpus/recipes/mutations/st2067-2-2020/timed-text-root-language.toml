@@ -1,5 +1,6 @@
 format = 3
 name = "timed-text-root-language"
+case = "mutations/st2067-2-2020/timed-text-root-language"
 seed = 5
 description = 'The App #2E 2020 base package with one change: in the timed text Track File, in the essence, "xml:lang="" is replaced with "xml:lang="fr-". This breaks ST 2067-2:2020 §5.4.3 (timed text root language), reported as an error.'
 expect = "ST2067-2:2020:5.4.3/TimedTextRootLanguage Error"

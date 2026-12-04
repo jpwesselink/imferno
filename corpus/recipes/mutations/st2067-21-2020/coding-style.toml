@@ -1,5 +1,6 @@
 format = 3
 name = "coding-style"
+case = "mutations/st2067-21-2020/coding-style"
 seed = 5
 description = "The App #2E 2020 base package with one change: in the picture Track File, the CodingStyleDefault of the JPEG2000SubDescriptor is removed. This breaks ST 2067-21:2020 §6.5.1 (coding style), reported as an error."
 expect = "ST2067-21:2020:6.5.1/CodingStyle Error"

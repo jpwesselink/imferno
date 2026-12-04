@@ -1,5 +1,6 @@
 format = 3
 name = "wave-clip-length-not-eight-bytes"
+case = "mutations/st2067-2-2020/wave-clip-length-not-eight-bytes"
 seed = 5
 description = "The App #2E 2020 base package with one change: in the audio Track File, the essence element lengths are written in 4 bytes. This breaks ST 2067-2:2020 §5.3.3 (wave clip length not eight bytes), reported as an error."
 expect = "ST2067-2:2020:5.3.3/WaveClipLengthNotEightBytes Error"

@@ -1,5 +1,6 @@
 format = 3
 name = "certificate-signature-algorithm"
+case = "mutations/st430-2-2017/certificate-signature-algorithm"
 seed = 24
 description = 'The App #2E 2020 "app2e2020-signed-cpl" package with one change: the signer certificate of the chain that signs the CPL is signed with sha1. This breaks ST 430-2:2017 §5.2 (certificate signature algorithm), reported as an error.'
 expect = "ST430-2:2017:5.2/CertificateSignatureAlgorithm Error"

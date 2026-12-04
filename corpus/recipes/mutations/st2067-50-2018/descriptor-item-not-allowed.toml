@@ -1,5 +1,6 @@
 format = 3
 name = "descriptor-item-not-allowed"
+case = "mutations/st2067-50-2018/descriptor-item-not-allowed"
 seed = 20
 description = "The App #5 (ACES) base package with one change: in the picture Track File, the DisplayF2Offset of the File Descriptor is set to 0. This breaks ST 2067-50:2018 §5.2 (descriptor item not allowed), reported as an error."
 expect = "ST2067-50:2018:5.2/DescriptorItemNotAllowed Error"

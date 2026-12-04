@@ -1,5 +1,6 @@
 format = 3
 name = "hash-algorithm-missing"
+case = "mutations/st2067-3-2020/hash-algorithm-missing"
 seed = 5
 description = 'The App #2E 2020 base package with one change: the TrackFileId of the Resource of the MainImageSequence in the CPL gets a Hash element with the text "AAAAAAAAAAAAAAAAAAAAAAAAAAA=" after it. This breaks ST 2067-3:2020 §6.12.5 (hash algorithm missing), reported as an error.'
 expect = "ST2067-3:2020:6.12.5/HashAlgorithmMissing Error"

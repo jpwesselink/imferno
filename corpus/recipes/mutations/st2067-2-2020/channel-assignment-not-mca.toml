@@ -1,5 +1,6 @@
 format = 3
 name = "channel-assignment-not-mca"
+case = "mutations/st2067-2-2020/channel-assignment-not-mca"
 seed = 5
 description = "The App #2E 2020 base package with one change: in the audio Track File, the ChannelAssignment of the File Descriptor is set to the UL 060e2b34.0401010d.04020210.03010000. This breaks ST 2067-2:2020 §5.3.4.2 (channel assignment not MCA), reported as an error."
 expect = "ST2067-2:2020:5.3.4.2/ChannelAssignmentNotMCA Error"

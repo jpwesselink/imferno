@@ -1,5 +1,6 @@
 format = 3
 name = "timed-text-ucs-encoding-not-utf8"
+case = "mutations/st2067-2-2020/timed-text-ucs-encoding-not-utf8"
 seed = 5
 description = 'The App #2E 2020 base package with one change: in the timed text Track File, the UCSEncoding of the File Descriptor is set to "UTF-16". This breaks ST 2067-2:2020 §4.3 (timed text UCS encoding not UTF8), reported as an error.'
 expect = "ST2067-2:2020:4.3/TimedTextUCSEncodingNotUTF8 Error"

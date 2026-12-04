@@ -1,5 +1,6 @@
 format = 3
 name = "ref-level-missing"
+case = "mutations/st2067-20-2016/ref-level-missing"
 seed = 2
 description = "The App #2 2016 base package with one change: in the picture Track File, the BlackRefLevel of the File Descriptor is removed. This breaks ST 2067-20:2016 §6.1.2.3.1 (ref level missing), reported as an error."
 expect = "ST2067-20:2016:6.1.2.3.1/RefLevelMissing Error"

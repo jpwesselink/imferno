@@ -1,5 +1,6 @@
 format = 3
 name = "operational-pattern-qualifier"
+case = "mutations/st2067-5-2020/operational-pattern-qualifier"
 seed = 5
 description = "The App #2E 2020 base package with one change: in the picture Track File, the operational pattern is set to the UL 060e2b34.04010101.0d010201.01010900. This breaks ST 2067-5:2020 §5.2.1 (operational pattern qualifier), reported as an error."
 expect = "ST2067-5:2020:5.2.1/OperationalPatternQualifier Error"

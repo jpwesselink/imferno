@@ -1,5 +1,6 @@
 format = 3
 name = "signature-canonicalization-method"
+case = "mutations/st2067-2-2020/signature-canonicalization-method"
 seed = 24
 description = 'The App #2E 2020 "app2e2020-signed-cpl" package with one change: the CanonicalizationMethod in the CPL gets the attribute Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315#WithComments". This breaks ST 2067-2:2020 §6.9 (signature canonicalization method), reported as an error.'
 expect = "ST2067-2:2020:6.9/SignatureCanonicalizationMethod Error"

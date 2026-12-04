@@ -1,5 +1,6 @@
 format = 3
 name = "file-not-found"
+case = "mutations/st2067-2-2020/file-not-found"
 seed = 5
 description = "The App #2E 2020 base package with one change: the file of the timed text Track File is not written. This breaks ST 2067-2:2020 §7.2 (file not found), reported as an error."
 expect = "ST2067-2:2020:7.2/FileNotFound Error"

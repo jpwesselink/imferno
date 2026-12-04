@@ -1,5 +1,6 @@
 format = 3
 name = "segment-duration"
+case = "mutations/st2067-3-2020/segment-duration"
 seed = 5
 description = 'The App #2E 2020 base package with one change: the SourceDuration of the Resource of the MainImageSequence in the CPL is set to "2". This breaks ST 2067-3:2020 §7.2 (segment duration), reported as an error.'
 expect = "ST2067-3:2020:7.2/SegmentDuration Error"

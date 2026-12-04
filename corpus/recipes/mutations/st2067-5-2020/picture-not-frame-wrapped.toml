@@ -1,5 +1,6 @@
 format = 3
 name = "picture-not-frame-wrapped"
+case = "mutations/st2067-5-2020/picture-not-frame-wrapped"
 seed = 5
 description = "The App #2E 2020 base package with these changes: in the picture Track File, the ContainerFormat of the File Descriptor is set to the UL 060e2b34.0401010d.0d010301.020c0200; the essence containers are set to the UL 060e2b34.0401010d.0d010301.020c0200; the EssenceContainers of the Preface is set to a batch of one UL, 060e2b34.0401010d.0d010301.020c0200. This breaks ST 2067-5:2020 §5.1.7 (picture not frame wrapped), reported as an error."
 expect = "ST2067-5:2020:5.1.7/PictureNotFrameWrapped Error"

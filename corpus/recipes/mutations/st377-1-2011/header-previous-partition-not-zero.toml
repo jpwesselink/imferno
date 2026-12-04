@@ -1,5 +1,6 @@
 format = 3
 name = "header-previous-partition-not-zero"
+case = "mutations/st377-1-2011/header-previous-partition-not-zero"
 seed = 5
 description = "The App #2E 2020 base package with one change: in the picture Track File, the PreviousPartition of the header partition's partition pack is set to 1. This breaks ST 377-1:2011 §7.2.2 (header previous partition not zero), reported as an error."
 expect = "ST377-1:2011:7.2.2/HeaderPreviousPartitionNotZero Error"

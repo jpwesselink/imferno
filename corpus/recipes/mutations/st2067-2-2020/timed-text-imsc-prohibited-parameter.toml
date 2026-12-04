@@ -1,5 +1,6 @@
 format = 3
 name = "timed-text-imsc-prohibited-parameter"
+case = "mutations/st2067-2-2020/timed-text-imsc-prohibited-parameter"
 seed = 5
 description = 'The App #2E 2020 base package with one change: in the timed text Track File, in the essence, "ttp:timeBase="media"" is replaced with "ttp:timeBase="media" ttp:dropMode="dropNTSC"". This breaks ST 2067-2:2020 §5.4.2 (timed text imsc prohibited parameter), reported as an error.'
 expect = "ST2067-2:2020:5.4.2/TimedTextImscProhibitedParameter Error"

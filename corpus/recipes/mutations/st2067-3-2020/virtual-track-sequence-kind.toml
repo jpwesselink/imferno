@@ -1,5 +1,6 @@
 format = 3
 name = "virtual-track-sequence-kind"
+case = "mutations/st2067-3-2020/virtual-track-sequence-kind"
 seed = 5
 description = 'The App #2E 2020 base package with these changes: the TrackId of the MainImageSequence in the CPL is set to "urn:uuid:11111111-1111-4111-8111-111111111111"; the TrackId of the MainAudioSequence in the CPL is set to "urn:uuid:22222222-2222-4222-8222-222222222222"; the TrackId of the SubtitlesSequence in the CPL is set to "urn:uuid:33333333-3333-4333-8333-333333333333"; the Segment in the CPL is duplicated, and the copy gets new Ids. This breaks ST 2067-3:2020 §6.9.3 (virtual track sequence kind), reported as an error.'
 expect = "ST2067-3:2020:6.9.3/VirtualTrackSequenceKind Error"

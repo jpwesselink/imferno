@@ -1,5 +1,6 @@
 format = 3
 name = "content-version-id-invalid"
+case = "mutations/st2067-3-2020/content-version-id-invalid"
 seed = 5
 description = "The App #2E 2020 base package with one change: the Id of the ContentVersion in the CPL is emptied. This breaks ST 2067-3:2020 §6.8.1 (content version Id invalid), reported as an error."
 expect = "ST2067-3:2020:6.8.1/ContentVersionIdInvalid Error"

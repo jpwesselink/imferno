@@ -1,5 +1,6 @@
 format = 3
 name = "soundfield-group-label-item-missing"
+case = "mutations/st2067-203-2023/soundfield-group-label-item-missing"
 seed = 18
 description = 'The App #2E 2020 "app2e2020-sadm" package with one change: in the S-ADM Track File, the MCAContent of the MGASoundfieldGroupLabelSubDescriptor is removed. This goes against the recommendation of ST 2067-203:2023 §5.6.2 (soundfield group label item missing); imferno reports it as a warning.'
 expect = "ST2067-203:2023:5.6.2/SoundfieldGroupLabelItemMissing Warning"

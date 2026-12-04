@@ -9,9 +9,10 @@
 //!
 //! A [`Recipe`] (`case.toml`) describes a whole package. A committed
 //! recipe is named by its path under `corpus/recipes/`, e.g.
-//! `presets/app2e2020-uhd-b12-pcm51`, and [`build_case`] rebuilds it byte
-//! for byte from the recipe file. The README and the CPL Annotation record
-//! the case name, the recipe hash and the builder format ([`FORMAT`]).
+//! `presets/app2e2020-uhd-b12-pcm51`, which its `case` field states, and
+//! [`build_case`] rebuilds it byte for byte from the recipe file. The
+//! README and the CPL Annotation record the case name, the recipe hash and
+//! the builder format ([`FORMAT`]).
 //!
 //! Three layers, each usable on its own:
 //! - [`klv`]: KLV triplets, BER lengths, local sets, Primer Pack.

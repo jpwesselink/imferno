@@ -1,5 +1,6 @@
 format = 3
 name = "operational-pattern-marker-bit"
+case = "mutations/st377-1-2011/operational-pattern-marker-bit"
 seed = 5
 description = "The App #2E 2020 base package with one change: in the picture Track File, the operational pattern is set to the UL 060e2b34.04010101.0d010201.01010000. This breaks ST 377-1:2011 §8.3.3 (operational pattern marker bit), reported as an error."
 expect = "ST377-1:2011:8.3.3/OperationalPatternMarkerBit Error"

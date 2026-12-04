@@ -1,5 +1,6 @@
 format = 3
 name = "wave-block-align"
+case = "mutations/st2067-2-2020/wave-block-align"
 seed = 5
 description = "The App #2E 2020 base package with these changes: in the audio Track File, the BlockAlign and AverageBytesPerSecond of the File Descriptor are set to 7 and 336000. This breaks ST 2067-2:2020 §5.3.4.1 (wave block align), reported as an error."
 expect = "ST2067-2:2020:5.3.4.1/WaveBlockAlign Error"

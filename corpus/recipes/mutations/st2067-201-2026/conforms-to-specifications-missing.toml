@@ -1,5 +1,6 @@
 format = 3
 name = "conforms-to-specifications-missing"
+case = "mutations/st2067-201-2026/conforms-to-specifications-missing"
 seed = 16
 description = 'The App #2E 2020 "app2e2020-iab" package with one change: in the IAB Track File, the ConformsToSpecifications of the Preface is removed. This breaks ST 2067-201:2026 §5.2 (conforms to specifications missing), reported as an error.'
 expect = "ST2067-201:2026:5.2/ConformsToSpecificationsMissing Error"

@@ -1,5 +1,6 @@
 format = 3
 name = "sound-field-group-label-count"
+case = "mutations/st2067-2-2020/sound-field-group-label-count"
 seed = 5
 description = "The App #2E 2020 base package with these changes: in the audio Track File, a second SoundfieldGroupLabelSubDescriptor is added, a copy of the first; the SoundfieldGroupLinkID of AudioChannelLabelSubDescriptor 2 is set to the value of the MCALinkID of SoundfieldGroupLabelSubDescriptor 2. This breaks ST 2067-2:2020 §5.3.6.3 (sound field group label count), reported as an error."
 expect = "ST2067-2:2020:5.3.6.3/SoundFieldGroupLabelCount Error"

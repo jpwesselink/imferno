@@ -1,5 +1,6 @@
 format = 3
 name = "app2e2020-stereo"
+case = "presets/app2e2020-stereo"
 seed = 33
 description = "A valid App #2E 2020 package with a stereoscopic picture: each Resource of the Main Image track plays a left and a right eye Track File (ST 2067-2 Annex C)."
 expect = "valid"

@@ -1,5 +1,6 @@
 format = 3
 name = "stored-size"
+case = "mutations/st2067-21-2020/stored-size"
 seed = 5
 description = "The App #2E 2020 base package with these changes: in the picture Track File, the StoredWidth and DisplayWidth of the File Descriptor are both set to 1000; the SampledWidth of the File Descriptor is removed. This breaks ST 2067-21:2020 §6.2.1.1 (stored size), reported as an error."
 expect = "ST2067-21:2020:6.2.1.1/StoredSize Error"

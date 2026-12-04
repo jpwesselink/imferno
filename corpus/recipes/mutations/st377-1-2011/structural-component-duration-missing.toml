@@ -1,5 +1,6 @@
 format = 3
 name = "structural-component-duration-missing"
+case = "mutations/st377-1-2011/structural-component-duration-missing"
 seed = 5
 description = "The App #2E 2020 base package with one change: in the picture Track File, the ComponentLength of the SourceClip is removed. This breaks ST 377-1:2011 Annex B.8 (structural component duration missing), reported as an error."
 expect = "ST377-1:2011:B.8/StructuralComponentDurationMissing Error"

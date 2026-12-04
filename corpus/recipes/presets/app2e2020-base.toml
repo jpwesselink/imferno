@@ -1,5 +1,6 @@
 format = 3
 name = "app2e2020-base"
+case = "presets/app2e2020-base"
 seed = 5
 description = "A valid App #2E 2020 package: HD picture, stereo PCM audio and timed text, in one CPL. Most fault cases start from this package."
 expect = "valid"

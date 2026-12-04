@@ -1,5 +1,6 @@
 format = 3
 name = "certificate-validity-not-nested"
+case = "mutations/st430-2-2017/certificate-validity-not-nested"
 seed = 24
 description = 'The App #2E 2020 "app2e2020-signed-cpl" package with one change: the signer certificate of the chain that signs the CPL expires on 2050-06-01. This breaks ST 430-2:2017 §6.2 (certificate validity not nested), reported as an error.'
 expect = "ST430-2:2017:6.2/CertificateValidityNotNested Error"

@@ -1,5 +1,6 @@
 format = 3
 name = "component-ref-values"
+case = "mutations/st2067-21-2020/component-ref-values"
 seed = 5
 description = "The App #2E 2020 base package with one change: in the picture Track File, the ComponentMaxRef of the File Descriptor is set to 1000. This breaks ST 2067-21:2020 §6.3.2 (component ref values), reported as an error."
 expect = "ST2067-21:2020:6.3.2/ComponentRefValues Error"

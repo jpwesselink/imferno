@@ -1,5 +1,6 @@
 format = 3
 name = "chunk-offset-not-zero"
+case = "mutations/st429-9-2014/chunk-offset-not-zero"
 seed = 5
 description = 'The App #2E 2020 base package with one change: the Offset of the Chunk of the picture Track File in the Asset Map is set to "1". This breaks ST 429-9:2014 §7.3 (chunk offset not zero), reported as an error.'
 expect = "ST429-9:2014:7.3/ChunkOffsetNotZero Error"

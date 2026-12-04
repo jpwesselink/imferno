@@ -1,5 +1,6 @@
 format = 3
 name = "virtual-track-parameter-set-invalid"
+case = "mutations/st2067-204-2026-05/virtual-track-parameter-set-invalid"
 seed = 19
 description = 'The App #2E 2026 "app2e2026-adm" package with one change: the Id of the ADMAudioVirtualTrackParameterSet of the ExtensionProperties in the CPL is set to "parameter-set-1". This breaks ST 2067-204:2026-05 §6.3.4.1 (virtual track parameter set invalid), reported as an error.'
 expect = "ST2067-204:2026-05:6.3.4.1/VirtualTrackParameterSetInvalid Error"

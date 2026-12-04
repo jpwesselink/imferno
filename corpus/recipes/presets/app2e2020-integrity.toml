@@ -1,5 +1,6 @@
 format = 3
 name = "app2e2020-integrity"
+case = "presets/app2e2020-integrity"
 seed = 28
 description = "A valid App #2E 2020 package whose picture frames carry integrity checks (MICs, ST 2067-2 §5.2.4) without being encrypted."
 expect = "valid"

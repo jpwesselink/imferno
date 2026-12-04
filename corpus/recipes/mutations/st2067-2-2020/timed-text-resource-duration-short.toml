@@ -1,5 +1,6 @@
 format = 3
 name = "timed-text-resource-duration-short"
+case = "mutations/st2067-2-2020/timed-text-resource-duration-short"
 seed = 5
 description = 'The App #2E 2020 base package with one change: in the timed text Track File, in the essence, "end="3f"" is replaced with "end="30f"". This breaks ST 2067-2:2020 §6.3.3 (timed text resource duration short), reported as an error.'
 expect = "ST2067-2:2020:6.3.3/TimedTextResourceDurationShort Error"

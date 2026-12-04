@@ -1,5 +1,6 @@
 format = 3
 name = "cryptographic-context-missing"
+case = "mutations/st429-6-2006/cryptographic-context-missing"
 seed = 28
 description = 'The App #2E 2020 "app2e2020-encrypted" package with one change: in the picture Track File, the CryptographicContext set is removed. This breaks ST 429-6:2006 §5 (cryptographic context missing), reported as an error.'
 expect = "ST429-6:2006:5/CryptographicContextMissing Error"

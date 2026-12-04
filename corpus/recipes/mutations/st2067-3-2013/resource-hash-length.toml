@@ -1,5 +1,6 @@
 format = 3
 name = "resource-hash-length"
+case = "mutations/st2067-3-2013/resource-hash-length"
 seed = 1
 description = 'The App #2 2013 base package with one change: the TrackFileId of the Resource of the MainImageSequence in the CPL gets a Hash element with the text "AAAA" after it. This breaks ST 2067-3:2013 §6.12.4 (resource hash length), reported as an error.'
 expect = "ST2067-3:2013:6.12.4/ResourceHashLength Error"

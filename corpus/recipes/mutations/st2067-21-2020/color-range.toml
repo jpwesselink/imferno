@@ -1,5 +1,6 @@
 format = 3
 name = "color-range"
+case = "mutations/st2067-21-2020/color-range"
 seed = 7
 description = 'The App #2E 2020 "app2e2020-ycc-p5994" package with one change: in the picture Track File, the ColorRange of the File Descriptor is set to 1000. This breaks ST 2067-21:2020 §6.4.3 (color range), reported as an error.'
 expect = "ST2067-21:2020:6.4.3/ColorRange Error"

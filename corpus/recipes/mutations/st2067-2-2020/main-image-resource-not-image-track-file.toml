@@ -1,5 +1,6 @@
 format = 3
 name = "main-image-resource-not-image-track-file"
+case = "mutations/st2067-2-2020/main-image-resource-not-image-track-file"
 seed = 5
 description = "The App #2E 2020 base package with these changes: the Resource of the MainImageSequence in the CPL is duplicated, and the copy gets new Ids; the Resource of the MainAudioSequence in the CPL is duplicated, and the copy gets new Ids; the Resource of the SubtitlesSequence in the CPL is duplicated, and the copy gets new Ids; the SourceEncoding of Resource 2 of the MainImageSequence in the CPL is given the text of the SourceEncoding of Resource 2 of the SubtitlesSequence in the CPL; the TrackFileId of Resource 2 of the MainImageSequence in the CPL is given the text of the TrackFileId of Resource 2 of the SubtitlesSequence in the CPL. This breaks ST 2067-2:2020 §6.3.1 (main image resource not image track file), reported as an error."
 expect = "ST2067-2:2020:6.3.1/MainImageResourceNotImageTrackFile Error"

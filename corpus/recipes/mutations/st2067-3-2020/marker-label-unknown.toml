@@ -1,5 +1,6 @@
 format = 3
 name = "marker-label-unknown"
+case = "mutations/st2067-3-2020/marker-label-unknown"
 seed = 5
 description = 'The App #2E 2020 base package with one change: the MainImageSequence in the CPL gets a MarkerSequence element with EditRate "24 1", IntrinsicDuration "3", Label "WIBL" and Offset "0" before it. This breaks ST 2067-3:2020 §6.14.1.2 (marker label unknown), reported as an error.'
 expect = "ST2067-3:2020:6.14.1.2/MarkerLabelUnknown Error"

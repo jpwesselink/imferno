@@ -1,5 +1,6 @@
 format = 3
 name = "image-characteristics"
+case = "mutations/st2067-20-2016/image-characteristics"
 seed = 2
 description = "The App #2 2016 base package with these changes: in the picture Track File, the StoredWidth, StoredHeight, SampledWidth, SampledHeight, DisplayWidth and DisplayHeight of the File Descriptor are set to 3840, 2160, 3840, 2160, 3840 and 2160; the Xsiz, Ysiz, XTsiz and YTsiz of the JPEG2000SubDescriptor are set to 3840, 2160, 3840 and 2160. This breaks ST 2067-20:2016 §5.1.2 (image characteristics), reported as an error."
 expect = "ST2067-20:2016:5.1.2/ImageCharacteristics Error"

@@ -1,5 +1,6 @@
 format = 3
 name = "sound-essence-coding-not-pcm"
+case = "mutations/st2067-2-2020/sound-essence-coding-not-pcm"
 seed = 5
 description = "The App #2E 2020 base package with one change: in the audio Track File, the SoundCompression of the File Descriptor is set to the UL 060e2b34.04010101.04020202.01000000. This breaks ST 2067-2:2020 §5.3.3 (sound essence coding not PCM), reported as an error."
 expect = "ST2067-2:2020:5.3.3/SoundEssenceCodingNotPcm Error"

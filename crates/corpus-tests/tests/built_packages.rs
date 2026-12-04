@@ -279,7 +279,7 @@ fn tree_hash(dir: &Path) -> String {
 }
 
 #[test]
-fn recipe_to_id_to_identical_bytes() {
+fn recipe_to_name_to_identical_bytes() {
     let recipes = tempfile::tempdir().unwrap();
     let recipe = Recipe::preset("app2e2020-uhd-b12-pcm51", 6).unwrap();
     let id = recipe.save(recipes.path()).unwrap();
@@ -304,8 +304,8 @@ fn recipe_to_id_to_identical_bytes() {
         (id.as_str(), hash.as_str(), tree_hash(&a).as_str()),
         (
             "presets/app2e2020-uhd-b12-pcm51",
-            "c931a2f4",
-            "15a8ff3e536a8dc8dca3e8948eae05ea924ad1d826601a369e7f28d34c49f16d"
+            "01bdd0da",
+            "bfa040d9b5921c77d745efede5fb678db614b1962b0324b7057bbd03e69a9566"
         ),
         "case {id}"
     );
@@ -427,6 +427,8 @@ fn isxd_track_file_outside_an_isxd_virtual_track() {
     let (_, base) = preset("app2e2020-isxd", 15);
     let mut recipe = Recipe::preset("app2e2020-isxd", 15).unwrap();
     recipe.name = "isxd-virtual-track-missing".into();
+    // Another package: not the committed case of the preset.
+    recipe.case = None;
     recipe
         .mutations
         .push(imferno_builder::recipe::MutationSpec {

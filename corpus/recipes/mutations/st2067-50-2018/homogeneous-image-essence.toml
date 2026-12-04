@@ -1,5 +1,6 @@
 format = 3
 name = "homogeneous-image-essence"
+case = "mutations/st2067-50-2018/homogeneous-image-essence"
 seed = 23
 description = 'The App #5 (ACES) "app5v2018-picture2" package with these changes: in the second picture Track File, the StoredWidth and DisplayWidth of the File Descriptor are both set to 2048. This breaks ST 2067-50:2018 §9.2 (homogeneous image essence), reported as an error.'
 expect = "ST2067-50:2018:9.2/HomogeneousImageEssence Error"

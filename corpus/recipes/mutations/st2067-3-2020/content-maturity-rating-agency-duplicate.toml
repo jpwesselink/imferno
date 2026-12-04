@@ -1,5 +1,6 @@
 format = 3
 name = "content-maturity-rating-agency-duplicate"
+case = "mutations/st2067-3-2020/content-maturity-rating-agency-duplicate"
 seed = 5
 description = 'The App #2E 2020 base package with one change: the ExtensionProperties of the CPL gets a LocaleList element with Agency "http://www.mpaa.org/2003-ratings", Rating "R", Agency "http://www.mpaa.org/2003-ratings" and Rating "PG" before it. This breaks ST 2067-3:2020 §6.5.4 (content maturity rating agency duplicate), reported as an error.'
 expect = "ST2067-3:2020:6.5.4/ContentMaturityRatingAgencyDuplicate Error"

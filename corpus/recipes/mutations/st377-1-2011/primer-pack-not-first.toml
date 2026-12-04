@@ -1,5 +1,6 @@
 format = 3
 name = "primer-pack-not-first"
+case = "mutations/st377-1-2011/primer-pack-not-first"
 seed = 5
 description = "The App #2E 2020 base package with these changes: in the picture Track File, the primer set is moved after the Identification set; the Preface set is moved after the primer set. This breaks ST 377-1:2011 §9.1 (primer pack not first), reported as an error."
 expect = "ST377-1:2011:9.1/PrimerPackNotFirst Error"

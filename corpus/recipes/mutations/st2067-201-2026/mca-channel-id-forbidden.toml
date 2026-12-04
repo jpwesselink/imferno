@@ -1,5 +1,6 @@
 format = 3
 name = "mca-channel-id-forbidden"
+case = "mutations/st2067-201-2026/mca-channel-id-forbidden"
 seed = 16
 description = 'The App #2E 2020 "app2e2020-iab" package with one change: in the IAB Track File, the MCAChannelID of the IABSoundfieldLabelSubDescriptor is set to 1. This breaks ST 2067-201:2026 Annex C.2 (MCA channel Id forbidden), reported as an error.'
 expect = "ST2067-201:2026:C.2/MCAChannelIDForbidden Error"

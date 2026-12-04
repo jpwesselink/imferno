@@ -1,5 +1,6 @@
 format = 3
 name = "app2e2020-anc"
+case = "presets/app2e2020-anc"
 seed = 34
 description = "A valid App #2E 2020 package with an Ancillary Data Track File of ST 436-1 ANC packets (ST 2067-2 §5.5)."
 expect = "valid"

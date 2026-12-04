@@ -1,5 +1,6 @@
 format = 3
 name = "pixel-decoder-structure"
+case = "mutations/st2067-101-2014/pixel-decoder-structure"
 seed = 12
 description = 'The App #2E 2020 "app2e2020-opl" package with one change: the InputImageSequence of Macro 1 in the Output Profile List is removed. This breaks ST 2067-101:2014 §7.1 (pixel decoder structure), reported as an error.'
 expect = "ST2067-101:2014:7.1/PixelDecoderStructure Error"

@@ -1,5 +1,6 @@
 format = 3
 name = "edit-rate-not-homogeneous"
+case = "mutations/st2067-203-2023/edit-rate-not-homogeneous"
 seed = 21
 description = 'The App #2E 2020 "app2e2020-sadm-sadm2" package with these changes: in the second S-ADM Track File, the edit rate is set to 48/1; the Track File holds 2 frames. This breaks ST 2067-203:2023 §6.3.3 (edit rate not homogeneous), reported as an error.'
 expect = "ST2067-203:2023:6.3.3/EditRateNotHomogeneous Error"

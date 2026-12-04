@@ -1,5 +1,6 @@
 format = 3
 name = "audio-edit-rate-mismatch"
+case = "mutations/st2067-2-2020/audio-edit-rate-mismatch"
 seed = 5
 description = 'The App #2E 2020 base package with these changes: the EditRate of the Resource of the MainAudioSequence in the CPL is set to "96000 1"; the IntrinsicDuration of the Resource of the MainAudioSequence in the CPL is set to "12000"; the SourceDuration of the Resource of the MainAudioSequence in the CPL is set to "12000". This breaks ST 2067-2:2020 §6.3.2 (audio edit rate mismatch), reported as an error.'
 expect = "ST2067-2:2020:6.3.2/AudioEditRateMismatch Error"

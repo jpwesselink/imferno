@@ -1,5 +1,6 @@
 format = 3
 name = "channel-count-not-zero"
+case = "mutations/st2067-201-2019/channel-count-not-zero"
 seed = 17
 description = 'The App #2E 2016 "app2e2016-iab" package with one change: in the IAB Track File, the ChannelCount of the File Descriptor is set to 2. This breaks ST 2067-201:2019 §5.9 (channel count not zero), reported as an error.'
 expect = "ST2067-201:2019:5.9/ChannelCountNotZero Error"

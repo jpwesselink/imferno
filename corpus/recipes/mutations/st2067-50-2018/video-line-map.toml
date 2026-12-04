@@ -1,5 +1,6 @@
 format = 3
 name = "video-line-map"
+case = "mutations/st2067-50-2018/video-line-map"
 seed = 20
 description = "The App #5 (ACES) base package with one change: in the picture Track File, the VideoLineMap of the File Descriptor is set to a batch of 2 items: 0000002a and 00000000. This breaks ST 2067-50:2018 §5.2 (video line map), reported as an error."
 expect = "ST2067-50:2018:5.2/VideoLineMap Error"

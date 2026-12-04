@@ -1,5 +1,6 @@
 format = 3
 name = "coding-equations-unknown"
+case = "mutations/st2067-21-2020/coding-equations-unknown"
 seed = 7
 description = 'The App #2E 2020 "app2e2020-ycc-p5994" package with one change: in the picture Track File, the CodingEquations of the File Descriptor is set to the UL 060e2b34.04010101.04010101.027f0000. This breaks ST 2067-21:2020 §6.2.3 (coding equations unknown), reported as an error.'
 expect = "ST2067-21:2020:6.2.3/CodingEquationsUnknown Error"

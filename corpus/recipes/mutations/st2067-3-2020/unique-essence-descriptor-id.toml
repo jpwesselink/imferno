@@ -1,5 +1,6 @@
 format = 3
 name = "unique-essence-descriptor-id"
+case = "mutations/st2067-3-2020/unique-essence-descriptor-id"
 seed = 5
 description = "The App #2E 2020 base package with one change: EssenceDescriptor 1 in the CPL is duplicated. This breaks ST 2067-3:2020 §6.7.1 (unique essence descriptor Id), reported as an error."
 expect = "ST2067-3:2020:6.7.1/UniqueEssenceDescriptorId Error"

@@ -1,5 +1,6 @@
 format = 3
 name = "audio-essence-not-homogeneous"
+case = "mutations/st2067-2-2020/audio-essence-not-homogeneous"
 seed = 37
 description = 'The App #2E 2020 "app2e2020-audiob" package with one change: in the audio Track File of the second audio Virtual Track, the audio is sampled at 96000 Hz. This breaks ST 2067-2:2020 §6.2.1 (audio essence not homogeneous), reported as an error.'
 expect = "ST2067-2:2020:6.2.1/AudioEssenceNotHomogeneous Error"

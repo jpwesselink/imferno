@@ -1,5 +1,6 @@
 format = 3
 name = "data-element-key-invalid"
+case = "mutations/st2067-202-2023/data-element-key-invalid"
 seed = 15
 description = 'The App #2E 2020 "app2e2020-isxd" package with one change: in the ISXD Track File, the essence element key is set to the UL 060e2b34.01020101.0d010301.17010b01. This breaks ST 2067-202:2023 §8.1 (data element key invalid), reported as an error.'
 expect = "ST2067-202:2023:8.1/DataElementKeyInvalid Error"

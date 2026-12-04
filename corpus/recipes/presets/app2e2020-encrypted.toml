@@ -1,5 +1,6 @@
 format = 3
 name = "app2e2020-encrypted"
+case = "presets/app2e2020-encrypted"
 seed = 28
 description = "A valid App #2E 2020 package whose picture is encrypted with AES-128 (ST 429-6). The key is made up for testing."
 expect = "valid"

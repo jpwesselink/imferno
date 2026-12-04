@@ -1,5 +1,6 @@
 format = 3
 name = "mca-tag-symbol-syntax"
+case = "mutations/st377-4-2012/mca-tag-symbol-syntax"
 seed = 5
 description = 'The App #2E 2020 base package with one change: in the audio Track File, the MCATagSymbol of AudioChannelLabelSubDescriptor 1 is set to "1x". This breaks ST 377-4:2012 §6.3.3 (MCA tag symbol syntax), reported as an error.'
 expect = "ST377-4:2012:6.3.3/MCATagSymbolSyntax Error"

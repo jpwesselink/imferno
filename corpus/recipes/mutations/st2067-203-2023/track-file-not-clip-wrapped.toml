@@ -1,5 +1,6 @@
 format = 3
 name = "track-file-not-clip-wrapped"
+case = "mutations/st2067-203-2023/track-file-not-clip-wrapped"
 seed = 18
 description = 'The App #2E 2020 "app2e2020-sadm" package with these changes: in the S-ADM Track File, the ContainerFormat of the File Descriptor is set to the UL 060e2b34.0401010d.0d010301.02250100; the EssenceContainers of the Preface is set to a batch of one UL, 060e2b34.0401010d.0d010301.02250100; the essence containers are set to the UL 060e2b34.0401010d.0d010301.02250100. This breaks ST 2067-203:2023 §5.4 (track file not clip wrapped), reported as an error.'
 expect = "ST2067-203:2023:5.4/TrackFileNotClipWrapped Error"

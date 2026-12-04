@@ -1,5 +1,6 @@
 format = 3
 name = "app2e2020-rate-mismatch"
+case = "presets/app2e2020-rate-mismatch"
 seed = 5
 description = "The App #2E 2020 base package with the picture Track File at 25 frames per second under a CPL at 24. This breaks ST 2067-2:2020 §6.3.1."
 expect = "ST2067-2:2020:6.3.1/MainImageEditRateMismatch Error"

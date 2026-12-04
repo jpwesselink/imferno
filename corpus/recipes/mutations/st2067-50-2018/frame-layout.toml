@@ -1,5 +1,6 @@
 format = 3
 name = "frame-layout"
+case = "mutations/st2067-50-2018/frame-layout"
 seed = 20
 description = "The App #5 (ACES) base package with one change: in the picture Track File, the FrameLayout of the File Descriptor is set to 1. This breaks ST 2067-50:2018 §5.2 (frame layout), reported as an error."
 expect = "ST2067-50:2018:5.2/FrameLayout Error"

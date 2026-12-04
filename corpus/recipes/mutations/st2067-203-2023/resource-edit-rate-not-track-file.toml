@@ -1,5 +1,6 @@
 format = 3
 name = "resource-edit-rate-not-track-file"
+case = "mutations/st2067-203-2023/resource-edit-rate-not-track-file"
 seed = 18
 description = 'The App #2E 2020 "app2e2020-sadm" package with these changes: the EditRate of the Resource of the MGASADMSignalSequence in the CPL is set to "48 1"; the IntrinsicDuration of the Resource of the MGASADMSignalSequence in the CPL is set to "6"; the SourceDuration of the Resource of the MGASADMSignalSequence in the CPL is set to "6". This breaks ST 2067-203:2023 §6.3.2 (resource edit rate not track file), reported as an error.'
 expect = "ST2067-203:2023:6.3.2/ResourceEditRateNotTrackFile Error"

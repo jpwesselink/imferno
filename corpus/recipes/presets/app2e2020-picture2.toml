@@ -1,5 +1,6 @@
 format = 3
 name = "app2e2020-picture2"
+case = "presets/app2e2020-picture2"
 seed = 31
 description = "A valid App #2E 2020 package whose Main Image Virtual Track plays two picture Track Files one after the other."
 expect = "valid"

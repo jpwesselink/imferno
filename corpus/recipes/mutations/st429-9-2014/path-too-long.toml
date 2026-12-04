@@ -1,5 +1,6 @@
 format = 3
 name = "path-too-long"
+case = "mutations/st429-9-2014/path-too-long"
 seed = 5
 description = 'The App #2E 2020 base package with one change: in the timed text Track File, the file is named "timed_text_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.mxf". This breaks ST 429-9:2014 Annex A.2 (path too long), reported as an error.'
 expect = "ST429-9:2014:A.2/PathTooLong Error"

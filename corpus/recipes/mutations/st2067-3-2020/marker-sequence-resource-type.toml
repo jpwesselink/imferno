@@ -1,5 +1,6 @@
 format = 3
 name = "marker-sequence-resource-type"
+case = "mutations/st2067-3-2020/marker-sequence-resource-type"
 seed = 5
 description = 'The App #2E 2020 base package with these changes: the Id of EssenceDescriptor 3 in the CPL is set to "urn:uuid:eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee"; the SourceEncoding of the Resource of the SubtitlesSequence in the CPL is set to "urn:uuid:eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee"; the MainImageSequence in the CPL gets a MarkerSequence element with EditRate "24 1", IntrinsicDuration "3", EntryPoint "0", SourceDuration "3", SourceEncoding "urn:uuid:eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee" and TrackFileId "urn:uuid:707b2d02-9d59-463f-97a2-cb98b2e2f7f5" before it. This breaks ST 2067-3:2020 §6.9.3.1 (marker sequence resource type), reported as an error.'
 expect = "ST2067-3:2020:6.9.3.1/MarkerSequenceResourceType Error"

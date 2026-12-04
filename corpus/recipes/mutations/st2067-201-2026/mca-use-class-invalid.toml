@@ -1,5 +1,6 @@
 format = 3
 name = "mca-use-class-invalid"
+case = "mutations/st2067-201-2026/mca-use-class-invalid"
 seed = 16
 description = 'The App #2E 2020 "app2e2020-iab" package with one change: in the IAB Track File, the MCAUseClass of the IABSoundfieldLabelSubDescriptor is set to "QQQQ". This breaks ST 2067-201:2026 §5.10.3 (MCA use class invalid), reported as an error.'
 expect = "ST2067-201:2026:5.10.3/MCAUseClassInvalid Error"

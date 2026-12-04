@@ -1,5 +1,6 @@
 format = 3
 name = "app2e2026-base"
+case = "presets/app2e2026-base"
 seed = 10
 description = "A valid App #2E 2026 package: HD picture, stereo PCM audio and timed text, in one CPL."
 expect = "valid"

@@ -1,5 +1,6 @@
 format = 3
 name = "app2e2020-scm"
+case = "presets/app2e2020-scm"
 seed = 13
 description = "A valid App #2E 2020 package with a Sidecar Composition Map that associates one small text file with the CPL."
 expect = "valid"

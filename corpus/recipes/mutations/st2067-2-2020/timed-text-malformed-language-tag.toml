@@ -1,5 +1,6 @@
 format = 3
 name = "timed-text-malformed-language-tag"
+case = "mutations/st2067-2-2020/timed-text-malformed-language-tag"
 seed = 5
 description = 'The App #2E 2020 base package with one change: in the timed text Track File, the RFC5646LanguageTagList of the File Descriptor is set to "en-!". This breaks ST 2067-2:2020 Annex H (timed text malformed language tag), reported as an error.'
 expect = "ST2067-2:2020:H/TimedTextMalformedLanguageTag Error"

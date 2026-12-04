@@ -1,5 +1,6 @@
 format = 3
 name = "track-file-audio-sample-rate"
+case = "mutations/st2067-203-2023/track-file-audio-sample-rate"
 seed = 18
 description = 'The App #2E 2020 "app2e2020-sadm" package with one change: in the S-ADM Track File, the AudioSampleRate of the File Descriptor is set to 44100/1. This breaks ST 2067-203:2023 §5.5.1 (track file audio sample rate), reported as an error.'
 expect = "ST2067-203:2023:5.5.1/TrackFileAudioSampleRate Error"

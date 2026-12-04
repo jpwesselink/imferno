@@ -1,5 +1,6 @@
 format = 3
 name = "forbidden-mca-sub-descriptor"
+case = "mutations/st2067-201-2026/forbidden-mca-sub-descriptor"
 seed = 16
 description = 'The App #2E 2020 "app2e2020-iab" package with one change: in the IAB Track File, a new AudioChannelLabelSubDescriptor with the items of the IABSoundfieldLabelSubDescriptor is added to the File Descriptor. This breaks ST 2067-201:2026 §5.10.2 (forbidden MCA sub descriptor), reported as an error.'
 expect = "ST2067-201:2026:5.10.2/ForbiddenMCASubDescriptor Error"

@@ -1,5 +1,6 @@
 format = 3
 name = "virtual-track-continuity"
+case = "mutations/st2067-3-2020/virtual-track-continuity"
 seed = 5
 description = "The App #2E 2020 base package with these changes: the Segment in the CPL is duplicated, and the copy gets new Ids; the SubtitlesSequence of Segment 2 in the CPL is removed. This breaks ST 2067-3:2020 §6.9.3 (virtual track continuity), reported as an error."
 expect = "ST2067-3:2020:6.9.3/VirtualTrackContinuity Error"

@@ -1,5 +1,6 @@
 format = 3
 name = "app2e-two-editions"
+case = "presets/app2e-two-editions"
 seed = 7
 description = "Two CPLs, one of App #2E 2023 and one of App #2E 2026, that share one HD picture Track File. The first plays stereo audio, the second 5.1 audio."
 expect = "valid"

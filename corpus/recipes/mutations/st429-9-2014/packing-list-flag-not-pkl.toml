@@ -1,5 +1,6 @@
 format = 3
 name = "packing-list-flag-not-pkl"
+case = "mutations/st429-9-2014/packing-list-flag-not-pkl"
 seed = 5
 description = 'The App #2E 2020 base package with one change: the Id of the CPL in the Asset Map gets a PackingList element with the text "true" after it. This breaks ST 429-9:2014 §6.3 (packing list flag not PKL), reported as an error.'
 expect = "ST429-9:2014:6.3/PackingListFlagNotPkl Error"

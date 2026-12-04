@@ -1,5 +1,6 @@
 format = 3
 name = "required-stored-width"
+case = "mutations/st2067-21-2020/required-stored-width"
 seed = 5
 description = "The App #2E 2020 base package with one change: in the picture Track File, the StoredWidth of the File Descriptor is removed. This breaks ST 2067-21:2020 §6.1.1 (required stored width), reported as an error."
 expect = "ST2067-21:2020:6.1.1/RequiredStoredWidth Error"

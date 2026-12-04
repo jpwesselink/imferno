@@ -1,5 +1,6 @@
 format = 3
 name = "scanning-direction"
+case = "mutations/st2067-21-2020/scanning-direction"
 seed = 5
 description = "The App #2E 2020 base package with one change: in the picture Track File, the ScanningDirection of the File Descriptor is set to 1. This breaks ST 2067-21:2020 §6.3.1 (scanning direction), reported as an error."
 expect = "ST2067-21:2020:6.3.1/ScanningDirection Error"

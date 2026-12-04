@@ -1,5 +1,6 @@
 format = 3
 name = "uuid-not-version4"
+case = "mutations/st2067-2-2013/uuid-not-version4"
 seed = 1
 description = 'The App #2 2013 base package with these changes: the Id of the README in the Packing List and the Asset Map is set to "urn:uuid:aaaaaaaa-aaaa-5aaa-8aaa-aaaaaaaaaaaa". This breaks ST 2067-2:2013 §4.2 (UUID not version 4), reported as an error.'
 expect = "ST2067-2:2013:4.2/UuidNotVersion4 Error"

@@ -1,5 +1,6 @@
 format = 3
 name = "certificate-authority-key-identifier"
+case = "mutations/st430-2-2017/certificate-authority-key-identifier"
 seed = 24
 description = 'The App #2E 2020 "app2e2020-signed-cpl" package with one change: the signer certificate of the chain that signs the CPL names another key as its authority key. This breaks ST 430-2:2017 §6.2 (certificate authority key identifier), reported as an error.'
 expect = "ST430-2:2017:6.2/CertificateAuthorityKeyIdentifier Error"

@@ -1,5 +1,6 @@
 format = 3
 name = "primary-package-not-file-package"
+case = "mutations/st2067-5-2020/primary-package-not-file-package"
 seed = 5
 description = "The App #2E 2020 base package with one change: in the picture Track File, the PrimaryPackage of the Preface is removed. This breaks ST 2067-5:2020 §5.1.1 (primary package not file package), reported as an error."
 expect = "ST2067-5:2020:5.1.1/PrimaryPackageNotFilePackage Error"

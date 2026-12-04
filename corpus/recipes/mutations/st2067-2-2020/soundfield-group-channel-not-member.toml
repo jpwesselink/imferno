@@ -1,5 +1,6 @@
 format = 3
 name = "soundfield-group-channel-not-member"
+case = "mutations/st2067-2-2020/soundfield-group-channel-not-member"
 seed = 5
 description = 'The App #2E 2020 base package with these changes: in the audio Track File, the MCALabelDictionaryID, MCATagSymbol and MCATagName of AudioChannelLabelSubDescriptor 2 are set to the UL 060e2b34.0401010d.03020120.01000000, "chM1" and "Mono One". This breaks ST 2067-2:2020 §5.3.6.6 (soundfield group channel not member), reported as an error.'
 expect = "ST2067-2:2020:5.3.6.6/SoundfieldGroupChannelNotMember Error"

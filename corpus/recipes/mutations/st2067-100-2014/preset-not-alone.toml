@@ -1,5 +1,6 @@
 format = 3
 name = "preset-not-alone"
+case = "mutations/st2067-100-2014/preset-not-alone"
 seed = 12
 description = 'The App #2E 2020 "app2e2020-opl" package with one change: Macro 5 in the Output Profile List gets a Macro element with Name "preset" and Preset "urn:imferno:preset:preset" after it. This breaks ST 2067-100:2014 Annex B (preset not alone), reported as an error.'
 expect = "ST2067-100:2014:B/PresetNotAlone Error"

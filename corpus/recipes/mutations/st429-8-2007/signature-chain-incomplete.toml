@@ -1,5 +1,6 @@
 format = 3
 name = "signature-chain-incomplete"
+case = "mutations/st429-8-2007/signature-chain-incomplete"
 seed = 24
 description = 'The App #2E 2020 "app2e2020-signed-pkl" package with one change: X509Data 2 of the KeyInfo in the Packing List is removed. This breaks ST 429-8:2007 §5.10 (signature chain incomplete), reported as an error.'
 expect = "ST429-8:2007:5.10/SignatureChainIncomplete Error"

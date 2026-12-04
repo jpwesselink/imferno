@@ -1,5 +1,6 @@
 format = 3
 name = "target-frame-tiff-header"
+case = "mutations/st2067-50-2018/target-frame-tiff-header"
 seed = 20
 description = 'The App #5 (ACES) base package with these changes: in the picture Track File, the resource of Generic Stream partition 1 is set to the bytes 49492a000800000000000000; the MediaType of the TargetFrameSubDescriptor is set to "image/tiff". This breaks ST 2067-50:2018 Annex C.1 (target frame tiff header), reported as an error.'
 expect = "ST2067-50:2018:C.1/TargetFrameTiffHeader Error"

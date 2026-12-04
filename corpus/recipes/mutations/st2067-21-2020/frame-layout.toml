@@ -1,5 +1,6 @@
 format = 3
 name = "frame-layout"
+case = "mutations/st2067-21-2020/frame-layout"
 seed = 5
 description = "The App #2E 2020 base package with one change: in the picture Track File, the FrameLayout of the File Descriptor is set to 2. This breaks ST 2067-21:2020 §6.2.1.3 (frame layout), reported as an error."
 expect = "ST2067-21:2020:6.2.1.3/FrameLayout Error"

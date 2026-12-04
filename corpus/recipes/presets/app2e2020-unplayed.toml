@@ -1,5 +1,6 @@
 format = 3
 name = "app2e2020-unplayed"
+case = "presets/app2e2020-unplayed"
 seed = 39
 description = "A valid App #2E 2020 package with an extra audio Track File that no CPL plays. imferno notes that the file is not used."
 expect = "valid"

@@ -1,5 +1,6 @@
 format = 3
 name = "white-ref-level"
+case = "mutations/st2067-20-2016/white-ref-level"
 seed = 2
 description = "The App #2 2016 base package with one change: in the picture Track File, the WhiteRefLevel of the File Descriptor is set to 1000. This breaks ST 2067-20:2016 §6.1.2.3.3 (white ref level), reported as an error."
 expect = "ST2067-20:2016:6.1.2.3.3/WhiteRefLevel Error"

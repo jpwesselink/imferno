@@ -1,5 +1,6 @@
 format = 3
 name = "color-encoding-unknown"
+case = "mutations/st2067-101-2014/color-encoding-unknown"
 seed = 12
 description = 'The App #2E 2020 "app2e2020-opl" package with one change: the ColorEncoding of the OutputImageSequence of Macro 4 in the Output Profile List is set to "http://www.smpte-ra.org/schemas/2067-102/2014#REC709-RGB-11". This breaks ST 2067-101:2014 §8.1.2.2 (color encoding unknown), reported as an error.'
 expect = "ST2067-101:2014:8.1.2.2/ColorEncodingUnknown Error"

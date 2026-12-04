@@ -1,5 +1,6 @@
 format = 3
 name = "group-of-soundfield-groups-missing-mca-title-version"
+case = "mutations/st2067-2-2020/group-of-soundfield-groups-missing-mca-title-version"
 seed = 38
 description = 'The App #2E 2020 "app2e2020-gosg" package with one change: in the audio Track File, the MCATitleVersion of the GroupOfSoundfieldGroupsLabelSubDescriptor is removed. This breaks ST 2067-2:2020 §5.3.6.5 (group of soundfield groups missing MCA title version), reported as an error.'
 expect = "ST2067-2:2020:5.3.6.5/GroupOfSoundfieldGroupsMissingMCATitleVersion Error"

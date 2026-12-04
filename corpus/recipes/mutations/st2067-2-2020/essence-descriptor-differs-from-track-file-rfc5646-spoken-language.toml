@@ -1,5 +1,6 @@
 format = 3
 name = "essence-descriptor-differs-from-track-file-rfc5646-spoken-language"
+case = "mutations/st2067-2-2020/essence-descriptor-differs-from-track-file-rfc5646-spoken-language"
 seed = 5
 description = 'The App #2E 2020 base package with one change: the RFC5646SpokenLanguage of the SoundfieldGroupLabelSubDescriptor of the SubDescriptors of the WAVEPCMDescriptor in the CPL is set to "fr". This breaks ST 2067-2:2020 §6.8 (essence descriptor differs from track file), reported as an error.'
 expect = "ST2067-2:2020:6.8/EssenceDescriptorDiffersFromTrackFile Error"

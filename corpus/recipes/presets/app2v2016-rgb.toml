@@ -1,5 +1,6 @@
 format = 3
 name = "app2v2016-rgb"
+case = "presets/app2v2016-rgb"
 seed = 2
 description = "A valid App #2 package under the 2016 editions with an RGB picture, stereo PCM audio and timed text."
 expect = "valid"

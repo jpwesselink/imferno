@@ -1,5 +1,6 @@
 format = 3
 name = "app2e2026-adm"
+case = "presets/app2e2026-adm"
 seed = 19
 description = "A valid App #2E 2026 package with an ADM audio Track File in Operational Mode A (ST 2067-204:2026-05)."
 expect = "valid"

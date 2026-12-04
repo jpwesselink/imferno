@@ -1,5 +1,6 @@
 format = 3
 name = "operational-mode-not-recognized"
+case = "mutations/st2067-204-2026-05/operational-mode-not-recognized"
 seed = 19
 description = 'The App #2E 2026 "app2e2026-adm" package with one change: the ADMOperationalMode of the ADMAudioVirtualTrackParameterSet of the ExtensionProperties in the CPL is set to "urn:imferno:operational-mode-x". This goes against the recommendation of ST 2067-204:2026-05 §7.1 (operational mode not recognized); imferno reports it as a warning.'
 expect = "ST2067-204:2026-05:7.1/OperationalModeNotRecognized Warning"

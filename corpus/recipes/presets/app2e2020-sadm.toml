@@ -1,5 +1,6 @@
 format = 3
 name = "app2e2020-sadm"
+case = "presets/app2e2020-sadm"
 seed = 18
 description = "A valid App #2E 2020 package with an MGA S-ADM audio Track File in Operational Mode A (ST 2067-203:2023)."
 expect = "valid"

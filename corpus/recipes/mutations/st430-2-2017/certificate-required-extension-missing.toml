@@ -1,5 +1,6 @@
 format = 3
 name = "certificate-required-extension-missing"
+case = "mutations/st430-2-2017/certificate-required-extension-missing"
 seed = 24
 description = 'The App #2E 2020 "app2e2020-signed-cpl" package with one change: the signer certificate of the chain that signs the CPL has no basic constraints extension. This breaks ST 430-2:2017 §5.2 (certificate required extension missing), reported as an error.'
 expect = "ST430-2:2017:5.2/CertificateRequiredExtensionMissing Error"

@@ -1,5 +1,6 @@
 format = 3
 name = "footer-not-closed-complete"
+case = "mutations/st2067-5-2020/footer-not-closed-complete"
 seed = 5
 description = "The App #2E 2020 base package with one change: in the picture Track File, the footer partition is marked closed and incomplete. This breaks ST 2067-5:2020 §5.3 (footer not closed complete), reported as an error."
 expect = "ST2067-5:2020:5.3/FooterNotClosedComplete Error"

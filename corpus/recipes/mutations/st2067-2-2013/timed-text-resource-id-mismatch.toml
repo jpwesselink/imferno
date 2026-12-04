@@ -1,5 +1,6 @@
 format = 3
 name = "timed-text-resource-id-mismatch"
+case = "mutations/st2067-2-2013/timed-text-resource-id-mismatch"
 seed = 1
 description = 'The App #2 2013 base package with these changes: in the timed text Track File, in the essence, "urn:uuid:" is replaced with "urn:uuid:ffffffff-ffff-4fff-8fff-ffffffffffff<!--"; in the essence, "</TimedTextResourceID>" is replaced with "--></TimedTextResourceID>". This breaks ST 2067-2:2013 §5.4.3 (timed text resource Id mismatch), reported as an error.'
 expect = "ST2067-2:2013:5.4.3/TimedTextResourceIdMismatch Error"

@@ -1,5 +1,6 @@
 format = 3
 name = "track-file-sound-compression"
+case = "mutations/st2067-203-2023/track-file-sound-compression"
 seed = 18
 description = 'The App #2E 2020 "app2e2020-sadm" package with one change: in the S-ADM Track File, the SoundCompression of the File Descriptor is set to the UL 060e2b34.0401010d.04030301.00000000. This breaks ST 2067-203:2023 §5.5.1 (track file sound compression), reported as an error.'
 expect = "ST2067-203:2023:5.5.1/TrackFileSoundCompression Error"

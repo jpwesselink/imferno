@@ -1,5 +1,6 @@
 format = 3
 name = "content-storage-not-single"
+case = "mutations/st377-1-2011/content-storage-not-single"
 seed = 5
 description = "The App #2E 2020 base package with one change: in the picture Track File, the ContentStorage set is written twice. This breaks ST 377-1:2011 §9.5.1 (content storage not single), reported as an error."
 expect = "ST377-1:2011:9.5.1/ContentStorageNotSingle Error"

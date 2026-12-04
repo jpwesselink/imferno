@@ -1,5 +1,6 @@
 format = 3
 name = "operational-mode-unknown"
+case = "mutations/st2067-203-2023/operational-mode-unknown"
 seed = 18
 description = 'The App #2E 2020 "app2e2020-sadm" package with one change: the MGASADMOperationalMode of the MGASADMVirtualTrackParameterSet of the ExtensionProperties in the CPL is set to "http://www.smpte-ra.org/ns/2067-203/2022#Operational-Mode-B". This breaks ST 2067-203:2023 §6.3.4.4 (operational mode unknown), reported as an error.'
 expect = "ST2067-203:2023:6.3.4.4/OperationalModeUnknown Error"

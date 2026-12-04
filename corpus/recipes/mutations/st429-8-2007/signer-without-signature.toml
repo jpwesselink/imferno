@@ -1,5 +1,6 @@
 format = 3
 name = "signer-without-signature"
+case = "mutations/st429-8-2007/signer-without-signature"
 seed = 5
 description = 'The App #2E 2020 base package with one change: the AssetList of the Packing List gets a Signer element with X509IssuerName "CN=x", X509SerialNumber "1" and X509SubjectName "CN=x" after it. This breaks ST 429-8:2007 §5.9 (signer without signature), reported as an error.'
 expect = "ST429-8:2007:5.9/SignerWithoutSignature Error"

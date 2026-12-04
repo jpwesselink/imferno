@@ -1,5 +1,6 @@
 format = 3
 name = "track-file-media-type"
+case = "mutations/st2067-2-2020/track-file-media-type"
 seed = 5
 description = 'The App #2E 2020 base package with one change: the Type of the picture Track File in the Packing List is set to "text/xml". This breaks ST 2067-2:2020 §5.1.6 (track file media type), reported as an error.'
 expect = "ST2067-2:2020:5.1.6/TrackFileMediaType Error"

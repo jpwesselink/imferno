@@ -1,5 +1,6 @@
 format = 3
 name = "soundfield-group-link-id-duplicate"
+case = "mutations/st2067-204-2026-05/soundfield-group-link-id-duplicate"
 seed = 19
 description = 'The App #2E 2026 "app2e2026-adm" package with these changes: the ADMOperationalMode of the ADMAudioVirtualTrackParameterSet of the ExtensionProperties in the CPL gets an ADMSoundfieldGroupSelector element with ResourceId "urn:uuid:00000000-0000-4000-8000-000000000000" and ADMSoundfieldGroupLinkID "urn:uuid:7b1d4c2f-3a5e-4b9c-8d2f-1e3a4b5c6d77" after it; the ResourceId of the ADMSoundfieldGroupSelector of the ADMAudioVirtualTrackParameterSet of the ExtensionProperties in the CPL is given the text of the Id of the Resource of the ADMAudioSequence in the CPL; the ADMSoundfieldGroupLinkID of the ADMSoundfieldGroupSelector of the ADMAudioVirtualTrackParameterSet of the ExtensionProperties in the CPL is duplicated. This breaks ST 2067-204:2026-05 §6.3.4.5 (soundfield group link Id duplicate), reported as an error.'
 expect = "ST2067-204:2026-05:6.3.4.5/SoundfieldGroupLinkIdDuplicate Error"

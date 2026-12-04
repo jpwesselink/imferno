@@ -1,5 +1,6 @@
 format = 3
 name = "partition-mixed-content"
+case = "mutations/st2067-5-2020/partition-mixed-content"
 seed = 5
 description = "The App #2E 2020 base package with one change: in the picture Track File, the index table is placed in the footer partition. This breaks ST 2067-5:2020 §5.1.5 (partition mixed content), reported as an error."
 expect = "ST2067-5:2020:5.1.5/PartitionMixedContent Error"

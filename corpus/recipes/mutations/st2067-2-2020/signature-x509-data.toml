@@ -1,5 +1,6 @@
 format = 3
 name = "signature-x509-data"
+case = "mutations/st2067-2-2020/signature-x509-data"
 seed = 24
 description = 'The App #2E 2020 "app2e2020-signed-cpl" package with one change: the X509IssuerSerial of X509Data 1 of the KeyInfo in the CPL is removed. This breaks ST 2067-2:2020 §6.9 (signature x 509 data), reported as an error.'
 expect = "ST2067-2:2020:6.9/SignatureX509Data Error"

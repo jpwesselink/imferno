@@ -1,5 +1,6 @@
 format = 3
 name = "soundfield-group-missing-mca-audio-element-kind"
+case = "mutations/st2067-2-2020/soundfield-group-missing-mca-audio-element-kind"
 seed = 5
 description = "The App #2E 2020 base package with one change: in the audio Track File, the MCAAudioElementKind of the SoundfieldGroupLabelSubDescriptor is removed. This breaks ST 2067-2:2020 §5.3.6.5 (soundfield group missing MCA audio element kind), reported as an error."
 expect = "ST2067-2:2020:5.3.6.5/SoundfieldGroupMissingMCAAudioElementKind Error"

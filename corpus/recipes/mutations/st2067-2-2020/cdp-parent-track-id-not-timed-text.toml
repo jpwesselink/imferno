@@ -1,5 +1,6 @@
 format = 3
 name = "cdp-parent-track-id-not-timed-text"
+case = "mutations/st2067-2-2020/cdp-parent-track-id-not-timed-text"
 seed = 35
 description = 'The App #2E 2020 "app2e2020-cdp" package with one change: the ParentTrackID of the CDPSequence in the CPL is given the text of the TrackId of the MainAudioSequence in the CPL. This breaks ST 2067-2:2020 §6.3.5 (CDP parent track Id not timed text), reported as an error.'
 expect = "ST2067-2:2020:6.3.5/CDPParentTrackIdNotTimedText Error"

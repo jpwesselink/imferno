@@ -1,5 +1,6 @@
 format = 3
 name = "quantization-bits-not24"
+case = "mutations/st2067-2-2020/quantization-bits-not24"
 seed = 5
 description = "The App #2E 2020 base package with these changes: in the audio Track File, the QuantizationBits, BlockAlign and AverageBytesPerSecond of the File Descriptor are set to 16, 4 and 192000. This breaks ST 2067-2:2020 §5.3.2.3 (quantization bits not 24), reported as an error."
 expect = "ST2067-2:2020:5.3.2.3/QuantizationBitsNot24 Error"

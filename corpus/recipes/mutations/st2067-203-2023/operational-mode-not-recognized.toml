@@ -1,5 +1,6 @@
 format = 3
 name = "operational-mode-not-recognized"
+case = "mutations/st2067-203-2023/operational-mode-not-recognized"
 seed = 18
 description = 'The App #2E 2020 "app2e2020-sadm" package with one change: the MGASADMOperationalMode of the MGASADMVirtualTrackParameterSet of the ExtensionProperties in the CPL is set to "urn:imferno:operational-mode-x". This goes against the recommendation of ST 2067-203:2023 §7.1 (operational mode not recognized); imferno reports it as a warning.'
 expect = "ST2067-203:2023:7.1/OperationalModeNotRecognized Warning"

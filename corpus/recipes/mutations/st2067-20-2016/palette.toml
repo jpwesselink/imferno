@@ -1,5 +1,6 @@
 format = 3
 name = "palette"
+case = "mutations/st2067-20-2016/palette"
 seed = 2
 description = 'The App #2 2016 "app2v2016-rgb" package with one change: in the picture Track File, the Palette of the File Descriptor is set to the bytes 00000000. This breaks ST 2067-20:2016 §6.1.2.2.1 (palette), reported as an error.'
 expect = "ST2067-20:2016:6.1.2.2.1/Palette Error"

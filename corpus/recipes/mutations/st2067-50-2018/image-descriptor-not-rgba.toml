@@ -1,5 +1,6 @@
 format = 3
 name = "image-descriptor-not-rgba"
+case = "mutations/st2067-50-2018/image-descriptor-not-rgba"
 seed = 20
 description = "The App #5 (ACES) base package with one change: in the picture Track File, the File Descriptor is written as a CDCIDescriptor. This breaks ST 2067-50:2018 §8.2.1 (image descriptor not rgba), reported as an error."
 expect = "ST2067-50:2018:8.2.1/ImageDescriptorNotRgba Error"

@@ -1,5 +1,6 @@
 format = 3
 name = "static-track-dm-component-duration"
+case = "mutations/st377-1-2011/static-track-dm-component-duration"
 seed = 28
 description = 'The App #2E 2020 "app2e2020-encrypted" package with one change: in the picture Track File, the ComponentLength of the DescriptiveMarker is set to 3. This breaks ST 377-1:2011 Annex B.27 (static track dm component duration), reported as an error.'
 expect = "ST377-1:2011:B.27/StaticTrackDmComponentDuration Error"

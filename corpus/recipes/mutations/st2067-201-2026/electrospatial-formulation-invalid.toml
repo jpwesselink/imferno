@@ -1,5 +1,6 @@
 format = 3
 name = "electrospatial-formulation-invalid"
+case = "mutations/st2067-201-2026/electrospatial-formulation-invalid"
 seed = 16
 description = 'The App #2E 2020 "app2e2020-iab" package with one change: in the IAB Track File, the ElectrospatialFormulation of the File Descriptor is set to 1. This breaks ST 2067-201:2026 §5.9 (electrospatial formulation invalid), reported as an error.'
 expect = "ST2067-201:2026:5.9/ElectrospatialFormulationInvalid Error"

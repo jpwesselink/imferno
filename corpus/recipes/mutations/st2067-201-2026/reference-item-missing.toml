@@ -1,5 +1,6 @@
 format = 3
 name = "reference-item-missing"
+case = "mutations/st2067-201-2026/reference-item-missing"
 seed = 16
 description = 'The App #2E 2020 "app2e2020-iab" package with one change: in the IAB Track File, the ReferenceImageEditRate of the File Descriptor is removed. This goes against the recommendation of ST 2067-201:2026 §5.9 (reference item missing); imferno reports it as a warning.'
 expect = "ST2067-201:2026:5.9/ReferenceItemMissing Warning"

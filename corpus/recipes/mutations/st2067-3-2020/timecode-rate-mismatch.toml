@@ -1,5 +1,6 @@
 format = 3
 name = "timecode-rate-mismatch"
+case = "mutations/st2067-3-2020/timecode-rate-mismatch"
 seed = 5
 description = 'The App #2E 2020 base package with one change: the EssenceDescriptorList of the CPL gets a CompositionTimecode element with TimecodeDropFrame "false", TimecodeRate "25" and TimecodeStartAddress "00:00:00:00" after it. This goes against the recommendation of ST 2067-3:2020 §6.2.1.2 (timecode rate mismatch); imferno reports it as a warning.'
 expect = "ST2067-3:2020:6.2.1.2/TimecodeRateMismatch Warning"

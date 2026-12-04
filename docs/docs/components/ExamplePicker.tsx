@@ -130,8 +130,9 @@ function outcome(example: Example, result: any): { ok: boolean; text: string } |
 }
 
 function download(built: BuiltExample) {
-    // `mutations/st2067-2-2020/x` → `x`: a file name has no folders.
-    const folder = built.example.name.split('/').pop() || 'package';
+    // `mutations/st2067-2-2020/x` → `mutations_st2067-2-2020_x`: a file
+    // name has no folders, and the last part alone is not unique.
+    const folder = built.example.name.replaceAll('/', '_') || 'package';
     const archive = zip(built.files.map((f) => ({ name: `${folder}/${f.name}`, data: f.data })));
     const url = URL.createObjectURL(new Blob([archive], { type: 'application/zip' }));
     const a = document.createElement('a');

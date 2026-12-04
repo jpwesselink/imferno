@@ -1,5 +1,6 @@
 format = 3
 name = "signature-without-signer"
+case = "mutations/st2067-100-2014/signature-without-signer"
 seed = 12
 description = 'The App #2E 2020 "app2e2020-opl" package with one change: the MacroList of the Output Profile List gets a Signature element with DigestValue "AAAA" and SignatureValue "AAAA" after it. This breaks ST 2067-100:2014 §5.2.12 (signature without signer), reported as an error.'
 expect = "ST2067-100:2014:5.2.12/SignatureWithoutSigner Error"

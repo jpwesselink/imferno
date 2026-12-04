@@ -1,5 +1,6 @@
 format = 3
 name = "signature-method"
+case = "mutations/st429-8-2007/signature-method"
 seed = 24
 description = 'The App #2E 2020 "app2e2020-signed-pkl" package with one change: the SignatureMethod in the Packing List gets the attribute Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1". This breaks ST 429-8:2007 §5.10 (signature method), reported as an error.'
 expect = "ST429-8:2007:5.10/SignatureMethod Error"

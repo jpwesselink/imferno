@@ -1,5 +1,6 @@
 format = 3
 name = "volume-count-not-one"
+case = "mutations/st429-9-2014/volume-count-not-one"
 seed = 5
 description = 'The App #2E 2020 base package with one change: the VolumeCount of the Asset Map is set to "2". This breaks ST 429-9:2014 §5.4 (volume count not one), reported as an error.'
 expect = "ST429-9:2014:5.4/VolumeCountNotOne Error"

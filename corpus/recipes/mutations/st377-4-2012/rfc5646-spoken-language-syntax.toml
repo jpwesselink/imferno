@@ -1,5 +1,6 @@
 format = 3
 name = "rfc5646-spoken-language-syntax"
+case = "mutations/st377-4-2012/rfc5646-spoken-language-syntax"
 seed = 5
 description = "The App #2E 2020 base package with one change: in the audio Track File, the RFC5646SpokenLanguage of the SoundfieldGroupLabelSubDescriptor is set to the bytes 2121. This breaks ST 377-4:2012 §6.3.6 (RFC5646 spoken language syntax), reported as an error."
 expect = "ST377-4:2012:6.3.6/RFC5646SpokenLanguageSyntax Error"

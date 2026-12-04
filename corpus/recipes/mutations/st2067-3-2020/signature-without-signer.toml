@@ -1,5 +1,6 @@
 format = 3
 name = "signature-without-signer"
+case = "mutations/st2067-3-2020/signature-without-signer"
 seed = 24
 description = 'The App #2E 2020 "app2e2020-signed-cpl" package with one change: the Signer of the CPL is removed. This breaks ST 2067-3:2020 §6.1.18 (signature without signer), reported as an error.'
 expect = "ST2067-3:2020:6.1.18/SignatureWithoutSigner Error"

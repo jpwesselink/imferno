@@ -1,5 +1,6 @@
 format = 3
 name = "timed-text-resource-not-track-file"
+case = "mutations/st2067-2-2020/timed-text-resource-not-track-file"
 seed = 5
 description = 'The App #2E 2020 base package with these changes: the SubtitlesSequence in the CPL is duplicated; SubtitlesSequence 2 in the CPL is renamed to cc:HearingImpairedCaptionsSequence; the Id of the HearingImpairedCaptionsSequence in the CPL is set to "urn:uuid:11111111-1111-4111-8111-111111111111"; the TrackId of the HearingImpairedCaptionsSequence in the CPL is set to "urn:uuid:22222222-2222-4222-8222-222222222222"; the Id of the Resource of the HearingImpairedCaptionsSequence in the CPL is set to "urn:uuid:33333333-3333-4333-8333-333333333333"; the Resource of the SubtitlesSequence in the CPL gets the attribute xsi:type="MarkerResourceType"; the SourceEncoding of the Resource of the SubtitlesSequence in the CPL is removed; the TrackFileId of the Resource of the SubtitlesSequence in the CPL is removed. This breaks ST 2067-2:2020 §6.3.3 (timed text resource not track file), reported as an error.'
 expect = "ST2067-2:2020:6.3.3/TimedTextResourceNotTrackFile Error"

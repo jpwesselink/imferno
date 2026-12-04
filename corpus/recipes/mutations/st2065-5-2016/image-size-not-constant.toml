@@ -1,5 +1,6 @@
 format = 3
 name = "image-size-not-constant"
+case = "mutations/st2065-5-2016/image-size-not-constant"
 seed = 20
 description = 'The App #5 (ACES) base package with one change: in the picture Track File, in the essence, "v/1" is replaced with "v/1/". This breaks ST 2065-5:2016 §6 (image size not constant), reported as an error.'
 expect = "ST2065-5:2016:6/ImageSizeNotConstant Error"

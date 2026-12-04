@@ -1,5 +1,6 @@
 format = 3
 name = "app2e2026-b12-ht-nott"
+case = "presets/app2e2026-b12-ht-nott"
 seed = 11
 description = "A valid App #2E 2026 package with a 12-bit High Throughput JPEG 2000 picture and stereo PCM audio, without timed text."
 expect = "valid"

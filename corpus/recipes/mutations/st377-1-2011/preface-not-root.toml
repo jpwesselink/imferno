@@ -1,5 +1,6 @@
 format = 3
 name = "preface-not-root"
+case = "mutations/st377-1-2011/preface-not-root"
 seed = 5
 description = "The App #2E 2020 base package with one change: in the picture Track File, the Preface set is moved after the Identification set. This breaks ST 377-1:2011 §9.5.1 (preface not root), reported as an error."
 expect = "ST377-1:2011:9.5.1/PrefaceNotRoot Error"

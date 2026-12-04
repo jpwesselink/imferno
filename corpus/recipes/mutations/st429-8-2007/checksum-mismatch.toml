@@ -1,5 +1,6 @@
 format = 3
 name = "checksum-mismatch"
+case = "mutations/st429-8-2007/checksum-mismatch"
 seed = 1
 description = 'The App #2 2013 base package with one change: the Hash of the picture Track File in the Packing List is set to "AAAAAAAAAAAAAAAAAAAAAAAAAAA=". This breaks ST 429-8:2007 §6.3 (checksum mismatch), reported as an error.'
 expect = "ST429-8:2007:6.3/ChecksumMismatch Error"

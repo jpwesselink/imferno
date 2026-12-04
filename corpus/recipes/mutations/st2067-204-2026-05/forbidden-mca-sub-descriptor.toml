@@ -1,5 +1,6 @@
 format = 3
 name = "forbidden-mca-sub-descriptor"
+case = "mutations/st2067-204-2026-05/forbidden-mca-sub-descriptor"
 seed = 19
 description = 'The App #2E 2026 "app2e2026-adm" package with one change: in the ADM Track File, a new, empty AudioChannelLabelSubDescriptor is added to the File Descriptor. This breaks ST 2067-204:2026-05 §5.4.1 (forbidden MCA sub descriptor), reported as an error.'
 expect = "ST2067-204:2026-05:5.4.1/ForbiddenMCASubDescriptor Error"

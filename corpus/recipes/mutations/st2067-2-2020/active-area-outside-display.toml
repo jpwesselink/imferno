@@ -1,5 +1,6 @@
 format = 3
 name = "active-area-outside-display"
+case = "mutations/st2067-2-2020/active-area-outside-display"
 seed = 5
 description = "The App #2E 2020 base package with one change: in the picture Track File, the ActiveWidth of the File Descriptor is set to 4000. This breaks ST 2067-2:2020 Annex G (active area outside display), reported as an error."
 expect = "ST2067-2:2020:G/ActiveAreaOutsideDisplay Error"

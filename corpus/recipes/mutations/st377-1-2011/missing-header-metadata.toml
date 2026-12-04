@@ -1,5 +1,6 @@
 format = 3
 name = "missing-header-metadata"
+case = "mutations/st377-1-2011/missing-header-metadata"
 seed = 5
 description = "The App #2E 2020 base package with one change: in the picture Track File, the HeaderByteCount of the header partition's partition pack is set to 0. This breaks ST 377-1:2011 §6.1.1 (missing header metadata), reported as an error."
 expect = "ST377-1:2011:6.1.1/MissingHeaderMetadata Error"

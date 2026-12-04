@@ -1,5 +1,6 @@
 format = 3
 name = "app2e2020-cdp"
+case = "presets/app2e2020-cdp"
 seed = 35
 description = "A valid App #2E 2020 package with a CDP Virtual Track of captions that belongs to the timed text track (ST 2067-2 §6.3.5)."
 expect = "valid"

@@ -1,5 +1,6 @@
 format = 3
 name = "ht-irv-parameter-b-max"
+case = "mutations/st2067-21-2026/ht-irv-parameter-b-max"
 seed = 11
 description = 'The App #2E 2026 "app2e2026-b12-ht-nott" package with one change: in the picture Track File, the J2KExtendedCapabilities of the JPEG2000SubDescriptor is set to the bytes 000200000000000100000002003f. This breaks ST 2067-21:2026 Annex H (ht irv parameter b max), reported as an error.'
 expect = "ST2067-21:2026:H/HtIrvParameterBMax Error"

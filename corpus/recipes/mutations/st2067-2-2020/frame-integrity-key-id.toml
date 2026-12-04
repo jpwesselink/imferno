@@ -1,5 +1,6 @@
 format = 3
 name = "frame-integrity-key-id"
+case = "mutations/st2067-2-2020/frame-integrity-key-id"
 seed = 28
 description = 'The App #2E 2020 "app2e2020-integrity" package with one change: in the picture Track File, the CryptographicKeyID of the CryptographicContext is set to the bytes 6a0c3b1e2f4d4a8b9c1e0d2f3a4b5c6d. This breaks ST 2067-2:2020 §5.2.4 (frame integrity key Id), reported as an error.'
 expect = "ST2067-2:2020:5.2.4/FrameIntegrityKeyId Error"

@@ -1,5 +1,6 @@
 format = 3
 name = "file-descriptor-container-encrypted"
+case = "mutations/st429-6-2006/file-descriptor-container-encrypted"
 seed = 28
 description = 'The App #2E 2020 "app2e2020-encrypted" package with one change: in the picture Track File, the ContainerFormat of the File Descriptor is set to the UL 060e2b34.04010107.0d010301.020b0100. This breaks ST 429-6:2006 §4 (file descriptor container encrypted), reported as an error.'
 expect = "ST429-6:2006:4/FileDescriptorContainerEncrypted Error"

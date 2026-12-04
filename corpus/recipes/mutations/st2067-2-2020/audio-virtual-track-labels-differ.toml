@@ -1,5 +1,6 @@
 format = 3
 name = "audio-virtual-track-labels-differ"
+case = "mutations/st2067-2-2020/audio-virtual-track-labels-differ"
 seed = 36
 description = 'The App #2E 2020 "app2e2020-audio2" package with one change: in the second audio Track File, the soundfield group is put in a Main Program group of soundfield groups. This breaks ST 2067-2:2020 §6.3.2 (audio virtual track labels differ), reported as an error.'
 expect = "ST2067-2:2020:6.3.2/AudioVirtualTrackLabelsDiffer Error"

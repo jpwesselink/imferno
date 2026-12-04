@@ -1,5 +1,6 @@
 format = 3
 name = "sadm-section-count"
+case = "mutations/st2067-203-2023/sadm-section-count"
 seed = 18
 description = 'The App #2E 2020 "app2e2020-sadm" package with these changes: in the S-ADM Track File, a second MGAAudioMetadataSubDescriptor is added, a copy of the first; a second SADMAudioMetadataSubDescriptor is added, a copy of the first. This breaks ST 2067-203:2023 §4.2 (SADM section count), reported as an error.'
 expect = "ST2067-203:2023:4.2/SADMSectionCount Error"

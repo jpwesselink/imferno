@@ -1,5 +1,6 @@
 format = 3
 name = "color-primary-value"
+case = "mutations/st2067-21-2020/color-primary-value"
 seed = 5
 description = "The App #2E 2020 base package with these changes: in the picture Track File, the ColorPrimaries, TransferCharacteristic, MasteringDisplayMaximumLuminance, MasteringDisplayMinimumLuminance, MasteringDisplayWhitePointChromaticity and MasteringDisplayPrimaries of the File Descriptor are set to the UL 060e2b34.0401010d.04010101.03060000, the UL 060e2b34.0401010d.04010101.010a0000, 1000, 1, the bytes 3d1340a4 and the bytes 8a4839d63a989c40; the ApplicationIdentification of the ExtensionProperties in the CPL gets MaxCLL and MaxFALL elements after it. This breaks ST 2067-21:2020 Annex B.2 (color primary value), reported as an error."
 expect = "ST2067-21:2020:B.2/ColorPrimaryValue Error"

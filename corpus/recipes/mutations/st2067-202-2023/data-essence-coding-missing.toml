@@ -1,5 +1,6 @@
 format = 3
 name = "data-essence-coding-missing"
+case = "mutations/st2067-202-2023/data-essence-coding-missing"
 seed = 15
 description = 'The App #2E 2020 "app2e2020-isxd" package with one change: in the ISXD Track File, the DataEssenceCoding of the File Descriptor is removed. This breaks ST 2067-202:2023 §9.3 (data essence coding missing), reported as an error.'
 expect = "ST2067-202:2023:9.3/DataEssenceCodingMissing Error"

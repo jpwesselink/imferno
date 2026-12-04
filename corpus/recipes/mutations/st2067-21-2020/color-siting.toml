@@ -1,5 +1,6 @@
 format = 3
 name = "color-siting"
+case = "mutations/st2067-21-2020/color-siting"
 seed = 7
 description = 'The App #2E 2020 "app2e2020-ycc-p5994" package with one change: in the picture Track File, the ColorSiting of the File Descriptor is set to 3. This breaks ST 2067-21:2020 §6.4.1 (color siting), reported as an error.'
 expect = "ST2067-21:2020:6.4.1/ColorSiting Error"

@@ -1,5 +1,6 @@
 format = 3
 name = "j2k-required"
+case = "mutations/st2067-20-2016/j2k-required"
 seed = 2
 description = "The App #2 2016 base package with one change: in the picture Track File, the PictureCompression of the File Descriptor is set to the UL 060e2b34.04010101.04010201.01020000. This breaks ST 2067-20:2016 §6.1.2 (J2K required), reported as an error."
 expect = "ST2067-20:2016:6.1.2/J2KRequired Error"

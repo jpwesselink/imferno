@@ -1,5 +1,6 @@
 format = 3
 name = "app2e2020-ttfont"
+case = "presets/app2e2020-ttfont"
 seed = 40
 description = "A valid App #2E 2020 package whose timed text uses a font that the timed text Track File carries (ST 2067-2 §5.4.6)."
 expect = "valid"

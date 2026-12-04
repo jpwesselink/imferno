@@ -1,5 +1,6 @@
 format = 3
 name = "key-id-missing"
+case = "mutations/st2067-3-2020/key-id-missing"
 seed = 28
 description = 'The App #2E 2020 "app2e2020-encrypted" package with one change: the KeyId of the Resource of the MainImageSequence in the CPL is removed. This breaks ST 2067-3:2020 §6.12.3 (key Id missing), reported as an error.'
 expect = "ST2067-3:2020:6.12.3/KeyIdMissing Error"

@@ -1,5 +1,6 @@
 format = 3
 name = "app2e2020-ycc-p5994"
+case = "presets/app2e2020-ycc-p5994"
 seed = 7
 description = "A valid App #2E 2020 package with a YCbCr picture at 59.94 frames per second, stereo PCM audio and timed text."
 expect = "valid"

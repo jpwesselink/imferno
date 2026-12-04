@@ -1,5 +1,6 @@
 format = 3
 name = "signer-without-signature"
+case = "mutations/st2067-100-2014/signer-without-signature"
 seed = 12
 description = 'The App #2E 2020 "app2e2020-opl" package with one change: the MacroList of the Output Profile List gets a Signer element with KeyName "imferno" after it. This breaks ST 2067-100:2014 §5.2.11 (signer without signature), reported as an error.'
 expect = "ST2067-100:2014:5.2.11/SignerWithoutSignature Error"

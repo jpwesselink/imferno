@@ -1,5 +1,6 @@
 format = 3
 name = "color-primaries"
+case = "mutations/st2067-20-2016/color-primaries"
 seed = 2
 description = "The App #2 2016 base package with one change: in the picture Track File, the ColorPrimaries of the File Descriptor is set to the UL 060e2b34.04010106.04010101.03050000. This breaks ST 2067-20:2016 §6.1.2.1.7 (color primaries), reported as an error."
 expect = "ST2067-20:2016:6.1.2.1.7/ColorPrimaries Error"

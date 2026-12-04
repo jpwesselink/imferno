@@ -1,5 +1,6 @@
 format = 3
 name = "app2e2020-uhd-b12-pcm51"
+case = "presets/app2e2020-uhd-b12-pcm51"
 seed = 6
 description = "A valid App #2E 2020 package with a UHD 12-bit picture, 5.1 PCM audio and timed text."
 expect = "valid"

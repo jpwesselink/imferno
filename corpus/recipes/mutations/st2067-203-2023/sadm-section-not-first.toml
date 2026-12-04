@@ -1,5 +1,6 @@
 format = 3
 name = "sadm-section-not-first"
+case = "mutations/st2067-203-2023/sadm-section-not-first"
 seed = 18
 description = 'The App #2E 2020 "app2e2020-sadm" package with these changes: in the S-ADM Track File, the MGAAudioMetadataIndex of the MGAAudioMetadataSubDescriptor is set to 2; the MGAMetadataSectionLinkID of the MGASoundfieldGroupLabelSubDescriptor is removed. This breaks ST 2067-203:2023 §4.2 (SADM section not first), reported as an error.'
 expect = "ST2067-203:2023:4.2/SADMSectionNotFirst Error"

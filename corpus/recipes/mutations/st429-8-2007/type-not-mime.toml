@@ -1,5 +1,6 @@
 format = 3
 name = "type-not-mime"
+case = "mutations/st429-8-2007/type-not-mime"
 seed = 5
 description = 'The App #2E 2020 base package with one change: the Type of the CPL in the Packing List is set to "text/xml;bad". This breaks ST 429-8:2007 §6.5 (type not MIME), reported as an error.'
 expect = "ST429-8:2007:6.5/TypeNotMime Error"

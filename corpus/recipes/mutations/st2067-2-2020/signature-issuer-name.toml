@@ -1,5 +1,6 @@
 format = 3
 name = "signature-issuer-name"
+case = "mutations/st2067-2-2020/signature-issuer-name"
 seed = 24
 description = 'The App #2E 2020 "app2e2020-signed-cpl" package with one change: the X509IssuerName of the X509IssuerSerial of the X509Data of the Signer in the CPL is set to "not a name". This breaks ST 2067-2:2020 §6.9 (signature issuer name), reported as an error.'
 expect = "ST2067-2:2020:6.9/SignatureIssuerName Error"

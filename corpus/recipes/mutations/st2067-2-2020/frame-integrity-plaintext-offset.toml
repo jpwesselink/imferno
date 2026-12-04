@@ -1,5 +1,6 @@
 format = 3
 name = "frame-integrity-plaintext-offset"
+case = "mutations/st2067-2-2020/frame-integrity-plaintext-offset"
 seed = 28
 description = 'The App #2E 2020 "app2e2020-integrity" package with one change: in the picture Track File, the PlaintextOffset of the encrypted triplets is set to 0. This breaks ST 2067-2:2020 §5.2.4 (frame integrity plaintext offset), reported as an error.'
 expect = "ST2067-2:2020:5.2.4/FrameIntegrityPlaintextOffset Error"

@@ -1,5 +1,6 @@
 format = 3
 name = "content-title-empty"
+case = "mutations/st2067-3-2020/content-title-empty"
 seed = 5
 description = "The App #2E 2020 base package with one change: the ContentTitle of the CPL is emptied. This breaks ST 2067-3:2020 §6.1.7 (content title empty), reported as an error."
 expect = "ST2067-3:2020:6.1.7/ContentTitleEmpty Error"

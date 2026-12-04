@@ -1,5 +1,6 @@
 format = 3
 name = "reversed-byte-order"
+case = "mutations/st2067-20-2016/reversed-byte-order"
 seed = 2
 description = "The App #2 2016 base package with one change: in the picture Track File, the ReversedByteOrder of the File Descriptor is set to 1. This breaks ST 2067-20:2016 §6.1.2.3.1 (reversed byte order), reported as an error."
 expect = "ST2067-20:2016:6.1.2.3.1/ReversedByteOrder Error"

@@ -1,5 +1,6 @@
 format = 3
 name = "soundfield-channel-count"
+case = "mutations/st2067-2-2020/soundfield-channel-count"
 seed = 6
 description = 'The App #2E 2020 "app2e2020-uhd-b12-pcm51" package with these changes: in the audio Track File, the MCALabelDictionaryID, MCATagSymbol and MCATagName of the SoundfieldGroupLabelSubDescriptor are set to the UL 060e2b34.0401010d.03020220.01000000, "sgST" and "Standard Stereo". This breaks ST 2067-2:2020 §5.3.6.6 (soundfield channel count), reported as an error.'
 expect = "ST2067-2:2020:5.3.6.6/SoundfieldChannelCount Error"

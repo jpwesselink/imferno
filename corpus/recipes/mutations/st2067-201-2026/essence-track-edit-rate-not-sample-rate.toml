@@ -1,5 +1,6 @@
 format = 3
 name = "essence-track-edit-rate-not-sample-rate"
+case = "mutations/st2067-201-2026/essence-track-edit-rate-not-sample-rate"
 seed = 16
 description = """The App #2E 2020 "app2e2020-iab" package with these changes: in the IAB Track File, the EditRate of the TimelineTrack is set to 48/1; the index table's IndexEditRate is set to 48/1. This breaks ST 2067-201:2026 §5.4 (essence track edit rate not sample rate), reported as an error."""
 expect = "ST2067-201:2026:5.4/EssenceTrackEditRateNotSampleRate Error"

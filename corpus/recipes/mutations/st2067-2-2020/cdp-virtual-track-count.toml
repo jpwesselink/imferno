@@ -1,5 +1,6 @@
 format = 3
 name = "cdp-virtual-track-count"
+case = "mutations/st2067-2-2020/cdp-virtual-track-count"
 seed = 35
 description = 'The App #2E 2020 "app2e2020-cdp" package with these changes: the SubtitlesSequence in the CPL is renamed to cc:HearingImpairedCaptionsSequence; the CDPSequence in the CPL is duplicated, and the copy gets new Ids. This breaks ST 2067-2:2020 §6.3.5 (CDP virtual track count), reported as an error.'
 expect = "ST2067-2:2020:6.3.5/CDPVirtualTrackCount Error"

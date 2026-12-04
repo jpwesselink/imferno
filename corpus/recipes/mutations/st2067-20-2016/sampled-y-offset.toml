@@ -1,5 +1,6 @@
 format = 3
 name = "sampled-y-offset"
+case = "mutations/st2067-20-2016/sampled-y-offset"
 seed = 2
 description = "The App #2 2016 base package with one change: in the picture Track File, the SampledYOffset of the File Descriptor is set to 1. This breaks ST 2067-20:2016 §6.1.2.1.1 (sampled y offset), reported as an error."
 expect = "ST2067-20:2016:6.1.2.1.1/SampledYOffset Error"

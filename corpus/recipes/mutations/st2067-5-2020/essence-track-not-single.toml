@@ -1,5 +1,6 @@
 format = 3
 name = "essence-track-not-single"
+case = "mutations/st2067-5-2020/essence-track-not-single"
 seed = 5
 description = "The App #2E 2020 base package with one change: in the picture Track File, the ComponentDataDefinition of Sequence 2 is set to the UL 060e2b34.04010101.01030201.01000000. This breaks ST 2067-5:2020 §5.1.3 (essence track not single), reported as an error."
 expect = "ST2067-5:2020:5.1.3/EssenceTrackNotSingle Error"

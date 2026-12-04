@@ -1,5 +1,6 @@
 format = 3
 name = "content-storage-missing"
+case = "mutations/st377-1-2011/content-storage-missing"
 seed = 5
 description = "The App #2E 2020 base package with one change: in the picture Track File, the ContentStorage set is removed. This breaks ST 377-1:2011 Annex A.2 (content storage missing), reported as an error."
 expect = "ST377-1:2011:A.2/ContentStorageMissing Error"

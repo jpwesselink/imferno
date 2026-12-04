@@ -1,5 +1,6 @@
 format = 3
 name = "certificate-not-unique"
+case = "mutations/st430-2-2017/certificate-not-unique"
 seed = 24
 description = 'The App #2E 2020 "app2e2020-signed-cpl-signed-pkl" package with one change: the signer certificate of the chain that signs the CPL carries another public key. This goes against the recommendation of ST 430-2:2017 §5.2 (certificate not unique); imferno reports it as a warning.'
 expect = "ST430-2:2017:5.2/CertificateNotUnique Warning"

@@ -1,5 +1,6 @@
 format = 3
 name = "sidecar-asset-referenced-by-virtual-track"
+case = "mutations/st2067-9-2018/sidecar-asset-referenced-by-virtual-track"
 seed = 13
 description = 'The App #2E 2020 "app2e2020-scm" package with these changes: the SidecarAsset in the Sidecar Composition Map is duplicated, and the copy gets new Ids. This breaks ST 2067-9:2018 §5 (sidecar asset referenced by virtual track), reported as an error.'
 expect = "ST2067-9:2018:5/SidecarAssetReferencedByVirtualTrack Error"

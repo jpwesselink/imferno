@@ -1,5 +1,6 @@
 format = 3
 name = "app2e2020-isxd"
+case = "presets/app2e2020-isxd"
 seed = 15
 description = "A valid App #2E 2020 package with an ISXD Track File of XML documents (ST 2067-202) next to the picture, audio and timed text."
 expect = "valid"

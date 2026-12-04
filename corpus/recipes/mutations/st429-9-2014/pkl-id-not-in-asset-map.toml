@@ -1,5 +1,6 @@
 format = 3
 name = "pkl-id-not-in-asset-map"
+case = "mutations/st429-9-2014/pkl-id-not-in-asset-map"
 seed = 5
 description = 'The App #2E 2020 base package with one change: the Id of the Packing List in the Asset Map is set to "urn:uuid:6f1c2a52-5b0e-4c55-9f43-3a1d2b8e7c01". This breaks ST 429-9:2014 §6.3 (PKL Id not in asset map), reported as an error.'
 expect = "ST429-9:2014:6.3/PklIdNotInAssetMap Error"

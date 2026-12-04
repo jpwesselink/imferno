@@ -1,5 +1,6 @@
 format = 3
 name = "sound-essence-coding-present"
+case = "mutations/st2067-2-2020/sound-essence-coding-present"
 seed = 5
 description = "The App #2E 2020 base package with one change: in the audio Track File, the SoundCompression of the File Descriptor is set to the UL 060e2b34.0401010a.04020201.7f000000. This goes against the recommendation of ST 2067-2:2020 §5.3.3 (sound essence coding present); imferno reports it as a warning."
 expect = "ST2067-2:2020:5.3.3/SoundEssenceCodingPresent Warning"

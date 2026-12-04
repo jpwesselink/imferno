@@ -1,5 +1,6 @@
 format = 3
 name = "timed-text-imsc-image-profile-text"
+case = "mutations/st2067-2-2020/timed-text-imsc-image-profile-text"
 seed = 5
 description = 'The App #2E 2020 base package with one change: in the timed text Track File, the NamespaceURI of the File Descriptor is set to "http://www.w3.org/ns/ttml/profile/imsc1.1/image". This breaks ST 2067-2:2020 §5.4.2 (timed text imsc image profile text), reported as an error.'
 expect = "ST2067-2:2020:5.4.2/TimedTextImscImageProfileText Error"

@@ -1,5 +1,6 @@
 format = 3
 name = "index-partition-not-following"
+case = "mutations/st2067-2-2020/index-partition-not-following"
 seed = 5
 description = "The App #2E 2020 base package with one change: in the picture Track File, the index table is placed before the essence. This breaks ST 2067-2:2020 §5.1.4 (index partition not following), reported as an error."
 expect = "ST2067-2:2020:5.1.4/IndexPartitionNotFollowing Error"

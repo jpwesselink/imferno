@@ -1,5 +1,6 @@
 format = 3
 name = "size-mismatch"
+case = "mutations/st429-8-2007/size-mismatch"
 seed = 1
 description = 'The App #2 2013 base package with one change: the Size of the picture Track File in the Packing List is set to "1". This breaks ST 429-8:2007 §6.4 (size mismatch), reported as an error.'
 expect = "ST429-8:2007:6.4/SizeMismatch Error"

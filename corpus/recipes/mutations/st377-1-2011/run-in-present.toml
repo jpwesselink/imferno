@@ -1,5 +1,6 @@
 format = 3
 name = "run-in-present"
+case = "mutations/st377-1-2011/run-in-present"
 seed = 5
 description = "The App #2E 2020 base package with one change: in the picture Track File, a run-in of 5 bytes is written before the header partition. This breaks ST 377-1:2011 §6.2.1 (run in present), reported as an error."
 expect = "ST377-1:2011:6.2.1/RunInPresent Error"

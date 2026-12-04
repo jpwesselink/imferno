@@ -1,5 +1,6 @@
 format = 3
 name = "essence-descriptor-differs-from-track-file"
+case = "mutations/st2067-2-2016/essence-descriptor-differs-from-track-file"
 seed = 2
 description = 'The App #2 2016 base package with one change: the ReferenceAudioAlignmentLevel of the WAVEPCMDescriptor of EssenceDescriptor 2 in the CPL is set to "-18". This breaks ST 2067-2:2016 §6.8 (essence descriptor differs from track file), reported as an error.'
 expect = "ST2067-2:2016:6.8/EssenceDescriptorDiffersFromTrackFile Error"

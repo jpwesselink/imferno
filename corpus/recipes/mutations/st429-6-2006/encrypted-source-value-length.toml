@@ -1,5 +1,6 @@
 format = 3
 name = "encrypted-source-value-length"
+case = "mutations/st429-6-2006/encrypted-source-value-length"
 seed = 28
 description = 'The App #2E 2020 "app2e2020-integrity" package with one change: in the picture Track File, the encrypted data is not padded. This breaks ST 429-6:2006 §7.7 (encrypted source value length), reported as an error.'
 expect = "ST429-6:2006:7.7/EncryptedSourceValueLength Error"

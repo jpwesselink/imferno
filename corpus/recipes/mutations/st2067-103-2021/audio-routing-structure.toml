@@ -1,5 +1,6 @@
 format = 3
 name = "audio-routing-structure"
+case = "mutations/st2067-103-2021/audio-routing-structure"
 seed = 12
 description = 'The App #2E 2020 "app2e2020-opl" package with one change: the Gain of the InputEntity of OutputAudioChannel 1 of Macro 5 in the Output Profile List is set to "99". This breaks ST 2067-103:2021 §6.2 (audio routing structure), reported as an error.'
 expect = "ST2067-103:2021:6.2/AudioRoutingStructure Error"

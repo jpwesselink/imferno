@@ -1,5 +1,6 @@
 format = 3
 name = "app2e2026-adm-adm2"
+case = "presets/app2e2026-adm-adm2"
 seed = 22
 description = "A valid App #2E 2026 package whose ADM audio Virtual Track plays two ADM audio Track Files one after the other."
 expect = "valid"

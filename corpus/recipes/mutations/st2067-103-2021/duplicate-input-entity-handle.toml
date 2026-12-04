@@ -1,5 +1,6 @@
 format = 3
 name = "duplicate-input-entity-handle"
+case = "mutations/st2067-103-2021/duplicate-input-entity-handle"
 seed = 12
 description = 'The App #2E 2020 "app2e2020-opl" package with one change: the InputEntity of OutputAudioChannel 1 of Macro 5 in the Output Profile List is duplicated. This breaks ST 2067-103:2021 §6.3.3 (duplicate input entity handle), reported as an error.'
 expect = "ST2067-103:2021:6.3.3/DuplicateInputEntityHandle Error"

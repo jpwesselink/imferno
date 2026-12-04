@@ -1,0 +1,29 @@
+format = 2
+name = "mca-label-not-per-table8"
+seed = 6
+description = 'The App #2E 2020 "app2e2020-uhd-b12-pcm51" package with one change: in the audio Track File, the MCATagSymbol of AudioChannelLabelSubDescriptor 4 is set to "chLF". This breaks ST 2067-2:2020 §5.3.6.6 (MCA label not per table 8), reported as an error.'
+expect = "ST2067-2:2020:5.3.6.6/MCALabelNotPerTable8 Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+width = 3840
+height = 2160
+bits = 12
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+channels = 6
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/audio/item/AudioChannelLabelSubDescriptor#3/MCATagSymbol"
+value = "hex:00630068004c0046"

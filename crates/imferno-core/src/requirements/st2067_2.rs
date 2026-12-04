@@ -3,14 +3,12 @@
 
 use super::ReqStrength::{Shall, ShallNot, Should, ShouldNot};
 use super::{c, inc, na, nc, nm, nm_part, part, sum, x, Entry, Uncounted};
-use super::{DEF, ESSENCE, MEANING, PROCESS, READERS, SPECS};
+use super::{DEF, MEANING, PROCESS, READERS, SPECS};
 use crate::diagnostics::rule::Spec;
 
 const PRIMARY_LANGUAGE: &str =
     "which language is primary is the author's choice and is not recorded in the files";
 const HTTP_URI: &str = "concerns the delivery channel, not the files";
-const ANC_PACKETS: &str =
-    "needs the ANC packets in the essence of the Track File to be read, which imferno does not do";
 const CERT_PROFILE: &str = "what the certificates in KeyInfo show is checked: their fields, extensions, names and keys, each against its issuer's certificate (ST 430-2 §5, §6.2), and that serial numbers and subject names are unique among the certificates of the package's signatures; no validator can check the rest from the delivered files: uniqueness can't be checked beyond this package, and the validation context of ST 430-2 §6.1 (trusted roots, revoked certificates and keys, the time of validation) is not in them";
 const ANY_NUMBER: &str = "allows any number, including none; nothing to check";
 
@@ -19,7 +17,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     x(&["4.1", "4.1", "4.1"], Shall, "XML elements of this standard conform to its schema"),
     na(&["4.1", "4.1", "4.1"], Shall, "The prose takes precedence over the schema", DEF),
     na(&["4.1", "4.1", "4.1"], Shall, "The schema root element is as Table 1 gives it", "concerns the schema document itself"),
-    part(&["4.2", "4.2", "4.2"], Shall, "UUIDs are generated as RFC 4122 specifies", "the variant and version fields of the Ids imferno reads (Asset Map, Packing List and CPL Ids, asset Ids, TrackFileIds, KeyIds) are checked; how a UUID was generated beyond that is not", &["UuidNotRfc4122"]),
+    nm_part(&["4.2", "4.2", "4.2"], Shall, "UUIDs are generated as RFC 4122 specifies", "the variant and version fields of the Ids are checked (Asset Map, Packing List and CPL Ids, asset Ids, a Packing List's GroupId in 2016 and 2020, TrackFileIds, KeyIds), and the name-based Ids of timed text images and fonts against their names (5.4.5, 5.4.6); how a time-based or random UUID was made (its clock, node or random source) leaves nothing in the files that software can check", &["UuidNotRfc4122"]),
     c(&["4.2", "4.2", "4.2"], Shall, "UUIDs that identify assets or keys are random (version 4)", &["UuidNotVersion4"]),
     c(&["4.3", "4.3", "4.3"], Shall, "XML documents are encoded in UTF-8", &["XmlDocumentNotUtf8", "TimedTextUCSEncodingNotUTF8", "ST429-9/AssetMapNotUtf8"]),
     // 5.1 Track Files
@@ -45,11 +43,11 @@ pub(crate) static ENTRIES: &[Entry] = &[
     c(&["", "5.2.4", "5.2.4"], Shall, "With ST 429-6 frame integrity: the Cipher Key is the fixed value", &["FrameIntegrityCipherKey"]),
     // 5.3 Audio Track Files
     sum(&["5.3.1", "5.3.1", "5.3.1"], Shall, "An Audio Track File conforms to 5.1 and 5.3", &["5.1", "5.3"]),
-    part(&["5.3.2.1", "5.3.2.1", "5.3.2.1"], Shall, "Audio essence is a regularly sampled waveform", "the samples are not read; a descriptor with no channels is reported", &["ChannelCountZero"]),
+    nm_part(&["5.3.2.1", "5.3.2.1", "5.3.2.1"], Shall, "Audio essence is a regularly sampled waveform", "what the files can show is checked: the descriptor declares uncompressed PCM (5.3.3) with at least one channel, and the clip holds whole sample frames; any sequence of PCM sample values is a regularly sampled waveform, and whether the values are audio is not something software can tell", &["ChannelCountZero", "SoundEssenceCodingNotPcm", "WaveClipNotWholeSamples"]),
     c(&["5.3.2.2", "5.3.2.2", "5.3.2.2"], Shall, "The audio sampling rate is 48 000 Hz or 96 000 Hz", &["AudioSampleRateUnsupported", "AudioSampleRate"]),
     c(&["5.3.2.3", "5.3.2.3", "5.3.2.3"], Shall, "Audio samples are 24-bit signed integers", &["QuantizationBitsNot24"]),
     na(&["5.3.2.3", "5.3.2.3", "5.3.2.3"], Shall, "Audio of lower bit depth is padded in the least significant bits", PROCESS),
-    part(&["5.3.3", "5.3.3", "5.3.3"], Shall, "Audio is clip-wrapped as a Wave clip-wrapped element and packed as AES31-2", "the clip wrapping, the 8-byte length of the clip-wrapped element (ST 382 §6.5.5) and the coding the descriptor declares (ST 382 §7.2.1) are checked; the packing of the samples is not: the samples are not read, and AES31-2 is not available to imferno", &["AudioNotClipWrapped", "WaveClipLengthNotEightBytes", "SoundEssenceCodingNotPcm"]),
+    nm_part(&["5.3.3", "5.3.3", "5.3.3"], Shall, "Audio is clip-wrapped as a Wave clip-wrapped element and packed as AES31-2", "the clip wrapping, the 8-byte length of the clip-wrapped element (ST 382 §6.5.5), the coding the descriptor declares (ST 382 §7.2.1) and that the clip holds whole sample frames of Block Align bytes are checked; the order of the bytes within a sample and of the channels within a frame (ST 382 §6: little-endian, interleaved in channel order; 24-bit samples have no unused bits) cannot be told from the bytes: any byte sequence of that length decodes as valid samples", &["AudioNotClipWrapped", "WaveClipLengthNotEightBytes", "SoundEssenceCodingNotPcm", "WaveClipNotWholeSamples"]),
     c(&["5.3.4.1", "5.3.4.1", "5.3.4.1"], Shall, "The top-level File Package references a Wave Audio Essence Descriptor", &["SoundDescriptorNotWAVEPCM", "ChannelCount", "WaveBlockAlign", "WaveAverageBytesPerSecond"]),
     c(&["", "", "5.3.4.1"], Shall, "Table 4: the descriptor's Sample Rate equals its audio sampling rate", &["SampleRateNotAudioSampleRate"]),
     na(&["5.3.4.1", "5.3.4.1", "5.3.4.1"], Shall, "Table 4 items marked 'shall be ignored' are ignored by readers", READERS),
@@ -74,8 +72,8 @@ pub(crate) static ENTRIES: &[Entry] = &[
     c(&["5.3.6.5", "5.3.6.5", "5.3.6.5"], Shall, "Table 7: soundfield group and group-of-groups labels carry MCA Title Version", &["SoundfieldGroupMissingMCATitleVersion", "GroupOfSoundfieldGroupsMissingMCATitleVersion"]),
     na(&["5.3.6.5", "5.3.6.5", "5.3.6.5"], Shall, "Table 7 items marked 'shall be ignored' are ignored by readers", READERS),
     nm(&["5.3.6.6", "5.3.6.6", "5.3.6.6"], Should, "Audio Track Files use the ST 2067-8 channels and groups where possible", "whether an ST 2067-8 label was possible depends on what the audio was made to be, which the files do not record"),
-    part(&["5.3.6.6", "5.3.6.6", "5.3.6.6"], Shall, "Label Dictionary ID, Tag Symbol and Tag Name follow Table 8", "checked for the labels ST 2067-8:2013 lists in its own tables; the channels and soundfield groups it takes from ST 428-12 are not, as ST 428-12 is not available to imferno", &["MCALabelNotPerTable8"]),
-    part(&["5.3.6.6", "5.3.6.6", "5.3.6.6"], Shall, "Only labels of channels of a soundfield group reference that group", "the channel count is checked against the soundfield group, and the membership of channels and groups ST 2067-8:2013 lists in its own tables (Table 3); channels and groups it takes from ST 428-12 are not, as ST 428-12 is not available to imferno", &["SoundfieldChannelCount", "SoundfieldGroupChannelNotMember"]),
+    c(&["5.3.6.6", "5.3.6.6", "5.3.6.6"], Shall, "Label Dictionary ID, Tag Symbol and Tag Name follow Table 8", &["MCALabelNotPerTable8"]),
+    c(&["5.3.6.6", "5.3.6.6", "5.3.6.6"], Shall, "Only labels of channels of a soundfield group reference that group", &["SoundfieldChannelCount", "SoundfieldGroupChannelNotMember"]),
     // 5.4 Timed Text (2013, 2016: Data Essence) Track Files
     sum(&["5.4.1", "5.4.1", "5.4.1"], Shall, "A timed text Track File conforms to 5.1 and 5.4", &["5.1", "5.4"]),
     c(&["", "", "5.4.1"], ShallNot, "A Timed Text Track File carries no DataEssenceCoding item", &["TimedTextDataEssenceCodingPresent"]),
@@ -87,16 +85,16 @@ pub(crate) static ENTRIES: &[Entry] = &[
     c(&["5.4.3", "5.4.3", "5.4.3"], Shall, "The document's resource ID equals the descriptor's Resource ID", &["TimedTextResourceIdMismatch"]),
     nm_part(&["5.4.3", "5.4.3", "5.4.3"], Shall, "With one primary language, xml:lang of the root names it", "checked when the Language Tag List has one tag; with several, which language is primary is the author's choice and is not recorded in the files", &["TimedTextRootLanguage"]),
     nm(&["5.4.3", "5.4.3", "5.4.3"], Shall, "With several languages, xml:lang of the root is empty and each part names its own", "whether a document has one primary language or several is the author's choice and is not recorded in the files"),
-    part(&["5.4.4", "5.4.4", "5.4.4"], Shall, "The RFC 5646 Language Tag List names the languages of the essence", "empty tags are reported; whether the tags name the languages of the timed text is not checked", &["TimedTextEmptyLanguageTag"]),
+    nm_part(&["5.4.4", "5.4.4", "5.4.4"], Shall, "The RFC 5646 Language Tag List names the languages of the essence", "empty tags are reported, and a language the document declares with xml:lang that the list does not name; whether the text is in the languages it declares, and whether a listed language is used by text that declares none, is meaning, which software cannot check", &["TimedTextEmptyLanguageTag", "TimedTextLanguageNotListed"]),
     na(&["5.4.4", "5.4.4", "5.4.4"], Shall, "An absent Language Tag List means no language", DEF),
     c(&["5.4.5", "5.4.5", "5.4.5"], Shall, "Each referenced image is carried as an Ancillary Resource of the same Track File", &["TimedTextImageResourceMissing"]),
-    part(&["5.4.5", "5.4.5", ""], ShallNot, "No two images of one Track File have the same URI", "found when two image resources share an AncillaryResourceID (made from the URI); the URIs in the timed text document are not compared", &["TimedTextImageUriDuplicate"]),
-    part(&["5.4.5", "5.4.5", ""], Shall, "Images are PNG as ST 2052-1 specifies", "the PNG signature at the start of each image/png Ancillary Resource is checked; the image is not decoded", &["TimedTextImageNotPng"]),
-    nc(&["", "", "5.4.5"], Shall, "Images are in the sRGB color space", ESSENCE),
+    c(&["5.4.5", "5.4.5", ""], ShallNot, "No two images of one Track File have the same URI", &["TimedTextImageUriDuplicate"]),
+    part(&["5.4.5", "5.4.5", ""], Shall, "Images are PNG as ST 2052-1 specifies", "the PNG signature and the IHDR chunk at the start of each image/png Ancillary Resource are checked; the rest of the file (its other chunks, the compressed image data and their CRCs) is not", &["TimedTextImageNotPng"]),
+    part(&["", "", "5.4.5"], Shall, "Images are in the sRGB color space", "a PNG image resource whose cHRM or gAMA chunk declares another color space is reported; an embedded ICC profile is not read, and the color space of an image that declares none is not recorded in the file", &["TimedTextImageNotSrgb"]),
     c(&["5.4.5", "5.4.5", "5.4.5"], Shall, "The MIME type of an image resource is image/png", &["TimedTextResourceMIMETypeUnsupported", "TimedTextImageResourceMissing"]),
     c(&["5.4.5", "5.4.5", "5.4.5"], Shall, "An image resource's AncillaryResourceID is a Type 5 UUID of its URI", &["TimedTextImageResourceMissing"]),
     c(&["5.4.6", "5.4.6", "5.4.6"], Shall, "Each referenced non-generic font family is carried as an Ancillary Resource", &["TimedTextFontResourceMissing"]),
-    nc(&["5.4.6", "5.4.6", ""], Shall, "Font resources conform to ISO/IEC 14496-18", ESSENCE),
+    nc(&["5.4.6", "5.4.6", ""], Shall, "Font resources conform to ISO/IEC 14496-18", "would take ISO/IEC 14496-18, which is not available to imferno; it also covers compressed font data, so the OpenType header check of 2020 cannot stand in for it"),
     part(&["", "", "5.4.6"], Shall, "Font resources are OpenType files (ISO/IEC 14496-22)", "the sfnt version (or collection tag) at the start of each font Ancillary Resource is checked; the tables of the font are not read", &["TimedTextFontNotOpenType"]),
     c(&["5.4.6", "5.4.6", ""], Shall, "The MIME type of a font resource is application/x-font-opentype", &["TimedTextResourceMIMETypeUnsupported", "TimedTextFontResourceMissing"]),
     c(&["", "", "5.4.6"], Shall, "The MIME type of a font resource is font/otf or application/x-font-opentype", &["TimedTextResourceMIMETypeUnsupported", "TimedTextFontResourceMissing"]),
@@ -106,8 +104,8 @@ pub(crate) static ENTRIES: &[Entry] = &[
     // 5.5, 5.6
     sum(&["5.5", "", ""], Shall, "An Ancillary Data Track File conforms to 5.1 and 5.5", &["5.1", "5.5"]),
     sum(&["", "5.5", "5.5"], Shall, "An Ancillary Data Track File conforms to 5.1", &["5.1"]),
-    part(&["5.5", "5.5", "5.5"], Shall, "An Ancillary Data Track File conforms to ST 436-1", "the descriptor and the essence container label are checked; the ANC packets in the essence are not read", &["AncillaryDataContainerLabel"]),
-    nc(&["", "5.6", "5.6"], Shall, "A CDP Track File carries only CEA-708 caption data packets", ANC_PACKETS),
+    part(&["5.5", "5.5", "5.5"], Shall, "An Ancillary Data Track File conforms to ST 436-1", "the descriptor, the essence container label and the layout of each ANC or VI element (length field, packet structures, codings, payload arrays) are checked; the rest of ST 436-1 is not: that the element key is the same throughout, the descriptor's items, and whether the samples are those of the source lines", &["AncillaryDataContainerLabel", "AncillaryElementMalformed"]),
+    c(&["", "5.6", "5.6"], Shall, "A CDP Track File carries only CEA-708 caption data packets", &["CDPTrackFileNonCdpPacket"]),
     // 6 Composition
     c(&["6.1", "6.1", "6.1"], Shall, "ExtensionProperties holds exactly one ApplicationIdentification", &["ApplicationIdentificationMissing", "ApplicationIdentificationDuplicate"]),
     nc(&["6.1", "6.1", ""], Shall, "Each ApplicationIdentification value names an Application the Composition conforms to", "checked only for the Applications imferno implements; see their rows"),
@@ -115,7 +113,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     c(&["6.2.1", "6.2.1", "6.2.1"], Shall, "Audio quantization and sampling rate are the same throughout the Composition", &["AudioEssenceNotHomogeneous"]),
     c(&["6.3.1", "6.3.1", "6.3.1"], Shall, "A Composition has exactly one Main Image Virtual Track", &["MainImageVirtualTrackCount"]),
     c(&["6.3.1", "6.3.1", "6.3.1"], Shall, "The Main Image Virtual Track consists of MainImageSequence elements", &["ST2067-3/VirtualTrackSequenceKind"]),
-    part(&["6.3.1", "6.3.1", "6.3.1"], Shall, "Stereoscopic images use StereoImageTrackFileResourceType Resources", "a Track File whose picture descriptor has a StereoscopicPictureSubDescriptor (both eyes in one file) is reported when a plain Resource plays it; that a Track File without it holds stereoscopic images is not recorded in its header metadata", &["StereoscopicTrackFileInMonoscopicResource"]),
+    nm_part(&["6.3.1", "6.3.1", "6.3.1"], Shall, "Stereoscopic images use StereoImageTrackFileResourceType Resources", "a Track File whose picture descriptor has a StereoscopicPictureSubDescriptor (both eyes in one file) is reported when a plain Resource plays it; any other Track File records nowhere whether its pictures are one view of a stereoscopic pair, and software cannot tell that from the pictures", &["StereoscopicTrackFileInMonoscopicResource"]),
     c(&["6.3.1", "6.3.1", "6.3.1"], Shall, "Monoscopic MainImageSequence Resources reference Image Track Files of 5.2", &["MainImageResourceNotImageTrackFile"]).of(&["5.1", "5.2"]),
     c(&["6.3.1", "6.3.1", "6.3.1"], Shall, "Main Image Resource Edit Rate equals the image essence rate (the descriptor Sample Rate in 2020)", &["MainImageEditRateMismatch"]),
     c(&["6.3.2", "6.3.2", ""], Shall, "A Composition has at least one Audio Virtual Track", &["AudioVirtualTrackMissing"]),
@@ -129,7 +127,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     nm(&["6.3.3", "6.3.3", ""], Should, "Each Table 14 sequence carries the kind of data essence of Table 15", "the kind of data essence (subtitles, captions, commentary) is what the text is for, which no software can tell from the files"),
     c(&["6.3.3", "6.3.3", "6.3.3"], Shall, "Timed text Resources are of TrackFileResourceType", &["TimedTextResourceNotTrackFile"]),
     c(&["6.3.3", "6.3.3", "6.3.3"], Shall, "Timed text Resources reference Track Files of 5.4", &["TimedTextResourceNotTimedTextTrackFile"]).of(&["5.1", "5.4"]),
-    nc(&["6.3.3", "6.3.3", "6.3.3"], Shall, "A timed text Resource's native start point is time 0 of the document", "the native start point of a Resource is written in no file (ST 2067-3 §6.11.5 leaves it to the defining specification, and this sentence is that definition for timed text), so there is nothing in the files to compare it with"),
+    na(&["6.3.3", "6.3.3", "6.3.3"], Shall, "A timed text Resource's native start point is time 0 of the document", "defines the native start point of a timed text Resource (ST 2067-3 §6.11.5 leaves it to the defining specification); it is written in no file, so there is nothing to check"),
     part(&["6.3.3", "6.3.3", "6.3.3"], Shall, "A timed text Resource's native duration covers every active element", "the IntrinsicDuration is checked against the times the document fixes (begin, end and dur in parallel time containers); an element whose end is implicit or indefinite counts from its begin only, and a document with a seq time container or a time base other than media is not evaluated", &["TimedTextResourceDurationShort"]),
     na(&["6.3.4", "6.3.4", "6.3.4"], Shall, "A Composition has zero or more Ancillary Data Virtual Tracks", ANY_NUMBER),
     c(&["6.3.4", "6.3.4", "6.3.4"], Shall, "An Ancillary Data Virtual Track consists of one kind of Table 16 sequence", &["ST2067-3/VirtualTrackSequenceKind"]),
@@ -174,8 +172,8 @@ pub(crate) static ENTRIES: &[Entry] = &[
     na(&["", "8.3", "8.3"], Should, "Assets not in both the Asset Map and a Packing List are ignored", READERS),
     c(&["", "8.3", "8.3"], Should, "Assets meant for ingest are in both the Packing List and the Asset Map", &["UnresolvedUuid"]),
     // Stereoscopic Resource (2013, 2016 Annex D; 2020 Annex C)
-    part(&["D", "D", "C"], Shall, "A stereoscopic Resource is two Track Files of monoscopic essence", "the eyes are checked to reference two Track Files, and an eye's Track File whose picture descriptor has a StereoscopicPictureSubDescriptor (both eyes in one file) is reported; that a Track File without it holds stereoscopic essence is not recorded in its header metadata", &["StereoEyesSameTrackFile", "StereoEyeNotMonoscopic"]),
-    nc(&["D", "D", "C"], Shall, "LeftEye and RightEye reference the left and right eye views", ESSENCE),
+    nm_part(&["D", "D", "C"], Shall, "A stereoscopic Resource is two Track Files of monoscopic essence", "the eyes are checked to reference two Track Files, and an eye's Track File whose picture descriptor has a StereoscopicPictureSubDescriptor (both eyes in one file) is reported; any other Track File records nowhere whether its pictures hold both views, and software cannot tell that from the pictures", &["StereoEyesSameTrackFile", "StereoEyeNotMonoscopic"]),
+    nm(&["D", "D", "C"], Shall, "LeftEye and RightEye reference the left and right eye views", "which eye a picture was made for is recorded in no file, and software cannot tell a left-eye view from a right-eye one"),
     c(&["D", "", ""], Shall, "A stereoscopic Resource has the SourceDuration of its LeftEye and RightEye", &["StereoResourceTiming"]),
     c(&["", "D", "C"], Shall, "A stereoscopic Resource and its LeftEye and RightEye share SourceDuration and EditRate", &["StereoResourceTiming"]),
     c(&["", "D", "C"], Shall, "RepeatCount of LeftEye and RightEye is 1", &["StereoResourceTiming"]),

@@ -168,11 +168,17 @@ fn bare_uuid(v: &str) -> String {
     v.strip_prefix("urn:uuid:").unwrap_or(&v).to_string()
 }
 
+/// Most distinct xml:lang values read from a document.
+const MAX_LANGS: usize = 64;
+
 /// What the checks read from the document.
 #[derive(Default, Debug)]
 struct Document {
     encoding: Option<String>,
     root_lang: Option<String>,
+    /// The non-empty xml:lang values below the root (at most
+    /// [`MAX_LANGS`] distinct ones).
+    langs: BTreeSet<String>,
     resource_ids: Vec<String>,
     images: BTreeSet<String>,
     fonts: BTreeSet<String>,
@@ -242,6 +248,12 @@ fn read_document(doc: &str, spec_ed: St2067_2Edition) -> Option<Document> {
                         },
                         (XML_NS, "lang") if path.is_empty() => {
                             out.root_lang = Some(value.trim().to_string());
+                        }
+                        (XML_NS, "lang") => {
+                            let v = value.trim();
+                            if !v.is_empty() && out.langs.len() < MAX_LANGS {
+                                out.langs.insert(v.to_string());
+                            }
                         }
                         (SMPTE_TT_NS, "backgroundImage") => {
                             let v = value.trim();
@@ -390,6 +402,41 @@ pub fn check_timed_text_document(
                 )
                 .with_detail(format!(
                     "MXF {file}: root xml:lang \"{lang}\"; RFC5646LanguageTagList {tag}"
+                )),
+            ));
+        }
+    }
+
+    // §5.4.4: the list names every language the document declares (the
+    // root with a single tag is §5.4.3's).
+    if !tags.is_empty() {
+        let root = d
+            .root_lang
+            .iter()
+            .filter(|l| tags.len() > 1 && !l.trim().is_empty());
+        let missing: Vec<&String> = root
+            .chain(d.langs.iter())
+            .filter(|l| !tags.iter().any(|t| same_primary_language(l, t)))
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .collect();
+        if let Some(first) = missing.first() {
+            issues.push(on_file(
+                ValidationIssue::from_rule(
+                    &st2067_2::TimedTextLanguageNotListed,
+                    spec_ed,
+                    format!(
+                        "The timed text document uses the language \"{first}\", which its descriptor's language list does not name."
+                    ),
+                )
+                .with_detail(format!(
+                    "MXF {file}: xml:lang {}; RFC5646LanguageTagList {}",
+                    missing
+                        .iter()
+                        .map(|l| format!("\"{l}\""))
+                        .collect::<Vec<_>>()
+                        .join(", "),
+                    tags.join(" ")
                 )),
             ));
         }
@@ -598,6 +645,105 @@ fn ancillary_resource_streams(regxml: &str) -> Vec<(String, Option<String>, Opti
 /// The PNG signature (ISO 15948 §5.2).
 const PNG_SIGNATURE: [u8; 8] = [0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a];
 
+/// Bytes read from the start of each image and font resource.
+pub const RESOURCE_HEAD: u64 = 64 * 1024;
+
+/// What breaks the start of a PNG file whose signature is right (`None`
+/// when nothing does): PNG (Second Edition) §5.6 puts the IHDR chunk
+/// first, 13 bytes long, and §11.2.2 fixes its fields: a width and height
+/// from 1 to 2^31 - 1, a bit depth the colour type allows (Table 11.1),
+/// compression and filter method 0, interlace method 0 or 1.
+fn png_header_problem(head: &[u8]) -> Option<String> {
+    let Some(h) = head.get(8..33) else {
+        return (head.len() < 33 && head.len() >= 8).then(|| "ends before its IHDR chunk".into());
+    };
+    let len = u32::from_be_bytes([h[0], h[1], h[2], h[3]]);
+    if &h[4..8] != b"IHDR" || len != 13 {
+        return Some(format!(
+            "does not start with a 13-byte IHDR chunk (chunk '{}' of {len} bytes)",
+            String::from_utf8_lossy(&h[4..8])
+        ));
+    }
+    let width = u32::from_be_bytes([h[8], h[9], h[10], h[11]]);
+    let height = u32::from_be_bytes([h[12], h[13], h[14], h[15]]);
+    let (depth, colour, compression, filter, interlace) = (h[16], h[17], h[18], h[19], h[20]);
+    let depths: &[u8] = match colour {
+        0 => &[1, 2, 4, 8, 16],
+        3 => &[1, 2, 4, 8],
+        2 | 4 | 6 => &[8, 16],
+        _ => &[],
+    };
+    if width == 0 || height == 0 || width > i32::MAX as u32 || height > i32::MAX as u32 {
+        Some(format!("has an IHDR size of {width} x {height}"))
+    } else if !depths.contains(&depth) {
+        Some(format!(
+            "has IHDR colour type {colour} with bit depth {depth}, which PNG does not allow"
+        ))
+    } else if compression != 0 || filter != 0 || interlace > 1 {
+        Some(format!(
+            "has IHDR compression method {compression}, filter method {filter} and interlace method {interlace}; PNG defines 0, 0 and 0 or 1"
+        ))
+    } else {
+        None
+    }
+}
+
+/// The sRGB values of the PNG cHRM chunk (white point, red, green, blue,
+/// x then y, times 100000; PNG §11.3.3.1) and of gAMA (§11.3.3.2).
+const SRGB_CHRM: [u32; 8] = [31270, 32900, 64000, 33000, 30000, 60000, 15000, 6000];
+const SRGB_GAMA: u32 = 45455;
+
+/// Why a PNG file declares a colour space other than sRGB, or `None`: its
+/// chunks before IDAT (as far as `head` holds them) are read; an sRGB
+/// chunk declares sRGB (§11.3.3.5), an iCCP profile is not read, and
+/// otherwise a cHRM chunk with a chromaticity more than 0.01 from sRGB's,
+/// or a gAMA more than 5% from 1/2.2, declares another space. A file with
+/// none of these declares no colour space and is not reported.
+fn png_not_srgb(head: &[u8]) -> Option<String> {
+    let mut at = 8usize;
+    let mut found = None;
+    while let Some(c) = head.get(at..at + 8) {
+        let len = u32::from_be_bytes([c[0], c[1], c[2], c[3]]) as usize;
+        let kind = &c[4..8];
+        let data = head.get(at + 8..(at + 8).checked_add(len)?);
+        match (kind, data) {
+            (b"IDAT" | b"IEND", _) => break,
+            (b"sRGB", _) => return None,
+            (b"cHRM", Some(d)) if d.len() == 32 => {
+                let v: Vec<u32> = d
+                    .chunks(4)
+                    .map(|b| u32::from_be_bytes([b[0], b[1], b[2], b[3]]))
+                    .collect();
+                if v.iter().zip(SRGB_CHRM).any(|(a, b)| a.abs_diff(b) > 1000) {
+                    found.get_or_insert_with(|| {
+                        format!(
+                            "its cHRM chunk gives white point ({:.4}, {:.4}) and primaries ({:.4}, {:.4}), ({:.4}, {:.4}), ({:.4}, {:.4}), not those of sRGB",
+                            v[0] as f64 / 1e5, v[1] as f64 / 1e5, v[2] as f64 / 1e5, v[3] as f64 / 1e5,
+                            v[4] as f64 / 1e5, v[5] as f64 / 1e5, v[6] as f64 / 1e5, v[7] as f64 / 1e5
+                        )
+                    });
+                }
+            }
+            (b"gAMA", Some(d)) if d.len() == 4 => {
+                let g = u32::from_be_bytes([d[0], d[1], d[2], d[3]]);
+                if g.abs_diff(SRGB_GAMA) * 20 > SRGB_GAMA {
+                    found.get_or_insert_with(|| {
+                        format!(
+                            "its gAMA chunk gives an encoding gamma of {:.5}, not the 0.45455 of sRGB",
+                            g as f64 / 1e5
+                        )
+                    });
+                }
+            }
+            (_, None) => break,
+            _ => {}
+        }
+        // Length, type, data and CRC.
+        at = at.checked_add(12)?.checked_add(len)?;
+    }
+    found
+}
+
 /// The first four bytes of an OpenType font file (ISO/IEC 14496-22 §5.2,
 /// §5.1 for a collection): sfnt version 00010000h or 'OTTO', or 'ttcf'.
 /// The tag 'true' is accepted too: ISO/IEC 14496-22 says only that it
@@ -610,7 +756,8 @@ const OPENTYPE_TAGS: [[u8; 4]; 4] = [[0, 1, 0, 0], *b"OTTO", *b"ttcf", *b"true"]
 /// kind the edition checks (images in 2013 and 2016, fonts in 2020).
 /// When it cannot, the Generic Stream partitions need not be read.
 pub fn checks_resource_formats(regxml: &str, spec_ed: St2067_2Edition) -> bool {
-    let png = st2067_2::TimedTextImageNotPng.in_edition(spec_ed);
+    let png = st2067_2::TimedTextImageNotPng.in_edition(spec_ed)
+        || st2067_2::TimedTextImageNotSrgb.in_edition(spec_ed);
     let otf = st2067_2::TimedTextFontNotOpenType.in_edition(spec_ed);
     (png || otf)
         && crate::mxf::timed_text::is_timed_text(regxml)
@@ -646,10 +793,12 @@ pub fn check_ancillary_resource_formats(
     }
     let png = st2067_2::TimedTextImageNotPng.in_edition(spec_ed);
     let otf = st2067_2::TimedTextFontNotOpenType.in_edition(spec_ed);
+    let srgb = st2067_2::TimedTextImageNotSrgb.in_edition(spec_ed);
     let mut not_png: Vec<String> = Vec::new();
     let mut not_otf: Vec<String> = Vec::new();
+    let mut not_srgb: Vec<String> = Vec::new();
     // The partition of the first resource of each kind that is not.
-    let (mut png_at, mut otf_at) = (None, None);
+    let (mut png_at, mut otf_at, mut srgb_at) = (None, None, None);
     for (id, mime, sid) in ancillary_resource_streams(regxml) {
         let Some((_, at, head)) = sid.and_then(|sid| streams.iter().find(|(s, ..)| *s == sid))
         else {
@@ -668,6 +817,19 @@ pub fn check_ancillary_resource_formats(
             Some("image/png") if png && !head.starts_with(&PNG_SIGNATURE) => {
                 png_at.get_or_insert(*at);
                 not_png.push(format!("urn:uuid:{id} starts with {}", hex()));
+            }
+            Some("image/png") if png && png_header_problem(head).is_some() => {
+                png_at.get_or_insert(*at);
+                not_png.push(format!(
+                    "urn:uuid:{id} {}",
+                    png_header_problem(head).unwrap_or_default()
+                ));
+            }
+            Some("image/png") if srgb && head.starts_with(&PNG_SIGNATURE) => {
+                if let Some(why) = png_not_srgb(head) {
+                    srgb_at.get_or_insert(*at);
+                    not_srgb.push(format!("urn:uuid:{id}: {why}"));
+                }
             }
             Some("font/otf" | "application/x-font-opentype")
                 if otf && !OPENTYPE_TAGS.iter().any(|t| head.starts_with(t)) =>
@@ -697,11 +859,32 @@ pub fn check_ancillary_resource_formats(
                 },
             )
             .with_detail(format!(
-                "MXF {}: image/png Ancillary Resource {}; a PNG file starts with 89504e470d0a1a0a",
+                "MXF {}: image/png Ancillary Resource {}; a PNG file starts with 89504e470d0a1a0a and an IHDR chunk",
                 path.display(),
                 not_png.join(", ")
             ))
             .with_location(at(png_at)),
+        );
+    }
+    if !not_srgb.is_empty() {
+        issues.push(
+            ValidationIssue::from_rule(
+                &st2067_2::TimedTextImageNotSrgb,
+                spec_ed,
+                match not_srgb.len() {
+                    1 => "An image resource of this timed text track file declares a color space other than sRGB."
+                        .to_string(),
+                    n => format!(
+                        "{n} image resources of this timed text track file declare a color space other than sRGB."
+                    ),
+                },
+            )
+            .with_detail(format!(
+                "MXF {}: image/png Ancillary Resource {}",
+                path.display(),
+                not_srgb.join("; ")
+            ))
+            .with_location(at(srgb_at)),
         );
     }
     if !not_otf.is_empty() {
@@ -851,6 +1034,46 @@ mod tests {
     }
 
     #[test]
+    fn declared_languages_must_be_listed() {
+        let fr_part = doc("en", Some(RID), r#"<p xml:lang="fr">x</p>"#);
+        let region = doc("en", Some(RID), r#"<p xml:lang="en-GB">x</p>"#);
+        for (ed, code) in [
+            (
+                St2067_2Edition::V2013,
+                "ST2067-2:2013:5.4.4/TimedTextLanguageNotListed",
+            ),
+            (
+                St2067_2Edition::V2016,
+                "ST2067-2:2016:5.4.4/TimedTextLanguageNotListed",
+            ),
+            (
+                St2067_2Edition::V2020,
+                "ST2067-2:2020:5.4.4/TimedTextLanguageNotListed",
+            ),
+        ] {
+            assert_eq!(codes(&fr_part, &regxml("en", &[]), ed), [code]);
+            // Listed, or the same primary language: accepted.
+            assert!(codes(&fr_part, &regxml("en fr-CA", &[]), ed).is_empty());
+            assert!(codes(&region, &regxml("en", &[]), ed).is_empty());
+            // No list: nothing to compare (absence is a definition).
+            assert!(codes(&fr_part, &regxml("", &[]), ed).is_empty());
+            // With several tags the root counts too; with one it is
+            // TimedTextRootLanguage's.
+            let de = doc("de", Some(RID), "");
+            assert_eq!(codes(&de, &regxml("en fr", &[]), ed), [code]);
+            assert_eq!(
+                codes(&de, &regxml("en", &[]), ed),
+                [format!(
+                    "ST2067-2:{}:5.4.3/TimedTextRootLanguage",
+                    ed.label()
+                )]
+            );
+            // An empty root xml:lang (several languages) is no language.
+            assert!(codes(&doc("", Some(RID), ""), &regxml("en fr", &[]), ed).is_empty());
+        }
+    }
+
+    #[test]
     fn images_and_fonts_without_resources_are_reported() {
         let d = doc(
             "en",
@@ -938,14 +1161,32 @@ mod tests {
     fn image_resources_are_png_files_in_2013_and_2016() {
         let img = type5(&NAMESPACE_URL, "a.png");
         let x = regxml_with_streams(&[(&img, "image/png")]);
-        let png = [(16, 0, PNG_SIGNATURE.to_vec())];
+        let png = [(16, 0, png_with(&[]))];
         let jpeg = [(16, 0, vec![0xff, 0xd8, 0xff, 0xe0, 0, 0x10, b'J', b'F'])];
         let path = Path::new("/tt.mxf");
+        // The signature alone; a palette image of 16 bits; another chunk
+        // first; a 0-pixel wide image.
+        let mut deep = png_with(&[]);
+        deep[24..26].copy_from_slice(&[16, 3]);
+        let mut first = png_with(&[]);
+        first[12..16].copy_from_slice(b"gAMA");
+        let mut empty = png_with(&[]);
+        empty[16..20].copy_from_slice(&[0; 4]);
         for ed in [St2067_2Edition::V2013, St2067_2Edition::V2016] {
             assert!(check_ancillary_resource_formats(&x, &png, path, ed).is_empty());
             let found = check_ancillary_resource_formats(&x, &jpeg, path, ed);
             assert_eq!(found.len(), 1, "{found:#?}");
             assert!(found[0].code.ends_with(":5.4.5/TimedTextImageNotPng"));
+            for bad in [
+                PNG_SIGNATURE.to_vec(),
+                deep.clone(),
+                first.clone(),
+                empty.clone(),
+            ] {
+                let found = check_ancillary_resource_formats(&x, &[(16, 0, bad)], path, ed);
+                assert_eq!(found.len(), 1, "{found:#?}");
+                assert!(found[0].code.ends_with(":5.4.5/TimedTextImageNotPng"));
+            }
             // A resource whose stream is not there, or is empty, is not
             // checked here.
             assert!(check_ancillary_resource_formats(&x, &[], path, ed).is_empty());
@@ -955,12 +1196,81 @@ mod tests {
         assert!(
             check_ancillary_resource_formats(&x, &jpeg, path, St2067_2Edition::V2020).is_empty()
         );
-        // Neither rule applies: the streams need not be read.
-        assert!(!checks_resource_formats(&x, St2067_2Edition::V2020));
+        // 2020 reads images for their color space.
+        assert!(checks_resource_formats(&x, St2067_2Edition::V2020));
         assert!(!checks_resource_formats(
             &regxml_with_streams(&[]),
             St2067_2Edition::V2016
         ));
+    }
+
+    /// The start of a 1x1 8-bit RGB PNG: signature, IHDR, then `chunks`
+    /// (type and data; the CRC is not checked) and an IDAT.
+    fn png_with(chunks: &[(&[u8; 4], Vec<u8>)]) -> Vec<u8> {
+        let mut out = PNG_SIGNATURE.to_vec();
+        let mut chunk = |kind: &[u8; 4], data: &[u8]| {
+            out.extend_from_slice(&(data.len() as u32).to_be_bytes());
+            out.extend_from_slice(kind);
+            out.extend_from_slice(data);
+            out.extend_from_slice(&[0; 4]);
+        };
+        chunk(b"IHDR", &[0, 0, 0, 1, 0, 0, 0, 1, 8, 2, 0, 0, 0]);
+        for (kind, data) in chunks {
+            chunk(kind, data);
+        }
+        chunk(b"IDAT", &[0; 4]);
+        out
+    }
+
+    #[test]
+    fn image_resources_declare_srgb_in_2020() {
+        let img = type5(&NAMESPACE_URL, "a.png");
+        let x = regxml_with_streams(&[(&img, "image/png")]);
+        let path = Path::new("/tt.mxf");
+        let words = |v: &[u32]| v.iter().flat_map(|w| w.to_be_bytes()).collect::<Vec<u8>>();
+        let srgb_chrm = words(&SRGB_CHRM);
+        let bt2020 = words(&[31270, 32900, 70800, 29200, 17000, 79700, 13100, 4600]);
+        let codes = |png: Vec<u8>, ed| -> Vec<String> {
+            check_ancillary_resource_formats(&x, &[(16, 0, png)], path, ed)
+                .into_iter()
+                .map(|i| i.code)
+                .collect()
+        };
+        let v2020 = St2067_2Edition::V2020;
+        // Nothing declared, sRGB, or the sRGB values: accepted.
+        assert!(codes(png_with(&[]), v2020).is_empty());
+        assert!(codes(png_with(&[(b"sRGB", vec![0])]), v2020).is_empty());
+        assert!(codes(
+            png_with(&[(b"gAMA", words(&[45455])), (b"cHRM", srgb_chrm.clone())]),
+            v2020
+        )
+        .is_empty());
+        // An sRGB chunk wins over the others.
+        assert!(codes(
+            png_with(&[(b"cHRM", bt2020.clone()), (b"sRGB", vec![0])]),
+            v2020
+        )
+        .is_empty());
+        // BT.2020 primaries, or linear gamma.
+        let want = ["ST2067-2:2020:5.4.5/TimedTextImageNotSrgb"];
+        assert_eq!(codes(png_with(&[(b"cHRM", bt2020.clone())]), v2020), want);
+        assert_eq!(codes(png_with(&[(b"gAMA", words(&[100000]))]), v2020), want);
+        // A chunk after IDAT is not read; 2016 has no such requirement.
+        let mut late = png_with(&[]);
+        late.extend_from_slice(&[0, 0, 0, 4]);
+        late.extend_from_slice(b"gAMA");
+        late.extend_from_slice(&words(&[100000]));
+        assert!(codes(late, v2020).is_empty());
+        assert!(!codes(
+            png_with(&[(b"gAMA", words(&[100000]))]),
+            St2067_2Edition::V2016
+        )
+        .iter()
+        .any(|c| c.ends_with("NotSrgb")));
+        // A chunk that runs past what was read ends the walk.
+        let mut cut = png_with(&[(b"cHRM", bt2020)]);
+        cut.truncate(40);
+        assert!(codes(cut, v2020).is_empty());
     }
 
     #[test]

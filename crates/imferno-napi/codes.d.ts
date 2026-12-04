@@ -223,6 +223,8 @@ export declare const codes: {
     readonly CDPParentTrackIdNotTimedText: "ST2067-2/CDPParentTrackIdNotTimedText";
     readonly CDPVirtualTrackCount: "ST2067-2/CDPVirtualTrackCount";
     readonly AncillaryDataContainerLabel: "ST2067-2/AncillaryDataContainerLabel";
+    readonly AncillaryElementMalformed: "ST2067-2/AncillaryElementMalformed";
+    readonly CDPTrackFileNonCdpPacket: "ST2067-2/CDPTrackFileNonCdpPacket";
     readonly AncillaryResourceNotAncillaryTrackFile: "ST2067-2/AncillaryResourceNotAncillaryTrackFile";
     readonly CDPResourceNotAncillaryTrackFile: "ST2067-2/CDPResourceNotAncillaryTrackFile";
     readonly TimedTextResourceNotTrackFile: "ST2067-2/TimedTextResourceNotTrackFile";
@@ -241,6 +243,7 @@ export declare const codes: {
     readonly TimedTextResourceIdMissing: "ST2067-2/TimedTextResourceIdMissing";
     readonly TimedTextResourceIdMismatch: "ST2067-2/TimedTextResourceIdMismatch";
     readonly TimedTextRootLanguage: "ST2067-2/TimedTextRootLanguage";
+    readonly TimedTextLanguageNotListed: "ST2067-2/TimedTextLanguageNotListed";
     readonly TimedTextImageResourceMissing: "ST2067-2/TimedTextImageResourceMissing";
     readonly TimedTextFontResourceMissing: "ST2067-2/TimedTextFontResourceMissing";
     readonly TimedTextImageUriDuplicate: "ST2067-2/TimedTextImageUriDuplicate";
@@ -259,6 +262,7 @@ export declare const codes: {
     readonly WaveBlockAlign: "ST2067-2/WaveBlockAlign";
     readonly WaveAverageBytesPerSecond: "ST2067-2/WaveAverageBytesPerSecond";
     readonly WaveClipLengthNotEightBytes: "ST2067-2/WaveClipLengthNotEightBytes";
+    readonly WaveClipNotWholeSamples: "ST2067-2/WaveClipNotWholeSamples";
     readonly SoundEssenceCodingNotPcm: "ST2067-2/SoundEssenceCodingNotPcm";
     readonly SoundEssenceCodingPresent: "ST2067-2/SoundEssenceCodingPresent";
     readonly MCALabelNotPerTable8: "ST2067-2/MCALabelNotPerTable8";

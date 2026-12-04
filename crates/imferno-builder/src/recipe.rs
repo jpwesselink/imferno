@@ -1061,6 +1061,9 @@ enum Change {
     IndexFlags(u8),
     /// The bytes of Generic Stream resource `.0` (from 0).
     GenericStreamData(usize, Vec<u8>),
+    /// The value of essence element `.0` (from 0): replaced by `.2`, or
+    /// with `.2` appended when `.1`.
+    EssenceElement(usize, bool, Vec<u8>),
     /// The ACES Target Frame and its sub-descriptor written `.0` times.
     TargetFrames(usize),
     /// The Track File built at another edit rate (before the others).
@@ -1517,6 +1520,22 @@ fn parse_mutation(m: &MutationSpec, r: &Recipe) -> Result<Mutation, RecipeError>
                 .filter(|n| (1..=1000).contains(n))
                 .ok_or_else(|| bad("1 to 1000 Target Frames"))?,
         ),
+        f if f.starts_with("essence_element/") => {
+            let k = f["essence_element/".len()..]
+                .parse()
+                .map_err(|_| bad("essence_element/<n>"))?;
+            let (append, v) = match v.strip_prefix("append:") {
+                Some(rest) => (true, rest),
+                None => (false, v),
+            };
+            Change::EssenceElement(
+                k,
+                append,
+                v.strip_prefix("hex:")
+                    .and_then(hex)
+                    .ok_or_else(|| bad("hex:<bytes> or append:hex:<bytes>"))?,
+            )
+        }
         f if f.starts_with("generic_stream/") => Change::GenericStreamData(
             f["generic_stream/".len()..]
                 .parse()
@@ -1989,6 +2008,18 @@ fn apply(tf: &mut TrackFile, change: Change) -> Result<(), RecipeError> {
             | Some(crate::mxf::IndexTable::VbrUnits { flags, .. }) => *flags = f,
             _ => return Err(invalid("index_flags: the Track File has no VBR index")),
         },
+        Change::EssenceElement(k, append, bytes) => {
+            let e = model.essence.elements.get_mut(k).ok_or_else(|| {
+                invalid(format!(
+                    "essence_element/{k}: the Track File has no such element"
+                ))
+            })?;
+            if append {
+                e.extend_from_slice(&bytes);
+            } else {
+                *e = bytes;
+            }
+        }
         Change::GenericStreamData(k, data) => {
             let g = model.generic_streams.get_mut(k).ok_or_else(|| {
                 invalid(format!(

@@ -991,6 +991,8 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     m("ST2067-21:2020:B.2/ColorPrimaryValue", E, &[("trackfile/picture/item/descriptor/ColorPrimaries", "hex:060e2b340401010d0401010103060000"), ("trackfile/picture/item/descriptor/TransferCharacteristic", "hex:060e2b340401010d04010101010a0000"), ("trackfile/picture/item/descriptor/MasteringDisplayMaximumLuminance", "u32:1000"), ("trackfile/picture/item/descriptor/MasteringDisplayMinimumLuminance", "u32:1"), ("trackfile/picture/item/descriptor/MasteringDisplayWhitePointChromaticity", "hex:3d1340a4"), ("trackfile/picture/item/descriptor/MasteringDisplayPrimaries", "hex:8a4839d63a989c40"), ("cpl/0/ApplicationIdentification", "insert-after:<MaxCLL xmlns=\"http://www.smpte-ra.org/schemas/2067-21/2016\">1000</MaxCLL><MaxFALL xmlns=\"http://www.smpte-ra.org/schemas/2067-21/2016\">400</MaxFALL>")]),
     m("ST2067-2:2020:5.1.5/PackageUidForm", E, &[("trackfile/picture/item/SourcePackage/PackageID", "patch:14:01"), ("trackfile/picture/item/EssenceData/LinkedPackageID", "patch:14:01"), ("trackfile/picture/item/SourceClip#0/SourcePackageID", "patch:14:01")]),
     m("ST2067-2:2020:5.3.3/WaveClipLengthNotEightBytes", E, &[("trackfile/audio/element_length", "4")]),
+    // One byte more than whole sample frames in the audio clip.
+    m("ST2067-2:2020:5.3.3/WaveClipNotWholeSamples", E, &[("trackfile/audio/essence_element/0", "append:hex:00")]),
     m("ST2067-2:2020:5.3.4.1/ChannelCount", E, &[("trackfile/audio/item/descriptor/ChannelCount", "remove")]),
     // The Uncompressed Sound Coding label, which ST 382 says should be absent.
     m("ST2067-2:2020:5.3.3/SoundEssenceCodingPresent", W, &[("trackfile/audio/item/descriptor/SoundCompression", "hex:060e2b340401010a040202017f000000")]),
@@ -1005,8 +1007,12 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     m("ST377-4:2012:6.3/MCALinkIDMissing", E, &[("trackfile/audio/item/AudioChannelLabelSubDescriptor#0/MCALinkID", "remove")]),
     m("ST377-4:2012:6.3.2/MCALinkIDNotUnique", E, &[("trackfile/audio/item/AudioChannelLabelSubDescriptor/MCALinkID", "hex:00112233445566778899aabbccddeeff")]),
     m("ST377-4:2012:6.4.1/SoundfieldGroupLinkIDMismatch", E, &[("trackfile/audio/item/AudioChannelLabelSubDescriptor#0/SoundfieldGroupLinkID", "hex:00112233445566778899aabbccddeeff")]),
-    // UTF-16 "1x": starts with a digit.
-    m("ST377-4:2012:6.3.3/MCATagSymbolSyntax", E, &[("trackfile/audio/item/AudioChannelLabelSubDescriptor#0/MCATagSymbol", "hex:00310078")]),
+    // UTF-16 "1x": starts with a digit. The label's UL is one ST 2067-8
+    // does not list, so its Table 8 symbol is not compared too.
+    m("ST377-4:2012:6.3.3/MCATagSymbolSyntax", E, &[
+        ("trackfile/audio/item/AudioChannelLabelSubDescriptor#0/MCATagSymbol", "hex:00310078"),
+        ("trackfile/audio/item/AudioChannelLabelSubDescriptor#0/MCALabelDictionaryID", "hex:060e2b340401010d0302011000000000"),
+    ]),
     // "!!" is no RFC 5646 tag.
     m("ST377-4:2012:6.3.6/RFC5646SpokenLanguageSyntax", E, &[("trackfile/audio/item/SoundfieldGroupLabelSubDescriptor/RFC5646SpokenLanguage", "hex:2121")]),
     m("ST377-1:2011:B.9/SequenceDurationMismatch", E, &[("trackfile/picture/item/Sequence#0/ComponentLength", "i64:2")]),
@@ -1045,6 +1051,8 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     on(APP2_2016, "ST2067-2:2016:5.4.2/TimedTextNamespaceNotIMSC", E, &[("trackfile/timed-text/item/descriptor/NamespaceURI", "hex:0068007400740070003a002f002f006500780061006d0070006c0065002e0063006f006d002f00740074")]),
     // ── ST 2067-2:2020, timed text ──
     m("ST2067-2:2020:5.4.3/TimedTextRootLanguage", E, &[("trackfile/timed-text/essence", "replace:xml:lang=\"=>xml:lang=\"fr-")]),
+    // A paragraph in French; the descriptor lists English only.
+    m("ST2067-2:2020:5.4.4/TimedTextLanguageNotListed", E, &[("trackfile/timed-text/essence", "replace:<p begin==><p xml:lang=\"fr\" begin=")]),
     m("ST2067-2:2020:5.4.2/TimedTextImscProhibitedParameter", E, &[("trackfile/timed-text/essence", "replace:ttp:timeBase=\"media\"=>ttp:timeBase=\"media\" ttp:dropMode=\"dropNTSC\"")]),
     // Frames used, the frame rate gone.
     m("ST2067-2:2020:5.4.2/TimedTextImscParameterMissing", E, &[("trackfile/timed-text/essence", "replace:ttp:frameRate=>ttp:tickRate")]),
@@ -1742,6 +1750,13 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
         ("trackfile/anc/item/Preface/EssenceContainers", "hex:0000000100000010060e2b34040101090d010301020e7f00"),
         ("trackfile/anc/essence_containers", "060e2b34.04010109.0d010301.020e7f00"),
     ]),
+    // The first ANC element announces one packet and ends there.
+    on(APP2E_2020_ANC, "ST2067-2:2020:5.5/AncillaryElementMalformed", E, &[("trackfile/anc/essence_element/0", "hex:0001")]),
+    // The first frame's packet has DID 41h, SDID 05h (not a CDP).
+    on(APP2E_2020_CDP, "ST2067-2:2020:5.6/CDPTrackFileNonCdpPacket", E, &[(
+        "trackfile/cdp/essence_element/0",
+        "hex:000100090404000e000000100000000141050b96690b2f010000740000520000",
+    )]),
     // A second ancillary data track plays the timed text Track File.
     on(APP2E_2020_ANC, "ST2067-2:2020:6.3.4/AncillaryResourceNotAncillaryTrackFile", E, &[
         ("cpl/0/SubtitlesSequence", "duplicate"),
@@ -1778,6 +1793,18 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     // The second Track File of the audio track in a group of soundfield
     // groups, the first not.
     on(APP2E_2020_AUDIO2, "ST2067-2:2020:6.3.2/AudioVirtualTrackLabelsDiffer", E, &[("trackfile/audio2/group_of_soundfield_groups", "main")]),
+    // The LFE channel of the 5.1 group (both ST 428-12) with the symbol
+    // chLF.
+    on(APP2E_2020_PCM51, "ST2067-2:2020:5.3.6.6/MCALabelNotPerTable8", E, &[
+        ("trackfile/audio/item/AudioChannelLabelSubDescriptor#3/MCATagSymbol", "hex:00630068004c0046"),
+    ]),
+    // The second channel of the stereo group labelled Center (ST 428-12),
+    // which Standard Stereo (L, R) does not have.
+    m("ST2067-2:2020:5.3.6.6/SoundfieldGroupChannelNotMember", E, &[
+        ("trackfile/audio/item/AudioChannelLabelSubDescriptor#1/MCALabelDictionaryID", "hex:060e2b340401010d0302010300000000"),
+        ("trackfile/audio/item/AudioChannelLabelSubDescriptor#1/MCATagSymbol", "hex:006300680043"),
+        ("trackfile/audio/item/AudioChannelLabelSubDescriptor#1/MCATagName", "hex:00430065006e007400650072"),
+    ]),
     // The second channel of the stereo group labelled Mono One.
     m("ST2067-2:2020:5.3.6.6/SoundfieldGroupChannelNotMember", E, &[
         ("trackfile/audio/item/AudioChannelLabelSubDescriptor#1/MCALabelDictionaryID", "hex:060e2b340401010d0302012001000000"),
@@ -1795,9 +1822,10 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     on(APP2E_2020_GOSG, "ST2067-2:2020:5.3.6.5/GroupOfSoundfieldGroupsMissingMCAAudioContentKind", E, &[("trackfile/audio/item/GroupOfSoundfieldGroupsLabelSubDescriptor/MCAAudioContentKind", "remove")]),
     on(APP2E_2020_GOSG, "ST2067-2:2020:5.3.6.5/GroupOfSoundfieldGroupsMissingMCAAudioElementKind", E, &[("trackfile/audio/item/GroupOfSoundfieldGroupsLabelSubDescriptor/MCAAudioElementKind", "remove")]),
     // The 5.1 soundfield group labelled Standard Stereo (only the CPL
-    // compares the channel count with the group's).
+    // compares the channel count with the group's), under a UL ST 2067-8
+    // does not list, so the membership of its channels is not compared.
     on(APP2E_2020_PCM51, "ST2067-2:2020:5.3.6.6/SoundfieldChannelCount", E, &[
-        ("trackfile/audio/item/SoundfieldGroupLabelSubDescriptor/MCALabelDictionaryID", "hex:060e2b340401010d0302022001000000"),
+        ("trackfile/audio/item/SoundfieldGroupLabelSubDescriptor/MCALabelDictionaryID", "hex:060e2b340401010d0302021000000000"),
         ("trackfile/audio/item/SoundfieldGroupLabelSubDescriptor/MCATagSymbol", "hex:0073006700530054"),
         ("trackfile/audio/item/SoundfieldGroupLabelSubDescriptor/MCATagName", "hex:005300740061006e0064006100720064002000530074006500720065006f"),
     ]),
@@ -1816,6 +1844,12 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     on(APP2_2016, "ST2067-2:2016:5.4.5/TimedTextImageNotPng", E, &[
         ("trackfile/timed-text/timed_text_resource", "image a.png"),
         ("trackfile/timed-text/generic_stream/0", "hex:ffd8ffe000104a464946000101"),
+    ]),
+    // An image resource whose PNG declares linear gamma (gAMA 1.0) and
+    // no sRGB chunk.
+    m("ST2067-2:2020:5.4.5/TimedTextImageNotSrgb", E, &[
+        ("trackfile/timed-text/timed_text_resource", "image a.png"),
+        ("trackfile/timed-text/generic_stream/0", "hex:89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000467414d41000186a031e8965f0000000c49444154789c63606060000000040001f61738550000000049454e44ae426082"),
     ]),
     // A font resource the document uses whose stream holds the start of a
     // WOFF file.

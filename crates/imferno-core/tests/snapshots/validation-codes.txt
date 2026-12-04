@@ -443,6 +443,12 @@ ST2067-2/CDPVirtualTrackCount | 2020 | ST2067-2:2020:6.3.5/CDPVirtualTrackCount 
 ST2067-2/AncillaryDataContainerLabel | 2013 | ST2067-2:2013:5.5/AncillaryDataContainerLabel | Error | shall | verified
 ST2067-2/AncillaryDataContainerLabel | 2016 | ST2067-2:2016:5.5/AncillaryDataContainerLabel | Error | shall | verified
 ST2067-2/AncillaryDataContainerLabel | 2020 | ST2067-2:2020:5.5/AncillaryDataContainerLabel | Error | shall | verified
+ST2067-2/AncillaryElementMalformed | 2013 | ST2067-2:2013:5.5/AncillaryElementMalformed | Error | shall | verified
+ST2067-2/AncillaryElementMalformed | 2016 | ST2067-2:2016:5.5/AncillaryElementMalformed | Error | shall | verified
+ST2067-2/AncillaryElementMalformed | 2020 | ST2067-2:2020:5.5/AncillaryElementMalformed | Error | shall | verified
+ST2067-2/CDPTrackFileNonCdpPacket | 2013 | absent
+ST2067-2/CDPTrackFileNonCdpPacket | 2016 | ST2067-2:2016:5.6/CDPTrackFileNonCdpPacket | Error | shall | verified
+ST2067-2/CDPTrackFileNonCdpPacket | 2020 | ST2067-2:2020:5.6/CDPTrackFileNonCdpPacket | Error | shall | verified
 ST2067-2/AncillaryResourceNotAncillaryTrackFile | 2013 | ST2067-2:2013:6.3.4/AncillaryResourceNotAncillaryTrackFile | Error | shall | verified
 ST2067-2/AncillaryResourceNotAncillaryTrackFile | 2016 | ST2067-2:2016:6.3.4/AncillaryResourceNotAncillaryTrackFile | Error | shall | verified
 ST2067-2/AncillaryResourceNotAncillaryTrackFile | 2020 | ST2067-2:2020:6.3.4/AncillaryResourceNotAncillaryTrackFile | Error | shall | verified
@@ -497,6 +503,12 @@ ST2067-2/TimedTextResourceIdMismatch | 2020 | ST2067-2:2020:5.4.3/TimedTextResou
 ST2067-2/TimedTextRootLanguage | 2013 | ST2067-2:2013:5.4.3/TimedTextRootLanguage | Error | shall | verified
 ST2067-2/TimedTextRootLanguage | 2016 | ST2067-2:2016:5.4.3/TimedTextRootLanguage | Error | shall | verified
 ST2067-2/TimedTextRootLanguage | 2020 | ST2067-2:2020:5.4.3/TimedTextRootLanguage | Error | shall | verified
+ST2067-2/TimedTextLanguageNotListed | 2013 | ST2067-2:2013:5.4.4/TimedTextLanguageNotListed | Error | shall | verified
+ST2067-2/TimedTextLanguageNotListed | 2016 | ST2067-2:2016:5.4.4/TimedTextLanguageNotListed | Error | shall | verified
+ST2067-2/TimedTextLanguageNotListed | 2020 | ST2067-2:2020:5.4.4/TimedTextLanguageNotListed | Error | shall | verified
+ST2067-2/TimedTextImageNotSrgb | 2013 | absent
+ST2067-2/TimedTextImageNotSrgb | 2016 | absent
+ST2067-2/TimedTextImageNotSrgb | 2020 | ST2067-2:2020:5.4.5/TimedTextImageNotSrgb | Error | shall | verified
 ST2067-2/TimedTextImageResourceMissing | 2013 | ST2067-2:2013:5.4.5/TimedTextImageResourceMissing | Error | shall | verified
 ST2067-2/TimedTextImageResourceMissing | 2016 | ST2067-2:2016:5.4.5/TimedTextImageResourceMissing | Error | shall | verified
 ST2067-2/TimedTextImageResourceMissing | 2020 | ST2067-2:2020:5.4.5/TimedTextImageResourceMissing | Error | shall | verified
@@ -551,6 +563,9 @@ ST2067-2/WaveAverageBytesPerSecond | 2020 | ST2067-2:2020:5.3.4.1/WaveAverageByt
 ST2067-2/WaveClipLengthNotEightBytes | 2013 | ST2067-2:2013:5.3.3/WaveClipLengthNotEightBytes | Error | shall | verified
 ST2067-2/WaveClipLengthNotEightBytes | 2016 | ST2067-2:2016:5.3.3/WaveClipLengthNotEightBytes | Error | shall | verified
 ST2067-2/WaveClipLengthNotEightBytes | 2020 | ST2067-2:2020:5.3.3/WaveClipLengthNotEightBytes | Error | shall | verified
+ST2067-2/WaveClipNotWholeSamples | 2013 | ST2067-2:2013:5.3.3/WaveClipNotWholeSamples | Error | shall | verified
+ST2067-2/WaveClipNotWholeSamples | 2016 | ST2067-2:2016:5.3.3/WaveClipNotWholeSamples | Error | shall | verified
+ST2067-2/WaveClipNotWholeSamples | 2020 | ST2067-2:2020:5.3.3/WaveClipNotWholeSamples | Error | shall | verified
 ST2067-2/SoundEssenceCodingNotPcm | 2013 | ST2067-2:2013:5.3.3/SoundEssenceCodingNotPcm | Error | shall | verified
 ST2067-2/SoundEssenceCodingNotPcm | 2016 | ST2067-2:2016:5.3.3/SoundEssenceCodingNotPcm | Error | shall | verified
 ST2067-2/SoundEssenceCodingNotPcm | 2020 | ST2067-2:2020:5.3.3/SoundEssenceCodingNotPcm | Error | shall | verified

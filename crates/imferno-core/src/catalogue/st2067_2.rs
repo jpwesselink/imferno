@@ -1212,7 +1212,7 @@ pub static AncillaryDataContainerLabel: Rule<E> = Rule {
     ],
 };
 
-const ANC_LABEL: &str = "Checked on a Track File whose header metadata carries an ST 436-1 ANC Data Descriptor or VBI Data Descriptor: the descriptor's ContainerFormat is the ST 436 ANC data mapping label (060e2b34.0401010x.0d010301.020e0000) for an ANC Data Descriptor and the VBI data mapping label (…020d0000) for a VBI Data Descriptor, the registry version byte not compared. The ANC packets in the essence are not read.";
+const ANC_LABEL: &str = "Checked on a Track File whose header metadata carries an ST 436-1 ANC Data Descriptor or VBI Data Descriptor: the descriptor's ContainerFormat is the ST 436 ANC data mapping label (060e2b34.0401010x.0d010301.020e0000) for an ANC Data Descriptor and the VBI data mapping label (…020d0000) for a VBI Data Descriptor, the registry version byte not compared. The layout of the ANC and VI elements of the essence is AncillaryElementMalformed.";
 
 /// An AncillaryDataSequence Resource does not reference an Ancillary Data
 /// Track File (§6.3.4).
@@ -1232,6 +1232,36 @@ const ANC_REF: &str = "A Resource without a TrackFileId is not of TrackFileResou
 
 /// A CDPSequence Resource does not reference an Ancillary Data Track File
 /// (§6.3.5).
+const ANC_ELEMENT: &str = "§5.5: an Ancillary Data Track File conforms to ST 436-1 (2013 edition in all three editions of ST 2067-2). Each frame-wrapped ANC element (key byte 13 17h, byte 15 02h; ANC Data Descriptor) and VI element (byte 15 01h; VBI Data Descriptor) of the essence partitions is read: its length field is 4 bytes, BER long form (§7.1, §6.1); its value is the Number of packets (lines) followed by that many structures of Line Number, Wrapping Type, Payload Sample Coding, Payload Sample Count and Payload Array (Table 7, Table 4), ending where the element ends; each Wrapping Type and Payload Sample Coding is one the table defines (ANC: no 1-bit codings, which are reserved; VI: 10 to 12 reserved); the array's element length is 1 (§5.4) and it holds the samples its count gives (8-bit: a byte each; 10-bit: three in four bytes; 1-bit: eight in a byte). Padding is not checked: Annex B allows several schemes and §5.4 lets decoders accept others. Elements larger than 4 MiB and encrypted essence are not read. Once per Track File, at the first element that breaks the layout, with how many do.";
+
+/// An ANC or VI element of an Ancillary Data Track File does not have the ST 436-1 layout (§5.5).
+pub static AncillaryElementMalformed: Rule<E> = Rule {
+    name: "AncillaryElementMalformed",
+    category: Category::Data,
+    description: "An ANC or VI element of an Ancillary Data Track File does not have the layout ST 436-1 gives it (a 4-byte length, the packet count and the packet structures with their payload arrays) (§5.5).",
+    example: Some("An ANC element whose Number of ANC packets is 1 but which ends after those two bytes"),
+    editions: &[
+        checked(E::V2013, "5.5", Shall).interpret(ANC_ELEMENT, None),
+        checked(E::V2016, "5.5", Shall).interpret(ANC_ELEMENT, None),
+        checked(E::V2020, "5.5", Shall).interpret(ANC_ELEMENT, None),
+    ],
+};
+
+const CDP_PACKETS: &str = "§5.6: a CDP Track File contains only the ST 334-1 Table 1 payload 'Closed captioning (CEA-708) (CDP)' with its §5.3.1, which the sentence itself sums up as only DID 61h (161h) with SDID 1 (101h). Read on an Ancillary Data Track File with an ANC Data Descriptor that a CDPSequence Resource plays, from its well-formed ANC elements (see AncillaryElementMalformed): each ANC packet has DID 61h and SDID 01h (the low 8 bits, so the parity bits of a 10-bit coding are not compared); ST 334-1 §5.3.1 places the CDP in the vertical ancillary space (§4), so a HANC wrapping type (11h to 14h) is reported; and its user data words begin with the CDP identifier 9669h that every CDP starts with (ST 334-2 §5.2). The rest of the CDP syntax is ST 334-2's, which ST 2067-2 does not make apply. 2016 references ST 334-1:2007, 2020 ST 334-1:2015; Table 1 and §5.3.1 are the same in both. Once per Track File, at the first such packet, with how many there are.";
+
+/// A CDP Track File carries an ANC packet other than an ST 334-1 CDP (§5.6).
+pub static CDPTrackFileNonCdpPacket: Rule<E> = Rule {
+    name: "CDPTrackFileNonCdpPacket",
+    category: Category::Data,
+    description: "A CDP Track File shall contain only the ST 334-1 closed captioning (CEA-708) payload, i.e. only DID 61h with SDID 01h (§5.6).",
+    example: Some("An ANC packet with DID 41h and SDID 05h in the Track File a CDPSequence plays"),
+    editions: &[
+        absent(E::V2013).verified().interpret("2013 has no CDP Track Files.", None),
+        checked(E::V2016, "5.6", Shall).interpret(CDP_PACKETS, None),
+        checked(E::V2020, "5.6", Shall).interpret(CDP_PACKETS, None),
+    ],
+};
+
 pub static CDPResourceNotAncillaryTrackFile: Rule<E> = Rule {
     name: "CDPResourceNotAncillaryTrackFile",
     category: Category::Reference,
@@ -1462,6 +1492,21 @@ pub static TimedTextRootLanguage: Rule<E> = Rule {
     ],
 };
 
+const LANGUAGE_LISTED: &str = "§5.4.4: the RFC 5646 Language Tag List indicates the languages of the data essence. The document says which languages it is in with xml:lang, so a language it declares that the list does not name is one the list fails to indicate. Checked when the list is present (its absence is a definition, §5.4.4, and the list's syntax is checked under the annex): each non-empty xml:lang value of the document must name the primary language subtag (the part before the first '-', compared without case) of a tag of the list, as for the root language under §5.4.3. With a single tag the root xml:lang is left to TimedTextRootLanguage. Whether the text is in the languages it declares, and whether a listed language is used by text without an xml:lang of its own, is meaning, which software cannot check. At most 64 distinct values are read.";
+
+/// The timed text document declares a language the descriptor's RFC 5646 Language Tag List does not name (§5.4.4).
+pub static TimedTextLanguageNotListed: Rule<E> = Rule {
+    name: "TimedTextLanguageNotListed",
+    category: Category::Subtitle,
+    description: "The value of the RFC 5646 Language Tag List shall indicate the languages associated with the data essence: a language the timed text document declares with xml:lang is missing from the list (§5.4.4).",
+    example: Some("<p xml:lang=\"fr\"> in a Track File whose RFC5646LanguageTagList is en"),
+    editions: &[
+        checked(E::V2013, "5.4.4", Shall).interpret(LANGUAGE_LISTED, None),
+        checked(E::V2016, "5.4.4", Shall).interpret(LANGUAGE_LISTED, None),
+        checked(E::V2020, "5.4.4", Shall).interpret(LANGUAGE_LISTED, None),
+    ],
+};
+
 /// An image the timed text document references is not carried as an Ancillary Resource with the required id and type (§5.4.5).
 pub static TimedTextImageResourceMissing: Rule<E> = Rule {
     name: "TimedTextImageResourceMissing",
@@ -1495,9 +1540,24 @@ pub static TimedTextImageUriDuplicate: Rule<E> = Rule {
     description: "No two image resources referenced in a single Track File shall have identical URI (2013, 2016 §5.4.5).",
     example: Some("Two image/png DCTimedTextResourceSubDescriptors with the same AncillaryResourceID"),
     editions: &[
-        checked(E::V2013, "5.4.5", Shall).interpret("The AncillaryResourceID of an image resource is made from its URI, so two image/png Ancillary Resources (DCTimedTextResourceSubDescriptors) with one id share a URI. Read from the header metadata only: the URIs in the timed text document are not compared, so two resources with different ids and the same URI are not found.", None),
-        checked(E::V2016, "5.4.5", Shall).interpret("The AncillaryResourceID of an image resource is made from its URI, so two image/png Ancillary Resources (DCTimedTextResourceSubDescriptors) with one id share a URI. Read from the header metadata only: the URIs in the timed text document are not compared, so two resources with different ids and the same URI are not found.", None),
+        checked(E::V2013, "5.4.5", Shall).interpret("The AncillaryResourceID of an image resource is the Type 5 UUID of its URI (§5.4.5), and that id is all that ties a resource to a URI: a resource whose id is made from no URI the document references is no image resource of that URI (TimedTextImageResourceMissing reports the URI). So two image resources have the same URI exactly when two image/png Ancillary Resources (DCTimedTextResourceSubDescriptors) share an AncillaryResourceID, which is what is reported.", None),
+        checked(E::V2016, "5.4.5", Shall).interpret("The AncillaryResourceID of an image resource is the Type 5 UUID of its URI (§5.4.5), and that id is all that ties a resource to a URI: a resource whose id is made from no URI the document references is no image resource of that URI (TimedTextImageResourceMissing reports the URI). So two image resources have the same URI exactly when two image/png Ancillary Resources (DCTimedTextResourceSubDescriptors) share an AncillaryResourceID, which is what is reported.", None),
         absent(E::V2020).verified().interpret("2020 drops the sentence.", None),
+    ],
+};
+
+const IMAGE_SRGB: &str = "§5.4.5: the color space of each image resource is sRGB (IEC 61966-2-1). An image resource is a PNG file (the note of §5.4.5, IMSC 1.1), whose colour space is what its chunks before the image data declare (PNG Second Edition §11.3.3). Read from the first 64 KiB of each image/png Ancillary Resource: an sRGB chunk declares sRGB; otherwise a cHRM chunk whose white point or a primary is more than 0.01 from sRGB's (0.3127, 0.3290; 0.64, 0.33; 0.30, 0.60; 0.15, 0.06), or a gAMA more than 5% from 0.45455, declares another color space and is reported. An embedded ICC profile (iCCP) is not read, and an image that declares no colour space is not reported: the pixels do not say which space they are in. An encrypted resource is not read.";
+
+/// A timed text image resource declares a color space other than sRGB (2020 §5.4.5).
+pub static TimedTextImageNotSrgb: Rule<E> = Rule {
+    name: "TimedTextImageNotSrgb",
+    category: Category::Subtitle,
+    description: "The color space of each image resource shall be sRGB (2020 §5.4.5): a PNG image resource whose cHRM or gAMA chunk declares another color space.",
+    example: Some("a PNG with a gAMA chunk of 1.0 (linear) and no sRGB chunk"),
+    editions: &[
+        absent(E::V2013).verified().interpret("2013 has no color space requirement for images.", None),
+        absent(E::V2016).verified().interpret("2016 has no color space requirement for images.", None),
+        checked(E::V2020, "5.4.5", Shall).interpret(IMAGE_SRGB, None),
     ],
 };
 
@@ -1836,6 +1896,21 @@ pub static WaveClipLengthNotEightBytes: Rule<E> = Rule {
     ],
 };
 
+const WHOLE_SAMPLES: &str = "§5.3.3: audio is packed as ST 382 says: §6 interleaves the samples in channel order, each in the smallest number of bytes that holds it, so one sample of every channel takes Block Align bytes (§7.2), and a Wave Clip-Wrapped element holds whole sample frames. Reported when the length of a Wave Clip-Wrapped element (key byte 13 16h, byte 15 02h) of the essence partitions is not a multiple of the bytes of one sample frame: ChannelCount times the bytes QuantizationBits needs (the Block Align of the descriptor when either is absent; a Block Align that differs is WaveBlockAlign). Once per Track File, at the first such element. The values of the samples are not read: any whole number of sample frames is a valid packing. ST 2067-2 references ST 382:2007.";
+
+/// A clip-wrapped Wave element does not hold whole sample frames (§5.3.3, ST 382 §6).
+pub static WaveClipNotWholeSamples: Rule<E> = Rule {
+    name: "WaveClipNotWholeSamples",
+    category: Category::Audio,
+    description: "The length of a clip-wrapped Wave audio element is not a multiple of one sample frame (a sample of every channel), so it ends partway through a sample frame (§5.3.3, ST 382 §6).",
+    example: Some("Wave clip-wrapped element of 216001 bytes for 2 channels of 24 bits (6 bytes a frame)"),
+    editions: &[
+        checked(E::V2013, "5.3.3", Shall).interpret(WHOLE_SAMPLES, None),
+        checked(E::V2016, "5.3.3", Shall).interpret(WHOLE_SAMPLES, None),
+        checked(E::V2020, "5.3.3", Shall).interpret(WHOLE_SAMPLES, None),
+    ],
+};
+
 /// The Sound Essence Coding of an Audio Track File names a coding other than uncompressed PCM (§5.3.3, ST 382 §7.2.1).
 pub static SoundEssenceCodingNotPcm: Rule<E> = Rule {
     name: "SoundEssenceCodingNotPcm",
@@ -1862,7 +1937,7 @@ pub static SoundEssenceCodingPresent: Rule<E> = Rule {
     ],
 };
 
-const TABLE8: &str = "§5.3.6.6 Table 8: the MCA Label Dictionary ID is the UL of the ST 2067-8 parameter, the MCA Tag Symbol its Symbol prefixed with 'ch' (channels), 'sg' (soundfield groups) or 'gg' (groups of soundfield groups), and the MCA Tag Name its Name. Checked for the labels whose UL is in ST 2067-8:2013's own range (Tables 2, 4 and 6: 060e2b34.0401010x.0302{01,02,03}20, byte 8 not compared): the UL is one of Tables 1, 3 or 5 (bytes 15 and 16 zero; channel byte 14 zero, or 1 to 127 for a Numbered Source Channel; group bytes 14 to 16 zero), and the symbol and name are those of that row (a Numbered Source Channel: NSC and Numbered Source Channel followed by the three-digit number). The channels and soundfield groups ST 2067-8 takes from ST 428-12 are not checked: imferno does not have ST 428-12. ST 2067-2 references ST 2067-8:2013.";
+const TABLE8: &str = "§5.3.6.6 Table 8: the MCA Label Dictionary ID is the UL of the ST 2067-8 parameter, the MCA Tag Symbol its Symbol prefixed with 'ch' (channels), 'sg' (soundfield groups) or 'gg' (groups of soundfield groups), and the MCA Tag Name its Name. Checked for the labels whose UL is in ST 2067-8:2013's own range (Tables 2, 4 and 6: 060e2b34.0401010x.0302{01,02,03}20, byte 8 not compared): the UL is one of Tables 1, 3 or 5 (bytes 15 and 16 zero; channel byte 14 zero, or 1 to 127 for a Numbered Source Channel; group bytes 14 to 16 zero), and the symbol and name are those of that row (a Numbered Source Channel: NSC and Numbered Source Channel followed by the three-digit number). The channels and soundfield groups ST 2067-8 takes from ST 428-12 (§5.1, §6) are checked the same way against ST 428-12:2013 Tables 1 to 4 (060e2b34.0401010x.0302{01,02}nn.00000000, nn a designator the tables list; a designator they do not list is left alone, as later registrations share the range). ST 2067-2 references ST 2067-8:2013.";
 
 /// An MCA label with an ST 2067-8 UL does not follow Table 8 (§5.3.6.6).
 pub static MCALabelNotPerTable8: Rule<E> = Rule {
@@ -1877,7 +1952,7 @@ pub static MCALabelNotPerTable8: Rule<E> = Rule {
     ],
 };
 
-const MEMBERS: &str = "§5.3.6.6: only channel labels of channels that belong to a soundfield group shall reference that group's label. Checked when the channel and the soundfield group are both identified by an ST 2067-8:2013 UL of their own (Tables 1 and 3): the channel's symbol is among the Audio Channels Table 3 lists for the group. Channels and groups ST 2067-8 takes from ST 428-12 are not checked: imferno does not have ST 428-12.";
+const MEMBERS: &str = "§5.3.6.6: only channel labels of channels that belong to a soundfield group shall reference that group's label. Checked when the channel and the soundfield group are both identified by a UL ST 2067-8:2013 lists, in its own Tables 1 and 3 or in the ST 428-12:2013 Tables 1 and 3 it includes: the channel's symbol is among the Audio Channels listed for the group. ST 2067-8 Table 3 lists 'Rls' for 7.0DS, a channel no table defines; Lrs (ST 428-12), the channel 7.1DS has in its place, is accepted as well as Rls.";
 
 /// A channel label references a soundfield group the channel does not belong to (§5.3.6.6).
 pub static SoundfieldGroupChannelNotMember: Rule<E> = Rule {
@@ -2047,6 +2122,8 @@ pub static ALL: &[&dyn AnyRule] = &[
     &CDPParentTrackIdNotTimedText,
     &CDPVirtualTrackCount,
     &AncillaryDataContainerLabel,
+    &AncillaryElementMalformed,
+    &CDPTrackFileNonCdpPacket,
     &AncillaryResourceNotAncillaryTrackFile,
     &CDPResourceNotAncillaryTrackFile,
     &TimedTextResourceNotTrackFile,
@@ -2065,6 +2142,8 @@ pub static ALL: &[&dyn AnyRule] = &[
     &TimedTextResourceIdMissing,
     &TimedTextResourceIdMismatch,
     &TimedTextRootLanguage,
+    &TimedTextLanguageNotListed,
+    &TimedTextImageNotSrgb,
     &TimedTextImageResourceMissing,
     &TimedTextFontResourceMissing,
     &TimedTextImageUriDuplicate,
@@ -2083,6 +2162,7 @@ pub static ALL: &[&dyn AnyRule] = &[
     &WaveBlockAlign,
     &WaveAverageBytesPerSecond,
     &WaveClipLengthNotEightBytes,
+    &WaveClipNotWholeSamples,
     &SoundEssenceCodingNotPcm,
     &SoundEssenceCodingPresent,
     &MCALabelNotPerTable8,

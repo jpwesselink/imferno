@@ -4057,7 +4057,9 @@ impl Imferno {
 
     /// ST 2067-2 §4.2: the Ids of the Asset Map and the Packing Lists, and
     /// the asset Ids they list, are RFC 4122 UUIDs (variant 10xx, version 1
-    /// to 5). The CPL's own Ids are checked by the CPL validator.
+    /// to 5); so is a Packing List's GroupId, an element 2016 and 2020
+    /// §7.3.3 define (2013 takes the Packing List from ST 429-8). The CPL's
+    /// own Ids are checked by the CPL validator.
     fn uuid_form_issues(&self, spec_ed: St2067_2Edition) -> Vec<ValidationIssue> {
         let mut ids: Vec<(String, ImfUuid)> = vec![("Asset Map Id".into(), self.asset_map.id)];
         ids.extend(
@@ -4071,6 +4073,12 @@ impl Imferno {
         pkls.sort_by_key(|pkl| pkl.id.to_string());
         for pkl in pkls {
             ids.push(("Packing List Id".into(), pkl.id));
+            if spec_ed != St2067_2Edition::V2013 {
+                ids.extend(
+                    pkl.group_id
+                        .map(|g| (format!("Packing List {} GroupId", pkl.id), g)),
+                );
+            }
             ids.extend(
                 pkl.asset_list
                     .assets
@@ -5305,10 +5313,26 @@ impl Imferno {
                             {
                                 audio_files.insert(asset.id, audio);
                                 // §5.3.3: the length field of the Wave
-                                // Clip-Wrapped element (ST 382 §6.5.5).
+                                // Clip-Wrapped element (ST 382 §6.5.5),
+                                // and that it holds whole sample frames:
+                                // one sample of each channel, each in
+                                // the bytes its bits need (ST 382 §6;
+                                // a wrong Block Align is WaveBlockAlign).
+                                let item = |name| {
+                                    crate::mxf::audio_mca::extract_field(&regxml, name)
+                                        .and_then(|b| b.trim().parse::<u64>().ok())
+                                };
+                                let block_align =
+                                    match (item("ChannelCount"), item("QuantizationBits")) {
+                                        (Some(c), Some(q)) => c.checked_mul(q.div_ceil(8)),
+                                        _ => item("BlockAlign"),
+                                    };
                                 if let Ok(mut r) = reader() {
                                     for issue in crate::mxf::partitions::check_wave_clip_lengths(
-                                        &mut r, path, file_ed,
+                                        &mut r,
+                                        path,
+                                        file_ed,
+                                        block_align,
                                     ) {
                                         let issue =
                                             issue.with_context("asset_uuid", asset.id.to_string());
@@ -5414,10 +5438,29 @@ impl Imferno {
                                     )
                                     .map(|i| i.with_location(at.clone()))
                                 });
+                            // §5.5 the ANC and VI elements of the
+                            // essence; 2016, 2020 §5.6 the packets of a
+                            // Track File a CDPSequence plays.
+                            let essence = if crate::mxf::ancillary::is_ancillary(&regxml) {
+                                let cdp = ancillary_refs
+                                    .iter()
+                                    .any(|(id, cdp, _)| *id == asset_id && *cdp);
+                                reader()
+                                    .ok()
+                                    .map(|mut r| {
+                                        crate::mxf::ancillary::check_anc_essence(
+                                            &mut r, &regxml, path, file_ed, cdp,
+                                        )
+                                    })
+                                    .unwrap_or_default()
+                            } else {
+                                Vec::new()
+                            };
                             for issue in
                                 crate::mxf::ancillary::check_ancillary(&regxml, path, file_ed)
                                     .into_iter()
                                     .chain(referenced)
+                                    .chain(essence)
                             {
                                 let issue = issue.with_context("asset_uuid", asset_id.clone());
                                 report.add(issue);
@@ -5441,9 +5484,9 @@ impl Imferno {
                                             .map_err(|e| e.to_string())
                                         })
                                 });
-                                // The first bytes of each Generic Stream
-                                // resource, for the formats of the images
-                                // and fonts. Only a Generic Stream Data
+                                // The first bytes (64 KiB at most) of
+                                // each Generic Stream resource, for the
+                                // formats of the images and fonts. Only a Generic Stream Data
                                 // Element carries the resource's bytes; an
                                 // encrypted resource (ST 429-5 §8) and a
                                 // partition without a data item are not
@@ -5465,7 +5508,10 @@ impl Imferno {
                                                             g.is_data_element() && g.len > 0
                                                         })
                                                         .filter_map(|g| {
-                                                            let n = g.len.min(8) as usize;
+                                                            let n = g.len.min(
+                                                                crate::mxf::ttml::RESOURCE_HEAD,
+                                                            )
+                                                                as usize;
                                                             let mut buf = vec![0u8; n];
                                                             std::io::Seek::seek(
                                                                 &mut r,

@@ -62,7 +62,7 @@ fn usage() {
     eprintln!("commands:");
     eprintln!("  build-case         write test packages from builder recipes to test-data/generated/ (--list, --all, --validate)");
     eprintln!(
-        "  build-wasm         build imferno-wasm with wasm-pack and sync to docs/docs/public/wasm/"
+        "  build-wasm         build imferno-wasm (XML only and with MXF) and sync to docs/docs/public/wasm*/"
     );
     eprintln!("  generate-docs      generate the docs data: standards, rule codes, testing numbers, traceability");
     eprintln!("  generate-schema    generate JSON Schema files into crates/imferno-core/npm/schema/schemas/");

@@ -172,8 +172,9 @@ export default function ExamplePicker({
                 </p>
             )}
             <p className="mt-2 mb-0 text-[11px] text-zinc-400 dark:text-zinc-500">
-                Built in your browser from a recipe: valid packages, and packages with one fault each. The download includes
-                MXF files; here only the XML is checked.
+                Built in your browser from a recipe: valid packages, and packages with one fault each. Checked here with
+                their MXF files, as the command line tool checks a package folder, except that hashes are only
+                verified when you turn on "Verify hashes".
             </p>
         </div>
     );

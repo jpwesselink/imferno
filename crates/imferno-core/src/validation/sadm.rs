@@ -104,7 +104,6 @@ pub(crate) fn cpl_uses(cpl: &CompositionPlaylist, ns: &str) -> bool {
 
 /// One Resource of an S-ADM / ADM Sequence that references a Track File,
 /// for the Track File checks of the MXF pass.
-#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 #[derive(Debug, Clone)]
 pub(crate) struct TrackFileUse {
     /// Normalised TrackId of the Virtual Track.
@@ -127,7 +126,6 @@ pub(crate) struct TrackFileUse {
 
 /// The Resources of the plug-in Sequences of `ns` in `cpl` that reference a
 /// Track File, in document order.
-#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub(crate) fn track_file_uses(cpl: &CompositionPlaylist, ns: &str) -> Vec<TrackFileUse> {
     let names = match ns {
         URI_2067_203_2022 => &SADM.names,
@@ -186,7 +184,6 @@ pub(crate) fn track_file_uses(cpl: &CompositionPlaylist, ns: &str) -> Vec<TrackF
 }
 
 /// Operational Mode A of ST 2067-203:2023 (§7.2.3).
-#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub(crate) const SADM_MODE_A: &str = "http://www.smpte-ra.org/ns/2067-203/2022#Operational-Mode-A";
 
 // ── Per-spec tables ──────────────────────────────────────────────────────────
@@ -249,7 +246,6 @@ const NOT_VALIDATED_204: &str = "the ADM Audio Track Files (ST 2067-204 Clause 5
      Mode A)";
 
 /// What the Track File checks of the MXF pass cover, for the narrowed notice.
-#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub(crate) const TRACK_FILES_CHECKED_203: &str = "the MXF header metadata of its MGA S-ADM Track \
      Files (ST 2067-203:2023 §4.2 as the MGA Audio Metadata SubDescriptors show it, Clause 5: \
      MGA Sound Essence Descriptor, ContainerConstraintsSubDescriptor, clip wrapping, S-ADM Audio \
@@ -262,19 +258,16 @@ pub(crate) const TRACK_FILES_CHECKED_203: &str = "the MXF header metadata of its
      SubDescriptor matched by MCALinkID its MCATagSymbol, MCATagName, MCATitle, \
      MCATitleVersion, MCAContent, MCAUseClass and ADMAudioProgrammeID";
 /// What stays unchecked once the Track Files were read.
-#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub(crate) const NOT_VALIDATED_203_AFTER_TRACK_FILES: &str = "the S-ADM metadata (ITU-R BS.2076 \
      / BS.2125: S-ADM frame types of §4.2, one MGA Soundfield Group Label SubDescriptor per \
      soundfield group or audioProgramme (§5.6.1, §7.2.2), RFC5646SpokenLanguage, the \
      ADMAudioProgrammeID and MCATitle values of Operational Mode A) and what only the essence \
      shows (constant sections of §4.3, the index table of §5.2, ChannelCount and AudioSampleRate \
      against the MGA Audio Essence)";
-#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub(crate) const TRACK_FILES_CHECKED_204: &str = "the MXF header metadata of its ADM Audio Track \
      Files as far as imferno reads it (ST 2067-204:2026-05 §5.1 Wave Audio Essence Descriptor and \
      Channel Assignment, §5.4.1 forbidden labels; the Resource EditRate and constant audio \
      sampling rate of Clause 6)";
-#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub(crate) const NOT_VALIDATED_204_AFTER_TRACK_FILES: &str = "the ST 2131 SubDescriptors of the \
      ADM Audio Track Files (ADMAudioMetadataSubDescriptor, ADMSoundfieldGroupLabelSubDescriptors \
      and the Operational Mode A rules on them, and each ADMSoundfieldGroupLinkID against their \

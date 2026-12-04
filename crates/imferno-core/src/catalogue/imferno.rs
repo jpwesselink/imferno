@@ -268,6 +268,17 @@ pub static DiskChecksNotRun: Rule<E> = Rule {
     editions: &[row(E::Current, "Package", Severity::Info)],
 };
 
+/// Some MXF checks of a Track File read by random access (a browser's file)
+/// did not run: the scans of its essence item by item, off for a large
+/// file, or checks that needed more of the file than may be read.
+pub static EssenceChecksNotRun: Rule<E> = Rule {
+    name: "EssenceChecksNotRun",
+    category: Category::Asset,
+    description: "Some MXF checks of a Track File did not run where the package is read by random access (in the browser): the checks that scan the essence item by item (KLV items running past their partition, the Wave clip-wrapped length fields, the ISXD and ACES essence) are off for a file over 64 MiB, and a file gives the other checks at most 64 MiB in 10 000 reads. The header, footer and body partition packs, the header metadata, the index tables and the Random Index Pack are read. Not reported by the CLI, which reads the files from disk. A coverage notice: it clears is_fully_validated.",
+    example: Some("Skipped the checks that scan the essence of 'video.mxf' item by item: in the browser only the partitions, header metadata and index tables of a large file are read."),
+    editions: &[row(E::Current, "Mxf", Severity::Info)],
+};
+
 /// The edition of a spec applied to a document was set by the caller: pinned
 /// directly by an option, or following from another pinned edition (ST
 /// 2067-2, ST 2067-3, ST 2067-201) through the dated references between
@@ -450,6 +461,7 @@ pub static MarkerLabelScopeNotValidated: Rule<E> = Rule {
 /// failed to parse was not validated either.
 pub static NOT_VALIDATED: &[&dyn AnyRule] = &[
     &ExtensionSequenceNotValidated,
+    &EssenceChecksNotRun,
     &MarkerLabelScopeNotValidated,
     &OplNotFullyValidated,
     &ApplicationNotFullyValidated,
@@ -480,6 +492,7 @@ pub static ALL: &[&dyn AnyRule] = &[
     &PinNotApplied,
     &DeliveryNotChecked,
     &DiskChecksNotRun,
+    &EssenceChecksNotRun,
     &OpenFailed,
     &PartitionPackParseFailed,
     &RegXmlConversionFailed,

@@ -732,6 +732,9 @@ const MAX_ESSENCE_KLVS: usize = 2_000_000;
 /// packet runs past its partition, or there are more than
 /// [`MAX_ESSENCE_KLVS`].
 pub fn essence_klvs<R: Read + Seek>(r: &mut R) -> Option<Vec<EssenceKlv>> {
+    if !crate::mxf::essence_scans::allowed() {
+        return None;
+    }
     let header_at = smpte_mxf::seek_header_partition(r).ok()?;
     let file_len = r.seek(SeekFrom::End(0)).ok()?;
     let packs = partitions(r, header_at, file_len)?;
@@ -869,6 +872,9 @@ const MAX_ITEMS: usize = 10_000_000;
 /// cannot read.
 fn klv_overruns<R: Read + Seek>(r: &mut R, packs: &[Pack], file_len: u64) -> Vec<(u64, u64, u64)> {
     let mut out = Vec::new();
+    if !crate::mxf::essence_scans::allowed() {
+        return out;
+    }
     let mut items = 0usize;
     for (i, p) in packs.iter().enumerate() {
         let end = packs.get(i + 1).map_or(file_len, |n| n.at).min(file_len);

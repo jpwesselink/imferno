@@ -10,39 +10,21 @@
 
 /// ACES Image Track Files: ST 2065-5 picture element keys and the
 /// ST 2067-50 Target Frames.
-#[cfg(not(target_arch = "wasm32"))]
 pub mod aces;
+/// ST 2067-2 Ancillary Data Track File rules (§5.5, §6.3.4, §6.3.5)
+/// applied against RegXML.
+pub mod ancillary;
 /// ST 2067-2 §5.3 audio MCA rules applied against the RegXML output
 /// of `mxf::metadata`. WAVE PCM requirement, sample rate / quant-bits
 /// whitelist, channel-label count match, SoundfieldGroupLabel
-/// singleton. Native-only.
-#[cfg(not(target_arch = "wasm32"))]
+/// singleton.
 pub mod audio_mca;
 /// Checks that a Track File's partition packs, primer packs and header
 /// metadata fit the file before `smpte-mxf` and `regxml` parse them.
-/// Native-only.
-#[cfg(not(target_arch = "wasm32"))]
 pub mod bounds;
-/// MXF essence-header validation backed by `smpte-mxf`. Native-only —
-/// the wasm validator never sees MXF binaries (browser callers upload
-/// the XML side of an IMF package), so this module isn't compiled for
-/// `target_arch = "wasm32"`.
-#[cfg(not(target_arch = "wasm32"))]
-pub mod essence;
-/// ST 2067-5 header metadata constraints on a Track File (RegXML).
-#[cfg(not(target_arch = "wasm32"))]
-pub mod essence_component;
-// Native-only like the rest of the RegXML-driven essence rules: it
-// imports `audio_mca` helpers and walks MXF-derived RegXML, neither of
-// which exist on wasm32 (browsers don't see MXF binaries).
-/// ST 2067-2 Ancillary Data Track File rules (§5.5, §6.3.4, §6.3.5)
-/// applied against RegXML. Native-only.
-#[cfg(not(target_arch = "wasm32"))]
-pub mod ancillary;
 /// ST 2067-2 §6.3.1 to §6.3.3 and §6.8 on the Track Files that the
 /// MainImageSequence, MainAudioSequence and timed text Resources of a
-/// Composition reference. Native-only.
-#[cfg(not(target_arch = "wasm32"))]
+/// Composition reference.
 pub mod core_track_file;
 /// ST 2067-2 §6.8: a CPL EssenceDescriptor against the File Descriptor
 /// structure of its Track File. Native-only.
@@ -50,65 +32,101 @@ pub mod core_track_file;
 pub(crate) mod descriptor_compare;
 /// ST 429-6 on encrypted Track Files and the ST 2067-2 §5.2.4 frame
 /// integrity key, from the header metadata and the encrypted triplets.
-/// Native-only.
-#[cfg(not(target_arch = "wasm32"))]
 pub mod encryption;
+/// MXF essence-header validation backed by `smpte-mxf`.
+pub mod essence;
+/// ST 2067-5 header metadata constraints on a Track File (RegXML).
+pub mod essence_component;
 /// ST 377-1 Annex F.2 and A.2: the File Descriptor's Essence Container and
-/// the Preface batch of every Track File, against RegXML. Native-only.
-#[cfg(not(target_arch = "wasm32"))]
+/// the Preface batch of every Track File, against RegXML.
 pub mod essence_container_items;
-#[cfg(not(target_arch = "wasm32"))]
 pub mod iab_labeling;
 /// ST 2067-201 IAB Track File rules on the header metadata, index and
-/// essence keys (§5.4, §5.5, §5.7, §5.9, §5.10.3). Native-only.
-#[cfg(not(target_arch = "wasm32"))]
+/// essence keys (§5.4, §5.5, §5.7, §5.9, §5.10.3).
 pub mod iab_track_file;
 /// ST 2067-2 §5.1.5 / §6.5 / §7.3.1 Track File identification: the
-/// Top-level File Package UID, read from RegXML. Native-only.
-#[cfg(not(target_arch = "wasm32"))]
+/// Top-level File Package UID, read from RegXML.
 pub mod identification;
 /// ST 2067-2 Image Track File rules (Active Area Rectangle, §5.2.4 frame
-/// integrity) applied against RegXML. Native-only.
-#[cfg(not(target_arch = "wasm32"))]
+/// integrity) applied against RegXML.
 pub mod image;
 /// ST 2067-202 §9.1 Essence Container UL of an ISXD Track File, against
-/// RegXML and the header partition pack. Native-only like `iab_labeling`.
-#[cfg(not(target_arch = "wasm32"))]
+/// RegXML and the header partition pack.
 pub mod isxd;
 /// ST 2067-202 rules on the essence of an ISXD Track File (§5.3, §7.4,
-/// §8.1, §8.3). Native-only.
-#[cfg(not(target_arch = "wasm32"))]
+/// §8.1, §8.3).
 pub mod isxd_essence;
 /// MXF header-metadata extraction via `regxml` — converts the full
 /// Preface tree (MaterialPackage, descriptors, MCA sub-descriptors)
-/// to RegXML for typed essence-rule application. Native-only.
-#[cfg(not(target_arch = "wasm32"))]
+/// to RegXML for typed essence-rule application.
 pub mod metadata;
 /// ST 2067-2 §5.1.3 / §5.1.4 partition and index table layout of Track
 /// Files, read from the partition packs and index table segments.
-/// Native-only.
-#[cfg(not(target_arch = "wasm32"))]
 pub mod partitions;
 /// ST 2067-203 / ST 2067-204 Track File rules (MGA S-ADM and ADM audio)
-/// applied against RegXML. Native-only.
-#[cfg(not(target_arch = "wasm32"))]
+/// applied against RegXML.
 pub mod sadm_track_file;
 /// ST 2067-2 §5.4 timed-text essence rules applied against RegXML.
 /// UCSEncoding=UTF-8, NamespaceURI ∈ IMSC1, MIMEType whitelist.
-/// Native-only.
+///
 /// ST 377-1 Annex B structural-metadata rules applied against RegXML
-/// (Duration on Timeline Track components). Native-only.
-#[cfg(not(target_arch = "wasm32"))]
+/// (Duration on Timeline Track components).
 pub mod structural;
-#[cfg(not(target_arch = "wasm32"))]
 pub mod timed_text;
 /// ST 2067-2 §5.4 rules on the timed text document of a Timed Text Track
-/// File, read from its essence element. Native-only.
-#[cfg(not(target_arch = "wasm32"))]
+/// File, read from its essence element.
 pub mod ttml;
 /// A bounded reading of the TTML timing model: when the last element of a
 /// timed text document stops being active (ST 2067-2 §6.3.3).
 pub mod ttml_timing;
+
+/// Scans of the essence of a Track File item by item (the KLV walks), which
+/// read a little of every edit unit. Off for a large file read by random
+/// access (a browser's file), where such a scan would fetch every frame.
+pub(crate) mod essence_scans {
+    use std::cell::{Cell, RefCell};
+    use std::path::PathBuf;
+
+    thread_local! {
+        static OFF: Cell<bool> = const { Cell::new(false) };
+        static SKIPPED: Cell<bool> = const { Cell::new(false) };
+        static SKIPPED_FILES: RefCell<Vec<PathBuf>> = const { RefCell::new(Vec::new()) };
+    }
+
+    /// Whether a scan of the essence may run; when it may not, that a scan
+    /// was skipped is recorded.
+    pub(crate) fn allowed() -> bool {
+        if OFF.with(Cell::get) {
+            SKIPPED.with(|s| s.set(true));
+            return false;
+        }
+        true
+    }
+
+    /// Scans of the essence are off while this lives (one file's checks).
+    pub(crate) struct Off(PathBuf);
+
+    /// Turn scans of the essence off for the checks of the file at `path`.
+    pub(crate) fn off(path: PathBuf) -> Off {
+        OFF.with(|o| o.set(true));
+        SKIPPED.with(|s| s.set(false));
+        Off(path)
+    }
+
+    impl Drop for Off {
+        fn drop(&mut self) {
+            OFF.with(|o| o.set(false));
+            if SKIPPED.with(|s| s.replace(false)) {
+                SKIPPED_FILES.with(|f| f.borrow_mut().push(std::mem::take(&mut self.0)));
+            }
+        }
+    }
+
+    /// The files whose essence scans were skipped since the last call.
+    pub(crate) fn take_skipped() -> Vec<PathBuf> {
+        SKIPPED_FILES.with(|f| std::mem::take(&mut *f.borrow_mut()))
+    }
+}
 
 use std::io::Read;
 use std::path::Path;

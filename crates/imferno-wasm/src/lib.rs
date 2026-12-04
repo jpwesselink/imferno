@@ -187,6 +187,142 @@ pub fn validate_js(
 }
 
 // =============================================================================
+// VALIDATE PACKAGE FILES — XML plus random access to every package file
+// =============================================================================
+
+#[cfg(feature = "mxf")]
+/// A package file the caller reads by random access: its size and a
+/// synchronous `read(offset, length)` returning a `Uint8Array` (in a
+/// browser worker: `FileReaderSync` over `file.slice(offset, offset +
+/// length)`).
+struct JsFile {
+    size: u64,
+    read: js_sys::Function,
+}
+
+#[cfg(feature = "mxf")]
+impl imferno_core::storage::package_files::RandomAccessFile for JsFile {
+    fn len(&self) -> u64 {
+        self.size
+    }
+
+    fn read_at(&self, offset: u64, buf: &mut [u8]) -> std::io::Result<usize> {
+        let out = self
+            .read
+            .call2(
+                &JsValue::NULL,
+                &JsValue::from_f64(offset as f64),
+                &JsValue::from_f64(buf.len() as f64),
+            )
+            .map_err(|e| std::io::Error::other(js_error(&e)))?;
+        let bytes = out
+            .dyn_into::<js_sys::Uint8Array>()
+            .map_err(|_| std::io::Error::other("read() did not return a Uint8Array"))?;
+        let n = bytes.length() as usize;
+        if n > buf.len() {
+            return Err(std::io::Error::other(
+                "read() returned more bytes than asked",
+            ));
+        }
+        bytes.copy_to(&mut buf[..n]);
+        Ok(n)
+    }
+}
+
+#[cfg(feature = "mxf")]
+fn js_error(e: &JsValue) -> String {
+    e.as_string()
+        .or_else(|| {
+            e.dyn_ref::<js_sys::Error>()
+                .map(|e| String::from(e.message()))
+        })
+        .unwrap_or_else(|| "read() failed".into())
+}
+
+#[cfg(feature = "mxf")]
+/// A file map key as the absolute path the validator uses for it.
+fn absolute(key: &str) -> String {
+    if key.starts_with('/') {
+        key.to_string()
+    } else {
+        format!("/{key}")
+    }
+}
+
+#[cfg(feature = "mxf")]
+/// Parse and validate an IMF package whose files the caller reads by
+/// random access, as the CLI validates a package folder: the XML as
+/// `validate` takes it, plus every file of the package (XML and MXF) as
+/// `{ size, read(offset, length) }`, so asset presence and size, the MXF
+/// checks and (unless `skipHashes`) the hashes run. The MXF checks read
+/// only the parts of each file they need (partition packs, header
+/// metadata, index tables, Random Index Pack), at most 64 MiB of a file;
+/// hashing reads every file whole, in chunks. File names are paths
+/// relative to one folder (`MyPackage/ASSETMAP.xml`), the same in both
+/// maps.
+///
+/// Options: those of `validate`, plus `skipHashes` and `skipDiskChecks`.
+/// Returns `{ package, validation, reads }`; `reads` gives per file the
+/// bytes and reads the checks made and the bytes hashed.
+#[wasm_bindgen(js_name = "validatePackageFiles")]
+pub fn validate_package_files_js(
+    #[wasm_bindgen(js_name = "xml")] xml_js: JsValue,
+    #[wasm_bindgen(js_name = "files")] files_js: JsValue,
+    #[wasm_bindgen(js_name = "options")] options_js: JsValue,
+) -> Result<JsValue, JsValue> {
+    use imferno_core::storage::package_files::{with_package_files, PackageFiles};
+
+    let xml: std::collections::HashMap<String, String> = serde_wasm_bindgen::from_value(xml_js)
+        .map_err(|e| JsValue::from_str(&format!("Invalid xml argument: {e}")))?;
+    let xml = xml.into_iter().map(|(k, v)| (absolute(&k), v)).collect();
+    let options = parse_path_options(&options_js)?;
+
+    let files_obj = files_js
+        .dyn_ref::<js_sys::Object>()
+        .ok_or_else(|| JsValue::from_str("Invalid files argument: expected an object"))?;
+    let mut files = PackageFiles::new();
+    for entry in js_sys::Object::entries(files_obj).iter() {
+        let entry = js_sys::Array::from(&entry);
+        let name = entry.get(0).as_string().unwrap_or_default();
+        let file = entry.get(1);
+        let size = js_sys::Reflect::get(&file, &"size".into())?
+            .as_f64()
+            .filter(|s| *s >= 0.0 && s.fract() == 0.0 && *s <= 9_007_199_254_740_991.0)
+            .ok_or_else(|| {
+                JsValue::from_str(&format!("files['{name}'].size: expected a byte count"))
+            })?;
+        let read = js_sys::Reflect::get(&file, &"read".into())?
+            .dyn_into::<js_sys::Function>()
+            .map_err(|_| {
+                JsValue::from_str(&format!("files['{name}'].read: expected a function"))
+            })?;
+        files.insert(
+            absolute(&name),
+            Box::new(JsFile {
+                size: size as u64,
+                read,
+            }),
+        );
+    }
+
+    let (result, stats) = with_package_files(files, || validate_package(xml, &options));
+    let out = to_js_value(&result)?;
+    let reads = js_sys::Object::new();
+    for (path, s) in stats {
+        let o = js_sys::Object::new();
+        js_sys::Reflect::set(&o, &"bytes".into(), &(s.bytes as f64).into())?;
+        js_sys::Reflect::set(&o, &"reads".into(), &(s.reads as f64).into())?;
+        js_sys::Reflect::set(&o, &"hashed".into(), &(s.streamed as f64).into())?;
+        js_sys::Reflect::set(&o, &"limited".into(), &s.limited.into())?;
+        let key = path.to_string_lossy();
+        let key = key.strip_prefix('/').unwrap_or(&key);
+        js_sys::Reflect::set(&reads, &key.into(), &o)?;
+    }
+    js_sys::Reflect::set(&out, &"reads".into(), &reads)?;
+    Ok(out)
+}
+
+// =============================================================================
 // Internal helpers
 // =============================================================================
 
@@ -197,6 +333,20 @@ fn to_js_value<T: Serialize>(value: &T) -> Result<JsValue, JsValue> {
     value
         .serialize(imferno_core::js_keys::JsKeys::new(&serializer))
         .map_err(|e| JsValue::from_str(&format!("Serialization error: {}", e)))
+}
+
+#[cfg(feature = "mxf")]
+/// The options of `validatePackageFiles`: those of a package folder.
+fn parse_path_options(options_js: &JsValue) -> Result<ValidationOptions, JsValue> {
+    let opts: Option<serde_json::Value> = if options_js.is_null() || options_js.is_undefined() {
+        None
+    } else {
+        Some(
+            serde_wasm_bindgen::from_value(options_js.clone())
+                .map_err(|e| JsValue::from_str(&format!("Invalid options argument: {e}")))?,
+        )
+    };
+    parse_binding_options(opts.as_ref(), OptionScope::Path).map_err(|e| JsValue::from_str(&e))
 }
 
 /// Parse the options object with the parser the Node binding shares

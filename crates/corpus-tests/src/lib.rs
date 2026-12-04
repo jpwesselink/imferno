@@ -6,6 +6,8 @@
 
 use std::path::PathBuf;
 
+pub mod random_access;
+
 /// Absolute path to the workspace `test-data/` directory.
 pub fn corpus_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))

@@ -5,16 +5,27 @@ import { useState, useRef, useCallback, useEffect } from 'react';
 import { AdvancedRules, SeverityControl, rulesNamed, useCatalogue, type RuleSeverity } from './RuleSettings';
 
 // Playground defaults: strict, except that a missing asset file is
-// informational here, since the browser only reads the XML files and never
-// sees the MXF files.
+// informational when a package is checked from its XML files alone,
+// without the MXF files. A package checked with its MXF files keeps the
+// default severity (an Error, as the command line tool reports it); see
+// `packageRules`.
 const DEFAULT_RULES: Record<string, RuleSeverity> = {
     FileNotFound: 'info',
 };
 
+// The rules for a package checked with its MXF files: a missing file is
+// then an Error unless FileNotFound was set to something other than the
+// XML-only default.
+function packageRules(rules: Record<string, RuleSeverity>): Record<string, RuleSeverity> {
+    if (rules.FileNotFound !== DEFAULT_RULES.FileNotFound) return rules;
+    const { FileNotFound: _xmlOnly, ...rest } = rules;
+    return rest;
+}
+
 // Rules surfaced above "Advanced", by stable name. Each one is listed per
 // spec edition straight from the catalogue — never as a cross-edition wildcard.
 const QUICK_RULES: Array<{ name: string; hint: string }> = [
-    { name: 'FileNotFound', hint: 'Asset file not found on disk' },
+    { name: 'FileNotFound', hint: 'Asset file not found (Info by default only when checking the XML alone)' },
     { name: 'SegmentDuration', hint: 'Unequal segment durations across tracks' },
 ];
 import IMFPackageViewer from './IMFPackageViewer';
@@ -26,6 +37,7 @@ import { type FileFocus } from './PackageFileBrowser';
 import { loadWasm } from './wasmLoader';
 import { base } from './base';
 import { filesFromDataTransfer, filesFromList, selectPackageFiles, type PickedFile, type Selection } from './collectFiles';
+import { selectPackage, validatePackageInWorker, type FileProgress, type PackageRun, type PackageSelection } from './packageFiles';
 
 // ─── sample packages (docs/public/samples/<id>/) ─────────────────────────────
 
@@ -82,7 +94,53 @@ interface UploadedFile {
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
 
-const MAX_BYTES = 2 * 1024 * 1024; // 2 MB
+const MAX_BYTES = 2 * 1024 * 1024; // 2 MiB
+// The largest MXF file whose essence the browser scans item by item (the
+// validator's ESSENCE_SCAN_MAX_LEN).
+const ESSENCE_SCAN_MAX = 64 * 1024 * 1024;
+
+function formatBytes(n: number): string {
+    if (n < 1024) return `${n} B`;
+    if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KiB`;
+    if (n < 1024 * 1024 * 1024) return `${(n / 1024 / 1024).toFixed(1)} MiB`;
+    return `${(n / 1024 / 1024 / 1024).toFixed(2)} GiB`;
+}
+
+/**
+ * The validator with the MXF checks, for the worker. The page itself loads
+ * the smaller XML-only build (`wasm/`), so checking XML alone does not
+ * download the MXF code.
+ */
+function validatorUrls() {
+    const dir = new URL(`${base}wasm-mxf/`, window.location.href).href;
+    return { moduleUrl: `${dir}imferno_wasm.js`, wasmUrl: `${dir}imferno_wasm_bg.wasm` };
+}
+
+// ─── progress of a package run: bytes read per file ─────────────────────────
+
+function RunProgress({ progress, hashing, onCancel }: { progress: FileProgress[]; hashing: boolean; onCancel: () => void }) {
+    return (
+        <div className="mb-3 p-3 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900" role="status">
+            <div className="flex items-center gap-3 mb-2">
+                <span className="flex-1 text-xs text-zinc-700 dark:text-zinc-300">
+                    {hashing ? 'Checking the package and hashing its files…' : 'Checking the package…'}
+                </span>
+                <button type="button" onClick={onCancel} className={secondaryButton}>Cancel</button>
+            </div>
+            {progress.map((p) => (
+                <div key={p.path} className="mb-1">
+                    <div className="flex gap-2 text-[11px] text-zinc-500 dark:text-zinc-400">
+                        <span className="flex-1 min-w-0 truncate">{p.path}</span>
+                        <span>{formatBytes(p.read)} of {formatBytes(p.size)}</span>
+                    </div>
+                    <div className="h-1 rounded bg-zinc-100 dark:bg-zinc-800 overflow-hidden">
+                        <div className="h-1 bg-amber-600" style={{ width: `${p.size ? Math.min(100, (100 * p.read) / p.size) : 100}%` }} />
+                    </div>
+                </div>
+            ))}
+        </div>
+    );
+}
 
 function detectKind(name: string): FileKind | 'unknown' {
     const u = name.toUpperCase();
@@ -336,10 +394,10 @@ function LeftOutNotice({ skipped, tooLarge, duplicates, empty }: Omit<Selection,
     const lines: string[] = [];
     if (empty) lines.push('No XML files found. Choose the package folder, or its ASSETMAP.xml with the Packing List and CPL files.');
     if (skipped > 0) {
-        lines.push(`Skipped ${skipped} MXF or other non-XML file${skipped === 1 ? '' : 's'}: the browser only checks the XML files.`);
+        lines.push(`Skipped ${skipped} MXF or other non-XML file${skipped === 1 ? '' : 's'}: without the package's ASSETMAP.xml only the XML files are checked.`);
     }
     if (tooLarge.length > 0) {
-        lines.push(`Not read, over 2 MB: ${tooLarge.map((p) => p.path).join(', ')}.`);
+        lines.push(`Not read, over 2 MiB: ${tooLarge.map((p) => p.path).join(', ')}.`);
     }
     if (duplicates.length > 0) {
         // The validator finds files by name, so only one of each can be used.
@@ -401,6 +459,14 @@ export default function ImfPlayground() {
     const [rawResult, setRawResult] = useState<any | null>(null);
     const inputRef = useRef<HTMLInputElement>(null);
     const folderInputRef = useRef<HTMLInputElement>(null);
+    // A package with its MXF files: checked in a worker, reading parts of each file.
+    const packageRef = useRef<{ selection: PackageSelection; xml: Record<string, string> } | null>(null);
+    const runRef = useRef<PackageRun | null>(null);
+    const [verifyHashes, setVerifyHashes] = useState(false);
+    const verifyHashesRef = useRef(false);
+    verifyHashesRef.current = verifyHashes;
+    const [progress, setProgress] = useState<FileProgress[] | null>(null);
+    const [readSummary, setReadSummary] = useState<string | null>(null);
 
     // Follow the WASM module loaded by wasmLoader (started by the homepage).
     useEffect(() => {
@@ -422,8 +488,86 @@ export default function ImfPlayground() {
         loadWasm();
     }, []);
 
+    // Check a package with its MXF files in a worker; a new run replaces a
+    // running one.
+    const runPackage = useCallback(async () => {
+        const pkg = packageRef.current;
+        if (!pkg) return;
+        runRef.current?.cancel();
+        const hashing = verifyHashesRef.current;
+        const sizes = new Map(pkg.selection.files.map((p) => [p.path, p.file.size]));
+        const shown = pkg.selection.files
+            .filter((p) => hashing || p.file.name.toLowerCase().endsWith('.mxf'))
+            .map((p) => ({ path: p.path, size: p.file.size, read: 0 }));
+        setProgress(shown);
+        setReadSummary(null);
+        const run = validatePackageInWorker(
+            pkg.selection,
+            pkg.xml,
+            { rules: packageRules(rulesConfigRef.current), skipHashes: !hashing },
+            validatorUrls(),
+            (p) => setProgress((prev) => prev?.map((x) => (x.path === p.path ? { ...x, read: p.read } : x)) ?? null),
+        );
+        runRef.current = run;
+        try {
+            const { result, read } = await run.result;
+            if (runRef.current !== run) return;
+            setRawResult(result);
+            setPackageData(mapValidateResult(result));
+            setParseError(null);
+            // What the checks read of the MXF files, and what hashing read.
+            let mxfRead = 0;
+            let mxfTotal = 0;
+            let hashed = 0;
+            let scanned = 0;
+            const reads: Record<string, { bytes: number; hashed: number }> = result?.reads ?? {};
+            for (const [path, r] of Object.entries(reads)) {
+                hashed += r.hashed;
+                if (!path.toLowerCase().endsWith('.mxf')) continue;
+                mxfRead += r.bytes;
+                const size = sizes.get(path) ?? 0;
+                mxfTotal += size;
+                if (size <= ESSENCE_SCAN_MAX) scanned += 1;
+            }
+            const line =
+                `Read ${formatBytes(mxfRead)} of ${formatBytes(mxfTotal)} of MXF for the checks: the partitions, header metadata and index tables` +
+                (scanned > 0
+                    ? `, and the essence item by item of the ${scanned === 1 ? 'MXF file' : `${scanned} MXF files`} of at most 64 MiB.`
+                    : '.') +
+                (hashing ? ` Hashes: read every file whole (${formatBytes(hashed)}).` : ' Hashes not verified.');
+            setReadSummary(line);
+            console.info('[imf] bytes read per file:', read);
+        } catch (e) {
+            if (runRef.current !== run) return;
+            if (String(e).includes('cancelled')) setParseError('Check cancelled.');
+            else setParseError(String(e));
+        } finally {
+            if (runRef.current === run) {
+                runRef.current = null;
+                setProgress(null);
+            }
+        }
+    }, []);
+
+    const cancelRun = useCallback(() => {
+        const run = runRef.current;
+        runRef.current = null;
+        run?.cancel();
+        setProgress(null);
+        setParseError('Check cancelled.');
+    }, []);
+
+    // Re-check a package with MXF files when "Verify hashes" changes.
+    useEffect(() => {
+        if (packageRef.current) runPackage();
+    }, [verifyHashes, runPackage]);
+
     // Re-validate whenever rules change (if files have already been parsed).
     useEffect(() => {
+        if (packageRef.current) {
+            runPackage();
+            return;
+        }
         const mod = getWasmModule();
         if (!mod || Object.keys(xmlMapRef.current).length === 0) return;
         try {
@@ -439,6 +583,11 @@ export default function ImfPlayground() {
     // A new sample, example or upload replaces everything from the last one.
     const clearResults = useCallback(() => {
         xmlMapRef.current = {};
+        packageRef.current = null;
+        runRef.current?.cancel();
+        runRef.current = null;
+        setProgress(null);
+        setReadSummary(null);
         setFiles([]);
         setBrowserFiles([]);
         setPackageData(null);
@@ -451,6 +600,24 @@ export default function ImfPlayground() {
 
     const processFiles = useCallback(async (picked: PickedFile[]) => {
         clearResults();
+        // A package folder with its MXF files: checked like the command line
+        // tool checks a folder, reading only parts of the MXF files.
+        const selection = selectPackage(picked);
+        if (selection) {
+            setLeftOut(null);
+            const xml: Record<string, string> = {};
+            for (const p of selection.xml) xml[p.path] = await p.file.text();
+            const byName: Record<string, string> = {};
+            for (const p of selection.xml) byName[p.file.name] = xml[p.path];
+            xmlMapRef.current = byName;
+            setFiles(selection.xml.map((p) => ({ uid: makeUid(), name: p.file.name, size: p.file.size, kind: detectKind(p.file.name) })));
+            setBrowserFiles(Object.entries(byName).map(([name, text]) => ({ name, text })));
+            const s = selectionSummary(byName);
+            setSummary({ ...s, text: `${s.text} · ${selection.mxf} MXF file${selection.mxf === 1 ? '' : 's'}` });
+            packageRef.current = { selection, xml };
+            await runPackage();
+            return;
+        }
         const { xml, ...rest } = selectPackageFiles(picked, MAX_BYTES);
         setLeftOut({ ...rest, empty: xml.length === 0 && picked.length > 0 });
         const list = xml.map((p) => p.file);
@@ -479,7 +646,7 @@ export default function ImfPlayground() {
                 setParseError(String(e));
             }
         }
-    }, [clearResults]);
+    }, [clearResults, runPackage]);
 
     // The name of a dropped or picked folder (or "your package").
     const nameFrom = (picked: PickedFile[]) => {
@@ -531,16 +698,17 @@ export default function ImfPlayground() {
         }
     }, [processFiles, clearResults]);
 
-    // An example package built in the browser: its XML documents go the
-    // same way as dropped files; the MXF files only into the download.
+    // An example package built in the browser: checked like a dropped
+    // folder, with its MXF files.
     const loadExample = useCallback(async (built: BuiltExample) => {
         setSample(null);
         setExample(built);
         setSourceName(built.example.id);
-        const xml = built.files
-            .filter((f) => f.name.toLowerCase().endsWith('.xml'))
-            .map((f) => new File([f.data], f.name, { type: 'application/xml' }));
-        await processFiles(filesFromList(xml));
+        const picked = built.files.map((f) => ({
+            file: new File([f.data as BlobPart], f.name),
+            path: `${built.example.id}/${f.name}`,
+        }));
+        await processFiles(picked);
     }, [processFiles]);
 
     const onDragOver = useCallback((e: React.DragEvent) => {
@@ -640,13 +808,14 @@ export default function ImfPlayground() {
                 <div className={card} onDrop={onDrop} onDragOver={onDragOver} onDragLeave={onDragLeave}>
                     <h2 className={cardTitle}>Check your own package</h2>
                     <p className="m-0 mb-3 text-xs text-zinc-500 dark:text-zinc-400">
-                        Checks the package's XML files in your browser. MXF files and hashes are not checked here; use the{' '}
-                        <a href={`${base}reference/cli`} className="underline underline-offset-2 hover:text-amber-600">command line tool</a> for a full check.
+                        Checks the XML and the MXF header metadata in your browser. Hashes: optional (reads the whole files).
+                        Nothing is uploaded. The scans of the essence of an MXF file over 64 MiB are left to the{' '}
+                        <a href={`${base}reference/cli`} className="underline underline-offset-2 hover:text-amber-600">command line tool</a>; the report says when.
                     </p>
                     <input
                         ref={inputRef}
                         type="file"
-                        accept=".xml"
+                        accept=".xml,.mxf"
                         multiple
                         onChange={onInputChange}
                         className="hidden"
@@ -686,15 +855,23 @@ export default function ImfPlayground() {
                     </div>
                     <div className="mt-3 flex items-center gap-2 flex-wrap">
                         <button type="button" onClick={chooseFiles} disabled={!wasmReady} className={secondaryButton}>
-                            Choose XML files
+                            Choose files
                         </button>
                         <span className="text-[11px] text-zinc-400 dark:text-zinc-500">if your device cannot pick a folder</span>
                     </div>
+                    <label className="mt-3 flex items-center gap-2 text-xs text-zinc-700 dark:text-zinc-300 cursor-pointer select-none">
+                        <input type="checkbox" checked={verifyHashes} onChange={(e) => setVerifyHashes(e.target.checked)} />
+                        Verify hashes
+                        <span className="text-[11px] text-zinc-400 dark:text-zinc-500">reads every file whole; can take a while for a large package</span>
+                    </label>
                     <p className="mt-3 mb-0 text-[11px] text-zinc-400 dark:text-zinc-500">
-                        Needs ASSETMAP.xml, the Packing List and the CPLs, with their original names. Max 2 MB per file.
+                        Needs ASSETMAP.xml, the Packing List and the CPLs, with their original names. XML files up to 2 MiB
+                        (without MXF files); MXF files of any size, as only the parts the checks need are read.
                     </p>
                 </div>
             </div>
+
+            {progress && <RunProgress progress={progress} hashing={verifyHashes} onCancel={cancelRun} />}
 
             {(summary || leftOut) && (
                 <div className="mb-3">
@@ -703,6 +880,7 @@ export default function ImfPlayground() {
                             {summary.text}
                         </p>
                     )}
+                    {readSummary && <p className="m-0 mb-1 text-xs text-zinc-500 dark:text-zinc-400">{readSummary}</p>}
                     {leftOut && <LeftOutNotice {...leftOut} />}
                 </div>
             )}
@@ -720,7 +898,7 @@ export default function ImfPlayground() {
                     {showRules && (
                         <div className="mt-2 border border-zinc-200 dark:border-zinc-700 rounded-xl bg-white dark:bg-zinc-900 divide-y divide-zinc-100 dark:divide-zinc-800">
                             <p className="m-0 px-4 py-2.5 text-[11px] text-zinc-500 dark:text-zinc-400">
-                                Strict follows the standards as written. Here, a missing asset file is info, since the browser does not read MXF files.
+                                Strict follows the standards as written. Here, a missing asset file is info, since a package may be checked from its XML files alone.
                             </p>
                             {QUICK_RULES.map(quick => {
                                 const editions = catalogue ? rulesNamed(catalogue, quick.name) : [];
@@ -783,6 +961,13 @@ export default function ImfPlayground() {
                 <>
                     <Findings
                         title={sourceName}
+                        scope={
+                            readSummary
+                                ? verifyHashes
+                                    ? 'The XML and the MXF files were checked: the MXF header metadata, partitions and index tables, and the hashes.'
+                                    : 'The XML and the MXF header metadata, partitions and index tables were checked; the hashes were not verified.'
+                                : undefined
+                        }
                         issues={issues}
                         canOpen={(f) => fileNames.has(f)}
                         onOpen={(file, line) => setFocus((prev) => ({ file, line, seq: (prev?.seq ?? 0) + 1 }))}

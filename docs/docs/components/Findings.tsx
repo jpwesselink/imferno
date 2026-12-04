@@ -67,12 +67,15 @@ export function whereOf(loc: Issue): { file: string | null; line: number | null;
     return { file: base, line: loc.line ?? null, label, place };
 }
 
+/** What a check from XML alone covers, for the copied report. */
+export const XML_ONLY_SCOPE = 'Only the XML files were checked (MXF files and hashes were not).';
+
 /** The report as plain text, for an email or a ticket to the package maker. */
-export function reportText(title: string, issues: Issue[]): string {
+export function reportText(title: string, issues: Issue[], scope: string = XML_ONLY_SCOPE): string {
     const s = summarize(issues);
     const out = [
         `imferno check: ${title}`,
-        'Only the XML files were checked (MXF files and hashes were not).',
+        scope,
         '',
         `${s.verdict}. ${s.countsLabel}.`,
     ];
@@ -135,12 +138,15 @@ function FindingItem({ issue, canOpen, onOpen }: { issue: Issue; canOpen: (file:
 
 export default function Findings({
     title,
+    scope,
     issues,
     canOpen,
     onOpen,
 }: {
     /** What was checked, e.g. the sample's name; used in the copied report. */
     title: string;
+    /** What the check covered, for the copied report. */
+    scope?: string;
     issues: Issue[];
     canOpen: (file: string) => boolean;
     onOpen: (file: string, line: number | null) => void;
@@ -154,7 +160,7 @@ export default function Findings({
             setTimeout(() => setCopied(null), 1500);
         };
         if (!navigator.clipboard) return done('failed');
-        navigator.clipboard.writeText(reportText(title, issues)).then(() => done('ok'), () => done('failed'));
+        navigator.clipboard.writeText(reportText(title, issues, scope)).then(() => done('ok'), () => done('failed'));
     };
     return (
         <div className="mb-5 px-4 py-4 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900" aria-live="polite">

@@ -616,7 +616,7 @@ export default function ImfPlayground() {
         clearResults();
         // A package folder (one with an Asset Map): checked like the command
         // line tool checks a folder, reading only parts of the MXF files.
-        const selection = xmlOnly ? null : selectPackage(picked);
+        const selection = xmlOnly ? null : await selectPackage(picked);
         if (selection) {
             setLeftOut(null);
             const xml: Record<string, string> = {};

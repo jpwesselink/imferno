@@ -24,8 +24,9 @@ fn examples() -> Result<Vec<serde_json::Value>, JsValue> {
 /// The example packages: `{ id, title, kind, standard, description?,
 /// base?, expected }` each,
 /// where `kind` is `"preset"` (a valid package, `expected` null) or
-/// `"mutation"` (one fault: `expected` is `{ code, severity }`, the finding
-/// the package adds to the example `base` it changes one thing of).
+/// `"mutation"` (one fault: `expected` is `{ code, severity, also? }`, the
+/// finding the package adds to the example `base` it changes one thing of,
+/// and the codes that come with it by necessity).
 #[wasm_bindgen(js_name = "listExamples")]
 pub fn list_examples_js() -> Result<JsValue, JsValue> {
     let text =

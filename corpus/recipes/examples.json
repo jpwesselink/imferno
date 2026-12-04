@@ -1591,6 +1591,9 @@
       "base": "app2e2020-base-db05dcec",
       "description": "The App #2E 2020 base package with these changes: the Chunk of the picture Track File in the Asset Map is duplicated; the Path of Chunk 2 of the picture Track File in the Asset Map is set to \"./picture_5bc8a99d-65fb-44d3-9f6b-309d410537a2.mxf\". This breaks ST 429-9:2014 §6.4 (chunk count not one), reported as an error.",
       "expected": {
+        "also": [
+          "IMFERNO:Package/ChunksNotJoined"
+        ],
         "code": "ST429-9:2014:6.4/ChunkCountNotOne",
         "severity": "Error"
       },

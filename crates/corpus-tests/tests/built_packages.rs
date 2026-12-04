@@ -480,11 +480,16 @@ fn rule_mutations_add_exactly_their_rule() {
             .filter(|i| i.code == entry.code)
             .map(|i| format!("{:?}", i.severity))
             .collect();
-        let ok = !gained.is_empty()
-            && gained.iter().all(|c| c == entry.code)
+        // What comes with the rule by necessity (see COMPANIONS).
+        let with = entry.companions();
+        let ok = gained.iter().any(|c| c == entry.code)
+            && gained
+                .iter()
+                .all(|c| c == entry.code || with.contains(&c.as_str()))
             && lost.is_empty()
             && severities == BTreeSet::from([entry.severity.to_string()])
-            && report.is_fully_validated == before_report.is_fully_validated;
+            && (report.is_fully_validated == before_report.is_fully_validated
+                || (!with.is_empty() && !report.is_fully_validated));
         if !ok {
             failures.push(format!(
                 "case {case} ({}) against {base}: gained {gained:?}, lost {lost:?}, \

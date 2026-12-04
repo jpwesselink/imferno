@@ -90,7 +90,8 @@ describe('playground examples', () => {
             const base = codesOf(e.base);
             const gained = [...codes].filter((c) => !base.has(c)).sort();
             const lost = [...base].filter((c) => !codes.has(c)).sort();
-            expect(gained, `${e.id} against ${e.base}: gained`).toEqual([e.expected.code]);
+            // A rule may come with other findings by necessity (expected.also).
+            expect(gained, `${e.id} against ${e.base}: gained`).toEqual([e.expected.code, ...(e.expected.also ?? [])].sort());
             expect(lost, `${e.id} against ${e.base}: lost`).toEqual([]);
             for (const h of findings(v).filter((i) => i.code === e.expected.code)) {
                 expect(h.severity, e.id).toBe(e.expected.severity);

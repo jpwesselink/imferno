@@ -64,7 +64,7 @@ fn random_access(dir: &Path) -> ValidationReport {
         .expect("package parses")
 }
 
-/// The findings a case's recipe expects, each once.
+/// The findings a case's recipe expects, each as often as it lists them.
 fn expected(recipe: &Recipe) -> BTreeMap<(String, String), usize> {
     match Expect::parse(
         recipe
@@ -76,7 +76,14 @@ fn expected(recipe: &Recipe) -> BTreeMap<(String, String), usize> {
     {
         Expect::Valid => BTreeMap::new(),
         Expect::Finding { code, severity } => BTreeMap::from([((code, severity), 1)]),
-        Expect::Findings(all) => all.into_iter().map(|f| (f, 1)).collect(),
+        // A finding listed n times is expected n times.
+        Expect::Findings(all) => {
+            let mut m = BTreeMap::new();
+            for f in all {
+                *m.entry(f).or_insert(0) += 1;
+            }
+            m
+        }
     }
 }
 
@@ -214,4 +221,171 @@ fn the_2013_package_has_no_error() {
             describe(&report)
         );
     }
+}
+
+const INCONSISTENT: &str = "IMFERNO:Package/VolumeSetInconsistent";
+
+/// The 2013 case (the audio on volume 2, the picture split over both).
+fn case_2013() -> (String, Recipe, tempfile::TempDir) {
+    cases()
+        .into_iter()
+        .find(|(_, r, _)| r.name.starts_with("app2v2013"))
+        .expect("the 2013 case")
+}
+
+/// What volume 1 alone gives: the recipe's findings, but once that volume
+/// 2 was not given instead of that both were read.
+fn volume_one_alone(recipe: &Recipe) -> BTreeMap<(String, String), usize> {
+    let mut want = expected(recipe);
+    want.remove(&(MULTI.to_string(), "Info".to_string()));
+    want.insert((NOT_GIVEN.to_string(), "Info".to_string()), 1);
+    want
+}
+
+/// `want` with one VolumeSetInconsistent warning more.
+fn and_inconsistent(
+    mut want: BTreeMap<(String, String), usize>,
+) -> BTreeMap<(String, String), usize> {
+    *want
+        .entry((INCONSISTENT.to_string(), "Warning".to_string()))
+        .or_insert(0) += 1;
+    want
+}
+
+/// The VolumeSetInconsistent findings of `report`.
+fn inconsistencies(report: &ValidationReport) -> Vec<&ValidationIssue> {
+    all(report)
+        .into_iter()
+        .filter(|i| i.code == INCONSISTENT)
+        .collect()
+}
+
+/// `dir/from` copied to `dir/to`, files only.
+fn copy_folder(from: &Path, to: &Path) {
+    std::fs::create_dir_all(to).unwrap();
+    for e in std::fs::read_dir(from).unwrap() {
+        let e = e.unwrap();
+        if e.file_type().unwrap().is_file() {
+            std::fs::copy(e.path(), to.join(e.file_name())).unwrap();
+        }
+    }
+}
+
+/// Another package beside the volumes (an Asset Map of one volume, with
+/// another Id): reported by name and not read, and the report is not
+/// fully validated, with or without volume 2.
+#[test]
+fn another_package_beside_the_volumes_is_reported() {
+    let (id, recipe, dir) = case_2013();
+    let root = dir.path();
+    copy_folder(&root.join("vol1"), &root.join("other"));
+    let map = root.join("other/ASSETMAP.xml");
+    let text = std::fs::read_to_string(&map).unwrap();
+    let am_id_at = text.find("<Id>urn:uuid:").unwrap() + "<Id>urn:uuid:".len();
+    let text = format!(
+        "{}{}{}",
+        &text[..am_id_at],
+        "0c0c0c0c-0000-4000-8000-000000000001",
+        &text[am_id_at + 36..]
+    )
+    .replacen(
+        "<VolumeCount>2</VolumeCount>",
+        "<VolumeCount>1</VolumeCount>",
+        1,
+    );
+    std::fs::write(&map, text).unwrap();
+    for (how, report) in [
+        ("disk", validate(root)),
+        ("random access", random_access(root)),
+    ] {
+        assert_eq!(
+            counts(&report),
+            and_inconsistent(expected(&recipe)),
+            "case {id} ({how}):\n{}",
+            describe(&report)
+        );
+        assert!(!report.is_fully_validated, "case {id} ({how})");
+        let found = inconsistencies(&report);
+        assert!(
+            found[0].message.contains("'other'") && found[0].message.contains("another package"),
+            "{}",
+            found[0].message
+        );
+    }
+    // Volume 1 and the other package: the set is still read from volume 1.
+    std::fs::remove_dir_all(root.join("vol2")).unwrap();
+    let report = validate(root);
+    assert_eq!(
+        counts(&report),
+        and_inconsistent(volume_one_alone(&recipe)),
+        "case {id}:\n{}",
+        describe(&report)
+    );
+    assert!(!report.is_fully_validated);
+}
+
+/// Two folders that give the same Index: neither is read, that volume
+/// counts as not given (no missing-file finding for what is on it), and
+/// both folders are named.
+#[test]
+fn a_contested_index_reads_neither_folder() {
+    let (id, recipe, dir) = case_2013();
+    let root = dir.path();
+    copy_folder(&root.join("vol2"), &root.join("vol3"));
+    for (how, report) in [
+        ("disk", validate(root)),
+        ("random access", random_access(root)),
+    ] {
+        assert_eq!(
+            counts(&report),
+            and_inconsistent(volume_one_alone(&recipe)),
+            "case {id} ({how}):\n{}",
+            describe(&report)
+        );
+        assert!(!report.is_fully_validated);
+        let found = inconsistencies(&report);
+        assert!(
+            found[0].message.contains("'vol2' and 'vol3'")
+                && found[0].message.contains("neither was read"),
+            "{}",
+            found[0].message
+        );
+    }
+}
+
+/// A volume folder that is a symbolic link is not followed out of the
+/// folder given: it is reported by name, and its volume counts as not
+/// given.
+#[cfg(unix)]
+#[test]
+fn a_linked_volume_folder_is_not_followed() {
+    let (id, recipe, dir) = case_2013();
+    let root = dir.path();
+    let outside = tempfile::tempdir().unwrap();
+    let target = outside.path().join("vol2");
+    std::fs::rename(root.join("vol2"), &target).unwrap();
+    std::os::unix::fs::symlink(&target, root.join("vol2")).unwrap();
+    let report = validate(root);
+    assert_eq!(
+        counts(&report),
+        and_inconsistent(volume_one_alone(&recipe)),
+        "case {id}:\n{}",
+        describe(&report)
+    );
+    assert!(!report.is_fully_validated);
+    let found = inconsistencies(&report);
+    assert!(
+        found[0].message.contains("'vol2'") && found[0].message.contains("symbolic link"),
+        "{}",
+        found[0].message
+    );
+    let outside_path = outside.path().canonicalize().unwrap();
+    let outside_s = outside_path.to_string_lossy();
+    assert!(
+        all(&report)
+            .iter()
+            .all(|i| !format!("{i:?}").contains(outside_s.as_ref())),
+        "nothing outside the folder given is named:\n{}",
+        describe(&report)
+    );
 }

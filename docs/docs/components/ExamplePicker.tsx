@@ -213,6 +213,11 @@ export default function ExamplePicker({
                     {current.example.expected ? (
                         <>
                             <code className="text-[11px]">{current.example.expected.code}</code> ({current.example.expected.severity})
+                            {current.example.expected.also?.map((c) => (
+                                <span key={c}>
+                                    , with <code className="text-[11px]">{c}</code>
+                                </span>
+                            ))}
                         </>
                     ) : (
                         'no errors'

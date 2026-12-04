@@ -760,6 +760,9 @@ fn assetmap_value_constraints_of_429_9_2014() {
         &st429_9::ChunkCountNotOne,
         &st429_9::ChunkVolumeIndexNotOne,
         &st429_9::ChunkOffsetNotZero,
+        // §7.4 applies to each chunk: the Length 99 of chunk 1 is not the
+        // asset's size (chunk 2 has no Length).
+        &st429_9::ChunkLengthMismatch,
     ] {
         assert_eq!(
             report.errors.iter().filter(|i| i.is(rule)).count(),
@@ -769,14 +772,8 @@ fn assetmap_value_constraints_of_429_9_2014() {
             all(&report)
         );
     }
-    // The Length of a chunk of an asset in two chunks is that of the
-    // chunk: the asset is reported once, as ChunkCountNotOne. Its chunk on
-    // volume 2, which was not given, is reported once as such, not as a
-    // missing file.
-    assert!(!report
-        .errors
-        .iter()
-        .any(|i| i.is(&st429_9::ChunkLengthMismatch)));
+    // Its chunk on volume 2, which was not given, is reported once as
+    // such, not as a missing file.
     assert!(report.info.iter().any(|i| i.is(&imferno::VolumesNotGiven)));
     assert!(!report.is_fully_validated);
 }
@@ -1271,7 +1268,11 @@ fn fifo_asset_is_not_hashed_in_parallel() {
     let root = dir.path().canonicalize().unwrap();
     let error = promptly(move || {
         hash_single_file(
-            &[(root, fifo.clone())],
+            &[JoinPart {
+                root,
+                path: fifo.clone(),
+                len: 0,
+            }],
             A_BIN,
             &fifo,
             "",
@@ -2513,4 +2514,227 @@ fn package_root_is_the_folder_of_the_asset_map() {
     assert_eq!(package_root(&files), PathBuf::from("/p/imp"));
     let files: HashMap<String, String> = [("ASSETMAP.xml".to_string(), String::new())].into();
     assert_eq!(package_root(&files), PathBuf::new());
+}
+
+// ── Several folders with an Asset Map ───────────────────────────────────────
+
+/// Two packages side by side, `a/` and `b/`, both of one volume: `b/` has
+/// another Packing List Id, and its `a.bin` is not the file its Packing
+/// List lists.
+fn two_packages_side_by_side() -> tempfile::TempDir {
+    let parent = tempfile::TempDir::new().unwrap();
+    for name in ["a", "b"] {
+        let one = one_pkl_package(PKL_NS_2016, "PKL.xml");
+        let dir = parent.path().join(name);
+        std::fs::create_dir(&dir).unwrap();
+        for e in std::fs::read_dir(one.path()).unwrap() {
+            let e = e.unwrap();
+            std::fs::copy(e.path(), dir.join(e.file_name())).unwrap();
+        }
+    }
+    std::fs::write(parent.path().join("b/a.bin"), b"another asset").unwrap();
+    for doc in ["ASSETMAP.xml", "PKL.xml"] {
+        let path = parent.path().join("b").join(doc);
+        let text = std::fs::read_to_string(&path).unwrap();
+        std::fs::write(&path, text.replace(PKL1, OTHER_PKL)).unwrap();
+    }
+    parent
+}
+
+const OTHER_PKL: &str = "0b0b0b0b-0000-4000-8000-000000000001";
+
+/// The XML of two packages side by side in one file map (as a dropped
+/// folder may give it): the package is that of the Asset Map nearest the
+/// top, first by path, whatever the order of the map, and nothing of the
+/// other package is read.
+#[test]
+fn two_packages_in_one_file_map_read_the_first() {
+    let parent = two_packages_side_by_side();
+    let root = parent.path().canonicalize().unwrap();
+    let mut files = read_dir(root.join("a")).unwrap();
+    files.extend(read_dir(root.join("b")).unwrap());
+    for _ in 0..8 {
+        // A new map each time: another iteration order.
+        let map: HashMap<String, String> = files.clone().into_iter().collect();
+        let package = Imferno::parse(map).expect("parse");
+        assert_eq!(package.root_path, root.join("a"));
+        assert!(package
+            .packing_lists
+            .keys()
+            .all(|id| id.to_string() == PKL1));
+        let report = package.validate(&ValidationOptions::default());
+        assert!(
+            report.errors.is_empty() && report.critical.is_empty(),
+            "{:#?}",
+            all(&report)
+        );
+    }
+}
+
+/// A folder that holds two packages of one volume each is not a folder of
+/// volumes: it is read as before (it holds no Asset Map).
+#[test]
+fn folder_of_two_packages_is_not_a_volume_set() {
+    let parent = two_packages_side_by_side();
+    let files = read_dir(parent.path()).unwrap();
+    assert!(files.is_empty(), "{:?}", files.keys().collect::<Vec<_>>());
+}
+
+/// A fake S3 bucket: a listing is recursive and has no folders.
+struct FakeS3(HashMap<String, String>);
+
+impl crate::storage::Storage for FakeS3 {
+    fn list(
+        &self,
+        uri: &crate::storage::StorageUri,
+    ) -> std::result::Result<Vec<crate::storage::Entry>, crate::storage::StorageError> {
+        let prefix = format!("s3://{}/{}", uri.bucket.as_deref().unwrap_or(""), uri.path);
+        Ok(self
+            .0
+            .iter()
+            .filter(|(k, _)| k.starts_with(&prefix))
+            .map(|(k, v)| crate::storage::Entry {
+                uri: k.clone(),
+                size: v.len() as u64,
+                is_file: true,
+            })
+            .collect())
+    }
+
+    fn read_to_string(
+        &self,
+        uri: &crate::storage::StorageUri,
+    ) -> std::result::Result<String, crate::storage::StorageError> {
+        let key = format!("s3://{}/{}", uri.bucket.as_deref().unwrap_or(""), uri.path);
+        self.0
+            .get(&key)
+            .cloned()
+            .ok_or(crate::storage::StorageError::InvalidUri(key))
+    }
+}
+
+/// An S3 prefix that holds two packages in sub-folders: the one nearest
+/// the top, first by key, is read, whatever the order of the map.
+#[test]
+fn s3_prefix_with_two_packages_reads_the_first() {
+    let parent = two_packages_side_by_side();
+    let mut objects = HashMap::new();
+    for name in ["a", "b"] {
+        for e in std::fs::read_dir(parent.path().join(name)).unwrap() {
+            let e = e.unwrap();
+            objects.insert(
+                format!("s3://bucket/imp/{name}/{}", e.file_name().to_string_lossy()),
+                std::fs::read_to_string(e.path()).unwrap_or_default(),
+            );
+        }
+    }
+    let storage = FakeS3(objects);
+    let uri = crate::storage::StorageUri::parse("s3://bucket/imp/").unwrap();
+    for _ in 0..8 {
+        let files = read_xml_files(&uri, &storage).unwrap();
+        let package = Imferno::parse(files).expect("parse");
+        let ids: Vec<String> = package
+            .packing_lists
+            .keys()
+            .map(|id| id.to_string())
+            .collect();
+        assert_eq!(ids, vec![PKL1.to_string()], "package a is read");
+    }
+}
+
+/// With one volume, chunks that do not join are said once: the file of
+/// the last chunk is read, as before, and the report is not fully
+/// validated.
+#[test]
+fn chunks_of_one_volume_that_do_not_join() {
+    let dir = one_pkl_package(PKL_NS_2016, "PKL.xml");
+    edit(
+        &dir,
+        "ASSETMAP.xml",
+        "<Path>a.bin</Path></Chunk>",
+        "<Path>a.bin</Path></Chunk><Chunk><Path>a.bin</Path></Chunk>",
+    );
+    let report = validate_dir(&dir);
+    let notes: Vec<_> = report
+        .warnings
+        .iter()
+        .filter(|i| i.is(&imferno::ChunksNotJoined))
+        .collect();
+    assert_eq!(notes.len(), 1, "{:#?}", all(&report));
+    assert!(
+        notes[0].message.contains("only the file of the last chunk"),
+        "{}",
+        notes[0].message
+    );
+    assert!(!report.is_fully_validated);
+    assert!(!report
+        .errors
+        .iter()
+        .any(|i| i.is(&st2067_2::FileNotFound) || i.is(&st2067_2::SizeMismatch)));
+}
+
+/// An asset of more chunks than are joined is not read, and said once;
+/// its chunks are not looked at one by one.
+#[test]
+fn more_chunks_than_are_joined() {
+    let dir = one_pkl_package(PKL_NS_2016, "PKL.xml");
+    let many: String = (0..volumes::MAX_CHUNKS)
+        .map(|k| format!("<Chunk><Path>c{k}.bin</Path></Chunk>"))
+        .collect();
+    edit(
+        &dir,
+        "ASSETMAP.xml",
+        "<Path>a.bin</Path></Chunk>",
+        &format!("<Path>a.bin</Path></Chunk>{many}"),
+    );
+    let report = validate_dir(&dir);
+    let notes: Vec<_> = report
+        .warnings
+        .iter()
+        .filter(|i| i.is(&imferno::ChunksNotJoined))
+        .collect();
+    assert_eq!(notes.len(), 1, "{:#?}", all(&report));
+    assert!(notes[0]
+        .detail
+        .as_deref()
+        .unwrap_or("")
+        .contains("1025 chunks"));
+    assert!(!report.is_fully_validated);
+    assert!(!report.errors.iter().any(|i| i.is(&st2067_2::FileNotFound)));
+}
+
+/// Many assets whose chunks do not join: the first 10 are listed, the rest
+/// counted in one more finding.
+#[test]
+fn chunks_not_joined_findings_are_capped() {
+    let dir = package_dir();
+    let n = 25;
+    let assets: Vec<AmAsset> = (0..n)
+        .map(|k| {
+            am(
+                &format!("aaaaaaaa-0000-4000-8000-{k:012}"),
+                &format!("f{k}.bin"),
+            )
+        })
+        .collect();
+    let mut xml = assetmap_xml(&assets);
+    for k in 0..n {
+        xml = xml.replacen(
+            &format!("<Path>f{k}.bin</Path></Chunk>"),
+            &format!("<Path>f{k}.bin</Path></Chunk><Chunk><Path>g{k}.bin</Path></Chunk>"),
+            1,
+        );
+    }
+    write(&dir, "ASSETMAP.xml", xml);
+    let files = read_dir(dir.path()).unwrap();
+    let package = Imferno::parse(files).expect("parse");
+    let report = package.validate(&ValidationOptions::default());
+    let notes: Vec<_> = all(&report)
+        .into_iter()
+        .filter(|i| i.is(&imferno::ChunksNotJoined))
+        .collect();
+    assert_eq!(notes.len(), volumes::MAX_ISSUES + 1, "{:#?}", notes);
+    assert!(notes.iter().any(|i| i
+        .message
+        .contains(&format!("{} more", n - volumes::MAX_ISSUES))));
 }

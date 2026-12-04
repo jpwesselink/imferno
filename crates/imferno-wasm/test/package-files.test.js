@@ -11,6 +11,7 @@ import { fileURLToPath } from 'url';
 import path from 'path';
 
 import wasmInit, * as wasm from '../imferno_wasm.js';
+import { selectPackage } from '../../../docs/docs/components/packageFiles.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '../../..');
@@ -35,29 +36,33 @@ function walk(dir, rel = '') {
     return out;
 }
 
-/** The package folder `dir` as validatePackageFiles takes it, keyed `<name>/<path>`. */
-function packageOf(dir) {
+/**
+ * The package folder `dir` as validatePackageFiles takes it, keyed
+ * `<name>/<path>`: the files and XML the playground selects from it when
+ * the folder is dropped (`selectPackage`, shared with the playground: a
+ * folder of volumes, two packages side by side).
+ */
+async function packageOf(dir) {
     const name = path.basename(dir);
+    const all = walk(dir);
+    // The playground reads the XML (and the head of each Asset Map) from
+    // the File; the other files are given by size and slice reads below.
+    const picked = all.map((rel) => {
+        const abs = path.join(dir, rel);
+        const base = path.basename(rel);
+        const file = rel.toLowerCase().endsWith('.xml') ? new File([readFileSync(abs)], base) : new File([], base);
+        return { file, path: `${name}/${rel}` };
+    });
+    const selection = await selectPackage(picked);
     const xml = {};
     const files = {};
     const read = {};
-    const all = walk(dir);
-    // A package on several volumes: no Asset Map here, but folders that
-    // each hold one and a VOLINDEX.xml (vol1/, vol2/); their XML is read,
-    // as the playground does.
-    const volumes = all.some((r) => r.toLowerCase() === 'assetmap.xml')
-        ? []
-        : all
-              .filter((r) => /^[^/]+\/assetmap\.xml$/i.test(r))
-              .map((r) => r.split('/')[0])
-              .filter((d) => all.some((r) => r.toLowerCase() === `${d}/volindex.xml`.toLowerCase()));
-    const xmlDir = (rel) => !rel.includes('/') || (volumes.length >= 2 && volumes.includes(rel.split('/')[0]) && rel.split('/').length === 2);
-    for (const rel of all) {
-        const abs = path.join(dir, rel);
-        const key = `${name}/${rel}`;
-        if (xmlDir(rel) && rel.toLowerCase().endsWith('.xml')) {
-            xml[key] = readFileSync(abs, 'utf-8');
-        }
+    for (const p of selection?.xml ?? []) {
+        xml[p.path] = readFileSync(path.join(dir, p.path.slice(name.length + 1)), 'utf-8');
+    }
+    const chosen = selection ? selection.files.map((p) => p.path) : picked.map((p) => p.path);
+    for (const key of chosen) {
+        const abs = path.join(dir, key.slice(name.length + 1));
         read[key] = 0;
         files[key] = {
             size: statSync(abs).size,
@@ -147,9 +152,9 @@ const cases = existsSync(generated)
     : [];
 
 describe('validatePackageFiles', () => {
-    it('reads the package through the files given, with the disk checks', () => {
+    it('reads the package through the files given, with the disk checks', async () => {
         const dir = path.join(testData, 'Application5/App5Test');
-        const { xml, files } = packageOf(dir);
+        const { xml, files } = await packageOf(dir);
         for (const k of Object.keys(files)) if (k.endsWith('.mxf')) delete files[k];
         const result = wasm.validatePackageFiles(xml, files, { skipHashes: true });
         const codes = findings(result.validation).join('\n');
@@ -161,8 +166,8 @@ describe('validatePackageFiles', () => {
 
     // Turned off, the checks still did not run: the report says so and is
     // not fully validated, also with the notice switched off.
-    it('with skipDiskChecks is not fully validated', () => {
-        const { xml, files } = packageOf(path.join(testData, 'Application5/App5Test'));
+    it('with skipDiskChecks is not fully validated', async () => {
+        const { xml, files } = await packageOf(path.join(testData, 'Application5/App5Test'));
         for (const rules of [undefined, { DiskChecksNotRun: 'off' }]) {
             const { validation } = wasm.validatePackageFiles(xml, files, { skipDiskChecks: true, rules });
             const notice = validation.info.filter((i) => i.code.endsWith('/DiskChecksNotRun'));
@@ -177,9 +182,9 @@ describe('validatePackageFiles', () => {
         }
     });
 
-    it('gives the outline of each MXF file it read, built from what the checks read', () => {
+    it('gives the outline of each MXF file it read, built from what the checks read', async () => {
         const dir = path.join(testData, 'Application5/App5Test');
-        const { xml, files } = packageOf(dir);
+        const { xml, files } = await packageOf(dir);
         for (const k of Object.keys(files)) if (k.endsWith('.mxf')) delete files[k];
         // One of the MXF files: a header partition pack and nothing else.
         const bytes = headerPartitionOnly();
@@ -204,9 +209,9 @@ describe('validatePackageFiles', () => {
         expect(o.headerMetadataState).toBe('absent');
     });
 
-    it('keeps the findings and the outline of a file with implausible numbers', () => {
+    it('keeps the findings and the outline of a file with implausible numbers', async () => {
         const dir = path.join(testData, 'Application5/App5Test');
-        const { xml, files } = packageOf(dir);
+        const { xml, files } = await packageOf(dir);
         for (const k of Object.keys(files)) if (k.endsWith('.mxf')) delete files[k];
         // HeaderByteCount and IndexByteCount near 2^64, then a Random Index
         // Pack whose second entry points near 2^64.
@@ -239,18 +244,18 @@ describe('validatePackageFiles', () => {
         expect(numbers.every(Number.isSafeInteger)).toBe(true);
     });
 
-    it('gives no outline when only XML is given', () => {
+    it('gives no outline when only XML is given', async () => {
         const dir = path.join(testData, 'Application5/App5Test');
-        const { xml, files } = packageOf(dir);
+        const { xml, files } = await packageOf(dir);
         for (const k of Object.keys(files)) if (k.endsWith('.mxf')) delete files[k];
         const result = wasm.validatePackageFiles(xml, files, { skipHashes: true });
         expect(result.mxf).toEqual({});
     });
 
-    it.skipIf(cases.length === 0)('gives an outline for every MXF file of the generated packages', () => {
+    it.skipIf(cases.length === 0)('gives an outline for every MXF file of the generated packages', async () => {
         for (const name of cases.slice(0, 10)) {
             const dir = path.join(generated, name);
-            const { xml, files } = packageOf(dir);
+            const { xml, files } = await packageOf(dir);
             const result = wasm.validatePackageFiles(xml, files, { skipHashes: true });
             for (const k of Object.keys(files).filter((f) => f.endsWith('.mxf'))) {
                 const o = result.mxf[k];
@@ -262,15 +267,15 @@ describe('validatePackageFiles', () => {
         }
     }, 120_000);
 
-    it('rejects a file without a read function', () => {
+    it('rejects a file without a read function', async () => {
         expect(() => wasm.validatePackageFiles({}, { 'a.mxf': { size: 1 } }, null)).toThrow(/read/);
     });
 
-    it.skipIf(cases.length === 0 || !cli)('gives the findings of the CLI on every generated package', () => {
+    it.skipIf(cases.length === 0 || !cli)('gives the findings of the CLI on every generated package', async () => {
         const differ = [];
         for (const name of cases) {
             const dir = path.join(generated, name);
-            const { xml, files } = packageOf(dir);
+            const { xml, files } = await packageOf(dir);
             const wasmResult = wasm.validatePackageFiles(xml, files, { skipHashes: true });
             const a = findings(cliValidation(dir), dir);
             const b = findings(wasmResult.validation);
@@ -288,8 +293,8 @@ describe('validatePackageFiles', () => {
     for (const [rel, mxfCount] of [['IAB/CompleteIMP', 3], ['MERIDIAN_161006', 3]]) {
         const large = path.join(testData, rel);
         const ready = existsSync(large) && readdirSync(large).filter((f) => f.endsWith('.mxf')).length >= mxfCount;
-        it.skipIf(!ready)(`reads a small part of the MXF files of ${rel}`, () => {
-            const { xml, files, read } = packageOf(large);
+        it.skipIf(!ready)(`reads a small part of the MXF files of ${rel}`, async () => {
+            const { xml, files, read } = await packageOf(large);
             const result = wasm.validatePackageFiles(xml, files, { skipHashes: true });
             let mxf = 0;
             let total = 0;

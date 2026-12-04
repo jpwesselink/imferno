@@ -507,14 +507,42 @@ pub fn readme(r: &Recipe, id: &str) -> String {
     let outcome = match r.expect.as_deref().map(Expect::parse) {
         Some(Ok(Expect::Valid)) => "valid, no errors".to_string(),
         Some(Ok(Expect::Finding { code, severity })) => {
+            // What comes with the rule by necessity (rule_cases::COMPANIONS).
+            let with: String = crate::rule_cases::COMPANIONS
+                .iter()
+                .filter(|(c, _)| *c == code)
+                .flat_map(|(_, w)| w.iter())
+                .map(|w| format!(", with `{w}`"))
+                .collect();
             format!(
-                "`{code}` ({severity}), and nothing else; the rule is {}",
+                "`{code}` ({severity}){with}, and nothing else; the rule is {}",
                 rule_ref(&code)
             )
         }
         Some(Ok(Expect::Findings(all))) => {
-            let listed: Vec<String> = all.iter().map(|(c, s)| format!("`{c}` ({s})")).collect();
-            format!("{}, each once, and nothing else", listed.join(", "))
+            // A finding listed n times is expected n times.
+            let mut counted: Vec<(&(String, String), usize)> = Vec::new();
+            for f in &all {
+                match counted.iter_mut().find(|(g, _)| *g == f) {
+                    Some((_, n)) => *n += 1,
+                    None => counted.push((f, 1)),
+                }
+            }
+            let once = counted.iter().all(|(_, n)| *n == 1);
+            let listed: Vec<String> = counted
+                .iter()
+                .map(|((c, s), n)| match (once, n) {
+                    (true, _) => format!("`{c}` ({s})"),
+                    (false, 1) => format!("`{c}` ({s}) once"),
+                    (false, 2) => format!("`{c}` ({s}) twice"),
+                    (false, n) => format!("`{c}` ({s}) {n} times"),
+                })
+                .collect();
+            if once {
+                format!("{}, each once, and nothing else", listed.join(", "))
+            } else {
+                format!("{}, and nothing else", listed.join(", "))
+            }
         }
         _ => "not stated".to_string(),
     };

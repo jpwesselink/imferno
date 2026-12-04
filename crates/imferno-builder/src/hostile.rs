@@ -831,6 +831,43 @@ fn volumes_index_conflict(dir: &Path) -> io::Result<()> {
     std::fs::write(dir.join("vol2/VOLINDEX.xml"), volindex("1"))
 }
 
+fn volumes_index_contested(dir: &Path) -> io::Result<()> {
+    two_volumes_2013(dir)?;
+    std::fs::create_dir_all(dir.join("vol3"))?;
+    for e in std::fs::read_dir(dir.join("vol2"))? {
+        let e = e?;
+        std::fs::copy(e.path(), dir.join("vol3").join(e.file_name()))?;
+    }
+    Ok(())
+}
+
+/// The picture's ChunkList replaced by `n` chunks of one byte each,
+/// alternately on volume 1 and 2, each of a file that is not there.
+fn volumes_many_chunks(dir: &Path, n: u64) -> io::Result<()> {
+    two_volumes_2013(dir)?;
+    edit_asset_maps(dir, |x| {
+        let at = x.find(".mxf.aa</Path>").expect("the picture's first chunk");
+        let start = x[..at].rfind("<ChunkList>").expect("its ChunkList") + "<ChunkList>".len();
+        let end = at + x[at..].find("</ChunkList>").expect("its end");
+        let mut chunks = String::with_capacity(n as usize * 100);
+        for k in 0..n {
+            chunks.push_str(&format!(
+                "<Chunk><Path>c{k}.bin</Path><VolumeIndex>{}</VolumeIndex><Offset>{k}</Offset><Length>1</Length></Chunk>",
+                1 + k % 2
+            ));
+        }
+        format!("{}{chunks}{}", &x[..start], &x[end..])
+    })
+}
+
+fn volumes_5k_chunks(dir: &Path) -> io::Result<()> {
+    volumes_many_chunks(dir, 5_000)
+}
+
+fn volumes_100k_chunks(dir: &Path) -> io::Result<()> {
+    volumes_many_chunks(dir, 100_000)
+}
+
 fn volumes_index_outside(dir: &Path) -> io::Result<()> {
     two_volumes_2013(dir)?;
     std::fs::write(dir.join("vol2/VOLINDEX.xml"), volindex("3"))
@@ -1218,6 +1255,24 @@ pub const CASES: &[HostileCase] = &[
         "two volume folders whose VOLINDEX.xml both give Index 1",
         false,
         volumes_index_conflict,
+    ),
+    case(
+        "volumes-index-contested",
+        "a third volume folder that also gives Index 2",
+        false,
+        volumes_index_contested,
+    ),
+    case(
+        "volumes-5k-chunks",
+        "the picture in 5 000 chunks across both volumes",
+        false,
+        volumes_5k_chunks,
+    ),
+    case(
+        "volumes-100k-chunks",
+        "the picture in 100 000 chunks across both volumes (a 15 MB Asset Map)",
+        true,
+        volumes_100k_chunks,
     ),
     case(
         "volumes-index-outside",

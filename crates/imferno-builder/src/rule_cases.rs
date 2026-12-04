@@ -321,7 +321,26 @@ pub struct RuleMutation {
     pub base: (&'static str, u64),
 }
 
+/// Findings that come with a rule mutation by necessity: (rule code, the
+/// codes that come with it). Two chunks that are each the whole asset are
+/// the only way to break ST 429-9:2014 §6.4 alone (any split of the asset
+/// also breaks §7.3 and §7.4); they do not join into one file, so imferno
+/// also says that the asset as a whole was not checked (ChunksNotJoined,
+/// not fully validated).
+pub const COMPANIONS: &[(&str, &[&str])] = &[(
+    "ST429-9:2014:6.4/ChunkCountNotOne",
+    &["IMFERNO:Package/ChunksNotJoined"],
+)];
+
 impl RuleMutation {
+    /// The codes that come with this mutation's rule (see [`COMPANIONS`]).
+    pub fn companions(&self) -> &'static [&'static str] {
+        COMPANIONS
+            .iter()
+            .find(|(c, _)| *c == self.code)
+            .map_or(&[], |(_, w)| *w)
+    }
+
     /// The catalogue rule id, `<SPEC>/<Name>`.
     pub fn rule_id(&self) -> String {
         let (head, name) = self.code.rsplit_once('/').expect("code has a name");

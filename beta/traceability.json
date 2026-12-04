@@ -7,7 +7,7 @@
     "rulesNegativeOnly": 0,
     "rulesWithTests": 632,
     "rulesWithoutTests": 50,
-    "testFunctions": 1784
+    "testFunctions": 1789
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -37894,6 +37894,7 @@
         "crates/imferno-core/tests/supplemental_packages.rs:a_track_file_only_in_a_dependencys_asset_map_is_not_checked",
         "crates/imferno-core/tests/supplemental_packages.rs:an_asset_both_packages_list_alike_is_not_reported",
         "crates/imferno-core/tests/supplemental_packages.rs:with_its_original_every_track_file_resolves",
+        "crates/imferno/tests/cli_integration_tests.rs:test_cli_supplemental_without_original_requires_full_validation",
         "crates/imferno/tests/cli_integration_tests.rs:test_cli_validate_with_original_package"
       ],
       "tests": [
@@ -42056,10 +42057,13 @@
       "negativeTests": [
         "crates/corpus-tests/tests/built_packages.rs:opl_presets_validate_without_errors",
         "crates/corpus-tests/tests/built_packages.rs:plugin_presets_validate_without_errors",
-        "crates/imferno-core/src/validation/sequence_coverage_tests.rs:modelled_sequences_get_no_not_validated_notice"
+        "crates/corpus-tests/tests/extension_sequences.rs:sadm_notice_switched_off_is_still_not_fully_validated",
+        "crates/imferno-core/src/validation/sequence_coverage_tests.rs:modelled_sequences_get_no_not_validated_notice",
+        "crates/imferno/tests/cli_settings.rs:require_full_validation_is_not_defeated_by_switching_the_notice_off"
       ],
       "tests": [
         "crates/corpus-tests/tests/built_packages.rs:isxd_track_file_outside_an_isxd_virtual_track",
+        "crates/corpus-tests/tests/extension_sequences.rs:sadm_notice_switched_off_is_still_not_fully_validated",
         "crates/corpus-tests/tests/extension_sequences.rs:sadm_packages_are_not_reported_as_fully_validated",
         "crates/imferno-core/src/diagnostics/mod.rs:not_validated_notice_clears_is_fully_validated",
         "crates/imferno-core/src/validation/sadm_tests.rs:adm_compliant_cpl_has_no_plugin_findings_and_a_narrowed_notice",
@@ -42079,7 +42083,9 @@
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:sequence_list_child_without_sequence_type_content_is_reported",
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:sequence_type_violation_reported_by_the_xsd_pass_is_not_reported_twice",
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:unrecoverable_reference_is_explained_in_the_dangling_message",
-        "crates/imferno-core/tests/sadm_track_files.rs:the_compliant_package_has_no_errors_and_a_narrowed_notice"
+        "crates/imferno-core/tests/sadm_track_files.rs:the_compliant_package_has_no_errors_and_a_narrowed_notice",
+        "crates/imferno/tests/cli_settings.rs:require_full_validation_exits_4_when_not_fully_validated",
+        "crates/imferno/tests/cli_settings.rs:require_full_validation_is_not_defeated_by_switching_the_notice_off"
       ]
     },
     {
@@ -42129,14 +42135,18 @@
       "negativeTests": [
         "crates/imferno-core/tests/supplemental_packages.rs:the_first_dependency_whose_packing_list_lists_it_is_used",
         "crates/imferno-core/tests/supplemental_packages.rs:track_files_of_the_original_are_checked_against_the_version_files_cpl",
-        "crates/imferno-core/tests/supplemental_packages.rs:with_its_original_every_track_file_resolves"
+        "crates/imferno-core/tests/supplemental_packages.rs:with_its_original_every_track_file_resolves",
+        "crates/imferno/tests/cli_integration_tests.rs:test_cli_supplemental_without_original_requires_full_validation"
       ],
       "tests": [
         "crates/imferno-core/tests/supplemental_packages.rs:a_track_file_in_neither_package_is_still_not_checked",
         "crates/imferno-core/tests/supplemental_packages.rs:a_track_file_only_in_a_dependencys_asset_map_is_not_checked",
         "crates/imferno-core/tests/supplemental_packages.rs:track_files_of_the_original_are_checked_against_the_version_files_cpl",
         "crates/imferno-core/tests/supplemental_packages.rs:without_its_original_the_track_files_are_reported_as_not_checked",
-        "crates/imferno/tests/cli_integration_tests.rs:test_cli_validate_with_original_package"
+        "crates/imferno/tests/cli_integration_tests.rs:test_cli_supplemental_without_original_requires_full_validation",
+        "crates/imferno/tests/cli_integration_tests.rs:test_cli_validate_with_original_package",
+        "crates/imferno/tests/cli_settings.rs:require_full_validation_exits_4_when_not_fully_validated",
+        "crates/imferno/tests/cli_settings.rs:require_full_validation_is_not_defeated_by_switching_the_notice_off"
       ]
     },
     {
@@ -42255,11 +42265,27 @@
     {
       "id": "IMFERNO/DiskChecksNotRun",
       "negativeTests": [
-        "crates/imferno-core/tests/hash_options.rs:no_disk_notice_when_checks_ran_or_were_skipped_on_request"
+        "crates/imferno-core/tests/hash_options.rs:disk_notice_switched_off_keeps_the_flag_false",
+        "crates/imferno-core/tests/hash_options.rs:no_disk_notice_when_checks_ran",
+        "crates/imferno-core/tests/supplemental_packages.rs:a_track_file_in_neither_package_is_still_not_checked",
+        "crates/imferno-core/tests/supplemental_packages.rs:a_track_file_only_in_a_dependencys_asset_map_is_not_checked",
+        "crates/imferno-core/tests/supplemental_packages.rs:without_its_original_the_track_files_are_reported_as_not_checked",
+        "crates/imferno/tests/cli_settings.rs:disk_checks_run_gives_no_notice",
+        "crates/imferno/tests/cli_settings.rs:skip_disk_checks_is_not_fully_validated"
       ],
       "tests": [
+        "crates/imferno-core/src/package/mod.rs:document_that_failed_to_parse_is_not_fully_validated",
         "crates/imferno-core/tests/hash_options.rs:in_memory_input_reports_that_disk_checks_did_not_run",
-        "crates/imferno-core/tests/hash_options.rs:remote_input_reports_that_disk_checks_did_not_run"
+        "crates/imferno-core/tests/hash_options.rs:remote_input_reports_that_disk_checks_did_not_run",
+        "crates/imferno-core/tests/hash_options.rs:skipped_disk_checks_are_reported_and_not_fully_validated",
+        "crates/imferno-core/tests/supplemental_packages.rs:the_first_dependency_whose_packing_list_lists_it_is_used",
+        "crates/imferno-core/tests/supplemental_packages.rs:with_its_original_every_track_file_resolves",
+        "crates/imferno/tests/cli_integration_tests.rs:test_cli_validate_with_original_package",
+        "crates/imferno/tests/cli_settings.rs:require_full_validation_exits_4_when_not_fully_validated",
+        "crates/imferno/tests/cli_settings.rs:require_full_validation_is_not_defeated_by_switching_the_notice_off",
+        "crates/imferno/tests/cli_settings.rs:skip_disk_checks_is_not_fully_validated",
+        "crates/imferno/tests/cli_settings.rs:unreadable_cpl_is_a_warning_and_not_fully_validated",
+        "crates/imferno/tests/cli_settings.rs:unreadable_cpl_switched_off_still_exits_4_with_require_full_validation"
       ]
     },
     {
@@ -42427,6 +42453,7 @@
       ],
       "tests": [
         "crates/corpus-tests/tests/cpl_unparseable.rs:cpl_that_is_not_well_formed_is_critical",
+        "crates/corpus-tests/tests/cpl_unparseable.rs:cpl_unparseable_switched_off_is_still_not_fully_validated",
         "crates/corpus-tests/tests/cpl_unparseable.rs:cpl_with_malformed_id_fails_the_package",
         "crates/corpus-tests/tests/cpl_unparseable.rs:cpl_with_negative_intrinsic_duration_fails_the_package",
         "crates/corpus-tests/tests/cpl_unparseable.rs:schema_valid_cpl_imferno_cannot_read_is_a_warning_not_an_error",

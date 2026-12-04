@@ -8862,7 +8862,7 @@
               "category": "Asset",
               "code": "IMFERNO:Package/DiskChecksNotRun",
               "defaultSeverity": "info",
-              "description": "Asset presence, size and hash checks and MXF header checks were not run: the package has no local directory (in-memory XML, or remote input such as s3://). Reported only when the caller did not turn the disk checks off (skipDiskChecks / --skip-disk-checks); skipHashes has nothing to skip here."
+              "description": "The file checks did not run: asset presence, size and hash, and the MXF headers. Either only the XML was given (in-memory XML, or remote input such as s3://), or the checks were turned off (skipDiskChecks / --skip-disk-checks); the message says which. The package files were not read, so the report is not fully validated, also when this rule is switched off."
             },
             {
               "category": "Asset",

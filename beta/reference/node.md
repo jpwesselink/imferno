@@ -69,9 +69,10 @@ of the box. The prebuilt `@imferno/node` binaries on npm include the
 3. EC2 / ECS / EKS instance metadata service (IMDSv2)
 
 Only the XML is read from S3: asset presence, size and hash checks and MXF
-header checks do not run, and the result says so with an
-`IMFERNO:Package/DiskChecksNotRun` info notice (not given when
-`skipDiskChecks` is set).
+header checks do not run, the result says so with an
+`IMFERNO:Package/DiskChecksNotRun` info notice, and `isFullyValidated` is
+`false`. The same holds for `skipDiskChecks` and for the in-memory
+`validate` / `buildReport`, which read no files at all.
 
 ### Async variants
 
@@ -130,7 +131,7 @@ const result = validatePath('./my-imp', {
 | `cplSpec`          | `"auto" \| "v2013" \| "v2016" \| "v2020"`                                 | `"auto"`      | Composition Playlist (ST 2067-3) edition                                                                                                                                                                                                                                   |
 | `iabSpec`          | `"auto" \| "v2019" \| "v2021" \| "v2026"`                                 | `"auto"`      | IAB plug-in (ST 2067-201) edition                                                                                                                                                                                                                                          |
 | `app2eSpec`        | `"auto" \| "none" \| "v2014" \| "v2016" \| "v2020" \| "v2023" \| "v2026"` | `"auto"`      | Application #2E (ST 2067-21) edition                                                                                                                                                                                                                                       |
-| `skipDiskChecks`   | `boolean`                                                                 | `false`       | Skip every disk read: asset existence, size and hash checks and MXF header checks (path / URI functions only)                                                                                                                                                              |
+| `skipDiskChecks`   | `boolean`                                                                 | `false`       | Skip every disk read: asset existence, size and hash checks and MXF header checks (path / URI functions only). The result then carries `IMFERNO:Package/DiskChecksNotRun` and `isFullyValidated` is `false`                                                                |
 | `skipHashes`       | `boolean`                                                                 | `false`       | Skip hashing the assets against the PKL; existence and size are still checked (path / URI functions only)                                                                                                                                                                  |
 | `aggregateRepeats` | `boolean`                                                                 | `false`       | Collapse repeated identical findings into one issue                                                                                                                                                                                                                        |
 | `rules`            | `Record<string, string>`                                                  | `{}`          | ESLint-style severity overrides                                                                                                                                                                                                                                            |
@@ -259,7 +260,7 @@ interface ValidationResult {
     info: ValidationIssue[];
     isPlayable: boolean;
     isCompliant: boolean;
-    isFullyValidated: boolean; // false when part of the package was not validated (e.g. S-ADM audio)
+    isFullyValidated: boolean; // false when part of the package was not validated (e.g. S-ADM audio, MXF files not read)
     profile: string;
     timestamp: string;
   };
@@ -308,7 +309,7 @@ interface ImfReport {
     info: ValidationIssue[];
     isPlayable: boolean;
     isCompliant: boolean;
-    isFullyValidated: boolean; // false when part of the package was not validated (e.g. S-ADM audio)
+    isFullyValidated: boolean; // false when part of the package was not validated (e.g. S-ADM audio, MXF files not read)
     profile: string;
     timestamp: string;
   };

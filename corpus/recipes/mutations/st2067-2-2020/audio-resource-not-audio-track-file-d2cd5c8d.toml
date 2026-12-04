@@ -1,0 +1,51 @@
+format = 1
+name = "audio-resource-not-audio-track-file"
+seed = 5
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "cpl/0/Resource#0"
+value = "duplicate"
+
+[[mutation]]
+target = "cpl/0/Id#8"
+value = "text:urn:uuid:11111111-1111-4111-8111-111111111111"
+
+[[mutation]]
+target = "cpl/0/Resource#2"
+value = "duplicate"
+
+[[mutation]]
+target = "cpl/0/Id#11"
+value = "text:urn:uuid:22222222-2222-4222-8222-222222222222"
+
+[[mutation]]
+target = "cpl/0/Resource#4"
+value = "duplicate"
+
+[[mutation]]
+target = "cpl/0/Id#14"
+value = "text:urn:uuid:33333333-3333-4333-8333-333333333333"
+
+[[mutation]]
+target = "cpl/0/SourceEncoding#3"
+value = "text-of:SourceEncoding#0"
+
+[[mutation]]
+target = "cpl/0/TrackFileId#3"
+value = "text-of:TrackFileId#0"

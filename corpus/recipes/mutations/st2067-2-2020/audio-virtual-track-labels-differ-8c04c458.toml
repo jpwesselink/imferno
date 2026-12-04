@@ -1,0 +1,29 @@
+format = 1
+name = "audio-virtual-track-labels-differ"
+seed = 36
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+frames = 2
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[track_file]]
+role = "audio2"
+kind = "audio"
+frames = 1
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio+audio2", "timed-text"]
+
+[[mutation]]
+target = "trackfile/audio2/group_of_soundfield_groups"
+value = "main"

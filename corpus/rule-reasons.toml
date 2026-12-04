@@ -66,10 +66,6 @@ reason = "Without KeyInfo the CPL carries no certificate, so the certificate its
 kind = "never-alone"
 reason = "A package without a Packing List is not an IMF package: the finding is Critical and validation stops, so the package is not fully validated and the unread files are reported too."
 
-["ST2067-2/TimedTextImageUriDuplicate"]
-kind = "needs-builder:timed-text-resources"
-reason = "Open — needs image Ancillary Resources in a timed text Track File; the builder writes the document alone."
-
 ["ST2067-2/SizeMismatch"]
 kind = "never-alone"
 reason = "A wrong Packing List Size also disagrees with the Asset Map chunk Length, so ST 429-9 ChunkLengthMismatch fires with it."
@@ -142,14 +138,6 @@ reason = "Without a CPL no Application names the edition and nothing uses the Tr
 kind = "never-alone"
 reason = "Without the list the Resources' SourceEncoding points nowhere (SourceEncodingNoEssenceDescriptorList); removing SourceEncoding too breaks the CPL schema."
 
-["ST2067-2/CDPVirtualTrackCount"]
-kind = "needs-builder:anc"
-reason = "Open — needs ancillary data Track Files in the builder; CDP Resources on other Track Files also fire CDPResourceNotAncillaryTrackFile."
-
-["ST2067-2/StereoResourceTiming"]
-kind = "needs-builder:stereo"
-reason = "Open — needs stereoscopic image Track Files in the builder."
-
 ["ST2067-2/AudioNotClipWrapped"]
 kind = "never-alone"
 reason = "A frame-wrapped PCM label also breaks ST 2067-5 §5.1.8, so PcmAudioNotClipWrapped fires with it."
@@ -166,17 +154,29 @@ reason = "Two labels on one channel leave another channel without a label (MCACh
 kind = "never-alone"
 reason = "Without a Soundfield Group label there are zero instead of one (SoundFieldGroupLabelCount), and the channel labels point at a group that is not there (SoundfieldGroupLinkIDMismatch)."
 
-["ST2067-2/SoundFieldGroupLabelCount"]
-kind = "needs-builder:mca"
-reason = "Open — a second Soundfield Group label needs a new local set in the builder; with none, SoundfieldGroup fires too."
-
 ["ST2067-2/SoundDescriptorNotWAVEPCM"]
-kind = "needs-builder:mxf-sets"
-reason = "Open — needs an audio Track File with another descriptor class in the builder."
+kind = "never-alone"
+reason = "Another sound descriptor class under the clip-wrapped PCM container label also breaks ST 2067-5 §5.3, so WaveDescriptorMissing fires with it."
 
-["ST2067-2/TopLevelFilePackageFiller"]
-kind = "needs-builder:mxf-sets"
-reason = "Open — needs a Filler component set in the builder."
+["ST2067-2/MCASubDescriptors"]
+kind = "never-alone"
+reason = "An audio Track File without MCA labels also breaks the label rules of the Track File: one label per channel (ChannelLabelCountMismatch, MCAChannelIDMissing), one soundfield group (SoundFieldGroupLabelCount) and its spoken language (RFC5646SpokenLanguageMissing)."
+
+["ST2067-2/TimedTextSampleRate"]
+kind = "never-alone"
+reason = "A timed text descriptor without SampleRate is a descriptor without SampleRate, so EssenceDescriptorSampleRateMissing (§6.8) fires with it."
+
+["ST2067-2/TrackFileIdPackageUidMismatch"]
+kind = "never-alone"
+reason = "A CPL TrackFileId is found through the Packing List, so a Package UID that differs from the TrackFileId differs from the Packing List asset Id too (AssetIdPackageUidMismatch)."
+
+["ST2067-2/TrackFileNotInPackage"]
+kind = "never-alone"
+reason = "A Track File outside the package cannot be read, so imferno also says it did not check it (SupplementalTrackFilesNotValidated) and the package is not fully validated."
+
+["ST2067-2/PackingListsDisagreeOnAsset"]
+kind = "never-alone"
+reason = "Within one package both Packing Lists describe the same file, so the one that disagrees also disagrees with the file (SizeMismatch or ChecksumMismatch); alone it fires only across packages validated together."
 
 # ── ST 2067-5 ──
 

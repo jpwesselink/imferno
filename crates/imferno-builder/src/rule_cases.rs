@@ -82,6 +82,26 @@ pub const APP2E_2020_PICTURE2: (&str, u64) = ("app2e2020-picture2", 31);
 /// App #2 2016 whose Main Image track plays two Track Files.
 pub const APP2_2016_PICTURE2: (&str, u64) = ("app2v2016-picture2", 32);
 
+/// App #2E 2020 whose Main Image track plays a stereoscopic pair (ST 2067-2
+/// Annex C).
+pub const APP2E_2020_STEREO: (&str, u64) = ("app2e2020-stereo", 33);
+/// App #2E 2020 with an Ancillary Data Track File (ST 2067-2 §5.5).
+pub const APP2E_2020_ANC: (&str, u64) = ("app2e2020-anc", 34);
+/// App #2E 2020 with a CDP Virtual Track (ST 2067-2 §6.3.5).
+pub const APP2E_2020_CDP: (&str, u64) = ("app2e2020-cdp", 35);
+/// App #2E 2020 whose audio Virtual Track plays two Track Files.
+pub const APP2E_2020_AUDIO2: (&str, u64) = ("app2e2020-audio2", 36);
+/// App #2E 2020 with two audio Virtual Tracks.
+pub const APP2E_2020_AUDIOB: (&str, u64) = ("app2e2020-audiob", 37);
+/// App #2E 2020 whose soundfield group is in a group of soundfield groups.
+pub const APP2E_2020_GOSG: (&str, u64) = ("app2e2020-gosg", 38);
+/// App #2E 2020 with an audio Track File no CPL plays.
+pub const APP2E_2020_UNPLAYED: (&str, u64) = ("app2e2020-unplayed", 39);
+/// App #2E 2020 whose timed text document uses a font it carries.
+pub const APP2E_2020_TTFONT: (&str, u64) = ("app2e2020-ttfont", 40);
+/// App #2E 2020 with 5.1 audio.
+pub const APP2E_2020_PCM51: (&str, u64) = ("app2e2020-uhd-b12-pcm51", 6);
+
 /// The presets that give a valid package, with their seeds: the corpus
 /// tests check each validates without errors.
 pub const CLEAN_PRESETS: &[(&str, u64)] = &[
@@ -107,6 +127,11 @@ pub const CLEAN_PRESETS: &[(&str, u64)] = &[
     APP2E_2020_ISXD2,
     APP2E_2020_PICTURE2,
     APP2_2016_PICTURE2,
+    APP2E_2020_STEREO,
+    APP2E_2020_AUDIO2,
+    APP2E_2020_AUDIOB,
+    APP2E_2020_GOSG,
+    APP2E_2020_TTFONT,
 ];
 
 /// The presets with an IAB Track File, with their seeds: valid packages,
@@ -125,9 +150,10 @@ pub const IAB_PRESETS: &[(&str, u64)] = &[APP2E_2020_IAB, APP2E_2016_IAB, APP2E_
 /// without errors.
 pub const OPL_PRESETS: &[(&str, u64)] = &[APP2E_2020_OPL, APP2_2013_OPL];
 
-/// The presets with MGA S-ADM or ADM audio, or of Application #5, with
-/// their seeds: valid packages, not fully validated, as imferno says: it
-/// does not read the S-ADM and ADM metadata nor the ST 2131 label sets
+/// The presets with MGA S-ADM or ADM audio, of Application #5, or with
+/// ancillary data, with their seeds: valid packages, not fully validated,
+/// as imferno says: it does not read the S-ADM and ADM metadata nor the
+/// ST 2131 label sets, nor the ANC packets of ancillary data
 /// (ExtensionSequenceNotValidated), nor decode the ACES images
 /// (ApplicationNotFullyValidated). The corpus tests check each validates
 /// without errors.
@@ -138,7 +164,14 @@ pub const PLUGIN_PRESETS: &[(&str, u64)] = &[
     APP2E_2026_ADM2,
     APP5,
     APP5_SPLIT,
+    APP2E_2020_ANC,
+    APP2E_2020_CDP,
 ];
+
+/// The presets with a Track File no CPL plays, with their seeds: valid
+/// packages, with the Info notice that the Track File is not used. The
+/// corpus tests check each validates without errors.
+pub const UNPLAYED_PRESETS: &[(&str, u64)] = &[APP2E_2020_UNPLAYED];
 
 /// One rule and the change that breaks it.
 #[derive(Debug, Clone, Copy)]
@@ -180,14 +213,13 @@ impl RuleMutation {
     pub fn recipe(&self) -> Result<Recipe, RecipeError> {
         let mut r = Recipe::preset(self.base.0, self.base.1)?;
         r.name = self.slug();
-        r.mutations = self
-            .mutations
-            .iter()
-            .map(|(t, v)| MutationSpec {
+        // After the base preset's own changes (a preset such as
+        // `app2e2020-gosg` is built with some).
+        r.mutations
+            .extend(self.mutations.iter().map(|(t, v)| MutationSpec {
                 target: t.to_string(),
                 value: v.to_string(),
-            })
-            .collect();
+            }));
         r.normalized()?;
         Ok(r)
     }
@@ -1436,6 +1468,189 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     on(APP5, "ST2067-50:2018:C.2/TargetFrameTiffFields", E, &[
         ("trackfile/picture/generic_stream/0", "hex:4d4d002a00000008000000000000"),
         ("trackfile/picture/item/TargetFrameSubDescriptor/MediaType", "hex:0069006d006100670065002f0074006900660066"),
+    ]),
+    // ── ST 2067-2:2020, package and Resources ──
+    // The Asset Map and Packing List list the timed text Track File, but
+    // its file is not in the package.
+    m("ST2067-2:2020:7.2/FileNotFound", E, &[("trackfile/timed-text/omit", "file")]),
+    // The Packing List lists the timed text Track File (under another Id,
+    // which the CPL plays), the Asset Map does not, and the file is not in
+    // the package folder.
+    m("ST2067-2:2020:8.3/UnresolvedUuid", W, &[
+        ("pkl/Id#3", "text:urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"),
+        ("cpl/0/TrackFileId#2", "text:urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"),
+        ("assetmap/Asset#2", "remove"),
+        ("trackfile/timed-text/omit", "file"),
+    ]),
+    m("ST2067-2:2020:7.3.1/CplIdAssetMapMismatch", E, &[("cpl/0/Id#0", "text:urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")]),
+    // The CPL's Id, and the Packing List and Asset Map Ids of the CPL, a
+    // version 1 UUID.
+    m("ST2067-2:2020:4.2/UuidNotVersion4", E, &[
+        ("cpl/0/Id#0", "text:urn:uuid:aaaaaaaa-aaaa-1aaa-8aaa-aaaaaaaaaaaa"),
+        ("pkl/Id#4", "text:urn:uuid:aaaaaaaa-aaaa-1aaa-8aaa-aaaaaaaaaaaa"),
+        ("assetmap/Id#4", "text:urn:uuid:aaaaaaaa-aaaa-1aaa-8aaa-aaaaaaaaaaaa"),
+    ]),
+    // The sidecar file's Id a version 4 UUID in the Packing List, Asset Map
+    // and SCM.
+    on(APP2E_2020_SCM, "ST2067-2:2020:7.3.1/AssetIdNotType5", E, &[("pkl/Id#5", "text:urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"), ("assetmap/Id#5", "text:urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"), ("scm/0/Id#1", "text:urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")]),
+    on(APP2E_2020_OPL, "ST2067-2:2020:7.3.1/AssetIdDocumentIdMismatch", E, &[("opl/0/Id#0", "text:urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")]),
+    // Each Sequence plays its Resource twice; the second Resource of the
+    // Main Image track plays the timed text Track File.
+    m("ST2067-2:2020:6.3.1/MainImageResourceNotImageTrackFile", E, &[
+        ("cpl/0/Resource#0", "duplicate"),
+        ("cpl/0/Id#8", "text:urn:uuid:11111111-1111-4111-8111-111111111111"),
+        ("cpl/0/Resource#2", "duplicate"),
+        ("cpl/0/Id#11", "text:urn:uuid:22222222-2222-4222-8222-222222222222"),
+        ("cpl/0/Resource#4", "duplicate"),
+        ("cpl/0/Id#14", "text:urn:uuid:33333333-3333-4333-8333-333333333333"),
+        ("cpl/0/SourceEncoding#1", "text-of:SourceEncoding#5"),
+        ("cpl/0/TrackFileId#1", "text-of:TrackFileId#5"),
+    ]),
+    // The second Resource of the audio track plays the picture Track File.
+    m("ST2067-2:2020:6.3.2/AudioResourceNotAudioTrackFile", E, &[
+        ("cpl/0/Resource#0", "duplicate"),
+        ("cpl/0/Id#8", "text:urn:uuid:11111111-1111-4111-8111-111111111111"),
+        ("cpl/0/Resource#2", "duplicate"),
+        ("cpl/0/Id#11", "text:urn:uuid:22222222-2222-4222-8222-222222222222"),
+        ("cpl/0/Resource#4", "duplicate"),
+        ("cpl/0/Id#14", "text:urn:uuid:33333333-3333-4333-8333-333333333333"),
+        ("cpl/0/SourceEncoding#3", "text-of:SourceEncoding#0"),
+        ("cpl/0/TrackFileId#3", "text-of:TrackFileId#0"),
+    ]),
+    // The second Resource of the subtitles track plays the picture Track File.
+    m("ST2067-2:2020:6.3.3/TimedTextResourceNotTimedTextTrackFile", E, &[
+        ("cpl/0/Resource#0", "duplicate"),
+        ("cpl/0/Id#8", "text:urn:uuid:11111111-1111-4111-8111-111111111111"),
+        ("cpl/0/Resource#2", "duplicate"),
+        ("cpl/0/Id#11", "text:urn:uuid:22222222-2222-4222-8222-222222222222"),
+        ("cpl/0/Resource#4", "duplicate"),
+        ("cpl/0/Id#14", "text:urn:uuid:33333333-3333-4333-8333-333333333333"),
+        ("cpl/0/SourceEncoding#5", "text-of:SourceEncoding#0"),
+        ("cpl/0/TrackFileId#5", "text-of:TrackFileId#0"),
+    ]),
+    // A captions track plays the timed text Track File; the subtitles
+    // track's Resource is a MarkerResourceType.
+    m("ST2067-2:2020:6.3.3/TimedTextResourceNotTrackFile", E, &[
+        ("cpl/0/SubtitlesSequence", "duplicate"),
+        ("cpl/0/SubtitlesSequence#1", "rename:cc:HearingImpairedCaptionsSequence"),
+        ("cpl/0/Id#12", "text:urn:uuid:11111111-1111-4111-8111-111111111111"),
+        ("cpl/0/TrackId#3", "text:urn:uuid:22222222-2222-4222-8222-222222222222"),
+        ("cpl/0/Id#13", "text:urn:uuid:33333333-3333-4333-8333-333333333333"),
+        ("cpl/0/Resource#2", "attr:xsi:type=MarkerResourceType"),
+        ("cpl/0/SourceEncoding#2", "remove"),
+        ("cpl/0/TrackFileId#2", "remove"),
+    ]),
+    // A timed text Resource 27 frames shorter than the paragraph of its
+    // document.
+    m("ST2067-2:2020:6.3.3/TimedTextResourceDurationShort", E, &[("trackfile/timed-text/essence", "replace:end=\"3f\"=>end=\"30f\"")]),
+    // A font of the older media type, used by the document.
+    m("ST2067-2:2020:5.4.6/FontMediaTypeLegacy", I, &[
+        ("trackfile/timed-text/timed_text_resource", "font Gill as application/x-font-opentype"),
+        ("trackfile/timed-text/essence", "replace:<p begin==><p tts:fontFamily=\"Gill\" begin="),
+    ]),
+    // An image resource of type image/jpeg.
+    m("ST2067-2:2020:5.4.5/TimedTextResourceMIMETypeUnsupported", E, &[("trackfile/timed-text/timed_text_resource", "image a.png as image/jpeg")]),
+    // Two image resources of one URI.
+    on(APP2_2016, "ST2067-2:2016:5.4.5/TimedTextImageUriDuplicate", E, &[
+        ("trackfile/timed-text/timed_text_resource", "image a.png"),
+        ("trackfile/timed-text/timed_text_resource", "image a.png"),
+    ]),
+    // ── ST 2067-2:2020, stereoscopic image (Annex C) ──
+    // The stereoscopic Resource played twice: the first with the left eye
+    // twice, the second with the right eye twice (the other Sequences
+    // played twice too).
+    on(APP2E_2020_STEREO, "ST2067-2:2020:C/StereoEyesSameTrackFile", E, &[
+        ("cpl/0/Resource#0", "duplicate"),
+        ("cpl/0/Id#11", "text:urn:uuid:11111111-1111-4111-8111-111111111111"),
+        ("cpl/0/Id#12", "text:urn:uuid:22222222-2222-4222-8222-222222222222"),
+        ("cpl/0/Id#13", "text:urn:uuid:33333333-3333-4333-8333-333333333333"),
+        ("cpl/0/Resource#2", "duplicate"),
+        ("cpl/0/Id#16", "text:urn:uuid:44444444-4444-4444-8444-444444444444"),
+        ("cpl/0/Resource#4", "duplicate"),
+        ("cpl/0/Id#19", "text:urn:uuid:55555555-5555-4555-8555-555555555555"),
+        ("cpl/0/TrackFileId#1", "text-of:TrackFileId#0"),
+        ("cpl/0/SourceEncoding#1", "text-of:SourceEncoding#0"),
+        ("cpl/0/TrackFileId#2", "text-of:TrackFileId#3"),
+        ("cpl/0/SourceEncoding#2", "text-of:SourceEncoding#3"),
+    ]),
+    // The right eye plays 2 of the Resource's 3 frames.
+    on(APP2E_2020_STEREO, "ST2067-2:2020:C/StereoResourceTiming", E, &[("cpl/0/SourceDuration#2", "text:2")]),
+    // ── ST 2067-2:2020, ancillary data and captions (§5.5, §6.3.4, §6.3.5) ──
+    // The ANC data under another (unknown) ST 436 mapping label.
+    on(APP2E_2020_ANC, "ST2067-2:2020:5.5/AncillaryDataContainerLabel", E, &[
+        ("trackfile/anc/item/descriptor/ContainerFormat", "hex:060e2b34040101090d010301020e7f00"),
+        ("trackfile/anc/item/Preface/EssenceContainers", "hex:0000000100000010060e2b34040101090d010301020e7f00"),
+        ("trackfile/anc/essence_containers", "060e2b34.04010109.0d010301.020e7f00"),
+    ]),
+    // A second ancillary data track plays the timed text Track File.
+    on(APP2E_2020_ANC, "ST2067-2:2020:6.3.4/AncillaryResourceNotAncillaryTrackFile", E, &[
+        ("cpl/0/SubtitlesSequence", "duplicate"),
+        ("cpl/0/SubtitlesSequence#1", "rename:cc:AncillaryDataSequence"),
+        ("cpl/0/Id#13", "text:urn:uuid:11111111-1111-4111-8111-111111111111"),
+        ("cpl/0/TrackId#3", "text:urn:uuid:22222222-2222-4222-8222-222222222222"),
+        ("cpl/0/Id#14", "text:urn:uuid:33333333-3333-4333-8333-333333333333"),
+    ]),
+    // A second caption data track, of the subtitles, plays the timed text
+    // Track File.
+    on(APP2E_2020_CDP, "ST2067-2:2020:6.3.5/CDPResourceNotAncillaryTrackFile", E, &[
+        ("cpl/0/SubtitlesSequence", "duplicate"),
+        ("cpl/0/SubtitlesSequence#1", "rename:cc:CDPSequence"),
+        ("cpl/0/Id#13", "text:urn:uuid:11111111-1111-4111-8111-111111111111"),
+        ("cpl/0/TrackId#3", "text:urn:uuid:22222222-2222-4222-8222-222222222222"),
+        ("cpl/0/Id#14", "text:urn:uuid:33333333-3333-4333-8333-333333333333"),
+        ("cpl/0/ResourceList#3", "insert-after:<cc:ParentTrackID>urn:uuid:00000000-0000-4000-8000-000000000000</cc:ParentTrackID>"),
+        ("cpl/0/ParentTrackID#0", "text-of:TrackId#2"),
+    ]),
+    // The caption data track's parent is the audio track.
+    on(APP2E_2020_CDP, "ST2067-2:2020:6.3.5/CDPParentTrackIdNotTimedText", E, &[("cpl/0/ParentTrackID", "text-of:TrackId#1")]),
+    // The timed text track carries captions for the hearing impaired, and
+    // has two caption data tracks.
+    on(APP2E_2020_CDP, "ST2067-2:2020:6.3.5/CDPVirtualTrackCount", E, &[
+        ("cpl/0/SubtitlesSequence", "rename:cc:HearingImpairedCaptionsSequence"),
+        ("cpl/0/CDPSequence", "duplicate"),
+        ("cpl/0/Id#15", "text:urn:uuid:11111111-1111-4111-8111-111111111111"),
+        ("cpl/0/TrackId#4", "text:urn:uuid:22222222-2222-4222-8222-222222222222"),
+        ("cpl/0/Id#16", "text:urn:uuid:33333333-3333-4333-8333-333333333333"),
+    ]),
+    // ── ST 2067-2:2020, audio (§5.3.6, §6.2.1, §6.3.2) ──
+    // The second audio track at 96 kHz.
+    on(APP2E_2020_AUDIOB, "ST2067-2:2020:6.2.1/AudioEssenceNotHomogeneous", E, &[("trackfile/audiob/sample_rate", "96000")]),
+    // The second Track File of the audio track in a group of soundfield
+    // groups, the first not.
+    on(APP2E_2020_AUDIO2, "ST2067-2:2020:6.3.2/AudioVirtualTrackLabelsDiffer", E, &[("trackfile/audio2/group_of_soundfield_groups", "main")]),
+    // The second channel of the stereo group labelled Mono One.
+    m("ST2067-2:2020:5.3.6.6/SoundfieldGroupChannelNotMember", E, &[
+        ("trackfile/audio/item/AudioChannelLabelSubDescriptor#1/MCALabelDictionaryID", "hex:060e2b340401010d0302012001000000"),
+        ("trackfile/audio/item/AudioChannelLabelSubDescriptor#1/MCATagSymbol", "hex:00630068004d0031"),
+        ("trackfile/audio/item/AudioChannelLabelSubDescriptor#1/MCATagName", "hex:004d006f006e006f0020004f006e0065"),
+    ]),
+    // A second stereo soundfield group label, the second channel in it.
+    m("ST2067-2:2020:5.3.6.3/SoundFieldGroupLabelCount", E, &[
+        ("trackfile/audio/add_sub_descriptor", "SoundfieldGroupLabelSubDescriptor from SoundfieldGroupLabelSubDescriptor"),
+        ("trackfile/audio/item/AudioChannelLabelSubDescriptor#1/SoundfieldGroupLinkID", "item-of:SoundfieldGroupLabelSubDescriptor#1/MCALinkID"),
+    ]),
+    on(APP2E_2020_GOSG, "ST2067-2:2020:5.3.6.4/GroupOfSoundfieldGroupsLabelCount", E, &[("trackfile/audio/add_sub_descriptor", "GroupOfSoundfieldGroupsLabelSubDescriptor from GroupOfSoundfieldGroupsLabelSubDescriptor")]),
+    on(APP2E_2020_GOSG, "ST2067-2:2020:5.3.6.5/GroupOfSoundfieldGroupsMissingMCATitle", E, &[("trackfile/audio/item/GroupOfSoundfieldGroupsLabelSubDescriptor/MCATitle", "remove")]),
+    on(APP2E_2020_GOSG, "ST2067-2:2020:5.3.6.5/GroupOfSoundfieldGroupsMissingMCATitleVersion", E, &[("trackfile/audio/item/GroupOfSoundfieldGroupsLabelSubDescriptor/MCATitleVersion", "remove")]),
+    on(APP2E_2020_GOSG, "ST2067-2:2020:5.3.6.5/GroupOfSoundfieldGroupsMissingMCAAudioContentKind", E, &[("trackfile/audio/item/GroupOfSoundfieldGroupsLabelSubDescriptor/MCAAudioContentKind", "remove")]),
+    on(APP2E_2020_GOSG, "ST2067-2:2020:5.3.6.5/GroupOfSoundfieldGroupsMissingMCAAudioElementKind", E, &[("trackfile/audio/item/GroupOfSoundfieldGroupsLabelSubDescriptor/MCAAudioElementKind", "remove")]),
+    // The 5.1 soundfield group labelled Standard Stereo (only the CPL
+    // compares the channel count with the group's).
+    on(APP2E_2020_PCM51, "ST2067-2:2020:5.3.6.6/SoundfieldChannelCount", E, &[
+        ("trackfile/audio/item/SoundfieldGroupLabelSubDescriptor/MCALabelDictionaryID", "hex:060e2b340401010d0302022001000000"),
+        ("trackfile/audio/item/SoundfieldGroupLabelSubDescriptor/MCATagSymbol", "hex:0073006700530054"),
+        ("trackfile/audio/item/SoundfieldGroupLabelSubDescriptor/MCATagName", "hex:005300740061006e0064006100720064002000530074006500720065006f"),
+    ]),
+    // ── ST 2067-2:2020, Track File structure (§5.1) ──
+    m("ST2067-2:2020:5.1.8/TopLevelFilePackageFiller", E, &[("trackfile/picture/filler", "true")]),
+    // The 3 frames in two body partitions, 2 and 1 frames long.
+    m("ST2067-2:2020:5.1.3/BodyPartitionSpacing", E, &[("trackfile/picture/essence_partitions", "2")]),
+    // The Package UID of the Track File no CPL plays differs from its
+    // Packing List Id (the material number's last byte).
+    on(APP2E_2020_UNPLAYED, "ST2067-2:2020:7.3.1/AssetIdPackageUidMismatch", E, &[
+        ("trackfile/unplayed/item/SourcePackage/PackageID", "patch:31:ff"),
+        ("trackfile/unplayed/item/EssenceData/LinkedPackageID", "patch:31:ff"),
+        ("trackfile/unplayed/item/SourceClip#0/SourcePackageID", "patch:31:ff"),
     ]),
 ];
 

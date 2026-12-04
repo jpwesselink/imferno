@@ -3,10 +3,10 @@
 //! package.
 //!
 //! Each entry of [`RULE_MUTATIONS`] becomes a recipe named after its rule
-//! in kebab-case on its base preset ([`BASE`] unless it names another),
-//! committed as
-//! `corpus/recipes/mutations/<spec>-<edition>/<rule slug>-<hash>.toml`
-//! (e.g. `mutations/st2067-2-2020/application-identification-duplicate-<hash>.toml`).
+//! in kebab-case ([`RuleMutation::name`]) on its base preset ([`BASE`]
+//! unless it names another), committed as
+//! `corpus/recipes/mutations/<spec>-<edition>/<name>.toml`
+//! (e.g. `mutations/st2067-2-2020/application-identification-duplicate.toml`).
 //! The corpus tests check
 //! that each adds exactly its rule, with its severity, and nothing else.
 //! The severity is a string (`Error`, `Warning`) so this crate does not
@@ -344,10 +344,44 @@ impl RuleMutation {
         format!("{spec}-{edition}").to_ascii_lowercase()
     }
 
-    /// The base preset with this mutation, named [`Self::slug`].
+    /// The name of its recipe file in `mutations/<spec>-<edition>/`: the
+    /// rule name in kebab-case ([`Self::slug`]). When the folder holds
+    /// other entries of the same rule, what tells them apart follows: the
+    /// variant of a preset other than [`BASE`] (`asset-id-not-type5-scm`),
+    /// then, among entries on one preset, the item the first change
+    /// targets (`essence-descriptor-differs-from-track-file-mca-tag-name`).
+    pub fn name(&self) -> String {
+        let (folder, slug) = (self.spec_edition(), self.slug());
+        let siblings: Vec<&RuleMutation> = RULE_MUTATIONS
+            .iter()
+            .filter(|m| m.slug() == slug && m.spec_edition() == folder)
+            .collect();
+        let mut name = slug;
+        if siblings.len() < 2 {
+            return name;
+        }
+        if self.base != BASE && siblings.iter().any(|m| m.base != self.base) {
+            let variant = self.base.0.split_once('-').map_or(self.base.0, |(_, v)| v);
+            name = format!("{name}-{variant}");
+        }
+        if siblings.iter().filter(|m| m.base == self.base).count() > 1 {
+            name = format!("{name}-{}", kebab(self.changed_item()));
+        }
+        name
+    }
+
+    /// The item the first change targets, without its number:
+    /// `cpl/0/EssenceLength#1` → `EssenceLength`.
+    fn changed_item(&self) -> &'static str {
+        let (target, _) = self.mutations.first().expect("a mutation");
+        let last = target.rsplit('/').next().unwrap_or(target);
+        last.split('#').next().unwrap_or(last)
+    }
+
+    /// The base preset with this mutation, named [`Self::name`].
     pub fn recipe(&self) -> Result<Recipe, RecipeError> {
         let mut r = Recipe::preset(self.base.0, self.base.1)?;
-        r.name = self.slug();
+        r.name = self.name();
         r.description = crate::readme::mutation_description(self);
         r.expect = Some(format!("{} {}", self.code, self.severity));
         // After the base preset's own changes (a preset such as
@@ -1835,16 +1869,21 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
 mod tests {
     use super::*;
 
+    /// Each entry has a case name of its own, and that name is where its
+    /// recipe is committed.
     #[test]
-    fn every_entry_builds_a_recipe_with_a_unique_place() {
-        let mut places = std::collections::BTreeSet::new();
+    fn every_entry_builds_a_recipe_with_a_unique_name() {
+        let mut names = std::collections::BTreeSet::new();
         for e in RULE_MUTATIONS {
             let r = e.recipe().unwrap_or_else(|err| panic!("{}: {err}", e.code));
-            assert!(
-                places.insert((e.spec_edition(), r.id().unwrap())),
-                "{} twice",
+            let name = r.case_name().unwrap();
+            assert_eq!(
+                name,
+                format!("mutations/{}/{}", e.spec_edition(), e.name()),
+                "{}",
                 e.code
             );
+            assert!(names.insert(name.clone()), "{name}: two entries");
             assert!(e.mutations.iter().all(|(t, _)| !t.is_empty()));
         }
     }

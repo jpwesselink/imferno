@@ -1,5 +1,5 @@
-//! Embed the committed recipes (`corpus/recipes/**/<case ID>.toml`): a
-//! table of case ID and recipe text, `$OUT_DIR/recipes.rs`.
+//! Embed the committed recipes (`corpus/recipes/<case name>.toml`): a
+//! table of case name and recipe text, `$OUT_DIR/recipes.rs`.
 
 use std::path::{Path, PathBuf};
 
@@ -24,12 +24,19 @@ fn main() {
     println!("cargo:rerun-if-changed={}", dir.display());
     let mut paths = Vec::new();
     recipes(&dir, &mut paths);
-    let mut code = String::from("/// The committed recipes: case ID, recipe text.\npub const RECIPES: &[(&str, &str)] = &[\n");
+    let mut code = String::from("/// The committed recipes: case name, recipe text.\npub const RECIPES: &[(&str, &str)] = &[\n");
     for p in &paths {
         println!("cargo:rerun-if-changed={}", p.display());
-        let id = p.file_stem().expect("file name").to_string_lossy();
+        let parts: Vec<String> = p
+            .strip_prefix(&dir)
+            .expect("below corpus/recipes")
+            .with_extension("")
+            .components()
+            .map(|c| c.as_os_str().to_string_lossy().to_string())
+            .collect();
+        let name = parts.join("/");
         code.push_str(&format!(
-            "    ({id:?}, include_str!({:?})),\n",
+            "    ({name:?}, include_str!({:?})),\n",
             p.display().to_string()
         ));
     }

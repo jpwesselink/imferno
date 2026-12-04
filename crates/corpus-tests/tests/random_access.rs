@@ -31,8 +31,9 @@ fn recipes() -> Vec<(String, Recipe)> {
         .into_iter()
         .map(|p| {
             let text = std::fs::read_to_string(&p).expect("read recipe");
-            let name = p.file_stem().unwrap().to_string_lossy().into_owned();
-            (name, Recipe::from_toml(&text).expect("recipe parses"))
+            let recipe = Recipe::from_toml(&text).expect("recipe parses");
+            let name = recipe.case_name().expect("case name");
+            (name, recipe)
         })
         .collect()
 }
@@ -210,7 +211,7 @@ impl imferno_core::storage::package_files::RandomAccessFile for Padded {
 fn large_track_file_essence_scans_are_reported_not_run() {
     let (name, recipe) = recipes()
         .into_iter()
-        .find(|(n, _)| n.starts_with("app2e2016-rgb"))
+        .find(|(n, _)| n.starts_with("presets/app2e2016-rgb"))
         .expect("a preset");
     let imp = Imp::from_recipe(&recipe).unwrap_or_else(|e| panic!("{name}: {e}"));
     let tmp = tempfile::tempdir().expect("tempdir");

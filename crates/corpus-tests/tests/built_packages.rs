@@ -3,13 +3,14 @@
 //! gives exactly the rule that mutation breaks.
 //!
 //! No package is read from disk: each is described by a recipe and named by
-//! its case ID (`<name>-<hash>`). A failure names the case ID and the
-//! recipe, which is all it takes to rebuild the package byte for byte.
+//! its case name (`presets/<preset>`, `mutations/<spec>-<edition>/<rule>`).
+//! A failure names the case and the recipe, which is all it takes to
+//! rebuild the package byte for byte.
 
 use std::collections::BTreeSet;
 use std::path::Path;
 
-use imferno_builder::recipe::case_id_from_annotation;
+use imferno_builder::recipe::case_from_annotation;
 use imferno_builder::{build_case, Imp, Recipe, TrackFile};
 use imferno_core::package::{read_dir, Imferno, ValidationOptions};
 use imferno_core::{Severity, ValidationIssue, ValidationReport};
@@ -41,7 +42,7 @@ fn validate(imp: &Imp) -> ValidationReport {
 
 fn preset(name: &str, seed: u64) -> (String, Imp) {
     let recipe = Recipe::preset(name, seed).unwrap_or_else(|e| panic!("preset {name}: {e}"));
-    let id = recipe.id().unwrap();
+    let id = recipe.case_name().unwrap();
     let imp = Imp::from_recipe(&recipe).unwrap_or_else(|e| panic!("case {id}: {e}"));
     (format!("{id} (preset {name}, seed {seed})"), imp)
 }
@@ -247,7 +248,7 @@ track_files = ["picture", "audio-51"]
 #[test]
 fn two_cpls_of_two_editions_share_a_track_file() {
     let recipe = Recipe::from_toml(TWO_EDITIONS).unwrap();
-    let id = recipe.id().unwrap();
+    let id = recipe.case_name().unwrap();
     let imp = Imp::from_recipe(&recipe).unwrap();
     let dir = tempfile::tempdir().unwrap();
     let written = imp.write_to_parent(dir.path()).unwrap();
@@ -280,8 +281,9 @@ fn tree_hash(dir: &Path) -> String {
 #[test]
 fn recipe_to_id_to_identical_bytes() {
     let recipes = tempfile::tempdir().unwrap();
-    let recipe = Recipe::preset("app2e2020-uhd-pcm51", 42).unwrap();
+    let recipe = Recipe::preset("app2e2020-uhd-b12-pcm51", 6).unwrap();
     let id = recipe.save(recipes.path()).unwrap();
+    let hash = recipe.hash().unwrap();
     let one = tempfile::tempdir().unwrap();
     let two = tempfile::tempdir().unwrap();
     Imp::from_recipe(&recipe)
@@ -292,17 +294,18 @@ fn recipe_to_id_to_identical_bytes() {
         .unwrap()
         .write_to_parent(two.path())
         .unwrap();
-    // The case ID names the package directory.
+    // The case name names the package directory.
     let (a, b) = (one.path().join(&id), two.path().join(&id));
     assert_eq!(tree_hash(&a), tree_hash(&b), "case {id}");
     // The bytes are fixed by the recipe and the builder format: when this
     // changes, raise imferno_builder::FORMAT and update it.
     assert_eq!(imferno_builder::FORMAT, 3);
     assert_eq!(
-        (id.as_str(), tree_hash(&a).as_str()),
+        (id.as_str(), hash.as_str(), tree_hash(&a).as_str()),
         (
-            "app2e2020-uhd-pcm51-272db52c",
-            "33fc473c5577482cc284e3e14d973c157f6facfead9e052cfdf6b1aa4d98d6bb"
+            "presets/app2e2020-uhd-b12-pcm51",
+            "c931a2f4",
+            "15a8ff3e536a8dc8dca3e8948eae05ea924ad1d826601a369e7f28d34c49f16d"
         ),
         "case {id}"
     );
@@ -317,9 +320,11 @@ fn package_names_its_case() {
     let cpl = std::fs::read_to_string(cpl).unwrap();
     let start = cpl.find("<Annotation>").unwrap() + "<Annotation>".len();
     let end = cpl.find("</Annotation>").unwrap();
-    let id = case_id_from_annotation(&cpl[start..end]).unwrap();
-    assert_eq!(Some(&id), imp.case_id.as_ref());
-    assert!(written.dir.ends_with(&id));
+    let case = case_from_annotation(&cpl[start..end]).unwrap();
+    assert_eq!(Some(&case), imp.case.as_ref());
+    assert!(written.dir.ends_with(&case.name));
+    let readme = std::fs::read_to_string(written.dir.join("README.md")).unwrap();
+    assert!(readme.contains(&format!("- Recipe hash: `{}`", case.hash)));
 }
 
 #[test]
@@ -461,7 +466,7 @@ fn rule_mutations_add_exactly_their_rule() {
         });
         let (base, before_report, before) = (&*base, &*before_report, &*before);
         let recipe = entry.recipe().unwrap();
-        let case = recipe.id().unwrap();
+        let case = recipe.case_name().unwrap();
         let report = validate(&Imp::from_recipe(&recipe).unwrap());
         let after = code_counts(&report);
         let diff = |a: &std::collections::BTreeMap<String, usize>,

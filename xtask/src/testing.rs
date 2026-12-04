@@ -24,8 +24,8 @@ pub const REPO_BLOB: &str = "https://github.com/jpwesselink/imferno/blob/main/";
 
 /// The test package of one rule code: a committed mutation recipe.
 pub struct TestPackage {
-    /// The case ID, `<rule slug>-<hash>`.
-    pub id: String,
+    /// The case name, `mutations/<spec>-<edition>/<rule name>`.
+    pub name: String,
     /// Path of the recipe from the workspace root.
     pub path: String,
 }
@@ -41,13 +41,13 @@ impl TestPackage {
 pub fn test_packages() -> BTreeMap<String, TestPackage> {
     let mut out = BTreeMap::new();
     for m in RULE_MUTATIONS {
-        let id = m
+        let name = m
             .recipe()
-            .and_then(|r| r.id())
+            .and_then(|r| r.case_name())
             .unwrap_or_else(|e| panic!("rule case {}: {e}", m.code));
-        let path = format!("corpus/recipes/mutations/{}/{id}.toml", m.spec_edition());
+        let path = format!("corpus/recipes/{name}.toml");
         out.entry(m.code.to_string())
-            .or_insert(TestPackage { id, path });
+            .or_insert(TestPackage { name, path });
     }
     out
 }
@@ -326,8 +326,8 @@ fn hostile_table(known: &BTreeSet<String>) -> Vec<serde_json::Value> {
 pub fn json(scan: &Scan, n: &Numbers) -> String {
     let packages = test_packages();
     let known = known_bugs(workspace_root());
-    let base_id = imferno_builder::Recipe::preset(BASE.0, BASE.1)
-        .and_then(|r| r.id())
+    let base_name = imferno_builder::Recipe::preset(BASE.0, BASE.1)
+        .and_then(|r| r.case_name())
         .expect("base preset");
     let example = packages.values().next().expect("at least one test package");
     let rows = traceability::rows(scan);
@@ -352,13 +352,13 @@ pub fn json(scan: &Scan, n: &Numbers) -> String {
         "tracedRulesTested": n.rules_tested,
         "schemaFiles": n.schema_files,
         "schemas": n.schemas,
-        "baseId": base_id,
+        "baseName": base_name,
         "basePreset": BASE.0,
         "presetsClean": n.presets_clean,
         "presetsFault": n.presets_fault,
         "presets": presets_table(),
         "ruleCases": n.rule_cases,
-        "example": { "id": example.id, "url": example.url() },
+        "example": { "name": example.name, "url": example.url() },
         "packages": packages_table(&packages),
         "hostileValid": n.hostile_valid,
         "hostileLight": CASES.iter().filter(|c| !c.heavy && !known.contains(c.name)).count(),

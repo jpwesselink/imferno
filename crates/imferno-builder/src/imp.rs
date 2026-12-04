@@ -76,10 +76,10 @@ pub struct Imp {
     pub title: String,
     /// `None`: derived from the seed.
     pub issue_date: Option<Timestamp>,
-    /// The case ID this package was built from: it names the output
-    /// directory and goes, with the builder format, into the CPL
-    /// Annotation.
-    pub case_id: Option<String>,
+    /// The case this package was built from: its name names the output
+    /// directory, and name and recipe hash go, with the builder format,
+    /// into the CPL Annotation.
+    pub case: Option<crate::recipe::Case>,
     pub track_files: Vec<TrackFile>,
     /// The CPLs; empty: one CPL of `app` playing every Track File.
     pub cpls: Vec<CplSpec>,
@@ -206,7 +206,7 @@ impl Imp {
             seed: 1,
             title: "imferno-builder".into(),
             issue_date: None,
-            case_id: None,
+            case: None,
             track_files: Vec::new(),
             cpls: Vec::new(),
             resource_hashes: false,
@@ -282,8 +282,8 @@ impl Imp {
     /// The CPL Annotation: the case and builder format when built from a
     /// case, the title otherwise.
     pub fn annotation(&self) -> String {
-        match &self.case_id {
-            Some(id) => crate::recipe::annotation(id),
+        match &self.case {
+            Some(case) => crate::recipe::annotation(case),
             None => self.title.clone(),
         }
     }
@@ -652,11 +652,11 @@ impl Imp {
         self.write_to_dir_with(dir, |_| {})
     }
 
-    /// Write the package into `parent/<case ID>` (or `parent/<CPL Id>`
+    /// Write the package into `parent/<case name>` (or `parent/<CPL Id>`
     /// when it was not built from a case).
     pub fn write_to_parent(&self, parent: impl AsRef<Path>) -> std::io::Result<WrittenImp> {
-        let name = match &self.case_id {
-            Some(id) => id.clone(),
+        let name = match &self.case {
+            Some(case) => case.name.clone(),
             None => self.cpl_id().to_string(),
         };
         self.write_to_dir(parent.as_ref().join(name))

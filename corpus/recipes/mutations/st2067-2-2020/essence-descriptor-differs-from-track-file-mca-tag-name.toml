@@ -1,5 +1,5 @@
 format = 3
-name = "essence-descriptor-differs-from-track-file"
+name = "essence-descriptor-differs-from-track-file-mca-tag-name"
 seed = 5
 description = 'The App #2E 2020 base package with one change: the MCATagName of AudioChannelLabelSubDescriptor 1 of the SubDescriptors of the WAVEPCMDescriptor in the CPL is set to "Links". This breaks ST 2067-2:2020 §6.8 (essence descriptor differs from track file), reported as an error.'
 expect = "ST2067-2:2020:6.8/EssenceDescriptorDiffersFromTrackFile Error"

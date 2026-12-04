@@ -1,5 +1,5 @@
 format = 3
-name = "asset-id-not-type5"
+name = "asset-id-not-type5-scm"
 seed = 13
 description = 'The App #2E 2020 "app2e2020-scm" package with these changes: the Id of the sidecar file notes in the Packing List and the Asset Map is set to "urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"; the Id of the SidecarAsset in the Sidecar Composition Map is set to "urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa". This breaks ST 2067-2:2020 §7.3.1 (asset Id not type 5), reported as an error.'
 expect = "ST2067-2:2020:7.3.1/AssetIdNotType5 Error"

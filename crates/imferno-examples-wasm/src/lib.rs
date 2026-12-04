@@ -3,7 +3,7 @@
 //! `corpus/recipes/examples.json` (written by `cargo xtask build-case
 //! --write-recipes`) lists each example with the outcome the corpus tests
 //! assert for it; [`build_example_js`] builds its package from its
-//! committed recipe (`corpus/recipes/**/<case ID>.toml`, embedded by
+//! committed recipe (`corpus/recipes/<case name>.toml`, embedded by
 //! `build.rs`) with `imferno-builder`, in memory, byte for byte as
 //! `cargo xtask build-case` writes it. Validation is left to
 //! `imferno-wasm`.
@@ -21,8 +21,9 @@ fn examples() -> Result<Vec<serde_json::Value>, JsValue> {
     Ok(index["examples"].as_array().cloned().unwrap_or_default())
 }
 
-/// The example packages: `{ id, title, kind, standard, description?,
-/// base?, expected }` each,
+/// The example packages: `{ name, title, kind, standard, description?,
+/// rule?, base?, expected }` each, `name` the case name
+/// (`presets/app2e2020-base`),
 /// where `kind` is `"preset"` (a valid package, `expected` null) or
 /// `"mutation"` (one fault: `expected` is `{ code, severity }`, the finding
 /// the package adds to the example `base` it changes one thing of).
@@ -33,25 +34,26 @@ pub fn list_examples_js() -> Result<JsValue, JsValue> {
     js_sys::JSON::parse(&text)
 }
 
-/// Build the package of example `caseId` in memory: an array of
+/// Build the package of example `caseName` in memory: an array of
 /// `{ name, data }`, `data` a `Uint8Array`: the MXF Track Files, CPLs,
 /// Packing List, `ASSETMAP.xml` and `VOLINDEX.xml`.
 #[wasm_bindgen(js_name = "buildExample")]
 pub fn build_example_js(
-    #[wasm_bindgen(js_name = "caseId")] case_id: &str,
+    #[wasm_bindgen(js_name = "caseName")] case_name: &str,
 ) -> Result<js_sys::Array, JsValue> {
-    if !examples()?.iter().any(|e| e["id"] == case_id) {
-        return Err(JsValue::from_str(&format!("no example {case_id}")));
+    if !examples()?.iter().any(|e| e["name"] == case_name) {
+        return Err(JsValue::from_str(&format!("no example {case_name}")));
     }
     let (_, recipe) = RECIPES
         .iter()
-        .find(|(id, _)| *id == case_id)
-        .ok_or_else(|| JsValue::from_str(&format!("example {case_id}: no recipe")))?;
-    let (id, files) = imferno_builder::build_case_in_memory(recipe)
-        .map_err(|e| JsValue::from_str(&format!("example {case_id}: {e}")))?;
-    if id != case_id {
+        .find(|(name, _)| *name == case_name)
+        .ok_or_else(|| JsValue::from_str(&format!("example {case_name}: no recipe")))?;
+    let (case, files) = imferno_builder::build_case_in_memory(recipe)
+        .map_err(|e| JsValue::from_str(&format!("example {case_name}: {e}")))?;
+    if case.name != case_name {
         return Err(JsValue::from_str(&format!(
-            "example {case_id}: the recipe now gives case {id}"
+            "example {case_name}: the recipe is now that of case {}",
+            case.name
         )));
     }
     let out = js_sys::Array::new();
@@ -77,9 +79,9 @@ mod tests {
             .as_array()
             .unwrap()
             .iter()
-            .map(|e| e["id"].as_str().unwrap())
+            .map(|e| e["name"].as_str().unwrap())
             .collect();
-        let mut recipes: Vec<&str> = RECIPES.iter().map(|(id, _)| *id).collect();
+        let mut recipes: Vec<&str> = RECIPES.iter().map(|(name, _)| *name).collect();
         examples.sort_unstable();
         recipes.sort_unstable();
         assert_eq!(recipes, examples);

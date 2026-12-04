@@ -7,7 +7,7 @@
     "rulesNegativeOnly": 0,
     "rulesWithTests": 647,
     "rulesWithoutTests": 50,
-    "testFunctions": 1894
+    "testFunctions": 1897
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -42270,7 +42270,7 @@
         "crates/corpus-tests/tests/volumes.rs:a_contested_index_reads_neither_folder",
         "crates/corpus-tests/tests/volumes.rs:a_linked_volume_folder_is_not_followed",
         "crates/corpus-tests/tests/volumes.rs:another_package_beside_the_volumes_is_reported",
-        "crates/corpus-tests/tests/volumes.rs:volume_one_alone_says_volume_two_was_not_given"
+        "crates/corpus-tests/tests/volumes.rs:volume_one_alone_says_the_others_were_not_given"
       ]
     },
     {
@@ -42280,7 +42280,8 @@
         "crates/corpus-tests/tests/volumes.rs:a_contested_index_reads_neither_folder",
         "crates/corpus-tests/tests/volumes.rs:a_linked_volume_folder_is_not_followed",
         "crates/corpus-tests/tests/volumes.rs:another_package_beside_the_volumes_is_reported",
-        "crates/corpus-tests/tests/volumes.rs:volume_one_alone_says_volume_two_was_not_given",
+        "crates/corpus-tests/tests/volumes.rs:the_package_on_three_volumes_is_read_from_all_three",
+        "crates/corpus-tests/tests/volumes.rs:volume_one_alone_says_the_others_were_not_given",
         "crates/imferno-core/src/package/loading_tests.rs:assetmap_value_constraints_of_429_9_2014"
       ]
     },

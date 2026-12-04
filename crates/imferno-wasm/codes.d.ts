@@ -23,6 +23,7 @@ export declare const codes: {
     readonly ContentStorageMissing: "ST377-1/ContentStorageMissing";
     readonly ContentStorageNotSingle: "ST377-1/ContentStorageNotSingle";
     readonly TrackSequenceMissing: "ST377-1/TrackSequenceMissing";
+    readonly SourcePackageDescriptorMissing: "ST377-1/SourcePackageDescriptorMissing";
     readonly StrongReferenceTargetMissing: "ST377-1/StrongReferenceTargetMissing";
     readonly ThisPartitionOffset: "ST377-1/ThisPartitionOffset";
     readonly HeaderPreviousPartitionNotZero: "ST377-1/HeaderPreviousPartitionNotZero";
@@ -199,6 +200,7 @@ export declare const codes: {
     readonly TimedTextResourceMIMETypeUnsupported: "ST2067-2/TimedTextResourceMIMETypeUnsupported";
     readonly TimedTextMappingKindNot0x13: "ST2067-2/TimedTextMappingKindNot0x13";
     readonly TimedTextNotSingleElement: "ST2067-2/TimedTextNotSingleElement";
+    readonly TimedTextIndexNotSingleEntry: "ST2067-2/TimedTextIndexNotSingleEntry";
     readonly TimedTextDataEssenceCodingPresent: "ST2067-2/TimedTextDataEssenceCodingPresent";
     readonly TopLevelFilePackageOriginNotZero: "ST2067-2/TopLevelFilePackageOriginNotZero";
     readonly TopLevelFilePackageFiller: "ST2067-2/TopLevelFilePackageFiller";

@@ -137,7 +137,7 @@ rule!(
     EssenceContainerLabelMismatch, Container, Shall, "5.2.2",
     "IMF Essence Components shall each specify one essence container label that shall correspond to the essence container used in that file (§5.2.2): the label names another container than the one the essence elements are in.",
     "A track file whose label is the MXF-GC JPEG 2000 mapping (060e2b34.0401010d.0d010301.020c0100) while its essence elements are Generic Container sound elements (060e2b34.01020101.0d010301.16......).",
-    "Checked when the header partition pack lists one label (the multiple-wrappings label left out) and the essence elements of the essence partitions can be read (fill items and system items left out; an encrypted triplet counts as the element its Source Key names). Reported: a label of another container than the Generic Container (container kind, byte 13, other than 02h) over Generic Container elements (060e2b34.01xxxxxx.0d010301.05 to 08 or 15 to 18); and a Generic Container label of a mapping whose elements are of one kind, over elements of another: JPEG 2000 (020c) and ACES (0219) picture elements, Broadcast Wave and AES3 audio (0206, 0207) sound elements, timed text (0213) and the ST 436 VBI and ANC mappings (020d, 020e) data elements. The labels of other mappings are not compared with the elements."
+    "Checked when the header partition pack lists one label (the multiple-wrappings label left out) and the essence elements of the essence partitions can be read (fill items and system items left out; an encrypted triplet counts as the element its Source Key names). Reported: a label of another container than the Generic Container (container kind, byte 13, other than 02h) over Generic Container elements (060e2b34.01xxxxxx.0d010301.05 to 08 or 15 to 18); and a Generic Container label of a mapping whose elements are of one kind, over elements of another: JPEG 2000 (020c) and ACES (0219) picture elements, Broadcast Wave and AES3 audio (0206, ST 382) sound elements, timed text (0213) data elements, and the ST 436-1 VBI and ANC mappings (020d, 020e) data elements whose key gives the Essence Element Type of the mapping (byte 15: 01h Frame-Wrapped VI Element, 02h Frame-Wrapped ANC Element). The labels of other mappings, such as MPEG PES (0207, ST 381), are not compared with the elements."
 );
 
 rule!(
@@ -193,7 +193,7 @@ rule!(
     AudioIndexNotCalculated, Audio, Shall, "5.1.8",
     "Constant bitrate audio files shall have a calculated index table (§5.1.8).",
     "A clip-wrapped WAVE audio track file whose index table segment lists an index entry per edit unit and has an EditUnitByteCount of 0.",
-    "Uncompressed PCM audio (the Broadcast Wave and AES3 Generic Container mappings, 060e2b34.0401010x.0d010301.0206 and .0207) is constant bit rate. Its index table segments have to give an EditUnitByteCount above 0 and carry no index entries."
+    "Uncompressed PCM audio (the Broadcast Wave and AES3 Generic Container mappings of ST 382, 060e2b34.0401010x.0d010301.0206; 0207 is the MPEG PES mapping) is constant bit rate. Its index table segments have to give an EditUnitByteCount above 0 and carry no index entries."
 );
 
 rule!(
@@ -347,7 +347,7 @@ rule!(
     WaveDescriptorMissing, Audio, Shall, "5.3",
     "A Wave Audio Essence Descriptor shall be present for all uncompressed PCM audio component files (§5.3, header metadata constraints).",
     "A track file with the Broadcast Wave clip-wrapped essence container label whose file package descriptor is a Generic Sound Essence Descriptor.",
-    "Checked on the header metadata: when the file package descriptor names a Broadcast Wave (0206) or AES3 (0207) mapping as its essence container, the descriptor has to be a Wave Audio Essence Descriptor or the AES3 Audio Essence Descriptor (its subclass)."
+    "Checked on the header metadata: when the file package descriptor names the Broadcast Wave and AES3 mapping of ST 382 (0206) as its essence container, the descriptor has to be a Wave Audio Essence Descriptor or the AES3 Audio Essence Descriptor (its subclass)."
 );
 
 rule!(

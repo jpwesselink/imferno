@@ -501,6 +501,16 @@ const VBI_WITHOUT_DESCRIPTOR: &[(&str, &str)] = &[
         "hex:0000000100000010060e2b34040101090d010301020d0000",
     ),
     ("trackfile/anc/descriptor_class", "DataEssenceDescriptor"),
+    // ST 436-1: Frame-Wrapped VI Elements (key byte 15 01h), on track
+    // number 17010101.
+    (
+        "trackfile/anc/essence_key",
+        "060e2b34.01020101.0d010301.17010101",
+    ),
+    (
+        "trackfile/anc/item/TimelineTrack#1/EssenceTrackNumber",
+        "u32:385941761",
+    ),
 ];
 
 const PRIVATE_SCHEME: &[(&str, &str)] = &[(
@@ -613,6 +623,9 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     // App #2E 2016 references ST 2067-5:2013.
     on(APP2E_2016_IAB, "ST2067-5:2013:5.1.8/AudioIndexNotVariable", E, &[("trackfile/iab/index_table", "cbr:2000")]),
     // ── ST 377-1:2011 (MXF) ──
+    // A Lower-Level Source Package, a copy of the file package that no
+    // Material Package references, without a Descriptor item.
+    m("ST377-1:2011:9.5.4/SourcePackageDescriptorMissing", E, &[("trackfile/picture/source_packages", "2")]),
     m(
         "ST377-1:2011:8.3.3/OperationalPatternMarkerBit",
         E,
@@ -1192,6 +1205,8 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     m("ST2067-2:2020:5.3.4.1/ChannelCount", E, &[("trackfile/audio/item/descriptor/ChannelCount", "remove")]),
     // The Uncompressed Sound Coding label, which ST 382 says should be absent.
     m("ST2067-2:2020:5.3.3/SoundEssenceCodingPresent", W, &[("trackfile/audio/item/descriptor/SoundCompression", "hex:060e2b340401010a040202017f000000")]),
+    // A constant bit rate index for the clip-wrapped Timed Text Resource.
+    m("ST2067-2:2020:5.4.2/TimedTextIndexNotSingleEntry", E, &[("trackfile/timed-text/index_table", "cbr:1")]),
     m("ST2067-2:2020:5.4.2/TimedTextMappingKindNot0x13", E, &[("trackfile/timed-text/item/descriptor/ContainerFormat", "hex:060e2b340401010a0d01030102140101"), ("trackfile/timed-text/essence_containers", "urn:smpte:ul:060e2b34.0401010a.0d010301.02140101"), ("trackfile/timed-text/item/Preface/EssenceContainers", "hex:0000000100000010060e2b340401010a0d01030102140101")]),
     m("ST2067-2:2020:6.8/EssenceDescriptorDiffersFromTrackFile", E, &[("cpl/0/ImageAspectRatio", "text:4/3")]).named("essence-descriptor-differs-from-track-file-image-aspect-ratio"),
     // §6.8 maps the entire File Descriptor structure: items of a

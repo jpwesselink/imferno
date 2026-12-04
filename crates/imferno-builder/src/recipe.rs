@@ -435,7 +435,9 @@ pub struct CplRecipe {
 ///   Locator the File Descriptor references), `multiple_descriptor`
 ///   (`true`: the File Descriptor in a Multiple Descriptor),
 ///   `material_packages` (`2`: a second Material Package, a copy of the
-///   first), `dm_track` (`static <Set>` or `event <Set>`, `<Set>` a set
+///   first), `source_packages` (`2`: a second Source Package, a copy of
+///   the Top-Level File Package without a Descriptor item, that no
+///   Material Package references), `dm_track` (`static <Set>` or `event <Set>`, `<Set>` a set
 ///   symbol or a UL: a Static Track, or an Event Track over the file, in
 ///   the Top-Level File Package, whose DM Segment holds a set of that
 ///   class with only its InstanceID),
@@ -1380,6 +1382,11 @@ enum Change {
     /// identity, tracks, Sequences and Source Clips, in the Content
     /// Storage.
     SecondMaterialPackage,
+    /// A second Source Package, a copy of the Top-Level File Package with
+    /// its own identity, tracks, Sequences and Source Clips and without a
+    /// Descriptor item, in the Content Storage: no Material Package
+    /// references it (a Lower-Level Source Package).
+    LowerLevelPackage,
     /// A descriptive metadata track in the Top-Level File Package: a
     /// Static Track (`.0` true) or an Event Track over the whole file,
     /// whose Sequence holds one DM Segment (DescriptiveMarker) of the
@@ -1863,6 +1870,7 @@ fn parse_mutation(m: &MutationSpec, r: &Recipe) -> Result<Mutation, RecipeError>
         }
         "multiple_descriptor" if v == "true" => Change::MultipleDescriptor,
         "material_packages" if v == "2" => Change::SecondMaterialPackage,
+        "source_packages" if v == "2" => Change::LowerLevelPackage,
         "dm_track" => {
             let (kind, framework) = v
                 .split_once(' ')
@@ -2185,6 +2193,108 @@ fn descriptor_symbol(model: &TrackFileModel) -> &'static str {
     .into_iter()
     .find(|s| model.sets(s).next().is_some())
     .expect("a File Descriptor")
+}
+
+/// A copy of the first package of class `class` (MaterialPackage or
+/// SourcePackage) with its own identity, tracks, Sequences and components,
+/// added to the Content Storage after the first Material Package's sets
+/// (`field`: the recipe field, for messages; `label`: the root of the
+/// copy's identities). A Source Package copy, which no Material Package
+/// references (a Lower-Level Source Package), goes after the other sets
+/// and has no Descriptor item.
+fn copy_package(
+    tf: &mut TrackFile,
+    class: &str,
+    field: &str,
+    label: &str,
+) -> Result<(), RecipeError> {
+    let model = &mut tf.model;
+    let reg = register();
+    let e = |s: &str| reg.element(s);
+    let ids = |b: Option<&[u8]>| -> Vec<uuid::Uuid> {
+        b.map(|b| {
+            b.get(8..)
+                .unwrap_or_default()
+                .as_chunks::<16>()
+                .0
+                .iter()
+                .map(|c| uuid::Uuid::from_bytes(*c))
+                .collect()
+        })
+        .unwrap_or_default()
+    };
+    let one = |b: Option<&[u8]>| b.and_then(|b| uuid::Uuid::from_slice(b).ok());
+    let root = label;
+    let fresh = |label: &str| crate::derived_uuid(tf.seed, &format!("{}/{root}/{label}", tf.id));
+    let by_id = |id: uuid::Uuid| {
+        model
+            .header_metadata
+            .iter()
+            .find(|s| one(s.get(&e("InstanceID"))) == Some(id))
+            .cloned()
+    };
+    let mut mp = model
+        .sets(class)
+        .next()
+        .cloned()
+        .ok_or_else(|| invalid(format!("{field}: the Track File has no {class}")))?;
+    let mut added = Vec::new();
+    let mut tracks = Vec::new();
+    for (k, track_id) in ids(mp.get(&e("PackageTracks"))).into_iter().enumerate() {
+        let mut track = by_id(track_id)
+            .ok_or_else(|| invalid(format!("{field}: a track is not in the file")))?;
+        let track_new = fresh(&format!("track{k}"));
+        track.set(e("InstanceID"), val::uuid(track_new));
+        if let Some(seq_id) = one(track.get(&e("TrackSegment"))) {
+            let mut seq = by_id(seq_id)
+                .ok_or_else(|| invalid(format!("{field}: a Sequence is not in the file")))?;
+            let seq_new = fresh(&format!("track{k}/sequence"));
+            seq.set(e("InstanceID"), val::uuid(seq_new));
+            let mut clips = Vec::new();
+            for (j, clip_id) in ids(seq.get(&e("ComponentObjects"))).into_iter().enumerate() {
+                let mut clip = by_id(clip_id)
+                    .ok_or_else(|| invalid(format!("{field}: a component is not in the file")))?;
+                let clip_new = fresh(&format!("track{k}/component{j}"));
+                clip.set(e("InstanceID"), val::uuid(clip_new));
+                clips.push(clip_new);
+                added.push(clip);
+            }
+            seq.set(e("ComponentObjects"), val::uuid_batch(&clips));
+            track.set(e("TrackSegment"), val::uuid(seq_new));
+            added.push(seq);
+        }
+        tracks.push(track_new);
+        added.push(track);
+    }
+    let mp_new = fresh("instance");
+    mp.set(e("InstanceID"), val::uuid(mp_new));
+    mp.set(e("PackageID"), crate::track_file::umid(fresh("package")));
+    mp.set(e("PackageTracks"), val::uuid_batch(&tracks));
+    let storage = reg.set_key("ContentStorage");
+    let cs = model
+        .header_metadata
+        .iter_mut()
+        .find(|s| s.key == storage)
+        .ok_or_else(|| invalid(format!("{field}: the Track File has no Content Storage")))?;
+    let mut packages = ids(cs.get(&e("Packages")));
+    packages.push(mp_new);
+    cs.set(e("Packages"), val::uuid_batch(&packages));
+    // A Material Package after the first Material Package's sets; a
+    // Source Package last.
+    let at = if class == "SourcePackage" {
+        mp.remove(&e("EssenceDescription"));
+        model.header_metadata.len()
+    } else {
+        model
+            .header_metadata
+            .iter()
+            .position(|s| s.key == reg.set_key("SourcePackage"))
+            .unwrap_or(model.header_metadata.len())
+    };
+    let mut sets = vec![mp];
+    sets.extend(added);
+    model.header_metadata.splice(at..at, sets);
+    Ok(())
 }
 
 fn apply(tf: &mut TrackFile, change: Change) -> Result<(), RecipeError> {
@@ -2607,93 +2717,14 @@ fn apply(tf: &mut TrackFile, change: Change) -> Result<(), RecipeError> {
                 model.header_metadata.push(s);
             }
         }
-        Change::SecondMaterialPackage => {
-            let e = |s: &str| reg.element(s);
-            let ids = |b: Option<&[u8]>| -> Vec<uuid::Uuid> {
-                b.map(|b| {
-                    b.get(8..)
-                        .unwrap_or_default()
-                        .as_chunks::<16>()
-                        .0
-                        .iter()
-                        .map(|c| uuid::Uuid::from_bytes(*c))
-                        .collect()
-                })
-                .unwrap_or_default()
-            };
-            let one = |b: Option<&[u8]>| b.and_then(|b| uuid::Uuid::from_slice(b).ok());
-            let fresh = |label: &str| {
-                crate::derived_uuid(tf.seed, &format!("{}/material-package-2/{label}", tf.id))
-            };
-            let by_id = |id: uuid::Uuid| {
-                model
-                    .header_metadata
-                    .iter()
-                    .find(|s| one(s.get(&e("InstanceID"))) == Some(id))
-                    .cloned()
-            };
-            let mut mp = model
-                .sets("MaterialPackage")
-                .next()
-                .cloned()
-                .ok_or_else(|| {
-                    invalid("material_packages: the Track File has no Material Package")
-                })?;
-            let mut added = Vec::new();
-            let mut tracks = Vec::new();
-            for (k, track_id) in ids(mp.get(&e("PackageTracks"))).into_iter().enumerate() {
-                let mut track = by_id(track_id)
-                    .ok_or_else(|| invalid("material_packages: a track is not in the file"))?;
-                let track_new = fresh(&format!("track{k}"));
-                track.set(e("InstanceID"), val::uuid(track_new));
-                if let Some(seq_id) = one(track.get(&e("TrackSegment"))) {
-                    let mut seq = by_id(seq_id).ok_or_else(|| {
-                        invalid("material_packages: a Sequence is not in the file")
-                    })?;
-                    let seq_new = fresh(&format!("track{k}/sequence"));
-                    seq.set(e("InstanceID"), val::uuid(seq_new));
-                    let mut clips = Vec::new();
-                    for (j, clip_id) in ids(seq.get(&e("ComponentObjects"))).into_iter().enumerate()
-                    {
-                        let mut clip = by_id(clip_id).ok_or_else(|| {
-                            invalid("material_packages: a component is not in the file")
-                        })?;
-                        let clip_new = fresh(&format!("track{k}/component{j}"));
-                        clip.set(e("InstanceID"), val::uuid(clip_new));
-                        clips.push(clip_new);
-                        added.push(clip);
-                    }
-                    seq.set(e("ComponentObjects"), val::uuid_batch(&clips));
-                    track.set(e("TrackSegment"), val::uuid(seq_new));
-                    added.push(seq);
-                }
-                tracks.push(track_new);
-                added.push(track);
-            }
-            let mp_new = fresh("instance");
-            mp.set(e("InstanceID"), val::uuid(mp_new));
-            mp.set(e("PackageID"), crate::track_file::umid(fresh("package")));
-            mp.set(e("PackageTracks"), val::uuid_batch(&tracks));
-            let storage = reg.set_key("ContentStorage");
-            let cs = model
-                .header_metadata
-                .iter_mut()
-                .find(|s| s.key == storage)
-                .ok_or_else(|| {
-                    invalid("material_packages: the Track File has no Content Storage")
-                })?;
-            let mut packages = ids(cs.get(&e("Packages")));
-            packages.push(mp_new);
-            cs.set(e("Packages"), val::uuid_batch(&packages));
-            // After the first Material Package's sets.
-            let at = model
-                .header_metadata
-                .iter()
-                .position(|s| s.key == reg.set_key("SourcePackage"))
-                .unwrap_or(model.header_metadata.len());
-            let mut sets = vec![mp];
-            sets.extend(added);
-            model.header_metadata.splice(at..at, sets);
+        Change::SecondMaterialPackage => copy_package(
+            tf,
+            "MaterialPackage",
+            "material_packages",
+            "material-package-2",
+        )?,
+        Change::LowerLevelPackage => {
+            copy_package(tf, "SourcePackage", "source_packages", "source-package-2")?
         }
         Change::Rate(_)
         | Change::SampleRate(_)

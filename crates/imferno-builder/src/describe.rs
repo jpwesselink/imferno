@@ -908,6 +908,9 @@ fn track_change(role: &str, field: &str, value: &str) -> Said {
             "material_packages" => {
                 "a second Material Package, a copy of the first, is added to the Content Storage".into()
             }
+            "source_packages" => {
+                "a second Source Package, a copy of the top-level file package that no Material Package references and that has no Descriptor item, is added to the Content Storage".into()
+            }
             "frames" => format!("the Track File holds {v} frames"),
             "index_flags" => format!(
                 "the flags of the index table entries are set to {}",

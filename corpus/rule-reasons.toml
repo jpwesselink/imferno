@@ -172,7 +172,7 @@ reason = "Open — alone it needs either a Packing List that lists an asset its 
 
 ["ST2067-2/TimedTextNotSingleElement"]
 kind = "never-alone"
-reason = "A Timed Text Resource in more than one element is either indexed by fewer entries than it has elements, so ST 2067-5 DataNotClipOrFrameWrapped fires with it, or not by the single entry ST 429-5 §7.2 asks for."
+reason = "A Timed Text Resource in more than one element is indexed by fewer entries than it has elements, so ST 2067-5 DataNotClipOrFrameWrapped fires with it; by an entry for each element or by a constant bit rate index, so TimedTextIndexNotSingleEntry (ST 429-5 §7.2: one entry, EditUnitByteCount 0) fires with it; or not at all, so ST 2067-5 IndexTablesIncomplete fires with it."
 
 # ── ST 2067-5 ──
 
@@ -210,23 +210,23 @@ reason = "Over Generic Container elements, a label of another container does not
 
 ["ST2067-5/EssenceContainerLabelMismatch"]
 kind = "never-alone"
-reason = "A label that does not correspond to the essence elements is either not a Generic Container label, so EssenceContainerNotGenericContainer (§5.1.2) fires with it, or the label of a mapping whose own standard (ST 422, ST 2065-5, ST 382, ST 429-5 or ST 436-1) gives other element keys, which the file then breaks too."
+reason = "A label that does not correspond to the essence elements is either not a Generic Container label, so EssenceContainerNotGenericContainer (§5.1.2) fires with it, or the label of a mapping whose own standard (ST 422, ST 2065-5, ST 382, ST 429-5 or ST 436-1) gives other element keys, which the file then breaks too. imferno does not check those element keys yet, apart from comparing them with the label here."
 
 ["ST2067-5/DataNotClipOrFrameWrapped"]
 kind = "never-alone"
-reason = "The Generic Container data essence of IMF Track Files is timed text or ST 436-1 ancillary data: timed text in more than one element breaks ST 429-5 §7.1 (ST 2067-2 TimedTextNotSingleElement fires with it), and ancillary data that is not one element per edit unit breaks the frame wrapping ST 436-1 requires."
+reason = "The Generic Container data essence of IMF Track Files is timed text or ST 436-1 ancillary data: timed text in more than one element breaks ST 429-5 §7.1 (ST 2067-2 TimedTextNotSingleElement fires with it), and ancillary data that is not one element per edit unit breaks the frame wrapping ST 436-1 requires. imferno does not check the ST 436-1 frame wrapping yet, so for ancillary data nothing else is reported with it."
 
 ["ST2067-5/AudioEssenceNotClipWrapped"]
 kind = "never-alone"
-reason = "Sound essence in more than one element: PCM audio is then not one Wave Clip-Wrapped Element (ST 2067-2 §5.3.3, AudioElementNotClipWrapped fires with it); IAB breaks ST 2067-201 §5.5 (EssenceElementInvalid), or, with one element per partition as ST 2067-201:2026 allows, §5.1.5 (ClipWrappedPartitions); MGA S-ADM breaks the clip wrapping of ST 2067-203 §5.4."
+reason = "Sound essence in more than one element: PCM audio is then not one Wave Clip-Wrapped Element (ST 2067-2 §5.3.3, AudioElementNotClipWrapped fires with it); IAB breaks ST 2067-201 §5.5 (EssenceElementInvalid), or, with one element per partition as ST 2067-201:2026 allows, §5.1.5 (ClipWrappedPartitions); MGA S-ADM breaks the clip wrapping of ST 2067-203 §5.4. imferno checks that clip wrapping only on the essence container label (ST 2067-203 TrackFileNotClipWrapped), not on the elements yet, so for MGA under the clip-wrapped label nothing else is reported with it."
 
 ["ST2067-5/EssenceDescriptorMissing"]
 kind = "never-alone"
-reason = "A top-level file package without its essence descriptor either names a descriptor set the file does not have (ST 377-1 §4.1, StrongReferenceTargetMissing fires with it) or has no Descriptor item, which ST 377-1 §9.5.4 asks of every Source Package."
+reason = "A top-level file package without its essence descriptor either names a descriptor set the file does not have (ST 377-1 §4.1, StrongReferenceTargetMissing fires with it) or has no Descriptor item, which ST 377-1 §9.5.4 asks of every Source Package (SourcePackageDescriptorMissing fires with it)."
 
 ["ST2067-5/EssenceElementTypesMixed"]
 kind = "never-alone"
-reason = "An element of a second type needs a track of its own in the file package (ST 377-1 §9.5.5), so either that track is missing or the file package has two essence tracks, which §5.1.3 forbids (EssenceTrackNotSingle); under the label of a JPEG 2000, ACES, PCM, timed text or ST 436 mapping, EssenceContainerLabelMismatch fires too."
+reason = "An element of a second type needs a track of its own in the file package (ST 377-1 §9.5.5), so either the file package has two essence tracks, which §5.1.3 forbids (EssenceTrackNotSingle), or that track is missing. imferno does not check ST 377-1 §9.5.5 yet: under the label of a JPEG 2000, ACES, PCM, timed text or ST 436 mapping EssenceContainerLabelMismatch fires with it, but under an IAB, MGA or ISXD label nothing else is reported when the track is missing."
 
 ["ST2067-5/MpegDescriptorItemMissing"]
 kind = "needs-builder:mpeg"

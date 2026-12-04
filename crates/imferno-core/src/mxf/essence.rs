@@ -367,7 +367,7 @@ fn check_essence_component(
         .filter(|ul| {
             let b = ul.as_bytes();
             is_generic_container_label(b)
-                && matches!(b[13], 0x06 | 0x07)
+                && crate::mxf::partitions::is_pcm_mapping(b)
                 && crate::mxf::partitions::wrapping(b)
                     != Some(crate::mxf::partitions::Wrapping::Clip)
         })

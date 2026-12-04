@@ -856,6 +856,22 @@ pub static TimedTextNotSingleElement: Rule<E> = Rule {
 
 const TT_SINGLE_2009: &str = "§5.4.2 requires Data Essence Track Files to conform to SMPTE ST 429-5 (normative reference: ST 429-5:2009), whose §7.1 has the Timed Text Resource clip wrapped as a single Data Element in a single Data Essence Item of a Generic Container. Checked on Track Files whose essence container label is the timed text mapping (0213): the essence elements of the essence partitions (fill and system items left out; Generic Stream partitions, which hold the Ancillary Resources, are not essence partitions) are counted, and more than one is reported at the second. Not checked when the partitions cannot be read.";
 
+/// The index table of a Timed Text Track File is not the one entry, with
+/// EditUnitByteCount 0, that ST 429-5 §7.2 asks for.
+pub static TimedTextIndexNotSingleEntry: Rule<E> = Rule {
+    name: "TimedTextIndexNotSingleEntry",
+    category: Category::Container,
+    description: "Timed Text Track Files shall conform to SMPTE ST 429-5 (§5.4.2), and ST 429-5 §7.2 gives their index table one entry, for the single Data Element of the Timed Text Resource, with EditUnitByteCount 0: the index tables index more than one edit unit, or give an EditUnitByteCount other than 0.",
+    example: Some("A timed text Track File whose index table segment carries two index entries."),
+    editions: &[
+        checked(E::V2013, "5.4.2", Shall).interpret(TT_INDEX_2009, None),
+        checked(E::V2016, "5.4.2", Shall).interpret(TT_INDEX_2009, None),
+        checked(E::V2020, "5.4.2", Shall).interpret("§5.4.2 requires Timed Text Track Files to conform to SMPTE ST 429-5 (normative reference: ST 429-5:2017), whose §7.2 has one index table segment with one entry, for the start of the single Data Element, and an EditUnitByteCount of 0. Checked on Track Files whose essence container label is the timed text mapping (0213), on the index table segments of every partition (a copy of a segment in another partition is counted once): reported when they index more than one edit unit (Index Start Position plus the place of each entry), or when a segment gives an EditUnitByteCount above 0. Not checked when the partitions cannot be read.", None),
+    ],
+};
+
+const TT_INDEX_2009: &str = "§5.4.2 requires Data Essence Track Files to conform to SMPTE ST 429-5 (normative reference: ST 429-5:2009), whose §7.2 has one index entry, for the start of the single Data Element, in a single index table segment whose EditUnitByteCount is 0. Checked on Track Files whose essence container label is the timed text mapping (0213), on the index table segments of every partition (a copy of a segment in another partition is counted once): reported when they index more than one edit unit (Index Start Position plus the place of each entry), or when a segment gives an EditUnitByteCount above 0. Not checked when the partitions cannot be read.";
+
 /// The Composition does not have exactly one Main Image Virtual Track.
 pub static MainImageVirtualTrackCount: Rule<E> = Rule {
     name: "MainImageVirtualTrackCount",
@@ -2142,6 +2158,7 @@ pub static ALL: &[&dyn AnyRule] = &[
     &TimedTextResourceMIMETypeUnsupported,
     &TimedTextMappingKindNot0x13,
     &TimedTextNotSingleElement,
+    &TimedTextIndexNotSingleEntry,
     &TimedTextDataEssenceCodingPresent,
     &TopLevelFilePackageOriginNotZero,
     &TopLevelFilePackageFiller,

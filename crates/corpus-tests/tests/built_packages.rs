@@ -1110,6 +1110,11 @@ fn mxf_places(
             r.extend(of_class("ContentStorage"));
             r
         }
+        "source_packages" => {
+            let mut r = of_class("SourcePackage");
+            r.extend(of_class("ContentStorage"));
+            r
+        }
         // A descriptive metadata track and its sets, added to the header
         // metadata (the Preface whose DescriptiveSchemes then fall short
         // among them).

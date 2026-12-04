@@ -1160,14 +1160,18 @@ fn timed_text(ecs: &[[u8; 16]]) -> bool {
     })
 }
 
-/// Whether the essence container ULs name uncompressed PCM audio: the
-/// Broadcast Wave (0206) or AES3 (0207) Generic Container mappings.
+/// Whether the essence container ULs name uncompressed PCM audio (see
+/// [`is_pcm_mapping`]).
 fn pcm_audio(ecs: &[[u8; 16]]) -> bool {
-    ecs.iter().any(|u| {
-        u[..4] == [0x06, 0x0e, 0x2b, 0x34]
-            && u[8..13] == [0x0d, 0x01, 0x03, 0x01, 0x02]
-            && matches!(u[13], 0x06 | 0x07)
-    })
+    ecs.iter().any(is_pcm_mapping)
+}
+
+/// Whether `u` is the label of the ST 382 Generic Container mapping of
+/// uncompressed PCM audio, 060e2b34.0401010x.0d010301.0206: Broadcast
+/// Wave and AES3 audio alike (byte 15 tells them apart). 0207 is the
+/// MPEG PES mapping (ST 381), not audio of ST 382.
+pub(crate) fn is_pcm_mapping(u: &[u8; 16]) -> bool {
+    u[..4] == [0x06, 0x0e, 0x2b, 0x34] && u[8..14] == [0x0d, 0x01, 0x03, 0x01, 0x02, 0x06]
 }
 
 /// Whether `k` is the key of a Generic Container system item (ST 379-1:
@@ -1344,6 +1348,10 @@ struct Element {
     /// plaintext element its Source Key names. `None` for keys of other
     /// forms.
     ty: Option<u8>,
+    /// The Essence Element Type of a Generic Container element (key byte
+    /// 15), of the plaintext element for an encrypted triplet. `None` when
+    /// `ty` is.
+    kind: Option<u8>,
     /// Bytes of key, length and value.
     total: u64,
     /// Bytes of the value.
@@ -1380,20 +1388,36 @@ fn type_name(t: u8) -> &'static str {
     }
 }
 
-/// The type of the elements of the Generic Container mappings whose
-/// elements are all of one kind (see [`Element::ty`]): JPEG 2000 (ST 422)
-/// and ACES (ST 2065-5) picture, Broadcast Wave and AES3 audio (ST 382)
-/// sound, timed text (ST 429-5) and VBI and ANC data (ST 436-1) data.
-/// `None` for the other labels.
-fn mapping_element_type(u: &[u8; 16]) -> Option<u8> {
+/// The elements of the Generic Container mappings whose elements are all
+/// of one kind: their type (see [`Element::ty`]) and, where the mapping
+/// fixes it, the Essence Element Type of their key (byte 15, see
+/// [`Element::kind`]). JPEG 2000 (ST 422) and ACES (ST 2065-5) picture;
+/// Broadcast Wave and AES3 audio (ST 382, 0206) sound; timed text
+/// (ST 429-5) data; VBI (020d) and ANC (020e) data of ST 436-1, whose
+/// elements are Frame-Wrapped VI Elements (byte 15 01h) and Frame-Wrapped
+/// ANC Elements (02h). `None` for the other labels, among them MPEG PES
+/// (0207, ST 381), which may carry picture or sound.
+fn mapping_element_type(u: &[u8; 16]) -> Option<(u8, Option<u8>)> {
     if u[..4] != [0x06, 0x0e, 0x2b, 0x34] || u[8..13] != [0x0d, 0x01, 0x03, 0x01, 0x02] {
         return None;
     }
     match u[13] {
-        0x0c | 0x19 => Some(0x05),
-        0x06 | 0x07 => Some(0x06),
-        0x0d | 0x0e | 0x13 => Some(0x07),
+        0x0c | 0x19 => Some((0x05, None)),
+        0x06 => Some((0x06, None)),
+        0x13 => Some((0x07, None)),
+        0x0d => Some((0x07, Some(0x01))),
+        0x0e => Some((0x07, Some(0x02))),
         _ => None,
+    }
+}
+
+/// The name of the elements of an ST 436-1 mapping, by the Essence Element
+/// Type of their key (byte 15).
+fn st436_element_name(kind: u8) -> String {
+    match kind {
+        0x01 => "Frame-Wrapped VI".into(),
+        0x02 => "Frame-Wrapped ANC".into(),
+        k => format!("Essence Element Type {k:02x}h"),
     }
 }
 
@@ -1484,15 +1508,16 @@ fn essence_elements<R: Read + Seek>(r: &mut R, packs: &[Pack]) -> Option<Vec<Ele
             }
             if !is_fill_key(&key) && !is_system_item_key(&key) {
                 let encrypted = is_encrypted_triplet_key(&key);
-                let (ty, source_len) = if encrypted {
-                    triplet_source(r, value_at, len)
-                        .map_or((None, None), |(k, n)| (element_type(&k), n))
+                let typed = |k: &[u8; 16]| element_type(k).map(|t| (t, k[14]));
+                let (typed, source_len) = if encrypted {
+                    triplet_source(r, value_at, len).map_or((None, None), |(k, n)| (typed(&k), n))
                 } else {
-                    (element_type(&key), None)
+                    (typed(&key), None)
                 };
                 out.push(Element {
                     at: pos,
-                    ty,
+                    ty: typed.map(|(t, _)| t),
+                    kind: typed.map(|(_, k)| k),
                     total: next - pos,
                     len,
                     source_len,
@@ -2027,8 +2052,8 @@ pub fn check_essence_component<R: Read + Seek>(
                     ),
                 )
             }),
-            Some(true) => mapping_element_type(label).and_then(|want| {
-                elements
+            Some(true) => mapping_element_type(label).and_then(|(want, want_kind)| {
+                let other_type = elements
                     .iter()
                     .find(|e| e.ty.is_some_and(|t| t != want))
                     .map(|e| {
@@ -2042,7 +2067,29 @@ pub fn check_essence_component<R: Read + Seek>(
                                 type_name(e.ty.unwrap_or(0))
                             ),
                         )
-                    })
+                    });
+                // ST 436-1: the Essence Element Type (key byte 15) of the
+                // elements of the VBI and ANC mappings.
+                let other_kind = || {
+                    let want_kind = want_kind?;
+                    elements
+                        .iter()
+                        .find(|e| e.ty == Some(want) && e.kind.is_some_and(|k| k != want_kind))
+                        .map(|e| {
+                            (
+                                e.at,
+                                format!(
+                                    "the label {} names the ST 436-1 mapping of {} Elements \
+                                     (key byte 15 {want_kind:02x}h), while the essence holds {} \
+                                     Elements",
+                                    hex(label),
+                                    st436_element_name(want_kind),
+                                    st436_element_name(e.kind.unwrap_or(0))
+                                ),
+                            )
+                        })
+                };
+                other_type.or_else(other_kind)
             }),
             None => None,
         };
@@ -2649,6 +2696,57 @@ pub fn check_partitions<R: Read + Seek>(
                         path.display(),
                         elements.len(),
                         second.at.saturating_sub(header_at)
+                    )),
+                ));
+            }
+        }
+        // §5.4.2 with ST 429-5 §7.2: one index entry, EditUnitByteCount 0.
+        let segments: Option<Vec<IndexSegment>> = packs
+            .iter()
+            .map(|p| index_segments(r, p, file_len))
+            .collect::<Option<Vec<_>>>()
+            .map(|s| s.into_iter().flatten().collect());
+        if let Some(segments) = segments {
+            let units: std::collections::BTreeSet<i64> = segments
+                .iter()
+                .flat_map(|s| (0..s.offsets.len() as i64).map(|i| s.start.saturating_add(i)))
+                .collect();
+            let wrong = segments
+                .iter()
+                .find(|s| s.edit_unit_byte_count > 0)
+                .map(|s| {
+                    (
+                        s.at,
+                        format!(
+                            "an index table segment gives an EditUnitByteCount of {}",
+                            s.edit_unit_byte_count
+                        ),
+                    )
+                })
+                .or_else(|| {
+                    (units.len() > 1).then(|| {
+                        let at = segments
+                            .iter()
+                            .find(|s| !s.offsets.is_empty())
+                            .map_or(header_at, |s| s.at);
+                        (
+                            at,
+                            format!("the index tables index {} edit units", units.len()),
+                        )
+                    })
+                });
+            if let Some((at, wrong)) = wrong {
+                issues.push(on_file(
+                    at,
+                    ValidationIssue::from_rule(
+                        &st2067_2::TimedTextIndexNotSingleEntry,
+                        spec_ed,
+                        "The index table of this timed text track file is not one entry.",
+                    )
+                    .with_detail(format!(
+                        "MXF {}: {wrong}; ST 429-5 §7.2: one index entry, for the start of the \
+                         single Data Element, and an EditUnitByteCount of 0",
+                        path.display(),
                     )),
                 ));
             }
@@ -3775,6 +3873,18 @@ mod tests {
         out
     }
 
+    /// `n` Frame-Wrapped ANC Elements (ST 436-1, key byte 15 02h) with
+    /// `len`-byte values.
+    fn anc_elements(n: usize, len: usize) -> Vec<u8> {
+        let mut key = element_key(0x17);
+        key[14] = 0x02;
+        let mut out = Vec::new();
+        for _ in 0..n {
+            klv(&mut out, &key, &vec![0; len]);
+        }
+        out
+    }
+
     /// A constant bit rate index table segment at 24 fps.
     fn cbr_segment(eubc: u32, duration: i64) -> Vec<u8> {
         let mut v = Vec::new();
@@ -3859,7 +3969,7 @@ mod tests {
             file_with(
                 &[
                     part(0x02, 0, 0, vec![], vec![]),
-                    part(0x03, 1, 0, vec![], elements(0x17, n, 1)),
+                    part(0x03, 1, 0, vec![], anc_elements(n, 1)),
                     part(0x03, 0, 0, segment(0, &offsets), vec![]),
                     part(0x04, 0, 0, vec![], vec![]),
                 ],
@@ -3875,14 +3985,14 @@ mod tests {
             // A constant bit rate index: every element is one edit unit.
             let cbr = |eubc: u32| {
                 ec_codes_of(
-                    clip_file(ANC_FRAME, elements(0x17, 3, 1), cbr_segment(eubc, 0)),
+                    clip_file(ANC_FRAME, anc_elements(3, 1), cbr_segment(eubc, 0)),
                     ed,
                 )
             };
             assert!(cbr(21).is_empty());
             assert_eq!(cbr(42), [code]);
             // One element: clip-wrapped.
-            let one = clip_file(ANC_FRAME, elements(0x17, 1, 9), segment(0, &[0]));
+            let one = clip_file(ANC_FRAME, anc_elements(1, 9), segment(0, &[0]));
             assert!(ec_codes_of(one, ed).is_empty());
         }
     }
@@ -4229,6 +4339,41 @@ mod tests {
         }
     }
 
+    /// ST 2067-2 §5.4.2 with ST 429-5 §7.2: the index table of the Timed
+    /// Text Resource is one entry, with EditUnitByteCount 0.
+    #[test]
+    fn timed_text_index_is_one_entry() {
+        let with = |index: Vec<u8>| {
+            file_with(
+                &[
+                    part(0x02, 0, 0, vec![], vec![]),
+                    part(0x03, 1, 0, vec![], elements(0x17, 1, 5)),
+                    part(0x03, 0, 0, index, vec![]),
+                    part(0x04, 0, 0, vec![], vec![]),
+                ],
+                TIMED_TEXT,
+            )
+        };
+        for (ed, code) in [
+            (
+                St2067_2Edition::V2013,
+                "ST2067-2:2013:5.4.2/TimedTextIndexNotSingleEntry",
+            ),
+            (
+                St2067_2Edition::V2016,
+                "ST2067-2:2016:5.4.2/TimedTextIndexNotSingleEntry",
+            ),
+            (
+                St2067_2Edition::V2020,
+                "ST2067-2:2020:5.4.2/TimedTextIndexNotSingleEntry",
+            ),
+        ] {
+            assert!(codes(with(segment(0, &[0])), ed).is_empty());
+            assert_eq!(codes(with(segment(0, &[0, 0])), ed), [code]);
+            assert_eq!(codes(with(cbr_segment(25, 0)), ed), [code]);
+        }
+    }
+
     /// ST 2067-5 §5.2.2: the label corresponds to the essence elements.
     #[test]
     fn st2067_5_the_label_corresponds_to_the_elements() {
@@ -4543,6 +4688,65 @@ mod tests {
         let copy = parts[2].index.clone();
         parts.last_mut().unwrap().index = copy;
         assert_eq!(ec_codes(file(&parts)), Vec::<String>::new());
+    }
+
+    /// §5.2.2 with ST 436-1: the VBI and ANC mappings hold Frame-Wrapped VI
+    /// Elements (key byte 15 01h) and Frame-Wrapped ANC Elements (02h).
+    #[test]
+    fn st2067_5_st436_labels_correspond_to_the_element_type_byte() {
+        let mut vbi_frame = ANC_FRAME;
+        vbi_frame[13] = 0x0d;
+        let with = |byte_15: u8| {
+            let mut key = element_key(0x17);
+            key[14] = byte_15;
+            let mut parts = frame_layout(&[24]);
+            let mut essence = Vec::new();
+            for _ in 0..24 {
+                klv(&mut essence, &key, &[0]);
+            }
+            parts[1].essence = essence;
+            parts
+        };
+        for (ed, code) in [
+            (V2013, "ST2067-5:2013:5.2.2/EssenceContainerLabelMismatch"),
+            (V2020, "ST2067-5:2020:5.2.2/EssenceContainerLabelMismatch"),
+        ] {
+            let of = |label, byte_15| ec_codes_of(file_with(&with(byte_15), label), ed);
+            assert!(of(ANC_FRAME, 0x02).is_empty());
+            assert!(of(vbi_frame, 0x01).is_empty());
+            assert_eq!(of(ANC_FRAME, 0x01), [code]);
+            assert_eq!(of(vbi_frame, 0x02), [code]);
+        }
+    }
+
+    /// ST 382 maps Broadcast Wave and AES3 audio under 0206; 0207 is the
+    /// MPEG PES mapping (ST 381), which is not PCM audio and whose elements
+    /// may be picture or sound.
+    #[test]
+    fn mpeg_pes_is_not_pcm_audio() {
+        let label = |b13: u8, b14: u8| {
+            let mut u = J2K_FRAME;
+            (u[13], u[14], u[15]) = (b13, b14, 0);
+            u
+        };
+        for b14 in [0x01, 0x02, 0x03, 0x04] {
+            assert!(is_pcm_mapping(&label(0x06, b14)));
+            assert_eq!(mapping_element_type(&label(0x06, b14)), Some((0x06, None)));
+        }
+        assert!(!is_pcm_mapping(&label(0x07, 0x01)));
+        assert_eq!(mapping_element_type(&label(0x07, 0x01)), None);
+        // Frame-wrapped sound elements with index entries: under the
+        // frame-wrapped Broadcast Wave label, PCM audio whose index is not
+        // a calculated one; under the MPEG PES label, not PCM audio.
+        let sound = |label_bytes: [u8; 16]| {
+            let mut parts = frame_layout(&[24]);
+            parts[1].essence = elements(0x16, 24, 1);
+            ec_codes(file_with(&parts, label_bytes))
+        };
+        assert!(sound(label(0x06, 0x01))
+            .contains(&"ST2067-5:2020:5.1.8/AudioIndexNotCalculated".to_string()));
+        assert!(!sound(label(0x07, 0x01))
+            .contains(&"ST2067-5:2020:5.1.8/AudioIndexNotCalculated".to_string()));
     }
 
     /// §5.1.3: one type of essence element in the essence container.

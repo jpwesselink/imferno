@@ -716,7 +716,7 @@
     },
     {
       "base": "presets/app2e2020-unplayed-anc",
-      "description": "The App #2E 2020 \"app2e2020-unplayed-anc\" package with these changes: in the ancillary data Track File, the essence containers are set to the UL 060e2b34.04010109.0d010301.020d0000; the ContainerFormat of the File Descriptor is set to the UL 060e2b34.04010109.0d010301.020d0000; the EssenceContainers of the Preface is set to a batch of one UL, 060e2b34.04010109.0d010301.020d0000; the File Descriptor is written as a DataEssenceDescriptor. This breaks ST 2067-5:2020 §5.3 (vbi descriptor missing), reported as an error.",
+      "description": "The App #2E 2020 \"app2e2020-unplayed-anc\" package with these changes: in the ancillary data Track File, the essence containers are set to the UL 060e2b34.04010109.0d010301.020d0000; the ContainerFormat of the File Descriptor is set to the UL 060e2b34.04010109.0d010301.020d0000; the EssenceContainers of the Preface is set to a batch of one UL, 060e2b34.04010109.0d010301.020d0000; the File Descriptor is written as a DataEssenceDescriptor; the essence element key is set to the UL 060e2b34.01020101.0d010301.17010101; the EssenceTrackNumber of TimelineTrack 2 is set to 385941761. This breaks ST 2067-5:2020 §5.3 (vbi descriptor missing), reported as an error.",
       "expected": {
         "code": "ST2067-5:2020:5.3/VbiDescriptorMissing",
         "severity": "Error"
@@ -924,7 +924,7 @@
     },
     {
       "base": "presets/app2v2013-unplayed-anc",
-      "description": "The App #2 2013 \"app2v2013-unplayed-anc\" package with these changes: in the ancillary data Track File, the essence containers are set to the UL 060e2b34.04010109.0d010301.020d0000; the ContainerFormat of the File Descriptor is set to the UL 060e2b34.04010109.0d010301.020d0000; the EssenceContainers of the Preface is set to a batch of one UL, 060e2b34.04010109.0d010301.020d0000; the File Descriptor is written as a DataEssenceDescriptor. This breaks ST 2067-5:2013 §5.3 (vbi descriptor missing), reported as an error.",
+      "description": "The App #2 2013 \"app2v2013-unplayed-anc\" package with these changes: in the ancillary data Track File, the essence containers are set to the UL 060e2b34.04010109.0d010301.020d0000; the ContainerFormat of the File Descriptor is set to the UL 060e2b34.04010109.0d010301.020d0000; the EssenceContainers of the Preface is set to a batch of one UL, 060e2b34.04010109.0d010301.020d0000; the File Descriptor is written as a DataEssenceDescriptor; the essence element key is set to the UL 060e2b34.01020101.0d010301.17010101; the EssenceTrackNumber of TimelineTrack 2 is set to 385941761. This breaks ST 2067-5:2013 §5.3 (vbi descriptor missing), reported as an error.",
       "expected": {
         "code": "ST2067-5:2013:5.3/VbiDescriptorMissing",
         "severity": "Error"
@@ -947,6 +947,19 @@
       "rule": "Variable bitrate audio files shall have a variable bitrate (VBR) index table (§5.1.8).",
       "standard": "ST 2067-5:2013",
       "title": "Audio index not variable"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, a second Source Package, a copy of the top-level file package that no Material Package references and that has no Descriptor item, is added to the Content Storage. This breaks ST 377-1:2011 §9.5.4 (source package descriptor missing), reported as an error.",
+      "expected": {
+        "code": "ST377-1:2011:9.5.4/SourcePackageDescriptorMissing",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/source-package-descriptor-missing",
+      "rule": "The Source Package shall have a strong reference to a Descriptor to describe Essence (§9.5.4): a Source Package set, File Package or Physical Package, has no Descriptor item.",
+      "standard": "ST 377-1:2011",
+      "title": "Source package descriptor missing"
     },
     {
       "base": "presets/app2e2020-base",
@@ -2614,6 +2627,19 @@
       "rule": "The Wave Audio Essence Descriptor of uncompressed PCM audio carries a Sound Essence Coding item, which ST 382 §7.2.1 says should be absent (§5.3.3).",
       "standard": "ST 2067-2:2020",
       "title": "Sound essence coding present"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the timed text Track File, the index table gives an EditUnitByteCount of 1 and no index entries. This breaks ST 2067-2:2020 §5.4.2 (timed text index not single entry), reported as an error.",
+      "expected": {
+        "code": "ST2067-2:2020:5.4.2/TimedTextIndexNotSingleEntry",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-2-2020/timed-text-index-not-single-entry",
+      "rule": "Timed Text Track Files shall conform to SMPTE ST 429-5 (§5.4.2), and ST 429-5 §7.2 gives their index table one entry, for the single Data Element of the Timed Text Resource, with EditUnitByteCount 0: the index tables index more than one edit unit, or give an EditUnitByteCount other than 0.",
+      "standard": "ST 2067-2:2020",
+      "title": "Timed text index not single entry"
     },
     {
       "base": "presets/app2e2020-base",

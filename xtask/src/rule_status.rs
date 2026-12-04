@@ -561,8 +561,11 @@ pub fn run(args: impl Iterator<Item = String>) {
 mod tests {
     use super::*;
 
-    /// The most rules `known-open-rules.txt` may list. Lower it when the
-    /// list shrinks; never raise it.
+    /// The most rules `known-open-rules.txt` may list. Relative to main
+    /// it may only shrink: lower it when the list shrinks, and never set
+    /// it above the value on main. Within a branch it may go back up to
+    /// the count the list honestly has, as long as it stays at or below
+    /// main's value.
     pub const CEILING: usize = 26;
 
     fn open() -> BTreeSet<String> {

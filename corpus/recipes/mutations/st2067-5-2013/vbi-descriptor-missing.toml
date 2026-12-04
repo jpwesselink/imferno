@@ -2,7 +2,7 @@ format = 3
 name = "vbi-descriptor-missing"
 case = "mutations/st2067-5-2013/vbi-descriptor-missing"
 seed = 43
-description = 'The App #2 2013 "app2v2013-unplayed-anc" package with these changes: in the ancillary data Track File, the essence containers are set to the UL 060e2b34.04010109.0d010301.020d0000; the ContainerFormat of the File Descriptor is set to the UL 060e2b34.04010109.0d010301.020d0000; the EssenceContainers of the Preface is set to a batch of one UL, 060e2b34.04010109.0d010301.020d0000; the File Descriptor is written as a DataEssenceDescriptor. This breaks ST 2067-5:2013 §5.3 (vbi descriptor missing), reported as an error.'
+description = 'The App #2 2013 "app2v2013-unplayed-anc" package with these changes: in the ancillary data Track File, the essence containers are set to the UL 060e2b34.04010109.0d010301.020d0000; the ContainerFormat of the File Descriptor is set to the UL 060e2b34.04010109.0d010301.020d0000; the EssenceContainers of the Preface is set to a batch of one UL, 060e2b34.04010109.0d010301.020d0000; the File Descriptor is written as a DataEssenceDescriptor; the essence element key is set to the UL 060e2b34.01020101.0d010301.17010101; the EssenceTrackNumber of TimelineTrack 2 is set to 385941761. This breaks ST 2067-5:2013 §5.3 (vbi descriptor missing), reported as an error.'
 expect = "ST2067-5:2013:5.3/VbiDescriptorMissing Error"
 
 [[track_file]]
@@ -40,3 +40,11 @@ value = "hex:0000000100000010060e2b34040101090d010301020d0000"
 [[mutation]]
 target = "trackfile/anc/descriptor_class"
 value = "DataEssenceDescriptor"
+
+[[mutation]]
+target = "trackfile/anc/essence_key"
+value = "060e2b34.01020101.0d010301.17010101"
+
+[[mutation]]
+target = "trackfile/anc/item/TimelineTrack#1/EssenceTrackNumber"
+value = "u32:385941761"

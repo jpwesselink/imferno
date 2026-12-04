@@ -574,12 +574,11 @@ fn is_public_scheme(label: &str) -> bool {
     })
 }
 
-/// The Broadcast Wave (0206) or AES3 (0207) Generic Container mapping:
+/// The Broadcast Wave or AES3 Generic Container mapping (0206, ST 382):
 /// uncompressed PCM audio.
 fn is_pcm(container: &str) -> bool {
-    crate::mxf::audio_mca::parse_ul_bytes(container).is_some_and(|ul| {
-        ul[8..13] == [0x0d, 0x01, 0x03, 0x01, 0x02] && matches!(ul[13], 0x06 | 0x07)
-    })
+    crate::mxf::audio_mca::parse_ul_bytes(container)
+        .is_some_and(|ul| crate::mxf::partitions::is_pcm_mapping(&ul))
 }
 
 /// §5.3 Sequence and SourceClip: the Durations of the Timeline Tracks of
@@ -788,6 +787,51 @@ fn next_triplet<R: Read + Seek>(
 /// `None` when it has none or cannot be read. Positions are those of `r`,
 /// so a length field wider than the shortest BER encoding counts in full.
 fn local_sets<R: Read + Seek>(r: &mut R) -> Option<Vec<LocalSet>> {
+    header_sets(r).map(|h| h.sets)
+}
+
+/// What [`header_sets`] read of the header metadata of a partition.
+struct HeaderSets {
+    /// The local sets that could be parsed.
+    sets: Vec<LocalSet>,
+    /// The InstanceUIDs of every set of the header metadata, read from the
+    /// raw value of each set, whether or not it could be parsed (a local
+    /// tag the Primer Pack does not list leaves a set unparsed).
+    instances: Vec<[u8; 16]>,
+    /// Whether every set was read for its InstanceUID: false when a set of
+    /// another form than 2-byte tags and lengths, a set whose items cannot
+    /// be walked before its InstanceUID, or more sets than [`MAX_SETS`].
+    complete: bool,
+}
+
+/// The local tag of the InstanceUID item (ST 377-1 Annex B.1, 3C.0A).
+const INSTANCE_UID_TAG: u16 = 0x3c0a;
+
+/// The InstanceUID in the raw value of a local set with 2-byte tags and
+/// lengths: the item of local tag 3C0A, or of a tag `is_uid_tag` says the
+/// Primer Pack maps to the InstanceUID. `Ok(None)` when the items end with
+/// none; `Err` when an item runs past the value before one is found.
+fn raw_instance_uid(
+    value: &[u8],
+    is_uid_tag: impl Fn(u16) -> bool,
+) -> Result<Option<[u8; 16]>, ()> {
+    let mut at = 0usize;
+    while at < value.len() {
+        let head = value.get(at..at + 4).ok_or(())?;
+        let tag = u16::from_be_bytes([head[0], head[1]]);
+        let len = usize::from(u16::from_be_bytes([head[2], head[3]]));
+        let item = value.get(at + 4..at + 4 + len).ok_or(())?;
+        if (tag == INSTANCE_UID_TAG || is_uid_tag(tag)) && len == 16 {
+            return Ok(<[u8; 16]>::try_from(item).ok());
+        }
+        at += 4 + len;
+    }
+    Ok(None)
+}
+
+/// [`local_sets`], with the InstanceUIDs of the sets that could not be
+/// parsed.
+fn header_sets<R: Read + Seek>(r: &mut R) -> Option<HeaderSets> {
     let t = next_triplet(r).ok()??;
     if !batch_fits(&t.value) {
         return None;
@@ -818,8 +862,21 @@ fn local_sets<R: Read + Seek>(r: &mut R) -> Option<Vec<LocalSet>> {
     }
     let primer = primer?;
     let end = start.checked_add(pp.header_byte_count)?;
+    let uid_tags: Vec<u16> = primer
+        .local_tag_register
+        .iter()
+        .filter(|(_, ul)| unversioned(ul.as_bytes()) == INSTANCE_UID)
+        .map(|(tag, _)| *tag)
+        .collect();
     let mut sets = Vec::new();
-    while r.stream_position().ok()? < end && sets.len() < MAX_SETS {
+    let mut instances = Vec::new();
+    let mut complete = true;
+    let mut read = 0usize;
+    while r.stream_position().ok()? < end {
+        if read >= MAX_SETS {
+            complete = false;
+            break;
+        }
         // An item that cannot be read (a length past the end of the file,
         // the file ending) leaves the sets unknown: no finding on what was
         // read so far.
@@ -829,15 +886,30 @@ fn local_sets<R: Read + Seek>(r: &mut R) -> Option<Vec<LocalSet>> {
         let Some(key) = auid_bytes(&t.key) else {
             continue;
         };
-        // Local sets with 2-byte tags and lengths (byte 5 53h).
-        if is_fill_item(&t) || key[4] != 0x02 || key[5] != 0x53 {
+        if is_fill_item(&t) || key[4] != 0x02 {
             continue;
+        }
+        read += 1;
+        // Local sets with 2-byte tags and lengths (byte 5 53h). A set of
+        // another form is not read: its InstanceUID is not known.
+        if key[5] != 0x53 {
+            complete = false;
+            continue;
+        }
+        match raw_instance_uid(&t.value, |tag| uid_tags.contains(&tag)) {
+            Ok(Some(uid)) => instances.push(uid),
+            Ok(None) => {}
+            Err(()) => complete = false,
         }
         if let Ok(set) = LocalSet::from_triplet(&t, &primer.local_tag_register) {
             sets.push(set);
         }
     }
-    Some(sets)
+    Some(HeaderSets {
+        sets,
+        instances,
+        complete,
+    })
 }
 
 /// Read the local sets of the header metadata of the Track File `r` (the
@@ -867,6 +939,11 @@ pub fn raw_sets<R: Read + Seek>(r: &mut R) -> Option<RawSets> {
 const CONTENT_STORAGE_ITEM: [u8; 16] = [
     0x06, 0x0e, 0x2b, 0x34, 0x01, 0x01, 0x01, 0x00, 0x06, 0x01, 0x01, 0x04, 0x02, 0x01, 0x00, 0x00,
 ];
+/// The Descriptor item of a Source Package: 060e2b34.0101010x.06010104.02030000.
+const DESCRIPTOR_ITEM: [u8; 16] = [
+    0x06, 0x0e, 0x2b, 0x34, 0x01, 0x01, 0x01, 0x00, 0x06, 0x01, 0x01, 0x04, 0x02, 0x03, 0x00, 0x00,
+];
+
 /// The Sequence item of a Track: 060e2b34.0101010x.06010104.02040000.
 const SEQUENCE_ITEM: [u8; 16] = [
     0x06, 0x0e, 0x2b, 0x34, 0x01, 0x01, 0x01, 0x00, 0x06, 0x01, 0x01, 0x04, 0x02, 0x04, 0x00, 0x00,
@@ -900,7 +977,9 @@ fn primer_first<R: Read + Seek>(r: &mut R) -> Option<bool> {
 /// header metadata of the header partition and, when it has some, the
 /// footer partition: the Primer Pack comes first, then the Preface (the
 /// first structural metadata set), the only one; the Preface references a
-/// Content Storage set, the only one; every Track carries its Sequence.
+/// Content Storage set, the only one; every Track carries its Sequence;
+/// every Source Package carries its Descriptor (§9.5.4); every Strong
+/// Reference names a set of the file (§4.1).
 pub fn check_header_sets<R: Read + Seek>(
     r: &mut R,
     path: &Path,
@@ -911,6 +990,7 @@ pub fn check_header_sets<R: Read + Seek>(
     let mut storage_missing = Vec::new();
     let mut storage = Vec::new();
     let mut tracks = Vec::new();
+    let mut no_descriptor = Vec::new();
     // The class of the first Track without a Sequence.
     let mut bare_track: Option<&str> = None;
     // Strong references of each header metadata copy read, and the
@@ -918,6 +998,8 @@ pub fn check_header_sets<R: Read + Seek>(
     // Reference is in the same file).
     let mut strong: Vec<StrongRef> = Vec::new();
     let mut instances: std::collections::HashSet<[u8; 16]> = std::collections::HashSet::new();
+    // Whether every set of every copy was read for its InstanceUID.
+    let mut targets_known = true;
     let dict = crate::mxf::metadata::dictionaries();
     for which in ["header", "footer"] {
         let at = if which == "header" {
@@ -941,7 +1023,14 @@ pub fn check_header_sets<R: Read + Seek>(
         if r.seek(SeekFrom::Start(at)).is_err() {
             continue;
         }
-        let Some(sets) = local_sets(r) else { continue };
+        let Some(HeaderSets {
+            sets,
+            instances: uids,
+            complete,
+        }) = header_sets(r)
+        else {
+            continue;
+        };
         // KLV packets may come between the Primer Pack and the first
         // Header Metadata Set (§9.1): only the structural metadata sets
         // count, not dark, private or descriptive ones.
@@ -998,14 +1087,28 @@ pub fn check_header_sets<R: Read + Seek>(
                 "{which} partition: {bare} Track set(s) without a Sequence"
             ));
         }
+        let undescribed = sets
+            .iter()
+            .filter(|s| auid_bytes(&s.key).is_some_and(|k| is_structural(&k, 0x37)))
+            .filter(|s| !has(s, &DESCRIPTOR_ITEM))
+            .count();
+        if undescribed > 0 {
+            no_descriptor.push(format!(
+                "{which} partition: {undescribed} Source Package set(s) without a Descriptor item"
+            ));
+        }
         instances.extend(sets.iter().filter_map(instance_uid));
+        instances.extend(uids);
+        targets_known &= complete;
         if let Some(dict) = dict {
             strong.extend(strong_refs(dict, &sets, which));
         }
     }
+    // §4.1 is not checked when a set of either copy was not read for its
+    // InstanceUID: it may be the target.
     let dangling: Vec<&StrongRef> = strong
         .iter()
-        .filter(|r| !instances.contains(&r.target))
+        .filter(|r| targets_known && !instances.contains(&r.target))
         .collect();
     let mut issues = Vec::new();
     // `set`: the header metadata set the finding is about (see
@@ -1055,6 +1158,12 @@ pub fn check_header_sets<R: Read + Seek>(
         &st377_1::TrackSequenceMissing,
         "A track in the header metadata of this MXF file has no Sequence.",
         tracks,
+    );
+    add(
+        "SourcePackage",
+        &st377_1::SourcePackageDescriptorMissing,
+        "A Source Package in the header metadata of this MXF file has no Descriptor.",
+        no_descriptor,
     );
     let n = dangling.len();
     add(
@@ -1593,9 +1702,7 @@ fn check(
             .container
             .as_deref()
             .and_then(crate::mxf::audio_mca::parse_ul_bytes)
-            .is_some_and(|ul| {
-                ul[8..13] == [0x0d, 0x01, 0x03, 0x01, 0x02] && matches!(ul[13], 0x06 | 0x07)
-            });
+            .is_some_and(|ul| crate::mxf::partitions::is_pcm_mapping(&ul));
         if pcm && !matches!(d.class.as_str(), "WAVEPCMDescriptor" | "AES3PCMDescriptor") {
             add(
                 named(&d.class, d.instance.as_deref()),
@@ -2463,10 +2570,11 @@ mod tests {
             out.extend_from_slice(&(v.len() as u32).to_be_bytes()[1..]);
             out.extend_from_slice(v);
         };
-        let tags: [(u16, &str); 3] = [
+        let tags: [(u16, &str); 4] = [
             (0x3c0a, "060e2b34.01010101.01011502.00000000"),
             (0x3b03, "060e2b34.01010102.06010104.02010000"),
             (0x4803, "060e2b34.01010102.06010104.02040000"),
+            (0x4701, "060e2b34.01010102.06010104.02030000"),
         ];
         let mut metadata = Vec::new();
         if primer {
@@ -2546,7 +2654,70 @@ mod tests {
             let mut dark = root_sets();
             dark[3].0 = 0x7e;
             assert!(set_codes(header_partition(0, true, &dark), ed).is_empty());
+            // A target with an item whose local tag the Primer Pack does
+            // not list cannot be parsed, but its InstanceUID is read from
+            // its raw items: no finding.
+            let mut unlisted = root_sets();
+            unlisted[3].1.push((0xffe0, vec![9; 4]));
+            assert!(set_codes(header_partition(0, true, &unlisted), ed).is_empty());
+            // The same with the unlisted item before the InstanceUID.
+            let mut unlisted = root_sets();
+            unlisted[3].1.insert(0, (0xffe0, vec![9; 4]));
+            assert!(set_codes(header_partition(0, true, &unlisted), ed).is_empty());
+            // A set whose items run past its value before an InstanceUID:
+            // whether it is the target is not known, so the missing
+            // Sequence is not reported.
+            let mut truncated = root_sets();
+            truncated[3].1 = vec![(0xffe0, vec![9; 4])];
+            let mut f = header_partition(0, true, &truncated);
+            // The item's length, the last 2 bytes before its 4-byte value,
+            // claims more bytes than the set holds.
+            let n = f.len();
+            f[n - 6..n - 4].copy_from_slice(&40u16.to_be_bytes());
+            assert!(set_codes(f, ed).is_empty());
         }
+    }
+
+    /// ST 377-1 §9.5.4: a Source Package carries its Descriptor item. Both
+    /// editions.
+    #[test]
+    fn a_source_package_has_a_descriptor() {
+        let mut sets = root_sets();
+        sets.push((0x37, vec![(0x3c0a, vec![5; 16]), (0x4701, vec![6; 16])]));
+        sets.push((0x7e, vec![(0x3c0a, vec![6; 16])]));
+        for ed in [St377_1Edition::V2011, St377_1Edition::V2019] {
+            assert!(set_codes(header_partition(0, true, &sets), ed).is_empty());
+        }
+        let mut bare = sets.clone();
+        bare[4].1.truncate(1);
+        for (ed, code) in [
+            (
+                St377_1Edition::V2011,
+                "ST377-1:2011:9.5.4/SourcePackageDescriptorMissing",
+            ),
+            (
+                St377_1Edition::V2019,
+                "ST377-1:2019:9.5.4/SourcePackageDescriptorMissing",
+            ),
+        ] {
+            assert_eq!(set_codes(header_partition(0, true, &bare), ed), [code]);
+        }
+    }
+
+    /// A set the strong-reference check cannot read for its InstanceUID
+    /// (another local set form than 2-byte tags and lengths) leaves §4.1
+    /// unchecked.
+    #[test]
+    fn strong_references_are_not_checked_when_a_set_cannot_be_read() {
+        let mut f = header_partition(0, true, &root_sets());
+        assert!(set_codes(f.clone(), St377_1Edition::V2019).is_empty());
+        // The Sequence the Track references (the last set) written as a
+        // set of byte 6 13h: it is not read, so whether it is the target
+        // is not known.
+        let sequence = f.len() - (16 + 4 + 4 + 16);
+        assert_eq!(f[sequence + 5], 0x53);
+        f[sequence + 5] = 0x13;
+        assert!(set_codes(f, St377_1Edition::V2019).is_empty());
     }
 
     #[test]

@@ -102,7 +102,7 @@ pub static StrongReferenceTargetMissing: Rule<E> = Rule {
     ],
 };
 
-const STRONG_REF: &str = "Checked on the header metadata of the header partition and, when it has one, of the footer partition: every property of a set whose class the registers know, typed as a Strong Reference or as a set or array of Strong References, names an InstanceUID that a set of the header metadata (of either partition) has. Sets the registers do not know (dark metadata, which §6.7 notes a decoder may not read) are not read for references, but count as targets. Not checked when the header metadata cannot be read.";
+const STRONG_REF: &str = "Checked on the header metadata of the header partition and, when it has one, of the footer partition: every property of a set whose class the registers know, typed as a Strong Reference or as a set or array of Strong References, names an InstanceUID that a set of the header metadata (of either partition) has. Sets the registers do not know (dark metadata, which §6.7 notes a decoder may not read) are not read for references, but count as targets. The InstanceUIDs of the targets are read from the raw items of every set with 2-byte local tags and lengths (local tag 3C.0A, or the tag the Primer Pack gives the InstanceUID), so a set whose local tags the Primer Pack does not list still counts. Not checked when the header metadata cannot be read, or when a set cannot be read for its InstanceUID (a set of another local set form, a set whose items run past its length before the InstanceUID, more sets than imferno reads).";
 
 /// File Descriptor: the Essence Container item (ContainerFormat) shall be present (Annex F.2, Req).
 pub static FileDescriptorEssenceContainerMissing: Rule<E> = Rule {
@@ -310,6 +310,20 @@ pub static TrackSequenceMissing: Rule<E> = Rule {
 
 const TRACK_SEQUENCE: &str = "Checked on every Timeline, Event and Static Track set of the header metadata of the header partition and, when it has some, of the footer partition. Annex B.6 marks Sequence Req, which §4.4 Table 3 defines as \"shall encode\"; §9.5.7 adds that every track of the material package has a Sequence.";
 
+/// A Source Package has no Descriptor item (§9.5.4).
+pub static SourcePackageDescriptorMissing: Rule<E> = Rule {
+    name: "SourcePackageDescriptorMissing",
+    category: Category::Container,
+    description: "The Source Package shall have a strong reference to a Descriptor to describe Essence (§9.5.4): a Source Package set, File Package or Physical Package, has no Descriptor item.",
+    example: Some("A File Package without a Descriptor item."),
+    editions: &[
+        checked(E::V2011, "9.5.4", Shall).interpret(SOURCE_PACKAGE_DESCRIPTOR, None),
+        checked(E::V2019, "9.5.4", Shall).interpret(SOURCE_PACKAGE_DESCRIPTOR, None),
+    ],
+};
+
+const SOURCE_PACKAGE_DESCRIPTOR: &str = "Checked on every Source Package set of the header metadata of the header partition and, when it has some, of the footer partition, top-level or lower-level: it has to carry the Descriptor item. A Descriptor item that names a set the file does not have is StrongReferenceTargetMissing (§4.1). Source Package sets whose items cannot be read (a local tag the Primer Pack does not list) are not checked.";
+
 /// ThisPartition of a partition pack is not the offset of the partition (§7.1).
 pub static ThisPartitionOffset: Rule<E> = Rule {
     name: "ThisPartitionOffset",
@@ -452,6 +466,7 @@ pub static ALL: &[&dyn AnyRule] = &[
     &ContentStorageMissing,
     &ContentStorageNotSingle,
     &TrackSequenceMissing,
+    &SourcePackageDescriptorMissing,
     &StrongReferenceTargetMissing,
     &ThisPartitionOffset,
     &HeaderPreviousPartitionNotZero,

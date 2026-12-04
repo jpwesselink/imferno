@@ -40,6 +40,8 @@ ST377-1/ContentStorageNotSingle | 2011 | ST377-1:2011:9.5.1/ContentStorageNotSin
 ST377-1/ContentStorageNotSingle | 2019 | ST377-1:2019:9.5.1/ContentStorageNotSingle | Error | shall | verified
 ST377-1/TrackSequenceMissing | 2011 | ST377-1:2011:B.6/TrackSequenceMissing | Error | shall | verified
 ST377-1/TrackSequenceMissing | 2019 | ST377-1:2019:B.6/TrackSequenceMissing | Error | shall | verified
+ST377-1/SourcePackageDescriptorMissing | 2011 | ST377-1:2011:9.5.4/SourcePackageDescriptorMissing | Error | shall | verified
+ST377-1/SourcePackageDescriptorMissing | 2019 | ST377-1:2019:9.5.4/SourcePackageDescriptorMissing | Error | shall | verified
 ST377-1/StrongReferenceTargetMissing | 2011 | ST377-1:2011:4.1/StrongReferenceTargetMissing | Error | shall | verified
 ST377-1/StrongReferenceTargetMissing | 2019 | ST377-1:2019:4.1/StrongReferenceTargetMissing | Error | shall | verified
 ST377-1/ThisPartitionOffset | 2011 | ST377-1:2011:7.1/ThisPartitionOffset | Error | shall | verified
@@ -369,6 +371,9 @@ ST2067-2/TimedTextMappingKindNot0x13 | 2020 | ST2067-2:2020:5.4.2/TimedTextMappi
 ST2067-2/TimedTextNotSingleElement | 2013 | ST2067-2:2013:5.4.2/TimedTextNotSingleElement | Error | shall | verified
 ST2067-2/TimedTextNotSingleElement | 2016 | ST2067-2:2016:5.4.2/TimedTextNotSingleElement | Error | shall | verified
 ST2067-2/TimedTextNotSingleElement | 2020 | ST2067-2:2020:5.4.2/TimedTextNotSingleElement | Error | shall | verified
+ST2067-2/TimedTextIndexNotSingleEntry | 2013 | ST2067-2:2013:5.4.2/TimedTextIndexNotSingleEntry | Error | shall | verified
+ST2067-2/TimedTextIndexNotSingleEntry | 2016 | ST2067-2:2016:5.4.2/TimedTextIndexNotSingleEntry | Error | shall | verified
+ST2067-2/TimedTextIndexNotSingleEntry | 2020 | ST2067-2:2020:5.4.2/TimedTextIndexNotSingleEntry | Error | shall | verified
 ST2067-2/TimedTextDataEssenceCodingPresent | 2013 | absent
 ST2067-2/TimedTextDataEssenceCodingPresent | 2016 | absent
 ST2067-2/TimedTextDataEssenceCodingPresent | 2020 | ST2067-2:2020:5.4.1/TimedTextDataEssenceCodingPresent | Error | shall | verified

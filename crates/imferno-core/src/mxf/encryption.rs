@@ -80,15 +80,20 @@ fn fips186_x1(xkey: &[u8]) -> [u8; 20] {
 /// x1 of FIPS 186-2 Appendix 3.1 with the key as XKEY. The text leaves
 /// open how a 128-bit key makes the b-bit XKEY (FIPS 186-2 requires
 /// b ≥ 160) and whether HMAC-SHA1 "with 128-bit key" takes x1 or its
-/// first 128 bits, so every reading is returned: b = 128; b = 160 with the
-/// key in the high or the low bits; each with x1 whole or cut to 16 bytes.
+/// first 128 bits, so every reading is returned: b = 160 with the key in
+/// the high bits, b = 128, b = 160 with the key in the low bits; each with
+/// x1 cut to 16 bytes or whole.
+///
+/// The first is the common reading, that of the widely used reference
+/// implementation (asdcplib): b = 160, the key in the high bits of XKEY
+/// (followed by four zero bytes), the first 16 bytes of x1.
 pub fn mic_keys(cipher_key: &[u8; 16]) -> Vec<Vec<u8>> {
     let mut high = cipher_key.to_vec();
     high.extend_from_slice(&[0; 4]);
     let mut low = vec![0u8; 4];
     low.extend_from_slice(cipher_key);
     let mut out: Vec<Vec<u8>> = Vec::new();
-    for xkey in [cipher_key.to_vec(), high, low] {
+    for xkey in [high, cipher_key.to_vec(), low] {
         let x1 = fips186_x1(&xkey);
         for key in [x1[..16].to_vec(), x1.to_vec()] {
             if !out.contains(&key) {
@@ -132,15 +137,16 @@ impl HmacSha1 {
     }
 }
 
-/// Whether the 20-byte MIC of triplet `t` verifies with one of `keys`
-/// (ST 429-6 §7.10: HMAC-SHA1 over every byte from the start of the
-/// Encrypted Source Value to the MIC item, its length field included).
-/// `None` when the triplet has no 20-byte MIC or cannot be read.
+/// The index of the first of `keys` the 20-byte MIC of triplet `t`
+/// verifies with (ST 429-6 §7.10: HMAC-SHA1 over every byte from the start
+/// of the Encrypted Source Value to the MIC item, its length field
+/// included), `Some(None)` when it verifies with none. `None` when the
+/// triplet has no 20-byte MIC or cannot be read.
 pub fn mic_verifies<R: Read + Seek>(
     r: &mut R,
     t: &EncryptedTriplet,
     keys: &[Vec<u8>],
-) -> Option<bool> {
+) -> Option<Option<usize>> {
     let mic = t.mic?;
     let end = t.mic_at?;
     let len = end.checked_sub(t.source_value_at)?;
@@ -159,12 +165,14 @@ pub fn mic_verifies<R: Read + Seek>(
         }
         left -= n as u64;
     }
-    Some(macs.into_iter().any(|m| m.finalize() == mic))
+    Some(macs.into_iter().position(|m| m.finalize() == mic))
 }
 
 /// ST 2067-2 §5.2.4 (2016, 2020): the MICs of the triplets of a frame
 /// integrity Image Track File verify with the fixed Cipher Key. One
-/// finding naming the first triplet whose MIC does not.
+/// finding naming the first triplet whose MIC does not. And ST 429-6
+/// §7.10: a Warning naming the first triplet whose MIC verifies only with
+/// a key derived another way than the common reading (see [`mic_keys`]).
 pub fn check_frame_integrity_key<R: Read + Seek>(
     r: &mut R,
     triplets: &[EncryptedTriplet],
@@ -177,32 +185,60 @@ pub fn check_frame_integrity_key<R: Read + Seek>(
     let keys = mic_keys(&FRAME_INTEGRITY_CIPHER_KEY);
     let mut checked = 0usize;
     let mut failed: Vec<u64> = Vec::new();
+    let mut other_reading: Vec<u64> = Vec::new();
     for t in triplets {
         match mic_verifies(r, t, &keys) {
-            Some(true) => checked += 1,
-            Some(false) => {
+            Some(Some(0)) => checked += 1,
+            Some(Some(_)) => {
+                checked += 1;
+                other_reading.push(t.at);
+            }
+            Some(None) => {
                 checked += 1;
                 failed.push(t.at);
             }
             None => {}
         }
     }
+    let mut issues = Vec::new();
+    if let (Some(first), Some(ed)) = (other_reading.first(), st429_6_edition(spec_ed)) {
+        issues.push(
+            ValidationIssue::from_rule(
+                &st429_6::MicKeyDerivation,
+                ed,
+                "The frames of this image track file verify only with a MIC key derived in a less common way, which other players may not check.",
+            )
+            .with_detail(format!(
+                "MXF {}: the MIC of {} of the {checked} encrypted triplets checked verifies only \
+                 with a key derived from Cipher Key cdea9b5a9bf00a0d564dd5ff0c19757d in another \
+                 way than FIPS 186-2 with the key in the high bits of a 160-bit seed key and the \
+                 first 128 bits of x1 (ST 429-6 §7.10 can be read either way); the first is at \
+                 byte {first}",
+                path.display(),
+                other_reading.len()
+            ))
+            .with_location(Location::new().with_file(path.to_path_buf())),
+        );
+    }
     let Some(first) = failed.first() else {
-        return Vec::new();
+        return issues;
     };
-    vec![ValidationIssue::from_rule(
-        &st2067_2::FrameIntegrityCipherKey,
-        spec_ed,
-        "The frames of this image track file do not verify with the fixed frame integrity key.",
-    )
-    .with_detail(format!(
-        "MXF {}: the MIC of {} of the {checked} encrypted triplets checked does not verify \
+    issues.push(
+        ValidationIssue::from_rule(
+            &st2067_2::FrameIntegrityCipherKey,
+            spec_ed,
+            "The frames of this image track file do not verify with the fixed frame integrity key.",
+        )
+        .with_detail(format!(
+            "MXF {}: the MIC of {} of the {checked} encrypted triplets checked does not verify \
          with the key derived from Cipher Key cdea9b5a9bf00a0d564dd5ff0c19757d (another key \
          was used, or the frames are damaged); the first is at byte {first}",
-        path.display(),
-        failed.len()
-    ))
-    .with_location(Location::new().with_file(path.to_path_buf()))]
+            path.display(),
+            failed.len()
+        ))
+        .with_location(Location::new().with_file(path.to_path_buf())),
+    );
+    issues
 }
 
 /// The ST 429-6 edition ST 2067-2 `ed` references, if any: 2006 for 2016
@@ -1047,14 +1083,23 @@ mod tests {
     fn frame_integrity_mics_are_verified_with_the_fixed_key() {
         let keys = mic_keys(&FRAME_INTEGRITY_CIPHER_KEY);
         assert_eq!(keys.len(), 6);
-        // Each reading of §7.10 is accepted.
-        for key in &keys {
+        // The common reading of §7.10 passes; each other reading is a
+        // Warning, not an Error.
+        for (i, key) in keys.iter().enumerate() {
             let (bytes, t) = signed_triplet(key);
             let mut r = std::io::Cursor::new(bytes);
             for ed in [St2067_2Edition::V2016, St2067_2Edition::V2020] {
-                assert!(
-                    check_frame_integrity_key(&mut r, &[t], Path::new("/v.mxf"), ed).is_empty()
-                );
+                let found = codes(check_frame_integrity_key(
+                    &mut r,
+                    &[t],
+                    Path::new("/v.mxf"),
+                    ed,
+                ));
+                if i == 0 {
+                    assert!(found.is_empty(), "{found:?}");
+                } else {
+                    assert_eq!(found, ["ST429-6:2006:7.10/MicKeyDerivation"]);
+                }
             }
         }
         let other = mic_keys(&[0x11; 16]);
@@ -1096,15 +1141,15 @@ mod tests {
         let keys = mic_keys(&FRAME_INTEGRITY_CIPHER_KEY);
         // Computed with a separate implementation of the SHA-1
         // compression function.
-        assert_eq!(hex(&keys[0]), "4582d256b6ed2453492900a276bef050");
+        assert_eq!(hex(&keys[2]), "4582d256b6ed2453492900a276bef050");
     }
 
-    /// The MIC key under the reading b = 160 bits with the Cipher Key in
-    /// the high bits of XKEY and the first 128 bits of x1, computed
-    /// independently.
+    /// The common reading, first: b = 160 bits with the Cipher Key in the
+    /// high bits of XKEY and the first 128 bits of x1, as the common
+    /// reference implementation computes it.
     #[test]
     fn the_frame_integrity_mic_key_with_the_key_in_the_high_bits() {
         let keys = mic_keys(&FRAME_INTEGRITY_CIPHER_KEY);
-        assert_eq!(hex(&keys[2]), "3af751fb6dc34e303c8dcfbe70e73308");
+        assert_eq!(hex(&keys[0]), "3af751fb6dc34e303c8dcfbe70e73308");
     }
 }

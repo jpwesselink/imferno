@@ -285,6 +285,25 @@ pub static SequenceNumberFirstNotOne: Rule<E> = Rule {
     )],
 };
 
+/// The MIC of a frame integrity Track File verifies only with a MIC key derived another way than the common reading of §7.10.
+pub static MicKeyDerivation: Rule<E> = Rule {
+    name: "MicKeyDerivation",
+    category: Category::Security,
+    description: "The frame integrity codes (MICs) of a Track File verify only with a key derived from the Cipher Key in another way than the common one: FIPS 186-2 with a 160-bit seed key that holds the 128-bit Cipher Key in its high bits, and the first 128 bits of x1. The text of §7.10 can be read either way, so other players may not check these frames.",
+    example: Some("MICs made with the first 128 bits of x1 from the 128-bit Cipher Key taken as a 128-bit seed key"),
+    editions: &[checked(E::V2006, "7.10", Shall)
+        .severity(Severity::Warning)
+        .reason("§7.10 says the MIC key shall equal x1 of FIPS 186-2 Appendix 3.1 with the 128-bit Cipher Key as the seed key XKEY, but not how a 128-bit key becomes the b-bit XKEY (FIPS 186-2 requires b of at least 160) nor whether HMAC-SHA1 with a 128-bit key takes all of x1 or its first 128 bits. A MIC made under another of those readings is reported as a Warning, not an Error.")
+        .interpret(
+        concat!(
+            "A Warning: §7.10 is ambiguous about how the 128-bit Cipher Key makes the seed key and how much of x1 keys the HMAC. The common reading, that of the widely used reference implementation, is b = 160 with the Cipher Key in the high bits of XKEY (followed by four zero bytes) and the first 16 bytes of x1. Six readings are tried: b = 128, b = 160 with the key in the high bits and b = 160 with it in the low bits, each with x1 whole or cut to 16 bytes. When the MICs verify only under a reading other than the common one, this is reported; when they verify under none, ST 2067-2 FrameIntegrityCipherKey is reported instead. Checked only on frame integrity Image Track Files (ST 2067-2 §5.2.4), whose Cipher Key is published; other encrypted Track Files cannot be checked without their key.",
+            first!(),
+            scope!()
+        ),
+        None,
+    )],
+};
+
 /// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[
     &EncryptedContainerLabelMissing,
@@ -302,4 +321,5 @@ pub static ALL: &[&dyn AnyRule] = &[
     &TrackFileIdNotConstant,
     &SequenceNumberNotIncrementing,
     &SequenceNumberFirstNotOne,
+    &MicKeyDerivation,
 ];

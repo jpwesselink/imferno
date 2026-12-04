@@ -1839,7 +1839,7 @@ pub static SoundfieldGroupChannelNotMember: Rule<E> = Rule {
     ],
 };
 
-const CIPHER_KEY: &str = "The key itself is not in the file. The MIC of each of the first 8 encrypted triplets with a 20-byte MIC is recomputed with the MIC key that ST 429-6:2006 §7.10 derives from the fixed Cipher Key (FIPS 186-2 Appendix 3.1 with G of Appendix 3.3, XSEED 0, no mod q, x1), over the bytes from the start of the Encrypted Source Value to the MIC item's length field. The text leaves two details open: the width b of XKEY for a 128-bit key, where FIPS 186-2 requires at least 160 bits, and whether the 160-bit x1 or its first 128 bits key HMAC-SHA1 'with 128-bit key'. A MIC that verifies under any of these readings is accepted.";
+const CIPHER_KEY: &str = "The key itself is not in the file. The MIC of each of the first 8 encrypted triplets with a 20-byte MIC is recomputed with the MIC key that ST 429-6:2006 §7.10 derives from the fixed Cipher Key (FIPS 186-2 Appendix 3.1 with G of Appendix 3.3, XSEED 0, no mod q, x1), over the bytes from the start of the Encrypted Source Value to the MIC item's length field. The text leaves two details open: the width b of XKEY for a 128-bit key, where FIPS 186-2 requires at least 160 bits, and whether the 160-bit x1 or its first 128 bits key HMAC-SHA1 'with 128-bit key'. A MIC that verifies under none of these readings is reported here; one that verifies only under a reading other than the common one (b = 160 with the Cipher Key in the high bits of XKEY, the first 128 bits of x1) is reported as the Warning ST 429-6 MicKeyDerivation instead.";
 
 /// The frames of a frame integrity Image Track File do not verify with the fixed Cipher Key (§5.2.4).
 pub static FrameIntegrityCipherKey: Rule<E> = Rule {

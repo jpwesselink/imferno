@@ -81,6 +81,7 @@ ST429-6/TripletOptionalItems | 2006 | ST429-6:2006:7.8/TripletOptionalItems | Er
 ST429-6/TrackFileIdNotConstant | 2006 | ST429-6:2006:7.8/TrackFileIdNotConstant | Error | shall | verified
 ST429-6/SequenceNumberNotIncrementing | 2006 | ST429-6:2006:7.9/SequenceNumberNotIncrementing | Error | shall | verified
 ST429-6/SequenceNumberFirstNotOne | 2006 | ST429-6:2006:7.9/SequenceNumberFirstNotOne | Warning | should | verified
+ST429-6/MicKeyDerivation | 2006 | ST429-6:2006:7.10/MicKeyDerivation | Warning | shall | verified
 ST429-8/AssetIdNotFromAsset | 2007 | ST429-8:2007:6.1/AssetIdNotFromAsset | Error | shall | verified
 ST429-8/SignatureDigestMismatch | 2007 | ST429-8:2007:5.10/SignatureDigestMismatch | Error | shall | verified
 ST429-8/SignatureValueInvalid | 2007 | ST429-8:2007:5.10/SignatureValueInvalid | Error | shall | verified

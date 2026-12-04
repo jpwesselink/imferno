@@ -14,9 +14,10 @@
 //! Key by FIPS 186-2 Appendix 3.1 (x1, XSEED 0, no "mod q"). ST 429-6
 //! leaves open how a 128-bit key becomes the seed-key XKEY and whether the
 //! 160-bit x1 or its first 128 bits key the HMAC; the builder takes the
-//! 16-byte Cipher Key as XKEY (b = 128) and the first 16 bytes of x1, one
-//! of the readings imferno accepts (see `mxf::encryption::mic_keys` in
-//! imferno-core).
+//! common reading, that of the widely used reference implementation
+//! (asdcplib): b = 160 with the 16-byte Cipher Key in the high bits of
+//! XKEY, and the first 16 bytes of x1 (see `mxf::encryption::mic_keys` in
+//! imferno-core for the readings imferno accepts).
 
 use sha1::Sha1;
 use sha2::{Digest, Sha256};
@@ -104,6 +105,9 @@ pub struct TripletEdits {
     pub mic_len: Option<usize>,
     /// The MIC made with another key.
     pub other_mic_key: bool,
+    /// The MIC key derived with b = 128 (the 16-byte Cipher Key as XKEY)
+    /// instead of the common b = 160 reading.
+    pub b128_mic_key: bool,
     /// No padding after the source value (frame integrity mode only).
     pub no_padding: bool,
 }
@@ -262,20 +266,39 @@ fn g(c: &[u8]) -> [u8; 20] {
     out
 }
 
-/// The MIC key of `cipher_key`: the first 16 bytes of x1 of FIPS 186-2
-/// Appendix 3.1 with the key as the 128-bit XKEY, XSEED 0, no "mod q".
-pub fn mic_key(cipher_key: &[u8; 16]) -> [u8; 16] {
-    let x0 = g(cipher_key);
-    // XKEY = (1 + XKEY + x0) mod 2^128.
-    let mut k = *cipher_key;
+/// x1 of FIPS 186-2 Appendix 3.1 with the seed-key `xkey` (b = 8 × its
+/// length, big-endian), XSEED 0 and no "mod q": x0 = G(XKEY),
+/// XKEY = (1 + XKEY + x0) mod 2^b, x1 = G(XKEY).
+fn fips186_x1(xkey: &[u8]) -> [u8; 20] {
+    let x0 = g(xkey);
+    let mut k = xkey.to_vec();
     let mut carry = 1u16;
-    for i in 0..16 {
-        let sum = u16::from(k[15 - i]) + u16::from(x0[19 - i]) + carry;
-        k[15 - i] = sum as u8;
+    for i in 0..k.len() {
+        let at = k.len() - 1 - i;
+        let sum = u16::from(k[at]) + u16::from(x0[19 - i]) + carry;
+        k[at] = sum as u8;
         carry = sum >> 8;
     }
+    g(&k)
+}
+
+/// The MIC key of `cipher_key`: the first 16 bytes of x1 of FIPS 186-2
+/// Appendix 3.1 with b = 160, the key in the high bits of XKEY (followed
+/// by four zero bytes), XSEED 0, no "mod q".
+pub fn mic_key(cipher_key: &[u8; 16]) -> [u8; 16] {
+    let mut xkey = [0u8; 20];
+    xkey[..16].copy_from_slice(cipher_key);
     let mut out = [0u8; 16];
-    out.copy_from_slice(&g(&k)[..16]);
+    out.copy_from_slice(&fips186_x1(&xkey)[..16]);
+    out
+}
+
+/// The MIC key of `cipher_key` under the reading b = 128: the key itself
+/// as XKEY, the first 16 bytes of x1. Only for the test case of a MIC
+/// that verifies under another reading of §7.10 than the common one.
+pub fn mic_key_b128(cipher_key: &[u8; 16]) -> [u8; 16] {
+    let mut out = [0u8; 16];
+    out.copy_from_slice(&fips186_x1(cipher_key)[..16]);
     out
 }
 
@@ -346,6 +369,8 @@ pub fn encrypt(
     };
     let mic_key = if edits.other_mic_key {
         mic_key(&content_key(seed ^ 0x5eed))
+    } else if edits.b128_mic_key {
+        mic_key_b128(&cipher_key)
     } else {
         mic_key(&cipher_key)
     };
@@ -523,12 +548,19 @@ mod tests {
     }
 
     /// The MIC key of the frame integrity Cipher Key (ST 2067-2 §5.2.4),
-    /// the value the validator's test computes independently.
+    /// the value the validator's test and the common reference
+    /// implementation compute independently.
     #[test]
     fn mic_key_of_the_frame_integrity_cipher_key() {
-        let k = mic_key(&FRAME_INTEGRITY_CIPHER_KEY);
-        let hex: String = k.iter().map(|b| format!("{b:02x}")).collect();
-        assert_eq!(hex, "4582d256b6ed2453492900a276bef050");
+        let hex = |k: [u8; 16]| k.iter().map(|b| format!("{b:02x}")).collect::<String>();
+        assert_eq!(
+            hex(mic_key(&FRAME_INTEGRITY_CIPHER_KEY)),
+            "3af751fb6dc34e303c8dcfbe70e73308"
+        );
+        assert_eq!(
+            hex(mic_key_b128(&FRAME_INTEGRITY_CIPHER_KEY)),
+            "4582d256b6ed2453492900a276bef050"
+        );
     }
 
     #[test]

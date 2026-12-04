@@ -97,10 +97,6 @@
     {
       "label": "#190 docs/guide-validation",
       "path": "/pr-190/"
-    },
-    {
-      "label": "#211 docs/citation",
-      "path": "/pr-211/"
     }
   ],
   "latest": "/v3.0.1/"

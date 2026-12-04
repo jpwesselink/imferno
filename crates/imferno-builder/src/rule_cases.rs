@@ -43,6 +43,19 @@ pub const APP2E_2020_IAB: (&str, u64) = ("app2e2020-iab", 16);
 /// (the edition citing ST 2067-2:2016).
 pub const APP2E_2016_IAB: (&str, u64) = ("app2e2016-iab", 17);
 
+/// App #2E 2020 with an MGA S-ADM Track File (ST 2067-203:2023).
+pub const APP2E_2020_SADM: (&str, u64) = ("app2e2020-sadm", 18);
+/// App #2E 2020 whose S-ADM Virtual Track plays two Track Files.
+pub const APP2E_2020_SADM2: (&str, u64) = ("app2e2020-sadm-sadm2", 21);
+/// App #2E 2026 with an ADM Audio Track File (ST 2067-204:2026-05).
+pub const APP2E_2026_ADM: (&str, u64) = ("app2e2026-adm", 19);
+/// App #2E 2026 whose ADM Audio Virtual Track plays two Track Files.
+pub const APP2E_2026_ADM2: (&str, u64) = ("app2e2026-adm-adm2", 22);
+/// Application #5 ACES (ST 2067-50:2018).
+pub const APP5: (&str, u64) = ("app5v2018-base", 20);
+/// Application #5 whose Main Image track plays two Track Files.
+pub const APP5_SPLIT: (&str, u64) = ("app5v2018-picture2", 23);
+
 /// The presets that give a valid package, with their seeds: the corpus
 /// tests check each validates without errors.
 pub const CLEAN_PRESETS: &[(&str, u64)] = &[
@@ -76,6 +89,21 @@ pub const IAB_PRESETS: &[(&str, u64)] = &[APP2E_2020_IAB, APP2E_2016_IAB];
 /// ST 2067-101 and ST 2067-103. The corpus tests check each validates
 /// without errors.
 pub const OPL_PRESETS: &[(&str, u64)] = &[APP2E_2020_OPL, APP2_2013_OPL];
+
+/// The presets with MGA S-ADM or ADM audio, or of Application #5, with
+/// their seeds: valid packages, not fully validated, as imferno says: it
+/// does not read the S-ADM and ADM metadata nor the ST 2131 label sets
+/// (ExtensionSequenceNotValidated), nor decode the ACES images
+/// (ApplicationNotFullyValidated). The corpus tests check each validates
+/// without errors.
+pub const PLUGIN_PRESETS: &[(&str, u64)] = &[
+    APP2E_2020_SADM,
+    APP2E_2020_SADM2,
+    APP2E_2026_ADM,
+    APP2E_2026_ADM2,
+    APP5,
+    APP5_SPLIT,
+];
 
 /// One rule and the change that breaks it.
 #[derive(Debug, Clone, Copy)]
@@ -1018,6 +1046,224 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
         ("cpl/0/EditRate#4", "text:48 1"),
         ("cpl/0/IntrinsicDuration#3", "text:6"),
         ("cpl/0/SourceDuration#3", "text:6"),
+    ]),
+    // ── ST 2067-203:2023 (MGA S-ADM) ──
+    // The last frame of the track played from a second Resource without a
+    // TrackFileId.
+    on(APP2E_2020_SADM, "ST2067-203:2023:6.3.2/SequenceResourceNotTrackFile", E, &[
+        ("cpl/0/Resource#3", "duplicate"),
+        ("cpl/0/Id#16", "text:urn:uuid:6a0c3b1e-2f4d-4a8b-9c1e-0d2f3a4b5c6e"),
+        ("cpl/0/SourceDuration#3", "text:2"),
+        ("cpl/0/EntryPoint#4", "text:2"),
+        ("cpl/0/SourceDuration#4", "text:1"),
+        ("cpl/0/TrackFileId#4", "remove"),
+    ]),
+    on(APP2E_2020_SADM, "ST2067-203:2023:6.3.4.1/VirtualTrackParameterSetMissing", E, &[("cpl/0/MGASADMVirtualTrackParameterSet", "remove")]),
+    on(APP2E_2020_SADM, "ST2067-203:2023:6.3.4.1/VirtualTrackParameterSetDuplicate", E, &[
+        ("cpl/0/MGASADMVirtualTrackParameterSet", "duplicate"),
+        ("cpl/0/Id#7", "text:urn:uuid:6a0c3b1e-2f4d-4a8b-9c1e-0d2f3a4b5c61"),
+    ]),
+    // A second S-ADM Virtual Track playing the same Track File, and a
+    // parameter set for it with the Id of the first one's.
+    on(APP2E_2020_SADM, "ST2067-203:2023:6.3.4.2/VirtualTrackParameterSetIdDuplicate", E, &[
+        ("cpl/0/MGASADMSignalSequence", "duplicate"),
+        ("cpl/0/Id#16", "text:urn:uuid:6a0c3b1e-2f4d-4a8b-9c1e-0d2f3a4b5c62"),
+        ("cpl/0/Id#17", "text:urn:uuid:6a0c3b1e-2f4d-4a8b-9c1e-0d2f3a4b5c63"),
+        ("cpl/0/TrackId#5", "text:urn:uuid:6a0c3b1e-2f4d-4a8b-9c1e-0d2f3a4b5c64"),
+        ("cpl/0/MGASADMVirtualTrackParameterSet", "duplicate"),
+        ("cpl/0/TrackId#1", "text:urn:uuid:6a0c3b1e-2f4d-4a8b-9c1e-0d2f3a4b5c64"),
+        ("cpl/0/ResourceId#1", "text:urn:uuid:6a0c3b1e-2f4d-4a8b-9c1e-0d2f3a4b5c63"),
+    ]),
+    on(APP2E_2020_SADM, "ST2067-203:2023:6.3.4.3/VirtualTrackParameterSetOrphaned", E, &[
+        ("cpl/0/MGASADMVirtualTrackParameterSet", "duplicate"),
+        ("cpl/0/Id#7", "text:urn:uuid:6a0c3b1e-2f4d-4a8b-9c1e-0d2f3a4b5c65"),
+        ("cpl/0/TrackId#1", "text:urn:uuid:6a0c3b1e-2f4d-4a8b-9c1e-0d2f3a4b5c66"),
+    ]),
+    on(APP2E_2020_SADM, "ST2067-203:2023:6.3.4.1/VirtualTrackParameterSetInvalid", E, &[("cpl/0/Id#6", "text:parameter-set-1")]),
+    on(APP2E_2020_SADM, "ST2067-203:2023:6.3.4.4/OperationalModeUnknown", E, &[("cpl/0/MGASADMOperationalMode", "text:http://www.smpte-ra.org/ns/2067-203/2022#Operational-Mode-B")]),
+    on(APP2E_2020_SADM, "ST2067-203:2023:7.1/OperationalModeNotRecognized", W, &[("cpl/0/MGASADMOperationalMode", "text:urn:imferno:operational-mode-x")]),
+    on(APP2E_2020_SADM, "ST2067-203:2023:6.3.4.5/SoundfieldGroupSelectorDuplicate", E, &[("cpl/0/MGASADMSoundfieldGroupSelector", "duplicate")]),
+    on(APP2E_2020_SADM, "ST2067-203:2023:6.3.5.2/SoundfieldGroupSelectorResourceIdOrphaned", E, &[("cpl/0/ResourceId", "text:urn:uuid:6a0c3b1e-2f4d-4a8b-9c1e-0d2f3a4b5c67")]),
+    on(APP2E_2020_SADM, "ST2067-203:2023:6.3.4.5/SoundfieldGroupLinkIdDuplicate", E, &[("cpl/0/MGASoundfieldGroupLinkID", "duplicate")]),
+    // The second Track File of the S-ADM track at 48 fps (its two frames
+    // as long as one at 24).
+    on(APP2E_2020_SADM2, "ST2067-203:2023:6.3.3/EditRateNotHomogeneous", E, &[
+        ("trackfile/sadm2/rate", "48/1"),
+        ("trackfile/sadm2/frames", "2"),
+    ]),
+    // The S-ADM Track File at 16 fps, two frames: as long as the three
+    // frames of picture at 24 fps, but not a multiple of 24.
+    on(APP2E_2020_SADM, "ST2067-203:2023:6.3.2/EditRateNotMultipleOfMainImage", E, &[
+        ("trackfile/sadm/rate", "16/1"),
+        ("trackfile/sadm/frames", "2"),
+    ]),
+    on(APP2E_2020_SADM, "ST2067-203:2023:5.5.1/TrackFileAudioSampleRate", E, &[("trackfile/sadm/item/descriptor/AudioSampleRate", "rational:44100/1")]),
+    on(APP2E_2020_SADM, "ST2067-203:2023:5.5.1/TrackFileQuantizationBits", E, &[("trackfile/sadm/item/descriptor/QuantizationBits", "u32:16")]),
+    on(APP2E_2020_SADM, "ST2067-203:2023:5.5.1/TrackFileSoundCompression", E, &[("trackfile/sadm/item/descriptor/SoundCompression", "hex:060e2b340401010d0403030100000000")]),
+    on(APP2E_2020_SADM, "ST2067-203:2023:5.5.1/TrackFileReferenceItemMissing", W, &[("trackfile/sadm/item/descriptor/ReferenceImageEditRate", "remove")]),
+    on(APP2E_2020_SADM, "ST2067-203:2023:5.5.1/TrackFileElectrospatialFormulation", E, &[("trackfile/sadm/item/descriptor/ElectrospatialFormulation", "u8:1")]),
+    on(APP2E_2020_SADM, "ST2067-203:2023:5.2/IndexTableRandomAccess", E, &[("trackfile/sadm/index_flags", "u8:0")]),
+    // The essence container labels of frame-wrapped MGA.
+    on(APP2E_2020_SADM, "ST2067-203:2023:5.4/TrackFileNotClipWrapped", E, &[
+        ("trackfile/sadm/item/descriptor/ContainerFormat", "hex:060e2b340401010d0d01030102250100"),
+        ("trackfile/sadm/item/Preface/EssenceContainers", "hex:0000000100000010060e2b340401010d0d01030102250100"),
+        ("trackfile/sadm/essence_containers", "060e2b34.0401010d.0d010301.02250100"),
+    ]),
+    on(APP2E_2020_SADM, "ST2067-203:2023:5.1/ContainerConstraintsSubDescriptorMissing", E, &[
+        ("trackfile/sadm/klv/remove", "ContainerConstraintsSubDescriptor"),
+        ("trackfile/sadm/item/descriptor/SubDescriptors", "refs:MGAAudioMetadataSubDescriptor#0,SADMAudioMetadataSubDescriptor#0,MGASoundfieldGroupLabelSubDescriptor#0"),
+    ]),
+    // A second S-ADM section, with its own S-ADM Audio Metadata
+    // SubDescriptor.
+    on(APP2E_2020_SADM, "ST2067-203:2023:4.2/SADMSectionCount", E, &[
+        ("trackfile/sadm/add_sub_descriptor", "MGAAudioMetadataSubDescriptor from MGAAudioMetadataSubDescriptor"),
+        ("trackfile/sadm/add_sub_descriptor", "SADMAudioMetadataSubDescriptor from SADMAudioMetadataSubDescriptor"),
+    ]),
+    on(APP2E_2020_SADM, "ST2067-203:2023:4.2/SADMSectionIdentifier", E, &[("trackfile/sadm/item/MGAAudioMetadataSubDescriptor/MGAAudioMetadataIdentifier", "u8:3")]),
+    // The label no longer names the section, which would otherwise be a
+    // supplemental one it may not describe.
+    on(APP2E_2020_SADM, "ST2067-203:2023:4.2/SADMSectionNotFirst", E, &[
+        ("trackfile/sadm/item/MGAAudioMetadataSubDescriptor/MGAAudioMetadataIndex", "u8:2"),
+        ("trackfile/sadm/item/MGASoundfieldGroupLabelSubDescriptor/MGAMetadataSectionLinkID", "remove"),
+    ]),
+    // A supplemental section (index 2) of an Audio Metadata Pack, without
+    // the S-ADM payload UL.
+    on(APP2E_2020_SADM, "ST2067-203:2023:4.2/AudioMetadataPackUsed", E, &[
+        ("trackfile/sadm/add_sub_descriptor", "MGAAudioMetadataSubDescriptor from MGAAudioMetadataSubDescriptor"),
+        ("trackfile/sadm/item/MGAAudioMetadataSubDescriptor#1/MGALinkID", "hex:6a0c3b1e2f4d4a8b9c1e0d2f3a4b5c68"),
+        ("trackfile/sadm/item/MGAAudioMetadataSubDescriptor#1/MGAAudioMetadataIndex", "u8:2"),
+        ("trackfile/sadm/item/MGAAudioMetadataSubDescriptor#1/MGAAudioMetadataIdentifier", "u8:1"),
+        ("trackfile/sadm/item/MGAAudioMetadataSubDescriptor#1/MGAAudioMetadataPayloadULArray", "hex:0000000000000010"),
+    ]),
+    on(APP2E_2020_SADM, "ST2067-203:2023:5.1/SADMSubDescriptorMismatch", E, &[("trackfile/sadm/item/SADMAudioMetadataSubDescriptor/SADMMetadataSectionLinkID", "hex:6a0c3b1e2f4d4a8b9c1e0d2f3a4b5c69")]),
+    on(APP2E_2020_SADM, "ST2067-203:2023:5.5.2/SADMProfileLevelULBatchMissing", W, &[("trackfile/sadm/item/SADMAudioMetadataSubDescriptor/SADMProfileLevelULBatch", "remove")]),
+    on(APP2E_2020_SADM, "ST2067-203:2023:5.6.1/ForbiddenMCASubDescriptor", E, &[("trackfile/sadm/add_sub_descriptor", "AudioChannelLabelSubDescriptor")]),
+    // A supplemental section (index 2) without the S-ADM payload UL, and
+    // the label of the soundfield linked to it.
+    on(APP2E_2020_SADM, "ST2067-203:2023:5.6.1/SoundfieldGroupLabelForSupplementalSection", E, &[
+        ("trackfile/sadm/add_sub_descriptor", "MGAAudioMetadataSubDescriptor from MGAAudioMetadataSubDescriptor"),
+        ("trackfile/sadm/item/MGAAudioMetadataSubDescriptor#1/MGALinkID", "hex:6a0c3b1e2f4d4a8b9c1e0d2f3a4b5c6a"),
+        ("trackfile/sadm/item/MGAAudioMetadataSubDescriptor#1/MGAAudioMetadataIndex", "u8:2"),
+        ("trackfile/sadm/item/MGAAudioMetadataSubDescriptor#1/MGAAudioMetadataPayloadULArray", "hex:0000000000000010"),
+        ("trackfile/sadm/item/MGASoundfieldGroupLabelSubDescriptor/MGAMetadataSectionLinkID", "hex:6a0c3b1e2f4d4a8b9c1e0d2f3a4b5c6a"),
+    ]),
+    on(APP2E_2020_SADM, "ST2067-203:2023:5.6.2/SoundfieldGroupLabelValue", E, &[("trackfile/sadm/item/MGASoundfieldGroupLabelSubDescriptor/MCATagSymbol", "hex:004d00470041")]),
+    on(APP2E_2020_SADM, "ST2067-203:2023:5.6.2/MCATagNameMissing", E, &[("trackfile/sadm/item/MGASoundfieldGroupLabelSubDescriptor/MCATagName", "remove")]),
+    on(APP2E_2020_SADM, "ST2067-203:2023:5.6.2/MCAChannelIDPresent", E, &[("trackfile/sadm/item/MGASoundfieldGroupLabelSubDescriptor/MCAChannelID", "u32:1")]),
+    on(APP2E_2020_SADM, "ST2067-203:2023:5.6.2/SoundfieldGroupLabelItemMissing", W, &[("trackfile/sadm/item/MGASoundfieldGroupLabelSubDescriptor/MCAContent", "remove")]),
+    on(APP2E_2020_SADM, "ST2067-203:2023:6.3.2/ResourceEditRateNotTrackFile", E, &[
+        ("cpl/0/EditRate#4", "text:48 1"),
+        ("cpl/0/IntrinsicDuration#3", "text:6"),
+        ("cpl/0/SourceDuration#3", "text:6"),
+    ]),
+    on(APP2E_2020_SADM2, "ST2067-203:2023:6.3.3/AudioSampleRateNotHomogeneous", E, &[("trackfile/sadm2/item/descriptor/AudioSampleRate", "rational:96000/1")]),
+    on(APP2E_2020_SADM, "ST2067-203:2023:6.3.5.3/SoundfieldGroupLinkIdNotInTrackFile", E, &[("cpl/0/MGASoundfieldGroupLinkID", "text:urn:uuid:6a0c3b1e-2f4d-4a8b-9c1e-0d2f3a4b5c6b")]),
+    on(APP2E_2020_SADM, "ST2067-203:2023:7.2.2/OperationalModeALabelItems", E, &[("trackfile/sadm/item/MGASoundfieldGroupLabelSubDescriptor/ADMAudioProgrammeID", "remove")]),
+    // ── ST 2067-204:2026-05 (ADM audio) ──
+    // The last frame of the track played from a second Resource without a
+    // TrackFileId.
+    on(APP2E_2026_ADM, "ST2067-204:2026-05:6.3.2/SequenceResourceNotTrackFile", E, &[
+        ("cpl/0/Resource#3", "duplicate"),
+        ("cpl/0/Id#16", "text:urn:uuid:7b1d4c2f-3a5e-4b9c-8d2f-1e3a4b5c6d79"),
+        ("cpl/0/SourceDuration#3", "text:4000"),
+        ("cpl/0/EntryPoint#4", "text:4000"),
+        ("cpl/0/SourceDuration#4", "text:2000"),
+        ("cpl/0/TrackFileId#4", "remove"),
+    ]),
+    on(APP2E_2026_ADM, "ST2067-204:2026-05:6.3.4.1/VirtualTrackParameterSetMissing", E, &[("cpl/0/ADMAudioVirtualTrackParameterSet", "remove")]),
+    on(APP2E_2026_ADM, "ST2067-204:2026-05:6.3.4.1/VirtualTrackParameterSetDuplicate", E, &[
+        ("cpl/0/ADMAudioVirtualTrackParameterSet", "duplicate"),
+        ("cpl/0/Id#7", "text:urn:uuid:7b1d4c2f-3a5e-4b9c-8d2f-1e3a4b5c6d71"),
+    ]),
+    on(APP2E_2026_ADM, "ST2067-204:2026-05:6.3.4.2/VirtualTrackParameterSetIdDuplicate", E, &[
+        ("cpl/0/ADMAudioSequence", "duplicate"),
+        ("cpl/0/Id#16", "text:urn:uuid:7b1d4c2f-3a5e-4b9c-8d2f-1e3a4b5c6d72"),
+        ("cpl/0/Id#17", "text:urn:uuid:7b1d4c2f-3a5e-4b9c-8d2f-1e3a4b5c6d73"),
+        ("cpl/0/TrackId#5", "text:urn:uuid:7b1d4c2f-3a5e-4b9c-8d2f-1e3a4b5c6d74"),
+        ("cpl/0/ADMAudioVirtualTrackParameterSet", "duplicate"),
+        ("cpl/0/TrackId#1", "text:urn:uuid:7b1d4c2f-3a5e-4b9c-8d2f-1e3a4b5c6d74"),
+    ]),
+    on(APP2E_2026_ADM, "ST2067-204:2026-05:6.3.4.3/VirtualTrackParameterSetOrphaned", E, &[
+        ("cpl/0/ADMAudioVirtualTrackParameterSet", "duplicate"),
+        ("cpl/0/Id#7", "text:urn:uuid:7b1d4c2f-3a5e-4b9c-8d2f-1e3a4b5c6d75"),
+        ("cpl/0/TrackId#1", "text:urn:uuid:7b1d4c2f-3a5e-4b9c-8d2f-1e3a4b5c6d76"),
+    ]),
+    on(APP2E_2026_ADM, "ST2067-204:2026-05:6.3.4.1/VirtualTrackParameterSetInvalid", E, &[("cpl/0/Id#6", "text:parameter-set-1")]),
+    on(APP2E_2026_ADM, "ST2067-204:2026-05:6.3.4.4/OperationalModeUnknown", E, &[("cpl/0/ADMOperationalMode", "text:http://www.smpte-ra.org/ns/2067-204/2022#Operational-Mode-B")]),
+    on(APP2E_2026_ADM, "ST2067-204:2026-05:7.1/OperationalModeNotRecognized", W, &[("cpl/0/ADMOperationalMode", "text:urn:imferno:operational-mode-x")]),
+    // A selector of an ADM soundfield group of the Resource (the label it
+    // names is in the ST 2131 SubDescriptors imferno does not read).
+    on(APP2E_2026_ADM, "ST2067-204:2026-05:6.3.4.5/SoundfieldGroupSelectorDuplicate", E, &[
+        ("cpl/0/ADMOperationalMode", "insert-after:<adm:ADMSoundfieldGroupSelector><adm:ResourceId>urn:uuid:00000000-0000-4000-8000-000000000000</adm:ResourceId><adm:ADMSoundfieldGroupLinkID>urn:uuid:7b1d4c2f-3a5e-4b9c-8d2f-1e3a4b5c6d77</adm:ADMSoundfieldGroupLinkID></adm:ADMSoundfieldGroupSelector>"),
+        ("cpl/0/ResourceId", "text-of:Id#15"),
+        ("cpl/0/ADMSoundfieldGroupSelector", "duplicate"),
+    ]),
+    on(APP2E_2026_ADM, "ST2067-204:2026-05:6.3.5.2/SoundfieldGroupSelectorResourceIdOrphaned", E, &[("cpl/0/ADMOperationalMode", "insert-after:<adm:ADMSoundfieldGroupSelector><adm:ResourceId>urn:uuid:7b1d4c2f-3a5e-4b9c-8d2f-1e3a4b5c6d78</adm:ResourceId><adm:ADMSoundfieldGroupLinkID>urn:uuid:7b1d4c2f-3a5e-4b9c-8d2f-1e3a4b5c6d77</adm:ADMSoundfieldGroupLinkID></adm:ADMSoundfieldGroupSelector>")]),
+    on(APP2E_2026_ADM, "ST2067-204:2026-05:6.3.4.5/SoundfieldGroupLinkIdDuplicate", E, &[
+        ("cpl/0/ADMOperationalMode", "insert-after:<adm:ADMSoundfieldGroupSelector><adm:ResourceId>urn:uuid:00000000-0000-4000-8000-000000000000</adm:ResourceId><adm:ADMSoundfieldGroupLinkID>urn:uuid:7b1d4c2f-3a5e-4b9c-8d2f-1e3a4b5c6d77</adm:ADMSoundfieldGroupLinkID></adm:ADMSoundfieldGroupSelector>"),
+        ("cpl/0/ResourceId", "text-of:Id#15"),
+        ("cpl/0/ADMSoundfieldGroupLinkID", "duplicate"),
+    ]),
+    on(APP2E_2026_ADM, "ST2067-204:2026-05:5.1/TrackFileChannelAssignment", E, &[("trackfile/adm/item/descriptor/ChannelAssignment", "hex:060e2b340401010d0402021005020000")]),
+    on(APP2E_2026_ADM, "ST2067-204:2026-05:5.4.1/ForbiddenMCASubDescriptor", E, &[("trackfile/adm/add_sub_descriptor", "AudioChannelLabelSubDescriptor")]),
+    on(APP2E_2026_ADM, "ST2067-204:2026-05:6.3.2/ResourceEditRateNotTrackFile", E, &[
+        ("cpl/0/EditRate#4", "text:96000 1"),
+        ("cpl/0/IntrinsicDuration#3", "text:12000"),
+        ("cpl/0/SourceDuration#3", "text:12000"),
+    ]),
+    // ── ST 2067-50:2018 and ST 2065-5:2016 (App #5 ACES) ──
+    on(APP5, "ST2065-5:2016:7.1/PictureElementKey", E, &[("trackfile/picture/essence_key", "060e2b34.01020101.0d010301.15011301")]),
+    on(APP5, "ST2065-5:2016:6/ImageSizeNotConstant", E, &[("trackfile/picture/essence", "replace:v/1=>v/1/")]),
+    on(APP5, "ST2067-50:2018:8.2.1/ImageDescriptorNotRgba", E, &[("trackfile/picture/descriptor_class", "CDCIDescriptor")]),
+    // The essence container labels of ACES pictures of no wrapping.
+    on(APP5, "ST2067-50:2018:8.2.1/EssenceContainer", E, &[
+        ("trackfile/picture/item/descriptor/ContainerFormat", "hex:060e2b340401010d0d01030102190000"),
+        ("trackfile/picture/item/Preface/EssenceContainers", "hex:0000000100000010060e2b340401010d0d01030102190000"),
+        ("trackfile/picture/essence_containers", "060e2b34.0401010d.0d010301.02190000"),
+    ]),
+    on(APP5, "ST2067-50:2018:5.2/PictureEssenceCoding", E, &[("trackfile/picture/item/descriptor/PictureCompression", "hex:060e2b340401010d0401020203010112")]),
+    on(APP5, "ST2067-50:2018:5.2/TransferCharacteristic", E, &[("trackfile/picture/item/descriptor/TransferCharacteristic", "hex:060e2b34040101010401010101020000")]),
+    on(APP5, "ST2067-50:2018:5.2/ColorPrimaries", E, &[("trackfile/picture/item/descriptor/ColorPrimaries", "hex:060e2b34040101060401010103030000")]),
+    on(APP5, "ST2067-50:2018:5.2/DescriptorItemNotAllowed", E, &[("trackfile/picture/item/descriptor/DisplayF2Offset", "u32:0")]),
+    on(APP5, "ST2067-50:2018:5.2/FrameLayout", E, &[("trackfile/picture/item/descriptor/FrameLayout", "u8:1")]),
+    on(APP5, "ST2067-50:2018:5.2/SampledArea", E, &[("trackfile/picture/item/descriptor/SampledXOffset", "u32:8")]),
+    on(APP5, "ST2067-50:2018:5.2/VideoLineMap", E, &[("trackfile/picture/item/descriptor/VideoLineMap", "hex:00000002000000040000002a00000000")]),
+    on(APP5, "ST2067-50:2018:5.2/ScanningDirection", E, &[("trackfile/picture/item/descriptor/ScanningDirection", "u8:1")]),
+    on(APP5, "ST2067-50:2018:5.2/PixelLayout", E, &[("trackfile/picture/item/descriptor/PixelLayout", "hex:52fd47fd42fd00000000000000000000")]),
+    on(APP5, "ST2067-50:2018:5.2/ContainerConstraintsSubDescriptorMissing", E, &[
+        ("trackfile/picture/klv/remove", "ContainerConstraintsSubDescriptor"),
+        ("trackfile/picture/item/descriptor/SubDescriptors", "refs:ACESPictureSubDescriptor#0,TargetFrameSubDescriptor#0"),
+    ]),
+    // The second image Track File of the Main Image track 2048 wide.
+    on(APP5_SPLIT, "ST2067-50:2018:9.2/HomogeneousImageEssence", E, &[
+        ("trackfile/picture2/item/descriptor/StoredWidth", "u32:2048"),
+        ("trackfile/picture2/item/descriptor/DisplayWidth", "u32:2048"),
+    ]),
+    on(APP5, "ST2067-50:2018:8.2.4.1/MasteringDisplayItems", E, &[("trackfile/picture/item/ACESPictureSubDescriptor/ACESMasteringDisplayMinimumLuminance", "remove")]),
+    // 501 Target Frames, each in its own Generic Stream partition.
+    on(APP5, "ST2067-50:2018:8.2.1/TargetFrameCount", E, &[("trackfile/picture/target_frames", "501")]),
+    on(APP5, "ST2067-50:2018:8.2.5.3/TargetFrameItemsMissing", E, &[("trackfile/picture/item/TargetFrameSubDescriptor/TargetFrameComponentMinRef", "remove")]),
+    on(APP5, "ST2067-50:2018:8.2.5.4/TargetFrameAncillaryResourceId", E, &[("trackfile/picture/item/TargetFrameSubDescriptor/TargetFrameAncillaryResourceID", "hex:6a0c3b1e2f4d4a8b9c1e0d2f3a4b5c6c")]),
+    on(APP5, "ST2067-50:2018:8.2.5.6/TargetFrameIndex", E, &[("trackfile/picture/item/TargetFrameSubDescriptor/TargetFrameIndex", "u64:3")]),
+    on(APP5, "ST2067-50:2018:8.2.5.9/TargetFrameAcesReference", E, &[("trackfile/picture/item/TargetFrameSubDescriptor/ACESPictureSubDescriptorInstanceID", "hex:6a0c3b1e2f4d4a8b9c1e0d2f3a4b5c6d")]),
+    on(APP5, "ST2067-50:2018:8.2.5.10/TargetFrameViewingEnvironment", E, &[("trackfile/picture/item/TargetFrameSubDescriptor/TargetFrameViewingEnvironment", "hex:060e2b340401010d0410010101040000")]),
+    on(APP5, "ST2067-50:2018:8.2.1/TargetFrameStreamMissing", E, &[("trackfile/picture/item/TargetFrameSubDescriptor/TargetFrameEssenceStreamID", "u32:9")]),
+    on(APP5, "ST2067-50:2018:8.2.5.1/TargetFrameSubDescriptorCount", E, &[
+        ("trackfile/picture/klv/remove", "TargetFrameSubDescriptor"),
+        ("trackfile/picture/item/descriptor/SubDescriptors", "refs:ContainerConstraintsSubDescriptor#0,ACESPictureSubDescriptor#0"),
+    ]),
+    on(APP5, "ST2067-50:2018:7.2/TargetFrameFileFormat", E, &[("trackfile/picture/generic_stream/0", "hex:474946383961010001000000002c00000000010001000002003b")]),
+    // A PNG of 8-bit samples.
+    on(APP5, "ST2067-50:2018:B.2/TargetFramePng", E, &[("trackfile/picture/generic_stream/0", "hex:89504e470d0a1a0a0000000d494844520000000100000001080200000090775353000000000049454e44ae426082")]),
+    // A little-endian TIFF.
+    on(APP5, "ST2067-50:2018:C.1/TargetFrameTiffHeader", E, &[
+        ("trackfile/picture/generic_stream/0", "hex:49492a000800000000000000"),
+        ("trackfile/picture/item/TargetFrameSubDescriptor/MediaType", "hex:0069006d006100670065002f0074006900660066"),
+    ]),
+    // A big-endian TIFF whose one directory has no fields.
+    on(APP5, "ST2067-50:2018:C.2/TargetFrameTiffFields", E, &[
+        ("trackfile/picture/generic_stream/0", "hex:4d4d002a00000008000000000000"),
+        ("trackfile/picture/item/TargetFrameSubDescriptor/MediaType", "hex:0069006d006100670065002f0074006900660066"),
     ]),
 ];
 

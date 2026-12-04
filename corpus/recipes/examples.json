@@ -2743,6 +2743,534 @@
       "recipe": "format = 1\nname = \"resource-edit-rate-not-sample-rate\"\nseed = 16\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"iab\"\nkind = \"iab\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\", \"iab\"]\n\n[[mutation]]\ntarget = \"cpl/0/EditRate#4\"\nvalue = \"text:48 1\"\n\n[[mutation]]\ntarget = \"cpl/0/IntrinsicDuration#3\"\nvalue = \"text:6\"\n\n[[mutation]]\ntarget = \"cpl/0/SourceDuration#3\"\nvalue = \"text:6\"\n",
       "standard": "ST 2067-201:2026",
       "title": "Resource edit rate not sample rate"
+    },
+    {
+      "description": "Each MGASADMSignalSequence element shall contain one or more Resource elements of type TrackFileResourceType, each referencing an MGA S-ADM Track File (§6.3.2): a Resource has no TrackFileId or no SourceEncoding, both required by TrackFileResourceType.",
+      "expected": {
+        "code": "ST2067-203:2023:6.3.2/SequenceResourceNotTrackFile",
+        "severity": "Error"
+      },
+      "id": "sequence-resource-not-track-file-ca559a7c",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"sequence-resource-not-track-file\"\nseed = 18\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"sadm\"\nkind = \"sadm\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\", \"sadm\"]\n\n[[mutation]]\ntarget = \"cpl/0/Resource#3\"\nvalue = \"duplicate\"\n\n[[mutation]]\ntarget = \"cpl/0/Id#16\"\nvalue = \"text:urn:uuid:6a0c3b1e-2f4d-4a8b-9c1e-0d2f3a4b5c6e\"\n\n[[mutation]]\ntarget = \"cpl/0/SourceDuration#3\"\nvalue = \"text:2\"\n\n[[mutation]]\ntarget = \"cpl/0/EntryPoint#4\"\nvalue = \"text:2\"\n\n[[mutation]]\ntarget = \"cpl/0/SourceDuration#4\"\nvalue = \"text:1\"\n\n[[mutation]]\ntarget = \"cpl/0/TrackFileId#4\"\nvalue = \"remove\"\n",
+      "standard": "ST 2067-203:2023",
+      "title": "Sequence resource not track file"
+    },
+    {
+      "description": "The ExtensionProperties element of the Composition Playlist shall include exactly one MGASADMVirtualTrackParameterSet for each MGA S-ADM Virtual Track (§6.3.4.1): an MGA S-ADM Virtual Track (the MGASADMSignalSequence elements sharing one TrackId) has none.",
+      "expected": {
+        "code": "ST2067-203:2023:6.3.4.1/VirtualTrackParameterSetMissing",
+        "severity": "Error"
+      },
+      "id": "virtual-track-parameter-set-missing-0da6913d",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"virtual-track-parameter-set-missing\"\nseed = 18\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"sadm\"\nkind = \"sadm\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\", \"sadm\"]\n\n[[mutation]]\ntarget = \"cpl/0/MGASADMVirtualTrackParameterSet\"\nvalue = \"remove\"\n",
+      "standard": "ST 2067-203:2023",
+      "title": "Virtual track parameter set missing"
+    },
+    {
+      "description": "The ExtensionProperties element of the Composition Playlist shall include exactly one MGASADMVirtualTrackParameterSet for each MGA S-ADM Virtual Track (§6.3.4.1): an MGA S-ADM Virtual Track has more than one.",
+      "expected": {
+        "code": "ST2067-203:2023:6.3.4.1/VirtualTrackParameterSetDuplicate",
+        "severity": "Error"
+      },
+      "id": "virtual-track-parameter-set-duplicate-11f1b0c3",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"virtual-track-parameter-set-duplicate\"\nseed = 18\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"sadm\"\nkind = \"sadm\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\", \"sadm\"]\n\n[[mutation]]\ntarget = \"cpl/0/MGASADMVirtualTrackParameterSet\"\nvalue = \"duplicate\"\n\n[[mutation]]\ntarget = \"cpl/0/Id#7\"\nvalue = \"text:urn:uuid:6a0c3b1e-2f4d-4a8b-9c1e-0d2f3a4b5c61\"\n",
+      "standard": "ST 2067-203:2023",
+      "title": "Virtual track parameter set duplicate"
+    },
+    {
+      "description": "No two MGASADMVirtualTrackParameterSet instances shall have the same Id values (§6.3.4.2).",
+      "expected": {
+        "code": "ST2067-203:2023:6.3.4.2/VirtualTrackParameterSetIdDuplicate",
+        "severity": "Error"
+      },
+      "id": "virtual-track-parameter-set-id-duplicate-8b5265c4",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"virtual-track-parameter-set-id-duplicate\"\nseed = 18\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"sadm\"\nkind = \"sadm\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\", \"sadm\"]\n\n[[mutation]]\ntarget = \"cpl/0/MGASADMSignalSequence\"\nvalue = \"duplicate\"\n\n[[mutation]]\ntarget = \"cpl/0/Id#16\"\nvalue = \"text:urn:uuid:6a0c3b1e-2f4d-4a8b-9c1e-0d2f3a4b5c62\"\n\n[[mutation]]\ntarget = \"cpl/0/Id#17\"\nvalue = \"text:urn:uuid:6a0c3b1e-2f4d-4a8b-9c1e-0d2f3a4b5c63\"\n\n[[mutation]]\ntarget = \"cpl/0/TrackId#5\"\nvalue = \"text:urn:uuid:6a0c3b1e-2f4d-4a8b-9c1e-0d2f3a4b5c64\"\n\n[[mutation]]\ntarget = \"cpl/0/MGASADMVirtualTrackParameterSet\"\nvalue = \"duplicate\"\n\n[[mutation]]\ntarget = \"cpl/0/TrackId#1\"\nvalue = \"text:urn:uuid:6a0c3b1e-2f4d-4a8b-9c1e-0d2f3a4b5c64\"\n\n[[mutation]]\ntarget = \"cpl/0/ResourceId#1\"\nvalue = \"text:urn:uuid:6a0c3b1e-2f4d-4a8b-9c1e-0d2f3a4b5c63\"\n",
+      "standard": "ST 2067-203:2023",
+      "title": "Virtual track parameter set id duplicate"
+    },
+    {
+      "description": "The TrackId of an MGASADMVirtualTrackParameterSet shall be the TrackId of the MGA S-ADM Virtual Track it describes (§6.3.4.3): no MGASADMSignalSequence in the Composition has that TrackId.",
+      "expected": {
+        "code": "ST2067-203:2023:6.3.4.3/VirtualTrackParameterSetOrphaned",
+        "severity": "Error"
+      },
+      "id": "virtual-track-parameter-set-orphaned-06cf2efd",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"virtual-track-parameter-set-orphaned\"\nseed = 18\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"sadm\"\nkind = \"sadm\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\", \"sadm\"]\n\n[[mutation]]\ntarget = \"cpl/0/MGASADMVirtualTrackParameterSet\"\nvalue = \"duplicate\"\n\n[[mutation]]\ntarget = \"cpl/0/Id#7\"\nvalue = \"text:urn:uuid:6a0c3b1e-2f4d-4a8b-9c1e-0d2f3a4b5c65\"\n\n[[mutation]]\ntarget = \"cpl/0/TrackId#1\"\nvalue = \"text:urn:uuid:6a0c3b1e-2f4d-4a8b-9c1e-0d2f3a4b5c66\"\n",
+      "standard": "ST 2067-203:2023",
+      "title": "Virtual track parameter set orphaned"
+    },
+    {
+      "description": "An MGASADMVirtualTrackParameterSet element shall be as defined in Table 6 (§6.3.4.1), and each MGASADMSoundfieldGroupSelector as defined in Table 7 (Subclause 6.3.5.1): Id, TrackId and MGASADMOperationalMode exactly once and in that order, Id, TrackId and ResourceId of type dcml:UUIDType, at least one MGASoundfieldGroupLinkID (dcml:UUIDType) per MGASADMSoundfieldGroupSelector.",
+      "expected": {
+        "code": "ST2067-203:2023:6.3.4.1/VirtualTrackParameterSetInvalid",
+        "severity": "Error"
+      },
+      "id": "virtual-track-parameter-set-invalid-927aa91c",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"virtual-track-parameter-set-invalid\"\nseed = 18\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"sadm\"\nkind = \"sadm\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\", \"sadm\"]\n\n[[mutation]]\ntarget = \"cpl/0/Id#6\"\nvalue = \"text:parameter-set-1\"\n",
+      "standard": "ST 2067-203:2023",
+      "title": "Virtual track parameter set invalid"
+    },
+    {
+      "description": "The MGASADMOperationalMode shall be the URI of the Operational Mode to which the MGA S-ADM Virtual Track conforms (§6.3.4.4), and each Operational Mode is identified by a predefined URI (Subclause 7.1). The value is in this document's namespace (http://www.smpte-ra.org/ns/2067-203/2022) but names no Operational Mode this document defines: the only one is Operational Mode A, http://www.smpte-ra.org/ns/2067-203/2022#Operational-Mode-A (Subclause 7.2.3). An empty value names no Operational Mode either.",
+      "expected": {
+        "code": "ST2067-203:2023:6.3.4.4/OperationalModeUnknown",
+        "severity": "Error"
+      },
+      "id": "operational-mode-unknown-5c5f91cc",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"operational-mode-unknown\"\nseed = 18\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"sadm\"\nkind = \"sadm\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\", \"sadm\"]\n\n[[mutation]]\ntarget = \"cpl/0/MGASADMOperationalMode\"\nvalue = \"text:http://www.smpte-ra.org/ns/2067-203/2022#Operational-Mode-B\"\n",
+      "standard": "ST 2067-203:2023",
+      "title": "Operational mode unknown"
+    },
+    {
+      "description": "An MGA S-ADM Virtual Track shall conform to an Operational Mode defined in this document or elsewhere (§7.1). Its MGASADMOperationalMode names an Operational Mode outside this document, which imferno does not know: conformance to that Operational Mode was not checked.",
+      "expected": {
+        "code": "ST2067-203:2023:7.1/OperationalModeNotRecognized",
+        "severity": "Warning"
+      },
+      "id": "operational-mode-not-recognized-e540efdc",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"operational-mode-not-recognized\"\nseed = 18\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"sadm\"\nkind = \"sadm\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\", \"sadm\"]\n\n[[mutation]]\ntarget = \"cpl/0/MGASADMOperationalMode\"\nvalue = \"text:urn:imferno:operational-mode-x\"\n",
+      "standard": "ST 2067-203:2023",
+      "title": "Operational mode not recognized"
+    },
+    {
+      "description": "There shall be zero or one MGASADMSoundfieldGroupSelector elements for each Resource in the MGA S-ADM Virtual Track (§6.3.4.5): an MGASADMVirtualTrackParameterSet has more than one for one Resource.",
+      "expected": {
+        "code": "ST2067-203:2023:6.3.4.5/SoundfieldGroupSelectorDuplicate",
+        "severity": "Error"
+      },
+      "id": "soundfield-group-selector-duplicate-30e76474",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"soundfield-group-selector-duplicate\"\nseed = 18\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"sadm\"\nkind = \"sadm\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\", \"sadm\"]\n\n[[mutation]]\ntarget = \"cpl/0/MGASADMSoundfieldGroupSelector\"\nvalue = \"duplicate\"\n",
+      "standard": "ST 2067-203:2023",
+      "title": "Soundfield group selector duplicate"
+    },
+    {
+      "description": "The ResourceId of an MGASADMSoundfieldGroupSelector shall be the Id of the Resource from which soundfield groups are selected (§6.3.5.2), a Resource in the MGA S-ADM Virtual Track (Subclause 6.3.4.5): no Resource of the MGASADMSignalSequence elements with the parameter set's TrackId has that Id.",
+      "expected": {
+        "code": "ST2067-203:2023:6.3.5.2/SoundfieldGroupSelectorResourceIdOrphaned",
+        "severity": "Error"
+      },
+      "id": "soundfield-group-selector-resource-id-orphaned-eee16756",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"soundfield-group-selector-resource-id-orphaned\"\nseed = 18\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"sadm\"\nkind = \"sadm\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\", \"sadm\"]\n\n[[mutation]]\ntarget = \"cpl/0/ResourceId\"\nvalue = \"text:urn:uuid:6a0c3b1e-2f4d-4a8b-9c1e-0d2f3a4b5c67\"\n",
+      "standard": "ST 2067-203:2023",
+      "title": "Soundfield group selector resource id orphaned"
+    },
+    {
+      "description": "Within each MGASADMSoundfieldGroupSelector element, no MGA Soundfield Group Label SubDescriptor instance shall be referenced more than once (§6.3.4.5): two MGASoundfieldGroupLinkID elements of one MGASADMSoundfieldGroupSelector carry the same value.",
+      "expected": {
+        "code": "ST2067-203:2023:6.3.4.5/SoundfieldGroupLinkIdDuplicate",
+        "severity": "Error"
+      },
+      "id": "soundfield-group-link-id-duplicate-8cf3d0f4",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"soundfield-group-link-id-duplicate\"\nseed = 18\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"sadm\"\nkind = \"sadm\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\", \"sadm\"]\n\n[[mutation]]\ntarget = \"cpl/0/MGASoundfieldGroupLinkID\"\nvalue = \"duplicate\"\n",
+      "standard": "ST 2067-203:2023",
+      "title": "Soundfield group link id duplicate"
+    },
+    {
+      "description": "Within a given MGA S-ADM Virtual Track, the EditRate shall remain constant (§6.3.3): Resources of the MGASADMSignalSequence elements sharing one TrackId have different Edit Rates.",
+      "expected": {
+        "code": "ST2067-203:2023:6.3.3/EditRateNotHomogeneous",
+        "severity": "Error"
+      },
+      "id": "edit-rate-not-homogeneous-403919f8",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"edit-rate-not-homogeneous\"\nseed = 21\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"sadm\"\nkind = \"sadm\"\nframes = 2\n\n[[track_file]]\nrole = \"sadm2\"\nkind = \"sadm\"\nframes = 1\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\", \"sadm+sadm2\"]\n\n[[mutation]]\ntarget = \"trackfile/sadm2/rate\"\nvalue = \"48/1\"\n\n[[mutation]]\ntarget = \"trackfile/sadm2/frames\"\nvalue = \"2\"\n",
+      "standard": "ST 2067-203:2023",
+      "title": "Edit rate not homogeneous"
+    },
+    {
+      "description": "The Edit Rate of an MGASADMSignalSequence Resource shall be an integer multiple of the Edit Rate of the Main Image Virtual Track (§6.3.2).",
+      "expected": {
+        "code": "ST2067-203:2023:6.3.2/EditRateNotMultipleOfMainImage",
+        "severity": "Error"
+      },
+      "id": "edit-rate-not-multiple-of-main-image-66d001d6",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"edit-rate-not-multiple-of-main-image\"\nseed = 18\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"sadm\"\nkind = \"sadm\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\", \"sadm\"]\n\n[[mutation]]\ntarget = \"trackfile/sadm/rate\"\nvalue = \"16/1\"\n\n[[mutation]]\ntarget = \"trackfile/sadm/frames\"\nvalue = \"2\"\n",
+      "standard": "ST 2067-203:2023",
+      "title": "Edit rate not multiple of main image"
+    },
+    {
+      "description": "Each ADMAudioSequence element shall contain one or more Resource elements of type TrackFileResourceType, each referencing an ADM Audio Track File (§6.3.2): a Resource has no TrackFileId or no SourceEncoding, both required by TrackFileResourceType.",
+      "expected": {
+        "code": "ST2067-204:2026-05:6.3.2/SequenceResourceNotTrackFile",
+        "severity": "Error"
+      },
+      "id": "sequence-resource-not-track-file-d0f8e9dc",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"sequence-resource-not-track-file\"\nseed = 19\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"adm\"\nkind = \"adm\"\nchannels = 2\n\n[[cpl]]\napp = \"app2e2026\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\", \"adm\"]\n\n[[mutation]]\ntarget = \"cpl/0/Resource#3\"\nvalue = \"duplicate\"\n\n[[mutation]]\ntarget = \"cpl/0/Id#16\"\nvalue = \"text:urn:uuid:7b1d4c2f-3a5e-4b9c-8d2f-1e3a4b5c6d79\"\n\n[[mutation]]\ntarget = \"cpl/0/SourceDuration#3\"\nvalue = \"text:4000\"\n\n[[mutation]]\ntarget = \"cpl/0/EntryPoint#4\"\nvalue = \"text:4000\"\n\n[[mutation]]\ntarget = \"cpl/0/SourceDuration#4\"\nvalue = \"text:2000\"\n\n[[mutation]]\ntarget = \"cpl/0/TrackFileId#4\"\nvalue = \"remove\"\n",
+      "standard": "ST 2067-204:2026-05",
+      "title": "Sequence resource not track file"
+    },
+    {
+      "description": "The ExtensionProperties element of the Composition Playlist shall include exactly one ADMAudioVirtualTrackParameterSet for each ADM Audio Virtual Track (§6.3.4.1): an ADM Audio Virtual Track (the ADMAudioSequence elements sharing one TrackId) has none.",
+      "expected": {
+        "code": "ST2067-204:2026-05:6.3.4.1/VirtualTrackParameterSetMissing",
+        "severity": "Error"
+      },
+      "id": "virtual-track-parameter-set-missing-28ca3f96",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"virtual-track-parameter-set-missing\"\nseed = 19\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"adm\"\nkind = \"adm\"\nchannels = 2\n\n[[cpl]]\napp = \"app2e2026\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\", \"adm\"]\n\n[[mutation]]\ntarget = \"cpl/0/ADMAudioVirtualTrackParameterSet\"\nvalue = \"remove\"\n",
+      "standard": "ST 2067-204:2026-05",
+      "title": "Virtual track parameter set missing"
+    },
+    {
+      "description": "The ExtensionProperties element of the Composition Playlist shall include exactly one ADMAudioVirtualTrackParameterSet for each ADM Audio Virtual Track (§6.3.4.1): an ADM Audio Virtual Track has more than one.",
+      "expected": {
+        "code": "ST2067-204:2026-05:6.3.4.1/VirtualTrackParameterSetDuplicate",
+        "severity": "Error"
+      },
+      "id": "virtual-track-parameter-set-duplicate-f611c94f",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"virtual-track-parameter-set-duplicate\"\nseed = 19\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"adm\"\nkind = \"adm\"\nchannels = 2\n\n[[cpl]]\napp = \"app2e2026\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\", \"adm\"]\n\n[[mutation]]\ntarget = \"cpl/0/ADMAudioVirtualTrackParameterSet\"\nvalue = \"duplicate\"\n\n[[mutation]]\ntarget = \"cpl/0/Id#7\"\nvalue = \"text:urn:uuid:7b1d4c2f-3a5e-4b9c-8d2f-1e3a4b5c6d71\"\n",
+      "standard": "ST 2067-204:2026-05",
+      "title": "Virtual track parameter set duplicate"
+    },
+    {
+      "description": "No two ADMAudioVirtualTrackParameterSet instances shall have the same Id values (§6.3.4.2).",
+      "expected": {
+        "code": "ST2067-204:2026-05:6.3.4.2/VirtualTrackParameterSetIdDuplicate",
+        "severity": "Error"
+      },
+      "id": "virtual-track-parameter-set-id-duplicate-71b7e9fd",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"virtual-track-parameter-set-id-duplicate\"\nseed = 19\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"adm\"\nkind = \"adm\"\nchannels = 2\n\n[[cpl]]\napp = \"app2e2026\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\", \"adm\"]\n\n[[mutation]]\ntarget = \"cpl/0/ADMAudioSequence\"\nvalue = \"duplicate\"\n\n[[mutation]]\ntarget = \"cpl/0/Id#16\"\nvalue = \"text:urn:uuid:7b1d4c2f-3a5e-4b9c-8d2f-1e3a4b5c6d72\"\n\n[[mutation]]\ntarget = \"cpl/0/Id#17\"\nvalue = \"text:urn:uuid:7b1d4c2f-3a5e-4b9c-8d2f-1e3a4b5c6d73\"\n\n[[mutation]]\ntarget = \"cpl/0/TrackId#5\"\nvalue = \"text:urn:uuid:7b1d4c2f-3a5e-4b9c-8d2f-1e3a4b5c6d74\"\n\n[[mutation]]\ntarget = \"cpl/0/ADMAudioVirtualTrackParameterSet\"\nvalue = \"duplicate\"\n\n[[mutation]]\ntarget = \"cpl/0/TrackId#1\"\nvalue = \"text:urn:uuid:7b1d4c2f-3a5e-4b9c-8d2f-1e3a4b5c6d74\"\n",
+      "standard": "ST 2067-204:2026-05",
+      "title": "Virtual track parameter set id duplicate"
+    },
+    {
+      "description": "The TrackId of an ADMAudioVirtualTrackParameterSet shall be the TrackId of the ADM Audio Virtual Track it describes (§6.3.4.3): no ADMAudioSequence in the Composition has that TrackId.",
+      "expected": {
+        "code": "ST2067-204:2026-05:6.3.4.3/VirtualTrackParameterSetOrphaned",
+        "severity": "Error"
+      },
+      "id": "virtual-track-parameter-set-orphaned-4e946060",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"virtual-track-parameter-set-orphaned\"\nseed = 19\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"adm\"\nkind = \"adm\"\nchannels = 2\n\n[[cpl]]\napp = \"app2e2026\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\", \"adm\"]\n\n[[mutation]]\ntarget = \"cpl/0/ADMAudioVirtualTrackParameterSet\"\nvalue = \"duplicate\"\n\n[[mutation]]\ntarget = \"cpl/0/Id#7\"\nvalue = \"text:urn:uuid:7b1d4c2f-3a5e-4b9c-8d2f-1e3a4b5c6d75\"\n\n[[mutation]]\ntarget = \"cpl/0/TrackId#1\"\nvalue = \"text:urn:uuid:7b1d4c2f-3a5e-4b9c-8d2f-1e3a4b5c6d76\"\n",
+      "standard": "ST 2067-204:2026-05",
+      "title": "Virtual track parameter set orphaned"
+    },
+    {
+      "description": "An ADMAudioVirtualTrackParameterSet element shall be as defined in Table 5 (§6.3.4.1), and each ADMSoundfieldGroupSelector as defined in Table 6 (Subclause 6.3.5.1): Id, TrackId and ADMOperationalMode exactly once and in that order, Id, TrackId and ResourceId of type dcml:UUIDType, at least one ADMSoundfieldGroupLinkID (dcml:UUIDType) per ADMSoundfieldGroupSelector.",
+      "expected": {
+        "code": "ST2067-204:2026-05:6.3.4.1/VirtualTrackParameterSetInvalid",
+        "severity": "Error"
+      },
+      "id": "virtual-track-parameter-set-invalid-f8860810",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"virtual-track-parameter-set-invalid\"\nseed = 19\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"adm\"\nkind = \"adm\"\nchannels = 2\n\n[[cpl]]\napp = \"app2e2026\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\", \"adm\"]\n\n[[mutation]]\ntarget = \"cpl/0/Id#6\"\nvalue = \"text:parameter-set-1\"\n",
+      "standard": "ST 2067-204:2026-05",
+      "title": "Virtual track parameter set invalid"
+    },
+    {
+      "description": "The ADMOperationalMode shall be the URI of the Operational Mode to which the ADM Audio Virtual Track conforms (§6.3.4.4), and each Operational Mode is identified by a predefined URI (Subclause 7.1). The value is in this document's namespace (http://www.smpte-ra.org/ns/2067-204/2022) but names no Operational Mode this document defines: the only one is Operational Mode A, http://www.smpte-ra.org/ns/2067-204/2022#Operational-Mode-A (Subclause 7.2.3). An empty value names no Operational Mode either.",
+      "expected": {
+        "code": "ST2067-204:2026-05:6.3.4.4/OperationalModeUnknown",
+        "severity": "Error"
+      },
+      "id": "operational-mode-unknown-a01bd9d4",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"operational-mode-unknown\"\nseed = 19\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"adm\"\nkind = \"adm\"\nchannels = 2\n\n[[cpl]]\napp = \"app2e2026\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\", \"adm\"]\n\n[[mutation]]\ntarget = \"cpl/0/ADMOperationalMode\"\nvalue = \"text:http://www.smpte-ra.org/ns/2067-204/2022#Operational-Mode-B\"\n",
+      "standard": "ST 2067-204:2026-05",
+      "title": "Operational mode unknown"
+    },
+    {
+      "description": "An ADM Audio Virtual Track shall conform to an Operational Mode defined in this document or elsewhere (§7.1). Its ADMOperationalMode names an Operational Mode outside this document, which imferno does not know: conformance to that Operational Mode was not checked.",
+      "expected": {
+        "code": "ST2067-204:2026-05:7.1/OperationalModeNotRecognized",
+        "severity": "Warning"
+      },
+      "id": "operational-mode-not-recognized-b275b15e",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"operational-mode-not-recognized\"\nseed = 19\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"adm\"\nkind = \"adm\"\nchannels = 2\n\n[[cpl]]\napp = \"app2e2026\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\", \"adm\"]\n\n[[mutation]]\ntarget = \"cpl/0/ADMOperationalMode\"\nvalue = \"text:urn:imferno:operational-mode-x\"\n",
+      "standard": "ST 2067-204:2026-05",
+      "title": "Operational mode not recognized"
+    },
+    {
+      "description": "There shall be zero or one ADMSoundfieldGroupSelector elements for each Resource in the ADM Audio Virtual Track (§6.3.4.5): an ADMAudioVirtualTrackParameterSet has more than one for one Resource.",
+      "expected": {
+        "code": "ST2067-204:2026-05:6.3.4.5/SoundfieldGroupSelectorDuplicate",
+        "severity": "Error"
+      },
+      "id": "soundfield-group-selector-duplicate-c1b6982e",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"soundfield-group-selector-duplicate\"\nseed = 19\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"adm\"\nkind = \"adm\"\nchannels = 2\n\n[[cpl]]\napp = \"app2e2026\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\", \"adm\"]\n\n[[mutation]]\ntarget = \"cpl/0/ADMOperationalMode\"\nvalue = \"insert-after:<adm:ADMSoundfieldGroupSelector><adm:ResourceId>urn:uuid:00000000-0000-4000-8000-000000000000</adm:ResourceId><adm:ADMSoundfieldGroupLinkID>urn:uuid:7b1d4c2f-3a5e-4b9c-8d2f-1e3a4b5c6d77</adm:ADMSoundfieldGroupLinkID></adm:ADMSoundfieldGroupSelector>\"\n\n[[mutation]]\ntarget = \"cpl/0/ResourceId\"\nvalue = \"text-of:Id#15\"\n\n[[mutation]]\ntarget = \"cpl/0/ADMSoundfieldGroupSelector\"\nvalue = \"duplicate\"\n",
+      "standard": "ST 2067-204:2026-05",
+      "title": "Soundfield group selector duplicate"
+    },
+    {
+      "description": "The ResourceId of an ADMSoundfieldGroupSelector shall be the Id of the Resource from which soundfield groups are selected (§6.3.5.2), a Resource in the ADM Audio Virtual Track (Subclause 6.3.4.5): no Resource of the ADMAudioSequence elements with the parameter set's TrackId has that Id.",
+      "expected": {
+        "code": "ST2067-204:2026-05:6.3.5.2/SoundfieldGroupSelectorResourceIdOrphaned",
+        "severity": "Error"
+      },
+      "id": "soundfield-group-selector-resource-id-orphaned-21c5e90c",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"soundfield-group-selector-resource-id-orphaned\"\nseed = 19\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"adm\"\nkind = \"adm\"\nchannels = 2\n\n[[cpl]]\napp = \"app2e2026\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\", \"adm\"]\n\n[[mutation]]\ntarget = \"cpl/0/ADMOperationalMode\"\nvalue = \"insert-after:<adm:ADMSoundfieldGroupSelector><adm:ResourceId>urn:uuid:7b1d4c2f-3a5e-4b9c-8d2f-1e3a4b5c6d78</adm:ResourceId><adm:ADMSoundfieldGroupLinkID>urn:uuid:7b1d4c2f-3a5e-4b9c-8d2f-1e3a4b5c6d77</adm:ADMSoundfieldGroupLinkID></adm:ADMSoundfieldGroupSelector>\"\n",
+      "standard": "ST 2067-204:2026-05",
+      "title": "Soundfield group selector resource id orphaned"
+    },
+    {
+      "description": "Within each ADMSoundfieldGroupSelector element, no ADMSoundfieldGroupLabelSubDescriptor instance shall be referenced more than once (§6.3.4.5): two ADMSoundfieldGroupLinkID elements of one ADMSoundfieldGroupSelector carry the same value.",
+      "expected": {
+        "code": "ST2067-204:2026-05:6.3.4.5/SoundfieldGroupLinkIdDuplicate",
+        "severity": "Error"
+      },
+      "id": "soundfield-group-link-id-duplicate-bd4c2e53",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"soundfield-group-link-id-duplicate\"\nseed = 19\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"adm\"\nkind = \"adm\"\nchannels = 2\n\n[[cpl]]\napp = \"app2e2026\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\", \"adm\"]\n\n[[mutation]]\ntarget = \"cpl/0/ADMOperationalMode\"\nvalue = \"insert-after:<adm:ADMSoundfieldGroupSelector><adm:ResourceId>urn:uuid:00000000-0000-4000-8000-000000000000</adm:ResourceId><adm:ADMSoundfieldGroupLinkID>urn:uuid:7b1d4c2f-3a5e-4b9c-8d2f-1e3a4b5c6d77</adm:ADMSoundfieldGroupLinkID></adm:ADMSoundfieldGroupSelector>\"\n\n[[mutation]]\ntarget = \"cpl/0/ResourceId\"\nvalue = \"text-of:Id#15\"\n\n[[mutation]]\ntarget = \"cpl/0/ADMSoundfieldGroupLinkID\"\nvalue = \"duplicate\"\n",
+      "standard": "ST 2067-204:2026-05",
+      "title": "Soundfield group link id duplicate"
+    },
+    {
+      "description": "The Top-Level File Package of an Image Track File shall reference an RGBA Picture Essence Descriptor (§8.2.1).",
+      "expected": {
+        "code": "ST2067-50:2018:8.2.1/ImageDescriptorNotRgba",
+        "severity": "Error"
+      },
+      "id": "image-descriptor-not-rgba-d08ccd75",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"image-descriptor-not-rgba\"\nseed = 20\n\n[[track_file]]\nrole = \"picture\"\nkind = \"aces\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app5v2018\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/descriptor_class\"\nvalue = \"CDCIDescriptor\"\n",
+      "standard": "ST 2067-50:2018",
+      "title": "Image descriptor not rgba"
+    },
+    {
+      "description": "The image essence shall be frame-wrapped as specified in ST 2065-5 (§8.2.1): the descriptor's ContainerFormat shall be the MXF-GC Frame-wrapped ACES Pictures label 060e2b34.0401010d.0d010301.02190100 (ST 2065-5:2016 §8.1, Table 5).",
+      "expected": {
+        "code": "ST2067-50:2018:8.2.1/EssenceContainer",
+        "severity": "Error"
+      },
+      "id": "essence-container-406daee3",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"essence-container\"\nseed = 20\n\n[[track_file]]\nrole = \"picture\"\nkind = \"aces\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app5v2018\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/ContainerFormat\"\nvalue = \"hex:060e2b340401010d0d01030102190000\"\n\n[[mutation]]\ntarget = \"trackfile/picture/item/Preface/EssenceContainers\"\nvalue = \"hex:0000000100000010060e2b340401010d0d01030102190000\"\n\n[[mutation]]\ntarget = \"trackfile/picture/essence_containers\"\nvalue = \"060e2b34.0401010d.0d010301.02190000\"\n",
+      "standard": "ST 2067-50:2018",
+      "title": "Essence container"
+    },
+    {
+      "description": "An Image Track File shall conform to ST 2065-5 (§5.2), whose Picture Essence Coding item shall be present and shall be the ACES uncompressed monoscopic label without alpha (060e2b34.0401010d.04010202.03040100) or with alpha (….03040200) (ST 2065-5:2016 §8.2, Table 10).",
+      "expected": {
+        "code": "ST2067-50:2018:5.2/PictureEssenceCoding",
+        "severity": "Error"
+      },
+      "id": "picture-essence-coding-f872efea",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"picture-essence-coding\"\nseed = 20\n\n[[track_file]]\nrole = \"picture\"\nkind = \"aces\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app5v2018\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/PictureCompression\"\nvalue = \"hex:060e2b340401010d0401020203010112\"\n",
+      "standard": "ST 2067-50:2018",
+      "title": "Picture essence coding"
+    },
+    {
+      "description": "An Image Track File shall conform to ST 2065-5 (§5.2), whose Transfer Characteristic item shall be present and shall be the linear label 060e2b34.04010106.04010101.01060000 (ST 2065-5:2016 §10.2.5, Table 10).",
+      "expected": {
+        "code": "ST2067-50:2018:5.2/TransferCharacteristic",
+        "severity": "Error"
+      },
+      "id": "transfer-characteristic-2e30ca8b",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"transfer-characteristic\"\nseed = 20\n\n[[track_file]]\nrole = \"picture\"\nkind = \"aces\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app5v2018\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/TransferCharacteristic\"\nvalue = \"hex:060e2b34040101010401010101020000\"\n",
+      "standard": "ST 2067-50:2018",
+      "title": "Transfer characteristic"
+    },
+    {
+      "description": "An Image Track File shall conform to ST 2065-5 (§5.2), whose Color Primaries item shall be present and shall be the ACES label 060e2b34.0401010d.04010101.03070000 (ST 2065-5:2016 §10.2.6, Table 10); the RGB values are ACES tristimulus values (COLOR.APP5.AP0 of clause 6.3.6).",
+      "expected": {
+        "code": "ST2067-50:2018:5.2/ColorPrimaries",
+        "severity": "Error"
+      },
+      "id": "color-primaries-c5fce74e",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"color-primaries\"\nseed = 20\n\n[[track_file]]\nrole = \"picture\"\nkind = \"aces\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app5v2018\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/ColorPrimaries\"\nvalue = \"hex:060e2b34040101060401010103030000\"\n",
+      "standard": "ST 2067-50:2018",
+      "title": "Color primaries"
+    },
+    {
+      "description": "An Image Track File shall conform to ST 2065-5 (§5.2), under which these descriptor items shall not be present: Signal Standard, StoredF2Offset, DisplayF2Offset, Active Format Descriptor, Alpha Transparency, Image Alignment Offset, Image Start Offset, Image End Offset, FieldDominance, Coding Equations (ST 2065-5:2016 Table 10) and Component Max Ref, Component Min Ref, Alpha Max Ref, Alpha Min Ref, Palette, PaletteLayout (Table 16).",
+      "expected": {
+        "code": "ST2067-50:2018:5.2/DescriptorItemNotAllowed",
+        "severity": "Error"
+      },
+      "id": "descriptor-item-not-allowed-c63159fd",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"descriptor-item-not-allowed\"\nseed = 20\n\n[[track_file]]\nrole = \"picture\"\nkind = \"aces\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app5v2018\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/DisplayF2Offset\"\nvalue = \"u32:0\"\n",
+      "standard": "ST 2067-50:2018",
+      "title": "Descriptor item not allowed"
+    },
+    {
+      "description": "An Image Track File shall conform to ST 2065-5 (§5.2), whose Frame Layout item shall be 00h, full frame (ST 2065-5:2016 Table 10).",
+      "expected": {
+        "code": "ST2067-50:2018:5.2/FrameLayout",
+        "severity": "Error"
+      },
+      "id": "frame-layout-8c4a4a72",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"frame-layout\"\nseed = 20\n\n[[track_file]]\nrole = \"picture\"\nkind = \"aces\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app5v2018\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/FrameLayout\"\nvalue = \"u8:1\"\n",
+      "standard": "ST 2067-50:2018",
+      "title": "Frame layout"
+    },
+    {
+      "description": "An Image Track File shall conform to ST 2065-5 (§5.2), under which Sampled Width and Sampled Height shall be absent or equal to Stored Width and Stored Height, and SampledXOffset and SampledYOffset absent or 0 (ST 2065-5:2016 Table 10).",
+      "expected": {
+        "code": "ST2067-50:2018:5.2/SampledArea",
+        "severity": "Error"
+      },
+      "id": "sampled-area-29d16913",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"sampled-area\"\nseed = 20\n\n[[track_file]]\nrole = \"picture\"\nkind = \"aces\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app5v2018\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/SampledXOffset\"\nvalue = \"u32:8\"\n",
+      "standard": "ST 2067-50:2018",
+      "title": "Sampled area"
+    },
+    {
+      "description": "An Image Track File shall conform to ST 2065-5 (§5.2), whose Video Line Map item shall be present and equal to {00h, 00h} (ST 2065-5:2016 Table 10).",
+      "expected": {
+        "code": "ST2067-50:2018:5.2/VideoLineMap",
+        "severity": "Error"
+      },
+      "id": "video-line-map-8ab01734",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"video-line-map\"\nseed = 20\n\n[[track_file]]\nrole = \"picture\"\nkind = \"aces\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app5v2018\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/VideoLineMap\"\nvalue = \"hex:00000002000000040000002a00000000\"\n",
+      "standard": "ST 2067-50:2018",
+      "title": "Video line map"
+    },
+    {
+      "description": "An Image Track File shall conform to ST 2065-5 (§5.2), whose ScanningDirection item shall be present and equal to 00h, left to right and top to bottom (ST 2065-5:2016 Table 16).",
+      "expected": {
+        "code": "ST2067-50:2018:5.2/ScanningDirection",
+        "severity": "Error"
+      },
+      "id": "scanning-direction-95d8e3e9",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"scanning-direction\"\nseed = 20\n\n[[track_file]]\nrole = \"picture\"\nkind = \"aces\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app5v2018\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/ScanningDirection\"\nvalue = \"u8:1\"\n",
+      "standard": "ST 2067-50:2018",
+      "title": "Scanning direction"
+    },
+    {
+      "description": "An Image Track File shall conform to ST 2065-5 (§5.2), whose PixelLayout item shall be {'B',253,'G',253,'R',253,0,…} for ACES images with channels B, G, R, or {'A',253,'B',253,'G',253,'R',253,0,…} with channels A, B, G, R (ST 2065-5:2016 §10.3.1).",
+      "expected": {
+        "code": "ST2067-50:2018:5.2/PixelLayout",
+        "severity": "Error"
+      },
+      "id": "pixel-layout-c8fe45cb",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"pixel-layout\"\nseed = 20\n\n[[track_file]]\nrole = \"picture\"\nkind = \"aces\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app5v2018\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/PixelLayout\"\nvalue = \"hex:52fd47fd42fd00000000000000000000\"\n",
+      "standard": "ST 2067-50:2018",
+      "title": "Pixel layout"
+    },
+    {
+      "description": "An Image Track File shall conform to ST 2065-5 (§5.2), whose essence container shall conform to ST 379-2 (ST 2065-5:2016 §5); an ST 379-2 encoder shall add a ContainerConstraintsSubDescriptor to the SubDescriptors of the top-most File Descriptor (ST 379-2:2010 §7).",
+      "expected": {
+        "code": "ST2067-50:2018:5.2/ContainerConstraintsSubDescriptorMissing",
+        "severity": "Error"
+      },
+      "id": "container-constraints-sub-descriptor-missing-230fe84a",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"container-constraints-sub-descriptor-missing\"\nseed = 20\n\n[[track_file]]\nrole = \"picture\"\nkind = \"aces\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app5v2018\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/klv/remove\"\nvalue = \"ContainerConstraintsSubDescriptor\"\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/SubDescriptors\"\nvalue = \"refs:ACESPictureSubDescriptor#0,TargetFrameSubDescriptor#0\"\n",
+      "standard": "ST 2067-50:2018",
+      "title": "Container constraints sub descriptor missing"
+    },
+    {
+      "description": "Within a composition, all image essence characteristics of clause 6.2 shall remain constant (§9.2): frame width and height, pixel encoding, frame structure, stereoscopy, frame rate, sampling, colour components and colorimetry.",
+      "expected": {
+        "code": "ST2067-50:2018:9.2/HomogeneousImageEssence",
+        "severity": "Error"
+      },
+      "id": "homogeneous-image-essence-d2565322",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"homogeneous-image-essence\"\nseed = 23\n\n[[track_file]]\nrole = \"picture\"\nkind = \"aces\"\nframes = 2\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"picture2\"\nkind = \"aces\"\nframes = 1\n\n[[cpl]]\napp = \"app5v2018\"\ntrack_files = [\"picture+picture2\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture2/item/descriptor/StoredWidth\"\nvalue = \"u32:2048\"\n\n[[mutation]]\ntarget = \"trackfile/picture2/item/descriptor/DisplayWidth\"\nvalue = \"u32:2048\"\n",
+      "standard": "ST 2067-50:2018",
+      "title": "Homogeneous image essence"
+    },
+    {
+      "description": "Either all or none of ACES Mastering Display Primaries, White Point Chromaticity, Maximum Luminance and Minimum Luminance shall be present in an ACES Picture SubDescriptor (§8.2.4.1).",
+      "expected": {
+        "code": "ST2067-50:2018:8.2.4.1/MasteringDisplayItems",
+        "severity": "Error"
+      },
+      "id": "mastering-display-items-ceaa0499",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"mastering-display-items\"\nseed = 20\n\n[[track_file]]\nrole = \"picture\"\nkind = \"aces\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app5v2018\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/ACESPictureSubDescriptor/ACESMasteringDisplayMinimumLuminance\"\nvalue = \"remove\"\n",
+      "standard": "ST 2067-50:2018",
+      "title": "Mastering display items"
+    },
+    {
+      "description": "There shall be no more than 500 Target Frames per Image Track File (§8.2.1).",
+      "expected": {
+        "code": "ST2067-50:2018:8.2.1/TargetFrameCount",
+        "severity": "Error"
+      },
+      "id": "target-frame-count-a1135b84",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"target-frame-count\"\nseed = 20\n\n[[track_file]]\nrole = \"picture\"\nkind = \"aces\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app5v2018\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/target_frames\"\nvalue = \"501\"\n",
+      "standard": "ST 2067-50:2018",
+      "title": "Target frame count"
+    },
+    {
+      "description": "A Target Frame SubDescriptor shall contain the items of Table 7 (§8.2.5.3): Target Frame Ancillary Resource ID, Media Type, Target Frame Index, Target Frame Transfer Characteristic, Target Frame Color Primaries, Target Frame Component Max Ref, Target Frame Component Min Ref and Target Frame Essence Stream ID.",
+      "expected": {
+        "code": "ST2067-50:2018:8.2.5.3/TargetFrameItemsMissing",
+        "severity": "Error"
+      },
+      "id": "target-frame-items-missing-bd4e88d3",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"target-frame-items-missing\"\nseed = 20\n\n[[track_file]]\nrole = \"picture\"\nkind = \"aces\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app5v2018\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/TargetFrameSubDescriptor/TargetFrameComponentMinRef\"\nvalue = \"remove\"\n",
+      "standard": "ST 2067-50:2018",
+      "title": "Target frame items missing"
+    },
+    {
+      "description": "The Target Frame Ancillary Resource ID shall be a version 5 UUID (§8.2.5.4).",
+      "expected": {
+        "code": "ST2067-50:2018:8.2.5.4/TargetFrameAncillaryResourceId",
+        "severity": "Error"
+      },
+      "id": "target-frame-ancillary-resource-id-12af436e",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"target-frame-ancillary-resource-id\"\nseed = 20\n\n[[track_file]]\nrole = \"picture\"\nkind = \"aces\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app5v2018\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/TargetFrameSubDescriptor/TargetFrameAncillaryResourceID\"\nvalue = \"hex:6a0c3b1e2f4d4a8b9c1e0d2f3a4b5c6c\"\n",
+      "standard": "ST 2067-50:2018",
+      "title": "Target frame ancillary resource id"
+    },
+    {
+      "description": "The Target Frame Index shall be the index, counted from zero, of a frame of the image essence (§8.2.5.6).",
+      "expected": {
+        "code": "ST2067-50:2018:8.2.5.6/TargetFrameIndex",
+        "severity": "Error"
+      },
+      "id": "target-frame-index-e89ef219",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"target-frame-index\"\nseed = 20\n\n[[track_file]]\nrole = \"picture\"\nkind = \"aces\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app5v2018\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/TargetFrameSubDescriptor/TargetFrameIndex\"\nvalue = \"u64:3\"\n",
+      "standard": "ST 2067-50:2018",
+      "title": "Target frame index"
+    },
+    {
+      "description": "If present, the ACES Picture SubDescriptor Instance ID of a Target Frame SubDescriptor shall be the Instance ID of an ACES Picture SubDescriptor (§8.2.5.9).",
+      "expected": {
+        "code": "ST2067-50:2018:8.2.5.9/TargetFrameAcesReference",
+        "severity": "Error"
+      },
+      "id": "target-frame-aces-reference-537aaad4",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"target-frame-aces-reference\"\nseed = 20\n\n[[track_file]]\nrole = \"picture\"\nkind = \"aces\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app5v2018\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/TargetFrameSubDescriptor/ACESPictureSubDescriptorInstanceID\"\nvalue = \"hex:6a0c3b1e2f4d4a8b9c1e0d2f3a4b5c6d\"\n",
+      "standard": "ST 2067-50:2018",
+      "title": "Target frame aces reference"
+    },
+    {
+      "description": "If present, the Target Frame Viewing Environment shall be the label of Table 12 (theatrical), Table 13 (HDTV) or Table 14 (HDR) (§8.2.5.10).",
+      "expected": {
+        "code": "ST2067-50:2018:8.2.5.10/TargetFrameViewingEnvironment",
+        "severity": "Error"
+      },
+      "id": "target-frame-viewing-environment-b1aab562",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"target-frame-viewing-environment\"\nseed = 20\n\n[[track_file]]\nrole = \"picture\"\nkind = \"aces\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app5v2018\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/TargetFrameSubDescriptor/TargetFrameViewingEnvironment\"\nvalue = \"hex:060e2b340401010d0410010101040000\"\n",
+      "standard": "ST 2067-50:2018",
+      "title": "Target frame viewing environment"
     }
   ],
   "format": 1

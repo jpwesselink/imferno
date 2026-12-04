@@ -215,8 +215,10 @@ pub struct SidecarRecipe {
 pub struct TrackSpec {
     /// Name CPLs refer to it by; also its role path (`trackfile/<role>`).
     pub role: String,
-    /// `picture`, `audio`, `timed-text`, `isxd` (ST 2067-202 data) or
-    /// `iab` (ST 2067-201 immersive audio).
+    /// `picture`, `audio`, `timed-text`, `isxd` (ST 2067-202 data),
+    /// `iab` (ST 2067-201 immersive audio), `sadm` (ST 2067-203 MGA S-ADM
+    /// audio), `adm` (ST 2067-204 PCM audio with ADM metadata) or `aces`
+    /// (ST 2065-5 ACES pictures for ST 2067-50).
     pub kind: String,
     /// Picture: the Application whose descriptor it is written for;
     /// default: that of the first CPL playing it.
@@ -250,7 +252,8 @@ pub struct TrackSpec {
 #[serde(deny_unknown_fields)]
 pub struct CplRecipe {
     pub app: String,
-    /// Roles of the Track Files it plays.
+    /// Roles of the Track Files it plays, one Sequence each; `a+b` plays
+    /// Track Files a and b one after the other in one Sequence.
     pub track_files: Vec<String>,
 }
 
@@ -267,7 +270,15 @@ pub struct CplRecipe {
 ///   BER length of the essence elements: `shortest` or `<n>` bytes),
 ///   `add_sub_descriptor` (`<Set> from <Set>`: a new sub-descriptor of the
 ///   first class with the items of the second, its own InstanceID and
-///   MCALinkID, referenced by the File Descriptor),
+///   MCALinkID, referenced by the File Descriptor; `<Set>` alone: one with
+///   only its InstanceID and LinkedGenerationID), `descriptor_class` (a
+///   set symbol: the File Descriptor's set key becomes that class's),
+///   `index_flags` (`u8:<n>`: the Flags of every Index Entry), `rate`
+///   (`<n>/<d>`) and `frames` (`<n>`) (the Track File built at that edit
+///   rate or duration), `target_frames` (`<n>`: the ACES Target Frame
+///   written n times, each in its own Generic Stream partition),
+///   `generic_stream/<k>` (`hex:<bytes>`: the resource of Generic Stream
+///   partition k, from 0),
 ///   `elements` (the essence bytes cut into `<n>` elements), `essence`
 ///   (`replace:<old>=><new>`: the first `<old>` in the text of the essence
 ///   elements, such as the timed text document or an ISXD document,
@@ -297,7 +308,9 @@ pub struct CplRecipe {
 ///   (`<Element>#<k>` for the k-th, from 0): value `remove`, `duplicate`,
 ///   `text:<s>`,
 ///   `insert-after:<xml>`, `insert-before:<xml>`, `attr:<name>=<value>`
-///   (element `?xml` is the XML declaration) or `rename:<qname>`.
+///   (element `?xml` is the XML declaration), `rename:<qname>` or
+///   `text-of:<Element>#<k>` (the text of another element of the
+///   document).
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -314,6 +327,7 @@ const APPS: &[(&str, App)] = &[
     ("app2e2020", App::App2E(App2E::V2020)),
     ("app2e2023", App::App2E(App2E::V2023)),
     ("app2e2026", App::App2E(App2E::V2026)),
+    ("app5v2018", App::App5),
 ];
 
 fn app(name: &str) -> Result<App, RecipeError> {
@@ -326,6 +340,13 @@ fn app(name: &str) -> Result<App, RecipeError> {
                 APPS.iter().map(|(n, _)| *n).collect::<Vec<_>>().join(", ")
             ))
         })
+}
+
+/// Whether CPL `c` plays the Track File `role` (an entry `a+b` plays both).
+fn plays(c: &CplRecipe, role: &str) -> bool {
+    c.track_files
+        .iter()
+        .any(|g| g.split('+').any(|r| r == role))
 }
 
 fn app_name(a: App) -> &'static str {
@@ -453,8 +474,8 @@ impl Recipe {
         });
         for c in &r.cpls {
             app(&c.app)?;
-            for role in &c.track_files {
-                if !r.track_files.iter().any(|t| &t.role == role) {
+            for role in c.track_files.iter().flat_map(|g| g.split('+')) {
+                if !r.track_files.iter().any(|t| t.role == role) {
                     return Err(invalid(format!(
                         "CPL {} plays Track File {role:?}, which the recipe does not have",
                         c.app
@@ -471,7 +492,7 @@ impl Recipe {
             }
             let player = cpls
                 .iter()
-                .find(|c| c.track_files.contains(&t.role))
+                .find(|c| plays(c, &t.role))
                 .map(|c| app(&c.app))
                 .transpose()?
                 .unwrap_or(first_app);
@@ -529,7 +550,25 @@ impl Recipe {
                     t.color = Some(color);
                     t.ht = Some(t.ht.unwrap_or(false));
                 }
-                "audio" | "timed-text" | "isxd" | "iab" => {
+                "aces" => {
+                    for (f, set) in [
+                        ("app", t.app.is_some()),
+                        ("bits", t.bits.is_some()),
+                        ("color", t.color.is_some()),
+                        ("ht", t.ht.is_some()),
+                        ("channels", t.channels.is_some()),
+                    ] {
+                        not_for(f, set)?;
+                    }
+                    t.width = Some(t.width.unwrap_or(1920));
+                    t.height = Some(t.height.unwrap_or(1080));
+                    for (what, n) in [("width", t.width), ("height", t.height)] {
+                        if n == Some(0) {
+                            return Err(invalid(format!("Track File {:?}: {what} 0", t.role)));
+                        }
+                    }
+                }
+                "audio" | "timed-text" | "isxd" | "iab" | "sadm" | "adm" => {
                     for (f, set) in [
                         ("app", t.app.is_some()),
                         ("width", t.width.is_some()),
@@ -540,7 +579,7 @@ impl Recipe {
                     ] {
                         not_for(f, set)?;
                     }
-                    if t.kind == "audio" {
+                    if t.kind == "audio" || t.kind == "adm" {
                         let ch = t.channels.unwrap_or(2);
                         if ch != 2 && ch != 6 {
                             return Err(invalid(format!(
@@ -556,7 +595,7 @@ impl Recipe {
                 other => {
                     return Err(invalid(format!(
                         "Track File {:?}: kind {other:?}; known: picture, audio, timed-text, \
-                         isxd, iab",
+                         isxd, iab, sadm, adm, aces",
                         t.role
                     )))
                 }
@@ -566,7 +605,8 @@ impl Recipe {
             r.cpls[n]
                 .track_files
                 .iter()
-                .filter_map(|role| r.track_files.iter().find(|t| &t.role == role))
+                .flat_map(|g| g.split('+'))
+                .filter_map(|role| r.track_files.iter().find(|t| t.role == role))
                 .map(|t| t.kind.as_str())
                 .collect()
         };
@@ -658,9 +698,9 @@ impl Recipe {
     /// rate 25/1 under a 24/1 CPL), `index-rate-mismatch` (the index edit
     /// rate alone), `mcatitle-missing`; `opl` (an Output Profile List
     /// of the CPL with every macro but `preset`) and `scm` (a Sidecar
-    /// Composition Map with one sidecar asset, `notes`); and `isxd` and
-    /// `iab` (an ISXD or IAB Track File, role `isxd` or `iab`, after the
-    /// others). The name is the preset.
+    /// Composition Map with one sidecar asset, `notes`); and `isxd`, `iab`,
+    /// `sadm` and `adm` (an ISXD, IAB, MGA S-ADM or ADM Audio Track File,
+    /// its role the kind, after the others). The name is the preset.
     pub fn preset(preset: &str, seed: u64) -> Result<Recipe, RecipeError> {
         let parts: Vec<&str> = preset.split('-').collect();
         let a = app(parts[0])?;
@@ -684,6 +724,7 @@ impl Recipe {
         };
         let mut tt = true;
         let mut extra = Vec::new();
+        let mut split: Vec<String> = Vec::new();
         let mut mutations = Vec::new();
         let mut opls = Vec::new();
         let mut scms = Vec::new();
@@ -728,7 +769,10 @@ impl Recipe {
                 "ht" => picture.ht = Some(true),
                 "pcm51" => audio.channels = Some(6),
                 "nott" => tt = false,
-                k @ ("isxd" | "iab") => extra.push(k.to_string()),
+                k @ ("isxd" | "iab" | "sadm" | "adm") => extra.push(k.to_string()),
+                // A second Track File of the kind, played after the first in
+                // its Sequence: the first two thirds, the second the rest.
+                k @ ("sadm2" | "adm2" | "picture2") => split.push(k.to_string()),
                 "opl" => opls.push(OplRecipe {
                     cpl: 0,
                     macros: Vec::new(),
@@ -764,6 +808,10 @@ impl Recipe {
             }
             i += used;
         }
+        // Application #5: an ACES Image Track File (ST 2067-50:2018 §8).
+        if a == App::App5 {
+            picture.kind = "aces".into();
+        }
         audio.rate = picture.rate.clone();
         let mut track_files = vec![picture, audio];
         if tt {
@@ -778,11 +826,36 @@ impl Recipe {
         for kind in extra {
             track_files.push(TrackSpec {
                 role: kind.clone(),
+                channels: (kind == "adm").then_some(2),
                 kind,
                 rate: track_files[0].rate.clone(),
-                channels: None,
                 ..track_files[1].clone()
             });
+        }
+
+        let mut roles: Vec<String> = track_files.iter().map(|t| t.role.clone()).collect();
+        for second in split {
+            let first = second.trim_end_matches('2').to_string();
+            let at = track_files
+                .iter()
+                .position(|t| t.role == first)
+                .ok_or_else(|| invalid(format!("preset {preset:?}: {second} without {first}")))?;
+            let total = if track_files[at]
+                .rate
+                .as_deref()
+                .is_some_and(|r| r.ends_with("/1001"))
+            {
+                5
+            } else {
+                3
+            };
+            track_files[at].frames = Some(total - 1);
+            let mut t = track_files[at].clone();
+            t.role = second.clone();
+            t.frames = Some(1);
+            track_files.push(t);
+            let g = roles.iter_mut().find(|r| **r == first).expect("listed");
+            *g = format!("{first}+{second}");
         }
 
         let recipe = Recipe {
@@ -792,7 +865,7 @@ impl Recipe {
             core: None,
             cpls: vec![CplRecipe {
                 app: app_name(a).into(),
-                track_files: track_files.iter().map(|t| t.role.clone()).collect(),
+                track_files: roles,
             }],
             track_files,
             opls,
@@ -826,6 +899,21 @@ enum Change {
     /// `.1` set, its own InstanceID (and MCALinkID), added to the File
     /// Descriptor's SubDescriptors.
     AddSubDescriptor(String, String),
+    /// A new sub-descriptor of class `.0` with only its InstanceID, added
+    /// to the File Descriptor's SubDescriptors.
+    AddBareSubDescriptor(String),
+    /// The File Descriptor's set key becomes that of class `.0`.
+    DescriptorClass(String),
+    /// The Flags byte of every Index Entry.
+    IndexFlags(u8),
+    /// The bytes of Generic Stream resource `.0` (from 0).
+    GenericStreamData(usize, Vec<u8>),
+    /// The ACES Target Frame and its sub-descriptor written `.0` times.
+    TargetFrames(usize),
+    /// The Track File built at another edit rate (before the others).
+    Rate(Rate),
+    /// The Track File built with another duration (before the others).
+    Frames(u64),
     Omit,
     FileName(String),
     Klv(KlvChange),
@@ -935,6 +1023,17 @@ fn parse_xml_mutation(m: &MutationSpec, r: &Recipe) -> Result<Option<XmlEdit>, R
     let v = m.value.as_str();
     let op = if v == "remove" {
         XmlOp::Remove
+    } else if let Some((el, k)) = v.strip_prefix("text-of:").map(|t| match t.split_once('#') {
+        Some((el, k)) => (el, k.parse().ok()),
+        None => (t, Some(0)),
+    }) {
+        let k = k.filter(|_| !el.is_empty()).ok_or_else(|| {
+            invalid(format!(
+                "mutation {:?} = {:?}: text-of:<Element>#<k>",
+                m.target, m.value
+            ))
+        })?;
+        XmlOp::TextOf(el.to_string(), k)
     } else if let Some(t) = v.strip_prefix("text:") {
         XmlOp::Text(t.to_string())
     } else if let Some(t) = v.strip_prefix("insert-after:") {
@@ -1044,6 +1143,50 @@ fn parse_mutation(m: &MutationSpec, r: &Recipe) -> Result<Mutation, RecipeError>
             Change::Essence(old.to_string(), new.to_string())
         }
         "essence_key" => Change::EssenceKey(Ul::parse_urn(v).ok_or_else(|| bad("not a UL"))?),
+        "add_sub_descriptor" if !v.contains(" from ") => {
+            let class = v.trim();
+            if !register().has_group(class) {
+                return Err(bad(&format!(
+                    "{class} is not a set of the SMPTE Groups register"
+                )));
+            }
+            Change::AddBareSubDescriptor(class.to_string())
+        }
+        "descriptor_class" => {
+            let class = v.trim();
+            if !register().has_group(class) {
+                return Err(bad(&format!(
+                    "{class} is not a set of the SMPTE Groups register"
+                )));
+            }
+            Change::DescriptorClass(class.to_string())
+        }
+        "rate" => Change::Rate(rate(v).map_err(|_| bad("not <n>/<d>"))?),
+        "frames" => Change::Frames(
+            v.parse()
+                .ok()
+                .filter(|n| (1..=MAX_FRAMES).contains(n))
+                .ok_or_else(|| bad("1 to MAX_FRAMES frames"))?,
+        ),
+        "index_flags" => Change::IndexFlags(
+            v.strip_prefix("u8:")
+                .and_then(|n| n.parse().ok())
+                .ok_or_else(|| bad("u8:<n>"))?,
+        ),
+        "target_frames" => Change::TargetFrames(
+            v.parse()
+                .ok()
+                .filter(|n| (1..=1000).contains(n))
+                .ok_or_else(|| bad("1 to 1000 Target Frames"))?,
+        ),
+        f if f.starts_with("generic_stream/") => Change::GenericStreamData(
+            f["generic_stream/".len()..]
+                .parse()
+                .map_err(|_| bad("generic_stream/<n>"))?,
+            v.strip_prefix("hex:")
+                .and_then(hex)
+                .ok_or_else(|| bad("hex:<bytes>"))?,
+        ),
         "add_sub_descriptor" => {
             let (class, from) = v
                 .split_once(" from ")
@@ -1242,6 +1385,32 @@ fn element_ul(element: &str) -> Option<Ul> {
     }
 }
 
+/// Add `id` to the SubDescriptors of the File Descriptor.
+fn add_sub_descriptor_ref(model: &mut TrackFileModel, id: uuid::Uuid) {
+    let reg = register();
+    let e = |s: &str| reg.element(s);
+    let dkey = reg.set_key(descriptor_symbol(model));
+    let d = model
+        .header_metadata
+        .iter_mut()
+        .find(|s| s.key == dkey)
+        .expect("a File Descriptor");
+    let mut ids: Vec<uuid::Uuid> = d
+        .get(&e("SubDescriptors"))
+        .map(|b| {
+            b.get(8..)
+                .unwrap_or_default()
+                .as_chunks::<16>()
+                .0
+                .iter()
+                .map(|c| uuid::Uuid::from_bytes(*c))
+                .collect()
+        })
+        .unwrap_or_default();
+    ids.push(id);
+    d.set(e("SubDescriptors"), val::uuid_batch(&ids));
+}
+
 fn descriptor_symbol(model: &TrackFileModel) -> &'static str {
     [
         "RGBADescriptor",
@@ -1250,6 +1419,7 @@ fn descriptor_symbol(model: &TrackFileModel) -> &'static str {
         "DCTimedTextDescriptor",
         "ISXDDataEssenceDescriptor",
         "IABEssenceDescriptor",
+        "MGASoundEssenceDescriptor",
     ]
     .into_iter()
     .find(|s| model.sets(s).next().is_some())
@@ -1304,27 +1474,77 @@ fn apply(tf: &mut TrackFile, change: Change) -> Result<(), RecipeError> {
             if set.get(&e("MCALinkID")).is_some() {
                 set.set(e("MCALinkID"), val::uuid(fresh("link")));
             }
+            add_sub_descriptor_ref(model, id);
+            model.header_metadata.push(set);
+        }
+        Change::AddBareSubDescriptor(class) => {
+            let e = |s: &str| reg.element(s);
+            let id = crate::derived_uuid(tf.seed, &format!("{}/added/{class}/instance", tf.id));
+            let mut set =
+                crate::klv::LocalSet::new(reg.set_key(&class)).with(e("InstanceID"), val::uuid(id));
+            // The generation of the File Descriptor.
+            let dkey = reg.set_key(descriptor_symbol(model));
+            if let Some(g) = model
+                .header_metadata
+                .iter()
+                .find(|s| s.key == dkey)
+                .and_then(|d| d.get(&e("LinkedGenerationID")))
+            {
+                set.set(e("LinkedGenerationID"), g.to_vec());
+            }
+            add_sub_descriptor_ref(model, id);
+            model.header_metadata.push(set);
+        }
+        Change::DescriptorClass(class) => {
             let dkey = reg.set_key(descriptor_symbol(model));
             let d = model
                 .header_metadata
                 .iter_mut()
                 .find(|s| s.key == dkey)
                 .expect("a File Descriptor");
-            let mut ids: Vec<uuid::Uuid> = d
-                .get(&e("SubDescriptors"))
-                .map(|b| {
-                    b.get(8..)
-                        .unwrap_or_default()
-                        .as_chunks::<16>()
-                        .0
-                        .iter()
-                        .map(|c| uuid::Uuid::from_bytes(*c))
-                        .collect()
-                })
-                .unwrap_or_default();
-            ids.push(id);
-            d.set(e("SubDescriptors"), val::uuid_batch(&ids));
-            model.header_metadata.push(set);
+            d.key = reg.set_key(&class);
+        }
+        // Applied when the Track File was built.
+        Change::Rate(_) | Change::Frames(_) => {}
+        Change::IndexFlags(f) => match &mut model.index {
+            Some(crate::mxf::IndexTable::Vbr { flags, .. })
+            | Some(crate::mxf::IndexTable::VbrUnits { flags, .. }) => *flags = f,
+            _ => return Err(invalid("index_flags: the Track File has no VBR index")),
+        },
+        Change::GenericStreamData(k, data) => {
+            let g = model.generic_streams.get_mut(k).ok_or_else(|| {
+                invalid(format!(
+                    "generic_stream/{k}: the Track File has no such stream"
+                ))
+            })?;
+            g.data = data;
+        }
+        Change::TargetFrames(n) => {
+            let key = reg.set_key("TargetFrameSubDescriptor");
+            let e = |s: &str| reg.element(s);
+            let first = model
+                .header_metadata
+                .iter()
+                .find(|s| s.key == key)
+                .cloned()
+                .ok_or_else(|| invalid("target_frames: the Track File has no Target Frame"))?;
+            let stream =
+                model.generic_streams.first().cloned().ok_or_else(|| {
+                    invalid("target_frames: the Track File has no Generic Stream")
+                })?;
+            let sid = stream.body_sid;
+            for k in 1..n {
+                let mut set = first.clone();
+                let id = crate::derived_uuid(tf.seed, &format!("{}/target-frame/{k}", tf.id));
+                set.set(e("InstanceID"), val::uuid(id));
+                set.set(e("TargetFrameEssenceStreamID"), val::u32(sid + k as u32));
+                add_sub_descriptor_ref(model, id);
+                model.header_metadata.push(set);
+                model.generic_streams.push(crate::mxf::GenericStream {
+                    body_sid: sid + k as u32,
+                    data: stream.data.clone(),
+                });
+            }
         }
         Change::IndexShift(n) => match &mut model.index {
             Some(crate::mxf::IndexTable::VbrUnits { offsets, .. }) => {
@@ -1468,12 +1688,20 @@ impl Imp {
         imp.core = Some(package_core);
         let mut track_hashes = std::collections::BTreeMap::new();
         for t in &r.track_files {
-            let q = rate(t.rate.as_deref().expect("normalized"))?;
-            let frames = t.frames.expect("normalized");
+            let mut q = rate(t.rate.as_deref().expect("normalized"))?;
+            let mut frames = t.frames.expect("normalized");
+            // `rate` and `frames` mutations build the Track File anew.
+            for m in &r.mutations {
+                match parse_mutation(m, &r)? {
+                    Mutation::Track(role, Change::Rate(x)) if role == t.role => q = x,
+                    Mutation::Track(role, Change::Frames(n)) if role == t.role => frames = n,
+                    _ => {}
+                }
+            }
             let player = r
                 .cpls
                 .iter()
-                .find(|c| c.track_files.contains(&t.role))
+                .find(|c| plays(c, &t.role))
                 .map(|c| app(&c.app))
                 .transpose()?
                 .unwrap_or(imp.app);
@@ -1526,6 +1754,26 @@ impl Imp {
                     .edit_rate(q.num, q.den)
                     .frames(frames)
                     .build(),
+                "aces" => TrackFile::aces()
+                    .seed(seed)
+                    .role(role)
+                    .width(t.width.expect("normalized"))
+                    .height(t.height.expect("normalized"))
+                    .edit_rate(q.num, q.den)
+                    .frames(frames)
+                    .build(),
+                "sadm" => TrackFile::sadm()
+                    .seed(seed)
+                    .role(role)
+                    .edit_rate(q.num, q.den)
+                    .frames(frames)
+                    .build(),
+                "adm" => TrackFile::audio_pcm(48_000, t.channels.expect("normalized"))
+                    .adm(true)
+                    .seed(seed)
+                    .role(role)
+                    .frames_at(frames, q)
+                    .build(),
                 _ => TrackFile::timed_text()
                     .seed(seed)
                     .role(role)
@@ -1547,6 +1795,7 @@ impl Imp {
                 "track_files": c
                     .track_files
                     .iter()
+                    .flat_map(|g| g.split('+'))
                     .map(|role| &track_hashes[role])
                     .collect::<Vec<_>>(),
                 "case": id,

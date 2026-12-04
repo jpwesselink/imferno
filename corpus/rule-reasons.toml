@@ -423,3 +423,41 @@ kind = "needs-builder:file-layout"
 
 ["ST429-9/MultipleAssetMaps"]
 kind = "needs-builder:file-layout"
+
+# ── ST 2067-203 (MGA S-ADM) ──
+
+["ST2067-203/TrackFileNotMGA"]
+kind = "never-alone"
+reason = "imferno checks a Track File by the kind of its descriptor, not by the track that plays it: a sound descriptor other than MGA also breaks the ST 2067-2 WAVE PCM rule (SoundDescriptorNotWAVEPCM), an IAB or picture descriptor the rules of IAB or of the image application; that set is what fires."
+
+# ── ST 2067-204 (ADM audio) ──
+
+["ST2067-204/TrackFileNotWAVEPCM"]
+kind = "never-alone"
+reason = "An ADM Audio Track File complies with ST 2067-2:2020 §5.3.4, so a sound descriptor other than WAVE PCM also breaks ST 2067-2 SoundDescriptorNotWAVEPCM; a picture descriptor gets the rules of the image application."
+
+["ST2067-204/EditRateNotHomogeneous"]
+kind = "never-alone"
+reason = "An ADM Audio Track File is WAVE PCM audio, whose edit rate is its audio sample rate (ST 2067-5 TrackEditRate), so a track whose edit rate changes also changes its audio sample rate (AudioSampleRateNotHomogeneous)."
+
+["ST2067-204/AudioSampleRateNotHomogeneous"]
+kind = "never-alone"
+reason = "An ADM Audio Track File is WAVE PCM audio, whose edit rate is its audio sample rate: a Track File of another sample rate also has another edit rate (EditRateNotHomogeneous), or breaks ST 2067-5 TrackEditRate and the ST 2067-2 descriptor rules when only the AudioSampleRate item changes."
+
+# ── ST 2067-50 (App #5 ACES) ──
+
+["ST2067-50/ApplicationIdentification"]
+kind = "never-alone"
+reason = "imferno picks the App #5 rules by the ApplicationIdentification value, so a CPL that names another value is checked against that application instead (an App #2E value gives the App #2E image rules on the ACES descriptor); the rule fires only when App #5 is chosen as an option."
+
+["ST2067-50/FrameRate"]
+kind = "never-alone"
+reason = "A frame rate of zero in the image descriptor also differs from the edit rate of its track and Resource (ST 2067-5 TrackEditRate, ST 2067-2 MainImageEditRateMismatch); a zero Resource edit rate is refused by the CPL schema."
+
+["ST2067-50/TargetFrameMediaType"]
+kind = "never-alone"
+reason = "A Target Frame of a Media Type other than TIFF or PNG cannot match its resource, which imferno reads: TargetFrameFileFormat fires with it."
+
+["ST2067-50/SegmentDuration"]
+kind = "never-alone"
+reason = "A segment that holds a fractional number of audio samples cannot end its audio track with its picture: ST 2067-3 SegmentDurationIntegerEditUnits fires with it."

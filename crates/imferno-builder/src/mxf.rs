@@ -39,7 +39,24 @@ impl PartitionStatus {
 enum Kind {
     Header,
     Body,
+    /// A Generic Stream partition (ST 410): key byte 14 03h, byte 15 11h.
+    GenericStream,
     Footer,
+}
+
+/// The key of the Generic Stream Data Element that carries a resource in
+/// a Generic Stream partition (ST 410; the key ST 2131:2026-05 §7 and ST
+/// 429-5 Ancillary Resource wrapping use).
+pub const GENERIC_STREAM_DATA_ELEMENT: Ul = Ul([
+    0x06, 0x0e, 0x2b, 0x34, 0x01, 0x01, 0x01, 0x0c, 0x0d, 0x01, 0x05, 0x09, 0x01, 0x00, 0x00, 0x00,
+]);
+
+/// A resource in a Generic Stream partition of its own, such as an ACES
+/// Target Frame (ST 2067-50:2018 §8.2.1).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GenericStream {
+    pub body_sid: u32,
+    pub data: Vec<u8>,
 }
 
 /// How the essence is wrapped in the Generic Container (ST 379-1 §7).
@@ -134,6 +151,9 @@ pub struct TrackFileModel {
     pub random_index_pack: bool,
     /// Bytes before the header partition pack (ST 377-1 §6.5 Run-In).
     pub run_in: Vec<u8>,
+    /// Generic Stream partitions, written after the essence and index
+    /// partitions, before the footer.
+    pub generic_streams: Vec<GenericStream>,
 }
 
 /// Where each partition of a written file is.
@@ -198,12 +218,12 @@ impl TrackFileModel {
 
     fn pack(&self, f: &PackFields) -> Klv {
         let reg = register();
-        let kind = match f.kind {
-            Kind::Header => "HeaderPartition",
-            Kind::Body => "BodyPartition",
-            Kind::Footer => "FooterPartition",
+        let key = match f.kind {
+            Kind::Header => reg.pack_key(&format!("HeaderPartition{}", f.status.symbol())),
+            Kind::Body => reg.pack_key(&format!("BodyPartition{}", f.status.symbol())),
+            Kind::GenericStream => reg.pack_key("GenericStreamPartition"),
+            Kind::Footer => reg.pack_key(&format!("FooterPartition{}", f.status.symbol())),
         };
-        let key = reg.pack_key(&format!("{kind}{}", f.status.symbol()));
         let mut v = Vec::with_capacity(88 + 16 * self.essence_containers.len());
         v.extend(val::u16(self.major_version));
         v.extend(val::u16(self.minor_version));
@@ -417,6 +437,17 @@ impl TrackFileModel {
         if self.footer_index_copy && footer_index.is_empty() {
             footer_index = index;
         }
+        for g in &self.generic_streams {
+            parts.push(Part {
+                kind: Kind::GenericStream,
+                status: self.body_status,
+                header: Vec::new(),
+                index: Vec::new(),
+                essence: Klv::new(GENERIC_STREAM_DATA_ELEMENT, g.data.clone()).encode(),
+                index_sid: 0,
+                body_sid: g.body_sid,
+            });
+        }
         if self.footer {
             let header = if self.footer_header_metadata {
                 self.header_metadata_bytes(0)
@@ -516,7 +547,11 @@ impl TrackFileModel {
                 header_byte_count: header_count,
                 index_byte_count: index_count,
                 index_sid: p.index_sid,
-                body_offset: if p.body_sid != 0 { stream_offset } else { 0 },
+                body_offset: if p.body_sid != 0 && p.kind != Kind::GenericStream {
+                    stream_offset
+                } else {
+                    0
+                },
                 body_sid: p.body_sid,
             };
             if p.kind == Kind::Header {
@@ -528,7 +563,9 @@ impl TrackFileModel {
             pack.encode_into(&mut out);
             out.extend(body);
             layout.partitions.push((p.body_sid, this));
-            stream_offset += p.essence.len() as u64;
+            if p.kind != Kind::GenericStream {
+                stream_offset += p.essence.len() as u64;
+            }
             previous = this;
         }
 

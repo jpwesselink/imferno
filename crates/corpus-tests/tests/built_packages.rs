@@ -132,6 +132,27 @@ fn opl_presets_validate_without_errors() {
     }
 }
 
+/// The presets with S-ADM or ADM audio, or of Application #5: no Error,
+/// and beyond [`EXPECTED`] only what imferno says it did not check of the
+/// audio metadata and the ACES images.
+#[test]
+fn plugin_presets_validate_without_errors() {
+    const NOT_CHECKED: &[&str] = &[
+        "IMFERNO:Cpl/ExtensionSequenceNotValidated",
+        "IMFERNO:Cpl/ApplicationNotFullyValidated",
+    ];
+    for (name, seed) in imferno_builder::rule_cases::PLUGIN_PRESETS {
+        let (case, imp) = preset(name, *seed);
+        let report = validate(&imp);
+        let unexpected = all(&report).into_iter().any(|i| {
+            matches!(i.severity, Severity::Error | Severity::Critical)
+                || !(EXPECTED.iter().any(|(c, _)| *c == i.code)
+                    || NOT_CHECKED.contains(&i.code.as_str()))
+        });
+        assert!(!unexpected, "case {case}; findings:\n{}", describe(&report));
+    }
+}
+
 /// The presets with an IAB Track File: no Error, fully validated, and
 /// beyond [`EXPECTED`] only the two notices of every IAB package (see
 /// `IAB_PRESETS`).
@@ -539,7 +560,8 @@ fn rule_mutation_coverage() {
 /// for an XML document, a line and an element path at the change: see
 /// [`at_the_change`]. A Track File's descriptor is also in the CPL (its
 /// EssenceDescriptor): a finding on that copy, with its line and path,
-/// points at the place too. The cases that do not yet are listed in
+/// points at the place too, and so does a finding on a Resource of the CPL
+/// that plays the Track File. The cases that do not yet are listed in
 /// `known-unlocated.txt`, which may only shrink.
 #[test]
 fn rule_mutations_point_at_their_place() {
@@ -615,6 +637,28 @@ fn rule_mutations_point_at_their_place() {
                 value.to_string(),
             )
         });
+        // For a Track File: its id and the CPL that plays it, for a finding
+        // on a Resource that plays it.
+        let played = (doc == "trackfile").then(|| {
+            let id = imp
+                .track_files
+                .iter()
+                .find(|t| t.role == first)
+                .map(|t| t.id.to_string())
+                .unwrap_or_default();
+            let cpl_name = format!("CPL_{}.xml", imp.cpl_id_of(0));
+            let cpl = files
+                .iter()
+                .find(|(n, _)| n.rsplit('/').next() == Some(cpl_name.as_str()))
+                .map(|(_, b)| String::from_utf8_lossy(b).into_owned())
+                .unwrap_or_default();
+            (
+                id,
+                cpl_name,
+                imferno_core::diagnostics::xml_where::XmlIndex::new(&cpl),
+                cpl,
+            )
+        });
         let report = validate(&imp);
         let raised: Vec<_> = all(&report)
             .into_iter()
@@ -640,7 +684,16 @@ fn rule_mutations_point_at_their_place() {
                     Some(c) if c.in_prolog() => loc.line == Some(1),
                     Some(c) => path.is_some_and(|p| c.at_the_change(p)),
                 };
-            in_file || in_cpl_descriptor
+            // A Resource of the CPL that plays the Track File.
+            let in_cpl_resource = played.as_ref().is_some_and(|(id, cpl_name, x, cpl)| {
+                file == Some(cpl_name.as_str())
+                    && path
+                        .filter(|p| p.contains("/ResourceList/Resource"))
+                        .and_then(|p| x.find(p))
+                        .and_then(|el| x.child_of(el, "TrackFileId"))
+                        .is_some_and(|t| cpl[x.span(t)].contains(id.as_str()))
+            });
+            in_file || in_cpl_descriptor || in_cpl_resource
         };
         if raised.is_empty() || !raised.iter().all(at_place) {
             unlocated.insert(entry.code);

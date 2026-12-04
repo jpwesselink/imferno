@@ -1192,7 +1192,10 @@ pub(crate) fn check_composition_sadm(
                         v.iter().map(|s| format!("urn:uuid:{s}")).collect::<Vec<_>>().join(", ")
                     }
                 ))
-                .with_location(loc.clone()),
+                .with_location(match &u.selector_path {
+                    Some(p) => Location::new().with_cpl(cpl.id).with_path(p.clone()),
+                    None => loc.clone(),
+                }),
             );
         }
         // §7.2.2 Table 8.

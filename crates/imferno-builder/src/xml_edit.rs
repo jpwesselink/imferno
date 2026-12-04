@@ -34,6 +34,10 @@ pub enum XmlOp {
     Attr(String, String),
     /// Give the element (start and end tag) another qualified name.
     Rename(String),
+    /// Replace the content of the element with the content of the
+    /// `.1`-th (from 0) element named `.0` of the document, as it is
+    /// before this edit.
+    TextOf(String, usize),
 }
 
 /// `tag` (a start tag or the XML declaration) with attribute `name` set
@@ -141,10 +145,17 @@ pub fn apply(xml: &str, element: &str, occurrence: usize, op: &XmlOp) -> Option<
         let tag = set_attr(&xml[start..end], name, value);
         return Some(format!("{}{tag}{}", &xml[..start], &xml[end..]));
     }
+    if let XmlOp::TextOf(from, k) = op {
+        let at = find_open(xml, from, *k)?;
+        let (_, cs, ce, _) = element_range(xml, at, from)?;
+        let text = xml[cs..ce].to_string();
+        return apply(xml, element, occurrence, &XmlOp::Text(text));
+    }
     let at = find_open(xml, element, occurrence)?;
     let (start, content_start, content_end, end) = element_range(xml, at, element)?;
     let mut out = String::with_capacity(xml.len());
     match op {
+        XmlOp::TextOf(..) => unreachable!("resolved above"),
         XmlOp::Rename(name) => {
             // `<old` → `<name`, and `</old>` → `</name>` unless empty.
             let old_end = start

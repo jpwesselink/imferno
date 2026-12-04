@@ -758,3 +758,27 @@ fn adm_parameter_set_and_selector_rules_are_reported() {
         );
     }
 }
+
+/// ST 2067-204:2026-05 §5.1: the EssenceDescriptors only ADM Audio
+/// Sequences use are those of ADM Audio Track Files, which ST 2067-2:2020
+/// §5.3.6 (MCA labels) does not apply to; one a Main Audio Sequence also
+/// uses is not.
+#[test]
+fn descriptors_of_adm_audio_sequences_only() {
+    let adm = COMPLIANT.replace("imfsadm:MGASADMSignalSequence", "imfadm:ADMAudioSequence");
+    let ids = crate::validation::sadm::adm_only_descriptors(&parse_cpl(&adm).unwrap());
+    assert_eq!(
+        ids.into_iter().collect::<Vec<_>>(),
+        ["27487f12-11ac-48a6-b415-8a4322456bc6"]
+    );
+    let both = adm.replacen(
+        "urn:uuid:e4ad0a9e-346a-43ee-8b09-caa10a8404ba</SourceEncoding>",
+        "urn:uuid:27487f12-11ac-48a6-b415-8a4322456bc6</SourceEncoding>",
+        1,
+    );
+    let both = both.replace("cc:MainImageSequence", "cc:MainAudioSequence");
+    assert!(crate::validation::sadm::adm_only_descriptors(&parse_cpl(&both).unwrap()).is_empty());
+    assert!(
+        crate::validation::sadm::adm_only_descriptors(&parse_cpl(COMPLIANT).unwrap()).is_empty()
+    );
+}

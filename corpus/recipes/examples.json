@@ -974,7 +974,7 @@
       "name": "mutations/st2067-2-2020/mca-label-not-per-table8",
       "rule": "An MCA label whose UL is an ST 2067-8 label has a UL that ST 2067-8 does not list, or an MCA Tag Symbol or MCA Tag Name other than ST 2067-8 gives it (§5.3.6.6 Table 8).",
       "standard": "ST 2067-2:2020",
-      "title": "MCA label not per table8"
+      "title": "MCA label not per table8 (changed: MCATagSymbol)"
     },
     {
       "base": "presets/app2e2020-base",
@@ -1039,6 +1039,45 @@
       "name": "mutations/st2067-2-2020/uuid-not-rfc4122",
       "rule": "UUID values used by this specification shall be generated as specified in IETF RFC 4122 (§4.2): the variant field is 10xx and the version field is 1 to 5.",
       "standard": "ST 2067-2:2020",
+      "title": "UUID not RFC4122 (changed: Id)"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with these changes: the Id of EssenceDescriptor 1 in the CPL is set to \"urn:uuid:6f1c2a52-5b0e-4c55-1f43-3a1d2b8e7c01\"; the SourceEncoding of the Resource of the MainImageSequence in the CPL is set to \"urn:uuid:6f1c2a52-5b0e-4c55-1f43-3a1d2b8e7c01\". This breaks ST 2067-2:2020 §4.2 (UUID not RFC4122), reported as an error.",
+      "expected": {
+        "code": "ST2067-2:2020:4.2/UuidNotRfc4122",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-2-2020/uuid-not-rfc4122-essence-descriptor",
+      "rule": "UUID values used by this specification shall be generated as specified in IETF RFC 4122 (§4.2): the variant field is 10xx and the version field is 1 to 5.",
+      "standard": "ST 2067-2:2020",
+      "title": "UUID not RFC4122 (changed: essence descriptor)"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the audio Track File, the MCALinkID of AudioChannelLabelSubDescriptor 1 is set to the bytes 6f1c2a525b0e4c551f433a1d2b8e7c01. This breaks ST 2067-2:2020 §4.2 (UUID not RFC4122), reported as an error.",
+      "expected": {
+        "code": "ST2067-2:2020:4.2/UuidNotRfc4122",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-2-2020/uuid-not-rfc4122-mca-link-id",
+      "rule": "UUID values used by this specification shall be generated as specified in IETF RFC 4122 (§4.2): the variant field is 10xx and the version field is 1 to 5.",
+      "standard": "ST 2067-2:2020",
+      "title": "UUID not RFC4122 (changed: mca link id)"
+    },
+    {
+      "base": "presets/app2v2013-base",
+      "description": "The App #2 2013 base package with these changes: in the timed text Track File, in the essence, \"urn:uuid:\" is replaced with \"urn:uuid:6f1c2a52-5b0e-4c55-1f43-3a1d2b8e7c01<!--\"; in the essence, \"</TimedTextResourceID>\" is replaced with \"--></TimedTextResourceID>\"; the ResourceID of the File Descriptor is set to the bytes 6f1c2a525b0e4c551f433a1d2b8e7c01. This breaks ST 2067-2:2013 §4.2 (UUID not RFC4122), reported as an error.",
+      "expected": {
+        "code": "ST2067-2:2013:4.2/UuidNotRfc4122",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-2-2013/uuid-not-rfc4122",
+      "rule": "UUID values used by this specification shall be generated as specified in IETF RFC 4122 (§4.2): the variant field is 10xx and the version field is 1 to 5.",
+      "standard": "ST 2067-2:2013",
       "title": "UUID not RFC4122"
     },
     {
@@ -2125,6 +2164,32 @@
     },
     {
       "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the audio Track File, the bytes 00 is appended to essence element 1. This breaks ST 2067-2:2020 §5.3.3 (wave clip not whole samples), reported as an error.",
+      "expected": {
+        "code": "ST2067-2:2020:5.3.3/WaveClipNotWholeSamples",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-2-2020/wave-clip-not-whole-samples",
+      "rule": "The length of a clip-wrapped Wave audio element is not a multiple of one sample frame (a sample of every channel), so it ends partway through a sample frame (§5.3.3, ST 382 §6).",
+      "standard": "ST 2067-2:2020",
+      "title": "Wave clip not whole samples"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the audio Track File, the essence element key is set to the UL 060e2b34.01020101.0d010301.16010101. This breaks ST 2067-2:2020 §5.3.3 (audio element not clip wrapped), reported as an error.",
+      "expected": {
+        "code": "ST2067-2:2020:5.3.3/AudioElementNotClipWrapped",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-2-2020/audio-element-not-clip-wrapped",
+      "rule": "Audio essence shall be clip-wrapped as a Wave Clip-Wrapped Element (§5.3.3): the essence element key's byte 15 is 02h (ST 382 §6.5.2).",
+      "standard": "ST 2067-2:2020",
+      "title": "Audio element not clip wrapped"
+    },
+    {
+      "base": "presets/app2e2020-base",
       "description": "The App #2E 2020 base package with one change: in the audio Track File, the ChannelCount of the File Descriptor is removed. This breaks ST 2067-2:2020 §5.3.4.1 (channel count), reported as an error.",
       "expected": {
         "code": "ST2067-2:2020:5.3.4.1/ChannelCount",
@@ -2173,7 +2238,7 @@
       "name": "mutations/st2067-2-2020/essence-descriptor-differs-from-track-file-image-aspect-ratio",
       "rule": "The entire File Descriptor structure (including Sub Descriptors) referenced by the top-level File Package of each Track File referenced by the Composition Playlist shall be mapped to a single EssenceDescriptor element (§6.8): the EssenceDescriptor a Resource references differs from the File Descriptor of its Track File.",
       "standard": "ST 2067-2:2020",
-      "title": "Essence descriptor differs from track file (changed: ImageAspectRatio)"
+      "title": "Essence descriptor differs from track file (changed: image aspect ratio)"
     },
     {
       "base": "presets/app2e2020-base",
@@ -2186,7 +2251,7 @@
       "name": "mutations/st2067-2-2020/essence-descriptor-differs-from-track-file-mca-tag-name",
       "rule": "The entire File Descriptor structure (including Sub Descriptors) referenced by the top-level File Package of each Track File referenced by the Composition Playlist shall be mapped to a single EssenceDescriptor element (§6.8): the EssenceDescriptor a Resource references differs from the File Descriptor of its Track File.",
       "standard": "ST 2067-2:2020",
-      "title": "Essence descriptor differs from track file (changed: MCATagName)"
+      "title": "Essence descriptor differs from track file (changed: mca tag name)"
     },
     {
       "base": "presets/app2e2020-base",
@@ -2199,7 +2264,7 @@
       "name": "mutations/st2067-2-2020/essence-descriptor-differs-from-track-file-rfc5646-spoken-language",
       "rule": "The entire File Descriptor structure (including Sub Descriptors) referenced by the top-level File Package of each Track File referenced by the Composition Playlist shall be mapped to a single EssenceDescriptor element (§6.8): the EssenceDescriptor a Resource references differs from the File Descriptor of its Track File.",
       "standard": "ST 2067-2:2020",
-      "title": "Essence descriptor differs from track file (changed: RFC5646SpokenLanguage)"
+      "title": "Essence descriptor differs from track file (changed: rfc5646 spoken language)"
     },
     {
       "base": "presets/app2e2020-base",
@@ -2212,7 +2277,7 @@
       "name": "mutations/st2067-2-2020/essence-descriptor-differs-from-track-file-essence-length",
       "rule": "The entire File Descriptor structure (including Sub Descriptors) referenced by the top-level File Package of each Track File referenced by the Composition Playlist shall be mapped to a single EssenceDescriptor element (§6.8): the EssenceDescriptor a Resource references differs from the File Descriptor of its Track File.",
       "standard": "ST 2067-2:2020",
-      "title": "Essence descriptor differs from track file (changed: EssenceLength)"
+      "title": "Essence descriptor differs from track file (changed: essence length)"
     },
     {
       "base": "presets/app2v2016-base",
@@ -2242,7 +2307,7 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with one change: in the audio Track File, the MCALinkID of the AudioChannelLabelSubDescriptor is set to the bytes 00112233445566778899aabbccddeeff. This breaks ST 377-4:2012 §6.3.2 (MCA link Id not unique), reported as an error.",
+      "description": "The App #2E 2020 base package with one change: in the audio Track File, the MCALinkID of the AudioChannelLabelSubDescriptor is set to the bytes 00112233445546778899aabbccddeeff. This breaks ST 377-4:2012 §6.3.2 (MCA link Id not unique), reported as an error.",
       "expected": {
         "code": "ST377-4:2012:6.3.2/MCALinkIDNotUnique",
         "severity": "Error"
@@ -2268,7 +2333,7 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with one change: in the audio Track File, the MCATagSymbol of AudioChannelLabelSubDescriptor 1 is set to \"1x\". This breaks ST 377-4:2012 §6.3.3 (MCA tag symbol syntax), reported as an error.",
+      "description": "The App #2E 2020 base package with these changes: in the audio Track File, the MCATagSymbol and MCALabelDictionaryID of AudioChannelLabelSubDescriptor 1 are set to \"1x\" and the UL 060e2b34.0401010d.03020110.00000000; the MCALabelDictionaryID of the SoundfieldGroupLabelSubDescriptor is set to the UL 060e2b34.0401010d.03020210.00000000. This breaks ST 377-4:2012 §6.3.3 (MCA tag symbol syntax), reported as an error.",
       "expected": {
         "code": "ST377-4:2012:6.3.3/MCATagSymbolSyntax",
         "severity": "Error"
@@ -2655,6 +2720,19 @@
       "rule": "If the data essence is associated with a single primary language, the xml:lang attribute of the root <tt> element shall identify the primary language (§5.4.3).",
       "standard": "ST 2067-2:2020",
       "title": "Timed text root language"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the timed text Track File, in the essence, \"<p begin=\" is replaced with \"<p xml:lang=\"fr\" begin=\". This breaks ST 2067-2:2020 §5.4.4 (timed text language not listed), reported as an error.",
+      "expected": {
+        "code": "ST2067-2:2020:5.4.4/TimedTextLanguageNotListed",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-2-2020/timed-text-language-not-listed",
+      "rule": "The value of the RFC 5646 Language Tag List shall indicate the languages associated with the data essence: a language the timed text document declares with xml:lang is missing from the list (§5.4.4).",
+      "standard": "ST 2067-2:2020",
+      "title": "Timed text language not listed"
     },
     {
       "base": "presets/app2e2020-base",
@@ -6775,7 +6853,7 @@
       "name": "mutations/st2067-2-2020/asset-id-not-type5-scm",
       "rule": "For assets not listed in Table 19, the Packing List Asset Id shall be a Type 5 UUID made from the SHA-1 hash of the entire asset (§7.3.1).",
       "standard": "ST 2067-2:2020",
-      "title": "Asset ID not type5 (changed: Id, preset app2e2020-scm)"
+      "title": "Asset ID not type5 (changed: scm)"
     },
     {
       "base": "presets/app2e2020-base",
@@ -6948,6 +7026,19 @@
     },
     {
       "base": "presets/app2e2020-stereo",
+      "description": "The App #2E 2020 \"app2e2020-stereo\" package with these changes: the Resource of the MainImageSequence in the CPL is duplicated, and the copy gets new Ids; the Resource of the MainAudioSequence in the CPL is duplicated, and the copy gets new Ids; the Resource of the SubtitlesSequence in the CPL is duplicated, and the copy gets new Ids; the TrackFileId of the LeftEye of Resource 2 of the MainImageSequence in the CPL is given the text of the TrackFileId of the RightEye of Resource 1 of the MainImageSequence in the CPL; the SourceEncoding of the LeftEye of Resource 2 of the MainImageSequence in the CPL is given the text of the SourceEncoding of the RightEye of Resource 1 of the MainImageSequence in the CPL; the TrackFileId of the RightEye of Resource 2 of the MainImageSequence in the CPL is given the text of the TrackFileId of the LeftEye of Resource 1 of the MainImageSequence in the CPL; the SourceEncoding of the RightEye of Resource 2 of the MainImageSequence in the CPL is given the text of the SourceEncoding of the LeftEye of Resource 1 of the MainImageSequence in the CPL. This breaks ST 2067-2:2020 Annex C (stereo track file both eyes), reported as an error.",
+      "expected": {
+        "code": "ST2067-2:2020:C/StereoTrackFileBothEyes",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-2-2020/stereo-track-file-both-eyes",
+      "rule": "The Track Files referenced by the LeftEye and RightEye elements shall contain views associated with the left and right eyes of the viewer (2013, 2016 Annex D; 2020 Annex C): one Track File is the LeftEye of one stereoscopic Resource and the RightEye of another.",
+      "standard": "ST 2067-2:2020",
+      "title": "Stereo track file both eyes"
+    },
+    {
+      "base": "presets/app2e2020-stereo",
       "description": "The App #2E 2020 \"app2e2020-stereo\" package with one change: the SourceDuration of the RightEye of the Resource of the MainImageSequence in the CPL is set to \"2\". This breaks ST 2067-2:2020 Annex C (stereo resource timing), reported as an error.",
       "expected": {
         "code": "ST2067-2:2020:C/StereoResourceTiming",
@@ -6971,6 +7062,32 @@
       "rule": "An Ancillary Data Track File shall conform to SMPTE ST 436-1 (§5.5).",
       "standard": "ST 2067-2:2020",
       "title": "Ancillary data container label"
+    },
+    {
+      "base": "presets/app2e2020-anc",
+      "description": "The App #2E 2020 \"app2e2020-anc\" package with one change: in the ancillary data Track File, essence element 1 is set to the bytes 0001. This breaks ST 2067-2:2020 §5.5 (ancillary element malformed), reported as an error.",
+      "expected": {
+        "code": "ST2067-2:2020:5.5/AncillaryElementMalformed",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-2-2020/ancillary-element-malformed",
+      "rule": "An ANC or VI element of an Ancillary Data Track File does not have the layout ST 436-1 gives it (a 4-byte length, the packet count and the packet structures with their payload arrays) (§5.5).",
+      "standard": "ST 2067-2:2020",
+      "title": "Ancillary element malformed"
+    },
+    {
+      "base": "presets/app2e2020-cdp",
+      "description": "The App #2E 2020 \"app2e2020-cdp\" package with one change: in the CDP captions Track File, essence element 1 is set to the bytes 000100090404000e000000100000000141050b96690b2f010000740000520000. This breaks ST 2067-2:2020 §5.6 (CDP track file non cdp packet), reported as an error.",
+      "expected": {
+        "code": "ST2067-2:2020:5.6/CDPTrackFileNonCdpPacket",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-2-2020/cdp-track-file-non-cdp-packet",
+      "rule": "A CDP Track File shall contain only the ST 334-1 closed captioning (CEA-708) payload, i.e. only DID 61h with SDID 01h (§5.6).",
+      "standard": "ST 2067-2:2020",
+      "title": "CDP track file non CDP packet"
     },
     {
       "base": "presets/app2e2020-anc",
@@ -7051,6 +7168,45 @@
       "title": "Audio virtual track labels differ"
     },
     {
+      "base": "presets/app2e2020-uhd-b12-pcm51",
+      "description": "The App #2E 2020 \"app2e2020-uhd-b12-pcm51\" package with one change: in the audio Track File, the MCATagSymbol of AudioChannelLabelSubDescriptor 4 is set to \"chLF\". This breaks ST 2067-2:2020 §5.3.6.6 (MCA label not per table 8), reported as an error.",
+      "expected": {
+        "code": "ST2067-2:2020:5.3.6.6/MCALabelNotPerTable8",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-2-2020/mca-label-not-per-table8-428-12",
+      "rule": "An MCA label whose UL is an ST 2067-8 label has a UL that ST 2067-8 does not list, or an MCA Tag Symbol or MCA Tag Name other than ST 2067-8 gives it (§5.3.6.6 Table 8).",
+      "standard": "ST 2067-2:2020",
+      "title": "MCA label not per table8 (changed: 428 12)"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with these changes: in the audio Track File, the MCALabelDictionaryID, MCATagSymbol and MCATagName of AudioChannelLabelSubDescriptor 2 are set to the UL 060e2b34.0401010d.03020103.00000000, \"chC\" and \"Center\". This breaks ST 2067-2:2020 §5.3.6.6 (soundfield group channel not member), reported as an error.",
+      "expected": {
+        "code": "ST2067-2:2020:5.3.6.6/SoundfieldGroupChannelNotMember",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-2-2020/soundfield-group-channel-not-member-center",
+      "rule": "A channel label references a soundfield group label whose soundfield group does not contain that channel, as ST 2067-8 Table 3 lists them (§5.3.6.6).",
+      "standard": "ST 2067-2:2020",
+      "title": "Soundfield group channel not member (changed: center)"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the audio Track File, the MCALabelDictionaryID of AudioChannelLabelSubDescriptor 2 is set to the UL 060e2b34.0401010d.03020110.00000000. This breaks ST 2067-2:2020 §5.3.6.6 (soundfield group channel not member), reported as an error.",
+      "expected": {
+        "code": "ST2067-2:2020:5.3.6.6/SoundfieldGroupChannelNotMember",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-2-2020/soundfield-group-channel-not-member-unlisted",
+      "rule": "A channel label references a soundfield group label whose soundfield group does not contain that channel, as ST 2067-8 Table 3 lists them (§5.3.6.6).",
+      "standard": "ST 2067-2:2020",
+      "title": "Soundfield group channel not member (changed: unlisted)"
+    },
+    {
       "base": "presets/app2e2020-base",
       "description": "The App #2E 2020 base package with these changes: in the audio Track File, the MCALabelDictionaryID, MCATagSymbol and MCATagName of AudioChannelLabelSubDescriptor 2 are set to the UL 060e2b34.0401010d.03020120.01000000, \"chM1\" and \"Mono One\". This breaks ST 2067-2:2020 §5.3.6.6 (soundfield group channel not member), reported as an error.",
       "expected": {
@@ -7061,7 +7217,7 @@
       "name": "mutations/st2067-2-2020/soundfield-group-channel-not-member",
       "rule": "A channel label references a soundfield group label whose soundfield group does not contain that channel, as ST 2067-8 Table 3 lists them (§5.3.6.6).",
       "standard": "ST 2067-2:2020",
-      "title": "Soundfield group channel not member"
+      "title": "Soundfield group channel not member (changed: MCALabelDictionaryID)"
     },
     {
       "base": "presets/app2e2020-base",
@@ -7145,6 +7301,9 @@
       "base": "presets/app2e2020-uhd-b12-pcm51",
       "description": "The App #2E 2020 \"app2e2020-uhd-b12-pcm51\" package with these changes: in the audio Track File, the MCALabelDictionaryID, MCATagSymbol and MCATagName of the SoundfieldGroupLabelSubDescriptor are set to the UL 060e2b34.0401010d.03020220.01000000, \"sgST\" and \"Standard Stereo\". This breaks ST 2067-2:2020 §5.3.6.6 (soundfield channel count), reported as an error.",
       "expected": {
+        "also": [
+          "ST2067-2:2020:5.3.6.6/SoundfieldGroupChannelNotMember"
+        ],
         "code": "ST2067-2:2020:5.3.6.6/SoundfieldChannelCount",
         "severity": "Error"
       },
@@ -7205,6 +7364,19 @@
       "rule": "The format of each image resource of a timed text Track File shall be PNG as specified in SMPTE ST 2052-1 (2013, 2016 §5.4.5).",
       "standard": "ST 2067-2:2016",
       "title": "Timed text image not PNG"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with these changes: in the timed text Track File, an image resource \"a.png\" is added; the resource of Generic Stream partition 1 is set to the bytes 89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000467414d41000186a031e8965f0000000c49444154789c63606060000000040001f61738550000000049454e44ae426082. This breaks ST 2067-2:2020 §5.4.5 (timed text image not srgb), reported as an error.",
+      "expected": {
+        "code": "ST2067-2:2020:5.4.5/TimedTextImageNotSrgb",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-2-2020/timed-text-image-not-srgb",
+      "rule": "The color space of each image resource shall be sRGB (2020 §5.4.5): a PNG image resource whose cHRM or gAMA chunk declares another color space.",
+      "standard": "ST 2067-2:2020",
+      "title": "Timed text image not srgb"
     },
     {
       "base": "presets/app2e2020-base",

@@ -698,6 +698,17 @@ fn track_change(role: &str, field: &str, value: &str) -> Said {
             other => format!("the {other} is set to {}", item_value(v)),
         });
     }
+    if let Some(k) = field.strip_prefix("essence_element/") {
+        let k: usize = k.parse().unwrap_or(0);
+        return track(match v.strip_prefix("append:") {
+            Some(rest) => format!(
+                "{} is appended to essence element {}",
+                item_value(rest),
+                k + 1
+            ),
+            None => format!("essence element {} is set to {}", k + 1, item_value(v)),
+        });
+    }
     if let Some(k) = field.strip_prefix("generic_stream/") {
         let k: usize = k.parse().unwrap_or(0);
         return track(format!(

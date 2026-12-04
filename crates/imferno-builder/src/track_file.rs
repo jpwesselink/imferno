@@ -1079,8 +1079,9 @@ ttp:profile=\"{IMSC1_TEXT}\" ttp:timeBase=\"media\" ttp:frameRate=\"{fr}\" {mult
 // ─── Ancillary data ─────────────────────────────────────────────────────────
 
 /// Builder of an Ancillary Data Track File (ST 2067-2 §5.5): ST 436-1 ANC
-/// data, frame-wrapped, one ANC packet set per edit unit. The packet sets
-/// are empty (no packets): imferno does not read them.
+/// data, frame-wrapped, one ANC element per edit unit. The elements of a
+/// plain one hold no packets; those of a CDP Track File (§5.6) one ST
+/// 334-1 caption packet each (see [`cdp_anc_element`]).
 #[derive(Debug, Clone)]
 pub struct AncBuilder {
     pub seed: u64,
@@ -1157,8 +1158,17 @@ impl AncBuilder {
         let essence = Essence {
             key: gc_element_key(track_number),
             wrapping: Wrapping::Frame,
-            // ST 436-1: the packet set of a frame, NumberOfPackets 0.
-            elements: (0..self.frames).map(|_| vec![0u8, 0u8]).collect(),
+            // ST 436-1: the ANC element of a frame; without CDP packets,
+            // NumberOfPackets 0.
+            elements: (0..self.frames)
+                .map(|n| {
+                    if self.cdp {
+                        cdp_anc_element(self.edit_rate, n as u16)
+                    } else {
+                        vec![0u8, 0u8]
+                    }
+                })
+                .collect(),
             length: BerLength::Fixed(4),
         };
         TrackFile {
@@ -1188,6 +1198,59 @@ impl AncBuilder {
             klv_ops: Vec::new(),
         }
     }
+}
+
+/// The ST 436-1 ANC element (Table 7) of one frame of a CDP Track File
+/// (ST 2067-2 §5.6): one VANC packet of 8-bit luma samples on line 9,
+/// DID 61h and SDID 01h (ST 334-1 Table 1), whose user data words are a
+/// caption distribution packet of a header and a footer only (ST 334-2
+/// §5: identifier 9669h, length, frame rate, flags, sequence counter;
+/// footer 74h, the counter, the checksum that makes the bytes sum to
+/// zero). The payload array is padded with zeros to four bytes (ST 436-1
+/// Annex B).
+pub fn cdp_anc_element(rate: Rate, counter: u16) -> Vec<u8> {
+    // ST 334-2 Table 3: cdp_frame_rate.
+    let fps = (rate.num + rate.den - 1) / rate.den.max(1);
+    let code: u8 = match (fps, rate.den) {
+        (24, 1001) => 1,
+        (24, _) => 2,
+        (25, _) => 3,
+        (30, 1001) => 4,
+        (30, _) => 5,
+        (50, _) => 6,
+        (60, 1001) => 7,
+        _ => 8,
+    };
+    let [hi, lo] = counter.to_be_bytes();
+    let mut cdp = vec![
+        0x96,
+        0x69,
+        0,
+        (code << 4) | 0x0f,
+        0x01,
+        hi,
+        lo,
+        0x74,
+        hi,
+        lo,
+    ];
+    cdp[2] = cdp.len() as u8 + 1;
+    let sum = cdp.iter().fold(0u8, |a, b| a.wrapping_add(*b));
+    cdp.push(0u8.wrapping_sub(sum));
+    let mut samples = vec![0x61, 0x01, cdp.len() as u8];
+    samples.extend_from_slice(&cdp);
+    let mut array = samples.clone();
+    array.resize(samples.len().next_multiple_of(4), 0);
+    let mut e = Vec::new();
+    e.extend_from_slice(&1u16.to_be_bytes()); // Number of ANC packets
+    e.extend_from_slice(&9u16.to_be_bytes()); // Line Number
+    e.push(0x04); // Wrapping Type: VANC progressive frame
+    e.push(0x04); // Payload Sample Coding: 8-bit luma
+    e.extend_from_slice(&(samples.len() as u16).to_be_bytes());
+    e.extend_from_slice(&(array.len() as u32).to_be_bytes());
+    e.extend_from_slice(&1u32.to_be_bytes()); // Payload Array Element Length
+    e.extend_from_slice(&array);
+    e
 }
 
 // ─── Timed text Ancillary Resources ──────────────────────────────────────────

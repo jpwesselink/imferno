@@ -1,0 +1,30 @@
+format = 3
+name = "ancillary-element-malformed"
+case = "mutations/st2067-2-2020/ancillary-element-malformed"
+seed = 34
+description = 'The App #2E 2020 "app2e2020-anc" package with one change: in the ancillary data Track File, essence element 1 is set to the bytes 0001. This breaks ST 2067-2:2020 §5.5 (ancillary element malformed), reported as an error.'
+expect = "ST2067-2:2020:5.5/AncillaryElementMalformed Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[track_file]]
+role = "anc"
+kind = "anc"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text", "anc"]
+
+[[mutation]]
+target = "trackfile/anc/essence_element/0"
+value = "hex:0001"

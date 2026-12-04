@@ -834,44 +834,111 @@ pub fn essence_klvs<R: Read + Seek>(r: &mut R) -> Option<Vec<EssenceKlv>> {
     Some(out)
 }
 
-/// ST 2067-2 §5.3.3 with ST 382:2007 §6.5.5: the length field of every
+/// ST 2067-2 §5.3.3 with ST 382:2007 §6.5.2: every sound element (key
+/// byte 13 16h) of the essence partitions is a Wave Clip-Wrapped Element
+/// (byte 15 02h), not a frame-wrapped or AES3 one. With §6.5.5: the length
+/// field of every
 /// Wave Clip-Wrapped element (key byte 13 16h, byte 15 02h) of the
 /// essence partitions is 8 bytes BER long form (87h and 7 bytes). One
-/// finding naming the first element that is not.
+/// finding naming the first element that is not. With `block_align` (the
+/// bytes of one sample of each channel), also §5.3.3 with
+/// ST 382 §6 and §7.2: the element holds whole sample frames, so its
+/// length is a multiple of Block Align.
 pub fn check_wave_clip_lengths<R: Read + Seek>(
     r: &mut R,
     path: &Path,
     spec_ed: St2067_2Edition,
+    block_align: Option<u64>,
 ) -> Vec<ValidationIssue> {
     let Some(klvs) = essence_klvs(r) else {
         return Vec::new();
     };
-    let wave_clip = |k: &[u8; 16]| {
+    // A sound element of the MXF Generic Container (ST 382 §6.5: item
+    // type 16h), and of it a Wave Clip-Wrapped Element (byte 15 02h).
+    let sound = |k: &[u8; 16]| {
         k[..5] == [0x06, 0x0e, 0x2b, 0x34, 0x01]
             && k[8..12] == [0x0d, 0x01, 0x03, 0x01]
             && k[12] == 0x16
-            && k[14] == 0x02
     };
+    let wave_clip = |k: &[u8; 16]| sound(k) && k[14] == 0x02;
+    let mut out = Vec::new();
+    let other: Vec<&EssenceKlv> = klvs
+        .iter()
+        .filter(|k| sound(&k.key) && k.key[14] != 0x02)
+        .collect();
+    if let Some(first) = other.first() {
+        let kind = match first.key[14] {
+            0x01 => "a Wave Frame-Wrapped Element (01h)".to_string(),
+            0x03 => "an AES Frame-Wrapped Element (03h)".to_string(),
+            0x04 => "an AES Clip-Wrapped Element (04h)".to_string(),
+            b => format!("element type {b:02X}h"),
+        };
+        out.push(
+            ValidationIssue::from_rule(
+                &st2067_2::AudioElementNotClipWrapped,
+                spec_ed,
+                "The audio of this track file is not stored as one Wave clip-wrapped element.",
+            )
+            .with_detail(format!(
+                "MXF {}: {} sound element(s) that are not Wave Clip-Wrapped Elements (key byte 15 \
+                 02h, ST 382 §6.5.2); the first, at byte {}, is {kind}",
+                path.display(),
+                other.len(),
+                first.value_at - first.kl
+            ))
+            .with_location(Location::at_offset(
+                path,
+                first.value_at.saturating_sub(first.kl),
+            )),
+        );
+    }
     let bad: Vec<&EssenceKlv> = klvs
         .iter()
         .filter(|k| wave_clip(&k.key) && k.kl != 16 + 8)
         .collect();
-    let Some(first) = bad.first() else {
-        return Vec::new();
-    };
-    vec![ValidationIssue::from_rule(
-        &st2067_2::WaveClipLengthNotEightBytes,
-        spec_ed,
-        "The audio element of this track file does not use the 8-byte length field clip wrapping requires.",
-    )
-    .with_detail(format!(
-        "MXF {}: {} Wave Clip-Wrapped element(s) with a {}-byte length field; the first at byte {}",
-        path.display(),
-        bad.len(),
-        first.kl - 16,
-        first.value_at - first.kl
-    ))
-    .with_location(Location::at_offset(path, first.value_at.saturating_sub(first.kl)))]
+    if let Some(first) = bad.first() {
+        out.push(ValidationIssue::from_rule(
+            &st2067_2::WaveClipLengthNotEightBytes,
+            spec_ed,
+            "The audio element of this track file does not use the 8-byte length field clip wrapping requires.",
+        )
+        .with_detail(format!(
+            "MXF {}: {} Wave Clip-Wrapped element(s) with a {}-byte length field; the first at byte {}",
+            path.display(),
+            bad.len(),
+            first.kl - 16,
+            first.value_at - first.kl
+        ))
+        .with_location(Location::at_offset(path, first.value_at.saturating_sub(first.kl))));
+    }
+    if let Some(ba) = block_align.filter(|b| *b > 0) {
+        let partial: Vec<&EssenceKlv> = klvs
+            .iter()
+            .filter(|k| wave_clip(&k.key) && k.len % ba != 0)
+            .collect();
+        if let Some(first) = partial.first() {
+            out.push(
+                ValidationIssue::from_rule(
+                    &st2067_2::WaveClipNotWholeSamples,
+                    spec_ed,
+                    "The audio element of this track file ends partway through a sample frame.",
+                )
+                .with_detail(format!(
+                    "MXF {}: Wave Clip-Wrapped element at byte {} holds {} bytes, not a multiple \
+                     of the {ba} bytes of one sample of each channel: {} bytes are left over",
+                    path.display(),
+                    first.value_at - first.kl,
+                    first.len,
+                    first.len % ba
+                ))
+                .with_location(Location::at_offset(
+                    path,
+                    first.value_at.saturating_sub(first.kl),
+                )),
+            );
+        }
+    }
+    out
 }
 
 /// The value of `klv`, when it is at most `max` bytes.
@@ -3670,13 +3737,117 @@ mod tests {
             ),
         ] {
             let found = |long| -> Vec<String> {
-                check_wave_clip_lengths(&mut Cursor::new(with(long)), Path::new("/a.mxf"), ed)
-                    .into_iter()
-                    .map(|i| i.code)
-                    .collect()
+                check_wave_clip_lengths(
+                    &mut Cursor::new(with(long)),
+                    Path::new("/a.mxf"),
+                    ed,
+                    Some(6),
+                )
+                .into_iter()
+                .map(|i| i.code)
+                .collect()
             };
             assert!(found(true).is_empty());
             assert_eq!(found(false), [code]);
+        }
+    }
+
+    #[test]
+    fn st382_sound_elements_are_wave_clip_wrapped() {
+        let with = |ty: u8| {
+            let mut key = element_key(0x16);
+            key[14] = ty;
+            let mut essence = Vec::new();
+            essence.extend_from_slice(&key);
+            essence.push(0x87);
+            essence.extend_from_slice(&6u64.to_be_bytes()[1..]);
+            essence.extend(std::iter::repeat_n(0u8, 6));
+            file(&[
+                part(0x02, 0, 0, vec![], vec![]),
+                part(0x03, 1, 0, vec![], essence),
+                part(0x04, 0, 0, vec![], vec![]),
+            ])
+        };
+        for (ed, code) in [
+            (
+                St2067_2Edition::V2013,
+                "ST2067-2:2013:5.3.3/AudioElementNotClipWrapped",
+            ),
+            (
+                St2067_2Edition::V2016,
+                "ST2067-2:2016:5.3.3/AudioElementNotClipWrapped",
+            ),
+            (
+                St2067_2Edition::V2020,
+                "ST2067-2:2020:5.3.3/AudioElementNotClipWrapped",
+            ),
+        ] {
+            let found = |ty| {
+                check_wave_clip_lengths(
+                    &mut Cursor::new(with(ty)),
+                    Path::new("/a.mxf"),
+                    ed,
+                    Some(6),
+                )
+            };
+            assert!(found(0x02).is_empty());
+            for ty in [0x01, 0x03, 0x04] {
+                let f = found(ty);
+                assert_eq!(
+                    f.iter().map(|i| i.code.as_str()).collect::<Vec<_>>(),
+                    [code]
+                );
+                assert!(f[0].location.offset.is_some_and(|o| o > 0));
+            }
+        }
+    }
+
+    #[test]
+    fn st382_wave_clip_elements_hold_whole_sample_frames() {
+        let mut key = element_key(0x16);
+        key[14] = 0x02;
+        let with = |len: usize| {
+            let mut essence = Vec::new();
+            essence.extend_from_slice(&key);
+            essence.push(0x87);
+            essence.extend_from_slice(&(len as u64).to_be_bytes()[1..]);
+            essence.extend(std::iter::repeat_n(0u8, len));
+            file(&[
+                part(0x02, 0, 0, vec![], vec![]),
+                part(0x03, 1, 0, vec![], essence),
+                part(0x04, 0, 0, vec![], vec![]),
+            ])
+        };
+        for (ed, code) in [
+            (
+                St2067_2Edition::V2013,
+                "ST2067-2:2013:5.3.3/WaveClipNotWholeSamples",
+            ),
+            (
+                St2067_2Edition::V2016,
+                "ST2067-2:2016:5.3.3/WaveClipNotWholeSamples",
+            ),
+            (
+                St2067_2Edition::V2020,
+                "ST2067-2:2020:5.3.3/WaveClipNotWholeSamples",
+            ),
+        ] {
+            let found = |len, ba| -> Vec<ValidationIssue> {
+                check_wave_clip_lengths(&mut Cursor::new(with(len)), Path::new("/a.mxf"), ed, ba)
+            };
+            // Two frames of 3 channels of 24 bits: whole.
+            assert!(found(18, Some(9)).is_empty());
+            // Not read without a Block Align, or with 0.
+            assert!(found(19, None).is_empty());
+            assert!(found(19, Some(0)).is_empty());
+            let partial = found(19, Some(9));
+            assert_eq!(
+                partial.iter().map(|i| i.code.as_str()).collect::<Vec<_>>(),
+                [code]
+            );
+            // At the element's key.
+            let at = partial[0].location.offset;
+            assert!(at.is_some_and(|o| o > 0), "{at:?}");
         }
     }
 

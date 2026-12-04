@@ -2,7 +2,7 @@ format = 3
 name = "mca-tag-symbol-syntax"
 case = "mutations/st377-4-2012/mca-tag-symbol-syntax"
 seed = 5
-description = 'The App #2E 2020 base package with one change: in the audio Track File, the MCATagSymbol of AudioChannelLabelSubDescriptor 1 is set to "1x". This breaks ST 377-4:2012 §6.3.3 (MCA tag symbol syntax), reported as an error.'
+description = 'The App #2E 2020 base package with these changes: in the audio Track File, the MCATagSymbol and MCALabelDictionaryID of AudioChannelLabelSubDescriptor 1 are set to "1x" and the UL 060e2b34.0401010d.03020110.00000000; the MCALabelDictionaryID of the SoundfieldGroupLabelSubDescriptor is set to the UL 060e2b34.0401010d.03020210.00000000. This breaks ST 377-4:2012 §6.3.3 (MCA tag symbol syntax), reported as an error.'
 expect = "ST377-4:2012:6.3.3/MCATagSymbolSyntax Error"
 
 [[track_file]]
@@ -24,3 +24,11 @@ track_files = ["picture", "audio", "timed-text"]
 [[mutation]]
 target = "trackfile/audio/item/AudioChannelLabelSubDescriptor#0/MCATagSymbol"
 value = "hex:00310078"
+
+[[mutation]]
+target = "trackfile/audio/item/AudioChannelLabelSubDescriptor#0/MCALabelDictionaryID"
+value = "hex:060e2b340401010d0302011000000000"
+
+[[mutation]]
+target = "trackfile/audio/item/SoundfieldGroupLabelSubDescriptor/MCALabelDictionaryID"
+value = "hex:060e2b340401010d0302021000000000"

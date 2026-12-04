@@ -240,6 +240,15 @@ fn fault_with(
 /// What a rule mutation changes, for its title when its rule has more than
 /// one: the item of its first target (`cpl/0/MCATagName` → `MCATagName`).
 fn changed_item(entry: &imferno_builder::rule_cases::RuleMutation) -> String {
+    // An entry with a name of its own says in it what sets it apart
+    // (`uuid-not-rfc4122-mca-link-id`: "mca link id").
+    if let Some(rest) = entry
+        .name
+        .and_then(|n| n.strip_prefix(entry.slug().as_str()))
+        .and_then(|r| r.strip_prefix('-'))
+    {
+        return rest.replace('-', " ");
+    }
     let (target, _) = entry.mutations.first().expect("a mutation");
     let last = target.rsplit('/').next().unwrap_or(target);
     let item = last.split('#').next().unwrap_or(last);

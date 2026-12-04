@@ -3,9 +3,9 @@
     "checkedRequirements": 955,
     "checkedRequirementsEditionExplicit": 359,
     "checkedRequirementsWithTests": 828,
-    "rules": 681,
+    "rules": 682,
     "rulesNegativeOnly": 0,
-    "rulesWithTests": 631,
+    "rulesWithTests": 632,
     "rulesWithoutTests": 50,
     "testFunctions": 1784
   },
@@ -37169,6 +37169,13 @@
       "negativeTests": [],
       "tests": [
         "crates/imferno-core/src/mxf/encryption.rs:st429_6_sequence_numbers_are_checked"
+      ]
+    },
+    {
+      "id": "ST429-6/MicKeyDerivation",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/encryption.rs:frame_integrity_mics_are_verified_with_the_fixed_key"
       ]
     },
     {

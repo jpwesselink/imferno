@@ -125,6 +125,7 @@ severity is the default of that edition.
 | [`ST429-6:2006:7.8/TrackFileIdNotConstant`](/imferno/beta/reference/requirements/st429-6#ST429-6:2006:7.8/TrackFileIdNotConstant) | error |  |
 | [`ST429-6:2006:7.9/SequenceNumberNotIncrementing`](/imferno/beta/reference/requirements/st429-6#ST429-6:2006:7.9/SequenceNumberNotIncrementing) | error |  |
 | [`ST429-6:2006:7.9/SequenceNumberFirstNotOne`](/imferno/beta/reference/requirements/st429-6#ST429-6:2006:7.9/SequenceNumberFirstNotOne) | warning |  |
+| [`ST429-6:2006:7.10/MicKeyDerivation`](/imferno/beta/reference/requirements/st429-6#ST429-6:2006:7.10/MicKeyDerivation) | warning |  |
 
 
 ## SMPTE ST 429-8 — Packing List

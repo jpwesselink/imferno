@@ -49,10 +49,10 @@ recipe, a short TOML file. The recipe's hash is part of its case ID
 (`app2e2020-base-8b3dd26c`). Each committed case can be rebuilt from its ID with
 `cargo xtask build-case <ID>`, which finds its recipe under `corpus/recipes/`
 and checks the hash. The same recipe and builder version give the same bytes.
-The 570 recipes are committed; a test checks that they match
+The 571 recipes are committed; a test checks that they match
 what the builder writes.
 
-**Presets.** 41 presets, one or more per application edition,
+**Presets.** 42 presets, one or more per application edition,
 must validate without errors. 9 variants of them each change one
 thing and must give exactly the findings expected.
 
@@ -60,6 +60,7 @@ thing and must give exactly the findings expected.
 | --- | --- | --- |
 | `app2v2013-base` |  | no errors |
 | `app2v2016-base` |  | no errors |
+| `app2v2016-rgb` |  | no errors |
 | `app2e2014-base` |  | no errors |
 | `app2e2016-rgb-p25` |  | no errors |
 | `app2e2020-base` |  | no errors |

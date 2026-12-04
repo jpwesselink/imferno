@@ -55,6 +55,7 @@ export declare const codes: {
     readonly TrackFileIdNotConstant: "ST429-6/TrackFileIdNotConstant";
     readonly SequenceNumberNotIncrementing: "ST429-6/SequenceNumberNotIncrementing";
     readonly SequenceNumberFirstNotOne: "ST429-6/SequenceNumberFirstNotOne";
+    readonly MicKeyDerivation: "ST429-6/MicKeyDerivation";
   };
   readonly ST429_8: {
     readonly AssetIdNotFromAsset: "ST429-8/AssetIdNotFromAsset";

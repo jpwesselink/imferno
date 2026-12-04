@@ -1349,6 +1349,9 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
         ("trackfile/picture/encryption/sequence_number#1", "u64:3"),
         ("trackfile/picture/encryption/sequence_number#2", "u64:4"),
     ]),
+    // Frame integrity MICs keyed with the Cipher Key taken as a 128-bit
+    // seed key: they verify, but not under the common reading of §7.10.
+    on(APP2E_2020_INTEGRITY, "ST429-6:2006:7.10/MicKeyDerivation", W, &[("trackfile/picture/encryption/mic_key", "b128")]),
     on(APP2E_2020_ENCRYPTED, "ST2067-3:2020:6.12.3/KeyIdMissing", E, &[("cpl/0/KeyId", "remove")]),
     // The Cryptographic Framework DM track is static (ST 429-6 §8.2); its
     // Sequence and DM Segment have no Duration (ST 377-1 Annex B).

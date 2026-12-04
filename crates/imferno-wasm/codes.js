@@ -55,6 +55,7 @@ export const codes = {
     TrackFileIdNotConstant: "ST429-6/TrackFileIdNotConstant",
     SequenceNumberNotIncrementing: "ST429-6/SequenceNumberNotIncrementing",
     SequenceNumberFirstNotOne: "ST429-6/SequenceNumberFirstNotOne",
+    MicKeyDerivation: "ST429-6/MicKeyDerivation",
   },
   ST429_8: {
     AssetIdNotFromAsset: "ST429-8/AssetIdNotFromAsset",

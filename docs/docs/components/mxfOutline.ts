@@ -4,108 +4,27 @@
 // essence, then the Random Index Pack. Each row knows the bytes it covers,
 // so a finding at a byte offset opens the row that holds that offset.
 
-export type Presence = 'read' | 'absent' | 'not_read';
+import type {
+    MxfEssenceKind,
+    MxfField,
+    MxfLabel,
+    MxfMetadataSet,
+    MxfOmitted,
+    MxfOutline,
+    MxfPartition,
+    MxfRange,
+} from '../../../crates/imferno-wasm/types';
 
-export interface Label {
-    ul: string;
-    name?: string | null;
-}
-
-export interface Omitted {
-    after: number;
-    count: number;
-    offset: number;
-    length: number;
-}
-
-export interface Range {
-    offset: number;
-    length: number;
-}
-
-export interface IndexSegment {
-    offset: number;
-    length: number;
-    indexSid: number;
-    editRate?: string | null;
-    start: number;
-    duration: number;
-    entries: number;
-    editUnitByteCount: number;
-}
-
-export interface IndexTables extends Range {
-    state: Presence;
-    segments: IndexSegment[];
-    omitted?: Omitted | null;
-}
-
-export interface Essence extends Range {
-    scan: 'counted' | 'not_scanned' | 'not_read';
-    items?: number | null;
-    fill?: number | null;
-    encrypted?: number | null;
-}
-
-export interface Partition {
-    kind: 'header' | 'body' | 'footer' | 'generic_stream';
-    closed: boolean;
-    complete: boolean;
-    offset: number;
-    length: number;
-    packLength: number;
-    kag: number;
-    bodySid: number;
-    indexSid: number;
-    essenceContainers: Label[];
-    headerMetadata?: Range | null;
-    index?: IndexTables | null;
-    essence?: Essence | null;
-}
-
-export interface Field {
-    name: string;
-    value: string;
-    label?: string | null;
-}
-
-export interface MetadataSet {
-    class: string;
-    offset?: number | null;
-    length?: number | null;
-    fields: Field[];
-    children: MetadataSet[];
-    omitted?: number | null;
-}
-
-export interface RipEntry {
-    bodySid: number;
-    offset: number;
-}
-
-export interface Rip extends Range {
-    entries: RipEntry[];
-    omitted?: Omitted | null;
-}
-
-export type EssenceKind = 'picture' | 'sound' | 'timed_text' | 'iab' | 'isxd' | 'sadm' | 'adm' | 'data';
-
-export interface MxfOutline {
-    fileSize: number;
-    runIn: number;
-    operationalPattern?: Label | null;
-    essenceKind?: EssenceKind | null;
-    encrypted: boolean;
-    partitions: Partition[];
-    partitionsOmitted?: Omitted | null;
-    partitionsComplete: boolean;
-    headerMetadata?: MetadataSet | null;
-    headerMetadataState: Presence;
-    headerMetadataPartition?: number | null;
-    headerMetadataError?: string | null;
-    rip?: Rip | null;
-    ripState: Presence;
-}
+// The types are those generated from imferno-core (types.d.ts of
+// @imferno/wasm).
+export type { MxfOutline };
+export type Partition = MxfPartition;
+export type Field = MxfField;
+type Label = MxfLabel;
+type MetadataSet = MxfMetadataSet;
+type Omitted = MxfOmitted;
+type Range = MxfRange;
+type EssenceKind = MxfEssenceKind;
 
 /** One row of the tree. */
 export interface OutlineNode {
@@ -186,10 +105,12 @@ function headerMetadataNode(o: MxfOutline, id: string, range: Range | null): Out
 
 function partitionNode(o: MxfOutline, p: Partition, id: string): OutlineNode {
     const sids = [p.bodySid ? `BodySID ${p.bodySid}` : null, p.indexSid ? `IndexSID ${p.indexSid}` : null].filter(Boolean);
+    // A Generic Stream partition has no open/closed, complete/incomplete status.
+    const status = p.closed == null || p.complete == null ? null : `${p.closed ? 'closed' : 'open'}, ${p.complete ? 'complete' : 'incomplete'}`;
     const node: OutlineNode = {
         id,
         label: PARTITION_LABEL[p.kind],
-        detail: [`${p.closed ? 'closed' : 'open'}, ${p.complete ? 'complete' : 'incomplete'}`, ...sids, `KAG ${p.kag}`].join(' · '),
+        detail: [status, ...sids, `KAG ${p.kag}`, ...(p.invalid ?? [])].filter(Boolean).join(' · '),
         offset: p.offset,
         length: p.length,
         children: [],
@@ -214,14 +135,19 @@ function partitionNode(o: MxfOutline, p: Partition, id: string): OutlineNode {
             offset: ix.offset,
             length: ix.length,
             notRead: ix.state === 'not_read',
-            detail: ix.state === 'not_read' ? 'not read' : plural(ix.segments.length + (ix.omitted?.count ?? 0), 'segment'),
+            detail:
+                ix.state === 'not_read'
+                    ? 'not read'
+                    : ix.state === 'unreadable'
+                      ? `could not be read${ix.error ? `: ${ix.error}` : ''}`
+                      : plural(ix.segments.length + (ix.omitted?.count ?? 0), 'segment'),
             children: [],
         };
         ix.segments.forEach((s, i) => {
             idx.children.push({
                 id: `${id}.index.${i}`,
                 label: 'Index table segment',
-                detail: [s.editRate ? `edit rate ${s.editRate}` : null, `start ${n(s.start)}`, `duration ${n(s.duration)}`, s.entries ? plural(s.entries, 'entry', 'entries') : s.editUnitByteCount ? `${n(s.editUnitByteCount)} bytes per edit unit` : null]
+                detail: [s.editRate ? `edit rate ${s.editRate}` : null, `start ${s.start != null ? n(s.start) : 'out of range'}`, `duration ${s.duration != null ? n(s.duration) : 'out of range'}`, s.entries ? plural(s.entries, 'entry', 'entries') : s.editUnitByteCount ? `${n(s.editUnitByteCount)} bytes per edit unit` : null]
                     .filter(Boolean)
                     .join(' · '),
                 offset: s.offset,
@@ -242,6 +168,8 @@ function partitionNode(o: MxfOutline, p: Partition, id: string): OutlineNode {
             detail = parts.join(' · ');
         } else if (e.scan === 'not_scanned') {
             detail = 'items not counted: the file is over 64 MiB';
+        } else if (e.scan === 'failed') {
+            detail = `items not counted${e.error ? `: ${e.error}` : ''}`;
         } else {
             detail = 'items not read';
         }
@@ -268,8 +196,11 @@ export function outlineTree(o: MxfOutline): OutlineNode[] {
         if (o.headerMetadataState === 'not_read') {
             node.detail = 'not read';
             node.notRead = true;
-        } else if (o.headerMetadataState === 'absent') {
+        } else if (o.headerMetadataState === 'absent' || o.headerMetadataState === 'unreadable') {
             node.detail = o.headerMetadataError ? `could not be read: ${o.headerMetadataError}` : 'none';
+        } else if (o.headerMetadataPartition != null) {
+            // Read from a partition that is not listed (not every partition was found).
+            node.detail = `from the partition at byte ${n(o.headerMetadataPartition)}`;
         }
         rows.push(node);
     }
@@ -283,7 +214,12 @@ export function outlineTree(o: MxfOutline): OutlineNode[] {
             children: [],
         };
         o.rip.entries.forEach((e, i) => {
-            rip.children.push({ id: `rip.${i}`, label: `BodySID ${e.bodySid}`, detail: `partition at byte ${n(e.offset)}`, children: [] });
+            rip.children.push({
+                id: `rip.${i}`,
+                label: `BodySID ${e.bodySid}`,
+                detail: e.offset != null ? `partition at byte ${n(e.offset)}` : 'points past the end of the file',
+                children: [],
+            });
             if (o.rip!.omitted && o.rip!.omitted.after === i) {
                 rip.children.push({ id: 'rip.more', label: `… ${n(o.rip!.omitted.count)} more entries`, children: [] });
             }
@@ -293,7 +229,7 @@ export function outlineTree(o: MxfOutline): OutlineNode[] {
         rows.push({
             id: 'rip',
             label: 'Random Index Pack',
-            detail: o.ripState === 'not_read' ? 'not read' : 'none',
+            detail: o.ripState === 'not_read' ? 'not read' : o.ripState === 'unreadable' ? 'could not be read' : 'none',
             notRead: o.ripState === 'not_read',
             children: [],
         });

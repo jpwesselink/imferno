@@ -25,7 +25,7 @@ use crate::diagnostics::{Location, ValidationIssue};
 /// feature-length file.
 const MAX_PARTITIONS: usize = 100_000;
 /// Most bytes of index table segments read from one partition.
-const MAX_INDEX_BYTES: u64 = 256 * 1024 * 1024;
+pub(super) const MAX_INDEX_BYTES: u64 = 256 * 1024 * 1024;
 
 /// A partition pack (ST 377-1 §6.11), the items these checks use.
 #[derive(Debug, Clone)]

@@ -34,16 +34,19 @@ pub enum Presence {
     Absent,
     /// Not read (by the read caps, or because no check needed it).
     NotRead,
+    /// Read, and could not be parsed.
+    Unreadable,
 }
 
-/// A SMPTE label, with its name in the SMPTE Labels register when imferno
-/// knows it.
+/// A SMPTE label, with its symbol in the SMPTE Labels register when the
+/// register has it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
 #[cfg_attr(feature = "jsonschema", schemars(rename = "MxfLabel"))]
 pub struct Label {
     /// `urn:smpte:ul:…`
     pub ul: String,
+    /// The register symbol (`MXFGCP1FrameWrappedPictureElement`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
 }
@@ -52,7 +55,7 @@ impl Label {
     fn of(ul: &[u8; 16]) -> Self {
         Label {
             ul: super::format_ul(ul),
-            name: super::labels::name(ul).map(str::to_string),
+            name: super::labels::symbol(ul).map(str::to_string),
         }
     }
 }
@@ -101,8 +104,13 @@ pub struct IndexSegment {
     /// `num/den`
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub edit_rate: Option<String>,
-    pub start: i64,
-    pub duration: i64,
+    /// IndexStartPosition; left out when beyond ±2^53 (not a plausible
+    /// position).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub start: Option<i64>,
+    /// IndexDuration; left out when beyond ±2^53.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub duration: Option<i64>,
     /// Index Entries (none with a constant EditUnitByteCount).
     pub entries: u64,
     pub edit_unit_byte_count: u32,
@@ -116,6 +124,9 @@ pub struct IndexTables {
     pub offset: u64,
     pub length: u64,
     pub state: Presence,
+    /// Why the segments could not be read, when `state` is `unreadable`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
     pub segments: Vec<IndexSegment>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub omitted: Option<Omitted>,
@@ -134,6 +145,9 @@ pub enum EssenceScan {
     NotScanned,
     /// Not read.
     NotRead,
+    /// Counting stopped: too many items, or an item that could not be read
+    /// (the reason in `error`).
+    Failed,
 }
 
 /// The essence of a partition.
@@ -144,6 +158,9 @@ pub struct Essence {
     pub offset: u64,
     pub length: u64,
     pub scan: EssenceScan,
+    /// Why the items could not be counted, when `scan` is `failed`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
     /// KLV items (fill items included), when counted.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub items: Option<u64>,
@@ -161,8 +178,13 @@ pub struct Essence {
 #[cfg_attr(feature = "jsonschema", schemars(rename = "MxfPartition"))]
 pub struct Partition {
     pub kind: PartitionKind,
-    pub closed: bool,
-    pub complete: bool,
+    /// Closed or open; left out for a Generic Stream partition, which has
+    /// no such status (ST 410).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub closed: Option<bool>,
+    /// Complete or incomplete; left out for a Generic Stream partition.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub complete: Option<bool>,
     pub offset: u64,
     /// Up to the next partition, the Random Index Pack or the end.
     pub length: u64,
@@ -178,6 +200,11 @@ pub struct Partition {
     pub index: Option<IndexTables>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub essence: Option<Essence>,
+    /// Items of the partition pack that do not fit the partition
+    /// (HeaderByteCount, IndexByteCount): the ranges shown are cut at the
+    /// end of the partition.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub invalid: Vec<String>,
 }
 
 /// An item of a set: its register name and value (a label by its register
@@ -219,8 +246,11 @@ pub struct MetadataSet {
 #[cfg_attr(feature = "jsonschema", schemars(rename = "MxfRipEntry"))]
 pub struct RipEntry {
     pub body_sid: u32,
-    /// Byte offset of the partition, from the header partition.
-    pub offset: u64,
+    /// Byte offset of the partition in the file: the offset the entry
+    /// gives (from the header partition) plus the Run-In; left out when that
+    /// is past the end of the file.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub offset: Option<u64>,
 }
 
 /// The Random Index Pack (ST 377-1 §12).
@@ -335,16 +365,29 @@ fn presence_of(e: &io::Error) -> Presence {
     if crate::storage::package_files::is_not_fetched(e) {
         Presence::NotRead
     } else {
-        Presence::Absent
+        Presence::Unreadable
     }
 }
 
-/// The index table segments in `[start, end)`.
+/// Largest integer a JavaScript number holds exactly (2^53 - 1): the
+/// outline crosses the JS boundary as numbers.
+const MAX_SAFE: u64 = (1 << 53) - 1;
+
+/// `v` when a JavaScript number holds it exactly.
+fn safe_i64(v: i64) -> Option<i64> {
+    (v.unsigned_abs() <= MAX_SAFE).then_some(v)
+}
+
+/// The index table segments in `[start, end)`, at most
+/// [`parts::MAX_INDEX_BYTES`] of them (as the partition checks read).
 fn index_segments<R: Read + Seek>(
     r: &mut R,
     start: u64,
     end: u64,
 ) -> io::Result<Vec<IndexSegment>> {
+    if end.saturating_sub(start) > parts::MAX_INDEX_BYTES {
+        return Err(invalid("over 256 MiB of index table segments, not read"));
+    }
     let mut out = Vec::new();
     let mut pos = start;
     while parts::klv_fits(pos, end) {
@@ -363,8 +406,8 @@ fn index_segments<R: Read + Seek>(
                 length: next - pos,
                 index_sid: s.index_sid,
                 edit_rate: s.rate.map(|(n, d)| format!("{n}/{d}")),
-                start: s.start,
-                duration: s.duration,
+                start: safe_i64(s.start),
+                duration: safe_i64(s.duration),
                 entries: s.offsets.len() as u64,
                 edit_unit_byte_count: s.edit_unit_byte_count,
             });
@@ -392,7 +435,9 @@ fn count_items<R: Read + Seek>(
             break;
         }
         if *budget == 0 {
-            return Err(invalid("too many items"));
+            return Err(invalid(
+                "over 2,000,000 KLV items in the file, not counted further",
+            ));
         }
         *budget -= 1;
         items += 1;
@@ -410,8 +455,9 @@ fn count_items<R: Read + Seek>(
 }
 
 /// The Random Index Pack at the end of the file, if any.
-/// (offset, length, the entries listed, the number of entries).
-type RipRead = (u64, u64, Vec<RipEntry>, usize);
+/// (offset, length, the entries listed as (BodySID, offset from the header
+/// partition), the number of entries).
+type RipRead = (u64, u64, Vec<(u32, u64)>, usize);
 
 fn read_rip<R: Read + Seek>(r: &mut R, file_len: u64) -> io::Result<Option<RipRead>> {
     if file_len < 4 {
@@ -439,10 +485,10 @@ fn read_rip<R: Read + Seek>(r: &mut R, file_len: u64) -> io::Result<Option<RipRe
         r.seek(SeekFrom::Start(value_at + 12 * i as u64))?;
         let mut e = [0u8; 12];
         r.read_exact(&mut e)?;
-        entries.push(RipEntry {
-            body_sid: u32::from_be_bytes(e[..4].try_into().expect("4 bytes")),
-            offset: u64::from_be_bytes(e[4..].try_into().expect("8 bytes")),
-        });
+        entries.push((
+            u32::from_be_bytes(e[..4].try_into().expect("4 bytes")),
+            u64::from_be_bytes(e[4..].try_into().expect("8 bytes")),
+        ));
     }
     Ok(Some((at, rip_len, entries, count)))
 }
@@ -525,6 +571,8 @@ const FIELDS: &[&str] = &[
     "EssenceLength",
     "ContainerFormat",
     "PictureCompression",
+    "ColorPrimaries",
+    "TransferCharacteristic",
     "StoredWidth",
     "StoredHeight",
     "FrameLayout",
@@ -640,7 +688,7 @@ fn metadata_tree(regxml: &str, located: &HashMap<String, (u64, u64)>) -> Option<
             }
             let named = text
                 .starts_with("urn:smpte:ul:")
-                .then(|| super::labels::name_of_urn(text))
+                .then(|| super::labels::symbol_of_urn(text))
                 .flatten();
             set.fields.push(Field {
                 name: f.name,
@@ -666,6 +714,18 @@ fn metadata_tree(regxml: &str, located: &HashMap<String, (u64, u64)>) -> Option<
                     if property && top.text.len() < 4 * MAX_VALUE {
                         let text: &str = &t;
                         top.text.push_str(text);
+                    }
+                }
+            }
+            // An entity or character reference (`&amp;`, `&#38;`) in a value.
+            Ok(Event::GeneralRef(r)) => {
+                let property = stack.len().is_multiple_of(2);
+                if let Some(top) = stack.last_mut() {
+                    if property && top.text.len() < 4 * MAX_VALUE {
+                        let name: &str = &r;
+                        if let Ok(c) = quick_xml::escape::unescape(&format!("&{name};")) {
+                            top.text.push_str(&c);
+                        }
                     }
                 }
             }
@@ -751,31 +811,40 @@ fn essence_kind(tree: Option<&MetadataSet>, containers: &[[u8; 16]]) -> Option<E
 /// The header metadata the validator converted, or why it could not.
 pub(crate) type RegXml<'a> = Result<&'a str, String>;
 
-fn partition_of(p: &Pack) -> (PartitionKind, bool, bool) {
+/// The kind of a partition, and whether it is closed and complete (none
+/// for a Generic Stream partition, which has no such status).
+fn partition_of(p: &Pack) -> (PartitionKind, Option<bool>, Option<bool>) {
     let kind = match (p.kind, p.status) {
         (_, 0x11) => PartitionKind::GenericStream,
         (0x02, _) => PartitionKind::Header,
         (0x04, _) => PartitionKind::Footer,
         _ => PartitionKind::Body,
     };
+    if kind == PartitionKind::GenericStream {
+        return (kind, None, None);
+    }
     // Status byte: 01h open incomplete, 02h closed incomplete, 03h open
     // complete, 04h closed complete (ST 377-1 Table 4).
     (
         kind,
-        matches!(p.status, 0x02 | 0x04),
-        matches!(p.status, 0x03 | 0x04),
+        Some(matches!(p.status, 0x02 | 0x04)),
+        Some(matches!(p.status, 0x03 | 0x04)),
     )
 }
 
 /// The outline of the MXF file `r` reads. `regxml` is its header metadata
 /// as the validator converted it; `count_essence` whether the essence of
 /// each listed partition is counted item by item.
+///
+/// Every number of the outline is a byte of the file, a count bounded by
+/// the file, or a value checked against 2^53: none comes straight from the
+/// file unchecked, so the outline crosses the JS boundary as numbers.
 pub(crate) fn build<R: Read + Seek>(
     r: &mut R,
     regxml: Option<RegXml<'_>>,
     count_essence: bool,
 ) -> MxfOutline {
-    let file_size = r.seek(SeekFrom::End(0)).unwrap_or(0);
+    let file_size = r.seek(SeekFrom::End(0)).unwrap_or(0).min(MAX_SAFE);
     let mut out = MxfOutline {
         file_size,
         run_in: 0,
@@ -793,14 +862,29 @@ pub(crate) fn build<R: Read + Seek>(
         rip_state: Presence::NotRead,
     };
 
+    let header_at = r
+        .rewind()
+        .ok()
+        .and_then(|_| smpte_mxf::seek_header_partition(r).ok())
+        .filter(|at| *at < file_size);
+
     let rip = read_rip(r, file_size);
     match &rip {
         Ok(Some((at, length, entries, total))) => {
             let (_, omitted) = listed(*total);
+            // The entries give offsets from the header partition: the
+            // Run-In is added (ST 377-1 §12.2).
+            let run_in = header_at.unwrap_or(0);
             out.rip = Some(Rip {
                 offset: *at,
                 length: *length,
-                entries: entries.clone(),
+                entries: entries
+                    .iter()
+                    .map(|(body_sid, offset)| RipEntry {
+                        body_sid: *body_sid,
+                        offset: run_in.checked_add(*offset).filter(|o| *o < file_size),
+                    })
+                    .collect(),
                 omitted: omitted.map(|(after, count)| Omitted {
                     after,
                     count: count as u64,
@@ -818,10 +902,6 @@ pub(crate) fn build<R: Read + Seek>(
         _ => file_size,
     };
 
-    let header_at = r
-        .rewind()
-        .ok()
-        .and_then(|_| smpte_mxf::seek_header_partition(r).ok());
     let Some(header_at) = header_at else {
         return out;
     };
@@ -858,18 +938,44 @@ pub(crate) fn build<R: Read + Seek>(
         let next = packs
             .get(i + 1)
             .map_or(end_of_partitions, |n| n.at)
-            .max(p.end);
+            .max(p.end)
+            .min(file_size);
         let (kind, closed, complete) = partition_of(p);
+        let mut invalid = Vec::new();
+        // The header metadata and the index tables, cut at the end of the
+        // partition when the pack says they run past it.
+        let index_at = match p.end.checked_add(p.header_byte_count) {
+            Some(e) if e <= next => e,
+            _ => {
+                invalid.push(format!(
+                    "HeaderByteCount {} runs past the end of the partition",
+                    p.header_byte_count
+                ));
+                next
+            }
+        };
         let header_metadata = (p.header_byte_count > 0).then_some(Range {
             offset: p.end,
-            length: p.header_byte_count,
+            length: index_at - p.end,
         });
-        let index_at = p.end.saturating_add(p.header_byte_count);
+        let essence_at = match index_at.checked_add(p.index_byte_count) {
+            Some(e) if e <= next => e,
+            _ => {
+                invalid.push(format!(
+                    "IndexByteCount {} runs past the end of the partition",
+                    p.index_byte_count
+                ));
+                next
+            }
+        };
         let index = (p.index_byte_count > 0).then(|| {
-            let end = index_at.saturating_add(p.index_byte_count).min(file_size);
-            let (state, segments) = match index_segments(r, index_at, end) {
-                Ok(s) => (Presence::Read, s),
-                Err(e) => (presence_of(&e), Vec::new()),
+            let (state, error, segments) = match index_segments(r, index_at, essence_at) {
+                Ok(s) => (Presence::Read, None, s),
+                Err(e) => {
+                    let state = presence_of(&e);
+                    let error = (state == Presence::Unreadable).then(|| e.to_string());
+                    (state, error, Vec::new())
+                }
             };
             let (keep, omitted) = listed(segments.len());
             let omitted = omitted.map(|(after, count)| Omitted {
@@ -882,25 +988,25 @@ pub(crate) fn build<R: Read + Seek>(
             let segments = keep.into_iter().map(|k| segments[k].clone()).collect();
             IndexTables {
                 offset: index_at,
-                length: p.index_byte_count,
+                length: essence_at - index_at,
                 state,
+                error,
                 segments,
                 omitted,
             }
         });
         let essence = p.has_essence().then(|| {
-            let start = index_at.saturating_add(p.index_byte_count);
-            let length = next.saturating_sub(start);
             let mut e = Essence {
-                offset: start,
-                length,
+                offset: essence_at,
+                length: next - essence_at,
                 scan: EssenceScan::NotScanned,
+                error: None,
                 items: None,
                 fill: None,
                 encrypted: None,
             };
             if count_essence {
-                match count_items(r, start, next, &mut budget) {
+                match count_items(r, essence_at, next, &mut budget) {
                     Ok((items, fill, encrypted)) => {
                         e.scan = EssenceScan::Counted;
                         e.items = Some(items);
@@ -910,7 +1016,10 @@ pub(crate) fn build<R: Read + Seek>(
                     Err(err) if crate::storage::package_files::is_not_fetched(&err) => {
                         e.scan = EssenceScan::NotRead;
                     }
-                    Err(_) => {}
+                    Err(err) => {
+                        e.scan = EssenceScan::Failed;
+                        e.error = Some(err.to_string());
+                    }
                 }
             }
             e
@@ -929,22 +1038,36 @@ pub(crate) fn build<R: Read + Seek>(
             header_metadata,
             index,
             essence,
+            invalid,
         });
     }
 
     // The header metadata: from the footer partition when it carries a
-    // copy (as the conversion reads it), else from the header partition.
-    let source = packs
-        .iter()
-        .rev()
-        .find(|p| p.kind == 0x04 && p.header_byte_count > 0 && header.footer != 0 && header_at == 0)
-        .unwrap_or(header);
+    // copy (as the conversion reads it: FooterPartition from the start of
+    // the file, so only without a Run-In), else from the header partition.
+    // The footer partition pack is read even when it is not listed (not
+    // every partition was found), so the tree is credited to the
+    // partition it was read from.
+    let footer = (header_at == 0 && header.footer != 0)
+        .then(|| {
+            packs
+                .iter()
+                .find(|p| p.at == header.footer)
+                .cloned()
+                .or_else(|| parts::read_pack(r, header.footer, file_size))
+        })
+        .flatten()
+        .filter(|p| p.kind == 0x04 && p.header_byte_count > 0);
+    let source = footer.as_ref().unwrap_or(header);
     match &regxml {
         Some(Ok(xml)) => {
             let located = locate_sets(
                 r,
                 source.end,
-                source.end.saturating_add(source.header_byte_count),
+                source
+                    .end
+                    .saturating_add(source.header_byte_count)
+                    .min(file_size),
             );
             out.header_metadata = metadata_tree(xml, &located);
             out.header_metadata_state = if out.header_metadata.is_some() {
@@ -1036,14 +1159,21 @@ mod tests {
     /// A closed, complete partition pack: `kind` 02h header, 03h body, 04h
     /// footer.
     fn pack(kind: u8, this: u64, previous: u64, footer: u64, body_sid: u32) -> Vec<u8> {
+        pack_with(kind, 0x04, [this, previous, footer, 0, 0], body_sid)
+    }
+
+    /// A partition pack: `status` the key's byte 15, `items` ThisPartition,
+    /// PreviousPartition, FooterPartition, HeaderByteCount and
+    /// IndexByteCount.
+    fn pack_with(kind: u8, status: u8, items: [u64; 5], body_sid: u32) -> Vec<u8> {
         let mut v = Vec::new();
         v.extend(1u16.to_be_bytes());
         v.extend(3u16.to_be_bytes());
         v.extend(1u32.to_be_bytes());
-        for x in [this, previous, footer, 0, 0] {
+        for x in items {
             v.extend(x.to_be_bytes());
         }
-        v.extend(0u32.to_be_bytes());
+        v.extend(1u32.to_be_bytes());
         v.extend(0u64.to_be_bytes());
         v.extend(body_sid.to_be_bytes());
         v.extend([
@@ -1055,7 +1185,7 @@ mod tests {
         v.extend(EC);
         let mut out = vec![
             0x06, 0x0e, 0x2b, 0x34, 0x02, 0x05, 0x01, 0x01, 0x0d, 0x01, 0x02, 0x01, 0x01, kind,
-            0x04, 0x00,
+            status, 0x00,
         ];
         out.push(v.len() as u8);
         out.extend(v);
@@ -1064,6 +1194,55 @@ mod tests {
 
     /// An MXF file of a header partition, `bodies` body partitions of one
     /// picture element each, a footer partition and a Random Index Pack.
+    /// A Random Index Pack of `entries` (BodySID, offset), with a 4-byte BER
+    /// length.
+    fn rip(entries: &[(u32, u64)]) -> Vec<u8> {
+        let value_len = entries.len() * 12 + 4;
+        let total = 16 + 5 + value_len;
+        let mut f = vec![
+            0x06, 0x0e, 0x2b, 0x34, 0x02, 0x05, 0x01, 0x01, 0x0d, 0x01, 0x02, 0x01, 0x01, 0x11,
+            0x01, 0x00, 0x84,
+        ];
+        f.extend((value_len as u32).to_be_bytes());
+        for (sid, at) in entries {
+            f.extend(sid.to_be_bytes());
+            f.extend(at.to_be_bytes());
+        }
+        f.extend((total as u32).to_be_bytes());
+        f
+    }
+
+    /// An index table segment with `items` (tag, value).
+    fn index_segment(items: &[(u16, Vec<u8>)]) -> Vec<u8> {
+        let mut v = Vec::new();
+        for (tag, value) in items {
+            v.extend(tag.to_be_bytes());
+            v.extend((value.len() as u16).to_be_bytes());
+            v.extend(value);
+        }
+        let mut f = vec![
+            0x06, 0x0e, 0x2b, 0x34, 0x02, 0x53, 0x01, 0x01, 0x0d, 0x01, 0x02, 0x01, 0x01, 0x10,
+            0x01, 0x00, 0x82,
+        ];
+        f.extend((v.len() as u16).to_be_bytes());
+        f.extend(v);
+        f
+    }
+
+    /// Every number of `v` is one a JavaScript number holds exactly.
+    fn js_safe(v: &serde_json::Value) -> bool {
+        match v {
+            serde_json::Value::Number(n) => n
+                .as_u64()
+                .map(|x| x <= MAX_SAFE)
+                .or_else(|| n.as_i64().map(|x| x.unsigned_abs() <= MAX_SAFE))
+                .unwrap_or(true),
+            serde_json::Value::Array(a) => a.iter().all(js_safe),
+            serde_json::Value::Object(o) => o.values().all(js_safe),
+            _ => true,
+        }
+    }
+
     fn many_partitions(bodies: usize) -> Vec<u8> {
         let pack_len = pack(2, 0, 0, 0, 0).len() as u64;
         let mut element = vec![
@@ -1087,20 +1266,7 @@ mod tests {
         assert_eq!(f.len() as u64, footer_at);
         f.extend(pack(4, footer_at, prev, footer_at, 0));
         offsets.push((0, footer_at));
-        // The Random Index Pack, with a 4-byte BER length.
-        let value_len = offsets.len() * 12 + 4;
-        let total = 16 + 5 + value_len;
-        f.extend([
-            0x06, 0x0e, 0x2b, 0x34, 0x02, 0x05, 0x01, 0x01, 0x0d, 0x01, 0x02, 0x01, 0x01, 0x11,
-            0x01, 0x00,
-        ]);
-        f.push(0x84);
-        f.extend((value_len as u32).to_be_bytes());
-        for (sid, at) in &offsets {
-            f.extend(sid.to_be_bytes());
-            f.extend(at.to_be_bytes());
-        }
-        f.extend((total as u32).to_be_bytes());
+        f.extend(rip(&offsets));
         f
     }
 
@@ -1127,7 +1293,7 @@ mod tests {
         }
         assert_eq!(
             o.partitions[0].essence_containers[0].name.as_deref(),
-            Some("MXF-GC P1 Frame-Wrapped Picture Element")
+            Some("MXFGCP1FrameWrappedPictureElement")
         );
         let rip = o.rip.as_ref().unwrap();
         assert_eq!(rip.entries.len(), HEAD + TAIL);
@@ -1137,7 +1303,7 @@ mod tests {
         );
         assert_eq!(
             rip.entries.last().unwrap().offset,
-            o.partitions.last().unwrap().offset
+            Some(o.partitions.last().unwrap().offset)
         );
         // No header metadata given: not read, not absent.
         assert_eq!(o.header_metadata_state, Presence::NotRead);
@@ -1179,5 +1345,180 @@ mod tests {
         assert_eq!(t.children.len(), MAX_CHILDREN);
         assert_eq!(t.omitted, Some(5));
         assert_eq!(t.children[0].fields[0].value, "app 0");
+    }
+
+    /// Numbers of a malformed file (byte counts and Random Index Pack
+    /// offsets near 2^64) are kept within the file: the outline crosses the
+    /// JS boundary as numbers.
+    #[test]
+    fn implausible_numbers_stay_within_the_file() {
+        let mut f = pack_with(2, 0x04, [0, 0, 0, u64::MAX - 10, u64::MAX], 1);
+        f.extend([0u8; 64]);
+        f.extend(rip(&[(0, 0), (1, u64::MAX), (1, 1 << 60)]));
+        let o = build(&mut io::Cursor::new(&f), None, true);
+        let p = &o.partitions[0];
+        assert_eq!(p.invalid.len(), 2, "{:?}", p.invalid);
+        assert!(p.invalid[0].starts_with("HeaderByteCount 18446744073709551605"));
+        let hm = p.header_metadata.unwrap();
+        assert_eq!(hm.offset + hm.length, p.offset + p.length);
+        assert_eq!(p.index.as_ref().unwrap().length, 0);
+        let offsets: Vec<_> = o
+            .rip
+            .as_ref()
+            .unwrap()
+            .entries
+            .iter()
+            .map(|e| e.offset)
+            .collect();
+        assert_eq!(offsets, [Some(0), None, None]);
+        assert!(js_safe(&serde_json::to_value(&o).unwrap()));
+    }
+
+    #[test]
+    fn an_index_position_beyond_2_53_is_left_out() {
+        let seg = index_segment(&[
+            (0x3f0c, i64::MAX.to_be_bytes().to_vec()),
+            (0x3f0d, 25i64.to_be_bytes().to_vec()),
+            (0x3f06, 1u32.to_be_bytes().to_vec()),
+        ]);
+        let mut f = pack_with(2, 0x04, [0, 0, 0, 0, seg.len() as u64], 0);
+        f.extend(seg);
+        let o = build(&mut io::Cursor::new(&f), None, true);
+        let ix = o.partitions[0].index.as_ref().unwrap();
+        assert_eq!(ix.state, Presence::Read);
+        assert_eq!(
+            (ix.segments[0].start, ix.segments[0].duration),
+            (None, Some(25))
+        );
+        assert!(js_safe(&serde_json::to_value(&o).unwrap()));
+    }
+
+    /// An index table segment that does not parse is unreadable, not
+    /// absent.
+    #[test]
+    fn an_index_table_that_does_not_parse_is_unreadable() {
+        let mut seg = index_segment(&[(0x3f0c, 0i64.to_be_bytes().to_vec())]);
+        // The item claims more bytes than the segment holds.
+        let n = seg.len();
+        seg[n - 9] = 0x40;
+        let mut f = pack_with(2, 0x04, [0, 0, 0, 0, seg.len() as u64], 0);
+        f.extend(seg);
+        let o = build(&mut io::Cursor::new(&f), None, true);
+        let ix = o.partitions[0].index.as_ref().unwrap();
+        assert_eq!(ix.state, Presence::Unreadable);
+        assert!(ix.segments.is_empty());
+        assert_eq!(ix.error.as_deref(), Some("bad index table segment"));
+    }
+
+    #[test]
+    fn index_tables_over_the_limit_are_not_read() {
+        let mut c = io::Cursor::new(vec![0u8; 64]);
+        let e = index_segments(&mut c, 0, parts::MAX_INDEX_BYTES + 1).unwrap_err();
+        assert!(e.to_string().contains("256 MiB"));
+    }
+
+    /// Essence that cannot be counted says why, apart from essence not
+    /// scanned for its size.
+    #[test]
+    fn essence_that_cannot_be_counted_says_why() {
+        let mut f = pack_with(2, 0x04, [0, 0, 0, 0, 0], 1);
+        // A KLV whose length runs past the end of the file.
+        f.extend([
+            0x06, 0x0e, 0x2b, 0x34, 0x01, 0x02, 0x01, 0x01, 0x0d, 0x01, 0x03, 0x01, 0x15, 0x01,
+            0x08, 0x01, 0x83, 0xff, 0xff, 0xff,
+        ]);
+        let o = build(&mut io::Cursor::new(&f), None, true);
+        let e = o.partitions[0].essence.as_ref().unwrap();
+        assert_eq!(e.scan, EssenceScan::Failed);
+        assert_eq!(e.error.as_deref(), Some("essence item past its partition"));
+    }
+
+    #[test]
+    fn a_generic_stream_partition_has_no_status() {
+        let f = pack_with(3, 0x11, [0, 0, 0, 0, 0], 2);
+        let p = parts::read_pack(&mut io::Cursor::new(&f), 0, f.len() as u64).unwrap();
+        assert_eq!(partition_of(&p), (PartitionKind::GenericStream, None, None));
+        let f = pack_with(3, 0x01, [0, 0, 0, 0, 0], 2);
+        let p = parts::read_pack(&mut io::Cursor::new(&f), 0, f.len() as u64).unwrap();
+        assert_eq!(
+            partition_of(&p),
+            (PartitionKind::Body, Some(false), Some(false))
+        );
+    }
+
+    /// The Random Index Pack gives offsets from the header partition: the
+    /// outline adds the Run-In.
+    #[test]
+    fn random_index_pack_offsets_add_the_run_in() {
+        let mut f = vec![0u8; 40];
+        f.extend(many_partitions(2));
+        let o = build(&mut io::Cursor::new(&f), None, true);
+        assert_eq!(o.run_in, 40);
+        assert!(o.partitions_complete);
+        let rip: Vec<_> = o
+            .rip
+            .as_ref()
+            .unwrap()
+            .entries
+            .iter()
+            .map(|e| e.offset)
+            .collect();
+        let parts: Vec<_> = o.partitions.iter().map(|p| Some(p.offset)).collect();
+        assert_eq!(rip, parts);
+    }
+
+    /// When not every partition is found, the header metadata read from the
+    /// footer partition is credited to it, not to the header partition.
+    #[test]
+    fn header_metadata_is_credited_to_the_partition_it_was_read_from() {
+        let header_len = pack(2, 0, 0, 0, 0).len() as u64;
+        let footer_at = header_len + 32;
+        let mut f = pack(2, 0, 0, footer_at, 0);
+        f.extend([0u8; 32]);
+        // PreviousPartition points at no partition: the partitions cannot
+        // all be found.
+        f.extend(pack_with(4, 0x04, [footer_at, 5, footer_at, 20, 0], 0));
+        f.extend([0u8; 20]);
+        let xml = "<r0:Preface xmlns:r0=\"a\" xmlns:r1=\"b\"><r1:InstanceID>urn:uuid:00000000-0000-0000-0000-000000000000</r1:InstanceID></r0:Preface>";
+        let o = build(&mut io::Cursor::new(&f), Some(Ok(xml)), true);
+        assert!(!o.partitions_complete);
+        assert_eq!(o.partitions.len(), 1);
+        assert_eq!(o.header_metadata_state, Presence::Read);
+        assert_eq!(o.header_metadata_partition, Some(footer_at));
+    }
+
+    #[test]
+    fn references_in_values_are_resolved() {
+        let xml = "<r0:Preface xmlns:r0=\"a\" xmlns:r1=\"b\"><r1:InstanceID>urn:uuid:00000000-0000-0000-0000-000000000000</r1:InstanceID><r1:IdentificationList><r0:Identification><r1:InstanceID>urn:uuid:00000000-0000-0000-0000-000000000001</r1:InstanceID><r1:ApplicationName>A&amp;B &#60;1&gt;</r1:ApplicationName></r0:Identification></r1:IdentificationList></r0:Preface>";
+        let t = metadata_tree(xml, &HashMap::new()).unwrap();
+        assert_eq!(t.children[0].fields[0].value, "A&B <1>");
+    }
+
+    /// Labels in the header metadata are named by their register symbol.
+    #[test]
+    fn picture_labels_in_the_tree_are_named() {
+        let xml = "<r0:Preface xmlns:r0=\"a\" xmlns:r1=\"b\"><r1:InstanceID>urn:uuid:00000000-0000-0000-0000-000000000000</r1:InstanceID><r1:IdentificationList><r0:Identification><r1:InstanceID>urn:uuid:00000000-0000-0000-0000-000000000001</r1:InstanceID><r1:PictureCompression>urn:smpte:ul:060e2b34.0401010d.04010202.03010111</r1:PictureCompression><r1:ColorPrimaries>urn:smpte:ul:060e2b34.04010106.04010101.03030000</r1:ColorPrimaries><r1:TransferCharacteristic>urn:smpte:ul:060e2b34.04010101.04010101.01020000</r1:TransferCharacteristic></r0:Identification></r1:IdentificationList></r0:Preface>";
+        let t = metadata_tree(xml, &HashMap::new()).unwrap();
+        let fields: Vec<_> = t.children[0]
+            .fields
+            .iter()
+            .map(|f| (f.name.as_str(), f.value.as_str(), f.label.is_some()))
+            .collect();
+        assert_eq!(
+            fields,
+            [
+                (
+                    "PictureCompression",
+                    "JPEG2000BroadcastContributionSingleTileProfileLevel1",
+                    true
+                ),
+                ("ColorPrimaries", "ColorPrimaries_ITU709", true),
+                (
+                    "TransferCharacteristic",
+                    "TransferCharacteristic_ITU709",
+                    true
+                ),
+            ]
+        );
     }
 }

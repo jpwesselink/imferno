@@ -70,12 +70,15 @@ function packageOf(dir) {
  * An MXF file of one closed, complete header partition pack (ST 377-1
  * §7.1): OP1a, one JPEG 2000 essence container label, no header metadata.
  */
-function headerPartitionOnly() {
+function headerPartitionOnly({ headerByteCount = 0n, indexByteCount = 0n, bodySid = 0 } = {}) {
     const value = new Uint8Array(88 + 16);
     const v = new DataView(value.buffer);
     v.setUint16(0, 1);
     v.setUint16(2, 3);
     v.setUint32(4, 1); // KAG
+    v.setBigUint64(32, headerByteCount);
+    v.setBigUint64(40, indexByteCount);
+    v.setUint32(60, bodySid);
     value.set([0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01, 0x01, 0x0d, 0x01, 0x02, 0x01, 0x01, 0x01, 0x09, 0x00], 64);
     v.setUint32(80, 1);
     v.setUint32(84, 16);
@@ -181,13 +184,48 @@ describe('validatePackageFiles', () => {
             ['header', true, true, 0, bytes.length, 1],
         ]);
         expect(o.partitions[0].essenceContainers).toEqual([
-            { ul: 'urn:smpte:ul:060e2b34.0401010d.0d010301.020c0600', name: 'MXF-GC P1 Frame-Wrapped Picture Element' },
+            { ul: 'urn:smpte:ul:060e2b34.0401010d.0d010301.020c0600', name: 'MXFGCP1FrameWrappedPictureElement' },
         ]);
         expect(o.essenceKind).toBe('picture');
         // The footer and the Random Index Pack it does not have: read, absent.
         expect(o.partitionsComplete).toBe(false);
         expect(o.ripState).toBe('absent');
         expect(o.headerMetadataState).toBe('absent');
+    });
+
+    it('keeps the findings and the outline of a file with implausible numbers', () => {
+        const dir = path.join(testData, 'Application5/App5Test');
+        const { xml, files } = packageOf(dir);
+        for (const k of Object.keys(files)) if (k.endsWith('.mxf')) delete files[k];
+        // HeaderByteCount and IndexByteCount near 2^64, then a Random Index
+        // Pack whose second entry points near 2^64.
+        const pack = headerPartitionOnly({ headerByteCount: 0xfffffffffffffff0n, indexByteCount: 0xffffffffffffffffn, bodySid: 1 });
+        const rip = new Uint8Array(16 + 5 + 2 * 12 + 4);
+        const r = new DataView(rip.buffer);
+        rip.set([0x06, 0x0e, 0x2b, 0x34, 0x02, 0x05, 0x01, 0x01, 0x0d, 0x01, 0x02, 0x01, 0x01, 0x11, 0x01, 0x00, 0x84], 0);
+        r.setUint32(17, 2 * 12 + 4);
+        r.setUint32(21, 0);
+        r.setBigUint64(25, 0n);
+        r.setUint32(33, 1);
+        r.setBigUint64(37, 0xfffffffffffffff0n);
+        r.setUint32(45, rip.length);
+        const bytes = Uint8Array.from([...pack, ...new Uint8Array(32), ...rip]);
+        files['App5Test/reel1.mxf'] = {
+            size: bytes.length,
+            read: (offset, length) => bytes.slice(offset, offset + length),
+        };
+        const result = wasm.validatePackageFiles(xml, files, { skipHashes: true });
+        expect(result.validation).toBeTypeOf('object');
+        expect(result.mxfErrors).toEqual({});
+        const o = result.mxf['App5Test/reel1.mxf'];
+        const p = o.partitions[0];
+        expect(p.invalid).toHaveLength(2);
+        expect(p.headerMetadata.offset + p.headerMetadata.length).toBe(p.offset + p.length);
+        expect(o.rip.entries).toEqual([{ bodySid: 0, offset: 0 }, { bodySid: 1 }]);
+        // Every number is one a JS number holds exactly.
+        const numbers = [];
+        JSON.stringify(o, (_, x) => (typeof x === 'number' && numbers.push(x), x));
+        expect(numbers.every(Number.isSafeInteger)).toBe(true);
     });
 
     it('gives no outline when only XML is given', () => {

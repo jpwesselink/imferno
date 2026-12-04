@@ -13,7 +13,7 @@ const part = (kind: Partition['kind'], offset: number, length: number, extra: Pa
     kag: 1,
     bodySid: 0,
     indexSid: 0,
-    essenceContainers: [{ ul: 'urn:smpte:ul:060e2b34.04010101.0d010301.02060200', name: 'MXF-GC Clip-wrapped Broadcast Wave audio data' }],
+    essenceContainers: [{ ul: 'urn:smpte:ul:060e2b34.04010101.0d010301.02060200', name: 'MXFGCClipWrappedBroadcastWaveAudioData' }],
     ...extra,
 });
 
@@ -132,4 +132,52 @@ test('a long run of partitions shows as one row', () => {
     });
     assert.equal(rows[2].label, '… 2,990 more partitions');
     assert.match(outlineText(rows), /^Header partition \(closed, complete · KAG 1\)  @ 0, 12\.1 KiB\n/);
+});
+
+test('a Generic Stream partition shows no open/closed status', () => {
+    const rows = outlineTree({
+        ...outline,
+        partitions: [part('generic_stream', 0, 100, { closed: null, complete: null, bodySid: 3 })],
+    });
+    assert.equal(rows[0].detail, 'BodySID 3 · KAG 1');
+});
+
+test('what could not be read says why', () => {
+    const rows = outlineTree({
+        ...outline,
+        partitions: [
+            part('body', 0, 1000, {
+                bodySid: 1,
+                indexSid: 2,
+                index: { offset: 124, length: 100, state: 'unreadable', error: 'bad index table segment', segments: [] },
+                essence: { offset: 224, length: 776, scan: 'failed', error: 'essence item past its partition' },
+                invalid: ['HeaderByteCount 18446744073709551615 runs past the end of the partition'],
+            }),
+        ],
+        rip: { offset: 52872, length: 72, entries: [{ bodySid: 1, offset: 0 }, { bodySid: 1, offset: null }] },
+    });
+    assert.match(rows[0].detail!, /HeaderByteCount 18446744073709551615 runs past the end of the partition$/);
+    assert.deepEqual(
+        rows[0].children.slice(1).map((c) => [c.label, c.detail]),
+        [
+            ['Index table', 'could not be read: bad index table segment'],
+            ['Essence', 'items not counted: essence item past its partition'],
+        ],
+    );
+    const rip = rows.find((r) => r.label === 'Random Index Pack')!;
+    assert.deepEqual(
+        rip.children.map((c) => c.detail),
+        ['partition at byte 0', 'points past the end of the file'],
+    );
+});
+
+test('header metadata read from a partition not listed says where it came from', () => {
+    const rows = outlineTree({
+        ...outline,
+        partitions: [outline.partitions[0]],
+        partitionsComplete: false,
+    });
+    const hm = rows.find((r) => r.id === 'hm')!;
+    assert.equal(hm.detail, 'from the partition at byte 48,718');
+    assert.equal(hm.children[0].label, 'Preface');
 });

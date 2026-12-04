@@ -57,8 +57,8 @@ pub mod isxd;
 pub mod isxd_essence;
 /// The symbols of the SMPTE Labels register, generated from it.
 mod label_symbols;
-/// Names of the SMPTE labels an MXF outline shows, from the SMPTE Labels
-/// register.
+/// The register symbol of a SMPTE label by its UL (the reverse of
+/// `label_symbols`), for the names an MXF outline shows.
 pub(crate) mod labels;
 /// MXF header-metadata extraction via `regxml` — converts the full
 /// Preface tree (MaterialPackage, descriptors, MCA sub-descriptors)

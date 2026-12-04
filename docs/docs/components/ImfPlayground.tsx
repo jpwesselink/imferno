@@ -521,7 +521,7 @@ export default function ImfPlayground() {
             const outlines: Record<string, MxfOutline> = result?.mxf ?? {};
             const mxfFiles: BrowserFile[] = pkg.selection.files
                 .filter((p) => p.file.name.toLowerCase().endsWith('.mxf') && !p.path.split('/').some((s) => s.startsWith('.')))
-                .map((p) => ({ name: p.file.name, size: p.file.size, outline: outlines[p.path] ?? null }));
+                .map((p) => ({ name: p.file.name, path: p.path, size: p.file.size, outline: outlines[p.path] ?? null }));
             setBrowserFiles((prev) => [...prev.filter((f) => f.text != null), ...mxfFiles]);
             // What the checks read of the MXF files, and what hashing read.
             let mxfRead = 0;

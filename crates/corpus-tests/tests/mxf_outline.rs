@@ -143,10 +143,10 @@ fn a_picture_track_file_on_disk() {
     assert!(o
         .partitions
         .iter()
-        .all(|p| p.closed && p.complete && p.kag == 1));
+        .all(|p| p.closed == Some(true) && p.complete == Some(true) && p.kag == 1));
     assert_eq!(
         o.partitions[0].essence_containers[0].name.as_deref(),
-        Some("MXF-GC P1 Frame-Wrapped Picture Element")
+        Some("MXFGCP1FrameWrappedPictureElement")
     );
     assert!(o
         .operational_pattern
@@ -155,7 +155,7 @@ fn a_picture_track_file_on_disk() {
         .name
         .as_deref()
         .unwrap()
-        .starts_with("MXF OP1a"));
+        .starts_with("MXFOP1a"));
 
     // Header metadata: Preface → Identification, ContentStorage → packages
     // → tracks → Sequence; the File Package's descriptor; every set located
@@ -187,7 +187,7 @@ fn a_picture_track_file_on_disk() {
     let sequence = all.iter().find(|s| s.class == "Sequence").unwrap();
     assert_eq!(
         field(sequence, "ComponentDataDefinition"),
-        Some("Picture Essence Track")
+        Some("PictureEssenceTrack")
     );
     assert_eq!(field(sequence, "ComponentLength"), Some("5"));
     let descriptor = all
@@ -243,7 +243,7 @@ fn an_encrypted_track_file() {
     assert!(o.partitions[0]
         .essence_containers
         .iter()
-        .any(|l| l.name.as_deref() == Some("MXF-GC Frame-wrapped Encrypted Data")));
+        .any(|l| l.name.as_deref() == Some("MXFGCFrameWrappedEncryptedData")));
     assert!(all_sets(o)
         .iter()
         .any(|s| s.class == "CryptographicContext"));
@@ -325,7 +325,7 @@ fn what_the_read_limits_cut_off_is_not_read() {
         );
         for p in &o.partitions {
             if let Some(i) = &p.index {
-                assert_ne!(i.state, Presence::Absent);
+                assert!(matches!(i.state, Presence::Read | Presence::NotRead));
             }
         }
         // Not every partition could be found from 2 KiB.

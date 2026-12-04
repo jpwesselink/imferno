@@ -235,11 +235,11 @@ export type MxfEssenceKind =
 /**
  * Whether a part of the file was read.
  */
-export type MxfPresence = "read" | "absent" | "not_read";
+export type MxfPresence = "read" | "absent" | "not_read" | "unreadable";
 /**
  * Whether the essence items of a partition were counted.
  */
-export type MxfEssenceScan = "counted" | "not_scanned" | "not_read";
+export type MxfEssenceScan = "counted" | "not_scanned" | "not_read" | "failed";
 /**
  * The kind of a partition (ST 377-1 §6.2, ST 410 for Generic Stream).
  */
@@ -1611,9 +1611,12 @@ export interface MxfField {
   value: string;
 }
 /**
- * A SMPTE label, with its name in the SMPTE Labels register when imferno knows it.
+ * A SMPTE label, with its symbol in the SMPTE Labels register when the register has it.
  */
 export interface MxfLabel {
+  /**
+   * The register symbol (`MXFGCP1FrameWrappedPictureElement`).
+   */
   name?: string | null;
   /**
    * `urn:smpte:ul:…`
@@ -1625,13 +1628,23 @@ export interface MxfLabel {
  */
 export interface MxfPartition {
   bodySid: number;
-  closed: boolean;
-  complete: boolean;
+  /**
+   * Closed or open; left out for a Generic Stream partition, which has no such status (ST 410).
+   */
+  closed?: boolean | null;
+  /**
+   * Complete or incomplete; left out for a Generic Stream partition.
+   */
+  complete?: boolean | null;
   essence?: MxfEssence | null;
   essenceContainers: MxfLabel[];
   headerMetadata?: MxfRange | null;
   index?: MxfIndexTables | null;
   indexSid: number;
+  /**
+   * Items of the partition pack that do not fit the partition (HeaderByteCount, IndexByteCount): the ranges shown are cut at the end of the partition.
+   */
+  invalid?: string[];
   kag: number;
   kind: MxfPartitionKind;
   /**
@@ -1652,6 +1665,10 @@ export interface MxfEssence {
    * Of them, encrypted triplets (ST 429-6).
    */
   encrypted?: number | null;
+  /**
+   * Why the items could not be counted, when `scan` is `failed`.
+   */
+  error?: string | null;
   /**
    * Of them, KLV Fill items.
    */
@@ -1675,6 +1692,10 @@ export interface MxfRange {
  * The index table segments of a partition.
  */
 export interface MxfIndexTables {
+  /**
+   * Why the segments could not be read, when `state` is `unreadable`.
+   */
+  error?: string | null;
   length: number;
   offset: number;
   omitted?: MxfOmitted | null;
@@ -1694,7 +1715,10 @@ export interface MxfOmitted {
  * One index table segment (ST 377-1 §11.2).
  */
 export interface MxfIndexSegment {
-  duration: number;
+  /**
+   * IndexDuration; left out when beyond ±2^53.
+   */
+  duration?: number | null;
   /**
    * `num/den`
    */
@@ -1707,7 +1731,10 @@ export interface MxfIndexSegment {
   indexSid: number;
   length: number;
   offset: number;
-  start: number;
+  /**
+   * IndexStartPosition; left out when beyond ±2^53 (not a plausible position).
+   */
+  start?: number | null;
 }
 /**
  * The Random Index Pack (ST 377-1 §12).
@@ -1724,9 +1751,9 @@ export interface MxfRip {
 export interface MxfRipEntry {
   bodySid: number;
   /**
-   * Byte offset of the partition, from the header partition.
+   * Byte offset of the partition in the file: the offset the entry gives (from the header partition) plus the Run-In; left out when that is past the end of the file.
    */
-  offset: number;
+  offset?: number | null;
 }
 /**
  * Serializable rule description (`listRules()` entry).

@@ -265,11 +265,12 @@ fn absolute(key: &str) -> String {
 /// maps.
 ///
 /// Options: those of `validate`, plus `skipHashes` and `skipDiskChecks`.
-/// Returns `{ package, validation, reads, mxf }`; `reads` gives per file
-/// the bytes and reads the checks made and the bytes hashed; `mxf` the
-/// outline of each MXF Track File the checks read (partitions, header
+/// Returns `{ package, validation, reads, mxf, mxfErrors }`; `reads` gives
+/// per file the bytes and reads the checks made and the bytes hashed; `mxf`
+/// the outline of each MXF Track File the checks read (partitions, header
 /// metadata, index tables, essence, Random Index Pack), built from what
-/// they read: what they did not read is marked as not read.
+/// they read: what they did not read is marked as not read. An outline
+/// that cannot be handed over is left out, its reason in `mxfErrors`.
 #[wasm_bindgen(js_name = "validatePackageFiles")]
 pub fn validate_package_files_js(
     #[wasm_bindgen(js_name = "xml")] xml_js: JsValue,
@@ -327,13 +328,26 @@ pub fn validate_package_files_js(
         js_sys::Reflect::set(&reads, &key.into(), &o)?;
     }
     js_sys::Reflect::set(&out, &"reads".into(), &reads)?;
+    // An outline that cannot be handed over is left out (and said so in
+    // `mxfErrors`): it never costs the findings.
     let mxf = js_sys::Object::new();
+    let mxf_errors = js_sys::Object::new();
     for (path, outline) in outlines {
         let key = path.to_string_lossy();
         let key = key.strip_prefix('/').unwrap_or(&key);
-        js_sys::Reflect::set(&mxf, &key.into(), &to_js_value(&outline)?)?;
+        match to_js_value(&outline) {
+            Ok(v) => {
+                js_sys::Reflect::set(&mxf, &key.into(), &v)?;
+            }
+            Err(e) => {
+                let e = e.as_string().unwrap_or_default();
+                web_sys::console::warn_1(&format!("imferno: no outline for {key}: {e}").into());
+                js_sys::Reflect::set(&mxf_errors, &key.into(), &e.into())?;
+            }
+        }
     }
     js_sys::Reflect::set(&out, &"mxf".into(), &mxf)?;
+    js_sys::Reflect::set(&out, &"mxfErrors".into(), &mxf_errors)?;
     Ok(out)
 }
 

@@ -10,6 +10,8 @@ import { humanSize, KIND_LABEL, outlineText, outlineTree, type MxfOutline } from
 /** An XML document (`text`), or an MXF file (`size`, and its outline when the checks read it). */
 export interface BrowserFile {
     name: string;
+    /** The path in the package, when files of the same name may sit in different folders (MXF files). */
+    path?: string;
     text?: string;
     size?: number;
     outline?: MxfOutline | null;
@@ -61,6 +63,9 @@ function badge(f: BrowserFile): { label: string; className: string } {
     return { label: kind, className: KIND_CLASS[kind] };
 }
 
+/** What identifies a file in the list: its path when it has one, else its name. */
+const keyOf = (f: BrowserFile) => f.path ?? f.name;
+
 const sizeOf = (f: BrowserFile) => (f.text != null ? new Blob([f.text]).size : (f.size ?? 0));
 
 const FileCodeIcon = () => (
@@ -86,7 +91,8 @@ export default function PackageFileBrowser({ files, focus }: { files: BrowserFil
             [...files].sort(
                 (a, b) =>
                     ORDER.indexOf(kindOf(a.name)) - ORDER.indexOf(kindOf(b.name)) ||
-                    a.name.localeCompare(b.name),
+                    a.name.localeCompare(b.name) ||
+                    keyOf(a).localeCompare(keyOf(b)),
             ),
         [files],
     );
@@ -99,15 +105,23 @@ export default function PackageFileBrowser({ files, focus }: { files: BrowserFil
     // most interesting document in a package.
     useEffect(() => {
         const first = sorted.find((f) => kindOf(f.name) === 'CPL') ?? sorted[0];
-        setSelected((prev) => (prev && sorted.some((f) => f.name === prev) ? prev : (first?.name ?? null)));
+        setSelected((prev) => (prev && sorted.some((f) => keyOf(f) === prev) ? prev : first ? keyOf(first) : null));
     }, [sorted]);
 
     // A finding's "Where" link: open that file.
     useEffect(() => {
-        if (focus && sorted.some((f) => f.name === focus.file)) setSelected(focus.file);
+        if (!focus) return;
+        // A finding names a file by its name: keep the file in view if it
+        // is the one, else open the first of that name.
+        setSelected((prev) => {
+            const open = sorted.find((f) => keyOf(f) === prev);
+            if (open?.name === focus.file) return prev;
+            const hit = sorted.find((f) => f.name === focus.file);
+            return hit ? keyOf(hit) : prev;
+        });
     }, [focus, sorted]);
 
-    const current = sorted.find((f) => f.name === selected) ?? null;
+    const current = sorted.find((f) => keyOf(f) === selected) ?? null;
     const rootRef = useRef<HTMLDivElement>(null);
     const codeRef = useRef<HTMLDivElement>(null);
 
@@ -175,15 +189,15 @@ export default function PackageFileBrowser({ files, focus }: { files: BrowserFil
                 >
                     {sorted.map((f) => {
                         const b = badge(f);
-                        const active = f.name === selected;
+                        const active = keyOf(f) === selected;
                         return (
-                            <li key={f.name} className="m-0">
+                            <li key={keyOf(f)} className="m-0">
                                 <button
                                     type="button"
                                     role="option"
                                     aria-selected={active}
-                                    onClick={() => setSelected(f.name)}
-                                    title={f.name}
+                                    onClick={() => setSelected(keyOf(f))}
+                                    title={keyOf(f)}
                                     className={`w-full grid grid-cols-[72px_minmax(0,1fr)_auto] items-center gap-2 px-2 py-1.5 rounded-md text-left text-xs transition-colors cursor-pointer ${
                                         active
                                             ? 'bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100'
@@ -218,6 +232,7 @@ export default function PackageFileBrowser({ files, focus }: { files: BrowserFil
                         {current && current.text == null ? (
                             current.outline ? (
                                 <MxfOutlineView
+                                    key={keyOf(current)}
                                     outline={current.outline}
                                     focusOffset={focus && focus.file === current.name ? (focus.offset ?? null) : null}
                                     seq={focus?.seq ?? 0}

@@ -1,0 +1,34 @@
+format = 3
+name = "timed-text-font-not-open-type"
+case = "mutations/st2067-2-2020/timed-text-font-not-open-type"
+seed = 5
+description = 'The App #2E 2020 base package with these changes: in the timed text Track File, a font resource for the family "Gill" is added; in the essence, "<p begin=" is replaced with "<p tts:fontFamily="Gill" begin="; the resource of Generic Stream partition 1 is set to the bytes 774f46460001000000000000. This breaks ST 2067-2:2020 §5.4.6 (timed text font not open type), reported as an error.'
+expect = "ST2067-2:2020:5.4.6/TimedTextFontNotOpenType Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/timed-text/timed_text_resource"
+value = "font Gill"
+
+[[mutation]]
+target = "trackfile/timed-text/essence"
+value = 'replace:<p begin==><p tts:fontFamily="Gill" begin='
+
+[[mutation]]
+target = "trackfile/timed-text/generic_stream/0"
+value = "hex:774f46460001000000000000"

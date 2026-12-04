@@ -5,7 +5,7 @@
 //! assert for it: a valid preset (no errors), or a package with one fault,
 //! a preset of `rule_cases::PRESET_FAULTS` or a rule mutation of
 //! `rule_cases::RULE_MUTATIONS` (its rule, with its severity). The browser
-//! builds the package from the committed recipe of the same case ID
+//! builds the package from the committed recipe of the same case name
 //! (`imferno-examples-wasm` embeds them).
 //!
 //! The playground validates an example as it validates a dropped package
@@ -50,10 +50,10 @@ impl RandomAccessFile for Mem {
     }
 }
 
-/// The package `files` of example `id`, validated as the playground
-/// validates it (`validatePackageFiles` in a worker): in the folder
-/// `<id>/`, every file given by random access, the default rules of a
-/// package folder, and the hashes verified.
+/// The package `files` of example `id` (a case name), validated as the
+/// playground validates it (`validatePackageFiles` in a worker): in the
+/// folder `<id>/`, every file given by random access, the default rules of
+/// a package folder, and the hashes verified.
 pub fn playground_report(id: &str, files: &[(String, Vec<u8>)]) -> ValidationReport {
     // The playground names a file `<id>/<name>`; `validatePackageFiles`
     // gives the validator each key from the root, `/<id>/<name>`, as this
@@ -186,7 +186,7 @@ fn adds_exactly(
 }
 
 fn report_of(recipe: &Recipe) -> ValidationReport {
-    playground_report(&recipe.id().unwrap(), &files_of(recipe))
+    playground_report(&recipe.case_name().unwrap(), &files_of(recipe))
 }
 
 /// `text` with a capital first letter.
@@ -205,7 +205,7 @@ fn rule_of(code: &str) -> &'static dyn imferno_core::diagnostics::rule::AnyRule 
 }
 
 /// The example of a package with one fault: `code` with `severity`, built
-/// by changing one thing of the package `base` (a case ID).
+/// by changing one thing of the package `base` (a case name).
 fn fault(recipe: &Recipe, code: &str, severity: &str, title: String, base: &str) -> Value {
     fault_with(recipe, code, severity, title, base, &[])
 }
@@ -226,7 +226,7 @@ fn fault_with(
         json!({ "code": code, "severity": severity, "also": also })
     };
     json!({
-        "id": recipe.id().unwrap(),
+        "name": recipe.case_name().unwrap(),
         "title": title,
         "description": recipe.description,
         "rule": rule_of(code).description(),
@@ -271,7 +271,8 @@ pub fn examples() -> Value {
     .concat();
     let base = |(name, seed): (&str, u64)| codes(&report_of(&Recipe::preset(name, seed).unwrap()));
     let base_codes = base(imferno_builder::rule_cases::BASE);
-    let base_id = |(name, seed): (&str, u64)| Recipe::preset(name, seed).unwrap().id().unwrap();
+    let base_id =
+        |(name, seed): (&str, u64)| Recipe::preset(name, seed).unwrap().case_name().unwrap();
     // The presets of `PRESET_FAULTS` whose rule also has a rule mutation:
     // the same change of the same base, only the case name differs, which
     // the titles say.
@@ -294,7 +295,7 @@ pub fn examples() -> Value {
         "App #2E 2023 and 2026: two CPLs sharing one picture Track File",
     ));
     for (recipe, what) in presets {
-        let id = recipe.id().unwrap();
+        let id = recipe.case_name().unwrap();
         let report = report_of(&recipe);
         // A preset of `PRESET_FAULTS` changes one thing of the App #2E 2020
         // base preset.
@@ -322,7 +323,7 @@ pub fn examples() -> Value {
                     wrong.push(format!("{id}: findings differ from the base preset"));
                 }
                 out.push(json!({
-                    "id": id,
+                    "name": id,
                     "title": capital(title),
                     "description": recipe.description,
                     "kind": "preset",
@@ -338,7 +339,7 @@ pub fn examples() -> Value {
                     wrong.push(format!("{id}: not clean"));
                 }
                 out.push(json!({
-                    "id": id,
+                    "name": id,
                     "title": capital(title),
                     "description": recipe.description,
                     "kind": "preset",
@@ -363,7 +364,7 @@ pub fn examples() -> Value {
         ) {
             wrong.push(format!(
                 "{}: {} ({}) not shown",
-                recipe.id().unwrap(),
+                recipe.case_name().unwrap(),
                 entry.code,
                 entry.severity
             ));
@@ -388,11 +389,11 @@ pub fn examples() -> Value {
             entry.companions(),
         ));
     }
-    let ids: BTreeSet<&str> = out.iter().filter_map(|e| e["id"].as_str()).collect();
+    let ids: BTreeSet<&str> = out.iter().filter_map(|e| e["name"].as_str()).collect();
     for e in &out {
         if let Some(base) = e["base"].as_str() {
             if !ids.contains(base) {
-                wrong.push(format!("{}: base {base} is not an example", e["id"]));
+                wrong.push(format!("{}: base {base} is not an example", e["name"]));
             }
         }
     }
@@ -401,7 +402,7 @@ pub fn examples() -> Value {
         "examples whose outcome the playground does not show:\n{}",
         wrong.join("\n")
     );
-    json!({ "format": 1, "examples": out })
+    json!({ "format": 2, "examples": out })
 }
 
 pub fn examples_text() -> String {
@@ -457,17 +458,15 @@ mod tests {
             .as_array()
             .unwrap()
             .iter()
-            .map(|e| e["id"].as_str().unwrap().to_string())
+            .map(|e| e["name"].as_str().unwrap().to_string())
             .collect();
         ids.sort();
-        // Every recipe but the packages on several volumes, which the
+        // Every case but the packages on several volumes, which the
         // playground does not offer as examples.
-        let mut recipes: Vec<String> = crate::build_case::recipe_files(&recipes_dir())
-            .iter()
-            .filter(|p| !p.starts_with(recipes_dir().join("volumes")))
-            .map(|p| p.file_stem().unwrap().to_string_lossy().to_string())
+        let recipes: Vec<String> = imferno_builder::case_names(recipes_dir())
+            .into_iter()
+            .filter(|n| !n.starts_with("volumes/"))
             .collect();
-        recipes.sort();
         assert_eq!(ids, recipes);
     }
 }

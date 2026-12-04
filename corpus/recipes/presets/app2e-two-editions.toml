@@ -1,0 +1,28 @@
+format = 3
+name = "app2e-two-editions"
+case = "presets/app2e-two-editions"
+seed = 7
+description = "Two CPLs, one of App #2E 2023 and one of App #2E 2026, that share one HD picture Track File. The first plays stereo audio, the second 5.1 audio."
+expect = "valid"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+app = "app2e2023"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "audio-51"
+kind = "audio"
+channels = 6
+
+[[cpl]]
+app = "app2e2023"
+track_files = ["picture", "audio"]
+
+[[cpl]]
+app = "app2e2026"
+track_files = ["picture", "audio-51"]

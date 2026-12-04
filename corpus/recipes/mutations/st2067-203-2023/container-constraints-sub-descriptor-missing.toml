@@ -1,0 +1,34 @@
+format = 3
+name = "container-constraints-sub-descriptor-missing"
+case = "mutations/st2067-203-2023/container-constraints-sub-descriptor-missing"
+seed = 18
+description = 'The App #2E 2020 "app2e2020-sadm" package with these changes: in the S-ADM Track File, the ContainerConstraintsSubDescriptor set is removed; the SubDescriptors of the File Descriptor is set to a list of MGAAudioMetadataSubDescriptor 1, SADMAudioMetadataSubDescriptor 1 and MGASoundfieldGroupLabelSubDescriptor 1. This breaks ST 2067-203:2023 §5.1 (container constraints sub descriptor missing), reported as an error.'
+expect = "ST2067-203:2023:5.1/ContainerConstraintsSubDescriptorMissing Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[track_file]]
+role = "sadm"
+kind = "sadm"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text", "sadm"]
+
+[[mutation]]
+target = "trackfile/sadm/klv/remove"
+value = "ContainerConstraintsSubDescriptor"
+
+[[mutation]]
+target = "trackfile/sadm/item/descriptor/SubDescriptors"
+value = "refs:MGAAudioMetadataSubDescriptor#0,SADMAudioMetadataSubDescriptor#0,MGASoundfieldGroupLabelSubDescriptor#0"

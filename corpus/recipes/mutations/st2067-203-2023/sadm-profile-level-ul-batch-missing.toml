@@ -1,0 +1,30 @@
+format = 3
+name = "sadm-profile-level-ul-batch-missing"
+case = "mutations/st2067-203-2023/sadm-profile-level-ul-batch-missing"
+seed = 18
+description = 'The App #2E 2020 "app2e2020-sadm" package with one change: in the S-ADM Track File, the SADMProfileLevelULBatch of the SADMAudioMetadataSubDescriptor is removed. This goes against the recommendation of ST 2067-203:2023 §5.5.2 (SADM profile level UL batch missing); imferno reports it as a warning.'
+expect = "ST2067-203:2023:5.5.2/SADMProfileLevelULBatchMissing Warning"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[track_file]]
+role = "sadm"
+kind = "sadm"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text", "sadm"]
+
+[[mutation]]
+target = "trackfile/sadm/item/SADMAudioMetadataSubDescriptor/SADMProfileLevelULBatch"
+value = "remove"

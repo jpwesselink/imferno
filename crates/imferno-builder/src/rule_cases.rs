@@ -3,10 +3,10 @@
 //! package.
 //!
 //! Each entry of [`RULE_MUTATIONS`] becomes a recipe named after its rule
-//! in kebab-case on its base preset ([`BASE`] unless it names another),
-//! committed as
-//! `corpus/recipes/mutations/<spec>-<edition>/<rule slug>-<hash>.toml`
-//! (e.g. `mutations/st2067-2-2020/application-identification-duplicate-<hash>.toml`).
+//! in kebab-case, or by the name the entry gives ([`RuleMutation::name`]),
+//! on its base preset ([`BASE`] unless it names another), committed as
+//! `corpus/recipes/mutations/<spec>-<edition>/<name>.toml`
+//! (e.g. `mutations/st2067-2-2020/application-identification-duplicate.toml`).
 //! The corpus tests check
 //! that each adds exactly its rule, with its severity, and nothing else.
 //! The severity is a string (`Error`, `Warning`) so this crate does not
@@ -279,8 +279,9 @@ pub fn committed_preset(name: &str) -> Option<u64> {
 /// The committed recipe of two CPLs, of App #2E 2023 and 2026, sharing
 /// one picture Track File.
 pub const TWO_EDITIONS: &str = r#"
-format = 2
+format = 3
 name = "app2e-two-editions"
+case = "presets/app2e-two-editions"
 seed = 7
 description = "Two CPLs, one of App #2E 2023 and one of App #2E 2026, that share one HD picture Track File. The first plays stereo audio, the second 5.1 audio."
 expect = "valid"
@@ -319,6 +320,10 @@ pub struct RuleMutation {
     /// The preset the mutation starts from, and its seed: [`BASE`] unless
     /// the rule exists only in another edition.
     pub base: (&'static str, u64),
+    /// The name of its case, given where the rule name in kebab-case
+    /// ([`RuleMutation::slug`]) is taken by another entry in its folder
+    /// ([`RuleMutation::named`]).
+    pub name: Option<&'static str>,
 }
 
 /// Findings that come with a rule mutation by necessity: (rule code, the
@@ -363,10 +368,29 @@ impl RuleMutation {
         format!("{spec}-{edition}").to_ascii_lowercase()
     }
 
-    /// The base preset with this mutation, named [`Self::slug`].
+    /// The name of its recipe file in `mutations/<spec>-<edition>/`: the
+    /// name the entry gives, else the rule name in kebab-case
+    /// ([`Self::slug`]). It depends on this entry alone, never on the
+    /// others, so a new entry renames no case: an entry whose rule already
+    /// has a case in that folder gives a name of its own, e.g.
+    /// `asset-id-not-type5-scm`.
+    pub fn name(&self) -> String {
+        self.name.map_or_else(|| self.slug(), str::to_string)
+    }
+
+    /// This entry, its case named `name` ([`Self::name`]).
+    pub const fn named(self, name: &'static str) -> RuleMutation {
+        RuleMutation {
+            name: Some(name),
+            ..self
+        }
+    }
+
+    /// The base preset with this mutation, named [`Self::name`].
     pub fn recipe(&self) -> Result<Recipe, RecipeError> {
         let mut r = Recipe::preset(self.base.0, self.base.1)?;
-        r.name = self.slug();
+        r.name = self.name();
+        r.case = Some(format!("mutations/{}/{}", self.spec_edition(), r.name));
         r.description = crate::readme::mutation_description(self);
         r.expect = Some(format!("{} {}", self.code, self.severity));
         // After the base preset's own changes (a preset such as
@@ -412,6 +436,7 @@ const fn m(
         severity,
         mutations,
         base: BASE,
+        name: None,
     }
 }
 
@@ -427,6 +452,7 @@ const fn on(
         severity,
         mutations,
         base,
+        name: None,
     }
 }
 
@@ -1014,12 +1040,12 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     // The Uncompressed Sound Coding label, which ST 382 says should be absent.
     m("ST2067-2:2020:5.3.3/SoundEssenceCodingPresent", W, &[("trackfile/audio/item/descriptor/SoundCompression", "hex:060e2b340401010a040202017f000000")]),
     m("ST2067-2:2020:5.4.2/TimedTextMappingKindNot0x13", E, &[("trackfile/timed-text/item/descriptor/ContainerFormat", "hex:060e2b340401010a0d01030102140101"), ("trackfile/timed-text/essence_containers", "urn:smpte:ul:060e2b34.0401010a.0d010301.02140101"), ("trackfile/timed-text/item/Preface/EssenceContainers", "hex:0000000100000010060e2b340401010a0d01030102140101")]),
-    m("ST2067-2:2020:6.8/EssenceDescriptorDiffersFromTrackFile", E, &[("cpl/0/ImageAspectRatio", "text:4/3")]),
+    m("ST2067-2:2020:6.8/EssenceDescriptorDiffersFromTrackFile", E, &[("cpl/0/ImageAspectRatio", "text:4/3")]).named("essence-descriptor-differs-from-track-file-image-aspect-ratio"),
     // §6.8 maps the entire File Descriptor structure: items of a
     // SubDescriptor and items outside a fixed list differ too.
-    m("ST2067-2:2020:6.8/EssenceDescriptorDiffersFromTrackFile", E, &[("cpl/0/MCATagName", "text:Links")]),
-    m("ST2067-2:2020:6.8/EssenceDescriptorDiffersFromTrackFile", E, &[("cpl/0/RFC5646SpokenLanguage", "text:fr")]),
-    m("ST2067-2:2020:6.8/EssenceDescriptorDiffersFromTrackFile", E, &[("cpl/0/EssenceLength#1", "text:4")]),
+    m("ST2067-2:2020:6.8/EssenceDescriptorDiffersFromTrackFile", E, &[("cpl/0/MCATagName", "text:Links")]).named("essence-descriptor-differs-from-track-file-mca-tag-name"),
+    m("ST2067-2:2020:6.8/EssenceDescriptorDiffersFromTrackFile", E, &[("cpl/0/RFC5646SpokenLanguage", "text:fr")]).named("essence-descriptor-differs-from-track-file-rfc5646-spoken-language"),
+    m("ST2067-2:2020:6.8/EssenceDescriptorDiffersFromTrackFile", E, &[("cpl/0/EssenceLength#1", "text:4")]).named("essence-descriptor-differs-from-track-file-essence-length"),
     on(APP2_2016, "ST2067-2:2016:6.8/EssenceDescriptorDiffersFromTrackFile", E, &[("cpl/0/ReferenceAudioAlignmentLevel", "text:-18")]),
     m("ST377-4:2012:6.3/MCALinkIDMissing", E, &[("trackfile/audio/item/AudioChannelLabelSubDescriptor#0/MCALinkID", "remove")]),
     m("ST377-4:2012:6.3.2/MCALinkIDNotUnique", E, &[("trackfile/audio/item/AudioChannelLabelSubDescriptor/MCALinkID", "hex:00112233445566778899aabbccddeeff")]),
@@ -1663,7 +1689,7 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     ]),
     // The sidecar file's Id a version 4 UUID in the Packing List, Asset Map
     // and SCM.
-    on(APP2E_2020_SCM, "ST2067-2:2020:7.3.1/AssetIdNotType5", E, &[("pkl/Id#5", "text:urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"), ("assetmap/Id#5", "text:urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"), ("scm/0/Id#1", "text:urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")]),
+    on(APP2E_2020_SCM, "ST2067-2:2020:7.3.1/AssetIdNotType5", E, &[("pkl/Id#5", "text:urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"), ("assetmap/Id#5", "text:urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"), ("scm/0/Id#1", "text:urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")]).named("asset-id-not-type5-scm"),
     // The README's Id a version 4 UUID in the Packing List and Asset Map
     // (the README is the last asset of each, after the Packing List in the
     // Asset Map).
@@ -1854,17 +1880,47 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
 mod tests {
     use super::*;
 
+    /// Each entry has a case name of its own, and that name is where its
+    /// recipe is committed.
     #[test]
-    fn every_entry_builds_a_recipe_with_a_unique_place() {
-        let mut places = std::collections::BTreeSet::new();
+    fn every_entry_builds_a_recipe_with_a_unique_name() {
+        let mut names = std::collections::BTreeSet::new();
         for e in RULE_MUTATIONS {
             let r = e.recipe().unwrap_or_else(|err| panic!("{}: {err}", e.code));
-            assert!(
-                places.insert((e.spec_edition(), r.id().unwrap())),
-                "{} twice",
+            let name = r.case_name().unwrap();
+            assert_eq!(
+                name,
+                format!("mutations/{}/{}", e.spec_edition(), e.name()),
+                "{}",
                 e.code
             );
+            assert!(names.insert(name.clone()), "{name}: two entries");
             assert!(e.mutations.iter().all(|(t, _)| !t.is_empty()));
+        }
+    }
+
+    /// A case name depends on its entry alone: in a table with more
+    /// entries, even of the same rules on the same presets, every existing
+    /// entry keeps its name, and that name is the `case` of its committed
+    /// recipe.
+    #[test]
+    fn a_new_entry_renames_no_case() {
+        let names = |table: &[RuleMutation]| -> Vec<String> {
+            table
+                .iter()
+                .map(|e| e.recipe().unwrap().case_name().unwrap())
+                .collect()
+        };
+        let before = names(RULE_MUTATIONS);
+        let mut more = RULE_MUTATIONS.to_vec();
+        more.extend(RULE_MUTATIONS.iter().map(|e| e.named("new-entry")));
+        assert_eq!(names(&more[..RULE_MUTATIONS.len()]), before);
+        let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../corpus/recipes");
+        for name in &before {
+            let text = std::fs::read_to_string(format!("{dir}/{name}.toml"))
+                .unwrap_or_else(|e| panic!("{name}: {e}"));
+            let r = Recipe::from_toml(&text).unwrap();
+            assert_eq!(r.case.as_deref(), Some(name.as_str()));
         }
     }
 

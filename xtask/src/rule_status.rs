@@ -124,7 +124,7 @@ pub struct EditionStatus {
     pub interpreted: bool,
     /// A test asserts it fires in this edition (or without naming one).
     pub tested: bool,
-    /// The case ID of its sample package.
+    /// The case name of its sample package.
     pub package: Option<String>,
 }
 
@@ -283,7 +283,7 @@ pub fn statuses(scan: &Scan) -> Vec<RuleStatus> {
                         .any(|(i, x)| *i == id && x.is_some_and(|x| x == ed));
                 Some(EditionStatus {
                     tested: !scan.tests_of(&id, Some(&ed)).is_empty(),
-                    package: packages.get(&code).map(|p| p.id.clone()),
+                    package: packages.get(&code).map(|p| p.name.clone()),
                     severity: crate::standards::severity_short(e.default_severity),
                     linked: is_linked,
                     interpreted: e.interpretation.is_some(),

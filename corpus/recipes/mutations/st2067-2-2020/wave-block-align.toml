@@ -1,0 +1,30 @@
+format = 3
+name = "wave-block-align"
+case = "mutations/st2067-2-2020/wave-block-align"
+seed = 5
+description = "The App #2E 2020 base package with these changes: in the audio Track File, the BlockAlign and AverageBytesPerSecond of the File Descriptor are set to 7 and 336000. This breaks ST 2067-2:2020 §5.3.4.1 (wave block align), reported as an error."
+expect = "ST2067-2:2020:5.3.4.1/WaveBlockAlign Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/audio/item/descriptor/BlockAlign"
+value = "u16:7"
+
+[[mutation]]
+target = "trackfile/audio/item/descriptor/AverageBytesPerSecond"
+value = "u32:336000"

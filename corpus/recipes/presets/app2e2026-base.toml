@@ -1,0 +1,22 @@
+format = 3
+name = "app2e2026-base"
+case = "presets/app2e2026-base"
+seed = 10
+description = "A valid App #2E 2026 package: HD picture, stereo PCM audio and timed text, in one CPL."
+expect = "valid"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2026"
+track_files = ["picture", "audio", "timed-text"]

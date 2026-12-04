@@ -92,20 +92,20 @@ fn cases() -> Vec<(String, Recipe, tempfile::TempDir)> {
         .iter()
         .map(|text| {
             let recipe = Recipe::from_toml(text).expect("volume case parses");
-            let id = recipe.id().unwrap();
+            let name = recipe.case_name().unwrap();
             let dir = tempfile::tempdir().expect("tempdir");
             Imp::from_recipe(&recipe)
                 .unwrap()
                 .write_to_dir(dir.path())
                 .unwrap();
-            (id, recipe, dir)
+            (name, recipe, dir)
         })
         .collect()
 }
 
 #[test]
 fn both_volumes_give_exactly_the_expected_findings() {
-    for (id, recipe, dir) in cases() {
+    for (name, recipe, dir) in cases() {
         for (how, report) in [
             ("disk", validate(dir.path())),
             ("random access", random_access(dir.path())),
@@ -113,17 +113,17 @@ fn both_volumes_give_exactly_the_expected_findings() {
             assert_eq!(
                 counts(&report),
                 expected(&recipe),
-                "case {id} ({how}):\n{}",
+                "case {name} ({how}):\n{}",
                 describe(&report)
             );
-            assert!(report.is_fully_validated, "case {id} ({how})");
+            assert!(report.is_fully_validated, "case {name} ({how})");
         }
     }
 }
 
 #[test]
 fn volume_one_alone_says_volume_two_was_not_given() {
-    for (id, recipe, dir) in cases() {
+    for (name, recipe, dir) in cases() {
         let vol1 = dir.path().join("vol1");
         for (how, report) in [
             ("disk", validate(&vol1)),
@@ -137,10 +137,10 @@ fn volume_one_alone_says_volume_two_was_not_given() {
             assert_eq!(
                 counts(&report),
                 want,
-                "case {id} ({how}), volume 1 alone:\n{}",
+                "case {name} ({how}), volume 1 alone:\n{}",
                 describe(&report)
             );
-            assert!(!report.is_fully_validated, "case {id} ({how})");
+            assert!(!report.is_fully_validated, "case {name} ({how})");
             let notice = all(&report)
                 .into_iter()
                 .find(|i| i.code == NOT_GIVEN)
@@ -158,7 +158,7 @@ fn volume_one_alone_says_volume_two_was_not_given() {
 /// Swapped folder names: a volume is its VOLINDEX Index, not its folder.
 #[test]
 fn volumes_are_known_by_their_index_not_their_folder() {
-    let (id, recipe, dir) = cases().pop().expect("a case");
+    let (name, recipe, dir) = cases().pop().expect("a case");
     let root = dir.path();
     std::fs::rename(root.join("vol1"), root.join("b")).unwrap();
     std::fs::rename(root.join("vol2"), root.join("a")).unwrap();
@@ -166,7 +166,7 @@ fn volumes_are_known_by_their_index_not_their_folder() {
     assert_eq!(
         counts(&report),
         expected(&recipe),
-        "case {id}:\n{}",
+        "case {name}:\n{}",
         describe(&report)
     );
     assert!(report.is_fully_validated);
@@ -208,7 +208,7 @@ fn volume_cases_build_the_same_bytes() {
 /// ST 429-9.
 #[test]
 fn the_2013_package_has_no_error() {
-    for (id, recipe, dir) in cases() {
+    for (name, recipe, dir) in cases() {
         if !recipe.name.starts_with("app2v2013") {
             continue;
         }
@@ -217,7 +217,7 @@ fn the_2013_package_has_no_error() {
             all(&report)
                 .iter()
                 .all(|i| !matches!(i.severity, Severity::Error | Severity::Critical)),
-            "case {id}:\n{}",
+            "case {name}:\n{}",
             describe(&report)
         );
     }
@@ -276,7 +276,7 @@ fn copy_folder(from: &Path, to: &Path) {
 /// fully validated, with or without volume 2.
 #[test]
 fn another_package_beside_the_volumes_is_reported() {
-    let (id, recipe, dir) = case_2013();
+    let (name, recipe, dir) = case_2013();
     let root = dir.path();
     copy_folder(&root.join("vol1"), &root.join("other"));
     let map = root.join("other/ASSETMAP.xml");
@@ -301,10 +301,10 @@ fn another_package_beside_the_volumes_is_reported() {
         assert_eq!(
             counts(&report),
             and_inconsistent(expected(&recipe)),
-            "case {id} ({how}):\n{}",
+            "case {name} ({how}):\n{}",
             describe(&report)
         );
-        assert!(!report.is_fully_validated, "case {id} ({how})");
+        assert!(!report.is_fully_validated, "case {name} ({how})");
         let found = inconsistencies(&report);
         assert!(
             found[0].message.contains("'other'") && found[0].message.contains("another package"),
@@ -318,7 +318,7 @@ fn another_package_beside_the_volumes_is_reported() {
     assert_eq!(
         counts(&report),
         and_inconsistent(volume_one_alone(&recipe)),
-        "case {id}:\n{}",
+        "case {name}:\n{}",
         describe(&report)
     );
     assert!(!report.is_fully_validated);
@@ -329,7 +329,7 @@ fn another_package_beside_the_volumes_is_reported() {
 /// both folders are named.
 #[test]
 fn a_contested_index_reads_neither_folder() {
-    let (id, recipe, dir) = case_2013();
+    let (name, recipe, dir) = case_2013();
     let root = dir.path();
     copy_folder(&root.join("vol2"), &root.join("vol3"));
     for (how, report) in [
@@ -339,7 +339,7 @@ fn a_contested_index_reads_neither_folder() {
         assert_eq!(
             counts(&report),
             and_inconsistent(volume_one_alone(&recipe)),
-            "case {id} ({how}):\n{}",
+            "case {name} ({how}):\n{}",
             describe(&report)
         );
         assert!(!report.is_fully_validated);
@@ -359,7 +359,7 @@ fn a_contested_index_reads_neither_folder() {
 #[cfg(unix)]
 #[test]
 fn a_linked_volume_folder_is_not_followed() {
-    let (id, recipe, dir) = case_2013();
+    let (name, recipe, dir) = case_2013();
     let root = dir.path();
     let outside = tempfile::tempdir().unwrap();
     let target = outside.path().join("vol2");
@@ -369,7 +369,7 @@ fn a_linked_volume_folder_is_not_followed() {
     assert_eq!(
         counts(&report),
         and_inconsistent(volume_one_alone(&recipe)),
-        "case {id}:\n{}",
+        "case {name}:\n{}",
         describe(&report)
     );
     assert!(!report.is_fully_validated);

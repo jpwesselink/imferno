@@ -12,16 +12,16 @@ test('every example is in exactly one group, valid packages first', () => {
     const groups = groupExamples(examples);
     assert.equal(groups[0].label, 'Valid packages');
     assert.ok(groups[0].items.every((e) => e.expected === null));
-    const ids = groups.flatMap((g) => g.items.map((e) => e.id)).sort();
-    assert.deepEqual(ids, examples.map((e) => e.id).sort());
+    const names = groups.flatMap((g) => g.items.map((e) => e.name)).sort();
+    assert.deepEqual(names, examples.map((e) => e.name).sort());
 });
 
 test('the groups of faults follow the numbers of the standard and edition', () => {
     const labels = groupExamples([
-        { id: 'a', title: 'A', kind: 'mutation', standard: 'ST 2067-21:2020', expected: { code: 'ST2067-21:2020:1/A', severity: 'Error' } },
-        { id: 'b', title: 'B', kind: 'mutation', standard: 'ST 377-1:2011', expected: { code: 'ST377-1:2011:1/B', severity: 'Error' } },
-        { id: 'c', title: 'C', kind: 'mutation', standard: 'ST 2067-2:2020', expected: { code: 'ST2067-2:2020:1/C', severity: 'Error' } },
-        { id: 'd', title: 'D', kind: 'mutation', standard: 'ST 2067-2:2016', expected: { code: 'ST2067-2:2016:1/D', severity: 'Error' } },
+        { name: 'a', title: 'A', kind: 'mutation', standard: 'ST 2067-21:2020', expected: { code: 'ST2067-21:2020:1/A', severity: 'Error' } },
+        { name: 'b', title: 'B', kind: 'mutation', standard: 'ST 377-1:2011', expected: { code: 'ST377-1:2011:1/B', severity: 'Error' } },
+        { name: 'c', title: 'C', kind: 'mutation', standard: 'ST 2067-2:2020', expected: { code: 'ST2067-2:2020:1/C', severity: 'Error' } },
+        { name: 'd', title: 'D', kind: 'mutation', standard: 'ST 2067-2:2016', expected: { code: 'ST2067-2:2016:1/D', severity: 'Error' } },
     ]).map((g) => g.label);
     assert.deepEqual(labels, [
         'Valid packages',
@@ -34,7 +34,7 @@ test('the groups of faults follow the numbers of the standard and edition', () =
 
 test('a fault names the clause and code of its rule', () => {
     const e: Example = {
-        id: 'x',
+        name: 'x',
         title: 'Main image edit rate mismatch',
         kind: 'mutation',
         standard: 'ST 2067-2:2020',
@@ -50,15 +50,15 @@ test('clauses compare by their numbers, annexes last', () => {
 });
 
 test('the faults of a group follow their clauses', () => {
-    const fault = (id: string, clause: string): Example => ({
-        id,
-        title: id,
+    const fault = (name: string, clause: string): Example => ({
+        name,
+        title: name,
         kind: 'mutation',
         standard: 'ST 2067-5:2020',
         expected: { code: `ST2067-5:2020:${clause}/X`, severity: 'Error' },
     });
     const [, group] = groupExamples([fault('a', '10.1'), fault('b', '5.2.5'), fault('c', '5.1.5'), fault('d', '5.1.1')]);
-    assert.deepEqual(group.items.map((e) => e.id), ['d', 'c', 'b', 'a']);
+    assert.deepEqual(group.items.map((e) => e.name), ['d', 'c', 'b', 'a']);
 });
 
 test('the valid packages follow their application, then edition', () => {

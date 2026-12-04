@@ -1,0 +1,26 @@
+format = 3
+name = "resource-duration"
+case = "mutations/st2067-3-2020/resource-duration"
+seed = 5
+description = 'The App #2E 2020 base package with one change: the IntrinsicDuration of the Resource of the MainImageSequence in the CPL is set to "0". This breaks ST 2067-3:2020 §6.11.6 (resource duration), reported as an error.'
+expect = "ST2067-3:2020:6.11.6/ResourceDuration Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "cpl/0/IntrinsicDuration"
+value = "text:0"

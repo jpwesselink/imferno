@@ -1,26 +1,36 @@
 //! `cargo xtask build-case`: write the packages of imferno-builder recipes
 //! to disk, to open them or drop them into the playground.
 //!
-//! A case is a recipe (`case.toml`) named by its case ID, `<name>-<hash>`.
-//! The committed recipes live under `corpus/recipes/` as `<case ID>.toml`:
-//! one per built-in preset of [`PRESETS`] and [`TWO_EDITIONS`] in
-//! `presets/`, and one per entry of the rule mutation table in
-//! `mutations/<spec>-<edition>/<rule slug>-<hash>.toml` (see
-//! `imferno_builder::rule_cases`), and the packages that span two volumes
-//! in `volumes/` (`imferno_builder::volume_cases`), all written by
+//! A case is a recipe (`case.toml`), named by its path under
+//! `corpus/recipes/` without `.toml`, which the recipe states in its `case`
+//! field: one per built-in preset of [`PRESETS`] and [`TWO_EDITIONS`] in
+//! `presets/` (`presets/app2e2020-base`), and one per entry of the rule
+//! mutation table in `mutations/<spec>-<edition>/<rule name>`
+//! (`mutations/st2067-2-2020/active-area-outside-display`, see
+//! `imferno_builder::rule_cases`), and one per package on several volumes
+//! in `volumes/<name>` (`imferno_builder::volume_cases`), all written by
 //! `--write-recipes`. A case
-//! is found by its ID in any folder.
+//! is found by its full name, or by its last part when no other case ends
+//! the same way.
+//!
+//! Packages are written to `<out>/<case name>/`, the same tree as the
+//! recipes. The output folder is disposable: `--all` empties it and builds
+//! every case, and a rebuild of one case replaces `<out>/<case name>/`.
+//! Either only touches `<out>` when build-case made it ([`check_out`]).
 //!
 //! `--write-recipes` also writes the playground examples
-//! (`corpus/recipes/examples.json`, see `crate::examples`).
+//! (`corpus/recipes/examples.json`, see `crate::examples`) and the bytes
+//! of every case (`corpus/recipes/bytes.tsv`, see [`bytes_tsv`]).
 //!
 //! `--fuzz-seeds` writes small builder outputs into the corpus directories
 //! of the fuzz targets (`fuzz/corpus/<target>/`, see `fuzz_seeds`).
 
 use std::path::{Path, PathBuf};
 
-use imferno_builder::{build_case, find_recipe, Imp, Recipe};
+use imferno_builder::recipe::PackageFile;
+use imferno_builder::{build_case, case_names, find_recipe, matching_cases, Imp, Recipe};
 use imferno_core::package::{read_dir, Imferno, ValidationOptions};
+use sha2::{Digest, Sha256};
 
 /// The built-in presets: name, seed, what the package is.
 pub const PRESETS: &[(&str, u64, &str)] = &[
@@ -290,35 +300,35 @@ pub fn recipes_dir() -> PathBuf {
     workspace_root().join("corpus/recipes")
 }
 
-/// Every recipe `--write-recipes` writes, with its folder under
-/// `corpus/recipes/`: the presets and the example in `presets`, the
-/// packages on two volumes in `volumes`, then the rule mutations in
-/// `mutations/<spec>-<edition>`.
+/// Every recipe `--write-recipes` writes, with its case name: the presets
+/// and the example in `presets/`, the packages on several volumes in
+/// `volumes/`, then the rule mutations in `mutations/<spec>-<edition>/`.
 pub fn generated_recipes() -> Vec<(String, Recipe)> {
-    let mut out: Vec<(String, Recipe)> = PRESETS
+    let mut recipes: Vec<Recipe> = PRESETS
         .iter()
         .map(|(name, seed, _)| {
-            let r = Recipe::preset(name, *seed).unwrap_or_else(|e| panic!("preset {name}: {e}"));
-            ("presets".to_string(), r)
+            Recipe::preset(name, *seed).unwrap_or_else(|e| panic!("preset {name}: {e}"))
         })
         .collect();
-    out.push((
-        "presets".to_string(),
-        Recipe::from_toml(TWO_EDITIONS).expect("the two-CPL example parses"),
-    ));
+    recipes.push(Recipe::from_toml(TWO_EDITIONS).expect("the two-CPL example parses"));
     for text in imferno_builder::volume_cases::VOLUME_CASES {
-        out.push((
-            "volumes".to_string(),
-            Recipe::from_toml(text).expect("a volume case parses"),
-        ));
+        recipes.push(Recipe::from_toml(text).expect("a volume case parses"));
     }
     for m in imferno_builder::rule_cases::RULE_MUTATIONS {
-        let r = m
-            .recipe()
-            .unwrap_or_else(|e| panic!("rule mutation {}: {e}", m.code));
-        out.push((format!("mutations/{}", m.spec_edition()), r));
+        recipes.push(
+            m.recipe()
+                .unwrap_or_else(|e| panic!("rule mutation {}: {e}", m.code)),
+        );
     }
-    out
+    recipes
+        .into_iter()
+        .map(|r| {
+            let name = r
+                .case_name()
+                .unwrap_or_else(|e| panic!("recipe {}: {e}", r.name));
+            (name, r)
+        })
+        .collect()
 }
 
 /// The recipes under `dir` (`*.toml`, in any folder), sorted by path.
@@ -359,7 +369,7 @@ fn list_width() -> usize {
 /// A committed case, as `--list` shows it.
 #[derive(Debug, Clone)]
 pub struct Listed {
-    pub id: String,
+    pub name: String,
     /// `None`: a valid package; else the rule code and severity it adds.
     pub fault: Option<(String, String)>,
     pub description: String,
@@ -382,23 +392,20 @@ impl Listed {
     }
 }
 
-/// Every committed case (`corpus/recipes/**/<case ID>.toml`), grouped as
+/// Every committed case (`corpus/recipes/<case name>.toml`), grouped as
 /// the playground groups them: the valid packages, then the packages with
-/// one fault by standard and edition of the rule, in number order.
+/// one fault by standard and edition of the rule, in number order, then
+/// the packages on several volumes (not playground examples).
 pub fn listed_cases() -> Vec<(String, Vec<Listed>)> {
     let mut valid = Vec::new();
     let mut volumes = Vec::new();
     let mut faults: std::collections::BTreeMap<Vec<u32>, (String, Vec<Listed>)> =
         std::collections::BTreeMap::new();
-    for path in recipe_files(&recipes_dir()) {
-        let id = path
-            .file_stem()
-            .expect("a recipe file")
-            .to_string_lossy()
-            .to_string();
+    for name in case_names(recipes_dir()) {
+        let path = recipes_dir().join(format!("{name}.toml"));
         let text = std::fs::read_to_string(&path)
             .unwrap_or_else(|e| fail(format!("{}: {e}", path.display())));
-        let r = Recipe::from_toml(&text).unwrap_or_else(|e| fail(format!("case {id}: {e}")));
+        let r = Recipe::from_toml(&text).unwrap_or_else(|e| fail(format!("case {name}: {e}")));
         let fault = r
             .expect
             .as_deref()
@@ -406,7 +413,7 @@ pub fn listed_cases() -> Vec<(String, Vec<Listed>)> {
             .map(|(c, s)| (c.to_string(), s.to_string()));
         if r.volumes.is_some() {
             volumes.push(Listed {
-                id,
+                name,
                 fault: None,
                 description: r.description,
                 volumes: true,
@@ -414,7 +421,7 @@ pub fn listed_cases() -> Vec<(String, Vec<Listed>)> {
             continue;
         }
         let l = Listed {
-            id,
+            name,
             fault,
             description: r.description,
             volumes: false,
@@ -473,7 +480,7 @@ fn kind(c: &Listed) -> &'static str {
     }
 }
 
-/// `--list`: each case ID with its kind and, for a fault, the severity and
+/// `--list`: each case name with its kind and, for a fault, the severity and
 /// rule code of its finding, in full; the description below it, wrapped
 /// to `width`.
 pub fn list_text(width: usize) -> String {
@@ -483,9 +490,9 @@ pub fn list_text(width: usize) -> String {
         t.push_str(&format!("{label} ({})\n", cases.len()));
         for c in cases {
             match &c.fault {
-                None => t.push_str(&format!("  {}  {}\n", c.id, kind(&c))),
+                None => t.push_str(&format!("  {}  {}\n", c.name, kind(&c))),
                 Some((code, severity)) => {
-                    t.push_str(&format!("  {}  {} {severity} {code}\n", c.id, kind(&c)))
+                    t.push_str(&format!("  {}  {} {severity} {code}\n", c.name, kind(&c)))
                 }
             }
             for line in wrap(&c.description, width.saturating_sub(INDENT.len()).max(20)) {
@@ -508,7 +515,7 @@ pub fn list_json() -> serde_json::Value {
                 .into_iter()
                 .map(|c| {
                     serde_json::json!({
-                        "id": c.id,
+                        "name": c.name,
                         "kind": kind(&c),
                         "code": c.fault.as_ref().map(|f| f.0.clone()),
                         "severity": c.fault.as_ref().map(|f| f.1.clone()),
@@ -524,13 +531,22 @@ pub fn list_json() -> serde_json::Value {
 
 fn usage() {
     eprintln!(
-        "usage: cargo xtask build-case <preset | path/to/case.toml | case-id> [--seed N] [--out DIR] [--validate]
+        "usage: cargo xtask build-case <case name | preset | path/to/case.toml> [--seed N] [--out DIR] [--validate]
        cargo xtask build-case --all [--out DIR] [--validate]
        cargo xtask build-case --list [--format json]
        cargo xtask build-case --write-recipes
        cargo xtask build-case --fuzz-seeds [--out DIR]
 
-Packages go to <out>/<case ID>/ (default out: test-data/generated).
+A case name is the path of its recipe under corpus/recipes without .toml,
+e.g. presets/app2e2020-base, or its last part when no other case ends the
+same way, e.g. app2e2020-base.
+
+Packages go to <out>/<case name>/ (default out: test-data/generated).
+The output folder is disposable: --all deletes everything in it and builds
+every case; building one case replaces <out>/<case name>/. build-case only
+does either in test-data/generated or in a folder it made (it marks one
+with a .imferno-generated file); an empty or missing folder is fine. It
+never writes into /, your home folder or a folder with a .git.
 Fuzz seeds go to <out>/<target>/ (default out: fuzz/corpus)."
     );
 }
@@ -605,7 +621,7 @@ pub fn run(args: impl Iterator<Item = String>) {
         let dir = recipes_dir();
         for path in write_recipes(&dir)
             .into_iter()
-            .chain([crate::examples::write_examples()])
+            .chain([crate::examples::write_examples(), write_bytes(&dir)])
         {
             println!(
                 "corpus/recipes/{}",
@@ -621,7 +637,7 @@ pub fn run(args: impl Iterator<Item = String>) {
         }
         return;
     }
-    let out = out.unwrap_or_else(|| workspace_root().join("test-data/generated"));
+    let out = out.unwrap_or_else(default_out);
     let cases: Vec<Recipe> = match (all, target) {
         (true, None) => all_cases(),
         (false, Some(t)) => vec![resolve(&t, seed)],
@@ -630,21 +646,23 @@ pub fn run(args: impl Iterator<Item = String>) {
             fail("give one case, or --all");
         }
     };
+    check_out(&out, &default_out()).unwrap_or_else(|e| fail(e));
     let mut bad = Vec::new();
+    if all {
+        empty_out(&out).unwrap_or_else(|e| fail(e));
+    }
+    mark_out(&out).unwrap_or_else(|e| fail(e));
     for recipe in &cases {
-        let id = recipe.id().unwrap_or_else(|e| fail(e));
+        let id = recipe.case_name().unwrap_or_else(|e| fail(e));
         let imp = Imp::from_recipe(recipe).unwrap_or_else(|e| fail(format!("case {id}: {e}")));
         let dir = out.join(&id);
-        if dir.exists() {
-            std::fs::remove_dir_all(&dir)
-                .unwrap_or_else(|e| fail(format!("{}: {e}", dir.display())));
-        }
+        remove(&dir).unwrap_or_else(|e| fail(format!("{}: {e}", dir.display())));
         let written = imp
             .write_to_dir(&dir)
             .unwrap_or_else(|e| fail(format!("case {id}: {e}")));
         let size: u64 = written.files.iter().map(|(_, n)| n).sum();
         let mut line = format!(
-            "{id:<42} {:>3} files {:>10}  {}",
+            "{id:<60} {:>3} files {:>10}  {}",
             written.files.len(),
             human(size),
             dir.display()
@@ -672,59 +690,179 @@ pub fn run(args: impl Iterator<Item = String>) {
     }
 }
 
-/// A preset name, a recipe file, or the case ID of a committed recipe.
+/// A recipe file, a case name (full or short), or a preset name.
 fn resolve(t: &str, seed: Option<u64>) -> Recipe {
     let path = Path::new(t);
     if t.ends_with(".toml") || path.is_file() {
         let text = std::fs::read_to_string(path).unwrap_or_else(|e| fail(format!("{t}: {e}")));
         let mut r = Recipe::from_toml(&text).unwrap_or_else(|e| fail(format!("{t}: {e}")));
-        if let Some(s) = seed {
+        if let Some(s) = seed.filter(|s| *s != r.seed) {
+            // Another package: no longer the committed case it names.
             r.seed = s;
+            r.case = None;
         }
         return r;
     }
-    if let Some(path) = find_recipe(t, recipes_dir()) {
-        if seed.is_some() {
-            fail("a case ID fixes its seed; give the preset name or the recipe file to change it");
-        }
-        // Checks that the recipe still hashes to its name.
-        build_case(t, recipes_dir()).unwrap_or_else(|e| fail(e));
-        let text = std::fs::read_to_string(path).expect("read");
-        return Recipe::from_toml(&text).expect("checked by build_case");
+    // A preset of another seed; `presets/<preset>` names one too.
+    if let Some(s) = seed {
+        let preset = t.strip_prefix("presets/").unwrap_or(t);
+        return Recipe::preset(preset, s).unwrap_or_else(|e| {
+            fail(format!(
+                "{t} is no preset ({e}); a case fixes its seed, give a preset name or a recipe \
+                 file to change it"
+            ))
+        });
     }
-    let seed = seed
-        .or_else(|| PRESETS.iter().find(|p| p.0 == t).map(|p| p.1))
-        .unwrap_or(1);
-    Recipe::preset(t, seed)
-        .unwrap_or_else(|e| fail(format!("{t} is no preset, recipe file or case ID: {e}")))
+    match matching_cases(t, recipes_dir()).as_slice() {
+        [name] => committed_recipe(name, &generated_recipes()),
+        [] if t.contains('/') => fail(format!(
+            "no case is named {t}; cargo xtask build-case --list lists the cases"
+        )),
+        [] => Recipe::preset(t, 1).unwrap_or_else(|e| {
+            fail(format!(
+                "{t} is no case, preset or recipe file ({e}); cargo xtask build-case --list \
+                 lists the cases"
+            ))
+        }),
+        several => fail(format!(
+            "{t} names {} cases; give the full name:\n  {}",
+            several.len(),
+            several.join("\n  ")
+        )),
+    }
 }
 
-/// Every preset, then every committed recipe not among them.
+/// The committed recipe of case `name`, after checking that it names its
+/// own path and is what `--write-recipes` writes (`generated`).
+fn committed_recipe(name: &str, generated: &[(String, Recipe)]) -> Recipe {
+    build_case(name, recipes_dir()).unwrap_or_else(|e| fail(e));
+    let text = std::fs::read_to_string(find_recipe(name, recipes_dir()).expect("found"))
+        .unwrap_or_else(|e| fail(format!("case {name}: {e}")));
+    if let Some((_, r)) = generated.iter().find(|(n, _)| n == name) {
+        if r.to_toml() != text {
+            fail(format!(
+                "corpus/recipes/{name}.toml is not what --write-recipes writes; run cargo \
+                 xtask build-case --write-recipes"
+            ));
+        }
+    }
+    Recipe::from_toml(&text).expect("checked by build_case")
+}
+
+/// Every committed case.
 fn all_cases() -> Vec<Recipe> {
-    let mut cases: Vec<Recipe> = generated_recipes().into_iter().map(|(_, r)| r).collect();
-    let mut ids: Vec<String> = cases.iter().map(|r| r.id().expect("id")).collect();
-    for path in recipe_files(&recipes_dir()) {
-        let id = path.file_stem().unwrap().to_string_lossy().to_string();
-        if ids.contains(&id) {
-            continue;
-        }
-        build_case(&id, recipes_dir()).unwrap_or_else(|e| fail(e));
-        let text = std::fs::read_to_string(&path).expect("read");
-        cases.push(Recipe::from_toml(&text).expect("checked by build_case"));
-        ids.push(id);
-    }
-    cases
+    let generated = generated_recipes();
+    case_names(recipes_dir())
+        .iter()
+        .map(|name| committed_recipe(name, &generated))
+        .collect()
 }
 
-/// Write every generated recipe under `dir` as `<folder>/<case ID>.toml`
-/// and remove the other `*.toml` files (and the folders left empty) there;
+/// The default output folder, `test-data/generated`.
+pub fn default_out() -> PathBuf {
+    workspace_root().join("test-data/generated")
+}
+
+/// The file that marks a folder build-case made: only such a folder, or
+/// the default one, is emptied or written into when it is not empty.
+pub const MARKER: &str = ".imferno-generated";
+
+/// `path` made absolute and, where it exists, with symbolic links
+/// resolved.
+fn resolved(path: &Path) -> PathBuf {
+    std::fs::canonicalize(path).unwrap_or_else(|_| {
+        std::env::current_dir()
+            .map(|d| d.join(path))
+            .unwrap_or_else(|_| path.to_path_buf())
+    })
+}
+
+/// Whether build-case may empty `out` and write into it: never `/`, the
+/// home folder or a folder with a `.git`; otherwise a missing or empty
+/// folder, the default output folder (`default`), or a folder build-case
+/// made (it holds [`MARKER`]).
+pub fn check_out(out: &Path, default: &Path) -> Result<(), String> {
+    let at = resolved(out);
+    let home = std::env::var_os("HOME").map(|h| resolved(Path::new(&h)));
+    if at.parent().is_none() || home.as_deref() == Some(at.as_path()) {
+        return Err(format!(
+            "{} is the root or your home folder; build-case does not write there",
+            out.display()
+        ));
+    }
+    if at.join(".git").exists() {
+        return Err(format!(
+            "{} holds a .git; build-case does not write there",
+            out.display()
+        ));
+    }
+    let Ok(meta) = std::fs::symlink_metadata(&at) else {
+        return Ok(());
+    };
+    if !meta.is_dir() {
+        return Err(format!("{} is not a folder", out.display()));
+    }
+    let empty = std::fs::read_dir(&at)
+        .map_err(|e| format!("{}: {e}", out.display()))?
+        .next()
+        .is_none();
+    if empty || at == resolved(default) || at.join(MARKER).is_file() {
+        return Ok(());
+    }
+    Err(format!(
+        "{} was not made by build-case; remove it yourself or choose an empty folder",
+        out.display()
+    ))
+}
+
+/// Make `out` if needed and mark it as made by build-case ([`MARKER`]).
+fn mark_out(out: &Path) -> Result<(), String> {
+    std::fs::create_dir_all(out).map_err(|e| format!("{}: {e}", out.display()))?;
+    std::fs::write(
+        out.join(MARKER),
+        "Made by cargo xtask build-case. Everything in this folder is \
+         generated; build-case --all deletes it.\n",
+    )
+    .map_err(|e| format!("{}: {e}", out.display()))
+}
+
+/// Remove `path`: a folder with everything in it, or a file or symbolic
+/// link (never what the link points to). Nothing when it is missing.
+fn remove(path: &Path) -> std::io::Result<()> {
+    match std::fs::symlink_metadata(path) {
+        Ok(m) if m.is_dir() => std::fs::remove_dir_all(path),
+        Ok(_) => std::fs::remove_file(path),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(e) => Err(e),
+    }
+}
+
+/// Delete everything in `out` (checked by [`check_out`]), keeping the
+/// folder itself.
+fn empty_out(out: &Path) -> Result<(), String> {
+    let Ok(entries) = std::fs::read_dir(out) else {
+        return Ok(());
+    };
+    for e in entries {
+        let p = e.map_err(|e| format!("{}: {e}", out.display()))?.path();
+        remove(&p).map_err(|e| format!("{}: {e}", p.display()))?;
+    }
+    Ok(())
+}
+
+/// Write every generated recipe under `dir` as `<case name>.toml` and
+/// remove the other `*.toml` files (and the folders left empty) there;
 /// returns the paths written.
 pub fn write_recipes(dir: &Path) -> Vec<PathBuf> {
     let mut written = Vec::new();
-    for (folder, r) in generated_recipes() {
-        let at = dir.join(folder);
-        let id = r.save(&at).unwrap_or_else(|e| fail(e));
-        written.push(at.join(format!("{id}.toml")));
+    let mut names = std::collections::BTreeSet::new();
+    for (name, r) in generated_recipes() {
+        if !names.insert(name.clone()) {
+            fail(format!("two recipes are named {name}"));
+        }
+        let saved = r.save(dir).unwrap_or_else(|e| fail(e));
+        assert_eq!(saved, name);
+        written.push(dir.join(format!("{name}.toml")));
     }
     for path in recipe_files(dir) {
         if !written.contains(&path) {
@@ -740,6 +878,89 @@ pub fn write_recipes(dir: &Path) -> Vec<PathBuf> {
         }
     }
     written
+}
+
+/// The bytes of every committed case: `corpus/recipes/bytes.tsv`.
+pub fn bytes_path(dir: &Path) -> PathBuf {
+    dir.join("bytes.tsv")
+}
+
+/// The SHA-256 of a package's files, in hex: over each file in name
+/// order, its name, a NUL, the SHA-256 of its bytes in hex and a newline.
+pub fn tree_sha256(files: &[PackageFile]) -> String {
+    let mut files: Vec<&PackageFile> = files.iter().collect();
+    files.sort_by(|a, b| a.0.cmp(&b.0));
+    let hex = |d: &[u8]| -> String { d.iter().map(|b| format!("{b:02x}")).collect() };
+    let mut h = Sha256::new();
+    for (name, bytes) in files {
+        h.update(name.as_bytes());
+        h.update([0]);
+        h.update(hex(&Sha256::digest(bytes)).as_bytes());
+        h.update(b"\n");
+    }
+    hex(&h.finalize())
+}
+
+/// The case name, recipe hash and [`tree_sha256`] of the package of the
+/// recipe `toml`.
+pub fn case_bytes(toml: &str) -> Result<(String, String, String), String> {
+    let (case, files) = imferno_builder::build_case_in_memory(toml).map_err(|e| e.to_string())?;
+    Ok((case.name, case.hash, tree_sha256(&files)))
+}
+
+/// `bytes.tsv`: the builder format, then one line per case: its name,
+/// recipe hash and tree SHA-256, tab-separated.
+pub fn bytes_tsv(rows: &[(String, String, String)]) -> String {
+    let mut t = String::from(
+        "# Written by cargo xtask build-case --write-recipes: per case its name, recipe hash and\n\
+         # the SHA-256 of its files. A test fails when the bytes of a case change while its recipe\n\
+         # hash and the builder format did not.\n",
+    );
+    t.push_str(&format!("format\t{}\n", imferno_builder::FORMAT));
+    for (name, hash, tree) in rows {
+        t.push_str(&format!("{name}\t{hash}\t{tree}\n"));
+    }
+    t
+}
+
+/// The builder format and the rows of a `bytes.tsv`.
+#[cfg(test)]
+pub fn parse_bytes_tsv(
+    text: &str,
+) -> (
+    Option<u32>,
+    std::collections::BTreeMap<String, (String, String)>,
+) {
+    let mut format = None;
+    let mut rows = std::collections::BTreeMap::new();
+    for line in text.lines().filter(|l| !l.starts_with('#')) {
+        let f: Vec<&str> = line.split('\t').collect();
+        match f.as_slice() {
+            ["format", n] => format = n.parse().ok(),
+            [name, hash, tree] => {
+                rows.insert(name.to_string(), (hash.to_string(), tree.to_string()));
+            }
+            _ => {}
+        }
+    }
+    (format, rows)
+}
+
+/// Write `bytes.tsv` under `dir` for every committed recipe there.
+pub fn write_bytes(dir: &Path) -> PathBuf {
+    let rows: Vec<(String, String, String)> = case_names(dir)
+        .iter()
+        .map(|name| {
+            let path = dir.join(format!("{name}.toml"));
+            let text = std::fs::read_to_string(&path)
+                .unwrap_or_else(|e| fail(format!("{}: {e}", path.display())));
+            case_bytes(&text).unwrap_or_else(|e| fail(format!("case {name}: {e}")))
+        })
+        .collect();
+    let path = bytes_path(dir);
+    std::fs::write(&path, bytes_tsv(&rows))
+        .unwrap_or_else(|e| fail(format!("{}: {e}", path.display())));
+    path
 }
 
 /// Largest seed written: small seeds keep fuzz runs fast.
@@ -847,21 +1068,21 @@ mod tests {
     use super::*;
 
     /// `--list` shows every committed case once, valid packages first, and
-    /// each ID it lists is one `build-case <ID>` finds, with a recipe that
-    /// still hashes to it.
+    /// each name it lists is one `build-case <name>` finds, with a recipe
+    /// that is still the recipe of that case.
     #[test]
-    fn list_shows_every_case_by_its_id() {
+    fn list_shows_every_case_by_its_name() {
         let groups = listed_cases();
         assert_eq!(groups[0].0, "Valid packages");
         let ids: Vec<&str> = groups
             .iter()
-            .flat_map(|(_, c)| c.iter().map(|c| c.id.as_str()))
+            .flat_map(|(_, c)| c.iter().map(|c| c.name.as_str()))
             .collect();
         assert_eq!(ids.len(), recipe_files(&recipes_dir()).len());
         for id in &ids {
             let path = find_recipe(id, recipes_dir()).unwrap_or_else(|| panic!("{id}: no recipe"));
             let r = Recipe::from_toml(&std::fs::read_to_string(path).unwrap()).unwrap();
-            assert_eq!(r.id().unwrap(), *id);
+            assert_eq!(r.case_name().unwrap(), *id);
         }
         for (_, cases) in &groups[1..] {
             assert!(cases.iter().all(|c| c.fault.is_some() || c.volumes));
@@ -873,8 +1094,8 @@ mod tests {
         for (_, cases) in &groups {
             for c in cases {
                 let head = match &c.fault {
-                    None => format!("  {}  {}\n", c.id, kind(c)),
-                    Some((code, sev)) => format!("  {}  mutation {sev} {code}\n", c.id),
+                    None => format!("  {}  {}\n", c.name, kind(c)),
+                    Some((code, sev)) => format!("  {}  mutation {sev} {code}\n", c.name),
                 };
                 assert!(text.contains(&head), "{head}");
                 let words: Vec<&str> = c.description.split_whitespace().collect();
@@ -884,14 +1105,15 @@ mod tests {
                     .take_while(|l| l.starts_with("      "))
                     .flat_map(str::split_whitespace)
                     .collect();
-                assert_eq!(shown, words, "{}", c.id);
+                assert_eq!(shown, words, "{}", c.name);
             }
         }
         assert!(text
             .lines()
             .filter(|l| l.starts_with("      "))
             .all(|l| l.chars().count() <= width || !l.trim().contains(' ')));
-        assert!(text.contains("  asset-id-not-type5-"));
+        assert!(text.contains("  mutations/st2067-2-2020/asset-id-not-type5  "));
+        assert!(text.contains("  presets/app2e2020-base  preset\n"));
     }
 
     #[test]
@@ -912,14 +1134,14 @@ mod tests {
             .iter()
             .map(|e| {
                 (
-                    e["id"].as_str().unwrap().to_string(),
+                    e["name"].as_str().unwrap().to_string(),
                     e["kind"].as_str().unwrap().to_string(),
                 )
             })
             .collect();
         for g in list_json().as_array().unwrap() {
             for c in g["cases"].as_array().unwrap() {
-                let id = c["id"].as_str().unwrap();
+                let id = c["name"].as_str().unwrap();
                 // Not playground examples.
                 if c["kind"] == "volumes" {
                     continue;
@@ -933,29 +1155,49 @@ mod tests {
         }
     }
 
-    /// Every committed recipe hashes to its file name and builds.
+    /// Every committed recipe names the case its path names and builds
+    /// into the folder of that name.
     #[test]
     fn committed_recipes_match_their_names_and_build() {
-        let files = recipe_files(&recipes_dir());
-        assert!(!files.is_empty(), "no recipes in corpus/recipes");
+        let names = case_names(recipes_dir());
+        assert!(!names.is_empty(), "no recipes in corpus/recipes");
         let out = tempfile::tempdir().unwrap();
-        for path in files {
-            let id = path.file_stem().unwrap().to_string_lossy().to_string();
+        for id in names {
             let imp = build_case(&id, recipes_dir()).unwrap_or_else(|e| panic!("{e}"));
-            imp.write_to_parent(out.path())
+            let written = imp
+                .write_to_parent(out.path())
                 .unwrap_or_else(|e| panic!("case {id}: {e}"));
+            assert_eq!(written.dir, out.path().join(&id));
         }
     }
 
     /// The in-memory package of every committed recipe has the names and
-    /// bytes written to disk.
+    /// bytes written to disk, and the bytes `bytes.tsv` records for its
+    /// recipe hash and the builder format.
     #[test]
     fn in_memory_packages_match_the_written_ones() {
         let out = tempfile::tempdir().unwrap();
+        let tsv = std::fs::read_to_string(bytes_path(&recipes_dir())).unwrap_or_default();
+        let (format, recorded) = parse_bytes_tsv(&tsv);
+        let stale = "corpus/recipes/bytes.tsv is out of date: run cargo xtask build-case \
+                     --write-recipes";
+        assert_eq!(format, Some(imferno_builder::FORMAT), "{stale}");
+        assert_eq!(
+            recorded.keys().cloned().collect::<Vec<_>>(),
+            case_names(recipes_dir()),
+            "{stale}"
+        );
         for path in recipe_files(&recipes_dir()) {
             let text = std::fs::read_to_string(&path).unwrap();
-            let (id, files) = imferno_builder::build_case_in_memory(&text)
+            let (case, files) = imferno_builder::build_case_in_memory(&text)
                 .unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+            let id = case.name;
+            let (hash, tree) = &recorded[&id];
+            assert_eq!(*hash, case.hash, "case {id}: {stale}");
+            assert!(
+                *tree == tree_sha256(&files),
+                "the builder changed the bytes of {id}: raise imferno_builder::FORMAT"
+            );
             let written = build_case(&id, recipes_dir())
                 .unwrap()
                 .write_to_parent(out.path())
@@ -985,15 +1227,135 @@ mod tests {
         }
     }
 
-    /// Case IDs are unique across the folders, so an ID names one file.
+    /// No two generated recipes share a name, so none overwrites another,
+    /// and each is committed under `presets/`, `mutations/` or `volumes/`.
     #[test]
-    fn case_ids_are_unique() {
-        let mut ids = std::collections::BTreeSet::new();
-        for path in recipe_files(&recipes_dir()) {
-            let id = path.file_stem().unwrap().to_string_lossy().to_string();
-            assert!(ids.insert(id.clone()), "case ID {id} twice");
-            assert_eq!(find_recipe(&id, recipes_dir()), Some(path));
+    fn case_names_are_unique() {
+        let mut names = std::collections::BTreeSet::new();
+        for (name, r) in generated_recipes() {
+            assert!(names.insert(name.clone()), "case {name} twice");
+            assert!(
+                ["presets/", "mutations/", "volumes/"]
+                    .iter()
+                    .any(|f| name.starts_with(f)),
+                "{name} ({}) is not a committed case",
+                r.name
+            );
+            assert_eq!(name.rsplit('/').next(), Some(r.name.as_str()));
         }
+        for path in recipe_files(&recipes_dir()) {
+            let name = path
+                .strip_prefix(recipes_dir())
+                .unwrap()
+                .with_extension("")
+                .to_string_lossy()
+                .replace('\\', "/");
+            assert_eq!(find_recipe(&name, recipes_dir()), Some(path));
+        }
+    }
+
+    /// A short name finds its case when no other case ends the same way;
+    /// one that ends two cases names both.
+    #[test]
+    fn short_names_find_one_case_or_say_which() {
+        assert_eq!(
+            matching_cases("app2e2020-base", recipes_dir()),
+            ["presets/app2e2020-base"]
+        );
+        assert_eq!(
+            matching_cases("active-area-outside-display", recipes_dir()),
+            ["mutations/st2067-2-2020/active-area-outside-display"]
+        );
+        let both = matching_cases("virtual-track-parameter-set-id-duplicate", recipes_dir());
+        assert_eq!(both.len(), 2, "{both:?}");
+        assert!(both.iter().all(|n| n.starts_with("mutations/")));
+    }
+
+    /// build-case writes into a missing or empty folder, the default one
+    /// or one it made, and nowhere else; never into the root, the home
+    /// folder or a folder with a .git.
+    #[test]
+    fn out_must_be_made_by_build_case() {
+        let tmp = tempfile::tempdir().unwrap();
+        let default = tmp.path().join("default");
+        let ok = |p: &Path| check_out(p, &default);
+        assert!(ok(&tmp.path().join("missing")).is_ok());
+        let empty = tmp.path().join("empty");
+        std::fs::create_dir(&empty).unwrap();
+        assert!(ok(&empty).is_ok());
+        std::fs::create_dir(&default).unwrap();
+        std::fs::write(default.join("old.txt"), "x").unwrap();
+        assert!(ok(&default).is_ok());
+
+        let mine = tmp.path().join("mine");
+        std::fs::create_dir(&mine).unwrap();
+        std::fs::write(mine.join("notes.md"), "mine").unwrap();
+        let e = ok(&mine).unwrap_err();
+        assert!(
+            e.ends_with("was not made by build-case; remove it yourself or choose an empty folder"),
+            "{e}"
+        );
+        mark_out(&mine).unwrap();
+        assert!(ok(&mine).is_ok());
+
+        let repo = tmp.path().join("repo");
+        std::fs::create_dir_all(repo.join(".git")).unwrap();
+        mark_out(&repo).unwrap();
+        assert!(ok(&repo).unwrap_err().contains(".git"));
+        assert!(ok(Path::new("/")).is_err());
+        if let Some(home) = std::env::var_os("HOME") {
+            assert!(ok(Path::new(&home)).is_err());
+        }
+        let file = tmp.path().join("file");
+        std::fs::write(&file, "x").unwrap();
+        assert!(ok(&file).unwrap_err().contains("not a folder"));
+    }
+
+    /// Emptying the output folder deletes what is in it, symbolic links
+    /// as links: never what they point to.
+    #[test]
+    fn emptying_out_does_not_follow_links() {
+        let tmp = tempfile::tempdir().unwrap();
+        let elsewhere = tmp.path().join("elsewhere");
+        std::fs::create_dir(&elsewhere).unwrap();
+        std::fs::write(elsewhere.join("keep.txt"), "x").unwrap();
+        let out = tmp.path().join("out");
+        mark_out(&out).unwrap();
+        std::fs::create_dir_all(out.join("presets/a")).unwrap();
+        std::fs::write(out.join("presets/a/CPL.xml"), "x").unwrap();
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(&elsewhere, out.join("link")).unwrap();
+        empty_out(&out).unwrap();
+        assert_eq!(std::fs::read_dir(&out).unwrap().count(), 0);
+        assert!(elsewhere.join("keep.txt").is_file());
+        // A rebuilt case replaces its folder.
+        mark_out(&out).unwrap();
+        std::fs::create_dir_all(out.join("presets/a")).unwrap();
+        std::fs::write(out.join("presets/a/old.xml"), "x").unwrap();
+        remove(&out.join("presets/a")).unwrap();
+        assert!(!out.join("presets/a").exists());
+        assert!(out.join(MARKER).is_file());
+    }
+
+    /// `bytes.tsv` reads back what it was written from.
+    #[test]
+    fn bytes_tsv_round_trips() {
+        let rows = vec![(
+            "presets/a".to_string(),
+            "12345678".to_string(),
+            tree_sha256(&[("CPL.xml".into(), b"x".to_vec())]),
+        )];
+        let (format, back) = parse_bytes_tsv(&bytes_tsv(&rows));
+        assert_eq!(format, Some(imferno_builder::FORMAT));
+        assert_eq!(back["presets/a"], (rows[0].1.clone(), rows[0].2.clone()));
+        // Names and order of the files count, as do their bytes.
+        let a = tree_sha256(&[("a".into(), b"1".to_vec()), ("b".into(), b"2".to_vec())]);
+        let b = tree_sha256(&[("b".into(), b"2".to_vec()), ("a".into(), b"1".to_vec())]);
+        assert_eq!(a, b);
+        assert_ne!(
+            a,
+            tree_sha256(&[("a".into(), b"2".to_vec()), ("b".into(), b"1".to_vec())])
+        );
     }
 
     /// `--write-recipes` gives exactly the committed files.

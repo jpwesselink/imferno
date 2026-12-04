@@ -1,0 +1,26 @@
+format = 3
+name = "audio-virtual-track-missing"
+case = "mutations/st2067-2-2016/audio-virtual-track-missing"
+seed = 2
+description = "The App #2 2016 base package with one change: the audio Track File is left out. This breaks ST 2067-2:2016 §6.3.2 (audio virtual track missing), reported as an error."
+expect = "ST2067-2:2016:6.3.2/AudioVirtualTrackMissing Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2016"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/audio/omit"
+value = "true"

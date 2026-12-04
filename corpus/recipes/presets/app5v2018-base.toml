@@ -1,0 +1,22 @@
+format = 3
+name = "app5v2018-base"
+case = "presets/app5v2018-base"
+seed = 20
+description = "A valid App #5 (ACES) package: an ACES picture Track File with a PNG Target Frame, stereo PCM audio and timed text."
+expect = "valid"
+
+[[track_file]]
+role = "picture"
+kind = "aces"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app5v2018"
+track_files = ["picture", "audio", "timed-text"]

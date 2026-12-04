@@ -1,0 +1,26 @@
+format = 3
+name = "j2k8k-resolution"
+case = "mutations/st2067-21-2026/j2k8k-resolution"
+seed = 10
+description = "The App #2E 2026 base package with one change: in the picture Track File, the PictureCompression of the File Descriptor is set to the UL 060e2b34.0401010d.04010202.03010403. This breaks ST 2067-21:2026 §6.5.2 (J2K8K resolution), reported as an error."
+expect = "ST2067-21:2026:6.5.2/J2K8KResolution Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2026"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/item/descriptor/PictureCompression"
+value = "hex:060e2b340401010d0401020203010403"

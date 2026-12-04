@@ -33,29 +33,47 @@ Many tests use small IMF packages that `imferno-builder` writes on the fly.
 To get one on disk, to open it or drop it into the playground:
 
 ```bash
-cargo xtask build-case --list                  # the built-in presets
-cargo xtask build-case app2e2020-uhd-pcm51     # one preset (--seed N for another seed)
-cargo xtask build-case --all --validate        # every preset and recipe, then validate each
+cargo xtask build-case --list                      # every case
+cargo xtask build-case app2e2020-uhd-b12-pcm51     # one preset (--seed N for another seed)
+cargo xtask build-case --all --validate            # every case, then validate each
 ```
 
-Packages go to `test-data/generated/<case ID>/` (`--out DIR` for another
-place); that folder is not committed.
-
 A package is described by a recipe, a short TOML file: the edition, the
-Track Files, the CPLs and any deliberate fault (a mutation). Its case ID is
-the recipe's name plus the first 8 hex digits of a hash of the recipe, such
-as `app2e2020-base-8b3dd26c`. The same recipe always gives the same ID and
-the same bytes, so a case ID in a failing test is enough to rebuild the
-package. The recipes live under `corpus/recipes/`, the file name being the
-case ID: the presets in `presets/<case ID>.toml`, and the requirement
-mutations (one per rule, breaking only that rule) in
-`mutations/<spec>-<edition>/<rule>-<hash>.toml`, the rule name in
-kebab-case, such as
-`mutations/st2067-2-2020/application-identification-duplicate-c2b3efe7.toml`.
-Build one with `cargo xtask build-case <case ID>` (it is found in any
-folder) or by its path. After changing a
-preset or the builder format, run `cargo xtask build-case --write-recipes`;
-`cargo test -p xtask` fails while the committed recipes are out of date.
+Track Files, the CPLs and any deliberate fault (a mutation). The recipes
+live under `corpus/recipes/`, and a case is named by the path of its recipe
+there without `.toml`: the presets as `presets/<preset>`, such as
+`presets/app2e2020-base`, and the requirement mutations (one per rule,
+breaking only that rule) as `mutations/<spec>-<edition>/<rule>`, the rule
+name in kebab-case, such as
+`mutations/st2067-2-2020/application-identification-duplicate`, and the
+packages on several volumes as `volumes/<name>`. The recipe
+states that name in its `case` field, so the name is part of the recipe
+and of its hash. Build one with `cargo xtask build-case <name>`; the last
+part of the name is enough when no other case ends the same way.
+
+A recipe and a builder format (`imferno_builder::FORMAT`) always give the
+same bytes, so a case name and recipe hash in a failing test are enough to
+rebuild the package. Its README and CPL Annotation give the case name, the
+recipe hash and the builder format. `corpus/recipes/bytes.tsv` records the
+SHA-256 of every case's files; a test fails when those bytes change while
+the recipe hash and the builder format did not. When a builder change
+changes bytes on purpose, raise `FORMAT`.
+
+A case name, once committed, is never reused for a different package. A
+mutation entry is named by its rule; when a second entry breaks the same
+rule in the same folder, give it a name of its own with `.named(...)`, and
+leave the names of the existing entries alone.
+
+Packages go to `test-data/generated/<case name>/` (`--out DIR` for another
+place), the same tree as the recipes; that folder is not committed and is
+disposable. `--all` deletes everything in it and builds every case, and
+building one case replaces its folder. build-case only does this in
+`test-data/generated`, in an empty or missing folder, or in a folder it
+made before (marked by a `.imferno-generated` file); it refuses any other
+folder, and never writes into `/`, your home folder or a folder holding a
+`.git`. After changing a preset, a mutation or the builder format, run
+`cargo xtask build-case --write-recipes`; `cargo test -p xtask` fails while
+the committed recipes or `bytes.tsv` are out of date.
 
 ## How changes are made
 

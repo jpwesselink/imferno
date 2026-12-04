@@ -2854,6 +2854,7 @@ impl App2E {
             return;
         };
 
+        let mut ids = Vec::new();
         let frames: Vec<(ImageFrame, Option<&crate::cpl::VideoCodec>)> = edl
             .essence_descriptors
             .iter()
@@ -2868,6 +2869,7 @@ impl App2E {
                             .as_ref()
                             .and_then(|d| d.picture_compression.as_ref())
                     });
+                ids.push(ed.id.to_string());
                 Some((frame, codec))
             })
             .collect();
@@ -2939,6 +2941,27 @@ impl App2E {
         }
 
         if !differences.is_empty() {
+            // The first image descriptor that differs from the first one
+            // (frame rate aside, which compares with the field rate), else
+            // the last.
+            let key = |(f, c): &(ImageFrame, Option<&crate::cpl::VideoCodec>)| {
+                format!(
+                    "{:?} {:?} {:?} {:?} {:?} {:?} {:?} {:?} {}",
+                    f.colorimetry,
+                    f.width,
+                    f.height,
+                    f.bit_depth,
+                    f.structure,
+                    f.sampling,
+                    f.components,
+                    f.quantization,
+                    c.map(|c| c.to_string()).unwrap_or_default()
+                )
+            };
+            let odd = frames
+                .iter()
+                .position(|x| key(x) != key(&frames[0]))
+                .unwrap_or(frames.len() - 1);
             issues.extend(
                 self.issue(
                     &st2067_21::HomogeneousImageEssence, "The image track files of this composition do not all have the same image characteristics.",
@@ -2948,7 +2971,10 @@ impl App2E {
                          these shall remain constant within a composition",
                         differences.join("; ")
                     ))
-                .with_location(Location::new().with_cpl(cpl.id)),
+                .with_location(Location::new().with_cpl(cpl.id).with_path(format!(
+                    "CompositionPlaylist/EssenceDescriptorList/EssenceDescriptor[Id={}]",
+                    ids[odd]
+                ))),
             );
         }
     }

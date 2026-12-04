@@ -1463,15 +1463,22 @@ fn check(
         );
     }
 
-    // §5.3 Static Track.
-    if facts.static_tracks > 0 && !facts.isxd {
+    // §5.3 Static Track. ST 429-6:2006 §8.2 requires the Cryptographic
+    // Framework of an encrypted Track File on a Static DM Track: those
+    // tracks are not counted.
+    let crypto = facts
+        .dm_frameworks
+        .iter()
+        .filter(|f| f.as_deref() == Some("CryptographicFramework"))
+        .count();
+    if facts.static_tracks > crypto && !facts.isxd {
         add(
             &st2067_5::StaticTrackMetadata,
             "This MXF file carries metadata on a static track; IMF prefers an event track.".into(),
             format!(
                 "{} Static Track(s) in the header metadata; static metadata should be on an \
                  Event Track lasting the whole file",
-                facts.static_tracks
+                facts.static_tracks - crypto
             ),
         );
     }
@@ -2716,6 +2723,28 @@ mod tests {
             ..Doc::default()
         };
         assert_eq!(d.codes(), Vec::<String>::new());
+    }
+
+    /// ST 429-6:2006 §8.2 puts the Cryptographic Framework on a Static DM
+    /// Track: that track is not reported, another static track is.
+    #[test]
+    fn the_static_track_of_the_cryptographic_framework_is_not_reported() {
+        let crypto = "<r0:StaticTrack><r1:TrackID>3</r1:TrackID><r1:TrackSegment><r0:Sequence>\
+            <r1:ComponentObjects><r0:DescriptiveMarker><r1:DescriptiveFrameworkObject>\
+            <r0:CryptographicFramework><r1:InstanceID>urn:uuid:6a0c3b1e-2f4d-4a8b-9c1e-0d2f3a4b5c6d</r1:InstanceID>\
+            </r0:CryptographicFramework></r1:DescriptiveFrameworkObject></r0:DescriptiveMarker>\
+            </r1:ComponentObjects></r0:Sequence></r1:TrackSegment></r0:StaticTrack>";
+        let other = "<r0:StaticTrack><r1:TrackID>4</r1:TrackID></r0:StaticTrack>";
+        let d = Doc {
+            fp_tracks: track(PICTURE, "24/1") + crypto,
+            ..Doc::default()
+        };
+        assert_eq!(d.codes(), Vec::<String>::new());
+        let d = Doc {
+            fp_tracks: track(PICTURE, "24/1") + crypto + other,
+            ..Doc::default()
+        };
+        assert_eq!(d.codes(), ["ST2067-5:2020:5.3/StaticTrackMetadata"]);
     }
 
     /// §5.4.1: a DM Segment on an event track of the file package with the

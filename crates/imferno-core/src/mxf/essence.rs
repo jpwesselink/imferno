@@ -460,7 +460,19 @@ fn partition_batch_issue(
     descriptor: &[String],
     st377_1: St377_1Edition,
 ) -> Option<ValidationIssue> {
-    if pack.essence_containers.is_empty() {
+    // ST 429-6:2006 §4: in an encrypted Track File the Encrypted Essence
+    // Container label replaces the label of the essence in the partition
+    // packs; the File Descriptor keeps the plaintext one.
+    const ENCRYPTED: [u8; 16] = [
+        0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01, 0x07, 0x0d, 0x01, 0x03, 0x01, 0x02, 0x0b, 0x01,
+        0x00,
+    ];
+    if pack.essence_containers.is_empty()
+        || pack
+            .essence_containers
+            .iter()
+            .any(|b| same_label(b.as_bytes(), &ENCRYPTED))
+    {
         return None;
     }
     let absent: Vec<&str> = descriptor
@@ -1863,6 +1875,18 @@ mod tests {
             ]
         );
         assert_eq!(issues[0].severity, Severity::Warning);
+    }
+
+    /// ST 429-6:2006 §4: an encrypted Track File's partition packs carry
+    /// the Encrypted Essence Container label in place of the label of the
+    /// essence, which only the File Descriptor keeps.
+    #[test]
+    fn partition_batch_of_an_encrypted_file() {
+        let encrypted = [
+            0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01, 0x07, 0x0d, 0x01, 0x03, 0x01, 0x02, 0x0b,
+            0x01, 0x00,
+        ];
+        assert!(run(track_file(0x04, 1, &[encrypted], false), &[WAV_CLIP]).is_empty());
     }
 
     /// The version byte (byte 8) is not compared.

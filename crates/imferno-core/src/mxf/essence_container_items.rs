@@ -10,6 +10,9 @@ use crate::diagnostics::{Location, ValidationIssue};
 use crate::mxf::audio_mca::{extract_all_fields, extract_field};
 use crate::validation::isxd::ul_is;
 
+/// The Encrypted Essence Container label (ST 429-6:2006 Table 1).
+const ENCRYPTED_CONTAINER: &str = "urn:smpte:ul:060e2b34.04010107.0d010301.020b0100";
+
 /// Whether two ULs are the same label (the version byte ignored).
 fn same_ul(a: &str, b: &str) -> bool {
     a.trim().eq_ignore_ascii_case(b.trim()) || ul_is(a, b)
@@ -69,9 +72,13 @@ pub fn check_essence_container_items(
     let batch = extract_field(regxml, "EssenceContainers")
         .map(|b| extract_all_fields(&b, "AUID"))
         .unwrap_or_default();
+    // ST 429-6:2006 §4: in an encrypted Track File the Encrypted Essence
+    // Container label replaces the label of the essence in the Preface,
+    // and the File Descriptor keeps the plaintext one.
+    let encrypted = batch.iter().any(|b| same_ul(b, ENCRYPTED_CONTAINER));
     let absent: Vec<&str> = descriptor
         .iter()
-        .filter(|d| !batch.iter().any(|b| same_ul(b, d)))
+        .filter(|d| !encrypted && !batch.iter().any(|b| same_ul(b, d)))
         .map(String::as_str)
         .collect();
     if !absent.is_empty() {
@@ -123,6 +130,15 @@ mod tests {
         assert!(check_essence_container_items(&regxml(Some(WAV), WAV), p, ED).is_empty());
         let v = "urn:smpte:ul:060e2b34.04010101.0d010301.02060200";
         assert!(check_essence_container_items(&regxml(Some(v), WAV), p, ED).is_empty());
+    }
+
+    /// ST 429-6 §4: the Encrypted Essence Container label stands for the
+    /// label of the essence it encrypts.
+    #[test]
+    fn the_encrypted_label_replaces_the_plaintext_one() {
+        let enc = "urn:smpte:ul:060e2b34.04010107.0d010301.020b0100";
+        let p = Path::new("/a.mxf");
+        assert!(check_essence_container_items(&regxml(Some(WAV), enc), p, ED).is_empty());
     }
 
     #[test]

@@ -57,7 +57,8 @@ pub(crate) fn issues(
             FormKind::SignatureMethod => &st2067_2::SignatureMethod,
             FormKind::X509Data => &st2067_2::SignatureX509Data,
         };
-        let mut issue = ValidationIssue::from_rule(rule, spec_ed, f.message).with_location(loc());
+        let mut issue = ValidationIssue::from_rule(rule, spec_ed, f.message)
+            .with_location(Location::cpl_element(cpl.id, f.path));
         if !f.detail.is_empty() {
             issue = issue.with_detail(f.detail);
         }
@@ -67,11 +68,15 @@ pub(crate) fn issues(
     let outcome = verify::verify_all(xml, &form);
     // The ST 430-2 profile of the signing certificate (§6.10).
     match crate::dsig::profile::issues(&outcome, Scope::SigningCertificate, spec_ed, "CPL") {
-        Ok(issues) => out.extend(issues.into_iter().map(|i| i.with_location(loc()))),
+        Ok(issues) => out.extend(issues.into_iter().map(|i| {
+            let path = i.location.path.clone().unwrap_or_default();
+            i.with_location(Location::cpl_element(cpl.id, path))
+        })),
         Err(why) if form.signature => not_verified.push(why),
         Err(_) => {}
     }
     for finding in outcome.findings {
+        let at = Location::cpl_element(cpl.id, finding.path());
         let issue = match finding {
             Finding::DigestMismatch(d) => ValidationIssue::from_rule(
                 &st2067_3::SignatureDigestMismatch,
@@ -91,19 +96,19 @@ pub(crate) fn issues(
                 "The Signer of the CPL does not name the certificate that signed it.",
             )
             .with_detail(d),
-            Finding::ChainIncomplete(d) => ValidationIssue::from_rule(
+            Finding::ChainIncomplete(d, _) => ValidationIssue::from_rule(
                 &st2067_2::SignatureChainIncomplete,
                 spec_ed,
                 "The KeyInfo of the CPL does not hold the signer's whole certificate chain.",
             )
             .with_detail(d),
-            Finding::IssuerSerialMismatch(d) => ValidationIssue::from_rule(
+            Finding::IssuerSerialMismatch(d, _) => ValidationIssue::from_rule(
                 &st2067_2::SignatureIssuerSerialMismatch,
                 spec_ed,
                 "An X509IssuerSerial of the CPL does not name the certificate next to it.",
             )
             .with_detail(d),
-            Finding::IssuerNameNotRfc2253(d) => ValidationIssue::from_rule(
+            Finding::IssuerNameNotRfc2253(d, _) => ValidationIssue::from_rule(
                 &st2067_2::SignatureIssuerName,
                 spec_ed,
                 "An X509IssuerName of the CPL is not an RFC 2253 name.",
@@ -114,7 +119,7 @@ pub(crate) fn issues(
                 continue;
             }
         };
-        out.push(issue.with_location(loc()));
+        out.push(issue.with_location(at));
     }
     if !not_verified.is_empty() {
         out.push(

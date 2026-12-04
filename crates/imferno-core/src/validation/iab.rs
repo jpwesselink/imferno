@@ -822,6 +822,8 @@ fn validate_iab_homogeneous_essence(
         if eds.len() < 2 {
             continue;
         }
+        // The first descriptor whose value differs from the first's.
+        let mut odd: Option<String> = None;
         let differing: Vec<String> = ITEMS
             .iter()
             .filter_map(|&(item, value)| {
@@ -831,11 +833,11 @@ fn validate_iab_homogeneous_essence(
                     .collect();
                 let &(_, (n0, d0)) = values.first()?;
                 // Rationals compare by value: 48000/1 equals 96000/2.
-                if values.iter().all(|&(_, (n, d))| {
+                let same = |&(n, d): &(u64, u64)| {
                     u128::from(n) * u128::from(d0) == u128::from(n0) * u128::from(d)
-                }) {
-                    return None;
-                }
+                };
+                let first_odd = values.iter().find(|(_, v)| !same(v))?;
+                odd.get_or_insert_with(|| first_odd.0.clone());
                 let shown: Vec<String> = values
                     .iter()
                     .map(|(ed, (n, d))| match item {
@@ -863,11 +865,13 @@ fn validate_iab_homogeneous_essence(
                      Track File.",
                     differing.join("; "),
                 ))
-            .with_location(
-                Location::new()
-                    .with_cpl(cpl.id)
-                    .with_path(format!("IABSequence[TrackId={track}]")),
-            ),
+            // The CPL EssenceDescriptor that differs.
+            .with_location(Location::new().with_cpl(cpl.id).with_path(match &odd {
+                Some(ed) => format!(
+                    "CompositionPlaylist/EssenceDescriptorList/EssenceDescriptor[Id={ed}]"
+                ),
+                None => format!("IABSequence[TrackId={track}]"),
+            })),
         );
     }
 }

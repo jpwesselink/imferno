@@ -11,7 +11,7 @@
 //! reference ST 2067-21; App #2E rules come from the App #2E validator the
 //! CPL's ApplicationIdentification selects, in that edition.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use crate::assetmap::SmpteUl;
 use crate::catalogue::st2067_202::{self, St2067_202Edition};
@@ -241,7 +241,8 @@ fn validate_isxd_sequences(
 
     // §6 scopes NamespaceURI homogeneity to the Virtual Track: collect the
     // namespace URIs seen per TrackId across every segment.
-    let mut track_namespace_uris: HashMap<String, HashSet<String>> = HashMap::new();
+    // With the Resource each URI came from, in CPL order.
+    let mut track_namespace_uris: HashMap<String, Vec<(String, Location)>> = HashMap::new();
 
     // §6: the ISXD Virtual Track edit rate shall equal the Main Image
     // Virtual Track edit rate. Resolve the Main Image rate from the first
@@ -316,7 +317,7 @@ fn validate_isxd_sequences(
                             track_namespace_uris
                                 .entry(isxd_seq.track_id.to_string())
                                 .or_default()
-                                .insert(uri.clone());
+                                .push((uri.clone(), res_loc.clone()));
                         }
                     }
                     None => {
@@ -376,10 +377,14 @@ fn validate_isxd_sequences(
     let mut track_ids: Vec<_> = track_namespace_uris.keys().cloned().collect();
     track_ids.sort();
     for track_id in track_ids {
-        let uris_set = &track_namespace_uris[&track_id];
-        if uris_set.len() > 1 {
-            let mut uris: Vec<_> = uris_set.iter().cloned().collect();
+        let entries = &track_namespace_uris[&track_id];
+        // The first Resource whose Track File names another URI than the
+        // first of the track.
+        let other = entries.iter().find(|(u, _)| *u != entries[0].0);
+        if let Some((_, at)) = other {
+            let mut uris: Vec<_> = entries.iter().map(|(u, _)| u.clone()).collect();
             uris.sort();
+            uris.dedup();
             issues.push(
                 ValidationIssue::from_rule(
                     &st2067_202::NamespaceUriMismatch,
@@ -390,7 +395,8 @@ fn validate_isxd_sequences(
                     "ISXD Virtual Track (TrackId={track_id}) references Track Files with \
                      inconsistent NamespaceURI values: {uris:?} — ST 2067-202 §6 requires an \
                      identical NamespaceURI across the Virtual Track.",
-                )),
+                ))
+                .with_location(at.clone()),
             );
         }
     }

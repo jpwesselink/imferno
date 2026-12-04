@@ -54,15 +54,41 @@ pub(crate) enum Finding {
     SignerNotSigningCertificate(String),
     /// `KeyInfo` does not hold the entire chain of the signer's
     /// certificate.
-    ChainIncomplete(String),
+    /// (The number of the `KeyInfo` `X509Data`, from 1, of the certificate
+    /// whose issuer is missing or did not sign it.)
+    ChainIncomplete(String, usize),
     /// An `X509IssuerSerial` does not name the certificate of its
-    /// `X509Data`.
-    IssuerSerialMismatch(String),
-    /// An `X509IssuerName` is not an RFC 2253 name.
-    IssuerNameNotRfc2253(String),
+    /// `X509Data` (the number of the `KeyInfo` `X509Data`, from 1).
+    IssuerSerialMismatch(String, usize),
+    /// An `X509IssuerName` is not an RFC 2253 name: the Signer's (`None`)
+    /// or that of a `KeyInfo` `X509Data` (its number, from 1).
+    IssuerNameNotRfc2253(String, Option<usize>),
     /// Part of the signature could not be verified; the text says what
     /// and why.
     NotVerified(String),
+}
+
+impl Finding {
+    /// The element of the document the finding is about, as an element
+    /// path below the root element (local names).
+    pub(crate) fn path(&self) -> String {
+        match self {
+            Finding::DigestMismatch(_) => "Signature/SignedInfo/Reference/DigestValue".into(),
+            Finding::SignatureValueInvalid(_) => "Signature/SignatureValue".into(),
+            Finding::SignerNotSigningCertificate(_) => "Signer/X509Data/X509IssuerSerial".into(),
+            Finding::ChainIncomplete(_, n) => format!("Signature/KeyInfo/X509Data[{n}]"),
+            Finding::IssuerSerialMismatch(_, n) => {
+                format!("Signature/KeyInfo/X509Data[{n}]/X509IssuerSerial")
+            }
+            Finding::IssuerNameNotRfc2253(_, None) => {
+                "Signer/X509Data/X509IssuerSerial/X509IssuerName".into()
+            }
+            Finding::IssuerNameNotRfc2253(_, Some(n)) => {
+                format!("Signature/KeyInfo/X509Data[{n}]/X509IssuerSerial/X509IssuerName")
+            }
+            Finding::NotVerified(_) => "Signature".into(),
+        }
+    }
 }
 
 fn b64(text: &str) -> Option<Vec<u8>> {
@@ -154,11 +180,11 @@ pub(crate) fn verify_all(xml: &str, form: &DsigForm) -> Outcome {
             }
         };
         if let (Some(name), Some(serial)) = (&x.issuer_name, &x.serial_number) {
-            if let Some(problem) = issuer_serial_problem(name, serial, &cert, &mut out) {
-                out.push(Finding::IssuerSerialMismatch(format!(
-                    "X509Data {n} ({}): {problem}",
-                    cert.subject_text()
-                )));
+            if let Some(problem) = issuer_serial_problem(name, serial, &cert, n, &mut out) {
+                out.push(Finding::IssuerSerialMismatch(
+                    format!("X509Data {n} ({}): {problem}", cert.subject_text()),
+                    n,
+                ));
             }
         }
         certs.push((n, cert));
@@ -172,9 +198,10 @@ pub(crate) fn verify_all(xml: &str, form: &DsigForm) -> Outcome {
     if let Some((name, serial)) = signer_ref {
         let parsed = x509::parse_rfc2253(name);
         if let Err(e) = &parsed {
-            out.push(Finding::IssuerNameNotRfc2253(format!(
-                "Signer X509IssuerName '{name}': {e}"
-            )));
+            out.push(Finding::IssuerNameNotRfc2253(
+                format!("Signer X509IssuerName '{name}': {e}"),
+                None,
+            ));
         }
         let serial_ok = |c: &Cert| x509::canonical_serial(serial).as_deref() == Some(&c.serial());
         named = certs.iter().position(|(_, c)| {
@@ -271,7 +298,7 @@ pub(crate) fn verify_all(xml: &str, form: &DsigForm) -> Outcome {
     // 1. Reference validation, whenever the Reference is supported, also
     // when the SignatureMethod is not: a changed document is reported.
     if let (Some(reference), Some(digest_hash)) = (reference, digest_hash) {
-        match c14n::document_without_signature(xml) {
+        match c14n::document_without_signature_in(xml, form.signature_ns.as_deref()) {
             Ok(canonical) => {
                 let actual = digest_hash.digest(&canonical);
                 let expected = reference.digest_value.as_deref().and_then(b64);
@@ -330,7 +357,7 @@ fn signature_validation(
     named: Option<usize>,
     out: &mut Vec<Finding>,
 ) -> Option<usize> {
-    let signed_info = match c14n::signed_info(xml, with_comments) {
+    let signed_info = match c14n::signed_info_in(xml, with_comments, form.signature_ns.as_deref()) {
         Ok(s) => s,
         Err(e) => {
             out.push(not_canonical("SignedInfo", &e));
@@ -404,6 +431,7 @@ fn issuer_serial_problem(
     name: &str,
     serial: &str,
     cert: &Cert,
+    n: usize,
     out: &mut Vec<Finding>,
 ) -> Option<String> {
     let mut problems = Vec::new();
@@ -424,9 +452,10 @@ fn issuer_serial_problem(
                 ));
             }
         }
-        Err(e) => out.push(Finding::IssuerNameNotRfc2253(format!(
-            "X509IssuerName '{name}': {e}"
-        ))),
+        Err(e) => out.push(Finding::IssuerNameNotRfc2253(
+            format!("X509IssuerName '{name}': {e}"),
+            Some(n),
+        )),
     }
     (!problems.is_empty()).then(|| problems.join("; "))
 }
@@ -441,14 +470,17 @@ fn chain_findings(certs: &[(usize, Cert)], start: usize, out: &mut Vec<Finding>)
     let mut cur = start;
     let mut chain = vec![start];
     loop {
-        let c = &certs[cur].1;
+        let (n, c) = (certs[cur].0, &certs[cur].1);
         if x509::names_equal(c.issuer(), c.subject()) {
             match c.signed_by(c) {
                 Ok(true) => {}
-                Ok(false) => out.push(Finding::ChainIncomplete(format!(
-                    "the root certificate '{}' is not signed by its own key",
-                    c.subject_text()
-                ))),
+                Ok(false) => out.push(Finding::ChainIncomplete(
+                    format!(
+                        "the root certificate '{}' is not signed by its own key",
+                        c.subject_text()
+                    ),
+                    n,
+                )),
                 Err(e) => out.push(Finding::NotVerified(format!(
                     "the signature of certificate '{}' was not checked: {e}",
                     c.subject_text()
@@ -460,11 +492,14 @@ fn chain_findings(certs: &[(usize, Cert)], start: usize, out: &mut Vec<Finding>)
             .filter(|&i| i != cur && x509::names_equal(certs[i].1.subject(), c.issuer()))
             .collect();
         if candidates.is_empty() {
-            out.push(Finding::ChainIncomplete(format!(
-                "KeyInfo has no certificate of '{}', the issuer of '{}'",
-                c.issuer(),
-                c.subject_text()
-            )));
+            out.push(Finding::ChainIncomplete(
+                format!(
+                    "KeyInfo has no certificate of '{}', the issuer of '{}'",
+                    c.issuer(),
+                    c.subject_text()
+                ),
+                n,
+            ));
             return chain;
         }
         candidates.sort_by_key(|&i| c.authority_key_names(&certs[i].1) != Some(true));
@@ -488,18 +523,22 @@ fn chain_findings(certs: &[(usize, Cert)], start: usize, out: &mut Vec<Finding>)
                     "the signature of certificate '{}' was not checked: {e}",
                     c.subject_text()
                 ))),
-                None => out.push(Finding::ChainIncomplete(format!(
-                    "certificate '{}' is not signed by the key of '{}', the certificate of its \
-                     issuer in KeyInfo",
-                    c.subject_text(),
-                    certs[candidates[0]].1.subject_text()
-                ))),
+                None => out.push(Finding::ChainIncomplete(
+                    format!(
+                        "certificate '{}' is not signed by the key of '{}', the certificate of \
+                         its issuer in KeyInfo",
+                        c.subject_text(),
+                        certs[candidates[0]].1.subject_text()
+                    ),
+                    n,
+                )),
             }
             return chain;
         };
         if chain.contains(&issuer) {
             out.push(Finding::ChainIncomplete(
                 "the certificates of KeyInfo issue each other in a loop".into(),
+                n,
             ));
             return chain;
         }

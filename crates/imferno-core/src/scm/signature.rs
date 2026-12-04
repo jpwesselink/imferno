@@ -20,7 +20,7 @@ pub(crate) fn issues(xml: &str, scm: &SidecarCompositionMap, path: &str) -> Vec<
         return out;
     }
     let name = crate::diagnostics::short_name(path);
-    let form = crate::dsig::read(xml);
+    let form = crate::dsig::read_with(xml, Some(super::SCM_NAMESPACE));
     let mut not_verified = Vec::new();
     let mut not_validated_2020 = Vec::new();
     if form.too_deep {
@@ -39,16 +39,18 @@ pub(crate) fn issues(xml: &str, scm: &SidecarCompositionMap, path: &str) -> Vec<
         St2067_2Edition::V2020,
         "Sidecar Composition Map",
     ) {
-        Ok(issues) => out.extend(
-            issues
-                .into_iter()
-                .map(|i| i.with_file(path).with_context("scm_id", scm.id.to_string())),
-        ),
+        Ok(issues) => out.extend(issues.into_iter().map(|i| {
+            let at = i.location.path.clone().unwrap_or_default();
+            i.with_file(path)
+                .with_path(format!("SidecarCompositionMap/{at}"))
+                .with_context("scm_id", scm.id.to_string())
+        })),
         // Kept, like the findings, for a package of the 2020 edition only.
         Err(why) if form.signature => not_validated_2020.push(why),
         Err(_) => {}
     }
     for finding in outcome.findings {
+        let at = format!("SidecarCompositionMap/{}", finding.path());
         let (rule, message, detail) = match finding {
             Finding::DigestMismatch(d) => (
                 &st2067_9::SignatureDigestMismatch,
@@ -69,9 +71,9 @@ pub(crate) fn issues(xml: &str, scm: &SidecarCompositionMap, path: &str) -> Vec<
                 d,
             ),
             // Not required by ST 2067-9.
-            Finding::ChainIncomplete(_)
-            | Finding::IssuerSerialMismatch(_)
-            | Finding::IssuerNameNotRfc2253(_) => continue,
+            Finding::ChainIncomplete(..)
+            | Finding::IssuerSerialMismatch(..)
+            | Finding::IssuerNameNotRfc2253(..) => continue,
             Finding::NotVerified(d) => {
                 not_verified.push(d);
                 continue;
@@ -81,6 +83,7 @@ pub(crate) fn issues(xml: &str, scm: &SidecarCompositionMap, path: &str) -> Vec<
             ValidationIssue::from_rule(rule, St2067_9Edition::V2018, message)
                 .with_detail(detail)
                 .with_file(path)
+                .with_path(at)
                 .with_context("scm_id", scm.id.to_string()),
         );
     }
@@ -222,6 +225,28 @@ mod tests {
             .iter()
             .any(|c| c == "ST430-2:2017:B/CertificateSigningCertificateIsCa"));
         assert!(c.iter().any(|c| c.ends_with("/SignatureNotValidated")));
+    }
+
+    /// The schema of ST 2067-9:2018 (§7.2 Table 2) puts the Signature in
+    /// the SCM namespace, its children in the XML Signature namespace: it
+    /// is verified like a ds:Signature.
+    #[test]
+    fn a_signature_in_the_scm_namespace_is_verified() {
+        let sig = signature(SHA256, RSA_SHA256, &key_info())
+            .replacen("<ds:Signature>", "<Signature>", 1)
+            .replacen("</ds:Signature>", "</Signature>", 1);
+        let xml = scm(&format!("{}{sig}", signer()));
+        assert!(xml.contains("</Signer><Signature>"), "{xml}");
+        assert_eq!(codes(&xml), Vec::<String>::new());
+        let changed = xml.replace("2026-01-02", "2026-01-03");
+        assert_eq!(
+            codes(&changed),
+            ["ST2067-9:2018:7.2.5/SignatureDigestMismatch"]
+        );
+        // Elsewhere a Signature outside the XML Signature namespace is not
+        // one.
+        let form = crate::dsig::read(&xml);
+        assert!(!form.signature && form.foreign_signature);
     }
 
     /// SignedInfo changed after signing: the document digest still

@@ -4581,7 +4581,7 @@ impl Imferno {
 
             // §7.2.5: Signature present → Signer must be present.
             if scm.has_signature && !scm.has_signer {
-                report.add(
+                report.add(at(
                     ValidationIssue::from_rule(
                         &st2067_9::SignatureWithoutSigner,
                         St2067_9Edition::V2018,
@@ -4589,7 +4589,8 @@ impl Imferno {
                     )
                     .with_detail(format!("Sidecar Composition Map {}", scm.id))
                     .with_context("scm_id", scm.id.to_string()),
-                );
+                    format!("{ROOT}/Signature"),
+                ));
             }
 
             let mut seen_asset_ids = HashSet::new();

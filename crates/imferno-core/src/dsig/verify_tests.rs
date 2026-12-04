@@ -14,9 +14,9 @@ fn kinds(f: &[Finding]) -> Vec<&'static str> {
             Finding::DigestMismatch(_) => "digest",
             Finding::SignatureValueInvalid(_) => "value",
             Finding::SignerNotSigningCertificate(_) => "signer",
-            Finding::ChainIncomplete(_) => "chain",
-            Finding::IssuerSerialMismatch(_) => "issuer-serial",
-            Finding::IssuerNameNotRfc2253(_) => "rfc2253",
+            Finding::ChainIncomplete(..) => "chain",
+            Finding::IssuerSerialMismatch(..) => "issuer-serial",
+            Finding::IssuerNameNotRfc2253(..) => "rfc2253",
             Finding::NotVerified(_) => "not-verified",
         })
         .collect()
@@ -145,7 +145,7 @@ fn the_chain_is_checked() {
     let xml = signed(SHA256, RSA_SHA256, &signer(), &ki);
     let f = check(&xml);
     assert_eq!(kinds(&f), ["chain"], "{f:?}");
-    assert!(matches!(&f[0], Finding::ChainIncomplete(m) if m.contains("is not signed by")));
+    assert!(matches!(&f[0], Finding::ChainIncomplete(m, _) if m.contains("is not signed by")));
 }
 
 #[test]

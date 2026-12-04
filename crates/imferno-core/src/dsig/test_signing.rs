@@ -92,14 +92,17 @@ pub fn signer_and_signature() -> String {
 /// `xml`, signing with the TEST-ONLY signer key.
 pub fn sign(xml: &str) -> String {
     let b64 = |b: &[u8]| base64::engine::general_purpose::STANDARD.encode(b);
-    let doc = c14n::document_without_signature(xml).expect("canonical document");
+    // A Signature in the SCM namespace (ST 2067-9) is signed like one in
+    // the XML Signature namespace.
+    let scm_ns = Some(crate::scm::SCM_NAMESPACE);
+    let doc = c14n::document_without_signature_in(xml, scm_ns).expect("canonical document");
     let digest = if xml.contains(&format!("DigestMethod Algorithm=\"{SHA1}\"")) {
         sha1::Sha1::digest(&doc).to_vec()
     } else {
         Sha256::digest(&doc).to_vec()
     };
     let xml = xml.replacen("DIGEST", &b64(&digest), 1);
-    let si = c14n::signed_info(&xml, false).expect("canonical SignedInfo");
+    let si = c14n::signed_info_in(&xml, false, scm_ns).expect("canonical SignedInfo");
     let key_der = base64::engine::general_purpose::STANDARD
         .decode(pem_body(SIGNER_KEY))
         .expect("PEM body");

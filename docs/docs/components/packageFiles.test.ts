@@ -94,6 +94,35 @@ test('selectPackage reads the volume folders of a package on two volumes', async
     assert.deepEqual(s.text.map((p) => p.path), ['PKG/vol1/README.md']);
 });
 
+test('selectPackage reads three volume folders under any names', async () => {
+    const picked: PickedFile[] = [
+        { file: assetMap(3), path: 'PKG/disk-c/ASSETMAP.xml' },
+        { file: file('VOLINDEX.xml'), path: 'PKG/disk-c/VOLINDEX.xml' },
+        { file: file('PKL_1.xml'), path: 'PKG/disk-c/PKL_1.xml' },
+        { file: file('video.mxf.aa'), path: 'PKG/disk-c/video.mxf.aa' },
+        { file: assetMap(3), path: 'PKG/disk-a/ASSETMAP.xml' },
+        { file: file('VOLINDEX.xml'), path: 'PKG/disk-a/VOLINDEX.xml' },
+        { file: file('video.mxf.ab'), path: 'PKG/disk-a/video.mxf.ab' },
+        { file: file('audio.mxf'), path: 'PKG/disk-a/audio.mxf' },
+        { file: assetMap(3), path: 'PKG/disk-b/ASSETMAP.xml' },
+        { file: file('VOLINDEX.xml'), path: 'PKG/disk-b/VOLINDEX.xml' },
+        { file: file('video.mxf.ac'), path: 'PKG/disk-b/video.mxf.ac' },
+    ];
+    const s = await selectPackage(picked);
+    assert.ok(s);
+    assert.equal(s.root, 'PKG/');
+    assert.equal(s.files.length, 11);
+    assert.deepEqual(s.xml.map((p) => p.path).sort(), [
+        'PKG/disk-a/ASSETMAP.xml',
+        'PKG/disk-a/VOLINDEX.xml',
+        'PKG/disk-b/ASSETMAP.xml',
+        'PKG/disk-b/VOLINDEX.xml',
+        'PKG/disk-c/ASSETMAP.xml',
+        'PKG/disk-c/PKL_1.xml',
+        'PKG/disk-c/VOLINDEX.xml',
+    ]);
+});
+
 test('selectPackage takes one volume folder as the package', async () => {
     const picked: PickedFile[] = [
         { file: file('ASSETMAP.xml'), path: 'vol1/ASSETMAP.xml' },

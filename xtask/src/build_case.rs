@@ -89,6 +89,21 @@ pub const PRESETS: &[(&str, u64, &str)] = &[
         "App #2 2013: Output Profile List with image macros and audio routing",
     ),
     (
+        "app2e2020-isxd",
+        15,
+        "App #2E 2020: ISXD Track File of XML documents (ST 2067-202)",
+    ),
+    (
+        "app2e2020-iab",
+        16,
+        "App #2E 2020: IAB Track File, checked against ST 2067-201:2026",
+    ),
+    (
+        "app2e2016-iab",
+        17,
+        "App #2E 2016: IAB Track File, checked against ST 2067-201:2019",
+    ),
+    (
         "app2e2020-kag512",
         5,
         "mutation: picture KAG size 512 instead of 1",

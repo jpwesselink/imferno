@@ -104,6 +104,11 @@ pub struct Imp {
 
 const AM_NS: &str = "http://www.smpte-ra.org/schemas/429-9/2007/AM";
 const XSI_NS: &str = "http://www.w3.org/2001/XMLSchema-instance";
+/// The namespace of the ISXDSequence (ST 2067-202:2023 §6 Table 1).
+const ISXD_SEQUENCE_NS: &str = "http://www.smpte-ra.org/ns/2067-202/2022";
+/// The namespace of the IABSequence, every edition (ST 2067-201 §6.2).
+const IAB_SEQUENCE_NS: &str = "http://www.smpte-ra.org/ns/2067-201/2019";
+
 const SHA1_URI: &str = "http://www.w3.org/2000/09/xmldsig#sha1";
 
 fn urn(u: Uuid) -> String {
@@ -300,7 +305,7 @@ impl Imp {
         spec.track_files
             .iter()
             .map(|r| self.track_file(r).1)
-            .find(|t| t.kind != EssenceKind::Audio)
+            .find(|t| !matches!(t.kind, EssenceKind::Audio | EssenceKind::Iab))
             .map(|t| t.edit_rate)
             .unwrap_or(Rate::new(24, 1))
     }
@@ -373,10 +378,20 @@ impl Imp {
             urn(cid("segment"))
         ));
         for (tf, bytes) in &tracks {
-            let seq = match tf.kind {
-                EssenceKind::Picture => "MainImageSequence",
-                EssenceKind::Audio => "MainAudioSequence",
-                EssenceKind::TimedText => "SubtitlesSequence",
+            // The plug-in Sequences are in the namespace of their standard
+            // (ST 2067-202 §6 Table 1, ST 2067-201 §6.2 Table 5.1).
+            let (seq, ns) = match tf.kind {
+                EssenceKind::Picture => ("cc:MainImageSequence", String::new()),
+                EssenceKind::Audio => ("cc:MainAudioSequence", String::new()),
+                EssenceKind::TimedText => ("cc:SubtitlesSequence", String::new()),
+                EssenceKind::Isxd => (
+                    "isxd:ISXDSequence",
+                    format!(" xmlns:isxd=\"{ISXD_SEQUENCE_NS}\""),
+                ),
+                EssenceKind::Iab => (
+                    "iab:IABSequence",
+                    format!(" xmlns:iab=\"{IAB_SEQUENCE_NS}\""),
+                ),
             };
             let hash = if self.resource_hashes {
                 let h = format!("              <Hash>{}</Hash>\n", sha1_b64(bytes));
@@ -389,7 +404,7 @@ impl Imp {
                 String::new()
             };
             x.push_str(&format!(
-                "        <cc:{seq}>\n          <Id>{}</Id>\n          <TrackId>{}</TrackId>\n          <ResourceList>\n            <Resource xsi:type=\"TrackFileResourceType\">\n              <Id>{}</Id>\n              <EditRate>{}</EditRate>\n              <IntrinsicDuration>{}</IntrinsicDuration>\n              <EntryPoint>0</EntryPoint>\n              <SourceDuration>{}</SourceDuration>\n              <SourceEncoding>{}</SourceEncoding>\n              <TrackFileId>{}</TrackFileId>\n{}            </Resource>\n          </ResourceList>\n        </cc:{seq}>\n",
+                "        <{seq}{ns}>\n          <Id>{}</Id>\n          <TrackId>{}</TrackId>\n          <ResourceList>\n            <Resource xsi:type=\"TrackFileResourceType\">\n              <Id>{}</Id>\n              <EditRate>{}</EditRate>\n              <IntrinsicDuration>{}</IntrinsicDuration>\n              <EntryPoint>0</EntryPoint>\n              <SourceDuration>{}</SourceDuration>\n              <SourceEncoding>{}</SourceEncoding>\n              <TrackFileId>{}</TrackFileId>\n{}            </Resource>\n          </ResourceList>\n        </{seq}>\n",
                 urn(cid(&format!("{}/sequence", tf.role))),
                 urn(cid(&format!("{}/track", tf.role))),
                 urn(cid(&format!("{}/resource", tf.role))),

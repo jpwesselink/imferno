@@ -97,6 +97,14 @@
       "title": "Sidecar Composition Map with one sidecar asset"
     },
     {
+      "expected": null,
+      "id": "app2e2020-isxd-4d492ec4",
+      "kind": "preset",
+      "recipe": "format = 1\nname = \"app2e2020-isxd\"\nseed = 15\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"isxd\"\nkind = \"isxd\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\", \"isxd\"]\n",
+      "standard": "App #2E 2020",
+      "title": "ISXD Track File of XML documents (ST 2067-202)"
+    },
+    {
       "description": "The Edit Rate of the Main Image Resource elements shall be equal to the image frame rate of the underlying essence (2013, 2016) / the Sample Rate item of its Generic Picture Essence Descriptor (2020) (§6.3.1).",
       "expected": {
         "code": "ST2067-2:2020:6.3.1/MainImageEditRateMismatch",
@@ -2339,6 +2347,402 @@
       "recipe": "format = 1\nname = \"duplicate-input-entity-handle\"\nseed = 12\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[opl]]\ncpl = 0\nmacros = []\n\n[[mutation]]\ntarget = \"opl/0/InputEntity\"\nvalue = \"duplicate\"\n",
       "standard": "ST 2067-103:2021",
       "title": "Duplicate input entity handle"
+    },
+    {
+      "description": "A sidecar asset shall not be referenced by any Virtual Track of its associated Compositions (§5).",
+      "expected": {
+        "code": "ST2067-9:2018:5/SidecarAssetReferencedByVirtualTrack",
+        "severity": "Error"
+      },
+      "id": "sidecar-asset-referenced-by-virtual-track-c7421e24",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"sidecar-asset-referenced-by-virtual-track\"\nseed = 13\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[scm]]\n\n[[scm.sidecar]]\nrole = \"notes\"\ncpls = []\n\n[[mutation]]\ntarget = \"scm/0/SidecarAsset\"\nvalue = \"duplicate\"\n\n[[mutation]]\ntarget = \"scm/0/Id#2\"\nvalue = \"text:urn:uuid:f8dc3d52-0066-459b-8100-cfae2b8219a0\"\n",
+      "standard": "ST 2067-9:2018",
+      "title": "Sidecar asset referenced by virtual track"
+    },
+    {
+      "description": "Duplicate SidecarAsset Id within SidecarAssetList (§7.2.3).",
+      "expected": {
+        "code": "ST2067-9:2018:7.2.3/DuplicateAssetId",
+        "severity": "Error"
+      },
+      "id": "duplicate-asset-id-eb8a7b98",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"duplicate-asset-id\"\nseed = 13\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[scm]]\n\n[[scm.sidecar]]\nrole = \"notes\"\ncpls = []\n\n[[mutation]]\ntarget = \"scm/0/SidecarAsset\"\nvalue = \"duplicate\"\n",
+      "standard": "ST 2067-9:2018",
+      "title": "Duplicate asset id"
+    },
+    {
+      "description": "Signer element is present but the required Signature element is absent (§7.2.4).",
+      "expected": {
+        "code": "ST2067-9:2018:7.2.4/SignerWithoutSignature",
+        "severity": "Error"
+      },
+      "id": "signer-without-signature-260d3b4a",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"signer-without-signature\"\nseed = 13\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[scm]]\n\n[[scm.sidecar]]\nrole = \"notes\"\ncpls = []\n\n[[mutation]]\ntarget = \"scm/0/SidecarAssetList\"\nvalue = \"\"\"\ninsert-after:\n  <Signer><ds:KeyName xmlns:ds=\"http://www.w3.org/2000/09/xmldsig#\">imferno</ds:KeyName></Signer>\"\"\"\n",
+      "standard": "ST 2067-9:2018",
+      "title": "Signer without signature"
+    },
+    {
+      "description": "SidecarAsset Id is not an asset of the Packing List of the IMP that carries the SCM (§8).",
+      "expected": {
+        "code": "ST2067-9:2018:8/SidecarAssetNotFound",
+        "severity": "Error"
+      },
+      "id": "sidecar-asset-not-found-376e07ce",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"sidecar-asset-not-found\"\nseed = 13\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[scm]]\n\n[[scm.sidecar]]\nrole = \"notes\"\ncpls = []\n\n[[mutation]]\ntarget = \"scm/0/SidecarAsset\"\nvalue = \"duplicate\"\n\n[[mutation]]\ntarget = \"scm/0/Id#2\"\nvalue = \"text:urn:uuid:5d1e3c0a-7b2f-4e6a-9c4d-2a8b1f0e6d73\"\n",
+      "standard": "ST 2067-9:2018",
+      "title": "Sidecar asset not found"
+    },
+    {
+      "description": "CPLId in AssociatedCPLList does not reference a known CPL in this package (§7.3.1.1).",
+      "expected": {
+        "code": "ST2067-9:2018:7.3.1.1/CplNotFound",
+        "severity": "Warning"
+      },
+      "id": "cpl-not-found-36b997bc",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"cpl-not-found\"\nseed = 13\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[scm]]\n\n[[scm.sidecar]]\nrole = \"notes\"\ncpls = []\n\n[[mutation]]\ntarget = \"scm/0/CPLId\"\nvalue = \"text:urn:uuid:5d1e3c0a-7b2f-4e6a-9c4d-2a8b1f0e6d73\"\n",
+      "standard": "ST 2067-9:2018",
+      "title": "CPL not found"
+    },
+    {
+      "description": "Duplicate CPLId within a single AssociatedCPLList (§7.3.1.1).",
+      "expected": {
+        "code": "ST2067-9:2018:7.3.1.1/DuplicateCplId",
+        "severity": "Error"
+      },
+      "id": "duplicate-cpl-id-d76c34d9",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"duplicate-cpl-id\"\nseed = 13\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[scm]]\n\n[[scm.sidecar]]\nrole = \"notes\"\ncpls = []\n\n[[mutation]]\ntarget = \"scm/0/CPLId\"\nvalue = \"duplicate\"\n",
+      "standard": "ST 2067-9:2018",
+      "title": "Duplicate CPL id"
+    },
+    {
+      "description": "The Packing List Id of an Output Profile List or a Sidecar Composition Map is not the Id element of that document, although the Id can be taken from it (§6.1).",
+      "expected": {
+        "code": "ST429-8:2007:6.1/AssetIdNotFromAsset",
+        "severity": "Error"
+      },
+      "id": "asset-id-not-from-asset-9c899820",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"asset-id-not-from-asset\"\nseed = 14\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2v2013\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[opl]]\ncpl = 0\nmacros = []\n\n[[mutation]]\ntarget = \"opl/0/Id\"\nvalue = \"text:urn:uuid:5d1e3c0a-7b2f-4e6a-9c4d-2a8b1f0e6d73\"\n",
+      "standard": "ST 429-8:2007",
+      "title": "Asset id not from asset"
+    },
+    {
+      "description": "ISXDDataEssenceDescriptor: NamespaceURI shall be present (§9.2 Table 5, Req).",
+      "expected": {
+        "code": "ST2067-202:2023:9.2/NamespaceUriMissing",
+        "severity": "Error"
+      },
+      "id": "namespace-uri-missing-58a3b962",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"namespace-uri-missing\"\nseed = 15\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"isxd\"\nkind = \"isxd\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\", \"isxd\"]\n\n[[mutation]]\ntarget = \"trackfile/isxd/item/descriptor/060e2b34.01010105.0e090400.00000000\"\nvalue = \"remove\"\n",
+      "standard": "ST 2067-202:2023",
+      "title": "Namespace uri missing"
+    },
+    {
+      "description": "ISXDDataEssenceDescriptor: DataEssenceCoding shall be present (§9.3).",
+      "expected": {
+        "code": "ST2067-202:2023:9.3/DataEssenceCodingMissing",
+        "severity": "Error"
+      },
+      "id": "data-essence-coding-missing-03487eb6",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"data-essence-coding-missing\"\nseed = 15\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"isxd\"\nkind = \"isxd\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\", \"isxd\"]\n\n[[mutation]]\ntarget = \"trackfile/isxd/item/descriptor/DataEssenceCoding\"\nvalue = \"remove\"\n",
+      "standard": "ST 2067-202:2023",
+      "title": "Data essence coding missing"
+    },
+    {
+      "description": "ISXDDataEssenceDescriptor: DataEssenceCoding shall be the UTF-8 Text Data Essence Coding UL (§9.3 Table 6).",
+      "expected": {
+        "code": "ST2067-202:2023:9.3/DataEssenceCodingInvalid",
+        "severity": "Error"
+      },
+      "id": "data-essence-coding-invalid-0edcde63",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"data-essence-coding-invalid\"\nseed = 15\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"isxd\"\nkind = \"isxd\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\", \"isxd\"]\n\n[[mutation]]\ntarget = \"trackfile/isxd/item/descriptor/DataEssenceCoding\"\nvalue = \"hex:060e2b340401010d0403030100000000\"\n",
+      "standard": "ST 2067-202:2023",
+      "title": "Data essence coding invalid"
+    },
+    {
+      "description": "The Essence Container UL of an ISXD Track File, as carried in its Essence Descriptor (ContainerFormat), shall be the Frame Wrapped ISXD Container UL, urn:smpte:ul:060e2b34.04010105.0e090607.01010103 (§9.1 Table 3).",
+      "expected": {
+        "code": "ST2067-202:2023:9.1/EssenceContainerInvalid",
+        "severity": "Error"
+      },
+      "id": "essence-container-invalid-8e20bcb4",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"essence-container-invalid\"\nseed = 15\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"isxd\"\nkind = \"isxd\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\", \"isxd\"]\n\n[[mutation]]\ntarget = \"cpl/0/ContainerFormat#3\"\nvalue = \"text:urn:smpte:ul:060e2b34.0401010a.0d010301.02130101\"\n",
+      "standard": "ST 2067-202:2023",
+      "title": "Essence container invalid"
+    },
+    {
+      "description": "The Edit Rate of an ISXD Virtual Track shall be equal to the Edit Rate of the Main Image Virtual Track (§6).",
+      "expected": {
+        "code": "ST2067-202:2023:6/EditRateMismatch",
+        "severity": "Error"
+      },
+      "id": "edit-rate-mismatch-6eb95bef",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"edit-rate-mismatch\"\nseed = 15\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"isxd\"\nkind = \"isxd\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\", \"isxd\"]\n\n[[mutation]]\ntarget = \"cpl/0/EditRate#4\"\nvalue = \"text:48 1\"\n\n[[mutation]]\ntarget = \"cpl/0/IntrinsicDuration#3\"\nvalue = \"text:6\"\n\n[[mutation]]\ntarget = \"cpl/0/SourceDuration#3\"\nvalue = \"text:6\"\n",
+      "standard": "ST 2067-202:2023",
+      "title": "Edit rate mismatch"
+    },
+    {
+      "description": "An EssenceDescriptor lacks ContainerFormat: the entire File Descriptor structure of each referenced Track File shall be mapped to its EssenceDescriptor (§6.8), and Essence Container is a Required File Descriptor item (ST 377-1 Annex F.2).",
+      "expected": {
+        "code": "ST2067-2:2020:6.8/EssenceDescriptorContainerFormatMissing",
+        "severity": "Error"
+      },
+      "id": "essence-descriptor-container-format-missing-51e1665d",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"essence-descriptor-container-format-missing\"\nseed = 15\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"isxd\"\nkind = \"isxd\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\", \"isxd\"]\n\n[[mutation]]\ntarget = \"cpl/0/ContainerFormat#3\"\nvalue = \"remove\"\n",
+      "standard": "ST 2067-2:2020",
+      "title": "Essence descriptor container format missing"
+    },
+    {
+      "description": "IABEssenceDescriptor: Codec item shall not be present (§5.9).",
+      "expected": {
+        "code": "ST2067-201:2026:5.9/CodecForbidden",
+        "severity": "Error"
+      },
+      "id": "codec-forbidden-4aaa3a94",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"codec-forbidden\"\nseed = 16\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"iab\"\nkind = \"iab\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\", \"iab\"]\n\n[[mutation]]\ntarget = \"trackfile/iab/item/descriptor/Codec\"\nvalue = \"hex:060e2b340401010d0403030100000000\"\n",
+      "standard": "ST 2067-201:2026",
+      "title": "Codec forbidden"
+    },
+    {
+      "description": "IABEssenceDescriptor: ElectrospatialFormulation, if present, shall be 15 — multi-channel mode default (§5.9).",
+      "expected": {
+        "code": "ST2067-201:2026:5.9/ElectrospatialFormulationInvalid",
+        "severity": "Error"
+      },
+      "id": "electrospatial-formulation-invalid-1310911c",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"electrospatial-formulation-invalid\"\nseed = 16\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"iab\"\nkind = \"iab\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\", \"iab\"]\n\n[[mutation]]\ntarget = \"trackfile/iab/item/descriptor/ElectrospatialFormulation\"\nvalue = \"u8:1\"\n",
+      "standard": "ST 2067-201:2026",
+      "title": "Electrospatial formulation invalid"
+    },
+    {
+      "description": "IABEssenceDescriptor: QuantizationBits is missing; shall be 24.",
+      "expected": {
+        "code": "ST2067-201:2026:5.9/QuantizationBitsMissing",
+        "severity": "Error"
+      },
+      "id": "quantization-bits-missing-26a3fcca",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"quantization-bits-missing\"\nseed = 16\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"iab\"\nkind = \"iab\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\", \"iab\"]\n\n[[mutation]]\ntarget = \"trackfile/iab/item/descriptor/QuantizationBits\"\nvalue = \"remove\"\n",
+      "standard": "ST 2067-201:2026",
+      "title": "Quantization bits missing"
+    },
+    {
+      "description": "IABEssenceDescriptor: QuantizationBits shall be 24.",
+      "expected": {
+        "code": "ST2067-201:2026:5.9/QuantizationBitsInvalid",
+        "severity": "Error"
+      },
+      "id": "quantization-bits-invalid-3807f88f",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"quantization-bits-invalid\"\nseed = 16\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"iab\"\nkind = \"iab\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\", \"iab\"]\n\n[[mutation]]\ntarget = \"trackfile/iab/item/descriptor/QuantizationBits\"\nvalue = \"u32:16\"\n",
+      "standard": "ST 2067-201:2026",
+      "title": "Quantization bits invalid"
+    },
+    {
+      "description": "IABEssenceDescriptor: ContainerFormat is missing.",
+      "expected": {
+        "code": "ST2067-201:2026:5.9/ContainerFormatMissing",
+        "severity": "Error"
+      },
+      "id": "container-format-missing-406002ed",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"container-format-missing\"\nseed = 16\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"iab\"\nkind = \"iab\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\", \"iab\"]\n\n[[mutation]]\ntarget = \"cpl/0/ContainerFormat#3\"\nvalue = \"remove\"\n",
+      "standard": "ST 2067-201:2026",
+      "title": "Container format missing"
+    },
+    {
+      "description": "IABEssenceDescriptor: ContainerFormat is not the required IAB container UL.",
+      "expected": {
+        "code": "ST2067-201:2026:5.9/EssenceContainerInvalid",
+        "severity": "Error"
+      },
+      "id": "essence-container-invalid-ec75d219",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"essence-container-invalid\"\nseed = 16\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"iab\"\nkind = \"iab\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\", \"iab\"]\n\n[[mutation]]\ntarget = \"cpl/0/ContainerFormat#3\"\nvalue = \"text:urn:smpte:ul:060e2b34.0401010a.0d010301.02130101\"\n",
+      "standard": "ST 2067-201:2026",
+      "title": "Essence container invalid"
+    },
+    {
+      "description": "IABEssenceDescriptor: AudioSampleRate shall be present (§5.9).",
+      "expected": {
+        "code": "ST2067-201:2026:5.9/AudioSamplingRateMissing",
+        "severity": "Error"
+      },
+      "id": "audio-sampling-rate-missing-9162b6ba",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"audio-sampling-rate-missing\"\nseed = 16\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"iab\"\nkind = \"iab\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\", \"iab\"]\n\n[[mutation]]\ntarget = \"trackfile/iab/item/descriptor/AudioSampleRate\"\nvalue = \"remove\"\n",
+      "standard": "ST 2067-201:2026",
+      "title": "Audio sampling rate missing"
+    },
+    {
+      "description": "IABEssenceDescriptor: AudioSampleRate shall match the bitstream SampleRate — 48 kHz or 96 kHz per ST 2098-2.",
+      "expected": {
+        "code": "ST2067-201:2026:5.9/AudioSamplingRateInvalid",
+        "severity": "Error"
+      },
+      "id": "audio-sampling-rate-invalid-805abedd",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"audio-sampling-rate-invalid\"\nseed = 16\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"iab\"\nkind = \"iab\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\", \"iab\"]\n\n[[mutation]]\ntarget = \"trackfile/iab/item/descriptor/AudioSampleRate\"\nvalue = \"rational:44100/1\"\n",
+      "standard": "ST 2067-201:2026",
+      "title": "Audio sampling rate invalid"
+    },
+    {
+      "description": "IABEssenceDescriptor: SoundCompression is missing.",
+      "expected": {
+        "code": "ST2067-201:2026:5.9/SoundCompressionMissing",
+        "severity": "Error"
+      },
+      "id": "sound-compression-missing-f34f6ea3",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"sound-compression-missing\"\nseed = 16\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"iab\"\nkind = \"iab\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\", \"iab\"]\n\n[[mutation]]\ntarget = \"trackfile/iab/item/descriptor/SoundCompression\"\nvalue = \"remove\"\n",
+      "standard": "ST 2067-201:2026",
+      "title": "Sound compression missing"
+    },
+    {
+      "description": "IABEssenceDescriptor: SoundCompression is not the required IAB compression UL.",
+      "expected": {
+        "code": "ST2067-201:2026:5.9/SoundCompressionInvalid",
+        "severity": "Error"
+      },
+      "id": "sound-compression-invalid-5e332aca",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"sound-compression-invalid\"\nseed = 16\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"iab\"\nkind = \"iab\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\", \"iab\"]\n\n[[mutation]]\ntarget = \"trackfile/iab/item/descriptor/SoundCompression\"\nvalue = \"hex:060e2b340401010d0403030100000000\"\n",
+      "standard": "ST 2067-201:2026",
+      "title": "Sound compression invalid"
+    },
+    {
+      "description": "IABEssenceDescriptor: ChannelCount shall be the distinguished value 0 (2019 edition).",
+      "expected": {
+        "code": "ST2067-201:2019:5.9/ChannelCountNotZero",
+        "severity": "Error"
+      },
+      "id": "channel-count-not-zero-23644484",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"channel-count-not-zero\"\nseed = 17\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"iab\"\nkind = \"iab\"\n\n[[cpl]]\napp = \"app2e2016\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\", \"iab\"]\n\n[[mutation]]\ntarget = \"trackfile/iab/item/descriptor/ChannelCount\"\nvalue = \"u32:2\"\n",
+      "standard": "ST 2067-201:2019",
+      "title": "Channel count not zero"
+    },
+    {
+      "description": "IABEssenceDescriptor: IABSoundfieldLabelSubDescriptor shall be present.",
+      "expected": {
+        "code": "ST2067-201:2026:5.10.2/SubDescriptorMissing",
+        "severity": "Error"
+      },
+      "id": "sub-descriptor-missing-3db65229",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"sub-descriptor-missing\"\nseed = 16\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"iab\"\nkind = \"iab\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\", \"iab\"]\n\n[[mutation]]\ntarget = \"trackfile/iab/klv/remove\"\nvalue = \"IABSoundfieldLabelSubDescriptor\"\n\n[[mutation]]\ntarget = \"trackfile/iab/item/descriptor/SubDescriptors\"\nvalue = \"remove\"\n",
+      "standard": "ST 2067-201:2026",
+      "title": "Sub descriptor missing"
+    },
+    {
+      "description": "IABSoundfieldLabelSubDescriptor: MCATagSymbol is missing; shall be \"IAB\".",
+      "expected": {
+        "code": "ST2067-201:2026:5.10.4/MCATagSymbolMissing",
+        "severity": "Error"
+      },
+      "id": "mca-tag-symbol-missing-0917ef36",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"mca-tag-symbol-missing\"\nseed = 16\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"iab\"\nkind = \"iab\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\", \"iab\"]\n\n[[mutation]]\ntarget = \"trackfile/iab/item/IABSoundfieldLabelSubDescriptor/MCATagSymbol\"\nvalue = \"remove\"\n",
+      "standard": "ST 2067-201:2026",
+      "title": "MCA tag symbol missing"
+    },
+    {
+      "description": "IABSoundfieldLabelSubDescriptor: MCATagSymbol shall be \"IAB\".",
+      "expected": {
+        "code": "ST2067-201:2026:5.10.4/MCATagSymbolInvalid",
+        "severity": "Error"
+      },
+      "id": "mca-tag-symbol-invalid-3114bd68",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"mca-tag-symbol-invalid\"\nseed = 16\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"iab\"\nkind = \"iab\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\", \"iab\"]\n\n[[mutation]]\ntarget = \"trackfile/iab/item/IABSoundfieldLabelSubDescriptor/MCATagSymbol\"\nvalue = \"hex:004900410058\"\n",
+      "standard": "ST 2067-201:2026",
+      "title": "MCA tag symbol invalid"
+    },
+    {
+      "description": "IABSoundfieldLabelSubDescriptor: MCATagName is missing; shall be \"IAB\".",
+      "expected": {
+        "code": "ST2067-201:2026:5.10.3/MCATagNameMissing",
+        "severity": "Error"
+      },
+      "id": "mca-tag-name-missing-57d351bb",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"mca-tag-name-missing\"\nseed = 16\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"iab\"\nkind = \"iab\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\", \"iab\"]\n\n[[mutation]]\ntarget = \"trackfile/iab/item/IABSoundfieldLabelSubDescriptor/MCATagName\"\nvalue = \"remove\"\n",
+      "standard": "ST 2067-201:2026",
+      "title": "MCA tag name missing"
+    },
+    {
+      "description": "IABSoundfieldLabelSubDescriptor: MCATagName shall be \"IAB\".",
+      "expected": {
+        "code": "ST2067-201:2026:5.10.4/MCATagNameInvalid",
+        "severity": "Error"
+      },
+      "id": "mca-tag-name-invalid-ac17fe6c",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"mca-tag-name-invalid\"\nseed = 16\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"iab\"\nkind = \"iab\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\", \"iab\"]\n\n[[mutation]]\ntarget = \"trackfile/iab/item/IABSoundfieldLabelSubDescriptor/MCATagName\"\nvalue = \"hex:004900410058\"\n",
+      "standard": "ST 2067-201:2026",
+      "title": "MCA tag name invalid"
+    },
+    {
+      "description": "IABSoundfieldLabelSubDescriptor: MCALabelDictionaryID is missing.",
+      "expected": {
+        "code": "ST2067-201:2026:5.10.4/MCALabelDictionaryIDMissing",
+        "severity": "Error"
+      },
+      "id": "mca-label-dictionary-id-missing-8ae82a37",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"mca-label-dictionary-id-missing\"\nseed = 16\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"iab\"\nkind = \"iab\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\", \"iab\"]\n\n[[mutation]]\ntarget = \"trackfile/iab/item/IABSoundfieldLabelSubDescriptor/MCALabelDictionaryID\"\nvalue = \"remove\"\n",
+      "standard": "ST 2067-201:2026",
+      "title": "MCA label dictionary ID missing"
+    },
+    {
+      "description": "IABSoundfieldLabelSubDescriptor: MCALabelDictionaryID is not the required IAB label UL.",
+      "expected": {
+        "code": "ST2067-201:2026:5.10.4/MCALabelDictionaryIDInvalid",
+        "severity": "Error"
+      },
+      "id": "mca-label-dictionary-id-invalid-3de08e8e",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"mca-label-dictionary-id-invalid\"\nseed = 16\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"iab\"\nkind = \"iab\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\", \"iab\"]\n\n[[mutation]]\ntarget = \"trackfile/iab/item/IABSoundfieldLabelSubDescriptor/MCALabelDictionaryID\"\nvalue = \"hex:060e2b340401010d0302010100000000\"\n",
+      "standard": "ST 2067-201:2026",
+      "title": "MCA label dictionary ID invalid"
+    },
+    {
+      "description": "IAB Track File Edit Rate shall be an integer multiple of the Main Image Virtual Track Edit Rate (§6.2).",
+      "expected": {
+        "code": "ST2067-201:2026:6.2.1/EditRateNotIntegerMultiple",
+        "severity": "Error"
+      },
+      "id": "edit-rate-not-integer-multiple-259b5216",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"edit-rate-not-integer-multiple\"\nseed = 16\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"iab\"\nkind = \"iab\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\", \"iab\"]\n\n[[mutation]]\ntarget = \"cpl/0/EditRate#4\"\nvalue = \"text:16 1\"\n\n[[mutation]]\ntarget = \"cpl/0/SourceDuration#3\"\nvalue = \"text:2\"\n\n[[mutation]]\ntarget = \"trackfile/iab/item/TimelineTrack/EditRate\"\nvalue = \"rational:16/1\"\n\n[[mutation]]\ntarget = \"trackfile/iab/item/descriptor/SampleRate\"\nvalue = \"rational:16/1\"\n\n[[mutation]]\ntarget = \"trackfile/iab/index_edit_rate\"\nvalue = \"16/1\"\n",
+      "standard": "ST 2067-201:2026",
+      "title": "Edit rate not integer multiple"
+    },
+    {
+      "description": "The EditRate of an IABSequence Resource shall equal the Edit Rate of the Essence Track of the referenced IAB Track File (§6.2), which the Single Sound Essence Track clause sets to the Sample Rate of the IAB Essence Descriptor.",
+      "expected": {
+        "code": "ST2067-201:2026:6.2.1/ResourceEditRateNotSampleRate",
+        "severity": "Error"
+      },
+      "id": "resource-edit-rate-not-sample-rate-609701ac",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"resource-edit-rate-not-sample-rate\"\nseed = 16\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"iab\"\nkind = \"iab\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\", \"iab\"]\n\n[[mutation]]\ntarget = \"cpl/0/EditRate#4\"\nvalue = \"text:48 1\"\n\n[[mutation]]\ntarget = \"cpl/0/IntrinsicDuration#3\"\nvalue = \"text:6\"\n\n[[mutation]]\ntarget = \"cpl/0/SourceDuration#3\"\nvalue = \"text:6\"\n",
+      "standard": "ST 2067-201:2026",
+      "title": "Resource edit rate not sample rate"
     }
   ],
   "format": 1

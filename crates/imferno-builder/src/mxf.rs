@@ -81,6 +81,10 @@ pub enum IndexTable {
     /// `delta_entry` writes a DeltaEntryArray of one entry, otherwise it is
     /// empty (ST 429-5 §7.2).
     Vbr { flags: u8, delta_entry: bool },
+    /// One entry per edit unit at the given stream offsets, with one delta
+    /// entry: a clip-wrapped essence whose edit units are not elements of
+    /// their own (IAB, one IA frame per edit unit: ST 2067-201 §5.4).
+    VbrUnits { flags: u8, offsets: Vec<u64> },
 }
 
 /// Where the index table segments go.
@@ -276,6 +280,7 @@ impl TrackFileModel {
                 let bytes: usize = self.essence.elements.iter().map(Vec::len).sum();
                 bytes as u64 / u64::from((*edit_unit_byte_count).max(1))
             }
+            (_, Some(IndexTable::VbrUnits { offsets, .. })) => offsets.len() as u64,
             _ => self.essence.elements.len() as u64,
         }
     }
@@ -316,10 +321,15 @@ impl TrackFileModel {
                 seg.set(e("EssenceStreamID"), val::u32(self.body_sid));
                 segments.push(seg);
             }
-            IndexTable::Vbr { flags, delta_entry } => {
+            IndexTable::Vbr { .. } | IndexTable::VbrUnits { .. } => {
                 // A clip-wrapped essence (timed text) has one entry, for its
                 // single element: IndexDuration 1 (ST 429-5 §7.2 asks for one
                 // entry and gives no IndexDuration).
+                let (flags, delta_entry, offsets) = match index {
+                    IndexTable::VbrUnits { flags, offsets } => (flags, &true, offsets.as_slice()),
+                    IndexTable::Vbr { flags, delta_entry } => (flags, delta_entry, offsets),
+                    IndexTable::Cbr { .. } => unreachable!("matched above"),
+                };
                 for (k, chunk) in offsets.chunks(INDEX_ENTRIES_PER_SEGMENT).enumerate() {
                     let start = (k * INDEX_ENTRIES_PER_SEGMENT) as u64;
                     let mut seg = segment(k, start, chunk.len() as u64);

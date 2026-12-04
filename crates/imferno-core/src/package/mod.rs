@@ -3634,7 +3634,6 @@ impl Imferno {
                     Some(f) => issue.with_file(f.clone()),
                     None => issue,
                 })
-
             })
             .collect()
     }

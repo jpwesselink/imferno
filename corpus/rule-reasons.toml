@@ -325,6 +325,46 @@ reason = "A document that is not well-formed XML also stops the SCM schema valid
 kind = "needs-builder:signature"
 reason = "Open — needs signed documents in the builder; a Signature the builder cannot sign is also reported as not verified."
 
+# ── ST 2067-202 (ISXD) ──
+
+["ST2067-202/ISXDSequenceNoResources"]
+kind = "never-alone"
+reason = "An ISXDSequence without Resources also has an empty ResourceList (ST 2067-3 ResourceListEmpty), a segment shorter than its other tracks (SegmentDuration) and an ISXD EssenceDescriptor no Resource uses (DanglingEssenceDescriptor)."
+
+["ST2067-202/ISXDSequenceSourceEncodingInvalid"]
+kind = "never-alone"
+reason = "A Resource that does not point to the ISXD EssenceDescriptor leaves that descriptor unused (ST 2067-3 DanglingEssenceDescriptor), and an Id that names no descriptor is also SourceEncodingUnresolved."
+
+["ST2067-202/ISXDVirtualTrackMissing"]
+kind = "never-alone"
+reason = "An ISXD Track File outside an ISXD Sequence is in a Sequence of another kind, which reports it as the wrong kind of Track File (AudioResourceNotAudioTrackFile, TimedTextResourceNotTimedTextTrackFile), or in one imferno does not model, reported as not checked (ExtensionSequenceNotValidated): that set is tested."
+
+["ST2067-202/NamespaceUriMismatch"]
+kind = "needs-builder:two-track-files"
+reason = "Open — needs two ISXD Track Files in one Virtual Track; the builder writes one Track File per Sequence."
+
+# ── ST 2067-201 (IAB) ──
+
+["ST2067-201/IABSequenceNoResources"]
+kind = "never-alone"
+reason = "An IABSequence without Resources also has an empty ResourceList (ST 2067-3 ResourceListEmpty), a segment shorter than its other tracks (SegmentDuration) and an IAB EssenceDescriptor no Resource uses (DanglingEssenceDescriptor)."
+
+["ST2067-201/IABSequenceSourceEncodingInvalid"]
+kind = "never-alone"
+reason = "A Resource that does not point to the IAB EssenceDescriptor leaves that descriptor unused (ST 2067-3 DanglingEssenceDescriptor), and an Id that names no descriptor is also SourceEncodingUnresolved."
+
+["ST2067-201/EssenceNotHomogeneous"]
+kind = "needs-builder:two-track-files"
+reason = "Open — needs two IAB Track Files in one Virtual Track; the builder writes one Track File per Sequence."
+
+["ST2067-201/DescriptorNotSingle"]
+kind = "needs-builder:iab"
+reason = "Open — needs an IAB Track File whose top-level File Package has a Multiple Descriptor; the builder writes the IAB Essence Descriptor on its own."
+
+["ST2067-201/IabChannelSubDescriptorRecommended"]
+kind = "needs-builder:iab"
+reason = "Open — the IAB Channel SubDescriptor (ST 2067-201:2026 Annex E) is not in the SMPTE registers imferno embeds, so the builder writes none and every 2026 IAB package of the builder carries this notice."
+
 # ── ST 429-8 ──
 
 ["ST429-8/SignatureWithoutSigner"]

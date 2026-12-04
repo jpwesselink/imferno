@@ -229,10 +229,18 @@ fn validate_iab_descriptors(
             None => continue,
         };
 
-        let ed_loc = Location::new().with_cpl(cpl.id).with_path(format!(
-            "CompositionPlaylist/EssenceDescriptorList/EssenceDescriptor[Id={}]",
+        // The descriptor, and one of its items (ST 2067-3 §6.1.10: the
+        // RegXML of the File Descriptor in the EssenceDescriptor).
+        let desc_at = format!(
+            "CompositionPlaylist/EssenceDescriptorList/EssenceDescriptor[Id={}]/IABEssenceDescriptor",
             ed.id
-        ));
+        );
+        let desc_loc = Location::new().with_cpl(cpl.id).with_path(desc_at.clone());
+        let item_loc = |item: &str| {
+            Location::new()
+                .with_cpl(cpl.id)
+                .with_path(format!("{desc_at}/{item}"))
+        };
 
         // §5.9: Codec item shall NOT be present.
         if iab.codec.is_some() {
@@ -247,7 +255,7 @@ fn validate_iab_descriptors(
                          (ST 2067-201 §5.9)",
                     ed.id,
                 ))
-                .with_location(ed_loc.clone()),
+                .with_location(item_loc("Codec")),
             );
         }
 
@@ -272,7 +280,7 @@ fn validate_iab_descriptors(
                         ed.id,
                         esf.trim(),
                     ))
-                    .with_location(ed_loc.clone()),
+                    .with_location(item_loc("ElectrospatialFormulation")),
                 );
             }
         }
@@ -291,7 +299,7 @@ fn validate_iab_descriptors(
                              ST 2067-201 §5.9 requires 24",
                         ed.id,
                     ))
-                    .with_location(ed_loc.clone()),
+                    .with_location(desc_loc.clone()),
                 );
             }
             Some(qb) if qb != 24 => {
@@ -306,7 +314,7 @@ fn validate_iab_descriptors(
                              (ST 2067-201 §5.9)",
                         ed.id, qb,
                     ))
-                    .with_location(ed_loc.clone()),
+                    .with_location(item_loc("QuantizationBits")),
                 );
             }
             _ => {}
@@ -326,7 +334,7 @@ fn validate_iab_descriptors(
                              should be {IAB_CONTAINER_FORMAT}",
                         ed.id,
                     ))
-                    .with_location(ed_loc.clone()),
+                    .with_location(desc_loc.clone()),
                 );
             }
             Some(cf) if !ul_matches(cf, IAB_CONTAINER_FORMAT) => {
@@ -342,7 +350,7 @@ fn validate_iab_descriptors(
                              (ST 2067-201 §5.9 Table 4.5)",
                         ed.id,
                     ))
-                    .with_location(ed_loc.clone()),
+                    .with_location(item_loc("ContainerFormat")),
                 );
             }
             _ => {}
@@ -368,7 +376,7 @@ fn validate_iab_descriptors(
                              ST 2067-201 §5.9 requires it to be present",
                         ed.id,
                     ))
-                    .with_location(ed_loc.clone()),
+                    .with_location(desc_loc.clone()),
                 );
             }
             Some(rate)
@@ -390,7 +398,7 @@ fn validate_iab_descriptors(
                              (ST 2067-201 §5.9)",
                         ed.id, rate.numerator, rate.denominator,
                     ))
-                    .with_location(ed_loc.clone()),
+                    .with_location(item_loc("AudioSampleRate")),
                 );
             }
             _ => {}
@@ -410,7 +418,7 @@ fn validate_iab_descriptors(
                              should be {IAB_SOUND_COMPRESSION}",
                         ed.id,
                     ))
-                    .with_location(ed_loc.clone()),
+                    .with_location(desc_loc.clone()),
                 );
             }
             Some(sc) if !ul_matches(sc, IAB_SOUND_COMPRESSION) => {
@@ -425,7 +433,7 @@ fn validate_iab_descriptors(
                              required IAB UL {IAB_SOUND_COMPRESSION} (ST 2067-201 §5.9)",
                         ed.id,
                     ))
-                    .with_location(ed_loc.clone()),
+                    .with_location(item_loc("SoundCompression")),
                 );
             }
             _ => {}
@@ -446,7 +454,7 @@ fn validate_iab_descriptors(
                                  distinguished value 0 (ST 2067-201 §5.9, ST 377-1 Annex F.5)",
                             ed.id,
                         ))
-                        .with_location(ed_loc.clone()),
+                        .with_location(item_loc("ChannelCount")),
                     );
                 }
                 _ => {}
@@ -470,15 +478,14 @@ fn validate_iab_descriptors(
                          present (ST 2067-201 §5.10.2)",
                         ed.id,
                     ))
-                .with_location(ed_loc.clone()),
+                .with_location(desc_loc.clone()),
             );
             continue; // remaining sub-descriptor checks not applicable
         }
 
         let sf = soundfield.unwrap();
         let sub_loc = Location::new().with_cpl(cpl.id).with_path(format!(
-            "CompositionPlaylist/EssenceDescriptorList/EssenceDescriptor[Id={}]/IABSoundfieldLabelSubDescriptor",
-            ed.id
+            "{desc_at}/SubDescriptors/IABSoundfieldLabelSubDescriptor"
         ));
 
         // §5.10.4 Table 4.8: MCATagSymbol shall be "IAB".
@@ -668,6 +675,10 @@ fn validate_iab_sequences(
 
             // §6.2: Each Resource.SourceEncoding shall reference an IABEssenceDescriptor.
             for resource in &iab_seq.resource_list.resources {
+                let res_loc = Location::new().with_cpl(cpl.id).with_path(format!(
+                    "CompositionPlaylist/SegmentList/Segment[Id={}]/SequenceList/IABSequence[Id={}]/ResourceList/Resource[Id={}]",
+                    segment.id, iab_seq.id, resource.id
+                ));
                 // §6.2: IAB edit rate = integer multiple of Main Image edit rate.
                 if let (Some(main_er), Some(iab_er)) =
                     (main_image_edit_rate, resource.edit_rate.or(cpl.edit_rate))
@@ -692,7 +703,7 @@ fn validate_iab_sequences(
                                     main_er.numerator,
                                     main_er.denominator,
                                 ))
-                            .with_location(seq_loc.clone()),
+                            .with_location(res_loc.clone()),
                         );
                     }
                 }
@@ -716,7 +727,7 @@ fn validate_iab_sequences(
                                          {se_str} it references (ST 2067-201 §6.2, §5.4)",
                                         iab_seq.id, resource.id,
                                     ))
-                                .with_location(seq_loc.clone()),
+                                .with_location(res_loc.clone()),
                             );
                         }
                     }
@@ -732,7 +743,7 @@ fn validate_iab_sequences(
                                      (ST 2067-201 §6.2)",
                                     iab_seq.id, resource.id,
                                 ))
-                            .with_location(seq_loc.clone()),
+                            .with_location(res_loc.clone()),
                         );
                     }
                 }

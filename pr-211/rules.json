@@ -8982,7 +8982,7 @@
               "category": "Structure",
               "code": "IMFERNO:Package/UnreferencedAsset",
               "defaultSeverity": "info",
-              "description": "Asset is present in the AssetMap but not referenced by any CPL Virtual Track and has no SCM declaration. Likely a sidecar essence without an SCM."
+              "description": "Asset is present in the AssetMap but not referenced by any CPL Virtual Track and has no SCM declaration. Likely a sidecar essence without an SCM. Not reported for a file that is neither MXF nor XML and that the Packing List lists as neither, such as a QC report or a README: ST 2067-2:2016 and 2020 §7.3.1 and ST 2067-2:2013 §7.2 let the Packing List reference assets not listed in Table 19 (2013: Table 18). Whether a file is MXF or XML is decided from the file, not from its listed type."
             },
             {
               "category": "Structure",

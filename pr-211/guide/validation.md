@@ -29,14 +29,14 @@ In the API the verdict is three flags on the report: `isCompliant` (`false` when
 
 The `location` of a finding says where it is, as precisely as imferno knows:
 
-| Field                                 | Meaning                                                                                                                                                                 |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `file`                                | The file in the package, relative to its root: the CPL, Packing List, Asset Map, Volume Index, OPL, SCM or MXF track file.                                              |
-| `line`, `column`                      | Line and column (1-based) of the element's start tag in an XML file.                                                                                                    |
-| `path`                                | Element path in the XML file, by local names, with `[n]` for the n-th of several elements of one name: `CompositionPlaylist/LocaleList/Locale[1]/RegionList/Region[1]`. |
-| `offset`                              | Byte offset in an MXF file.                                                                                                                                             |
-| `cplId`, `cplFilename`, `cplTitle`    | The CPL the finding is about.                                                                                                                                           |
-| `segment`, `sequenceId`, `resourceId` | The place in the composition: the Segment (0-based), the Sequence Id, and the Resource (0-based index or Id).                                                           |
+| Field                                 | Meaning                                                                                                                                                                                                                                                                                                    |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `file`                                | The file in the package, relative to its root: the CPL, Packing List, Asset Map, Volume Index, OPL, SCM or MXF track file.                                                                                                                                                                                 |
+| `line`, `column`                      | Line and column (1-based) of the element's start tag in an XML file.                                                                                                                                                                                                                                       |
+| `path`                                | Element path in the XML file, by local names, with `[n]` for the n-th of several elements of one name: `CompositionPlaylist/LocaleList/Locale[1]/RegionList/Region[1]`. In an MXF file, the header metadata set the finding is about, by its class: `CDCIDescriptor`, `AudioChannelLabelSubDescriptor[2]`. |
+| `offset`                              | Byte offset in an MXF file of what the finding is about: the key of the header metadata set, partition pack, index table segment, essence item or Random Index Pack. When the set cannot be found in the file, the start of the header metadata.                                                           |
+| `cplId`, `cplFilename`, `cplTitle`    | The CPL the finding is about.                                                                                                                                                                                                                                                                              |
+| `segment`, `sequenceId`, `resourceId` | The place in the composition: the Segment (0-based), the Sequence Id, and the Resource (0-based index or Id).                                                                                                                                                                                              |
 
 These are the JavaScript names; Rust and the CLI's JSON spell them in snake_case (`cpl_id`, `sequence_id`).
 
@@ -46,6 +46,15 @@ The CLI and the playground print it as one line under the message:
 error   Locale 1 has region '!!', which is not a valid region code.
         at CPL_41a2a2c7-7a6b-4d09-b42a-1be5c2bd8ce5.xml:227:35 · CompositionPlaylist/LocaleList/Locale[1]/RegionList/Region[1]
 ```
+
+A finding in an MXF file names the byte, and the set when it is about one:
+
+```
+error   This audio track file is 16-bit; IMF requires 24-bit audio.
+        at audio.mxf @ byte 52100 · WAVEPCMDescriptor
+```
+
+In the playground, that place opens the file in the file browser with the part of its outline that holds the byte. SARIF gives the offset as the `byteOffset` of the result's `region`.
 
 ## What gets checked
 

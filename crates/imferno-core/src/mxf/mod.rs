@@ -27,8 +27,7 @@ pub mod bounds;
 /// Composition reference.
 pub mod core_track_file;
 /// ST 2067-2 §6.8: a CPL EssenceDescriptor against the File Descriptor
-/// structure of its Track File. Native-only.
-#[cfg(not(target_arch = "wasm32"))]
+/// structure of its Track File.
 pub(crate) mod descriptor_compare;
 /// ST 429-6 on encrypted Track Files and the ST 2067-2 §5.2.4 frame
 /// integrity key, from the header metadata and the encrypted triplets.

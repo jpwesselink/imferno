@@ -108,6 +108,14 @@ const XSI_NS: &str = "http://www.w3.org/2001/XMLSchema-instance";
 const ISXD_SEQUENCE_NS: &str = "http://www.smpte-ra.org/ns/2067-202/2022";
 /// The namespace of the IABSequence, every edition (ST 2067-201 §6.2).
 const IAB_SEQUENCE_NS: &str = "http://www.smpte-ra.org/ns/2067-201/2019";
+/// The namespace of ST 2067-203:2023 (§6.3.1 Table 4).
+const SADM_NS: &str = "http://www.smpte-ra.org/ns/2067-203/2022";
+/// Operational Mode A of ST 2067-203:2023 (§7.2.3).
+const SADM_MODE_A: &str = "http://www.smpte-ra.org/ns/2067-203/2022#Operational-Mode-A";
+/// The namespace of ST 2067-204:2026-05 (§6.3.1 Table 3).
+const ADM_NS: &str = "http://www.smpte-ra.org/ns/2067-204/2022";
+/// Operational Mode A of ST 2067-204:2026-05 (§7.2.3).
+const ADM_MODE_A: &str = "http://www.smpte-ra.org/ns/2067-204/2022#Operational-Mode-A";
 
 const SHA1_URI: &str = "http://www.w3.org/2000/09/xmldsig#sha1";
 
@@ -304,8 +312,14 @@ impl Imp {
     fn edit_rate_of(&self, spec: &CplSpec) -> Rate {
         spec.track_files
             .iter()
+            .flat_map(|r| r.split('+'))
             .map(|r| self.track_file(r).1)
-            .find(|t| !matches!(t.kind, EssenceKind::Audio | EssenceKind::Iab))
+            .find(|t| {
+                !matches!(
+                    t.kind,
+                    EssenceKind::Audio | EssenceKind::Iab | EssenceKind::Sadm | EssenceKind::Adm
+                )
+            })
             .map(|t| t.edit_rate)
             .unwrap_or(Rate::new(24, 1))
     }
@@ -321,14 +335,21 @@ impl Imp {
         let core = spec.app.core();
         let cc = core.namespace();
         let cid = |label: &str| self.cpl_part_id(n, label);
-        let tracks: Vec<(&TrackFile, &[u8])> = spec
+        // One Sequence per entry; an entry `a+b` plays Track Files a and
+        // b one after the other in one Sequence.
+        let groups: Vec<Vec<(&TrackFile, &[u8])>> = spec
             .track_files
             .iter()
-            .map(|r| {
-                let (i, tf) = self.track_file(r);
-                (tf, files[i].1.as_slice())
+            .map(|g| {
+                g.split('+')
+                    .map(|r| {
+                        let (i, tf) = self.track_file(r);
+                        (tf, files[i].1.as_slice())
+                    })
+                    .collect()
             })
             .collect();
+        let tracks: Vec<(&TrackFile, &[u8])> = groups.iter().flatten().copied().collect();
         let mut x = String::new();
         x.push_str("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
         x.push_str(&format!(
@@ -370,14 +391,62 @@ impl Imp {
             self.edit_rate_of(spec).cpl()
         ));
         x.push_str(&format!(
-            "  <ExtensionProperties>\n    <cc:ApplicationIdentification>{}</cc:ApplicationIdentification>\n  </ExtensionProperties>\n",
+            "  <ExtensionProperties>\n    <cc:ApplicationIdentification>{}</cc:ApplicationIdentification>\n",
             spec.app.application_identification()
         ));
+        // One Virtual Track Parameter Set per MGA S-ADM or ADM Audio
+        // Virtual Track (ST 2067-203:2023 §6.3.4, ST 2067-204:2026-05
+        // §6.3.4), in Operational Mode A; an S-ADM one selects the
+        // soundfield groups of its Resource (§6.3.4.5).
+        for group in &groups {
+            let tf = group[0].0;
+            let (p, ns, set, mode_el, mode) = match tf.kind {
+                EssenceKind::Sadm => (
+                    "sadm",
+                    SADM_NS,
+                    "MGASADMVirtualTrackParameterSet",
+                    "MGASADMOperationalMode",
+                    SADM_MODE_A,
+                ),
+                EssenceKind::Adm => (
+                    "adm",
+                    ADM_NS,
+                    "ADMAudioVirtualTrackParameterSet",
+                    "ADMOperationalMode",
+                    ADM_MODE_A,
+                ),
+                _ => continue,
+            };
+            let mut selector = String::new();
+            for (r, _) in group.iter().filter(|(t, _)| t.kind == EssenceKind::Sadm) {
+                let links: String = r
+                    .mga_soundfield_link_ids()
+                    .iter()
+                    .map(|l| {
+                        format!(
+                            "        <{p}:MGASoundfieldGroupLinkID>{}</{p}:MGASoundfieldGroupLinkID>\n",
+                            urn(*l)
+                        )
+                    })
+                    .collect();
+                selector.push_str(&format!(
+                    "      <{p}:MGASADMSoundfieldGroupSelector>\n        <{p}:ResourceId>{}</{p}:ResourceId>\n{links}      </{p}:MGASADMSoundfieldGroupSelector>\n",
+                    urn(cid(&format!("{}/resource", r.role)))
+                ));
+            }
+            x.push_str(&format!(
+                "    <{p}:{set} xmlns:{p}=\"{ns}\">\n      <{p}:Id>{}</{p}:Id>\n      <{p}:TrackId>{}</{p}:TrackId>\n      <{p}:{mode_el}>{mode}</{p}:{mode_el}>\n{selector}    </{p}:{set}>\n",
+                urn(cid(&format!("{}/parameter-set", tf.role))),
+                urn(cid(&format!("{}/track", tf.role))),
+            ));
+        }
+        x.push_str("  </ExtensionProperties>\n");
         x.push_str(&format!(
             "  <SegmentList>\n    <Segment>\n      <Id>{}</Id>\n      <SequenceList>\n",
             urn(cid("segment"))
         ));
-        for (tf, bytes) in &tracks {
+        for group in &groups {
+            let tf = group[0].0;
             // The plug-in Sequences are in the namespace of their standard
             // (ST 2067-202 §6 Table 1, ST 2067-201 §6.2 Table 5.1).
             let (seq, ns) = match tf.kind {
@@ -392,29 +461,40 @@ impl Imp {
                     "iab:IABSequence",
                     format!(" xmlns:iab=\"{IAB_SEQUENCE_NS}\""),
                 ),
-            };
-            let hash = if self.resource_hashes {
-                let h = format!("              <Hash>{}</Hash>\n", sha1_b64(bytes));
-                if core == crate::Core::V2013 {
-                    h
-                } else {
-                    format!("{h}              <HashAlgorithm Algorithm=\"{SHA1_URI}\"/>\n")
-                }
-            } else {
-                String::new()
+                EssenceKind::Sadm => (
+                    "sadm:MGASADMSignalSequence",
+                    format!(" xmlns:sadm=\"{SADM_NS}\""),
+                ),
+                EssenceKind::Adm => ("adm:ADMAudioSequence", format!(" xmlns:adm=\"{ADM_NS}\"")),
             };
             x.push_str(&format!(
-                "        <{seq}{ns}>\n          <Id>{}</Id>\n          <TrackId>{}</TrackId>\n          <ResourceList>\n            <Resource xsi:type=\"TrackFileResourceType\">\n              <Id>{}</Id>\n              <EditRate>{}</EditRate>\n              <IntrinsicDuration>{}</IntrinsicDuration>\n              <EntryPoint>0</EntryPoint>\n              <SourceDuration>{}</SourceDuration>\n              <SourceEncoding>{}</SourceEncoding>\n              <TrackFileId>{}</TrackFileId>\n{}            </Resource>\n          </ResourceList>\n        </{seq}>\n",
+                "        <{seq}{ns}>\n          <Id>{}</Id>\n          <TrackId>{}</TrackId>\n          <ResourceList>\n",
                 urn(cid(&format!("{}/sequence", tf.role))),
                 urn(cid(&format!("{}/track", tf.role))),
-                urn(cid(&format!("{}/resource", tf.role))),
-                tf.edit_rate.cpl(),
-                tf.duration,
-                tf.duration,
-                urn(cid(&format!("{}/descriptor", tf.role))),
-                urn(tf.id),
-                hash,
             ));
+            for (r, bytes) in group {
+                let hash = if self.resource_hashes {
+                    let h = format!("              <Hash>{}</Hash>\n", sha1_b64(bytes));
+                    if core == crate::Core::V2013 {
+                        h
+                    } else {
+                        format!("{h}              <HashAlgorithm Algorithm=\"{SHA1_URI}\"/>\n")
+                    }
+                } else {
+                    String::new()
+                };
+                x.push_str(&format!(
+                    "            <Resource xsi:type=\"TrackFileResourceType\">\n              <Id>{}</Id>\n              <EditRate>{}</EditRate>\n              <IntrinsicDuration>{}</IntrinsicDuration>\n              <EntryPoint>0</EntryPoint>\n              <SourceDuration>{}</SourceDuration>\n              <SourceEncoding>{}</SourceEncoding>\n              <TrackFileId>{}</TrackFileId>\n{}            </Resource>\n",
+                    urn(cid(&format!("{}/resource", r.role))),
+                    r.edit_rate.cpl(),
+                    r.duration,
+                    r.duration,
+                    urn(cid(&format!("{}/descriptor", r.role))),
+                    urn(r.id),
+                    hash,
+                ));
+            }
+            x.push_str(&format!("          </ResourceList>\n        </{seq}>\n"));
         }
         x.push_str(
             "      </SequenceList>\n    </Segment>\n  </SegmentList>\n</CompositionPlaylist>\n",

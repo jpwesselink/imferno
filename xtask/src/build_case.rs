@@ -104,6 +104,36 @@ pub const PRESETS: &[(&str, u64, &str)] = &[
         "App #2E 2016: IAB Track File, checked against ST 2067-201:2019",
     ),
     (
+        "app2e2020-sadm",
+        18,
+        "App #2E 2020: MGA S-ADM Track File in Operational Mode A (ST 2067-203:2023)",
+    ),
+    (
+        "app2e2020-sadm-sadm2",
+        21,
+        "App #2E 2020: an S-ADM Virtual Track of two MGA S-ADM Track Files",
+    ),
+    (
+        "app2e2026-adm",
+        19,
+        "App #2E 2026: ADM Audio Track File in Operational Mode A (ST 2067-204:2026-05)",
+    ),
+    (
+        "app2e2026-adm-adm2",
+        22,
+        "App #2E 2026: an ADM Audio Virtual Track of two ADM Audio Track Files",
+    ),
+    (
+        "app5v2018-base",
+        20,
+        "App #5 2018: ACES Image Track File with a PNG Target Frame (ST 2067-50, ST 2065-5)",
+    ),
+    (
+        "app5v2018-picture2",
+        23,
+        "App #5 2018: a Main Image Virtual Track of two ACES Image Track Files",
+    ),
+    (
         "app2e2020-kag512",
         5,
         "mutation: picture KAG size 512 instead of 1",

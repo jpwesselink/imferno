@@ -2998,6 +2998,7 @@ fn validate_audio_mca_labels(
         None => return,
     };
 
+    let adm_only = sadm::adm_only_descriptors(cpl);
     for ed in &edl.essence_descriptors {
         let Some(ref wave) = ed.wave_pcm_descriptor else {
             continue;
@@ -3052,6 +3053,14 @@ fn validate_audio_mca_labels(
                 continue;
             }
         };
+
+        // An ADM Audio Track File complies with ST 2067-2:2020 §5.1 and
+        // §5.3.2 to §5.3.5, not with the MCA labeling of §5.3.6: it is
+        // labelled with the ST 2131 framework (ST 2067-204:2026-05 §5.1,
+        // §5.4.1).
+        if adm_only.contains(&ed.id.to_string()) {
+            continue;
+        }
 
         // Check for MCA sub-descriptors
         let sub = match &wave.sub_descriptors {

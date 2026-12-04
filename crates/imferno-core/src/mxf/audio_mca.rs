@@ -503,7 +503,9 @@ pub fn check_audio_mca(
     // language tag (`RFC5646SpokenLanguage`). Most delivery pipelines
     // require it for routing; emitted as Warning so operators can
     // tighten via `RulesConfig` when their pipeline mandates it.
-    if !regxml.contains(":RFC5646SpokenLanguage") {
+    // ST 2067-204:2026-05 §5.1: an ADM Audio Track File is not held to
+    // the MCA labeling of §5.3.6; its labels are those of ST 2131.
+    if !is_adm_audio && !regxml.contains(":RFC5646SpokenLanguage") {
         issues.push(
             ValidationIssue::from_rule(
                 &st2067_2::RFC5646SpokenLanguageMissing,
@@ -524,8 +526,12 @@ pub fn check_audio_mca(
     // Kind, MCA Audio Element Kind, MCA Title and MCA Title Version
     // "Shall be present" in the SoundfieldGroup and GroupOfSoundfieldGroups
     // columns. Each label set is checked on its own items (AUDIT-11 made
-    // the SoundfieldGroup items Errors).
-    check_table7_items(&plain, path, spec_ed, &mut issues);
+    // the SoundfieldGroup items Errors). Not for an ADM Audio Track File,
+    // which complies with ST 2067-2:2020 §5.1 and §5.3.2 to §5.3.5 only
+    // (ST 2067-204:2026-05 §5.1).
+    if !is_adm_audio {
+        check_table7_items(&plain, path, spec_ed, &mut issues);
+    }
 
     // §5.3.6.6 Table 8 and Table 3 membership, for the labels of ST
     // 2067-8's own tables. Skipped for ADM (ST 2067-204) tracks.
@@ -2359,6 +2365,50 @@ mod tests {
             "ST 2131 ADM ChannelAssignment label must gate off the plain-MCA \
              sub-descriptor rules: {gated:#?}"
         );
+    }
+
+    /// ST 2067-204:2026-05 §5.1: an ADM Audio Track File complies with ST
+    /// 2067-2:2020 §5.1 and §5.3.2 to §5.3.5 only, so the label items of
+    /// §5.3.6.5 (MCATagName, RFC5646SpokenLanguage) are not asked of it;
+    /// the same file without the ADM label gets them.
+    #[test]
+    fn adm_audio_is_not_held_to_the_mca_label_items() {
+        let xml = |assignment: &str| {
+            format!(
+                r#"<ns1:Preface>
+            <ns1:WAVEPCMDescriptor>
+                <ns2:AudioSampleRate>48000/1</ns2:AudioSampleRate>
+                <ns2:QuantizationBits>24</ns2:QuantizationBits>
+                <ns2:ChannelCount>1</ns2:ChannelCount>
+                <ns2:ChannelAssignment>{assignment}</ns2:ChannelAssignment>
+                <ns2:SubDescriptors>
+                    <ns1:AudioChannelLabelSubDescriptor>
+                        <ns2:MCALinkID>urn:uuid:7b1d4c2f-3a5e-4b9c-8d2f-1e3a4b5c6d70</ns2:MCALinkID>
+                    </ns1:AudioChannelLabelSubDescriptor>
+                </ns2:SubDescriptors>
+            </ns1:WAVEPCMDescriptor>
+        </ns1:Preface>"#
+            )
+        };
+        let codes = |x: &str| -> Vec<String> {
+            check_audio_mca(x, std::path::Path::new("/adm.mxf"), St2067_2Edition::V2020)
+                .into_iter()
+                .map(|i| i.code)
+                .collect()
+        };
+        let items = [
+            "5.3.6.5/MCATagNameMissing",
+            "5.3.6.5/RFC5646SpokenLanguageMissing",
+        ];
+        let adm = codes(&xml("urn:smpte:ul:060e2b34.0401010d.04020210.05010000"));
+        assert!(
+            !adm.iter().any(|c| items.iter().any(|i| c.ends_with(i))),
+            "{adm:?}"
+        );
+        let mca = codes(&xml("urn:smpte:ul:060e2b34.0401010d.04020210.04010000"));
+        for i in items {
+            assert!(mca.iter().any(|c| c.ends_with(i)), "{i}: {mca:?}");
+        }
     }
 
     #[test]

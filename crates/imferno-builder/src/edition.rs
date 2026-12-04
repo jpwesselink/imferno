@@ -61,6 +61,9 @@ pub enum App2E {
 pub enum App {
     App2(App2),
     App2E(App2E),
+    /// ST 2067-50:2018 Application #5 (ACES), which references ST
+    /// 2067-2:2016 (§3).
+    App5,
 }
 
 impl App {
@@ -68,7 +71,7 @@ impl App {
     pub fn core(self) -> Core {
         match self {
             App::App2(App2::V2013) | App::App2E(App2E::V2014) => Core::V2013,
-            App::App2(App2::V2016) | App::App2E(App2E::V2016) => Core::V2016,
+            App::App2(App2::V2016) | App::App2E(App2E::V2016) | App::App5 => Core::V2016,
             App::App2E(App2E::V2020 | App2E::V2023 | App2E::V2026) => Core::V2020,
         }
     }
@@ -83,6 +86,8 @@ impl App {
             App::App2E(App2E::V2020) => "http://www.smpte-ra.org/ns/2067-21/2020",
             App::App2E(App2E::V2023) => "http://www.smpte-ra.org/ns/2067-21/2021",
             App::App2E(App2E::V2026) => "http://www.smpte-ra.org/ns/2067-21/5ED",
+            // ST 2067-50:2018 §9.1 Table 15.
+            App::App5 => "http://www.smpte-ra.org/ns/2067-50/2017",
         }
     }
 

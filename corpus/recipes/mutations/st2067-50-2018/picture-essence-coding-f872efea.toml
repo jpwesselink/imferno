@@ -1,0 +1,23 @@
+format = 1
+name = "picture-essence-coding"
+seed = 20
+
+[[track_file]]
+role = "picture"
+kind = "aces"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app5v2018"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/item/descriptor/PictureCompression"
+value = "hex:060e2b340401010d0401020203010112"

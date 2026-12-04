@@ -102,6 +102,39 @@ pub(crate) fn cpl_uses(cpl: &CompositionPlaylist, ns: &str) -> bool {
             .is_some_and(|x| x.contains(p.parameter_set) && x.contains(p.ns))
 }
 
+/// The Ids of the EssenceDescriptors that only Resources of ADM Audio
+/// Sequences use (ST 2067-204:2026-05 §6.3.2), as `ImfUuid::to_string`
+/// gives them: those of ADM Audio Track Files, which ST 2067-204 §5.1
+/// exempts from the MCA labeling of ST 2067-2:2020 §5.3.6.
+pub(crate) fn adm_only_descriptors(cpl: &CompositionPlaylist) -> HashSet<String> {
+    let mut adm = HashSet::new();
+    let mut other = HashSet::new();
+    for segment in &cpl.segment_list.segments {
+        let sl = &segment.sequence_list;
+        for seq in &sl.extension_sequences {
+            let is_adm = ADM.names.is_sequence(seq.namespace.as_deref(), &seq.name);
+            for r in &seq.resource_list.resources {
+                if let Some(e) = r.source_encoding {
+                    if is_adm {
+                        adm.insert(e.to_string());
+                    } else {
+                        other.insert(e.to_string());
+                    }
+                }
+            }
+        }
+        for seq in &sl.main_audio_sequences {
+            for r in &seq.resource_list.resources {
+                if let Some(e) = r.source_encoding {
+                    other.insert(e.to_string());
+                }
+            }
+        }
+    }
+    adm.retain(|e| !other.contains(e));
+    adm
+}
+
 /// One Resource of an S-ADM / ADM Sequence that references a Track File,
 /// for the Track File checks of the MXF pass.
 #[derive(Debug, Clone)]
@@ -122,6 +155,9 @@ pub(crate) struct TrackFileUse {
     pub modes: Vec<String>,
     /// The link IDs of the soundfield group selectors for this Resource.
     pub selected_link_ids: Vec<String>,
+    /// The element path of the first soundfield group selector for this
+    /// Resource, if any.
+    pub selector_path: Option<String>,
 }
 
 /// The Resources of the plug-in Sequences of `ns` in `cpl` that reference a
@@ -146,13 +182,14 @@ pub(crate) fn track_file_uses(cpl: &CompositionPlaylist, ns: &str) -> Vec<TrackF
             .filter(|s| names.is_sequence(s.namespace.as_deref(), &s.name))
         {
             let track_id = norm(&seq.track_id.to_string());
-            let of_track: Vec<&ParameterSet> = sets
+            let of_track: Vec<(usize, &ParameterSet)> = sets
                 .iter()
-                .filter(|s| s.track_id.iter().any(|t| norm(t) == track_id))
+                .enumerate()
+                .filter(|(_, s)| s.track_id.iter().any(|t| norm(t) == track_id))
                 .collect();
             let modes: Vec<String> = of_track
                 .iter()
-                .flat_map(|s| s.operational_mode.iter().map(|m| m.trim().to_string()))
+                .flat_map(|(_, s)| s.operational_mode.iter().map(|m| m.trim().to_string()))
                 .collect();
             for (resource_index, r) in seq.resource_list.resources.iter().enumerate() {
                 let Some(track_file_id) = r.track_file_id else {
@@ -161,10 +198,23 @@ pub(crate) fn track_file_uses(cpl: &CompositionPlaylist, ns: &str) -> Vec<TrackF
                 let rid = norm(&r.id.to_string());
                 let selected_link_ids = of_track
                     .iter()
-                    .flat_map(|s| s.selectors.iter())
+                    .flat_map(|(_, s)| s.selectors.iter())
                     .filter(|sel| norm(&sel.resource_id) == rid)
                     .flat_map(|sel| sel.link_ids.iter().map(|l| l.trim().to_string()))
                     .collect();
+                let selector_path = of_track.iter().find_map(|(i, s)| {
+                    let n = s
+                        .selectors
+                        .iter()
+                        .position(|sel| norm(&sel.resource_id) == rid)?;
+                    Some(format!(
+                        "CompositionPlaylist/ExtensionProperties/{}[{}]/{}[{}]",
+                        names.parameter_set,
+                        i + 1,
+                        names.selector,
+                        n + 1
+                    ))
+                });
                 out.push(TrackFileUse {
                     track_id: track_id.clone(),
                     resource_id: r.id,
@@ -176,6 +226,7 @@ pub(crate) fn track_file_uses(cpl: &CompositionPlaylist, ns: &str) -> Vec<TrackF
                     resource_index,
                     modes: modes.clone(),
                     selected_link_ids,
+                    selector_path,
                 });
             }
         }
@@ -622,7 +673,6 @@ struct VirtualTrack {
     resources: HashSet<String>,
     /// Resolved Edit Rates with the Resource Id that first has each.
     edit_rates: Vec<(EditRate, String)>,
-    first_segment: usize,
 }
 
 fn validate<E: Edition>(
@@ -638,7 +688,7 @@ fn validate<E: Edition>(
     let mut tracks: Vec<(String, VirtualTrack)> = Vec::new();
     let mut index: HashMap<String, usize> = HashMap::new();
     let mut unreadable = false;
-    for (seg_idx, segment) in cpl.segment_list.segments.iter().enumerate() {
+    for segment in &cpl.segment_list.segments {
         let sl = &segment.sequence_list;
         unreadable |= sl
             .unreadable_extension_sequences
@@ -651,13 +701,7 @@ fn validate<E: Edition>(
         {
             let key = norm(&seq.track_id.to_string());
             let i = *index.entry(key.clone()).or_insert_with(|| {
-                tracks.push((
-                    key.clone(),
-                    VirtualTrack {
-                        first_segment: seg_idx,
-                        ..Default::default()
-                    },
-                ));
+                tracks.push((key.clone(), VirtualTrack::default()));
                 tracks.len() - 1
             });
             let track = &mut tracks[i].1;
@@ -693,7 +737,7 @@ fn validate<E: Edition>(
                             missing.join(" and no "),
                             names.sequence
                         ))
-                        .with_location(loc().with_segment(seg_idx)),
+                        .with_location(loc().with_resource_id(r.id.to_string())),
                     );
                 }
                 if let Some(er) = r.edit_rate.or(cpl.edit_rate) {
@@ -733,7 +777,7 @@ fn validate<E: Edition>(
                         first.numerator,
                         first.denominator
                     ))
-                    .with_location(loc().with_segment(t.first_segment)),
+                    .with_location(loc().with_resource_id(rid.clone())),
                 );
             }
         }
@@ -783,7 +827,7 @@ fn validate<E: Edition>(
                                 img.numerator,
                                 img.denominator
                             ))
-                            .with_location(loc().with_segment(t.first_segment)),
+                            .with_location(loc().with_resource_id(rid.clone())),
                         );
                     }
                 }
@@ -806,6 +850,7 @@ fn validate<E: Edition>(
             i + 1
         )
     };
+    let selector_path = |i: usize, n: usize| format!("{}/{}[{}]", path(i), names.selector, n + 1);
 
     // §6.3.4.1 Table 6 / §6.3.5.1 Table 7: structure. Only well-formed
     // sets take part in the cross-reference checks.
@@ -908,7 +953,7 @@ fn validate<E: Edition>(
     for v in by_track.values_mut() {
         v.sort_unstable();
     }
-    for (track_id, t) in &tracks {
+    for (track_id, _) in &tracks {
         match by_track.get(track_id).map(Vec::as_slice) {
             None | Some([]) => issues.push(
                 ValidationIssue::from_rule(
@@ -925,7 +970,7 @@ fn validate<E: Edition>(
                      required per {}.",
                     names.virtual_track, names.parameter_set, names.virtual_track
                 ))
-                .with_location(loc().with_segment(t.first_segment)),
+                .with_location(loc().with_path("CompositionPlaylist/ExtensionProperties")),
             ),
             Some([_]) => {}
             Some(many) => issues.push(
@@ -1022,7 +1067,7 @@ fn validate<E: Edition>(
                         n + 1,
                         sel.resource_id.trim()
                     ))
-                    .with_location(loc().with_path(path(*i))),
+                    .with_location(loc().with_path(selector_path(*i, n))),
                 );
             }
             if let Some(t) = track {
@@ -1049,7 +1094,7 @@ fn validate<E: Edition>(
                             names.virtual_track,
                             norm(&set.track_id[0])
                         ))
-                        .with_location(loc().with_path(path(*i))),
+                        .with_location(loc().with_path(selector_path(*i, n))),
                     );
                 }
             }
@@ -1076,7 +1121,7 @@ fn validate<E: Edition>(
                             names.link_id,
                             l.trim()
                         ))
-                        .with_location(loc().with_path(path(*i))),
+                        .with_location(loc().with_path(selector_path(*i, n))),
                     );
                 }
             }

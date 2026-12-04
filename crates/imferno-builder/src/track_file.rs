@@ -26,6 +26,10 @@ pub enum EssenceKind {
     Isxd,
     /// IAB immersive audio (ST 2067-201).
     Iab,
+    /// MGA S-ADM audio (ST 2067-203).
+    Sadm,
+    /// PCM audio with ADM metadata (ST 2067-204).
+    Adm,
 }
 
 /// A Track File: the MXF model and what a CPL needs to know of it.
@@ -306,6 +310,7 @@ fn model(
         footer: true,
         random_index_pack: true,
         run_in: Vec::new(),
+        generic_streams: Vec::new(),
     }
 }
 
@@ -658,10 +663,19 @@ pub struct AudioBuilder {
     pub reference_image_edit_rate: Rate,
     /// The Reference Audio Alignment Level item, dBFS (same annexes).
     pub reference_audio_alignment_level: i8,
+    /// An ADM Audio Track File (ST 2067-204): the Channel Assignment of
+    /// the ADM labeling framework and no MCA labels of ST 377-4.
+    pub adm: bool,
     /// `None`: derived from the seed.
     pub timestamp: Option<Timestamp>,
     pub role: String,
 }
+
+/// The AudioLabelingFrameworkADMContent label of ST 2131:2026-05 (its
+/// label table; the SMPTE Labels register imferno embeds predates it).
+pub const ADM_CONTENT_FRAMEWORK: Ul = Ul([
+    0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01, 0x0d, 0x04, 0x02, 0x02, 0x10, 0x05, 0x01, 0x00, 0x00,
+]);
 
 impl AudioBuilder {
     fn new(sample_rate: u32, channels: u16) -> Self {
@@ -674,9 +688,20 @@ impl AudioBuilder {
             language: "en".into(),
             reference_image_edit_rate: Rate::new(24, 1),
             reference_audio_alignment_level: -20,
+            adm: false,
             timestamp: None,
             role: "audio".into(),
         }
+    }
+
+    /// An ADM Audio Track File (ST 2067-204:2026-05 §5.1, §5.4.1): Channel
+    /// Assignment AudioLabelingFrameworkADMContent, no Audio Channel or
+    /// Soundfield Group Label SubDescriptors. The ST 2131 SubDescriptors
+    /// and RIFF chunks are not written: the SMPTE registers imferno embeds
+    /// do not define them.
+    pub fn adm(mut self, adm: bool) -> Self {
+        self.adm = adm;
+        self
     }
 
     pub fn seed(mut self, seed: u64) -> Self {
@@ -719,7 +744,7 @@ impl AudioBuilder {
         let reg = register();
         let e = |s: &str| reg.element(s);
         let id = derived_uuid(self.seed, &format!("{}/package", self.role));
-        let name = format!("audio_{id}");
+        let name = format!("{}_{id}", if self.adm { "adm" } else { "audio" });
         let block_align = self.channels * self.bits.div_ceil(8);
         let rate = Rate::new(self.sample_rate as i32, 1);
         let mut d = LocalSet::new(reg.set_key("WAVEPCMDescriptor"))
@@ -734,7 +759,11 @@ impl AudioBuilder {
             )
             .with(
                 e("ChannelAssignment"),
-                val::ul(reg.label("SMPTEST20672ApplicationOfTheMXFMultichannelAudioFramework")),
+                val::ul(if self.adm {
+                    ADM_CONTENT_FRAMEWORK
+                } else {
+                    reg.label("SMPTEST20672ApplicationOfTheMXFMultichannelAudioFramework")
+                }),
             );
         // ST 2067-2 §5.3.5 Table 6, every edition: 2013 has the Reference
         // Image Edit Rate present and equal to the Composition Edit Rate,
@@ -746,67 +775,69 @@ impl AudioBuilder {
             vec![self.reference_audio_alignment_level as u8],
         );
 
-        let (group, group_symbol, group_name, channels): (
-            &str,
-            &str,
-            &str,
-            Vec<(&str, &str, &str)>,
-        ) = match self.channels {
-            2 => (
-                "SMPTEST20678StandardStereo",
-                "sgST",
-                "Standard Stereo",
-                vec![
-                    ("LeftAudioChannel", "chL", "Left"),
-                    ("RightAudioChannel", "chR", "Right"),
-                ],
-            ),
-            6 => (
-                "_51SoundfieldGroup",
-                "sg51",
-                "5.1",
-                vec![
-                    ("LeftAudioChannel", "chL", "Left"),
-                    ("RightAudioChannel", "chR", "Right"),
-                    ("CenterAudioChannel", "chC", "Center"),
-                    ("LFEAudioChannel", "chLFE", "LFE"),
-                    ("LeftSurroundAudioChannel", "chLs", "Left Surround"),
-                    ("RightSurroundAudioChannel", "chRs", "Right Surround"),
-                ],
-            ),
-            n => panic!("audio_pcm: {n} channels; 2 (stereo) and 6 (5.1) are written"),
-        };
-        let u = |label: &str| derived_uuid(self.seed, &format!("{id}/{label}"));
-        let group_link = u("sg-link");
-        let sg = LocalSet::new(reg.set_key("SoundfieldGroupLabelSubDescriptor"))
-            .with(e("InstanceID"), val::uuid(u("sg")))
-            .with(e("MCALabelDictionaryID"), val::ul(reg.label(group)))
-            .with(e("MCALinkID"), val::uuid(group_link))
-            .with(e("MCATagSymbol"), val::utf16(group_symbol))
-            .with(e("MCATagName"), val::utf16(group_name))
-            .with(
-                e("RFC5646SpokenLanguage"),
-                self.language.as_bytes().to_vec(),
-            )
-            // ST 2067-2 §5.3.6.5 Table 7.
-            .with(e("MCATitle"), val::utf16("imferno-builder"))
-            .with(e("MCATitleVersion"), val::utf16("1"))
-            .with(e("MCAAudioContentKind"), val::utf16("PRM"))
-            .with(e("MCAAudioElementKind"), val::utf16("FCMP"));
         let mut subs = Vec::new();
-        for (i, (label, symbol, tag_name)) in channels.iter().enumerate() {
-            subs.push(
-                LocalSet::new(reg.set_key("AudioChannelLabelSubDescriptor"))
-                    .with(e("InstanceID"), val::uuid(u(&format!("ch{i}"))))
-                    .with(e("MCALabelDictionaryID"), val::ul(reg.label(label)))
-                    .with(e("MCALinkID"), val::uuid(u(&format!("ch{i}-link"))))
-                    .with(e("MCATagSymbol"), val::utf16(symbol))
-                    .with(e("MCATagName"), val::utf16(tag_name))
-                    .with(e("MCAChannelID"), val::u32(i as u32 + 1))
-                    .with(e("SoundfieldGroupLinkID"), val::uuid(group_link)),
-            );
+        if !self.adm {
+            let (group, group_symbol, group_name, channels): (
+                &str,
+                &str,
+                &str,
+                Vec<(&str, &str, &str)>,
+            ) = match self.channels {
+                2 => (
+                    "SMPTEST20678StandardStereo",
+                    "sgST",
+                    "Standard Stereo",
+                    vec![
+                        ("LeftAudioChannel", "chL", "Left"),
+                        ("RightAudioChannel", "chR", "Right"),
+                    ],
+                ),
+                6 => (
+                    "_51SoundfieldGroup",
+                    "sg51",
+                    "5.1",
+                    vec![
+                        ("LeftAudioChannel", "chL", "Left"),
+                        ("RightAudioChannel", "chR", "Right"),
+                        ("CenterAudioChannel", "chC", "Center"),
+                        ("LFEAudioChannel", "chLFE", "LFE"),
+                        ("LeftSurroundAudioChannel", "chLs", "Left Surround"),
+                        ("RightSurroundAudioChannel", "chRs", "Right Surround"),
+                    ],
+                ),
+                n => panic!("audio_pcm: {n} channels; 2 (stereo) and 6 (5.1) are written"),
+            };
+            let u = |label: &str| derived_uuid(self.seed, &format!("{id}/{label}"));
+            let group_link = u("sg-link");
+            let sg = LocalSet::new(reg.set_key("SoundfieldGroupLabelSubDescriptor"))
+                .with(e("InstanceID"), val::uuid(u("sg")))
+                .with(e("MCALabelDictionaryID"), val::ul(reg.label(group)))
+                .with(e("MCALinkID"), val::uuid(group_link))
+                .with(e("MCATagSymbol"), val::utf16(group_symbol))
+                .with(e("MCATagName"), val::utf16(group_name))
+                .with(
+                    e("RFC5646SpokenLanguage"),
+                    self.language.as_bytes().to_vec(),
+                )
+                // ST 2067-2 §5.3.6.5 Table 7.
+                .with(e("MCATitle"), val::utf16("imferno-builder"))
+                .with(e("MCATitleVersion"), val::utf16("1"))
+                .with(e("MCAAudioContentKind"), val::utf16("PRM"))
+                .with(e("MCAAudioElementKind"), val::utf16("FCMP"));
+            for (i, (label, symbol, tag_name)) in channels.iter().enumerate() {
+                subs.push(
+                    LocalSet::new(reg.set_key("AudioChannelLabelSubDescriptor"))
+                        .with(e("InstanceID"), val::uuid(u(&format!("ch{i}"))))
+                        .with(e("MCALabelDictionaryID"), val::ul(reg.label(label)))
+                        .with(e("MCALinkID"), val::uuid(u(&format!("ch{i}-link"))))
+                        .with(e("MCATagSymbol"), val::utf16(symbol))
+                        .with(e("MCATagName"), val::utf16(tag_name))
+                        .with(e("MCAChannelID"), val::u32(i as u32 + 1))
+                        .with(e("SoundfieldGroupLinkID"), val::uuid(group_link)),
+                );
+            }
+            subs.push(sg);
         }
-        subs.push(sg);
 
         // ST 382 clip-wrapped BWF element: item 16h, element 02h.
         let track_number = 0x1601_0201;
@@ -836,7 +867,11 @@ impl AudioBuilder {
         TrackFile {
             seed: self.seed,
             role: self.role.clone(),
-            kind: EssenceKind::Audio,
+            kind: if self.adm {
+                EssenceKind::Adm
+            } else {
+                EssenceKind::Audio
+            },
             id,
             edit_rate: rate,
             duration: self.samples,
@@ -1394,5 +1429,537 @@ impl IabBuilder {
             file_name: format!("{name}.mxf"),
             klv_ops: Vec::new(),
         }
+    }
+}
+
+// ─── MGA S-ADM ──────────────────────────────────────────────────────────────
+
+/// Builder of an MGA S-ADM Track File (ST 2067-203:2023 with ST 2127-1:2022
+/// and ST 2127-10:2022): one MGA S-ADM Signal clip-wrapped in a single MGA
+/// Sound Element (§5.4), indexed per edit unit with every entry a random
+/// access point (§5.2); an MGA Sound Essence Descriptor (§5.5.1) with a
+/// ContainerConstraintsSubDescriptor (ST 2127-1 §4.2, ST 379-2 §7), one
+/// MGA Audio Metadata SubDescriptor for the S-ADM section (index 1, Audio
+/// Metadata Payload, the S-ADM payload UL: §4.2), its S-ADM Audio Metadata
+/// SubDescriptor (ST 2127-10 §8) and one MGA Soundfield Group Label
+/// SubDescriptor (§5.6, with the ADMAudioProgrammeID of Operational Mode
+/// A, §7.2.2).
+///
+/// The MGA frames are dummies of the right size (silence, no S-ADM
+/// document): imferno does not decode them. The SADMProfileLevelULBatch
+/// is present but empty: ST 2127-10 §10.5 leaves the profile ULs to other
+/// documents and the SMPTE registers imferno embeds define none.
+#[derive(Debug, Clone)]
+pub struct SadmBuilder {
+    pub seed: u64,
+    pub frames: u64,
+    pub edit_rate: Rate,
+    pub channels: u16,
+    /// `None`: derived from the seed.
+    pub timestamp: Option<Timestamp>,
+    pub role: String,
+}
+
+/// The ADMAudioProgrammeID of the builder's MGA soundfield.
+pub const SADM_PROGRAMME_ID: &str = "APR_1001";
+
+impl TrackFile {
+    /// A clip-wrapped MGA S-ADM Track File.
+    pub fn sadm() -> SadmBuilder {
+        SadmBuilder {
+            seed: 1,
+            frames: 3,
+            edit_rate: Rate::new(24, 1),
+            channels: 2,
+            timestamp: None,
+            role: "sadm".into(),
+        }
+    }
+
+    /// The MCALinkIDs of the MGA Soundfield Group Label SubDescriptors of
+    /// the Track File, in header metadata order.
+    pub fn mga_soundfield_link_ids(&self) -> Vec<Uuid> {
+        let e = register().element("MCALinkID");
+        self.model
+            .sets("MGASoundfieldGroupLabelSubDescriptor")
+            .filter_map(|s| Uuid::from_slice(s.get(&e)?).ok())
+            .collect()
+    }
+}
+
+impl SadmBuilder {
+    pub fn seed(mut self, seed: u64) -> Self {
+        self.seed = seed;
+        self
+    }
+    pub fn role(mut self, role: impl Into<String>) -> Self {
+        self.role = role.into();
+        self
+    }
+    pub fn frames(mut self, frames: u64) -> Self {
+        self.frames = frames;
+        self
+    }
+    pub fn edit_rate(mut self, num: i32, den: i32) -> Self {
+        self.edit_rate = Rate::new(num, den);
+        self
+    }
+
+    pub fn build(self) -> TrackFile {
+        let reg = register();
+        let e = |s: &str| reg.element(s);
+        let id = derived_uuid(self.seed, &format!("{}/package", self.role));
+        let name = format!("sadm_{id}");
+        let r = self.edit_rate;
+        let u = |label: &str| derived_uuid(self.seed, &format!("{id}/{label}"));
+        // 48 kHz, 24 bits (§5.5.1 Table 1).
+        let block_align = self.channels * 3;
+        let d = LocalSet::new(reg.set_key("MGASoundEssenceDescriptor"))
+            .with(e("AudioSampleRate"), val::rational(48_000, 1))
+            .with(e("Locked"), val::bool(false))
+            .with(e("ChannelCount"), val::u32(u32::from(self.channels)))
+            .with(e("QuantizationBits"), val::u32(24))
+            .with(
+                e("SoundCompression"),
+                val::ul(reg.label("MGAAudioEssenceUncompressedSoundCoding")),
+            )
+            .with(e("ReferenceImageEditRate"), val::rational(r.num, r.den))
+            .with(e("ReferenceAudioAlignmentLevel"), vec![-20i8 as u8])
+            // ST 2127-1 §8.2 Table 6.
+            .with(e("MGASoundEssenceBlockAlign"), val::u16(block_align))
+            .with(
+                e("MGASoundEssenceAverageBytesPerSecond"),
+                val::u32(48_000 * u32::from(block_align)),
+            );
+        let section = u("sadm-section");
+        let constraints = LocalSet::new(reg.set_key("ContainerConstraintsSubDescriptor"))
+            .with(e("InstanceID"), val::uuid(u("constraints")));
+        // ST 2127-1 §8.3 Table 8; MGAAudioMetadataPayloadULArray an array
+        // of ULs (count, size, items).
+        let metadata = LocalSet::new(reg.set_key("MGAAudioMetadataSubDescriptor"))
+            .with(e("InstanceID"), val::uuid(u("metadata")))
+            .with(e("MGALinkID"), val::uuid(section))
+            .with(e("MGAAudioMetadataIndex"), val::u8(1))
+            .with(e("MGAAudioMetadataIdentifier"), val::u8(2))
+            .with(
+                e("MGAAudioMetadataPayloadULArray"),
+                val::ul_batch(&[reg.label("SerialAudioDefinitionModelMetadataPayload")]),
+            );
+        let sadm = LocalSet::new(reg.set_key("SADMAudioMetadataSubDescriptor"))
+            .with(e("InstanceID"), val::uuid(u("sadm")))
+            .with(e("SADMMetadataSectionLinkID"), val::uuid(section))
+            .with(e("SADMProfileLevelULBatch"), val::ul_batch(&[]));
+        // §5.6.2 Table 3, §7.2.2 Table 8.
+        let label = LocalSet::new(reg.set_key("MGASoundfieldGroupLabelSubDescriptor"))
+            .with(e("InstanceID"), val::uuid(u("soundfield")))
+            .with(
+                e("MCALabelDictionaryID"),
+                val::ul(reg.label("MGASoundfield")),
+            )
+            .with(e("MCALinkID"), val::uuid(u("soundfield-link")))
+            .with(e("MCATagSymbol"), val::utf16("MGASf"))
+            .with(e("MCATagName"), val::utf16("MGA Soundfield"))
+            .with(e("RFC5646SpokenLanguage"), b"en".to_vec())
+            .with(e("MCATitle"), val::utf16("imferno-builder"))
+            .with(e("MCATitleVersion"), val::utf16("1"))
+            .with(e("MCAContent"), val::utf16("PRM"))
+            .with(e("MCAUseClass"), val::utf16("FCMP"))
+            .with(e("MGAMetadataSectionLinkID"), val::uuid(section))
+            .with(e("ADMAudioProgrammeID"), val::utf16(SADM_PROGRAMME_ID));
+        // ST 2127-1 §5.1 Table 3: GC Sound Item 16h, one element, Clip-
+        // wrapped MGA Sound Element 0Fh, element 1.
+        let track_number = 0x1601_0f01;
+        let container = reg.label("MXFGCClipWrappedMGA");
+        let stamp = self
+            .timestamp
+            .unwrap_or_else(|| Timestamp::from_seed(self.seed));
+        let (sets, _) = Skeleton {
+            seed: self.seed,
+            id,
+            name: &name,
+            edit_rate: r,
+            duration: self.frames,
+            data_definition: "SoundEssenceTrack",
+            track_number,
+            essence_container: container,
+            descriptor: d,
+            sub_descriptors: vec![constraints, metadata, sadm, label],
+            timestamp: stamp,
+        }
+        .build();
+        // One MGA frame per edit unit (ST 2127-1 §4.3): the samples of one
+        // edit unit, in silence.
+        let per_frame = 48_000 * r.den as u64 / r.num.max(1) as u64 * u64::from(block_align);
+        let offsets: Vec<u64> = (0..self.frames).map(|i| i * per_frame).collect();
+        let essence = Essence {
+            key: gc_element_key(track_number),
+            wrapping: Wrapping::Clip,
+            elements: vec![vec![0u8; (per_frame * self.frames) as usize]],
+            length: BerLength::Fixed(8),
+        };
+        TrackFile {
+            seed: self.seed,
+            role: self.role.clone(),
+            kind: EssenceKind::Sadm,
+            id,
+            edit_rate: r,
+            duration: self.frames,
+            model: model(
+                self.seed,
+                id,
+                sets,
+                container,
+                essence,
+                IndexTable::VbrUnits {
+                    flags: 0x80,
+                    offsets,
+                },
+                r,
+            ),
+            file_name: format!("{name}.mxf"),
+            klv_ops: Vec::new(),
+        }
+    }
+}
+
+// ─── ACES ───────────────────────────────────────────────────────────────────
+
+/// The Type 5 UUID Name Space ID of the Ancillary Resource ID of a Target
+/// Frame (ST 2067-50:2018 §8.2.5.4).
+const TARGET_FRAME_NAMESPACE: [u8; 16] = [
+    0xbb, 0xa4, 0x15, 0x61, 0xc5, 0x05, 0x4c, 0x9c, 0xab, 0x5a, 0x71, 0xc6, 0x8c, 0x2d, 0x70, 0xea,
+];
+
+/// The Ancillary Resource ID of a Target Frame (ST 2067-50:2018 §8.2.5.4):
+/// a version 5 UUID (RFC 4122 §4.3) of the SHA-1 hash of the resource, in
+/// the name space of §8.2.5.4.
+pub fn ancillary_resource_id(resource: &[u8]) -> Uuid {
+    use sha1::{Digest, Sha1};
+    let name = Sha1::digest(resource);
+    let mut h = Sha1::new();
+    h.update(TARGET_FRAME_NAMESPACE);
+    h.update(name);
+    let d = h.finalize();
+    let mut b = [0u8; 16];
+    b.copy_from_slice(&d[..16]);
+    b[6] = (b[6] & 0x0f) | 0x50;
+    b[8] = (b[8] & 0x3f) | 0x80;
+    Uuid::from_bytes(b)
+}
+
+fn crc32(bytes: &[u8]) -> u32 {
+    let mut c = !0u32;
+    for &b in bytes {
+        c ^= u32::from(b);
+        for _ in 0..8 {
+            c = if c & 1 != 0 {
+                0xedb8_8320 ^ (c >> 1)
+            } else {
+                c >> 1
+            };
+        }
+    }
+    !c
+}
+
+/// A 1×1 black PNG of 16-bit RGB (ST 2067-50:2018 Annex B: bit depth 16,
+/// colour type 2, no interlace, no PLTE, gAMA, iCCP or sRGB chunk), its
+/// image data one stored deflate block.
+pub fn target_frame_png() -> Vec<u8> {
+    let mut out = vec![0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a];
+    let mut chunk = |kind: &[u8; 4], data: &[u8]| {
+        out.extend((data.len() as u32).to_be_bytes());
+        let mut crc_in = kind.to_vec();
+        crc_in.extend_from_slice(data);
+        out.extend_from_slice(&crc_in);
+        out.extend(crc32(&crc_in).to_be_bytes());
+    };
+    chunk(b"IHDR", &[0, 0, 0, 1, 0, 0, 0, 1, 16, 2, 0, 0, 0]);
+    // One scanline: filter type 0, then R, G and B of 16 bits.
+    let raw = [0u8; 7];
+    let (mut a, mut b) = (1u32, 0u32);
+    for &x in &raw {
+        a = (a + u32::from(x)) % 65521;
+        b = (b + a) % 65521;
+    }
+    let mut z = vec![0x78, 0x01, 0x01];
+    z.extend((raw.len() as u16).to_le_bytes());
+    z.extend((!(raw.len() as u16)).to_le_bytes());
+    z.extend_from_slice(&raw);
+    z.extend(((b << 16) | a).to_be_bytes());
+    chunk(b"IDAT", &z);
+    chunk(b"IEND", &[]);
+    out
+}
+
+/// Builder of an ACES Image Track File for Application #5 (ST 2067-50:2018
+/// with ST 2065-5:2016): ACES images frame-wrapped (§8.2.1) with the ACES
+/// picture element key (ST 2065-5 §7.1), an RGBA Picture Essence
+/// Descriptor filled in as ST 2065-5 Tables 10 and 16 ask, a
+/// ContainerConstraintsSubDescriptor (ST 379-2 §7), an ACES Picture
+/// SubDescriptor with all four Mastering Display items (§8.2.4) and one
+/// Target Frame: a PNG in a Generic Stream partition of its own (§8.2.1)
+/// with its Target Frame SubDescriptor (§8.2.5).
+///
+/// The images are dummies of constant size that start with the ST 2065-4
+/// magic number: imferno does not decode them.
+#[derive(Debug, Clone)]
+pub struct AcesBuilder {
+    pub seed: u64,
+    pub frames: u64,
+    pub width: u32,
+    pub height: u32,
+    pub edit_rate: Rate,
+    /// Bytes of each image.
+    pub image_size: usize,
+    /// `None`: derived from the seed.
+    pub timestamp: Option<Timestamp>,
+    pub role: String,
+}
+
+/// The BodySID of the Generic Stream partition of the Target Frame.
+pub const TARGET_FRAME_SID: u32 = 3;
+
+impl TrackFile {
+    /// A frame-wrapped ACES Image Track File.
+    pub fn aces() -> AcesBuilder {
+        AcesBuilder {
+            seed: 1,
+            frames: 3,
+            width: 1920,
+            height: 1080,
+            edit_rate: Rate::new(24, 1),
+            image_size: 64,
+            timestamp: None,
+            role: "picture".into(),
+        }
+    }
+}
+
+impl AcesBuilder {
+    pub fn seed(mut self, seed: u64) -> Self {
+        self.seed = seed;
+        self
+    }
+    pub fn role(mut self, role: impl Into<String>) -> Self {
+        self.role = role.into();
+        self
+    }
+    pub fn frames(mut self, frames: u64) -> Self {
+        self.frames = frames;
+        self
+    }
+    pub fn width(mut self, width: u32) -> Self {
+        self.width = width;
+        self
+    }
+    pub fn height(mut self, height: u32) -> Self {
+        self.height = height;
+        self
+    }
+    pub fn edit_rate(mut self, num: i32, den: i32) -> Self {
+        self.edit_rate = Rate::new(num, den);
+        self
+    }
+
+    pub fn build(self) -> TrackFile {
+        let reg = register();
+        let e = |s: &str| reg.element(s);
+        let id = derived_uuid(self.seed, &format!("{}/package", self.role));
+        let name = format!("aces_{id}");
+        let u = |label: &str| derived_uuid(self.seed, &format!("{id}/{label}"));
+        let gcd = {
+            let (mut a, mut b) = (self.width, self.height);
+            while b != 0 {
+                (a, b) = (b, a % b);
+            }
+            a.max(1)
+        };
+        // ST 2065-5:2016 §10.3.1: B, G and R of 16-bit half floats (253).
+        let mut layout = vec![b'B', 253, b'G', 253, b'R', 253];
+        layout.resize(16, 0);
+        let d = LocalSet::new(reg.set_key("RGBADescriptor"))
+            .with(
+                e("PictureCompression"),
+                val::ul(reg.label("ACESUncompressedMonoscopicWithoutAlpha")),
+            )
+            .with(e("FrameLayout"), val::u8(0))
+            .with(e("StoredWidth"), val::u32(self.width))
+            .with(e("StoredHeight"), val::u32(self.height))
+            .with(e("DisplayWidth"), val::u32(self.width))
+            .with(e("DisplayHeight"), val::u32(self.height))
+            .with(e("DisplayXOffset"), val::i32(0))
+            .with(e("DisplayYOffset"), val::i32(0))
+            .with(
+                e("ImageAspectRatio"),
+                val::rational((self.width / gcd) as i32, (self.height / gcd) as i32),
+            )
+            .with(
+                e("VideoLineMap"),
+                val::batch(&[val::i32(0), val::i32(0)], 4),
+            )
+            .with(
+                e("TransferCharacteristic"),
+                val::ul(reg.label("TransferCharacteristic_linear")),
+            )
+            .with(
+                e("ColorPrimaries"),
+                val::ul(reg.label("ColorPrimaries_ACES")),
+            )
+            .with(e("ScanningDirection"), val::u8(0))
+            .with(e("PixelLayout"), layout);
+        let constraints = LocalSet::new(reg.set_key("ContainerConstraintsSubDescriptor"))
+            .with(e("InstanceID"), val::uuid(u("constraints")));
+        // §8.2.4: the Mastering Display items of a display with the
+        // primaries and white point of ITU-R BT.709, 100 cd/m².
+        let chroma = |x: u16, y: u16| [val::u16(x), val::u16(y)].concat();
+        let aces_id = u("aces-picture");
+        let aces = LocalSet::new(reg.set_key("ACESPictureSubDescriptor"))
+            .with(e("InstanceID"), val::uuid(aces_id))
+            .with(e("ACESAuthoringInformation"), val::utf16("imferno-builder"))
+            .with(
+                e("ACESMasteringDisplayPrimaries"),
+                [
+                    chroma(32000, 16500),
+                    chroma(15000, 30000),
+                    chroma(7500, 3000),
+                ]
+                .concat(),
+            )
+            .with(
+                e("ACESMasteringDisplayWhitePointChromaticity"),
+                chroma(15635, 16450),
+            )
+            .with(
+                e("ACESMasteringDisplayMaximumLuminance"),
+                val::u32(1_000_000),
+            )
+            .with(e("ACESMasteringDisplayMinimumLuminance"), val::u32(500));
+        let png = target_frame_png();
+        let target = LocalSet::new(reg.set_key("TargetFrameSubDescriptor"))
+            .with(e("InstanceID"), val::uuid(u("target-frame")))
+            .with(
+                e("TargetFrameAncillaryResourceID"),
+                val::uuid(ancillary_resource_id(&png)),
+            )
+            .with(e("MediaType"), val::utf16("image/png"))
+            .with(e("TargetFrameIndex"), val::u64(0))
+            .with(
+                e("TargetFrameTransferCharacteristic"),
+                val::ul(reg.label("TransferCharacteristic_ITU709")),
+            )
+            .with(
+                e("TargetFrameColorPrimaries"),
+                val::ul(reg.label("ColorPrimaries_ITU709")),
+            )
+            .with(e("TargetFrameComponentMaxRef"), val::u32(65535))
+            .with(e("TargetFrameComponentMinRef"), val::u32(0))
+            .with(e("TargetFrameEssenceStreamID"), val::u32(TARGET_FRAME_SID))
+            .with(e("ACESPictureSubDescriptorInstanceID"), val::uuid(aces_id))
+            .with(
+                e("TargetFrameViewingEnvironment"),
+                val::ul(reg.label("HDTVReferenceViewingEnvironment")),
+            );
+        // ST 2065-5 §7.1 Table 2: picture item 15h, one element,
+        // frame-wrapped ACES 12h, element 1.
+        let track_number = 0x1501_1201;
+        let container = reg.label("MXFGCFrameWrappedACESPictures");
+        let stamp = self
+            .timestamp
+            .unwrap_or_else(|| Timestamp::from_seed(self.seed));
+        let (sets, _) = Skeleton {
+            seed: self.seed,
+            id,
+            name: &name,
+            edit_rate: self.edit_rate,
+            duration: self.frames,
+            data_definition: "PictureEssenceTrack",
+            track_number,
+            essence_container: container,
+            descriptor: d,
+            sub_descriptors: vec![constraints, aces, target],
+            timestamp: stamp,
+        }
+        .build();
+        // ST 2065-4: the magic number 76 2f 31 01 and version 2, then the
+        // rest of the image as zeros.
+        let image = |i: u64| {
+            let mut v = vec![0x76, 0x2f, 0x31, 0x01, 2, 0, 0, 0];
+            v.push((i & 0xff) as u8);
+            v.resize(self.image_size.max(9), 0);
+            v
+        };
+        let essence = Essence {
+            key: gc_element_key(track_number),
+            wrapping: Wrapping::Frame,
+            elements: (0..self.frames).map(image).collect(),
+            length: BerLength::Fixed(4),
+        };
+        let mut m = model(
+            self.seed,
+            id,
+            sets,
+            container,
+            essence,
+            IndexTable::Vbr {
+                flags: 0x80,
+                delta_entry: true,
+            },
+            self.edit_rate,
+        );
+        m.generic_streams.push(crate::mxf::GenericStream {
+            body_sid: TARGET_FRAME_SID,
+            data: png,
+        });
+        TrackFile {
+            seed: self.seed,
+            role: self.role.clone(),
+            kind: EssenceKind::Picture,
+            id,
+            edit_rate: self.edit_rate,
+            duration: self.frames,
+            model: m,
+            file_name: format!("{name}.mxf"),
+            klv_ops: Vec::new(),
+        }
+    }
+}
+
+#[cfg(test)]
+mod plugin_tests {
+    use super::*;
+
+    #[test]
+    fn target_frame_png_chunks_carry_their_crc() {
+        let png = target_frame_png();
+        assert!(png.starts_with(&[0x89, b'P', b'N', b'G']));
+        // The CRC of an empty IEND chunk (ISO/IEC 15948).
+        assert!(png.ends_with(&[b'I', b'E', b'N', b'D', 0xae, 0x42, 0x60, 0x82]));
+        // IHDR: 1×1, 16 bits, colour type 2.
+        assert_eq!(&png[16..26], &[0, 0, 0, 1, 0, 0, 0, 1, 16, 2]);
+    }
+
+    #[test]
+    fn ancillary_resource_id_is_a_version_5_uuid() {
+        let id = ancillary_resource_id(&target_frame_png());
+        assert_eq!(id.get_version_num(), 5);
+        assert_ne!(id, ancillary_resource_id(b"other"));
+    }
+
+    #[test]
+    fn plugin_track_files_have_their_descriptors() {
+        let sadm = TrackFile::sadm().build();
+        assert_eq!(sadm.kind, EssenceKind::Sadm);
+        assert_eq!(sadm.mga_soundfield_link_ids().len(), 1);
+        let adm = TrackFile::audio_pcm(48_000, 2).adm(true).build();
+        assert_eq!(adm.kind, EssenceKind::Adm);
+        assert!(adm
+            .model
+            .sets("AudioChannelLabelSubDescriptor")
+            .next()
+            .is_none());
+        let aces = TrackFile::aces().build();
+        assert_eq!(aces.model.generic_streams.len(), 1);
+        assert!(aces.model.sets("TargetFrameSubDescriptor").next().is_some());
     }
 }

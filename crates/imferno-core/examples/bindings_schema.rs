@@ -40,6 +40,10 @@ fn main() {
             "RuleInfo",
             gen.subschema_for::<imferno_core::diagnostics::rule::RuleInfo>(),
         ),
+        (
+            "MxfOutline",
+            gen.subschema_for::<imferno_core::mxf::outline::MxfOutline>(),
+        ),
     ];
 
     let definitions: Map<String, Value> = gen

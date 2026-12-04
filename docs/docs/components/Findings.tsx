@@ -42,7 +42,7 @@ export function summarize(issues: Issue[]) {
  * column (`CPL_x.xml:41:7`) or byte offset, then the element path, or else
  * the place in the composition (`Segment 2 › Sequence 1a2b3c4d`).
  */
-export function whereOf(loc: Issue): { file: string | null; line: number | null; label: string | null; place: string | null } | null {
+export function whereOf(loc: Issue): { file: string | null; line: number | null; offset: number | null; label: string | null; place: string | null } | null {
     if (!loc) return null;
     const cplId = loc.cplId ?? null;
     const fileName: string | null = loc.file ?? loc.cplFilename ?? null;
@@ -64,7 +64,7 @@ export function whereOf(loc: Issue): { file: string | null; line: number | null;
     }
     if (!label && !place) return null;
     const base = fileName ? String(fileName).split(/[\\/]/).pop() ?? null : null;
-    return { file: base, line: loc.line ?? null, label, place };
+    return { file: base, line: loc.line ?? null, offset: loc.line == null ? (loc.offset ?? null) : null, label, place };
 }
 
 /** What a check from XML alone covers, for the copied report. */
@@ -89,7 +89,7 @@ export function reportText(title: string, issues: Issue[], scope: string = XML_O
     return out.join('\n') + '\n';
 }
 
-function FindingItem({ issue, canOpen, onOpen }: { issue: Issue; canOpen: (file: string) => boolean; onOpen: (file: string, line: number | null) => void }) {
+function FindingItem({ issue, canOpen, onOpen }: { issue: Issue; canOpen: (file: string) => boolean; onOpen: (file: string, line: number | null, offset: number | null) => void }) {
     const sev = sevKey(issue.severity);
     const st = SEV_STYLE[sev];
     const where = whereOf(issue.location);
@@ -107,7 +107,7 @@ function FindingItem({ issue, canOpen, onOpen }: { issue: Issue; canOpen: (file:
                         (where.file && canOpen(where.file) ? (
                             <button
                                 type="button"
-                                onClick={() => onOpen(where.file!, where.line)}
+                                onClick={() => onOpen(where.file!, where.line, where.offset)}
                                 title="Show this place in the file"
                                 className="font-mono text-amber-700 dark:text-amber-500 underline underline-offset-2 cursor-pointer bg-transparent border-0 p-0 break-all text-left"
                             >
@@ -149,7 +149,7 @@ export default function Findings({
     scope?: string;
     issues: Issue[];
     canOpen: (file: string) => boolean;
-    onOpen: (file: string, line: number | null) => void;
+    onOpen: (file: string, line: number | null, offset: number | null) => void;
 }) {
     const [copied, setCopied] = useState<'ok' | 'failed' | null>(null);
     const s = summarize(issues);

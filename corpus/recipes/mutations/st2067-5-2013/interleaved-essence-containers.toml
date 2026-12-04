@@ -1,0 +1,26 @@
+format = 3
+name = "interleaved-essence-containers"
+case = "mutations/st2067-5-2013/interleaved-essence-containers"
+seed = 1
+description = "The App #2 2013 base package with one change: in the picture Track File, a second essence container, of a BodySID of its own, holds a copy of the first 2 edit units and is indexed in the partition after it. This breaks ST 2067-5:2013 §5.1.4 (interleaved essence containers), reported as an error."
+expect = "ST2067-5:2013:5.1.4/InterleavedEssenceContainers Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2013"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/second_container"
+value = "2"

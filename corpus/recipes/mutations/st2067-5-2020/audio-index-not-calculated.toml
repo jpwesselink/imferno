@@ -1,0 +1,26 @@
+format = 3
+name = "audio-index-not-calculated"
+case = "mutations/st2067-5-2020/audio-index-not-calculated"
+seed = 5
+description = "The App #2E 2020 base package with one change: in the audio Track File, the index table lists an index entry per edit unit instead of an EditUnitByteCount. This breaks ST 2067-5:2020 §5.1.8 (audio index not calculated), reported as an error."
+expect = "ST2067-5:2020:5.1.8/AudioIndexNotCalculated Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/audio/index_table"
+value = "entries"

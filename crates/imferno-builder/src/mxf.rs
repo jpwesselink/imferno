@@ -51,6 +51,14 @@ pub const GENERIC_STREAM_DATA_ELEMENT: Ul = Ul([
     0x06, 0x0e, 0x2b, 0x34, 0x01, 0x01, 0x01, 0x0c, 0x0d, 0x01, 0x05, 0x09, 0x01, 0x00, 0x00, 0x00,
 ]);
 
+/// The key of the first element of a Generic Container system item (ST
+/// 379-2 §9.2.1 Table 2): item type 04h (SDTI-CP compatible system item),
+/// system scheme 01h, element 01h (the first metadata element of the
+/// item, the System Metadata Pack of the SDTI-CP compatible scheme).
+pub const SYSTEM_METADATA_PACK: Ul = Ul([
+    0x06, 0x0e, 0x2b, 0x34, 0x02, 0x05, 0x01, 0x01, 0x0d, 0x01, 0x03, 0x01, 0x04, 0x01, 0x01, 0x00,
+]);
+
 /// A resource in a Generic Stream partition of its own, such as an ACES
 /// Target Frame (ST 2067-50:2018 §8.2.1).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -114,6 +122,9 @@ pub enum IndexPlacement {
     LeadEssence,
     /// In the footer partition.
     Footer,
+    /// With the essence in several body partitions: every index table
+    /// segment in one body partition, after the first essence partition.
+    AfterFirstEssence,
 }
 
 /// A complete MXF Track File, before serialization.
@@ -161,6 +172,27 @@ pub struct TrackFileModel {
     /// with a VBR index following it: each partition of essence is
     /// followed by the index table of its edit units); 1: one.
     pub essence_partitions: usize,
+    /// The edit units of each essence partition, in file order, in place
+    /// of an even split into `essence_partitions` (frame-wrapped essence
+    /// with a VBR index); empty: the even split.
+    pub partition_units: Vec<usize>,
+    /// (element, key): essence elements written with another key than
+    /// `essence.key`, elements numbered from 0.
+    pub element_keys: Vec<(usize, Ul)>,
+    /// A Generic Container system item, one System Metadata Pack, in
+    /// front of each essence element: each element a content package that
+    /// starts with its system item (ST 379-2 §6.2), which the index
+    /// entries point at.
+    pub system_item: bool,
+    /// The VBR index lists only the first n essence elements; `None`:
+    /// all of them.
+    pub index_units: Option<usize>,
+    /// A second essence container (ST 2067-5 §5.1.4 forbids it) after the
+    /// first: a body partition of a BodySID of its own holding a copy of
+    /// the first n essence elements, followed by an index partition with
+    /// their VBR index table (an IndexSID of its own, from edit unit 0);
+    /// 0: none.
+    pub second_container: usize,
 }
 
 /// Where each partition of a written file is.
@@ -283,10 +315,24 @@ impl TrackFileModel {
     fn essence_bytes(&self) -> (Vec<u8>, Vec<u64>) {
         let mut out = Vec::new();
         let mut offsets = Vec::new();
-        for e in &self.essence.elements {
+        for (i, e) in self.essence.elements.iter().enumerate() {
             offsets.push(out.len() as u64);
+            if self.system_item {
+                // A System Metadata Pack of 57 bytes, all zero but its
+                // Continuity Count (bytes 5 and 6), the number of the
+                // content package.
+                let mut pack = vec![0u8; 57];
+                pack[5..7].copy_from_slice(&(i as u16).to_be_bytes());
+                Klv::new(SYSTEM_METADATA_PACK, pack).encode_into(&mut out);
+            }
+            let key = self
+                .element_keys
+                .iter()
+                .rev()
+                .find(|(k, _)| *k == i)
+                .map_or(self.essence.key, |(_, key)| *key);
             Klv {
-                key: self.essence.key,
+                key,
                 length: self.essence.length,
                 value: e.clone(),
             }
@@ -325,13 +371,44 @@ impl TrackFileModel {
     /// stream offsets are `offsets`, the first segment numbered
     /// `first_segment` (for its InstanceID).
     fn index_bytes_from(&self, offsets: &[u64], start_unit: u64, first_segment: usize) -> Vec<u8> {
+        self.stream_index_bytes(offsets, start_unit, first_segment, None)
+    }
+
+    /// The (BodySID, IndexSID) of the second essence container: the first
+    /// stream IDs above those the file uses.
+    fn second_sids(&self) -> (u32, u32) {
+        let top = self
+            .generic_streams
+            .iter()
+            .map(|g| g.body_sid)
+            .chain([self.body_sid, self.index_sid])
+            .max()
+            .unwrap_or(0);
+        (top + 1, top + 2)
+    }
+
+    /// [`Self::index_bytes_from`], of the second essence container when
+    /// `second` gives its (BodySID, IndexSID).
+    fn stream_index_bytes(
+        &self,
+        offsets: &[u64],
+        start_unit: u64,
+        first_segment: usize,
+        second: Option<(u32, u32)>,
+    ) -> Vec<u8> {
         let Some(index) = &self.index else {
             return Vec::new();
         };
+        let (body_sid, index_sid) = second.unwrap_or((self.body_sid, self.index_sid));
         let reg = register();
         let e = |s: &str| reg.element(s);
         let segment = |k: usize, start: u64, duration: u64| {
-            let instance = if k == 0 {
+            let instance = if second.is_some() {
+                crate::derived_uuid(
+                    k as u64,
+                    &format!("{}/second/segment", self.index_instance_id),
+                )
+            } else if k == 0 {
                 self.index_instance_id
             } else {
                 crate::derived_uuid(k as u64, &format!("{}/segment", self.index_instance_id))
@@ -352,8 +429,8 @@ impl TrackFileModel {
             } => {
                 let mut seg = segment(0, 0, self.duration());
                 seg.set(e("EditUnitByteCount"), val::u32(*edit_unit_byte_count));
-                seg.set(e("IndexStreamID"), val::u32(self.index_sid));
-                seg.set(e("EssenceStreamID"), val::u32(self.body_sid));
+                seg.set(e("IndexStreamID"), val::u32(index_sid));
+                seg.set(e("EssenceStreamID"), val::u32(body_sid));
                 segments.push(seg);
             }
             IndexTable::Vbr { .. } | IndexTable::VbrUnits { .. } => {
@@ -369,8 +446,8 @@ impl TrackFileModel {
                     let start = start_unit + (k * INDEX_ENTRIES_PER_SEGMENT) as u64;
                     let mut seg = segment(first_segment + k, start, chunk.len() as u64);
                     seg.set(e("EditUnitByteCount"), val::u32(0));
-                    seg.set(e("IndexStreamID"), val::u32(self.index_sid));
-                    seg.set(e("EssenceStreamID"), val::u32(self.body_sid));
+                    seg.set(e("IndexStreamID"), val::u32(index_sid));
+                    seg.set(e("EssenceStreamID"), val::u32(body_sid));
                     seg.set(e("SliceCount"), val::u8(0));
                     seg.set(e("PositionTableCount"), val::u8(0));
                     // One delta entry: the single essence element of each unit.
@@ -400,10 +477,59 @@ impl TrackFileModel {
         out
     }
 
+    /// The edit units of each essence partition when the essence is
+    /// written in more than one (`essence_partitions`, the edit units given,
+    /// or the index after the first), `None` when it is written in one. An
+    /// error when a split is asked for that cannot be written: fewer than
+    /// two partitions, units that do not add up to the essence elements,
+    /// or essence that is not frame-wrapped with a VBR index of every
+    /// element (whose segments follow each partition).
+    pub fn partition_split(&self) -> Result<Option<Vec<usize>>, String> {
+        let elements = self.essence.elements.len();
+        let asked = !self.partition_units.is_empty()
+            || self.essence_partitions > 1
+            || self.index_placement == IndexPlacement::AfterFirstEssence;
+        if !asked {
+            return Ok(None);
+        }
+        let units: Vec<usize> = if self.partition_units.is_empty() {
+            let split = self.essence_partitions.min(elements).max(1);
+            let per = elements.div_ceil(split).max(1);
+            (0..elements)
+                .collect::<Vec<_>>()
+                .chunks(per)
+                .map(<[usize]>::len)
+                .collect()
+        } else {
+            self.partition_units.clone()
+        };
+        if units.len() < 2 {
+            return Err(format!(
+                "essence_partitions: {elements} essence element(s) are not written in more than one partition"
+            ));
+        }
+        if units.iter().sum::<usize>() != elements || units.contains(&0) {
+            return Err(format!(
+                "essence_partitions: partitions of {units:?} edit units, the essence has {elements} elements"
+            ));
+        }
+        if self.essence.wrapping != Wrapping::Frame
+            || !matches!(self.index, Some(IndexTable::Vbr { .. }))
+            || self.index_units.is_some()
+        {
+            return Err(
+                "essence_partitions: needs frame-wrapped essence with a VBR index of every element"
+                    .to_string(),
+            );
+        }
+        Ok(Some(units))
+    }
+
     /// Serialize the file; also returns where its partitions are.
     pub fn write_with_layout(&self) -> (Vec<u8>, Layout) {
         let (essence, offsets) = self.essence_bytes();
-        let index = self.index_bytes(&offsets);
+        let indexed = &offsets[..self.index_units.unwrap_or(offsets.len()).min(offsets.len())];
+        let index = self.index_bytes(indexed);
         let header = self.header_metadata_bytes(self.header_fill);
 
         let mut parts = vec![Part {
@@ -434,38 +560,52 @@ impl TrackFileModel {
             body_sid: 0,
         };
         let mut footer_index = Vec::new();
-        let split = self.essence_partitions.min(offsets.len());
+        // The essence of the second essence container: a copy of the first
+        // edit units.
+        let second = (self.second_container > 0).then(|| {
+            let to = offsets
+                .get(self.second_container)
+                .map_or(essence_part.essence.len(), |o| *o as usize);
+            essence_part.essence[..to].to_vec()
+        });
+        let (units, split_ok) = match self.partition_split() {
+            Ok(Some(units)) => (units, true),
+            Ok(None) => (Vec::new(), false),
+            Err(e) => panic!("{e}"),
+        };
         match self.index_placement {
-            // Frame-wrapped essence in `split` partitions of (nearly) equal
-            // numbers of edit units, each followed by its index.
-            IndexPlacement::FollowEssence
-                if split > 1
-                    && self.essence.wrapping == Wrapping::Frame
-                    && matches!(self.index, Some(IndexTable::Vbr { .. })) =>
-            {
-                let per = offsets.len().div_ceil(split);
+            // Frame-wrapped essence in several partitions, each followed by
+            // its index, or all index table segments after the first.
+            IndexPlacement::FollowEssence | IndexPlacement::AfterFirstEssence if split_ok => {
+                let after_first = self.index_placement == IndexPlacement::AfterFirstEssence;
                 // The number of the next index table segment.
                 let mut segment = 0;
-                for (k, units) in offsets.chunks(per).enumerate() {
-                    let first = k * per;
+                let mut first = 0;
+                for (k, n) in units.iter().enumerate() {
+                    let units = &offsets[first..first + n];
                     let from = units[0] as usize;
                     let to = offsets
-                        .get(first + units.len())
+                        .get(first + n)
                         .map_or(essence_part.essence.len(), |o| *o as usize);
                     parts.push(Part {
                         essence: essence_part.essence[from..to].to_vec(),
                         ..essence_part.clone()
                     });
-                    parts.push(index_part(self.index_bytes_from(
-                        units,
-                        first as u64,
-                        segment,
-                    )));
-                    segment += units.len().div_ceil(INDEX_ENTRIES_PER_SEGMENT);
+                    if !after_first {
+                        parts.push(index_part(self.index_bytes_from(
+                            units,
+                            first as u64,
+                            segment,
+                        )));
+                        segment += units.len().div_ceil(INDEX_ENTRIES_PER_SEGMENT);
+                    } else if k == 0 {
+                        parts.push(index_part(index.clone()));
+                    }
+                    first += n;
                 }
             }
             _ if index.is_empty() => parts.push(essence_part),
-            IndexPlacement::FollowEssence => {
+            IndexPlacement::FollowEssence | IndexPlacement::AfterFirstEssence => {
                 parts.push(essence_part);
                 parts.push(index_part(index.clone()));
             }
@@ -480,6 +620,28 @@ impl TrackFileModel {
         }
         if self.footer_index_copy && footer_index.is_empty() {
             footer_index = index;
+        }
+        if let Some(essence) = second {
+            let n = self.second_container.min(offsets.len());
+            let (body_sid, index_sid) = self.second_sids();
+            parts.push(Part {
+                kind: Kind::Body,
+                status: self.body_status,
+                header: Vec::new(),
+                index: Vec::new(),
+                essence,
+                index_sid: 0,
+                body_sid,
+            });
+            parts.push(Part {
+                index_sid,
+                ..index_part(self.stream_index_bytes(
+                    &offsets[..n],
+                    0,
+                    0,
+                    Some((body_sid, index_sid)),
+                ))
+            });
         }
         for g in &self.generic_streams {
             parts.push(Part {
@@ -543,7 +705,8 @@ impl TrackFileModel {
             ..Layout::default()
         };
         let mut previous = 0u64;
-        let mut stream_offset = 0u64;
+        // The stream offset of each essence container, by BodySID.
+        let mut stream_offsets: Vec<(u32, u64)> = Vec::new();
         for (p, start) in parts.iter().zip(&starts) {
             let this = start - base;
             let mut body = Vec::new();
@@ -592,7 +755,10 @@ impl TrackFileModel {
                 index_byte_count: index_count,
                 index_sid: p.index_sid,
                 body_offset: if p.body_sid != 0 && p.kind != Kind::GenericStream {
-                    stream_offset
+                    stream_offsets
+                        .iter()
+                        .find(|(sid, _)| *sid == p.body_sid)
+                        .map_or(0, |(_, o)| *o)
                 } else {
                     0
                 },
@@ -607,8 +773,14 @@ impl TrackFileModel {
             pack.encode_into(&mut out);
             out.extend(body);
             layout.partitions.push((p.body_sid, this));
-            if p.kind != Kind::GenericStream {
-                stream_offset += p.essence.len() as u64;
+            if p.kind != Kind::GenericStream && !p.essence.is_empty() {
+                match stream_offsets
+                    .iter_mut()
+                    .find(|(sid, _)| *sid == p.body_sid)
+                {
+                    Some((_, o)) => *o += p.essence.len() as u64,
+                    None => stream_offsets.push((p.body_sid, p.essence.len() as u64)),
+                }
             }
             previous = this;
         }

@@ -1652,6 +1652,18 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
         ("trackfile/unplayed/item/EssenceData/LinkedPackageID", "patch:31:ff"),
         ("trackfile/unplayed/item/SourceClip#0/SourcePackageID", "patch:31:ff"),
     ]),
+    // An image resource whose stream holds the start of a JPEG file.
+    on(APP2_2016, "ST2067-2:2016:5.4.5/TimedTextImageNotPng", E, &[
+        ("trackfile/timed-text/timed_text_resource", "image a.png"),
+        ("trackfile/timed-text/generic_stream/0", "hex:ffd8ffe000104a464946000101"),
+    ]),
+    // A font resource the document uses whose stream holds the start of a
+    // WOFF file.
+    m("ST2067-2:2020:5.4.6/TimedTextFontNotOpenType", E, &[
+        ("trackfile/timed-text/timed_text_resource", "font Gill"),
+        ("trackfile/timed-text/essence", "replace:<p begin==><p tts:fontFamily=\"Gill\" begin="),
+        ("trackfile/timed-text/generic_stream/0", "hex:774f46460001000000000000"),
+    ]),
 ];
 
 #[cfg(test)]

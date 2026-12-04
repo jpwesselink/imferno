@@ -561,6 +561,114 @@ pub fn check_ancillary_resource_ids(
     issues
 }
 
+/// The Ancillary Resources of a timed text Track File, from its header
+/// metadata: AncillaryResourceID, MIMEType and EssenceStreamID.
+fn ancillary_resource_streams(regxml: &str) -> Vec<(String, Option<String>, Option<u32>)> {
+    extract_all_fields(regxml, "DCTimedTextResourceSubDescriptor")
+        .iter()
+        .filter_map(|sub| {
+            let id = extract_field(sub, "AncillaryResourceID")?;
+            let mime = extract_field(sub, "MIMEType").map(|m| m.trim().to_string());
+            let sid = extract_field(sub, "EssenceStreamID").and_then(|v| v.trim().parse().ok());
+            Some((bare_uuid(&id), mime, sid))
+        })
+        .collect()
+}
+
+/// The PNG signature (ISO 15948 §5.2).
+const PNG_SIGNATURE: [u8; 8] = [0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a];
+
+/// The first four bytes of an OpenType font file (ISO/IEC 14496-22 §5.2,
+/// §5.1 for a collection): sfnt version 00010000h or 'OTTO', or 'ttcf'.
+const OPENTYPE_TAGS: [[u8; 4]; 3] = [[0, 1, 0, 0], *b"OTTO", *b"ttcf"];
+
+/// (2013, 2016 §5.4.5) image resources are PNG files; (2020 §5.4.6) font
+/// resources are OpenType font files. Each Ancillary Resource is found
+/// by its EssenceStreamID among the Generic Stream partitions `streams`
+/// (BodySID, first bytes of the resource, at most eight); only its first
+/// bytes are compared. A resource whose stream is not there is not
+/// checked here.
+pub fn check_ancillary_resource_formats(
+    regxml: &str,
+    streams: &[(u32, Vec<u8>)],
+    path: &Path,
+    spec_ed: St2067_2Edition,
+) -> Vec<ValidationIssue> {
+    let mut issues = Vec::new();
+    if !crate::mxf::timed_text::is_timed_text(regxml) {
+        return issues;
+    }
+    let png = st2067_2::TimedTextImageNotPng.in_edition(spec_ed);
+    let otf = st2067_2::TimedTextFontNotOpenType.in_edition(spec_ed);
+    let mut not_png: Vec<String> = Vec::new();
+    let mut not_otf: Vec<String> = Vec::new();
+    for (id, mime, sid) in ancillary_resource_streams(regxml) {
+        let Some(head) = sid.and_then(|sid| streams.iter().find(|(s, _)| *s == sid)) else {
+            continue;
+        };
+        let head = &head.1;
+        let hex = || {
+            head.iter()
+                .take(8)
+                .map(|b| format!("{b:02x}"))
+                .collect::<String>()
+        };
+        match mime.as_deref() {
+            Some("image/png") if png && !head.starts_with(&PNG_SIGNATURE) => {
+                not_png.push(format!("urn:uuid:{id} starts with {}", hex()));
+            }
+            Some("font/otf" | "application/x-font-opentype")
+                if otf && !OPENTYPE_TAGS.iter().any(|t| head.starts_with(t)) =>
+            {
+                not_otf.push(format!("urn:uuid:{id} starts with {}", hex()));
+            }
+            _ => {}
+        }
+    }
+    let at = || Location::new().with_file(path.to_path_buf());
+    if !not_png.is_empty() {
+        issues.push(
+            ValidationIssue::from_rule(
+                &st2067_2::TimedTextImageNotPng,
+                spec_ed,
+                match not_png.len() {
+                    1 => "An image resource of this timed text track file is not a PNG file."
+                        .to_string(),
+                    n => format!("{n} image resources of this timed text track file are not PNG files."),
+                },
+            )
+            .with_detail(format!(
+                "MXF {}: image/png Ancillary Resource {}; a PNG file starts with                  89504e470d0a1a0a",
+                path.display(),
+                not_png.join(", ")
+            ))
+            .with_location(at()),
+        );
+    }
+    if !not_otf.is_empty() {
+        issues.push(
+            ValidationIssue::from_rule(
+                &st2067_2::TimedTextFontNotOpenType,
+                spec_ed,
+                match not_otf.len() {
+                    1 => "A font resource of this timed text track file is not an OpenType font file."
+                        .to_string(),
+                    n => format!(
+                        "{n} font resources of this timed text track file are not OpenType font files."
+                    ),
+                },
+            )
+            .with_detail(format!(
+                "MXF {}: font Ancillary Resource {}; an OpenType font file starts with                  00010000, 'OTTO' or, for a collection, 'ttcf' (ISO/IEC 14496-22)",
+                path.display(),
+                not_otf.join(", ")
+            ))
+            .with_location(at()),
+        );
+    }
+    issues
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -742,6 +850,72 @@ mod tests {
             check_ancillary_resource_ids(&x, Path::new("/tt.mxf"), St2067_2Edition::V2020)
                 .is_empty()
         );
+    }
+
+    /// The header metadata of a timed text Track File whose Ancillary
+    /// Resources (id, MIME type) are carried in BodySIDs 16, 17, ….
+    fn regxml_with_streams(resources: &[(&str, &str)]) -> String {
+        let subs: String = resources
+            .iter()
+            .enumerate()
+            .map(|(k, (id, mime))| {
+                format!(
+                    "<ns1:DCTimedTextResourceSubDescriptor>\
+                     <ns2:AncillaryResourceID>urn:uuid:{id}</ns2:AncillaryResourceID>\
+                     <ns2:MIMEType>{mime}</ns2:MIMEType>\
+                     <ns2:EssenceStreamID>{}</ns2:EssenceStreamID>\
+                     </ns1:DCTimedTextResourceSubDescriptor>",
+                    16 + k
+                )
+            })
+            .collect();
+        format!(
+            "<ns1:DCTimedTextDescriptor><ns2:ResourceID>urn:uuid:{RID}</ns2:ResourceID>{subs}\
+             </ns1:DCTimedTextDescriptor>"
+        )
+    }
+
+    #[test]
+    fn image_resources_are_png_files_in_2013_and_2016() {
+        let img = type5(&NAMESPACE_URL, "a.png");
+        let x = regxml_with_streams(&[(&img, "image/png")]);
+        let png = [(16, PNG_SIGNATURE.to_vec())];
+        let jpeg = [(16, vec![0xff, 0xd8, 0xff, 0xe0, 0, 0x10, b'J', b'F'])];
+        let path = Path::new("/tt.mxf");
+        for ed in [St2067_2Edition::V2013, St2067_2Edition::V2016] {
+            assert!(check_ancillary_resource_formats(&x, &png, path, ed).is_empty());
+            let found = check_ancillary_resource_formats(&x, &jpeg, path, ed);
+            assert_eq!(found.len(), 1, "{found:#?}");
+            assert!(found[0].code.ends_with(":5.4.5/TimedTextImageNotPng"));
+            // A resource whose stream is not there is not checked here.
+            assert!(check_ancillary_resource_formats(&x, &[], path, ed).is_empty());
+        }
+        assert!(
+            check_ancillary_resource_formats(&x, &jpeg, path, St2067_2Edition::V2020).is_empty()
+        );
+    }
+
+    #[test]
+    fn font_resources_are_opentype_files_in_2020() {
+        let font = type5(&NAMESPACE_FONT, "Arial");
+        let path = Path::new("/tt.mxf");
+        for mime in ["font/otf", "application/x-font-opentype"] {
+            let x = regxml_with_streams(&[(&font, mime)]);
+            for head in [&b"OTTO"[..], &[0, 1, 0, 0][..], &b"ttcf"[..]] {
+                let ok = [(16, head.to_vec())];
+                assert!(
+                    check_ancillary_resource_formats(&x, &ok, path, St2067_2Edition::V2020)
+                        .is_empty()
+                );
+            }
+            let woff = [(16, b"wOFF\0\x01\0\0".to_vec())];
+            let found = check_ancillary_resource_formats(&x, &woff, path, St2067_2Edition::V2020);
+            assert_eq!(found.len(), 1, "{found:#?}");
+            assert!(found[0].code.ends_with(":5.4.6/TimedTextFontNotOpenType"));
+            for ed in [St2067_2Edition::V2013, St2067_2Edition::V2016] {
+                assert!(check_ancillary_resource_formats(&x, &woff, path, ed).is_empty());
+            }
+        }
     }
 
     #[test]

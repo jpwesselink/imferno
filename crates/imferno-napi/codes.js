@@ -244,6 +244,8 @@ const codes = {
     TimedTextImageResourceMissing: "ST2067-2/TimedTextImageResourceMissing",
     TimedTextFontResourceMissing: "ST2067-2/TimedTextFontResourceMissing",
     TimedTextImageUriDuplicate: "ST2067-2/TimedTextImageUriDuplicate",
+    TimedTextImageNotPng: "ST2067-2/TimedTextImageNotPng",
+    TimedTextFontNotOpenType: "ST2067-2/TimedTextFontNotOpenType",
     AssetIdDocumentIdMismatch: "ST2067-2/AssetIdDocumentIdMismatch",
     MainImageResourceNotImageTrackFile: "ST2067-2/MainImageResourceNotImageTrackFile",
     AudioResourceNotAudioTrackFile: "ST2067-2/AudioResourceNotAudioTrackFile",

@@ -5340,10 +5340,38 @@ impl Imferno {
                                             .map_err(|e| e.to_string())
                                         })
                                 });
+                                // The first bytes of each Generic Stream
+                                // resource, for the formats of the images
+                                // and fonts.
+                                let streams: Vec<(u32, Vec<u8>)> = reader()
+                                    .ok()
+                                    .and_then(|mut r| {
+                                        let gs = crate::mxf::partitions::generic_streams(&mut r)?;
+                                        Some(
+                                            gs.into_iter()
+                                                .filter_map(|g| {
+                                                    let n = g.len.min(8) as usize;
+                                                    let mut buf = vec![0u8; n];
+                                                    std::io::Seek::seek(
+                                                        &mut r,
+                                                        std::io::SeekFrom::Start(g.value_at),
+                                                    )
+                                                    .ok()?;
+                                                    std::io::Read::read_exact(&mut r, &mut buf)
+                                                        .ok()?;
+                                                    Some((g.body_sid, buf))
+                                                })
+                                                .collect(),
+                                        )
+                                    })
+                                    .unwrap_or_default();
                                 let found = crate::mxf::ttml::check_ancillary_resource_ids(
                                     &regxml, path, file_ed,
                                 )
                                 .into_iter()
+                                .chain(crate::mxf::ttml::check_ancillary_resource_formats(
+                                    &regxml, &streams, path, file_ed,
+                                ))
                                 .chain(document.iter().flat_map(|doc| {
                                     crate::mxf::ttml::check_timed_text_document(
                                         doc, &regxml, path, file_ed,

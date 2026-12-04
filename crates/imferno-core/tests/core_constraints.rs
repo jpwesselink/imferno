@@ -440,3 +440,37 @@ fn stereo_eyes_on_one_track_file_are_reported() {
         );
     }
 }
+
+#[test]
+fn a_track_file_is_one_eye_throughout() {
+    let one = stereo(40, RIGHT, None);
+    let start = one.find("<Resource xsi:type=\"cc:Stereo").unwrap();
+    let end = start + one[start..].find("</Resource>").unwrap() + "</Resource>".len();
+    let resource = &one[start..end];
+    let left = "61d91654-2650-4abf-abbc-ad2c7f640bf8";
+    // The same pair again, then swapped.
+    let again = resource.replace(
+        "a5586a0b-1e3f-4c99-9de5-5a66f20cbaf",
+        "a5586a0b-1e3f-4c99-9de5-5a66f20cbae",
+    );
+    let swapped = again
+        .replace(left, "LEFT")
+        .replace(RIGHT, left)
+        .replace("LEFT", RIGHT);
+    let with_second = |second: &str| format!("{}{second}{}", &one[..end], &one[end..]);
+    for ed in ALL {
+        assert!(with(
+            &issues(&with_second(&again), ed),
+            &st2067_2::StereoTrackFileBothEyes
+        )
+        .is_empty());
+        let found = issues(&with_second(&swapped), ed);
+        // Reported once per Track File: both swapped files.
+        let hits = with(&found, &st2067_2::StereoTrackFileBothEyes);
+        assert_eq!(hits.len(), 2, "{found:#?}");
+        assert_eq!(hits[0].severity, Severity::Error);
+        // Both eyes of one Resource on one file is the other rule only.
+        let same = issues(&stereo(40, left, None), ed);
+        assert!(with(&same, &st2067_2::StereoTrackFileBothEyes).is_empty());
+    }
+}

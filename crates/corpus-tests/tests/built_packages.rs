@@ -447,6 +447,116 @@ fn isxd_track_file_outside_an_isxd_virtual_track() {
     );
 }
 
+/// ST 2067-2 §5.5 and (2016, 2020) §5.6 on the essence of a built CDP
+/// Track File: its ANC elements are read in every edition, and a packet
+/// that is not a CDP is reported where §5.6 exists.
+#[test]
+fn cdp_track_file_packets_are_read() {
+    use imferno_core::catalogue::st2067_2::St2067_2Edition as Ed;
+    use imferno_core::mxf::ancillary::check_anc_essence;
+    let bytes = TrackFile::ancillary().cdp(true).frames(3).build().bytes();
+    let find = |b: &[u8], pat: &[u8]| b.windows(pat.len()).position(|w| w == pat).unwrap();
+    // The first packet's DID 61h becomes 41h.
+    let mut other = bytes.clone();
+    let at = find(&other, &[0x61, 0x01, 0x0b, 0x96, 0x69]);
+    other[at] = 0x41;
+    // The first element announces two packets and holds one.
+    let mut broken = bytes.clone();
+    let at = find(&broken, &[0x00, 0x01, 0x00, 0x09, 0x04, 0x04]);
+    broken[at + 1] = 0x02;
+    // The same packets as VI lines of a VBI Track File (element type
+    // 01h, VBI Data Descriptor).
+    let mut vbi = bytes.clone();
+    let mut from = 0;
+    while let Some(p) = vbi[from..]
+        .windows(5)
+        .position(|w| w == [0x0d, 0x01, 0x03, 0x01, 0x17])
+    {
+        let key = from + p - 8;
+        if vbi[key..key + 4] == [0x06, 0x0e, 0x2b, 0x34] && vbi[key + 4] == 0x01 {
+            vbi[key + 14] = 0x01;
+        }
+        from = from + p + 5;
+    }
+    let regxml = "<r1:Preface><r1:ANCDataDescriptor/></r1:Preface>";
+    let vbi_regxml = "<r1:Preface><r1:VBIDataDescriptor/></r1:Preface>";
+    let path = Path::new("/cdp.mxf");
+    let codes_of = |b: &[u8], regxml: &str, ed, cdp| -> Vec<String> {
+        check_anc_essence(&mut std::io::Cursor::new(b), regxml, path, ed, cdp)
+            .into_iter()
+            .map(|i| i.code)
+            .collect()
+    };
+    let codes = |b: &[u8], ed, cdp| -> Vec<String> {
+        check_anc_essence(&mut std::io::Cursor::new(b), regxml, path, ed, cdp)
+            .into_iter()
+            .map(|i| i.code)
+            .collect()
+    };
+    for (ed, malformed, not_cdp) in [
+        (
+            Ed::V2013,
+            "ST2067-2:2013:5.5/AncillaryElementMalformed",
+            None,
+        ),
+        (
+            Ed::V2016,
+            "ST2067-2:2016:5.5/AncillaryElementMalformed",
+            Some("ST2067-2:2016:5.6/CDPTrackFileNonCdpPacket"),
+        ),
+        (
+            Ed::V2020,
+            "ST2067-2:2020:5.5/AncillaryElementMalformed",
+            Some("ST2067-2:2020:5.6/CDPTrackFileNonCdpPacket"),
+        ),
+    ] {
+        assert!(codes(&bytes, ed, true).is_empty());
+        assert_eq!(codes(&broken, ed, true), [malformed]);
+        // Packets are compared only in a Track File a CDPSequence plays.
+        assert!(codes(&other, ed, false).is_empty());
+        let want: Vec<&str> = not_cdp.into_iter().collect();
+        assert_eq!(codes(&other, ed, true), want);
+        // A VBI Track File a CDPSequence plays carries VI lines, not CDPs;
+        // the same file in an AncillaryDataSequence is fine.
+        assert!(codes_of(&vbi, vbi_regxml, ed, false).is_empty());
+        assert_eq!(codes_of(&vbi, vbi_regxml, ed, true), want);
+    }
+}
+
+/// ST 2067-2:2020 §4.2: a Packing List's GroupId is a UUID of this
+/// standard (§7.3.3), so one that is not RFC 4122 is reported, beside the
+/// Warning that a GroupId should not be there at all. A valid one gives
+/// only that Warning.
+#[test]
+fn packing_list_group_id_is_an_rfc_4122_uuid() {
+    let (_, base) = preset("app2e2020-base", 5);
+    let before = codes(&validate(&base));
+    let gained = |id: &str| -> BTreeSet<String> {
+        let mut recipe = Recipe::preset("app2e2020-base", 5).unwrap();
+        recipe.name = "group-id".into();
+        recipe.case = None;
+        recipe
+            .mutations
+            .push(imferno_builder::recipe::MutationSpec {
+                target: "pkl/Creator".into(),
+                value: format!("insert-after:<GroupId>urn:uuid:{id}</GroupId>"),
+            });
+        let after = codes(&validate(&Imp::from_recipe(&recipe).unwrap()));
+        after.difference(&before).cloned().collect()
+    };
+    assert_eq!(
+        gained("00000000-0000-4000-8000-000000000000"),
+        BTreeSet::from(["ST2067-2:2020:7.3.3/PackingListGroupIdPresent".to_string()])
+    );
+    assert_eq!(
+        gained("00000000-0000-4000-0000-000000000000"),
+        BTreeSet::from([
+            "ST2067-2:2020:4.2/UuidNotRfc4122".to_string(),
+            "ST2067-2:2020:7.3.3/PackingListGroupIdPresent".to_string(),
+        ])
+    );
+}
+
 // ─── Requirement-targeted mutations ─────────────────────────────────────────
 
 /// Each entry of the rule table adds its rule (once or more: a fault may be
@@ -980,8 +1090,8 @@ fn mxf_places(
             r
         }
         "filler" => of_class("Filler"),
-        "essence" | "essence_key" | "encryption" | "element_length" | "elements" | "frames"
-        | "target_frames" => essence,
+        "essence" | "essence_element" | "essence_key" | "encryption" | "element_length"
+        | "elements" | "frames" | "target_frames" => essence,
         _ => Vec::new(),
     }
 }

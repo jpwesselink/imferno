@@ -830,6 +830,10 @@ fn validate_stereo_resources(
         }
     };
     let since_2016 = spec_ed != St2067_2Edition::V2013;
+    // The eye each Track File is first used as, and by which Resource; and
+    // the Track Files already reported as used as both eyes.
+    let mut eye_of: HashMap<String, (&'static str, String)> = HashMap::new();
+    let mut both_eyes: HashSet<String> = HashSet::new();
     for seq in seqs {
         for (idx, r) in seq.resources.iter().enumerate() {
             let (Some(left), Some(right)) = (&r.left, &r.right) else {
@@ -897,6 +901,50 @@ fn validate_stereo_resources(
                 );
             }
             let tf = |f: &Fields| f.get("TrackFileId").map(|v| normalise_uuid(v));
+            // Annex D / C: the Track File of LeftEye holds the left eye's
+            // views and that of RightEye the right eye's, so a Track File
+            // is one eye throughout the Composition. Both eyes of one
+            // Resource on one Track File is StereoEyesSameTrackFile.
+            let same = tf(left).is_some() && tf(left) == tf(right);
+            for (eye, f) in [("LeftEye", left), ("RightEye", right)] {
+                let Some(t) = tf(f) else {
+                    continue;
+                };
+                if same && eye == "RightEye" {
+                    continue;
+                }
+                match eye_of.get(&t) {
+                    None => {
+                        eye_of.insert(t, (eye, id.clone()));
+                    }
+                    Some((first_eye, first_res)) if *first_eye != eye => {
+                        if both_eyes.insert(t.clone()) {
+                            issues.push(
+                                ValidationIssue::from_rule(
+                                    &st2067_2::StereoTrackFileBothEyes,
+                                    spec_ed,
+                                    format!(
+                                        "A track file is the {} of one stereoscopic Resource and \
+                                         the {eye} of another (segment {}).",
+                                        if *first_eye == "LeftEye" {
+                                            "left eye"
+                                        } else {
+                                            "right eye"
+                                        },
+                                        seq.segment + 1
+                                    ),
+                                )
+                                .with_detail(format!(
+                                    "TrackFileId urn:uuid:{t}: {first_eye} of Resource {first_res}, \
+                                     {eye} of Resource {id}"
+                                ))
+                                .with_location(loc.clone()),
+                            );
+                        }
+                    }
+                    Some(_) => {}
+                }
+            }
             if let (Some(l), Some(rt)) = (tf(left), tf(right)) {
                 if l == rt {
                     issues.push(

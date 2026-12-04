@@ -1162,11 +1162,14 @@ const ST2067_8_GROUPS: [(u8, &str, &str, &[&str]); 12] = [
     (0x05, "4.0", "40", &["L", "C", "R", "S"]),
     (0x06, "5.0", "50", &["L", "C", "R", "Ls", "Rs"]),
     (0x07, "6.0", "60", &["L", "C", "R", "Ls", "Rs", "Cs"]),
+    // The text lists "Rls", a channel no table defines; ST 428-12 has
+    // Lrs (Left Rear Surround), the channel 7.1DS has where 7.0DS has
+    // Rls. Both are accepted: no Error on either reading.
     (
         0x08,
         "7.0DS",
         "70",
-        &["L", "C", "R", "Lss", "Rss", "Rls", "Rrs"],
+        &["L", "C", "R", "Lss", "Rss", "Rls", "Lrs", "Rrs"],
     ),
     (0x09, "Lt-Rt", "LtRt", &["Lt", "Rt"]),
     (0x0a, "5.1EX", "51EX", &["L", "C", "R", "Lst", "Rst", "LFE"]),
@@ -1182,11 +1185,59 @@ const ST2067_8_GROUPS_OF_GROUPS: [(u8, &str, &str); 3] = [
     (0x03, "Dialog Centric Mix", "Dcm"),
 ];
 
-/// What ST 2067-8:2013 says of a label UL in its own range (Tables 2, 4
-/// and 6: 060e2b34.0401010x.0302ff20, ff the essence facet).
+/// ST 428-12:2013 Table 1: the audio channels, by UL byte 12, with their
+/// Name and Symbol. ST 2067-8:2013 §5.1 includes them.
+const ST428_12_CHANNELS: [(u8, &str, &str); 15] = [
+    (0x01, "Left", "L"),
+    (0x02, "Right", "R"),
+    (0x03, "Center", "C"),
+    (0x04, "LFE", "LFE"),
+    (0x05, "Left Surround", "Ls"),
+    (0x06, "Right Surround", "Rs"),
+    (0x07, "Left Side Surround", "Lss"),
+    (0x08, "Right Side Surround", "Rss"),
+    (0x09, "Left Rear Surround", "Lrs"),
+    (0x0a, "Right Rear Surround", "Rrs"),
+    (0x0b, "Left Center", "Lc"),
+    (0x0c, "Right Center", "Rc"),
+    (0x0d, "Center Surround", "Cs"),
+    (0x0e, "Hearing Impaired", "HI"),
+    (0x0f, "Visually Impaired-Narrative", "VIN"),
+];
+
+/// ST 428-12:2013 Table 3: the soundfield groups, by UL byte 12, with
+/// their Name, Symbol and Audio Channels. ST 2067-8:2013 §6 includes them.
+const ST428_12_GROUPS: [(u8, &str, &str, &[&str]); 5] = [
+    (0x01, "5.1", "51", &["L", "C", "R", "Ls", "Rs", "LFE"]),
+    (
+        0x02,
+        "7.1DS",
+        "71",
+        &["L", "C", "R", "Lss", "Rss", "Lrs", "Rrs", "LFE"],
+    ),
+    (
+        0x03,
+        "7.1SDS",
+        "SDS",
+        &["L", "Lc", "C", "Rc", "R", "Ls", "Rs", "LFE"],
+    ),
+    (
+        0x04,
+        "6.1",
+        "61",
+        &["L", "R", "C", "Lss", "Rss", "Cs", "LFE"],
+    ),
+    (0x05, "1.0 Monaural", "M", &["C"]),
+];
+
+/// What ST 2067-8:2013 says of a label UL: one in its own range (Tables
+/// 2, 4 and 6: 060e2b34.0401010x.0302ff20, ff the essence facet), or one
+/// of the channels and soundfield groups it takes from ST 428-12:2013
+/// (Tables 2 and 4: 060e2b34.0401010x.0302ffnn.00000000, nn listed in
+/// Tables 1 and 3).
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum St2067_8Label {
-    /// Not in ST 2067-8's own range (an ST 428-12 label, or any other).
+    /// Neither in ST 2067-8's own range nor a listed ST 428-12 label.
     Outside,
     /// In the range but listed in no table, or of another kind of label.
     NotListed(String),
@@ -1201,11 +1252,11 @@ enum St2067_8Label {
 }
 
 fn st2067_8_label(ul: &[u8; 16]) -> St2067_8Label {
-    if ul[..7] != [0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01]
-        || ul[8..10] != [0x03, 0x02]
-        || ul[11] != 0x20
-    {
+    if ul[..7] != [0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01] || ul[8..10] != [0x03, 0x02] {
         return St2067_8Label::Outside;
+    }
+    if ul[11] != 0x20 {
+        return st428_12_label(ul);
     }
     let (b13, b14, rest) = (ul[12], ul[13], &ul[14..]);
     let not_listed = |what: &str| St2067_8Label::NotListed(format!("no {what} of ST 2067-8"));
@@ -1254,6 +1305,89 @@ fn st2067_8_label(ul: &[u8; 16]) -> St2067_8Label {
         },
         _ => not_listed("label"),
     }
+}
+
+/// A channel or soundfield group of ST 428-12:2013 (byte 11 the essence
+/// facet, byte 12 the designator, bytes 13 to 16 zero); any other UL,
+/// and a designator the tables do not list, is `Outside`: later
+/// registrations use the same range.
+fn st428_12_label(ul: &[u8; 16]) -> St2067_8Label {
+    if ul[12..] != [0, 0, 0, 0] {
+        return St2067_8Label::Outside;
+    }
+    match ul[10] {
+        0x01 => ST428_12_CHANNELS
+            .iter()
+            .find(|(b, ..)| *b == ul[11])
+            .map_or(St2067_8Label::Outside, |(_, name, symbol)| {
+                St2067_8Label::Listed {
+                    kind: McaLabelKind::AudioChannel,
+                    name: (*name).to_string(),
+                    symbol: (*symbol).to_string(),
+                    channels: None,
+                }
+            }),
+        0x02 => ST428_12_GROUPS.iter().find(|(b, ..)| *b == ul[11]).map_or(
+            St2067_8Label::Outside,
+            |(_, name, symbol, channels)| St2067_8Label::Listed {
+                kind: McaLabelKind::SoundfieldGroup,
+                name: (*name).to_string(),
+                symbol: (*symbol).to_string(),
+                channels: Some(channels),
+            },
+        ),
+        _ => St2067_8Label::Outside,
+    }
+}
+
+/// ST 2067-2 §4.2: the MCALinkID of each MCA label set (audio channel,
+/// soundfield group, group of soundfield groups; ST 377-4 §6.3) is a UUID
+/// laid out as RFC 4122 specifies (variant 10xx, version 1 to 5). The
+/// SoundfieldGroupLinkID and GroupOfSoundfieldGroupsLinkID items reference
+/// these values (ST377-4 SoundfieldGroupLinkIDMismatch), and the CPL's
+/// copy of the descriptor repeats them (EssenceDescriptorDiffersFromTrackFile),
+/// so the MCALinkIDs of the Track File are the ones read. One finding per
+/// Track File, at the first label whose MCALinkID is not, naming each.
+pub fn check_mca_link_id_form(
+    regxml: &str,
+    path: &Path,
+    spec_ed: St2067_2Edition,
+) -> Vec<ValidationIssue> {
+    let mut seen = std::collections::BTreeSet::new();
+    let mut bad: Vec<String> = Vec::new();
+    let mut first: Option<String> = None;
+    for l in mca_labels(regxml)
+        .iter()
+        .filter(|l| l.kind != McaLabelKind::IabSoundfield)
+    {
+        let Some(v) = l.field("MCALinkID") else {
+            continue;
+        };
+        let v = v.trim().to_ascii_lowercase();
+        let Ok(id) = uuid::Uuid::parse_str(v.strip_prefix("urn:uuid:").unwrap_or(&v)) else {
+            continue;
+        };
+        if !seen.insert(id) {
+            continue;
+        }
+        if let Some(problem) = crate::validation::rfc4122_form_problem(&id) {
+            first.get_or_insert_with(|| l.set());
+            bad.push(format!(
+                "{} MCALinkID urn:uuid:{id}: {problem}",
+                l.describe()
+            ));
+        }
+    }
+    let Some(set) = first else {
+        return Vec::new();
+    };
+    vec![ValidationIssue::from_rule(
+        &st2067_2::UuidNotRfc4122,
+        spec_ed,
+        "An MCALinkID of an audio label of this track file is not an RFC 4122 UUID.",
+    )
+    .with_detail(format!("MXF {}: {}", path.display(), bad.join("; ")))
+    .with_location(Location::mxf_set(path, set))]
 }
 
 /// The Table 8 prefix of the MCA Tag Symbol of a label kind.
@@ -1338,15 +1472,22 @@ fn check_table8(
         );
     }
 
-    // Channels of a soundfield group, both of ST 2067-8's own tables.
+    // Channels of a soundfield group the tables list (ST 2067-8 or
+    // ST 428-12): a channel the tables list must be one of its channels,
+    // and a channel they do not list is none of them.
     let mut strays: Vec<String> = Vec::new();
     let mut stray: Option<&McaLabel> = None;
     for ch in labels
         .iter()
         .filter(|l| l.kind == McaLabelKind::AudioChannel)
     {
-        let St2067_8Label::Listed { symbol, .. } = entry(ch) else {
-            continue;
+        let symbol = match entry(ch) {
+            St2067_8Label::Listed {
+                kind: McaLabelKind::AudioChannel,
+                symbol,
+                ..
+            } => Some(symbol),
+            _ => None,
         };
         let Some(link) = ch.field("SoundfieldGroupLinkID") else {
             continue;
@@ -1366,16 +1507,31 @@ fn check_table8(
         else {
             continue;
         };
-        let belongs = if members.is_empty() {
-            symbol.starts_with("NSC")
-        } else {
-            members.contains(&symbol.as_str())
-        };
-        if !belongs {
-            stray.get_or_insert(ch);
-            strays.push(format!(
-                "channel {symbol} references soundfield group {group_symbol}"
-            ));
+        match symbol {
+            Some(symbol) => {
+                let belongs = if members.is_empty() {
+                    symbol.starts_with("NSC")
+                } else {
+                    members.contains(&symbol.as_str())
+                };
+                if !belongs {
+                    stray.get_or_insert(ch);
+                    strays.push(format!(
+                        "channel {symbol} references soundfield group {group_symbol}"
+                    ));
+                }
+            }
+            None => {
+                stray.get_or_insert(ch);
+                strays.push(format!(
+                    "channel {} ({}, which neither ST 2067-8 nor ST 428-12 lists as a channel) \
+                     references soundfield group {group_symbol}",
+                    ch.field("MCATagSymbol")
+                        .map_or("without MCATagSymbol".to_string(), |s| format!("'{s}'")),
+                    ch.field("MCALabelDictionaryID")
+                        .unwrap_or_else(|| "no MCALabelDictionaryID".to_string())
+                ));
+            }
         }
     }
     if !strays.is_empty() {
@@ -3524,7 +3680,14 @@ mod tests {
             assert!(new_codes(&nsc, ed).is_empty(), "{:?}", new_codes(&nsc, ed));
             assert_eq!(new_codes(&symbol, ed), [code]);
             assert_eq!(new_codes(&name, ed), [code]);
-            assert_eq!(new_codes(&unlisted, ed), [code]);
+            // An unlisted channel is also no channel of its group.
+            assert_eq!(
+                new_codes(&unlisted, ed),
+                [
+                    code.to_string(),
+                    code.replace("MCALabelNotPerTable8", "SoundfieldGroupChannelNotMember")
+                ]
+            );
         }
     }
 
@@ -3535,8 +3698,20 @@ mod tests {
             .replace("03020220.02000000", "03020220.09000000")
             .replace(">sgDM<", ">sgLtRt<")
             .replace(">Dual Mono<", ">Lt-Rt<");
-        // A channel of ST 428-12 is not checked.
-        let other = stray.replace("03020120.01000000", "03020101.00000000");
+        // A channel whose UL no table lists, in ST 2067-8's range or
+        // outside it, is not a channel of the group.
+        let other = stray.replace("03020120.01000000", "03020120.7f000000");
+        let outside = stray.replace("03020120.01000000", "03030101.00000000");
+        // Left (ST 428-12) in a Lt-Rt group, and in a 5.1 group (ST
+        // 428-12), where it belongs.
+        let left = stray
+            .replace("03020120.01000000", "03020101.00000000")
+            .replace(">chM1<", ">chL<")
+            .replace(">Mono One<", ">Left<");
+        let in_51 = left
+            .replace("03020220.09000000", "03020201.00000000")
+            .replace(">sgLtRt<", ">sg51<")
+            .replace(">Lt-Rt<", ">5.1<");
         for (ed, code) in [
             (
                 St2067_2Edition::V2013,
@@ -3552,19 +3727,67 @@ mod tests {
             ),
         ] {
             assert_eq!(new_codes(&stray, ed), [code]);
+            assert_eq!(new_codes(&left, ed), [code]);
             assert!(
-                new_codes(&other, ed).is_empty(),
+                new_codes(&in_51, ed).is_empty(),
                 "{:?}",
-                new_codes(&other, ed)
+                new_codes(&in_51, ed)
             );
+            let other = new_codes(&other, ed);
+            assert!(other.iter().any(|c| c == code), "{other:?}");
+            assert_eq!(new_codes(&outside, ed), [code]);
         }
+    }
+
+    #[test]
+    fn st428_12_labels_follow_table_8() {
+        let ul = |s: &str| parse_ul_bytes(s).unwrap();
+        assert!(matches!(
+            st2067_8_label(&ul("urn:smpte:ul:060e2b34.0401010d.03020101.00000000")),
+            St2067_8Label::Listed { ref symbol, ref name, .. } if symbol == "L" && name == "Left"
+        ));
+        assert!(matches!(
+            st2067_8_label(&ul("urn:smpte:ul:060e2b34.0401010d.0302020a.00000000")),
+            St2067_8Label::Outside
+        ));
+        assert!(matches!(
+            st2067_8_label(&ul("urn:smpte:ul:060e2b34.0401010d.03020202.00000000")),
+            St2067_8Label::Listed { ref symbol, channels: Some(c), .. }
+                if symbol == "71" && c.contains(&"Lrs")
+        ));
+        // A 428-12 channel with the symbol of another one.
+        let wrong = wave_items("")
+            .replace("03020120.01000000", "03020101.00000000")
+            .replace(">Mono One<", ">Left<");
+        let right = wrong.replace(">chM1<", ">chL<");
+        for ed in [
+            St2067_2Edition::V2013,
+            St2067_2Edition::V2016,
+            St2067_2Edition::V2020,
+        ] {
+            let code = format!("ST2067-2:{}:5.3.6.6/MCALabelNotPerTable8", ed.label());
+            assert!(new_codes(&wrong, ed).contains(&code));
+            assert!(!new_codes(&right, ed).contains(&code));
+        }
+    }
+
+    #[test]
+    fn rear_surround_of_7_0ds_is_accepted_under_both_names() {
+        // ST 2067-8 Table 3 lists Rls for 7.0DS; ST 428-12 names the
+        // channel Lrs. Neither is reported.
+        let members = ST2067_8_GROUPS
+            .iter()
+            .find(|g| g.2 == "70")
+            .map(|g| g.3)
+            .unwrap();
+        assert!(members.contains(&"Rls") && members.contains(&"Lrs"));
     }
 
     #[test]
     fn st2067_8_ranges_are_read_from_the_ul() {
         let ul = |s: &str| parse_ul_bytes(s).unwrap();
         assert_eq!(
-            st2067_8_label(&ul("urn:smpte:ul:060e2b34.0401010d.03020101.00000000")),
+            st2067_8_label(&ul("urn:smpte:ul:060e2b34.0401010d.03020110.00000000")),
             St2067_8Label::Outside
         );
         assert!(matches!(

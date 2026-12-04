@@ -2826,6 +2826,13 @@ fn validate_cpl_uuid_form(
     issues: &mut Vec<ValidationIssue>,
 ) {
     let mut ids: Vec<(&'static str, crate::assetmap::ImfUuid)> = vec![("CPL Id", cpl.id)];
+    if let Some(edl) = &cpl.essence_descriptor_list {
+        ids.extend(
+            edl.essence_descriptors
+                .iter()
+                .map(|d| ("EssenceDescriptor Id", d.id)),
+        );
+    }
     for segment in &cpl.segment_list.segments {
         ids.push(("Segment Id", segment.id));
         for seq in segment.sequence_list.all_sequences() {

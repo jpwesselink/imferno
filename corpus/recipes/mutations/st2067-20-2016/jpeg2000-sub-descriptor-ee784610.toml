@@ -1,8 +1,8 @@
 format = 2
 name = "jpeg2000-sub-descriptor"
-seed = 5
-description = 'The App #2E 2020 base package with one change: in the picture Track File, the SubDescriptors item of the File Descriptor is set to "refs:". This breaks ST 2067-21:2020 §6.5.1 (jpeg2000 sub descriptor), reported as a warning.'
-expect = "ST2067-21:2020:6.5.1/Jpeg2000SubDescriptor Warning"
+seed = 2
+description = 'The App #2 2016 base package with one change: in the picture Track File, the SubDescriptors item of the File Descriptor is set to "refs:". This breaks ST 2067-20:2016 §6.1.2.4.1 (jpeg 2000 sub descriptor), reported as a warning.'
+expect = "ST2067-20:2016:6.1.2.4.1/Jpeg2000SubDescriptor Warning"
 
 [[track_file]]
 role = "picture"
@@ -17,7 +17,7 @@ role = "timed-text"
 kind = "timed-text"
 
 [[cpl]]
-app = "app2e2020"
+app = "app2v2016"
 track_files = ["picture", "audio", "timed-text"]
 
 [[mutation]]

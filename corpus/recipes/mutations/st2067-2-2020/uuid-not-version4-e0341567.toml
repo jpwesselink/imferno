@@ -1,7 +1,7 @@
 format = 2
 name = "uuid-not-version4"
 seed = 5
-description = 'The App #2E 2020 base package with these changes: the Id element of the CPL is set to "urn:uuid:aaaaaaaa-aaaa-1aaa-8aaa-aaaaaaaaaaaa"; the fifth Id element of the Packing List is set to "urn:uuid:aaaaaaaa-aaaa-1aaa-8aaa-aaaaaaaaaaaa"; the fifth Id element of the Asset Map is set to "urn:uuid:aaaaaaaa-aaaa-1aaa-8aaa-aaaaaaaaaaaa". This breaks ST 2067-2:2020 §4.2 (UUID not version4), reported as an error.'
+description = 'The App #2E 2020 base package with these changes: the Id element of the CPL is set to "urn:uuid:aaaaaaaa-aaaa-1aaa-8aaa-aaaaaaaaaaaa"; the fifth Id element of the Packing List is set to "urn:uuid:aaaaaaaa-aaaa-1aaa-8aaa-aaaaaaaaaaaa"; the fifth Id element of the Asset Map is set to "urn:uuid:aaaaaaaa-aaaa-1aaa-8aaa-aaaaaaaaaaaa". This breaks ST 2067-2:2020 §4.2 (UUID not version 4), reported as an error.'
 expect = "ST2067-2:2020:4.2/UuidNotVersion4 Error"
 
 [[track_file]]

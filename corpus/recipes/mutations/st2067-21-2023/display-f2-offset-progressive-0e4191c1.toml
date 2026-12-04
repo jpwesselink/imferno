@@ -1,7 +1,7 @@
 format = 2
 name = "display-f2-offset-progressive"
 seed = 8
-description = 'The App #2E 2023 base package with one change: in the picture Track File, the DisplayF2Offset item of the File Descriptor is set to "hex:00000000". This breaks ST 2067-21:2023 §6.2.1 (display f2 offset progressive), reported as a warning.'
+description = 'The App #2E 2023 base package with one change: in the picture Track File, the DisplayF2Offset item of the File Descriptor is set to "hex:00000000". This breaks ST 2067-21:2023 §6.2.1 (display f 2 offset progressive), reported as a warning.'
 expect = "ST2067-21:2023:6.2.1/DisplayF2OffsetProgressive Warning"
 
 [[track_file]]

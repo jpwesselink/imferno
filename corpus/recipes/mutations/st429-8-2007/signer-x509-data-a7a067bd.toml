@@ -1,7 +1,7 @@
 format = 2
 name = "signer-x509-data"
 seed = 24
-description = 'The App #2E 2020 "app2e2020-signed-pkl" package with one change: the X509IssuerSerial element of the Packing List is duplicated. This breaks ST 429-8:2007 §5.9 (signer x509 data), reported as an error.'
+description = 'The App #2E 2020 "app2e2020-signed-pkl" package with one change: the X509IssuerSerial element of the Packing List is duplicated. This breaks ST 429-8:2007 §5.9 (signer x 509 data), reported as an error.'
 expect = "ST429-8:2007:5.9/SignerX509Data Error"
 signed = ["pkl"]
 

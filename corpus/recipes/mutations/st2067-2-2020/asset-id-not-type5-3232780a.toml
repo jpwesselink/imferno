@@ -1,7 +1,7 @@
 format = 2
 name = "asset-id-not-type5"
 seed = 5
-description = 'The App #2E 2020 base package with these changes: the sixth Id element of the Packing List is set to "urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"; Id element number 7 of the Asset Map is set to "urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa". This breaks ST 2067-2:2020 §7.3.1 (asset Id not type5), reported as an error.'
+description = 'The App #2E 2020 base package with these changes: the sixth Id element of the Packing List is set to "urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"; Id element number 7 of the Asset Map is set to "urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa". This breaks ST 2067-2:2020 §7.3.1 (asset Id not type 5), reported as an error.'
 expect = "ST2067-2:2020:7.3.1/AssetIdNotType5 Error"
 
 [[track_file]]

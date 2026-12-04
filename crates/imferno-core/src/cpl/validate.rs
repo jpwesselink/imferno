@@ -144,16 +144,16 @@ const XSI_NS: &str = "http://www.w3.org/2001/XMLSchema-instance";
 /// A modelled Sequence of the source XML with the `xsi:type` of each of its
 /// Resources, resolved to (namespace URI, local name); `None` when the
 /// Resource has no `xsi:type` or its prefix is unbound.
-struct RawSequence {
-    segment: usize,
-    name: String,
-    namespace: Option<String>,
-    types: Vec<Option<(String, String)>>,
+pub(crate) struct RawSequence {
+    pub(crate) segment: usize,
+    pub(crate) name: String,
+    pub(crate) namespace: Option<String>,
+    pub(crate) types: Vec<Option<(String, String)>>,
 }
 
 /// The modelled Sequences of `xml` (`SegmentList/Segment/SequenceList/*`)
 /// with their Resource types. `None` when the XML cannot be read.
-fn raw_sequence_resource_types(xml: &str) -> Option<Vec<RawSequence>> {
+pub(crate) fn raw_sequence_resource_types(xml: &str) -> Option<Vec<RawSequence>> {
     use quick_xml::events::Event;
     use quick_xml::name::{QName, ResolveResult};
 

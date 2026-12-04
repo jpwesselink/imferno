@@ -621,6 +621,16 @@ pub(crate) fn check_composition_audio(
     use crate::assetmap::ImfUuid;
     let mut issues = Vec::new();
     let loc = || Location::new().with_cpl(cpl.id);
+    // The first MainAudioSequence Resource that plays Track File `id`.
+    let at_file = |id: &ImfUuid| {
+        cpl.segment_list
+            .segments
+            .iter()
+            .flat_map(|s| &s.sequence_list.main_audio_sequences)
+            .flat_map(|q| &q.resource_list.resources)
+            .find(|r| r.track_file_id.as_ref() == Some(id))
+            .map_or_else(loc, |r| loc().with_resource_id(r.id.to_string()))
+    };
 
     // Track files per Audio Virtual Track, in timeline order, each once.
     let mut tracks: Vec<(ImfUuid, Vec<ImfUuid>)> = Vec::new();
@@ -680,7 +690,12 @@ pub(crate) fn check_composition_audio(
                     .collect::<Vec<_>>()
                     .join(", "),
             ))
-            .with_location(loc()),
+            // The first Track File of another rate than the first.
+            .with_location(
+                all.iter()
+                    .find(|id| files[*id].sample_rate.is_some_and(|r| r != rates[0]))
+                    .map_or_else(loc, at_file),
+            ),
         );
     }
     let bits: Vec<u32> = {
@@ -709,7 +724,11 @@ pub(crate) fn check_composition_audio(
                     .collect::<Vec<_>>()
                     .join(", "),
             ))
-            .with_location(loc()),
+            .with_location(
+                all.iter()
+                    .find(|id| files[*id].quantization_bits.is_some_and(|b| b != bits[0]))
+                    .map_or_else(loc, at_file),
+            ),
         );
     }
 
@@ -737,7 +756,7 @@ pub(crate) fn check_composition_audio(
                     describe_label_set(&files[first].labels),
                     describe_label_set(&files[other].labels),
                 ))
-                .with_location(loc()),
+                .with_location(at_file(other)),
             );
         }
     }

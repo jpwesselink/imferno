@@ -525,6 +525,7 @@ impl FileValidationError {
                 Some(name) => format!("Asset Id {uuid}; OriginalFileName {name}"),
                 None => format!("Asset Id {uuid}"),
             })
+            .with_location(Location::new().with_path(pkl_entry(uuid, "Id")))
             .with_context("asset_uuid", uuid.clone()),
             FileValidationError::Missing { uuid, path } => pkg_issue(
                 &st2067_2::FileNotFound,
@@ -1677,6 +1678,14 @@ impl Imferno {
                 .and_then(|p| p.file_name())
                 .and_then(|n| n.to_str())
                 .map(|s| s.to_string());
+            // A CPL whose own Id differs from the Asset Map Id it was
+            // loaded through (CplIdAssetMapMismatch) is named by its own Id
+            // in its findings.
+            if cpl.id != *uuid {
+                cpl_info
+                    .entry(cpl.id)
+                    .or_insert_with(|| (filename.clone(), cpl.content_title.to_string()));
+            }
             cpl_info.insert(*uuid, (filename, cpl.content_title.to_string()));
         }
         let roots: Vec<PathBuf> = [
@@ -1747,19 +1756,25 @@ impl Imferno {
                                 .find(|pkl| pkl.asset_list.assets.iter().any(|x| x.id == a))
                         })
                         .map(|pkl| pkl.id);
-                    let id = listing_pkl.or(loc.cpl_id).or_else(|| {
-                        [
-                            "pkl_id",
-                            "scm_id",
-                            "opl_id",
-                            "asset_uuid",
-                            "asset_id",
-                            "track_file_id",
-                        ]
-                        .iter()
-                        .find_map(|k| ImfUuid::parse(issue.context.get(*k)?).ok())
-                    });
-                    if let Some(p) = id.and_then(|id| self.asset_paths.get(&id)) {
+                    // The first of them the Asset Map locates: a CPL whose
+                    // own Id is not its Asset Map Id is found by the
+                    // context's asset Id.
+                    let context_ids = [
+                        "pkl_id",
+                        "scm_id",
+                        "opl_id",
+                        "asset_uuid",
+                        "asset_id",
+                        "track_file_id",
+                    ]
+                    .iter()
+                    .filter_map(|k| ImfUuid::parse(issue.context.get(*k)?).ok());
+                    let path = listing_pkl
+                        .into_iter()
+                        .chain(loc.cpl_id)
+                        .chain(context_ids)
+                        .find_map(|id| self.asset_paths.get(&id));
+                    if let Some(p) = path {
                         loc.file = Some(relative(p));
                     }
                 }
@@ -3915,6 +3930,7 @@ impl Imferno {
             )
             .map(|i| {
                 i.with_detail(format!("{what} {id}"))
+                    .with_location(Location::new().with_path(pkl_entry(&id.to_string(), "Id")))
                     .with_context("asset_uuid", id.to_string())
             })
         };
@@ -3958,6 +3974,9 @@ impl Imferno {
                                     ""
                                 },
                             ))
+                            .with_location(
+                                Location::new().with_path(pkl_entry(&asset.id.to_string(), "Id")),
+                            )
                             .with_context("asset_uuid", asset.id.to_string())
                         }),
                     );
@@ -4004,26 +4023,6 @@ impl Imferno {
                     .with_detail(format!("{what} {id}"))
                     .with_context("asset_uuid", id.to_string()),
                 )
-            })
-            .collect()
-    }
-
-    /// PKL assets whose Id is not an AssetMap asset (XML only, no disk).
-    fn pkl_assets_not_in_assetmap(&self) -> Vec<FileValidationError> {
-        let assetmap_ids: std::collections::HashSet<ImfUuid> = self
-            .asset_map
-            .asset_list
-            .assets
-            .iter()
-            .map(|a| a.id)
-            .collect();
-        self.packing_lists
-            .values()
-            .flat_map(|pkl| pkl.asset_list.assets.iter())
-            .filter(|a| !assetmap_ids.contains(&a.id))
-            .map(|a| FileValidationError::NotInAssetMap {
-                uuid: a.id.to_string(),
-                original_file_name: a.original_file_name.clone(),
             })
             .collect()
     }
@@ -4319,21 +4318,18 @@ impl Imferno {
         // without package files, without a root_path and with
         // skip_disk_checks.
         let manifest_checked = files.is_some();
-        for issue in files.iter().flatten().filter_map(|e| e.to_issue(spec_ed)) {
+        // A PKL asset missing from the AssetMap (UnresolvedUuid) is
+        // reported by validate_pkl_constraints above, with or without the
+        // disk pass (validate_cpl_asset_references_accumulating relies on
+        // it for CPL track files in a PKL but not in the AssetMap), so the
+        // disk pass does not report it again.
+        for issue in files
+            .iter()
+            .flatten()
+            .filter(|e| !matches!(e, FileValidationError::NotInAssetMap { .. }))
+            .filter_map(|e| e.to_issue(spec_ed))
+        {
             report.add(issue);
-        }
-        // Without the disk pass, still report PKL assets missing from the
-        // AssetMap (UnresolvedUuid): it needs only the XML, and
-        // validate_cpl_asset_references_accumulating relies on it for
-        // CPL track files that are in a PKL but not in the AssetMap.
-        if !manifest_checked {
-            for issue in self
-                .pkl_assets_not_in_assetmap()
-                .iter()
-                .filter_map(|e| e.to_issue(spec_ed))
-            {
-                report.add(issue);
-            }
         }
 
         // CPL TrackFileId → AssetMap cross-references
@@ -4913,13 +4909,14 @@ impl Imferno {
         let sadm_refs = self.sadm_track_file_ids();
         // The Track Files AncillaryDataSequence and CDPSequence Resources
         // reference, for the ST 2067-2 §6.3.4 / §6.3.5 Track File checks.
-        let ancillary_refs: Vec<(String, bool)> = {
+        // (Track File Id, CDP, the first Resource that references it).
+        let ancillary_refs: Vec<(String, bool, Location)> = {
             let mut cpls: Vec<&CompositionPlaylist> = self.composition_playlists.values().collect();
             cpls.sort_by_key(|c| c.id.to_string());
-            let mut refs = Vec::new();
+            let mut refs: Vec<(String, bool, Location)> = Vec::new();
             for cpl in cpls {
                 for r in crate::validation::core_cpl::ancillary_track_files(cpl, spec_ed) {
-                    if !refs.contains(&r) {
+                    if !refs.iter().any(|(i, c, _)| *i == r.0 && *c == r.1) {
                         refs.push(r);
                     }
                 }
@@ -5309,13 +5306,15 @@ impl Imferno {
                             // Track Files of AncillaryDataSequence (§6.3.4) and
                             // CDPSequence (§6.3.5) Resources.
                             let asset_id = asset.id.to_string();
+                            // Reported at the Resource that references it.
                             let referenced = ancillary_refs
                                 .iter()
-                                .filter(|(id, _)| *id == asset_id)
-                                .filter_map(|(_, cdp)| {
+                                .filter(|(id, ..)| *id == asset_id)
+                                .filter_map(|(_, cdp, at)| {
                                     crate::mxf::ancillary::referenced_track_file_issue(
                                         &regxml, path, file_ed, *cdp,
                                     )
+                                    .map(|i| i.with_location(at.clone()))
                                 });
                             for issue in crate::mxf::ancillary::check_ancillary(&regxml, path, file_ed)
                                 .into_iter()
@@ -7924,6 +7923,34 @@ mod tests {
             "Expected NotInAssetMap for cccccccc, got: {:?}",
             errors.iter().map(|e| e.to_string()).collect::<Vec<_>>()
         );
+
+        // Reported once, at its Packing List entry, with and without the
+        // disk pass (which found it too, and reported it a second time).
+        // The ST 2067-2:2016 Packing List: the rule is not in 2013.
+        std::fs::write(
+            root.join("PKL.xml"),
+            pkl_xml.replace(
+                "http://www.smpte-ra.org/schemas/429-8/2007/PKL",
+                "http://www.smpte-ra.org/schemas/2067-2/2016/PKL",
+            ),
+        )
+        .unwrap();
+        let package = Imferno::parse(read_dir(root).unwrap()).expect("parse");
+        for options in [ValidationOptions::default(), skip_disk_options()] {
+            let report = package.validate(&options);
+            let unresolved: Vec<_> = report
+                .warnings
+                .iter()
+                .filter(|i| i.is(&st2067_2::UnresolvedUuid))
+                .collect();
+            assert_eq!(unresolved.len(), 1, "{unresolved:#?}");
+            assert_eq!(
+                unresolved[0].location.path.as_deref(),
+                Some("PackingList/AssetList/Asset[2]/Id"),
+                "{:#?}",
+                unresolved[0].location
+            );
+        }
     }
 
     /// SMPTE ST 2067-2 §7: CPL TrackFileId references must resolve in AssetMap.

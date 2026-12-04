@@ -75,8 +75,12 @@ fn file_name(path: &Path) -> String {
         .unwrap_or_else(|| path.display().to_string())
 }
 
+/// The Resource `r` in its CPL (found by its Id after validation).
 fn loc(cpl: &CompositionPlaylist, r: &CoreRef) -> Location {
-    Location::new().with_cpl(cpl.id).with_segment(r.segment)
+    Location::new()
+        .with_cpl(cpl.id)
+        .with_segment(r.segment)
+        .with_resource_id(r.resource_id.clone())
 }
 
 /// §6.3.1 to §6.3.3: the Track File `r` references is of the kind its

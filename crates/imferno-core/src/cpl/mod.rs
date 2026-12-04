@@ -706,6 +706,18 @@ pub(crate) mod de_helpers {
         de_optional_ul_type(d, CodingEquations::from_ul)
     }
 
+    /// The first of one or more elements of one name: a second one
+    /// (which the standards may forbid, and the validators report from the
+    /// source) does not make the document unreadable.
+    pub fn de_first_of_repeated<'de, D: Deserializer<'de>, T: Deserialize<'de>>(
+        d: D,
+    ) -> Result<Option<T>, D::Error> {
+        if in_json_mode() {
+            return Option::deserialize(d);
+        }
+        Ok(Vec::<T>::deserialize(d)?.into_iter().next())
+    }
+
     pub fn de_optional_mca_tag_symbol<'de, D: Deserializer<'de>>(
         d: D,
     ) -> Result<Option<McaTagSymbol>, D::Error> {
@@ -2366,7 +2378,13 @@ pub struct WAVEPCMDescriptor {
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
 pub struct AudioSubDescriptors {
-    #[serde(rename = "SoundfieldGroupLabelSubDescriptor", default)]
+    /// The first SoundfieldGroupLabelSubDescriptor (ST 2067-2 §5.3.6.3
+    /// allows one; more are reported from the Track File).
+    #[serde(
+        rename = "SoundfieldGroupLabelSubDescriptor",
+        default,
+        deserialize_with = "de_helpers::de_first_of_repeated"
+    )]
     pub soundfield_group_label_sub_descriptor: Option<SoundfieldGroupLabelSubDescriptor>,
 }
 
@@ -2961,14 +2979,18 @@ impl SequenceList {
     /// Every TrackFileId referenced by a non-marker Sequence read into the
     /// model, Extension Sequences included. These references may raise
     /// findings (ST 2067-2 §6.8, ST 2067-9 §5).
+    /// The TrackFileId of a stereoscopic Resource is that of each eye.
     pub fn referenced_track_file_ids(&self) -> Vec<ImfUuid> {
         self.referencing_sequences()
             .into_iter()
             .flat_map(|seq| {
-                seq.resource_list()
-                    .resources
-                    .iter()
-                    .filter_map(|r| r.track_file_id)
+                seq.resource_list().resources.iter().flat_map(|r| {
+                    r.track_file_id.into_iter().chain(
+                        r.stereo_eyes()
+                            .into_iter()
+                            .filter_map(|(_, eye)| eye.track_file_id),
+                    )
+                })
             })
             .collect()
     }
@@ -2995,10 +3017,13 @@ impl SequenceList {
             .referencing_sequences()
             .into_iter()
             .flat_map(|seq| {
-                seq.resource_list()
-                    .resources
-                    .iter()
-                    .filter_map(|r| r.source_encoding)
+                seq.resource_list().resources.iter().flat_map(|r| {
+                    r.source_encoding.into_iter().chain(
+                        r.stereo_eyes()
+                            .into_iter()
+                            .filter_map(|(_, eye)| eye.source_encoding),
+                    )
+                })
             })
             .collect();
         for u in &self.unreadable_extension_sequences {

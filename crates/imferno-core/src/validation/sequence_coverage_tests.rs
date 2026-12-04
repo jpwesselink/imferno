@@ -1231,3 +1231,89 @@ fn duplicate_sequence_id_points_at_the_second_sequence() {
         "CompositionPlaylist/SegmentList/Segment/SequenceList/MainAudioSequence"
     );
 }
+
+// ── Resources of another type, stereoscopic eyes, repeated labels ───────────
+
+/// A timed text Resource of type MarkerResourceType is not a
+/// TrackFileResourceType: ST 2067-2 §6.3.3 reports it
+/// (TimedTextResourceNotTrackFile), and ST 2067-3 §6.12, which describes
+/// the elements of a TrackFileResourceType, does not ask it for a
+/// SourceEncoding or TrackFileId.
+#[test]
+fn marker_typed_timed_text_resource_is_not_asked_for_track_file_elements() {
+    let subs = seq("cc:SubtitlesSequence", 30, 300, &[marker(31, 24)]);
+    let xml = cpl_xml(&[500], &[format!("{}{subs}", image(24))]);
+    let issues = validate(&xml);
+    for rule in ["SourceEncodingMissing", "TrackFileId"] {
+        assert!(with_rule(&issues, rule).is_empty(), "{rule}: {issues:#?}");
+    }
+}
+
+/// The eyes of a stereoscopic Resource reference the EssenceDescriptors
+/// and Track Files of their Track Files (ST 2067-2 Annex C): neither
+/// descriptor is dangling, and both Track Files are referenced.
+#[test]
+fn stereoscopic_eyes_reference_their_essence_descriptors() {
+    let eye = |tag: &str, id: u32, ed: u32, file: u32| {
+        format!(
+            "<cc:{tag}><Id>{}</Id><IntrinsicDuration>24</IntrinsicDuration>\
+             <SourceEncoding>{}</SourceEncoding><TrackFileId>{}</TrackFileId></cc:{tag}>",
+            u(id),
+            u(ed),
+            u(file)
+        )
+    };
+    let stereo = format!(
+        "<Resource xsi:type=\"cc:StereoImageTrackFileResourceType\"><Id>{}</Id>\
+         <IntrinsicDuration>24</IntrinsicDuration>{}{}</Resource>",
+        u(20),
+        eye("LeftEye", 21, 500, 600),
+        eye("RightEye", 22, 501, 601)
+    );
+    let xml = cpl_xml(
+        &[500, 501],
+        &[seq("cc:MainImageSequence", 10, 100, &[stereo])],
+    );
+    let issues = validate(&xml);
+    assert!(
+        with_rule(&issues, "DanglingEssenceDescriptor").is_empty(),
+        "{issues:#?}"
+    );
+    let cpl = parse_cpl(&xml).expect("CPL parses");
+    let ids = cpl.segment_list.segments[0]
+        .sequence_list
+        .referenced_track_file_ids();
+    assert_eq!(ids.len(), 2, "{ids:?}");
+}
+
+/// A second SoundfieldGroupLabelSubDescriptor in a CPL EssenceDescriptor
+/// (ST 2067-2 §5.3.6.3 allows one; the Track File's copy is reported)
+/// leaves the CPL readable.
+#[test]
+fn repeated_soundfield_group_label_leaves_the_cpl_readable() {
+    let sg = "<r0:SoundfieldGroupLabelSubDescriptor><r0:MCATagSymbol>sgST</r0:MCATagSymbol>\
+              </r0:SoundfieldGroupLabelSubDescriptor>";
+    let audio = seq("cc:MainAudioSequence", 40, 400, &[tf(41, 24, 500, 700)]);
+    let empty = "<r0:WAVEPCMDescriptor \
+                 xmlns:r0=\"http://www.smpte-ra.org/reg/395/2014/13/1/aaf\"/>";
+    let xml = cpl_xml(&[500], &[audio]).replace(
+        empty,
+        &format!(
+            "<r0:WAVEPCMDescriptor xmlns:r0=\"http://www.smpte-ra.org/reg/395/2014/13/1/aaf\">\
+             <r0:SubDescriptors>{sg}{sg}</r0:SubDescriptors></r0:WAVEPCMDescriptor>"
+        ),
+    );
+    assert!(xml.contains("SubDescriptors"), "{xml}");
+    let cpl = parse_cpl(&xml).expect("CPL parses");
+    let ed = &cpl
+        .essence_descriptor_list
+        .as_ref()
+        .expect("list")
+        .essence_descriptors[0];
+    let sub = ed
+        .wave_pcm_descriptor
+        .as_ref()
+        .and_then(|w| w.sub_descriptors.as_ref())
+        .and_then(|s| s.soundfield_group_label_sub_descriptor.as_ref());
+    assert!(sub.is_some(), "{ed:#?}");
+}

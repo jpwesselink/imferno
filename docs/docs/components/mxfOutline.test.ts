@@ -103,6 +103,32 @@ test('an offset opens the deepest row that holds it', () => {
     assert.deepEqual(pathToOffset(rows, 999999), []);
 });
 
+test("a finding's offset opens what it is about", () => {
+    // The offsets the validator gives a finding: the key of a header
+    // metadata set (as the outline found it), a partition pack, an index
+    // table segment, an essence item, the Random Index Pack, and the start
+    // of the header metadata when the set is not found.
+    const rows = outlineTree(outline);
+    const label = (path: string[]) => {
+        let list = rows;
+        const out: string[] = [];
+        for (const id of path) {
+            const r = list.find((x) => x.id === id)!;
+            out.push(r.label);
+            list = r.children;
+        }
+        return out;
+    };
+    assert.deepEqual(label(pathToOffset(rows, 50412)), ['Footer partition', 'Header metadata', 'Preface', 'ContentStorage']);
+    assert.deepEqual(label(pathToOffset(rows, 51368)), ['Footer partition', 'Header metadata', 'Preface', 'ContentStorage', 'SourcePackage']);
+    assert.deepEqual(label(pathToOffset(rows, 48718)), ['Footer partition', 'Partition pack']);
+    assert.deepEqual(label(pathToOffset(rows, 12346)), ['Body partition', 'Partition pack']);
+    assert.deepEqual(label(pathToOffset(rows, 48618)), ['Body partition', 'Index table', 'Index table segment']);
+    assert.deepEqual(label(pathToOffset(rows, 12470)), ['Body partition', 'Essence']);
+    assert.deepEqual(label(pathToOffset(rows, 52872)), ['Random Index Pack']);
+    assert.deepEqual(label(pathToOffset(rows, 48842)), ['Footer partition', 'Header metadata']);
+});
+
 test('what was not read says so', () => {
     const rows = outlineTree({
         ...outline,

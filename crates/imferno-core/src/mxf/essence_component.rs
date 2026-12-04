@@ -65,6 +65,13 @@ fn kind_of(data_def: &str) -> Kind {
 
 #[derive(Debug, Default, Clone)]
 struct Track {
+    /// The set's class (its element name) and InstanceID.
+    class: String,
+    instance: Option<String>,
+    /// InstanceID of the Sequence (or Source Clip) that is its segment.
+    sequence: Option<String>,
+    /// InstanceID of the first Source Clip of that Sequence.
+    clip: Option<String>,
     timeline: bool,
     data_def: Option<String>,
     edit_rate: Option<String>,
@@ -95,8 +102,9 @@ impl Track {
 
 #[derive(Debug, Default, Clone)]
 struct Descriptor {
-    /// The set's class (its element name).
+    /// The set's class (its element name) and InstanceID.
     class: String,
+    instance: Option<String>,
     sample_rate: Option<String>,
     audio_sample_rate: Option<String>,
     container: Option<String>,
@@ -104,6 +112,7 @@ struct Descriptor {
 
 #[derive(Debug, Default, Clone)]
 struct Package {
+    instance: Option<String>,
     material: bool,
     id: Option<String>,
     tracks: Vec<Track>,
@@ -112,6 +121,7 @@ struct Package {
 
 #[derive(Debug, Default, Clone)]
 struct EssenceData {
+    instance: Option<String>,
     body_sid: Option<String>,
     index_sid: Option<String>,
     /// Linked Package UID.
@@ -131,14 +141,18 @@ pub struct HeaderFacts {
     vbi: bool,
     anc: bool,
     locators: Vec<String>,
-    /// Sets on Timeline Tracks whose Duration is -1 (element names).
-    unknown_durations: Vec<String>,
+    /// Sets on Timeline Tracks whose Duration is -1 (element names and
+    /// InstanceIDs).
+    unknown_durations: Vec<(String, Option<String>)>,
     /// Identification sets found.
     identifications: usize,
     /// This Generation UID of each Identification set.
     generations: Vec<String>,
     /// (set, value) of each Generation UID of a set.
     linked_generations: Vec<(String, String)>,
+    /// InstanceID of the Preface and of the Content Storage.
+    preface: Option<String>,
+    content_storage: Option<String>,
     /// The items of each MPEG Video Descriptor (element names).
     mpeg: Vec<Vec<String>>,
     /// The essence container labels: the Preface EssenceContainers and
@@ -176,6 +190,9 @@ impl HeaderFacts {
 pub fn analyse(regxml: &str) -> HeaderFacts {
     let mut out = HeaderFacts::default();
     let mut stack: Vec<String> = Vec::new();
+    // The InstanceID of each open element, once read (a set's InstanceID
+    // comes before its other items).
+    let mut ids: Vec<Option<String>> = Vec::new();
     let mut text = String::new();
     let mut package: Option<Package> = None;
     let mut track: Option<Track> = None;
@@ -210,6 +227,7 @@ pub fn analyse(regxml: &str) -> HeaderFacts {
                     out.static_tracks += 1;
                 }
                 *track = Some(Track {
+                    class: name.to_string(),
                     timeline: name == "TimelineTrack",
                     is_static: name == "StaticTrack",
                     ..Track::default()
@@ -276,6 +294,7 @@ pub fn analyse(regxml: &str) -> HeaderFacts {
                     &mut out,
                 );
                 stack.push(name);
+                ids.push(None);
                 text.clear();
             }
             Ok(Event::Empty(e)) => {
@@ -297,10 +316,51 @@ pub fn analyse(regxml: &str) -> HeaderFacts {
             }
             Ok(Event::End(_)) => {
                 let name = stack.pop().unwrap_or_default();
+                ids.pop();
                 let value = text.trim().to_string();
                 text.clear();
                 let parent = up(&stack, 0);
+                // The InstanceID of the set this item is of.
+                let parent_id = ids.last().cloned().flatten();
                 match name.as_str() {
+                    "InstanceID" => {
+                        let id = value.to_ascii_lowercase();
+                        if let Some(slot) = ids.last_mut() {
+                            *slot = Some(id.clone());
+                        }
+                        let id = Some(id);
+                        match parent {
+                            "Preface" if stack.len() == 1 => out.preface = id,
+                            "ContentStorage" => out.content_storage = id,
+                            "MaterialPackage" | "SourcePackage" if up(&stack, 1) == "Packages" => {
+                                if let Some(p) = package.as_mut() {
+                                    p.instance = id;
+                                }
+                            }
+                            "TimelineTrack" | "EventTrack" | "StaticTrack"
+                                if up(&stack, 1) == "PackageTracks" =>
+                            {
+                                if let Some(t) = track.as_mut() {
+                                    t.instance = id;
+                                }
+                            }
+                            "EssenceData" => {
+                                if let Some(d) = essence_data.as_mut() {
+                                    d.instance = id;
+                                }
+                            }
+                            _ if up(&stack, 1) == "EssenceDescription" => {
+                                if let Some(d) =
+                                    package.as_mut().and_then(|p| p.descriptor.as_mut())
+                                {
+                                    if d.instance.is_none() {
+                                        d.instance = id;
+                                    }
+                                }
+                            }
+                            _ => {}
+                        }
+                    }
                     "PrimaryPackage" if parent == "Preface" => out.primary_package = Some(value),
                     "PackageID" if matches!(parent, "MaterialPackage" | "SourcePackage") => {
                         if let Some(p) = package.as_mut() {
@@ -315,6 +375,9 @@ pub fn analyse(regxml: &str) -> HeaderFacts {
                     "ComponentDataDefinition" if up(&stack, 1) == "TrackSegment" => {
                         if let Some(t) = track.as_mut() {
                             t.data_def.get_or_insert(value);
+                            if t.sequence.is_none() {
+                                t.sequence = parent_id.clone();
+                            }
                         }
                     }
                     "ComponentLength" if matches!(parent, "Sequence" | "SourceClip") => {
@@ -327,9 +390,13 @@ pub fn analyse(regxml: &str) -> HeaderFacts {
                                     && up(&stack, 3) == "TrackSegment");
                             if parent == "SourceClip" && in_track_sequence {
                                 t.clip_duration.get_or_insert_with(|| value.clone());
+                                if t.clip.is_none() {
+                                    t.clip = parent_id.clone();
+                                }
                             }
                             if t.timeline && value == "-1" {
-                                out.unknown_durations.push(parent.to_string());
+                                out.unknown_durations
+                                    .push((parent.to_string(), parent_id.clone()));
                             }
                         }
                     }
@@ -413,6 +480,15 @@ pub fn analyse(regxml: &str) -> HeaderFacts {
         }
     }
     out
+}
+
+/// A set by its class and, when known, its InstanceID (see
+/// `Location::mxf_set`).
+fn named(class: &str, instance: Option<&str>) -> String {
+    match instance {
+        Some(id) => format!("{class}[InstanceID={id}]"),
+        None => class.to_string(),
+    }
 }
 
 /// Two package IDs (UMID URNs) name the same package.
@@ -530,6 +606,7 @@ pub fn check_durations(
     let index_rate = rational(&format!("{rn}/{rd}"));
     let facts = analyse(regxml);
     let mut wrong = Vec::new();
+    let mut at = None;
     if let Some(p) = facts.top_level().next() {
         for t in p.tracks.iter().filter(|t| t.timeline) {
             let Some(duration) = t
@@ -547,6 +624,12 @@ pub fn check_durations(
                     Kind::Data => "data",
                     Kind::Other => "timecode or other",
                 };
+                // The Source Clip, whose Duration is that of the essence;
+                // else the Sequence.
+                at.get_or_insert_with(|| match &t.clip {
+                    Some(clip) => named("SourceClip", Some(clip)),
+                    None => named("Sequence", t.sequence.as_deref()),
+                });
                 wrong.push(format!(
                     "top-level file package {kind} track Sequence Duration {duration}"
                 ));
@@ -567,7 +650,10 @@ pub fn check_durations(
                 path.display(),
                 wrong.join(", ")
             ))
-            .with_location(Location::new().with_file(path.to_path_buf())),
+            .with_location(Location::mxf_set(
+                path,
+                at.unwrap_or_else(|| "Sequence".to_string()),
+            )),
         );
     }
     issues
@@ -825,6 +911,8 @@ pub fn check_header_sets<R: Read + Seek>(
     let mut storage_missing = Vec::new();
     let mut storage = Vec::new();
     let mut tracks = Vec::new();
+    // The class of the first Track without a Sequence.
+    let mut bare_track: Option<&str> = None;
     for which in ["header", "footer"] {
         let at = if which == "header" {
             r.seek(SeekFrom::Start(0))
@@ -885,14 +973,20 @@ pub fn check_header_sets<R: Read + Seek>(
                 "{which} partition: {storages} Content Storage sets"
             ));
         }
-        let bare = sets
+        let bare: Vec<[u8; 16]> = sets
             .iter()
-            .filter(|s| {
-                auid_bytes(&s.key)
-                    .is_some_and(|k| [0x39, 0x3a, 0x3b].iter().any(|t| is_structural(&k, *t)))
-                    && !has(s, &SEQUENCE_ITEM)
-            })
-            .count();
+            .filter(|s| !has(s, &SEQUENCE_ITEM))
+            .filter_map(|s| auid_bytes(&s.key))
+            .filter(|k| [0x39, 0x3a, 0x3b].iter().any(|t| is_structural(k, *t)))
+            .collect();
+        if let Some(k) = bare.first() {
+            bare_track.get_or_insert(match k[14] {
+                0x39 => "EventTrack",
+                0x3a => "StaticTrack",
+                _ => "TimelineTrack",
+            });
+        }
+        let bare = bare.len();
         if bare > 0 {
             tracks.push(format!(
                 "{which} partition: {bare} Track set(s) without a Sequence"
@@ -900,41 +994,50 @@ pub fn check_header_sets<R: Read + Seek>(
         }
     }
     let mut issues = Vec::new();
-    let mut add = |rule: &'static Rule<St377_1Edition>, message: &str, found: Vec<String>| {
-        if found.is_empty() {
-            return;
-        }
-        issues.push(
-            ValidationIssue::from_rule(rule, ed, message)
-                .with_detail(format!(
-                    "MXF file at {}: {}",
-                    path.display(),
-                    found.join("; ")
-                ))
-                .with_location(Location::new().with_file(path.to_path_buf())),
-        );
-    };
+    // `set`: the header metadata set the finding is about (see
+    // `Location::mxf_set`); the Primer Pack, not a set, gives the start of
+    // the header metadata.
+    let mut add =
+        |set: &str, rule: &'static Rule<St377_1Edition>, message: &str, found: Vec<String>| {
+            if found.is_empty() {
+                return;
+            }
+            issues.push(
+                ValidationIssue::from_rule(rule, ed, message)
+                    .with_detail(format!(
+                        "MXF file at {}: {}",
+                        path.display(),
+                        found.join("; ")
+                    ))
+                    .with_location(Location::mxf_set(path, set)),
+            );
+        };
     add(
+        "PrimerPack",
         &st377_1::PrimerPackNotFirst,
         "The header metadata of this MXF file does not start with the Primer Pack.",
         primer,
     );
     add(
+        "Preface",
         &st377_1::PrefaceNotRoot,
         "The header metadata of this MXF file does not have one Preface, first after the Primer Pack.",
         preface,
     );
     add(
+        "Preface",
         &st377_1::ContentStorageMissing,
         "The Preface of this MXF file does not reference a Content Storage set.",
         storage_missing,
     );
     add(
+        "ContentStorage",
         &st377_1::ContentStorageNotSingle,
         "The header metadata of this MXF file has more than one Content Storage set.",
         storage,
     );
     add(
+        bare_track.unwrap_or("TimelineTrack"),
         &st377_1::TrackSequenceMissing,
         "A track in the header metadata of this MXF file has no Sequence.",
         tracks,
@@ -1026,15 +1129,24 @@ fn check(
     ed: St2067_5Edition,
 ) -> Vec<ValidationIssue> {
     let mut issues = Vec::new();
-    let mut add = |rule: &'static Rule<St2067_5Edition>, message: String, detail: String| {
-        issues.push(
-            ValidationIssue::from_rule(rule, ed, message)
-                .with_detail(format!("MXF file at {}: {detail}", path.display()))
-                .with_location(Location::new().with_file(path.to_path_buf())),
-        );
-    };
+    // `set`: the header metadata set the finding is about (see
+    // `Location::mxf_set`).
+    let mut add =
+        |set: String, rule: &'static Rule<St2067_5Edition>, message: String, detail: String| {
+            issues.push(
+                ValidationIssue::from_rule(rule, ed, message)
+                    .with_detail(format!("MXF file at {}: {detail}", path.display()))
+                    .with_location(Location::mxf_set(path, set)),
+            );
+        };
     let file_package: Option<&Package> = facts.top_level().next();
     let material = facts.packages.iter().find(|p| p.material);
+    let storage = || named("ContentStorage", facts.content_storage.as_deref());
+    let preface = || named("Preface", facts.preface.as_deref());
+    let descriptor = |p: &Package| match &p.descriptor {
+        Some(d) => named(&d.class, d.instance.as_deref()),
+        None => named("SourcePackage", p.instance.as_deref()),
+    };
 
     // §5.3 Content Storage: 1 material package, 1 top-level file package.
     let materials = facts
@@ -1063,6 +1175,7 @@ fn check(
         .collect();
     if materials != 1 || referenced.len() != 1 || !absent.is_empty() {
         add(
+            storage(),
             &st2067_5::ContentStoragePackages,
             "This MXF file does not hold one material package playing one file package of the file."
                 .into(),
@@ -1095,6 +1208,7 @@ fn check(
     };
     if facts.essence_data.len() != 1 || essence_sets != 1 || linked_elsewhere.is_some() {
         add(
+            storage(),
             &st2067_5::EssenceContainerDataNotSingle,
             "This MXF file does not have one Essence Container Data entry for its file package."
                 .into(),
@@ -1118,8 +1232,26 @@ fn check(
     ] {
         let Some(p) = p else { continue };
         let n = p.tracks.iter().filter(|t| t.is_essence()).count();
+        // The Sequence of the second essence track; without one, of the
+        // first timeline track (whose data definition is not an essence
+        // kind); else the package.
+        let at = match p
+            .tracks
+            .iter()
+            .filter(|t| t.is_essence())
+            .nth(1)
+            .or_else(|| {
+                (n == 0)
+                    .then(|| p.tracks.iter().find(|t| t.timeline))
+                    .flatten()
+            }) {
+            Some(t) => named("Sequence", t.sequence.as_deref()),
+            None if p.material => named("MaterialPackage", p.instance.as_deref()),
+            None => named("SourcePackage", p.instance.as_deref()),
+        };
         if n != 1 {
             add(
+                at,
                 &st2067_5::EssenceTrackNotSingle,
                 format!("The {which} of this MXF file has {n} essence tracks; IMF requires one."),
                 format!("the {which} has {n} timeline tracks with a picture, sound or data data definition"),
@@ -1134,6 +1266,7 @@ fn check(
         for t in mp.tracks.iter().filter(|t| t.is_essence()) {
             if t.clips != 1 {
                 add(
+                    named("Sequence", t.sequence.as_deref()),
                     &st2067_5::MaterialPackageSourceClipNotSingle,
                     format!(
                         "The material package essence track of this MXF file has {} Source Clips; OP1a allows one.",
@@ -1164,6 +1297,7 @@ fn check(
                 let unit = e1.checked_mul(n2);
                 if gap.zip(unit).is_some_and(|(g, u)| g >= u) {
                     add(
+                        named("SourceClip", t.clip.as_deref()),
                         &st2067_5::MaterialPackageDurationMismatch,
                         "The material package of this MXF file does not last as long as its file package."
                             .into(),
@@ -1181,6 +1315,7 @@ fn check(
     // §5.3 Source Package: a single essence descriptor.
     if let Some(fp) = file_package.filter(|p| p.descriptor.is_none()) {
         add(
+            named("SourcePackage", fp.instance.as_deref()),
             &st2067_5::EssenceDescriptorMissing,
             "The file package of this MXF file has no essence descriptor.".into(),
             format!(
@@ -1199,6 +1334,7 @@ fn check(
         .collect();
     if preface_labels.len() != 1 {
         add(
+            preface(),
             &st2067_5::EssenceContainerLabelNotSingle,
             format!(
                 "The Preface of this MXF file lists {} essence container labels; IMF requires one.",
@@ -1220,6 +1356,7 @@ fn check(
         let primary = facts.primary_package.as_deref().unwrap_or("");
         if !primary.trim().eq_ignore_ascii_case(fp.trim()) {
             add(
+                preface(),
                 &st2067_5::PrimaryPackageNotFilePackage,
                 "The primary package of this MXF file is not its top-level file package.".into(),
                 format!(
@@ -1252,6 +1389,7 @@ fn check(
             // §5.1.7.
             if which == "file" && t.kind() == Kind::Picture && wrap == Some(Wrapping::Clip) {
                 add(
+                    descriptor(p),
                     &st2067_5::PictureNotFrameWrapped,
                     "The picture essence of this MXF file is clip wrapped; IMF requires frame wrapping.".into(),
                     format!("the File Descriptor's Essence Container is {}", container.unwrap_or("")),
@@ -1275,6 +1413,7 @@ fn check(
                 if let (Some(a), Some(b)) = (rational(rate), rational(expected)) {
                     if a != b {
                         add(
+                            named(&t.class, t.instance.as_deref()),
                             &st2067_5::TrackEditRate,
                             format!(
                                 "The {which} package essence track of this MXF file has edit rate {rate}, not the {} {expected}.",
@@ -1299,6 +1438,7 @@ fn check(
         if body.is_none() || index.is_none() || body == index {
             let show = |v: Option<u32>| v.map_or_else(|| "absent".to_string(), |v| v.to_string());
             add(
+                named("EssenceData", d.instance.as_deref()),
                 &st2067_5::EssenceContainerDataStreamIds,
                 "The Essence Container Data of this MXF file does not give a BodySID and a different IndexSID.".into(),
                 format!("EssenceContainerData BodySID {}, IndexSID {}", show(body), show(index)),
@@ -1318,6 +1458,7 @@ fn check(
             });
         if pcm && !matches!(d.class.as_str(), "WAVEPCMDescriptor" | "AES3PCMDescriptor") {
             add(
+                named(&d.class, d.instance.as_deref()),
                 &st2067_5::WaveDescriptorMissing,
                 "This PCM audio MXF file has no Wave Audio Essence Descriptor.".into(),
                 format!(
@@ -1332,6 +1473,7 @@ fn check(
     // §5.3 Multiple Descriptor.
     if facts.multiple_descriptor && !(facts.vbi && facts.anc) {
         add(
+            "MultipleDescriptor".to_string(),
             &st2067_5::MultipleDescriptorNotAllowed,
             "This MXF file uses a Multiple Descriptor without carrying both VBI and ANC data."
                 .into(),
@@ -1344,11 +1486,24 @@ fn check(
     }
 
     // §5.3 Sequence and SourceClip: durations updated when writing ends.
-    if !facts.unknown_durations.is_empty() {
-        let mut sets = facts.unknown_durations.clone();
+    // A Source Clip, where an unknown duration of the essence starts (its
+    // Sequence then has one too); else the first.
+    if let Some((class, id)) = facts
+        .unknown_durations
+        .iter()
+        .find(|(c, _)| c == "SourceClip")
+        .or(facts.unknown_durations.first())
+    {
+        let at = named(class, id.as_deref());
+        let mut sets: Vec<String> = facts
+            .unknown_durations
+            .iter()
+            .map(|(s, _)| s.clone())
+            .collect();
         sets.sort();
         sets.dedup();
         add(
+            at,
             &st2067_5::DurationUnknown,
             "This MXF file still gives an unknown duration (-1) in its header metadata.".into(),
             format!(
@@ -1372,7 +1527,7 @@ fn check(
         ("ProfileAndLevel", "Profile And Level"),
         ("VerticalSubsampling", "Vertical Subsampling"),
     ];
-    for items in &facts.mpeg {
+    for (k, items) in facts.mpeg.iter().enumerate() {
         let missing: Vec<&str> = MPEG_ITEMS
             .iter()
             .filter(|(name, _)| !items.iter().any(|i| i == name))
@@ -1380,6 +1535,7 @@ fn check(
             .collect();
         if !missing.is_empty() {
             add(
+                format!("MPEGVideoDescriptor[{}]", k + 1),
                 &st2067_5::MpegDescriptorItemMissing,
                 "The MPEG video descriptor of this MXF file leaves out items IMF requires.".into(),
                 format!("MPEG Video Descriptor without {}", missing.join(", ")),
@@ -1399,6 +1555,7 @@ fn check(
     };
     if st436(0x0d) && !facts.vbi {
         add(
+            file_package.map_or_else(preface, descriptor),
             &st2067_5::VbiDescriptorMissing,
             "This VBI data MXF file has no VBI Data Descriptor.".into(),
             "the header metadata names the ST 436 VBI Line mapping as an essence container but has no VBI Data Descriptor".into(),
@@ -1406,6 +1563,7 @@ fn check(
     }
     if st436(0x0e) && !facts.anc {
         add(
+            file_package.map_or_else(preface, descriptor),
             &st2067_5::AncDescriptorMissing,
             "This ANC data MXF file has no ANC Data Descriptor.".into(),
             "the header metadata names the ST 436 ANC Packet mapping as an essence container but has no ANC Data Descriptor".into(),
@@ -1426,6 +1584,7 @@ fn check(
         .collect();
     if facts.identifications == 0 {
         add(
+            "Identification".to_string(),
             &st2067_5::GenerationIdNotResolved,
             "This MXF file has no Identification set for its metadata to refer to.".into(),
             "the header metadata has no Identification set".into(),
@@ -1433,6 +1592,7 @@ fn check(
     } else if !unresolved.is_empty() {
         let n = unresolved.len();
         add(
+            "Identification".to_string(),
             &st2067_5::GenerationIdNotResolved,
             "A Generation ID in this MXF file refers to no Identification set of the file.".into(),
             format!(
@@ -1454,6 +1614,7 @@ fn check(
         }
         let n = raw.without_generation.len();
         add(
+            classes[0].0.clone(),
             &st2067_5::GenerationIdMissing,
             "Sets of this MXF file's header metadata have no Generation ID.".into(),
             format!(
@@ -1483,6 +1644,7 @@ fn check(
         .count();
     if facts.static_tracks > crypto && !facts.isxd {
         add(
+            "StaticTrack".to_string(),
             &st2067_5::StaticTrackMetadata,
             "This MXF file carries metadata on a static track; IMF prefers an event track.".into(),
             format!(
@@ -1514,6 +1676,7 @@ fn check(
     let listed = facts.dm_schemes.iter().any(|s| !is_public_scheme(s));
     if !private.is_empty() && !listed {
         add(
+            preface(),
             &st2067_5::DescriptiveSchemeNotListed,
             "This MXF file carries descriptive metadata of a private or application-defined scheme, or a DMS-1 extension, that its Preface does not list.".into(),
             format!(
@@ -1545,6 +1708,7 @@ fn check(
         let mut names = facts.locators.clone();
         names.dedup();
         add(
+            names[0].clone(),
             &st2067_5::LocatorPresent,
             format!(
                 "This MXF file has a {}; IMF essence components should not.",

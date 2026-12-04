@@ -495,7 +495,11 @@ fn read_rip<R: Read + Seek>(r: &mut R, file_len: u64) -> io::Result<Option<RipRe
 
 /// The InstanceUID (`urn:uuid:…`) of each local set in `[start, end)`, with
 /// its offset and length.
-fn locate_sets<R: Read + Seek>(r: &mut R, start: u64, end: u64) -> HashMap<String, (u64, u64)> {
+pub(super) fn locate_sets<R: Read + Seek>(
+    r: &mut R,
+    start: u64,
+    end: u64,
+) -> HashMap<String, (u64, u64)> {
     let mut out = HashMap::new();
     let mut pos = start;
     while parts::klv_fits(pos, end) && out.len() < MAX_LOCATED {
@@ -1048,16 +1052,7 @@ pub(crate) fn build<R: Read + Seek>(
     // The footer partition pack is read even when it is not listed (not
     // every partition was found), so the tree is credited to the
     // partition it was read from.
-    let footer = (header_at == 0 && header.footer != 0)
-        .then(|| {
-            packs
-                .iter()
-                .find(|p| p.at == header.footer)
-                .cloned()
-                .or_else(|| parts::read_pack(r, header.footer, file_size))
-        })
-        .flatten()
-        .filter(|p| p.kind == 0x04 && p.header_byte_count > 0);
+    let footer = metadata_source(r, header_at, header, &packs, file_size);
     let source = footer.as_ref().unwrap_or(header);
     match &regxml {
         Some(Ok(xml)) => {
@@ -1089,6 +1084,30 @@ pub(crate) fn build<R: Read + Seek>(
         .any(|u| u[8..14] == [0x0d, 0x01, 0x03, 0x01, 0x02, 0x0b])
         || regxml.is_some_and(|x| x.is_ok_and(|x| x.contains("CryptographicContext")));
     out
+}
+
+/// The footer partition when the header metadata is read from it (a copy
+/// in the footer partition, read as the RegXML conversion reads it: by the
+/// FooterPartition item, from the start of the file, so only without a
+/// Run-In); `None` when it is read from the header partition. `packs` are
+/// the partition packs already read, if any.
+pub(super) fn metadata_source<R: Read + Seek>(
+    r: &mut R,
+    header_at: u64,
+    header: &Pack,
+    packs: &[Pack],
+    file_size: u64,
+) -> Option<Pack> {
+    (header_at == 0 && header.footer != 0)
+        .then(|| {
+            packs
+                .iter()
+                .find(|p| p.at == header.footer)
+                .cloned()
+                .or_else(|| parts::read_pack(r, header.footer, file_size))
+        })
+        .flatten()
+        .filter(|p| p.kind == 0x04 && p.header_byte_count > 0)
 }
 
 /// The outline of the MXF file at `path` on disk, its header metadata

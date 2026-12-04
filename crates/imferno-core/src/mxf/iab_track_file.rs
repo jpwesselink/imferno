@@ -73,16 +73,17 @@ fn recommended_label_items(spec_ed: St2067_201Edition) -> &'static [&'static str
     }
 }
 
+/// `at`: the set, index table segment or essence item the finding is about.
 fn issue(
     rule: &'static Rule<St2067_201Edition>,
     spec_ed: St2067_201Edition,
-    path: &Path,
+    at: Location,
     message: String,
     detail: String,
 ) -> ValidationIssue {
     ValidationIssue::from_rule(rule, spec_ed, message)
         .with_detail(detail)
-        .with_location(Location::new().with_file(path.to_path_buf()))
+        .with_location(at)
 }
 
 /// §5.4, §5.9 and §5.10.3 on the header metadata `h` of an IAB Track
@@ -94,11 +95,20 @@ pub fn check_iab_track_file(
 ) -> Vec<ValidationIssue> {
     let mut out = Vec::new();
     let file = path.display();
-    let mut push = |rule, message, detail| out.push(issue(rule, spec_ed, path, message, detail));
+    let mut push = |set: String, rule, message, detail| {
+        out.push(issue(
+            rule,
+            spec_ed,
+            Location::mxf_set(path, set),
+            message,
+            detail,
+        ))
+    };
 
     // §5.9: a single IAB Essence Descriptor for the Essence Track.
     if h.top.name != "IABEssenceDescriptor" {
         push(
+            h.top.set(),
             &st2067_201::DescriptorNotSingle,
             "The IAB essence of this track file is not described by one IAB descriptor.".into(),
             format!(
@@ -117,6 +127,7 @@ pub fn check_iab_track_file(
     if let Some(dd) = h.data_definition.as_deref() {
         if !(same_ul(dd, SOUND_ESSENCE_TRACK) || dd == "SoundEssenceTrack") {
             push(
+                h.segment_set.clone().unwrap_or_else(|| "Sequence".into()),
                 &st2067_201::EssenceTrackNotSound,
                 "The essence track of this IAB track file is not a sound track.".into(),
                 format!(
@@ -130,6 +141,9 @@ pub fn check_iab_track_file(
         if let (Some(tr), Some(sr)) = (rational(t), rational(s)) {
             if !same_rate(tr, sr) {
                 push(
+                    h.track_set
+                        .clone()
+                        .unwrap_or_else(|| "TimelineTrack".into()),
                     &st2067_201::EssenceTrackEditRateNotSampleRate,
                     format!(
                         "The essence track of this IAB track file runs at {t}, but its descriptor's sample rate is {s}."
@@ -151,6 +165,7 @@ pub fn check_iab_track_file(
         .collect();
     if !missing.is_empty() {
         push(
+            d.set(),
             &st2067_201::ReferenceItemMissing,
             format!(
                 "The IAB descriptor of this track file has no {}.",
@@ -173,6 +188,7 @@ pub fn check_iab_track_file(
             .collect();
         if !missing.is_empty() {
             push(
+                label.set(),
                 &st2067_201::SoundfieldLabelItemMissing,
                 format!(
                     "The IAB soundfield label of this track file has no {}.",
@@ -191,6 +207,7 @@ pub fn check_iab_track_file(
         }
         if let Some(v) = label.value("MCAContent").filter(|v| !mca_content_ok(v)) {
             push(
+                label.set(),
                 &st2067_201::MCAContentInvalid,
                 format!("The IAB soundfield label's MCAContent \"{v}\" is not an ST 377-41 value."),
                 format!(
@@ -205,6 +222,7 @@ pub fn check_iab_track_file(
             .filter(|v| !MCA_USE_CLASS.contains(v))
         {
             push(
+                label.set(),
                 &st2067_201::MCAUseClassInvalid,
                 format!(
                     "The IAB soundfield label's MCAUseClass \"{v}\" is not an ST 377-41 value."
@@ -280,10 +298,30 @@ pub fn check_iab_essence(
         };
         if !other.is_empty() || iab.is_empty() || too_many {
             let n = iab.len();
+            // The first element that is not an IAB element, else the first
+            // IAB element too many, else the first element.
+            let mut in_partition: Vec<u64> = Vec::new();
+            let extra = iab.iter().enumerate().find(|(i, k)| {
+                if per_partition {
+                    let seen = in_partition.contains(&k.partition);
+                    in_partition.push(k.partition);
+                    seen
+                } else {
+                    *i > 0
+                }
+            });
+            let at = elements
+                .iter()
+                .find(|k| !is_iab_element_key(&k.key))
+                .or(extra.map(|(_, k)| k))
+                .or(elements.first())
+                .map(|k| k.value_at.saturating_sub(k.kl));
+            let mut location = Location::new().with_file(path.to_path_buf());
+            location.offset = at;
             out.push(issue(
                 &st2067_201::EssenceElementInvalid,
                 spec_ed,
-                path,
+                location,
                 if per_partition && too_many {
                     format!(
                         "A partition of this IAB track file holds more than one IAB element ({n} IAB elements in {partitions} partitions)."
@@ -323,24 +361,34 @@ pub fn check_iab_essence(
         return out;
     };
     if let Some(track) = edit_rate.and_then(rational) {
-        let off: Vec<String> = index
+        let off: Vec<(Option<u64>, String)> = index
             .rates
             .iter()
-            .filter(|(n, d)| {
+            .zip(
+                index
+                    .rate_at
+                    .iter()
+                    .map(Some)
+                    .chain(std::iter::repeat(None)),
+            )
+            .filter(|((n, d), _)| {
                 let ok = u64::try_from(*n)
                     .ok()
                     .zip(u64::try_from(*d).ok())
                     .is_some_and(|r| r.1 > 0 && same_rate(r, track));
                 !ok
             })
-            .map(|(n, d)| format!("{n}/{d}"))
+            .map(|((n, d), at)| (at.copied(), format!("{n}/{d}")))
             .collect();
-        if !off.is_empty() {
+        if let Some((at, _)) = off.first() {
+            let mut location = Location::new().with_file(path.to_path_buf());
+            location.offset = *at;
+            let off: Vec<String> = off.iter().map(|(_, s)| s.clone()).collect();
             let t = edit_rate.unwrap_or_default();
             out.push(issue(
                 &st2067_201::IndexEditRateMismatch,
                 spec_ed,
-                path,
+                location,
                 format!(
                     "The index of this IAB track file runs at {}, not at the essence track's {t}.",
                     off.join(", ")
@@ -365,10 +413,12 @@ pub fn check_iab_essence(
             .filter(|k| is_iab_element_key(&k.key));
         if let (Some(first), Some(offset)) = (first, index.first_offset) {
             if offset != first.kl {
+                let mut location = Location::new().with_file(path.to_path_buf());
+                location.offset = index.first_at;
                 out.push(issue(
                     &st2067_201::IndexStreamOffsetWithoutKL,
                     spec_ed,
-                    path,
+                    location,
                     format!(
                         "The index of this IAB track file puts the first edit unit at byte {offset}, not after the {}-byte key and length.",
                         first.kl

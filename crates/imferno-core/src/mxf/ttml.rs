@@ -442,7 +442,8 @@ pub fn check_timed_text_document(
         extract_field(regxml, "NamespaceURI").is_some_and(|v| v.trim() == image)
     });
     if image_profile && d.text_elements > 0 {
-        issues.push(on_file(
+        // At the descriptor, which says so.
+        issues.push(
             ValidationIssue::from_rule(
                 &st2067_2::TimedTextImscImageProfileText,
                 spec_ed,
@@ -452,8 +453,12 @@ pub fn check_timed_text_document(
                 "MXF {file}: {} p, span or br element(s); NamespaceURI {}",
                 d.text_elements,
                 imsc_image_designator(spec_ed).unwrap_or_default()
+            ))
+            .with_location(Location::mxf_set(
+                path,
+                crate::mxf::places::file_descriptor(regxml),
             )),
-        ));
+        );
     }
 
     // §5.4.5 / §5.4.6: referenced images and fonts are carried as Ancillary
@@ -533,11 +538,20 @@ pub fn check_ancillary_resource_ids(
     }
     let mut seen: Vec<String> = Vec::new();
     let mut dup: BTreeSet<String> = BTreeSet::new();
-    for (id, mime) in ancillary_resources(regxml) {
-        if mime.as_deref() != Some("image/png") {
+    // The first sub-descriptor (from 1) whose id an earlier one has.
+    let mut first_dup: Option<usize> = None;
+    for (k, sub) in extract_all_fields(regxml, "DCTimedTextResourceSubDescriptor")
+        .iter()
+        .enumerate()
+    {
+        let Some(id) = extract_field(sub, "AncillaryResourceID").map(|id| bare_uuid(&id)) else {
+            continue;
+        };
+        if extract_field(sub, "MIMEType").as_deref().map(str::trim) != Some("image/png") {
             continue;
         }
         if seen.contains(&id) {
+            first_dup.get_or_insert(k + 1);
             dup.insert(id);
         } else {
             seen.push(id);
@@ -555,7 +569,13 @@ pub fn check_ancillary_resource_ids(
                 path.display(),
                 dup.into_iter().collect::<Vec<_>>().join(", ")
             ))
-            .with_location(Location::new().with_file(path.to_path_buf())),
+            .with_location(Location::mxf_set(
+                path,
+                format!(
+                    "DCTimedTextResourceSubDescriptor[{}]",
+                    first_dup.unwrap_or(1)
+                ),
+            )),
         );
     }
     issues
@@ -609,13 +629,14 @@ pub fn checks_resource_formats(regxml: &str, spec_ed: St2067_2Edition) -> bool {
 /// (2013, 2016 §5.4.5) image resources are PNG files; (2020 §5.4.6) font
 /// resources are OpenType font files. Each Ancillary Resource is found
 /// by its EssenceStreamID among the Generic Stream partitions `streams`
-/// (BodySID, first bytes of the resource, at most eight); only its first
+/// (BodySID, offset of the partition, first bytes of the resource, at most
+/// eight); only its first
 /// bytes are compared. A resource whose stream is not there, or has no
 /// bytes, is not checked here: the caller leaves out encrypted resources
 /// and partitions without a Generic Stream Data Element.
 pub fn check_ancillary_resource_formats(
     regxml: &str,
-    streams: &[(u32, Vec<u8>)],
+    streams: &[(u32, u64, Vec<u8>)],
     path: &Path,
     spec_ed: St2067_2Edition,
 ) -> Vec<ValidationIssue> {
@@ -627,11 +648,13 @@ pub fn check_ancillary_resource_formats(
     let otf = st2067_2::TimedTextFontNotOpenType.in_edition(spec_ed);
     let mut not_png: Vec<String> = Vec::new();
     let mut not_otf: Vec<String> = Vec::new();
+    // The partition of the first resource of each kind that is not.
+    let (mut png_at, mut otf_at) = (None, None);
     for (id, mime, sid) in ancillary_resource_streams(regxml) {
-        let Some(head) = sid.and_then(|sid| streams.iter().find(|(s, _)| *s == sid)) else {
+        let Some((_, at, head)) = sid.and_then(|sid| streams.iter().find(|(s, ..)| *s == sid))
+        else {
             continue;
         };
-        let head = &head.1;
         if head.is_empty() {
             continue;
         }
@@ -643,17 +666,23 @@ pub fn check_ancillary_resource_formats(
         };
         match mime.as_deref() {
             Some("image/png") if png && !head.starts_with(&PNG_SIGNATURE) => {
+                png_at.get_or_insert(*at);
                 not_png.push(format!("urn:uuid:{id} starts with {}", hex()));
             }
             Some("font/otf" | "application/x-font-opentype")
                 if otf && !OPENTYPE_TAGS.iter().any(|t| head.starts_with(t)) =>
             {
+                otf_at.get_or_insert(*at);
                 not_otf.push(format!("urn:uuid:{id} starts with {}", hex()));
             }
             _ => {}
         }
     }
-    let at = || Location::new().with_file(path.to_path_buf());
+    let at = |offset: Option<u64>| {
+        let mut loc = Location::new().with_file(path.to_path_buf());
+        loc.offset = offset;
+        loc
+    };
     if !not_png.is_empty() {
         issues.push(
             ValidationIssue::from_rule(
@@ -672,7 +701,7 @@ pub fn check_ancillary_resource_formats(
                 path.display(),
                 not_png.join(", ")
             ))
-            .with_location(at()),
+            .with_location(at(png_at)),
         );
     }
     if !not_otf.is_empty() {
@@ -693,7 +722,7 @@ pub fn check_ancillary_resource_formats(
                 path.display(),
                 not_otf.join(", ")
             ))
-            .with_location(at()),
+            .with_location(at(otf_at)),
         );
     }
     issues
@@ -909,8 +938,8 @@ mod tests {
     fn image_resources_are_png_files_in_2013_and_2016() {
         let img = type5(&NAMESPACE_URL, "a.png");
         let x = regxml_with_streams(&[(&img, "image/png")]);
-        let png = [(16, PNG_SIGNATURE.to_vec())];
-        let jpeg = [(16, vec![0xff, 0xd8, 0xff, 0xe0, 0, 0x10, b'J', b'F'])];
+        let png = [(16, 0, PNG_SIGNATURE.to_vec())];
+        let jpeg = [(16, 0, vec![0xff, 0xd8, 0xff, 0xe0, 0, 0x10, b'J', b'F'])];
         let path = Path::new("/tt.mxf");
         for ed in [St2067_2Edition::V2013, St2067_2Edition::V2016] {
             assert!(check_ancillary_resource_formats(&x, &png, path, ed).is_empty());
@@ -920,7 +949,7 @@ mod tests {
             // A resource whose stream is not there, or is empty, is not
             // checked here.
             assert!(check_ancillary_resource_formats(&x, &[], path, ed).is_empty());
-            assert!(check_ancillary_resource_formats(&x, &[(16, vec![])], path, ed).is_empty());
+            assert!(check_ancillary_resource_formats(&x, &[(16, 0, vec![])], path, ed).is_empty());
             assert!(checks_resource_formats(&x, ed));
         }
         assert!(
@@ -942,13 +971,13 @@ mod tests {
             let x = regxml_with_streams(&[(&font, mime)]);
             // 'true' is only a "should not" in ISO/IEC 14496-22.
             for head in [&b"OTTO"[..], &[0, 1, 0, 0][..], &b"ttcf"[..], &b"true"[..]] {
-                let ok = [(16, head.to_vec())];
+                let ok = [(16, 0, head.to_vec())];
                 assert!(
                     check_ancillary_resource_formats(&x, &ok, path, St2067_2Edition::V2020)
                         .is_empty()
                 );
             }
-            let woff = [(16, b"wOFF\0\x01\0\0".to_vec())];
+            let woff = [(16, 0, b"wOFF\0\x01\0\0".to_vec())];
             let found = check_ancillary_resource_formats(&x, &woff, path, St2067_2Edition::V2020);
             assert_eq!(found.len(), 1, "{found:#?}");
             assert!(found[0].code.ends_with(":5.4.6/TimedTextFontNotOpenType"));

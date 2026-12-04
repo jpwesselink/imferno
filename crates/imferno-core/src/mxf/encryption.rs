@@ -217,7 +217,7 @@ pub fn check_frame_integrity_key<R: Read + Seek>(
                 path.display(),
                 other_reading.len()
             ))
-            .with_location(Location::new().with_file(path.to_path_buf())),
+            .with_location(Location::at_offset(path, *first)),
         );
     }
     let Some(first) = failed.first() else {
@@ -236,7 +236,7 @@ pub fn check_frame_integrity_key<R: Read + Seek>(
             path.display(),
             failed.len()
         ))
-        .with_location(Location::new().with_file(path.to_path_buf())),
+        .with_location(Location::at_offset(path, *first)),
     );
     issues
 }
@@ -338,35 +338,43 @@ fn uuid_bytes(v: &str) -> Option<[u8; 16]> {
 
 /// The ST 429-6 rules on the header metadata of a Track File whose
 /// essence holds encrypted triplets: `regxml` is its header metadata,
-/// `partition_containers` the Essence Containers batch of each partition
-/// pack.
+/// `partition_containers` the offset and Essence Containers batch of each
+/// partition pack.
 pub fn check_encrypted_header(
     regxml: &str,
-    partition_containers: &[Vec<[u8; 16]>],
+    partition_containers: &[(u64, Vec<[u8; 16]>)],
     path: &Path,
     ed: St429_6Edition,
 ) -> Vec<ValidationIssue> {
     let mut issues = Vec::new();
+    // The header metadata set the finding is about.
     let on_file =
-        |issue: ValidationIssue| issue.with_location(Location::new().with_file(path.to_path_buf()));
+        |set: &str, issue: ValidationIssue| issue.with_location(Location::mxf_set(path, set));
     let file = path.display();
     let encrypted = |l: &[u8; 16]| same_label(l, &ENCRYPTED_CONTAINER);
 
     // §4: the Encrypted Essence Container label in the Preface and the
     // partition packs; the plaintext label in the File Descriptor.
     let mut missing: Vec<String> = Vec::new();
-    if !batch(regxml, "EssenceContainers").iter().any(encrypted) {
+    let preface = !batch(regxml, "EssenceContainers").iter().any(encrypted);
+    if preface {
         missing.push("the Preface EssenceContainers".to_string());
     }
-    let packs = partition_containers
+    let packs: Vec<u64> = partition_containers
         .iter()
-        .filter(|b| !b.is_empty() && !b.iter().any(encrypted))
-        .count();
-    if packs > 0 {
-        missing.push(format!("{packs} partition pack(s)"));
+        .filter(|(_, b)| !b.is_empty() && !b.iter().any(encrypted))
+        .map(|(at, _)| *at)
+        .collect();
+    if !packs.is_empty() {
+        missing.push(format!("{} partition pack(s)", packs.len()));
     }
     if !missing.is_empty() {
-        issues.push(on_file(
+        // The first partition pack without it, else the Preface.
+        let location = match packs.first() {
+            Some(at) => Location::at_offset(path, *at),
+            None => Location::mxf_set(path, "Preface"),
+        };
+        issues.push(
             ValidationIssue::from_rule(
                 &st429_6::EncryptedContainerLabelMissing,
                 ed,
@@ -376,8 +384,9 @@ pub fn check_encrypted_header(
                 "MXF {file}: the Encrypted Essence Container label 060e2b34.04010107.0d010301.020b0100 \
                  is missing from {}",
                 missing.join(" and ")
-            )),
-        ));
+            ))
+            .with_location(location),
+        );
     }
     let descriptor_encrypted = extract_all_fields(regxml, "ContainerFormat")
         .iter()
@@ -385,6 +394,7 @@ pub fn check_encrypted_header(
         .any(|l| encrypted(&l));
     if descriptor_encrypted {
         issues.push(on_file(
+            &crate::mxf::places::file_descriptor(regxml),
             ValidationIssue::from_rule(
                 &st429_6::FileDescriptorContainerEncrypted,
                 ed,
@@ -402,6 +412,7 @@ pub fn check_encrypted_header(
         .any(|l| same_label(l, &FRAMEWORK_LABEL))
     {
         issues.push(on_file(
+            "Preface",
             ValidationIssue::from_rule(
                 &st429_6::CryptographicFrameworkLabelMissing,
                 ed,
@@ -418,6 +429,7 @@ pub fn check_encrypted_header(
         // Cryptographic Framework → Cryptographic Context may not have
         // been converted, so its absence is not known to be in the file.
         issues.push(on_file(
+            "Preface",
             ValidationIssue::from_rule(
                 &imferno::EncryptionNotFullyValidated,
                 ImfernoEdition::Current,
@@ -431,6 +443,7 @@ pub fn check_encrypted_header(
         ));
     } else if contexts.is_empty() {
         issues.push(on_file(
+            "Preface",
             ValidationIssue::from_rule(
                 &st429_6::CryptographicContextMissing,
                 ed,
@@ -443,7 +456,8 @@ pub fn check_encrypted_header(
     }
 
     // §6.5, §6.6: the algorithms of Tables 7 and 8.
-    for ctx in &contexts {
+    for (k, ctx) in contexts.iter().enumerate() {
+        let set = format!("CryptographicContext[{}]", k + 1);
         for (item, listed, rule) in [
             (
                 "CipherAlgorithm",
@@ -464,6 +478,7 @@ pub fn check_encrypted_header(
                     "integrity check (MIC)"
                 };
                 issues.push(on_file(
+                    &set,
                     ValidationIssue::from_rule(
                         rule,
                         ed,
@@ -503,8 +518,9 @@ pub fn check_encrypted_triplets(
     let Some(first) = triplets.first() else {
         return issues;
     };
+    // `at`: the triplet the finding is about.
     let on_file =
-        |issue: ValidationIssue| issue.with_location(Location::new().with_file(path.to_path_buf()));
+        |at: u64, issue: ValidationIssue| issue.with_location(Location::at_offset(path, at));
     let file = path.display();
     let n = triplets.len();
 
@@ -525,6 +541,7 @@ pub fn check_encrypted_triplets(
             .collect();
         if let Some(t) = triplets.iter().find(|t| !ids.contains(&t.context_link)) {
             issues.push(on_file(
+                t.at,
                 ValidationIssue::from_rule(
                     &st429_6::ContextLinkUnknown,
                     ed,
@@ -545,6 +562,7 @@ pub fn check_encrypted_triplets(
         .find(|t| t.context_link != first.context_link)
     {
         issues.push(on_file(
+            t.at,
             ValidationIssue::from_rule(
                 &st429_6::TripletContextsDiffer,
                 ed,
@@ -565,6 +583,7 @@ pub fn check_encrypted_triplets(
         .find(|t| t.plaintext_offset > t.source_length)
     {
         issues.push(on_file(
+            t.at,
             ValidationIssue::from_rule(
                 &st429_6::PlaintextOffsetBeyondSourceLength,
                 ed,
@@ -583,6 +602,7 @@ pub fn check_encrypted_triplets(
         (t.source_value_len != want).then_some((t, want))
     }) {
         issues.push(on_file(
+            t.at,
             ValidationIssue::from_rule(
                 &st429_6::EncryptedSourceValueLength,
                 ed,
@@ -608,6 +628,7 @@ pub fn check_encrypted_triplets(
     if generic_container {
         if let Some(t) = triplets.iter().find(|t| !gc_element(&t.source_key)) {
             issues.push(on_file(
+                t.at,
                 ValidationIssue::from_rule(
                     &st429_6::SourceKeyNotEssenceElement,
                     ed,
@@ -648,6 +669,7 @@ pub fn check_encrypted_triplets(
         .find_map(|t| items_problem(t).map(|w| (t, w)))
     {
         issues.push(on_file(
+            t.at,
             ValidationIssue::from_rule(
                 &st429_6::TripletOptionalItems,
                 ed,
@@ -663,6 +685,7 @@ pub fn check_encrypted_triplets(
         .collect();
     if let Some((t, id)) = ids.iter().find(|(_, id)| *id != ids[0].1) {
         issues.push(on_file(
+            t.at,
             ValidationIssue::from_rule(
                 &st429_6::TrackFileIdNotConstant,
                 ed,
@@ -684,6 +707,7 @@ pub fn check_encrypted_triplets(
     });
     if let Some(w) = gap {
         issues.push(on_file(
+            w[1].at,
             ValidationIssue::from_rule(
                 &st429_6::SequenceNumberNotIncrementing,
                 ed,
@@ -700,6 +724,7 @@ pub fn check_encrypted_triplets(
     }
     if let Some(s) = first.sequence_number.filter(|s| *s != 1) {
         issues.push(on_file(
+            first.at,
             ValidationIssue::from_rule(
                 &st429_6::SequenceNumberFirstNotOne,
                 ed,
@@ -782,7 +807,7 @@ mod tests {
     fn st429_6_a_conforming_encrypted_header_passes() {
         let found = check_encrypted_header(
             &header(CONTEXT),
-            &[PACKS.to_vec(), vec![]],
+            &[(0, PACKS.to_vec()), (0, vec![])],
             Path::new("/e.mxf"),
             St429_6Edition::V2006,
         );
@@ -807,7 +832,7 @@ mod tests {
         let plain_pack = [parse_ul_bytes(plain).unwrap()];
         let found = codes(check_encrypted_header(
             &xml,
-            &[plain_pack.to_vec()],
+            &[(0, plain_pack.to_vec())],
             Path::new("/e.mxf"),
             St429_6Edition::V2006,
         ));
@@ -832,7 +857,7 @@ mod tests {
     fn st429_6_context_without_dm_structure_is_not_fully_validated() {
         let found = check_encrypted_header(
             &header(""),
-            &[PACKS.to_vec()],
+            &[(0, PACKS.to_vec())],
             Path::new("/e.mxf"),
             St429_6Edition::V2006,
         );
@@ -850,7 +875,7 @@ mod tests {
             assert_eq!(
                 codes(check_encrypted_header(
                     &header(dm),
-                    &[PACKS.to_vec()],
+                    &[(0, PACKS.to_vec())],
                     Path::new("/e.mxf"),
                     St429_6Edition::V2006,
                 )),
@@ -876,7 +901,7 @@ mod tests {
             );
         let found = codes(check_encrypted_header(
             &header(&none),
-            &[PACKS.to_vec()],
+            &[(0, PACKS.to_vec())],
             Path::new("/e.mxf"),
             St429_6Edition::V2006,
         ));
@@ -887,7 +912,7 @@ mod tests {
         );
         let found = codes(check_encrypted_header(
             &header(&no_mic),
-            &[PACKS.to_vec()],
+            &[(0, PACKS.to_vec())],
             Path::new("/e.mxf"),
             St429_6Edition::V2006,
         ));

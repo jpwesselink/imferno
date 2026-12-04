@@ -140,7 +140,11 @@ impl fmt::Display for IssueSource {
 ///   may also name an element by its Id (`EssenceDescriptor[Id=urn:uuid:…]`)
 ///   or anywhere in the file (`//Resource[Id=…]`, see
 ///   [`xml_where`]); after validation such a path is rewritten by position.
-/// - `offset`: the byte offset in an MXF file.
+///   In an MXF file, `path` names the header metadata set the finding is
+///   about, by its class (see [`Location::mxf_set`]).
+/// - `offset`: the byte offset in an MXF file of what the finding is
+///   about: the key of the header metadata set, partition pack, index
+///   table segment, essence item or Random Index Pack.
 /// - `cpl_id`, `segment` (0-based), `sequence_id`, `resource_id`: the place
 ///   in a composition; `resource_id` is either the 0-based index of the
 ///   Resource in its Sequence or the Resource's Id.
@@ -175,7 +179,7 @@ pub struct Location {
     /// Column (1-based, in bytes) of the element's start tag in the XML file
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub column: Option<usize>,
-    /// Byte offset in the file (MXF)
+    /// Byte offset in an MXF file of what the finding is about (see [`Location`])
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub offset: Option<u64>,
     /// Element path in the XML file (see [`Location`])
@@ -266,6 +270,22 @@ impl Location {
         let mut loc = Self::new().with_file(file.into());
         loc.offset = Some(offset);
         loc
+    }
+
+    /// A header metadata set of an MXF file, by its class (the RegXML
+    /// element name, `CDCIDescriptor`), `Class[n]` for the n-th (from 1) of
+    /// that class in the Preface tree, or `Class[InstanceID=urn:uuid:…]`.
+    /// The byte offset of the set's key is filled in after the checks of
+    /// the file (the start of the header metadata when the set is not
+    /// found).
+    pub fn mxf_set(file: impl Into<PathBuf>, set: impl Into<String>) -> Self {
+        Self::new().with_file(file.into()).with_path(set)
+    }
+
+    /// Byte offset `offset` in the file (MXF).
+    pub fn with_offset(mut self, offset: u64) -> Self {
+        self.offset = Some(offset);
+        self
     }
 
     pub fn with_line(mut self, line: usize, column: Option<usize>) -> Self {

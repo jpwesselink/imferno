@@ -36,19 +36,20 @@ impl TestPackage {
     }
 }
 
-/// Rule code → its test package, from the builder's rule cases.
+/// Rule code → its test package, from the builder's rule cases: the first
+/// entry of a code that has several.
 pub fn test_packages() -> BTreeMap<String, TestPackage> {
-    RULE_MUTATIONS
-        .iter()
-        .map(|m| {
-            let id = m
-                .recipe()
-                .and_then(|r| r.id())
-                .unwrap_or_else(|e| panic!("rule case {}: {e}", m.code));
-            let path = format!("corpus/recipes/mutations/{}/{id}.toml", m.spec_edition());
-            (m.code.to_string(), TestPackage { id, path })
-        })
-        .collect()
+    let mut out = BTreeMap::new();
+    for m in RULE_MUTATIONS {
+        let id = m
+            .recipe()
+            .and_then(|r| r.id())
+            .unwrap_or_else(|e| panic!("rule case {}: {e}", m.code));
+        let path = format!("corpus/recipes/mutations/{}/{id}.toml", m.spec_edition());
+        out.entry(m.code.to_string())
+            .or_insert(TestPackage { id, path });
+    }
+    out
 }
 
 /// Every rule code (a rule in one edition) of `spec`.
@@ -396,7 +397,8 @@ mod tests {
             .flat_map(|r| r.edition_rows().into_iter().filter_map(|e| e.code))
             .collect();
         let packages = test_packages();
-        assert_eq!(packages.len(), RULE_MUTATIONS.len(), "a code twice");
+        let codes: BTreeSet<&str> = RULE_MUTATIONS.iter().map(|m| m.code).collect();
+        assert_eq!(packages.len(), codes.len());
         for (code, p) in &packages {
             assert!(all.contains(code), "{code} is not a catalogue code");
             assert!(workspace_root().join(&p.path).is_file(), "{}", p.path);

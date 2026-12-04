@@ -451,12 +451,14 @@ fn rule_mutations_add_exactly_their_rule() {
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
-/// Every rule of the table is a catalogue rule, once; and how many
+/// Every rule of the table is a catalogue rule; an entry is in the table
+/// once (a rule may have several entries with other changes); and how many
 /// catalogue rules have a mutation case.
 #[test]
 fn rule_mutation_coverage() {
     use imferno_builder::rule_cases::RULE_MUTATIONS;
     let mut ids = BTreeSet::new();
+    let mut entries = BTreeSet::new();
     for e in RULE_MUTATIONS {
         let id = e.rule_id();
         assert!(
@@ -464,7 +466,12 @@ fn rule_mutation_coverage() {
             "{}: {id} is not a catalogue rule",
             e.code
         );
-        assert!(ids.insert(id.clone()), "{id} twice in the table");
+        assert!(
+            entries.insert(format!("{} {:?} {:?}", e.code, e.base, e.mutations)),
+            "{} twice in the table with the same changes",
+            e.code
+        );
+        ids.insert(id);
     }
     let total = imferno_core::catalogue::all().count();
     println!(

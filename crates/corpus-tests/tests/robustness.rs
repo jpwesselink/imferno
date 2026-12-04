@@ -134,6 +134,10 @@ const EXPECTED: &[(&str, &[&str])] = &[
     ("zero-byte-asset", &["NotMxf", "PartitionPackParseFailed"]),
     ("declared-4gib", &["SizeMismatch"]),
     (
+        "descriptor-20k-sub-descriptors",
+        &["EssenceDescriptorDiffersFromTrackFile"],
+    ),
+    (
         "sparse-4gib",
         &["SizeMismatch", "ChecksumMismatch", "RandomIndexPackMissing"],
     ),

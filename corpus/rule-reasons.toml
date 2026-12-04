@@ -230,6 +230,10 @@ reason = "A descriptor without TransferCharacteristic also breaks the descriptor
 kind = "never-alone"
 reason = "A picture descriptor without SampleRate also leaves the CPL EssenceDescriptor without one, so ST 2067-2 EssenceDescriptorSampleRateMissing fires with it."
 
+["ST2067-21/ThreeColorPrimariesCount"]
+kind = "never-alone"
+reason = "The Track File's picture descriptor has one MasteringDisplayPrimaries item of three values, so a CPL copy with another count of values, or with the item more than once (items are compared with how often they occur), also differs from its Track File (ST 2067-2 EssenceDescriptorDiffersFromTrackFile)."
+
 ["ST2067-21/ApplicationIdentification"]
 kind = "never-alone"
 reason = "imferno picks the App #2E rules by the ApplicationIdentification value, so a CPL without it is not checked against App #2E (ApplicationProfileNotValidated or ApplicationIdentificationMissing fires instead); the rule fires only when App #2E is chosen as an option."

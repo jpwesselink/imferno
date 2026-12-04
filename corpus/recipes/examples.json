@@ -1897,18 +1897,6 @@
       "title": "Jpeg2000 sub descriptor"
     },
     {
-      "description": "MasteringDisplayPrimaries does not hold exactly three ColorPrimary values.",
-      "expected": {
-        "code": "ST2067-21:2020:B.2/ThreeColorPrimariesCount",
-        "severity": "Error"
-      },
-      "id": "three-color-primaries-count-34a8ba19",
-      "kind": "mutation",
-      "recipe": "format = 1\nname = \"three-color-primaries-count\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/ColorPrimaries\"\nvalue = \"hex:060e2b340401010d0401010103060000\"\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/TransferCharacteristic\"\nvalue = \"hex:060e2b340401010d04010101010a0000\"\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/MasteringDisplayMaximumLuminance\"\nvalue = \"u32:1000\"\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/MasteringDisplayMinimumLuminance\"\nvalue = \"u32:1\"\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/MasteringDisplayWhitePointChromaticity\"\nvalue = \"hex:3d1340a4\"\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/MasteringDisplayPrimaries\"\nvalue = \"hex:8a4839d63a989c401d4c0fa0\"\n\n[[mutation]]\ntarget = \"cpl/0/ApplicationIdentification\"\nvalue = 'insert-after:<MaxCLL xmlns=\"http://www.smpte-ra.org/schemas/2067-21/2016\">1000</MaxCLL><MaxFALL xmlns=\"http://www.smpte-ra.org/schemas/2067-21/2016\">400</MaxFALL>'\n\n[[mutation]]\ntarget = \"cpl/0/ColorPrimary#2\"\nvalue = \"remove\"\n",
-      "standard": "ST 2067-21:2020",
-      "title": "Three color primaries count"
-    },
-    {
       "description": "DisplayF2Offset is present for a progressive image; the 2023 and 2026 descriptor tables say it should not be.",
       "expected": {
         "code": "ST2067-21:2023:6.2.1/DisplayF2OffsetProgressive",

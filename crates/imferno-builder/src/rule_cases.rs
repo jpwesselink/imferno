@@ -167,6 +167,8 @@ const W: &str = "Warning";
 const I: &str = "Info";
 
 /// The table. Targets are spelled out in full so each line reads alone.
+/// A rule has more than one entry where one case cannot show all it
+/// checks (each entry is its own case).
 pub const RULE_MUTATIONS: &[RuleMutation] = &[
     // ── ST 2067-5:2020 (Essence Component) ──
     m(
@@ -730,6 +732,12 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     m("ST2067-2:2020:5.3.3/SoundEssenceCodingPresent", W, &[("trackfile/audio/item/descriptor/SoundCompression", "hex:060e2b340401010a040202017f000000")]),
     m("ST2067-2:2020:5.4.2/TimedTextMappingKindNot0x13", E, &[("trackfile/timed-text/item/descriptor/ContainerFormat", "hex:060e2b340401010a0d01030102140101"), ("trackfile/timed-text/essence_containers", "urn:smpte:ul:060e2b34.0401010a.0d010301.02140101"), ("trackfile/timed-text/item/Preface/EssenceContainers", "hex:0000000100000010060e2b340401010a0d01030102140101")]),
     m("ST2067-2:2020:6.8/EssenceDescriptorDiffersFromTrackFile", E, &[("cpl/0/ImageAspectRatio", "text:4/3")]),
+    // §6.8 maps the entire File Descriptor structure: items of a
+    // SubDescriptor and items outside a fixed list differ too.
+    m("ST2067-2:2020:6.8/EssenceDescriptorDiffersFromTrackFile", E, &[("cpl/0/MCATagName", "text:Links")]),
+    m("ST2067-2:2020:6.8/EssenceDescriptorDiffersFromTrackFile", E, &[("cpl/0/RFC5646SpokenLanguage", "text:fr")]),
+    m("ST2067-2:2020:6.8/EssenceDescriptorDiffersFromTrackFile", E, &[("cpl/0/EssenceLength#1", "text:4")]),
+    on(APP2_2016, "ST2067-2:2016:6.8/EssenceDescriptorDiffersFromTrackFile", E, &[("cpl/0/ReferenceAudioAlignmentLevel", "text:-18")]),
     m("ST377-4:2012:6.3/MCALinkIDMissing", E, &[("trackfile/audio/item/AudioChannelLabelSubDescriptor#0/MCALinkID", "remove")]),
     m("ST377-4:2012:6.3.2/MCALinkIDNotUnique", E, &[("trackfile/audio/item/AudioChannelLabelSubDescriptor/MCALinkID", "hex:00112233445566778899aabbccddeeff")]),
     m("ST377-4:2012:6.4.1/SoundfieldGroupLinkIDMismatch", E, &[("trackfile/audio/item/AudioChannelLabelSubDescriptor#0/SoundfieldGroupLinkID", "hex:00112233445566778899aabbccddeeff")]),
@@ -845,7 +853,6 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     m("ST2067-21:2020:6.5.1/J2CLayout", E, &[("trackfile/picture/item/JPEG2000SubDescriptor/J2CLayout", "remove")]),
     m("ST2067-21:2020:6.5.1/Jpeg2000SubDescriptor", W, &[("trackfile/picture/item/descriptor/SubDescriptors", "refs:")]),
     // COLOR.6 with mastering display items; the CPL copy lists two primaries.
-    m("ST2067-21:2020:B.2/ThreeColorPrimariesCount", E, &[("trackfile/picture/item/descriptor/ColorPrimaries", "hex:060e2b340401010d0401010103060000"), ("trackfile/picture/item/descriptor/TransferCharacteristic", "hex:060e2b340401010d04010101010a0000"), ("trackfile/picture/item/descriptor/MasteringDisplayMaximumLuminance", "u32:1000"), ("trackfile/picture/item/descriptor/MasteringDisplayMinimumLuminance", "u32:1"), ("trackfile/picture/item/descriptor/MasteringDisplayWhitePointChromaticity", "hex:3d1340a4"), ("trackfile/picture/item/descriptor/MasteringDisplayPrimaries", "hex:8a4839d63a989c401d4c0fa0"), ("cpl/0/ApplicationIdentification", "insert-after:<MaxCLL xmlns=\"http://www.smpte-ra.org/schemas/2067-21/2016\">1000</MaxCLL><MaxFALL xmlns=\"http://www.smpte-ra.org/schemas/2067-21/2016\">400</MaxFALL>"), ("cpl/0/ColorPrimary#2", "remove")]),
     on(APP2E_2023, "ST2067-21:2023:6.2.1/DisplayF2OffsetProgressive", W, &[("trackfile/picture/item/descriptor/DisplayF2Offset", "hex:00000000")]),
     on(APP2E_2023_HT, "ST2067-21:2023:6.5.1/J2KExtendedCapabilities", E, &[("trackfile/picture/item/JPEG2000SubDescriptor/J2KExtendedCapabilities", "remove")]),
     // Two quality layers.
@@ -912,7 +919,7 @@ mod tests {
         for e in RULE_MUTATIONS {
             let r = e.recipe().unwrap_or_else(|err| panic!("{}: {err}", e.code));
             assert!(
-                places.insert((e.spec_edition(), r.name.clone())),
+                places.insert((e.spec_edition(), r.id().unwrap())),
                 "{} twice",
                 e.code
             );

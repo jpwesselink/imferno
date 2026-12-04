@@ -7,7 +7,7 @@
     "rulesNegativeOnly": 0,
     "rulesWithTests": 630,
     "rulesWithoutTests": 50,
-    "testFunctions": 1767
+    "testFunctions": 1773
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -664,6 +664,7 @@
       "summary": "Table 7: every label carries an MCA Tag Name",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/audio_mca.rs:adm_audio_is_not_held_to_the_mca_label_items",
         "crates/imferno-core/src/mxf/audio_mca.rs:flags_gosg_table7_items_and_missing_tag_name"
       ]
     },
@@ -696,6 +697,7 @@
       "summary": "Table 7: the spoken language is absent only when the group has no primary spoken language",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/audio_mca.rs:adm_audio_is_not_held_to_the_mca_label_items",
         "crates/imferno-core/src/mxf/audio_mca.rs:fires_warning_when_rfc5646_spoken_language_missing"
       ]
     },
@@ -3211,6 +3213,7 @@
       "summary": "Table 7: every label carries an MCA Tag Name",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/audio_mca.rs:adm_audio_is_not_held_to_the_mca_label_items",
         "crates/imferno-core/src/mxf/audio_mca.rs:flags_gosg_table7_items_and_missing_tag_name"
       ]
     },
@@ -3243,6 +3246,7 @@
       "summary": "Table 7: the spoken language is absent only when the group has no primary spoken language",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/audio_mca.rs:adm_audio_is_not_held_to_the_mca_label_items",
         "crates/imferno-core/src/mxf/audio_mca.rs:fires_warning_when_rfc5646_spoken_language_missing"
       ]
     },
@@ -6300,6 +6304,7 @@
       "summary": "Table 7: every label carries an MCA Tag Name",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/audio_mca.rs:adm_audio_is_not_held_to_the_mca_label_items",
         "crates/imferno-core/src/mxf/audio_mca.rs:flags_gosg_table7_items_and_missing_tag_name"
       ]
     },
@@ -6332,6 +6337,7 @@
       "summary": "Table 7: the spoken language is absent only when the group has no primary spoken language",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/audio_mca.rs:adm_audio_is_not_held_to_the_mca_label_items",
         "crates/imferno-core/src/mxf/audio_mca.rs:fires_warning_when_rfc5646_spoken_language_missing"
       ]
     },
@@ -38113,6 +38119,7 @@
       "id": "ST2067-2/RFC5646SpokenLanguageMissing",
       "negativeTests": [],
       "tests": [
+        "crates/imferno-core/src/mxf/audio_mca.rs:adm_audio_is_not_held_to_the_mca_label_items",
         "crates/imferno-core/src/mxf/audio_mca.rs:fires_warning_when_rfc5646_spoken_language_missing"
       ]
     },
@@ -38162,6 +38169,7 @@
       "id": "ST2067-2/MCATagNameMissing",
       "negativeTests": [],
       "tests": [
+        "crates/imferno-core/src/mxf/audio_mca.rs:adm_audio_is_not_held_to_the_mca_label_items",
         "crates/imferno-core/src/mxf/audio_mca.rs:flags_gosg_table7_items_and_missing_tag_name"
       ]
     },
@@ -42005,6 +42013,7 @@
       "id": "XSD/NotValidated",
       "negativeTests": [
         "crates/corpus-tests/tests/built_packages.rs:opl_presets_validate_without_errors",
+        "crates/corpus-tests/tests/built_packages.rs:plugin_presets_validate_without_errors",
         "crates/imferno-core/src/xsd/mod.rs:known_namespace_cpl_does_not_emit_not_validated",
         "crates/imferno-core/tests/xsd_package.rs:opl_macros_of_unvendored_namespaces_are_not_validated_not_failed",
         "crates/imferno-core/tests/xsd_runtime.rs:unknown_namespace_xsi_type_inside_a_sequence_is_not_validated"
@@ -42023,6 +42032,8 @@
     {
       "id": "IMFERNO/ExtensionSequenceNotValidated",
       "negativeTests": [
+        "crates/corpus-tests/tests/built_packages.rs:opl_presets_validate_without_errors",
+        "crates/corpus-tests/tests/built_packages.rs:plugin_presets_validate_without_errors",
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:modelled_sequences_get_no_not_validated_notice"
       ],
       "tests": [
@@ -42061,7 +42072,8 @@
     {
       "id": "IMFERNO/OplNotFullyValidated",
       "negativeTests": [
-        "crates/corpus-tests/tests/built_packages.rs:opl_presets_validate_without_errors"
+        "crates/corpus-tests/tests/built_packages.rs:opl_presets_validate_without_errors",
+        "crates/corpus-tests/tests/built_packages.rs:plugin_presets_validate_without_errors"
       ],
       "tests": [
         "crates/imferno-core/tests/opl_validation.rs:an_extended_alias_handle_is_not_validated",
@@ -42203,6 +42215,7 @@
         "crates/corpus-tests/tests/built_packages.rs:iab_presets_validate_without_errors",
         "crates/corpus-tests/tests/built_packages.rs:opl_presets_validate_without_errors",
         "crates/corpus-tests/tests/built_packages.rs:other_seeds_other_ids_still_no_errors",
+        "crates/corpus-tests/tests/built_packages.rs:plugin_presets_validate_without_errors",
         "crates/corpus-tests/tests/built_packages.rs:presets_validate_without_errors",
         "crates/corpus-tests/tests/built_packages.rs:track_files_built_one_by_one",
         "crates/corpus-tests/tests/built_packages.rs:two_cpls_of_two_editions_share_a_track_file",
@@ -42295,6 +42308,7 @@
         "crates/corpus-tests/tests/built_packages.rs:iab_presets_validate_without_errors",
         "crates/corpus-tests/tests/built_packages.rs:opl_presets_validate_without_errors",
         "crates/corpus-tests/tests/built_packages.rs:other_seeds_other_ids_still_no_errors",
+        "crates/corpus-tests/tests/built_packages.rs:plugin_presets_validate_without_errors",
         "crates/corpus-tests/tests/built_packages.rs:presets_validate_without_errors",
         "crates/corpus-tests/tests/built_packages.rs:track_files_built_one_by_one",
         "crates/corpus-tests/tests/built_packages.rs:two_cpls_of_two_editions_share_a_track_file"
@@ -42447,6 +42461,8 @@
     {
       "id": "IMFERNO/ApplicationNotFullyValidated",
       "negativeTests": [
+        "crates/corpus-tests/tests/built_packages.rs:opl_presets_validate_without_errors",
+        "crates/corpus-tests/tests/built_packages.rs:plugin_presets_validate_without_errors",
         "crates/imferno-core/src/validation/app2e/descriptor_extras.rs:unreadable_xml_is_reported_as_not_fully_validated"
       ],
       "tests": [

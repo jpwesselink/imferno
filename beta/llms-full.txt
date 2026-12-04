@@ -1246,10 +1246,10 @@ The builder (`crates/imferno-builder`) writes small, complete IMF packages:
 Asset Map, Packing List, CPL and MXF Track Files. Each package comes from a
 recipe, a short TOML file. The same recipe gives the same bytes every time,
 and the recipe's hash is part of its case ID (`app2e2020-base-8b3dd26c`), so any case can be
-rebuilt from its ID alone. The 350 recipes are committed under
+rebuilt from its ID alone. The 435 recipes are committed under
 `corpus/recipes/`; a test checks that they match what the builder writes.
 
-**Presets.** 17 presets, one or more per application edition,
+**Presets.** 23 presets, one or more per application edition,
 must validate without errors. 9 variants of them each change one
 thing and must give exactly the findings expected.
 
@@ -1272,6 +1272,12 @@ thing and must give exactly the findings expected.
 | `app2e2020-isxd` |  | no errors |
 | `app2e2020-iab` |  | no errors |
 | `app2e2016-iab` |  | no errors |
+| `app2e2020-sadm` |  | no errors |
+| `app2e2020-sadm-sadm2` |  | no errors |
+| `app2e2026-adm` |  | no errors |
+| `app2e2026-adm-adm2` |  | no errors |
+| `app5v2018-base` |  | no errors |
+| `app5v2018-picture2` |  | no errors |
 | `app2e2020-kag512` |  | exactly its findings |
 | `app2e2020-idx-missing` |  | exactly its findings |
 | `app2e2020-idx-lead` |  | exactly its findings |
@@ -1283,15 +1289,15 @@ thing and must give exactly the findings expected.
 | `app2e2020-mcatitle-missing` |  | exactly its findings |
 
 
-**One fault, one rule.** 323 rule cases each start from the
+**One fault, one rule.** 402 rule cases each start from the
 `app2e2020-base` preset and change exactly one thing. Each must raise exactly its
-rule, with its severity, and nothing else. 319 of the 680
-checks have such a sample package (320 of the 1437 rule codes,
+rule, with its severity, and nothing else. 398 of the 680
+checks have such a sample package (399 of the 1437 rule codes,
 counting each edition of a check separately). More are added with every
 release: first the checks on CPL, Packing List and Asset Map XML, then the
 MXF header metadata items, then the package kinds the builder cannot make yet.
 The Rules section of each standard's page links the package, for example
-[`duplicate-macro-name-9e3b10b4`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-100-2014/duplicate-macro-name-9e3b10b4.toml).
+[`image-size-not-constant-5793effc`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2065-5-2016/image-size-not-constant-5793effc.toml).
 
 | Standard | Rules (per edition) | With a test package |
 | --- | --- | --- |
@@ -1299,14 +1305,18 @@ The Rules section of each standard's page links the package, for example
 | [SMPTE ST 377-4 — MXF Multichannel Audio Labeling](/imferno/beta/reference/requirements/st377-4#rules) | 12 | 5 |
 | [SMPTE ST 429-8 — Packing List](/imferno/beta/reference/requirements/st429-8#rules) | 20 | 5 |
 | [SMPTE ST 429-9 — Asset Mapping and File Segmentation](/imferno/beta/reference/requirements/st429-9#rules) | 24 | 11 |
+| [SMPTE ST 2065-5 — ACES in the MXF Generic Container](/imferno/beta/reference/requirements/st2065-5#rules) | 2 | 2 |
 | [SMPTE ST 2067-2 — Core Constraints](/imferno/beta/reference/requirements/st2067-2#rules) | 360 | 56 |
 | [SMPTE ST 2067-3 — Composition Playlist](/imferno/beta/reference/requirements/st2067-3#rules) | 144 | 29 |
 | [SMPTE ST 2067-5 — Essence Component](/imferno/beta/reference/requirements/st2067-5#rules) | 90 | 19 |
 | [SMPTE ST 2067-9 — Sidecar Composition Map](/imferno/beta/reference/requirements/st2067-9#rules) | 11 | 6 |
 | [SMPTE ST 2067-20 — Application #2](/imferno/beta/reference/requirements/st2067-20#rules) | 99 | 46 |
 | [SMPTE ST 2067-21 — Application #2E](/imferno/beta/reference/requirements/st2067-21#rules) | 241 | 61 |
+| [SMPTE ST 2067-50 — Application #5 ACES](/imferno/beta/reference/requirements/st2067-50#rules) | 30 | 26 |
 | [SMPTE ST 2067-201 — IAB Level 0 Plug-in](/imferno/beta/reference/requirements/st2067-201#rules) | 107 | 34 |
 | [SMPTE ST 2067-202 — ISXD Plug-in](/imferno/beta/reference/requirements/st2067-202#rules) | 15 | 11 |
+| [SMPTE ST 2067-203 — MGA S-ADM Audio Plug-in](/imferno/beta/reference/requirements/st2067-203#rules) | 38 | 37 |
+| [SMPTE ST 2067-204 — Audio with ADM Metadata Plug-in](/imferno/beta/reference/requirements/st2067-204#rules) | 17 | 14 |
 | [SMPTE ST 2067-100 — Output Profile List](/imferno/beta/reference/requirements/st2067-100#rules) | 8 | 8 |
 | [SMPTE ST 2067-101 — OPL Common Image Definitions and Macros](/imferno/beta/reference/requirements/st2067-101#rules) | 12 | 6 |
 | [SMPTE ST 2067-102 — Common Image Pixel Color Schemes](/imferno/beta/reference/requirements/st2067-102#rules) | 4 | 2 |
@@ -1406,7 +1416,7 @@ wrong are marked `†` until they are corrected.
 
 ## Reproduce
 
-Any case ID from the list, such as `duplicate-macro-name-9e3b10b4`, builds one package.
+Any case ID from the list, such as `image-size-not-constant-5793effc`, builds one package.
 
 ```sh
 cargo xtask build-case --list                  # every case ID
@@ -1594,7 +1604,7 @@ XML manifests only (no MXF essence). © Netflix, CC BY 4.0, via [Netflix Open Co
 
 More examples: packages built with one known fault
 
-Choose one of 233 examples…App #2 2013: HD picture, stereo PCM, timed textApp #2 2016: HD picture, stereo PCM, timed textApp #2E 2014: HD picture, stereo PCM, timed textApp #2E 2016: RGB picture at 25 fpsApp #2E 2020: HD picture, stereo PCM, timed textApp #2E 2020: UHD 12-bit picture, 5.1 PCMApp #2E 2020: YCbCr picture at 59.94 fpsApp #2E 2023: HD picture, stereo PCM, timed textApp #2E 2023: UHD HTJ2K pictureApp #2E 2026: HD picture, stereo PCM, timed textApp #2E 2026: 12-bit HTJ2K picture, no timed textApp #2E 2020: Sidecar Composition Map with one sidecar assetApp #2E 2020: ISXD Track File of XML documents (ST 2067-202)Main image edit rate mismatchReference audio alignment level missingReference image edit rate missingTimed text empty language tagApplication identification duplicateUUID not RFC4122Track file media typeDuplicate UUIDPacking list group id presentAudio edit rate mismatchComposition edit rate mismatchSample rate not audio sample rateXml document not utf8Main image virtual track countSegment shorter than one frameChannel countTimed text malformed language tagEssence descriptor container format missingContent kind unknownContent title emptyContent version id duplicateUnique segment idUnique essence descriptor idTrack id not uniqueSegment durationResource durationLocale language tag invalidLocale region invalidContent maturity rating agency duplicateTimecode rate mismatchTimecode start address out of rangeHash algorithm missingSigner without signatureCPL media typeUnique resource idUnique sequence idContent version id invalidSegment duration integer edit unitsHash algorithm without hashMarker offset out of rangeMarker label unknownDangling essence descriptorVirtual track continuityVirtual track sequence kindMarker sequence resource typeVolume count not oneChunk offset not zeroChunk volume index not oneChunk length mismatchPKL id not in asset mapChunk count not onePacking list flag not PKLPath charactersPath too longPath too many segmentsAsset map not utf8Alpha transparencyTransfer characteristic unknownJ2C layout valueStored f2 offsetSampled widthSampled heightSampled x offsetSampled y offsetImage start offsetImage end offsetDisplay f2 offsetField dominanceFrame layoutFrame layout interlacedStored sizeComponent max refComponent min refComponent ref valuesAlpha max refAlpha min refScanning directionPalettePalette layoutColor systemColor primaries unknownMax CLL max FALLMastering display not allowedMastering display all or noneMastering display primaries orderColor primary valueImage alignment offsetRequired picture compressionRequired frame layoutRequired stored widthRequired stored heightPicture essence codingJ2K requiredJ2K profile not allowedJ2K4K resolutionJ2K ht not allowedCoding styleJ2C layoutJpeg2000 sub descriptorCoding equations missingCoding equations unknownBlack ref levelWhite ref levelColor rangeRef level missingColor sitingHorizontal subsamplingVertical subsamplingPadding bitsReversed byte orderAlpha sample depthSigner without signatureType not mimeAsset id not from assetReference image edit rate mismatchResource hash lengthAudio virtual track missingContent version missingStored f2 offsetSampled widthSampled heightSampled x offsetSampled y offsetImage start offsetImage end offsetImage alignment offsetDisplay f2 offsetField dominanceAlpha transparencyTransfer characteristic missingColor primaries missingCoding equations missingRequired picture compressionFrame layoutStored sizeTransfer characteristicColor primariesCoding equationsPicture essence codingJ2K requiredComponent depthHorizontal subsamplingVertical subsamplingColor sitingReversed byte orderPadding bitsAlpha sample depthRef level missingBlack ref levelWhite ref levelColor rangeCoding styleJ2C layoutJ2C layout valueJpeg2000 sub descriptorImage characteristicsComponent max refComponent min refComponent ref valuesAlpha max refAlpha min refScanning directionPalettePalette layoutDisplay f2 offset progressiveJ2K extended capabilitiesHt codestream constraintsJ2K8K resolutionHt irv parameter b maxHt irv parameter b recommendedDuplicate aliasDuplicate macro nameSigner without signatureSignature without signerMacro orderHandle not relative pathHandle unresolvedPreset not alonePixel decoder structurePixel encoder structureImage crop structureImage scale structureColor encoding unknownFill color unknownPixel value out of rangeDeprecated color schemeAudio routing structureDuplicate output channel handleDuplicate input entity handleSidecar asset referenced by virtual trackDuplicate asset idSigner without signatureSidecar asset not foundCPL not foundDuplicate CPL idNamespace uri missingData essence coding missingData essence coding invalidEssence container invalidEdit rate mismatchCodec forbiddenElectrospatial formulation invalidQuantization bits missingQuantization bits invalidContainer format missingEssence container invalidAudio sampling rate missingAudio sampling rate invalidSound compression missingSound compression invalidSub descriptor missingMCA tag symbol missingMCA tag symbol invalidMCA tag name missingMCA tag name invalidMCA label dictionary ID missingMCA label dictionary ID invalidEdit rate not integer multipleResource edit rate not sample rateChannel count not zero
+Choose one of 277 examples…App #2 2013: HD picture, stereo PCM, timed textApp #2 2016: HD picture, stereo PCM, timed textApp #2E 2014: HD picture, stereo PCM, timed textApp #2E 2016: RGB picture at 25 fpsApp #2E 2020: HD picture, stereo PCM, timed textApp #2E 2020: UHD 12-bit picture, 5.1 PCMApp #2E 2020: YCbCr picture at 59.94 fpsApp #2E 2023: HD picture, stereo PCM, timed textApp #2E 2023: UHD HTJ2K pictureApp #2E 2026: HD picture, stereo PCM, timed textApp #2E 2026: 12-bit HTJ2K picture, no timed textApp #2E 2020: Sidecar Composition Map with one sidecar assetApp #2E 2020: ISXD Track File of XML documents (ST 2067-202)Main image edit rate mismatchReference audio alignment level missingReference image edit rate missingTimed text empty language tagApplication identification duplicateUUID not RFC4122Track file media typeDuplicate UUIDPacking list group id presentAudio edit rate mismatchComposition edit rate mismatchSample rate not audio sample rateXml document not utf8Main image virtual track countSegment shorter than one frameChannel countTimed text malformed language tagEssence descriptor container format missingContent kind unknownContent title emptyContent version id duplicateUnique segment idUnique essence descriptor idTrack id not uniqueSegment durationResource durationLocale language tag invalidLocale region invalidContent maturity rating agency duplicateTimecode rate mismatchTimecode start address out of rangeHash algorithm missingSigner without signatureCPL media typeUnique resource idUnique sequence idContent version id invalidSegment duration integer edit unitsHash algorithm without hashMarker offset out of rangeMarker label unknownDangling essence descriptorVirtual track continuityVirtual track sequence kindMarker sequence resource typeVolume count not oneChunk offset not zeroChunk volume index not oneChunk length mismatchPKL id not in asset mapChunk count not onePacking list flag not PKLPath charactersPath too longPath too many segmentsAsset map not utf8Alpha transparencyTransfer characteristic unknownJ2C layout valueStored f2 offsetSampled widthSampled heightSampled x offsetSampled y offsetImage start offsetImage end offsetDisplay f2 offsetField dominanceFrame layoutFrame layout interlacedStored sizeComponent max refComponent min refComponent ref valuesAlpha max refAlpha min refScanning directionPalettePalette layoutColor systemColor primaries unknownMax CLL max FALLMastering display not allowedMastering display all or noneMastering display primaries orderColor primary valueImage alignment offsetRequired picture compressionRequired frame layoutRequired stored widthRequired stored heightPicture essence codingJ2K requiredJ2K profile not allowedJ2K4K resolutionJ2K ht not allowedCoding styleJ2C layoutJpeg2000 sub descriptorCoding equations missingCoding equations unknownBlack ref levelWhite ref levelColor rangeRef level missingColor sitingHorizontal subsamplingVertical subsamplingPadding bitsReversed byte orderAlpha sample depthSigner without signatureType not mimeAsset id not from assetReference image edit rate mismatchResource hash lengthAudio virtual track missingContent version missingStored f2 offsetSampled widthSampled heightSampled x offsetSampled y offsetImage start offsetImage end offsetImage alignment offsetDisplay f2 offsetField dominanceAlpha transparencyTransfer characteristic missingColor primaries missingCoding equations missingRequired picture compressionFrame layoutStored sizeTransfer characteristicColor primariesCoding equationsPicture essence codingJ2K requiredComponent depthHorizontal subsamplingVertical subsamplingColor sitingReversed byte orderPadding bitsAlpha sample depthRef level missingBlack ref levelWhite ref levelColor rangeCoding styleJ2C layoutJ2C layout valueJpeg2000 sub descriptorImage characteristicsComponent max refComponent min refComponent ref valuesAlpha max refAlpha min refScanning directionPalettePalette layoutDisplay f2 offset progressiveJ2K extended capabilitiesHt codestream constraintsJ2K8K resolutionHt irv parameter b maxHt irv parameter b recommendedDuplicate aliasDuplicate macro nameSigner without signatureSignature without signerMacro orderHandle not relative pathHandle unresolvedPreset not alonePixel decoder structurePixel encoder structureImage crop structureImage scale structureColor encoding unknownFill color unknownPixel value out of rangeDeprecated color schemeAudio routing structureDuplicate output channel handleDuplicate input entity handleSidecar asset referenced by virtual trackDuplicate asset idSigner without signatureSidecar asset not foundCPL not foundDuplicate CPL idNamespace uri missingData essence coding missingData essence coding invalidEssence container invalidEdit rate mismatchCodec forbiddenElectrospatial formulation invalidQuantization bits missingQuantization bits invalidContainer format missingEssence container invalidAudio sampling rate missingAudio sampling rate invalidSound compression missingSound compression invalidSub descriptor missingMCA tag symbol missingMCA tag symbol invalidMCA tag name missingMCA tag name invalidMCA label dictionary ID missingMCA label dictionary ID invalidEdit rate not integer multipleResource edit rate not sample rateChannel count not zeroSequence resource not track fileVirtual track parameter set missingVirtual track parameter set duplicateVirtual track parameter set id duplicateVirtual track parameter set orphanedVirtual track parameter set invalidOperational mode unknownOperational mode not recognizedSoundfield group selector duplicateSoundfield group selector resource id orphanedSoundfield group link id duplicateEdit rate not homogeneousEdit rate not multiple of main imageSequence resource not track fileVirtual track parameter set missingVirtual track parameter set duplicateVirtual track parameter set id duplicateVirtual track parameter set orphanedVirtual track parameter set invalidOperational mode unknownOperational mode not recognizedSoundfield group selector duplicateSoundfield group selector resource id orphanedSoundfield group link id duplicateImage descriptor not rgbaEssence containerPicture essence codingTransfer characteristicColor primariesDescriptor item not allowedFrame layoutSampled areaVideo line mapScanning directionPixel layoutContainer constraints sub descriptor missingHomogeneous image essenceMastering display itemsTarget frame countTarget frame items missingTarget frame ancillary resource idTarget frame indexTarget frame aces referenceTarget frame viewing environment
 
 Built in your browser from a recipe: valid packages, and packages with one fault each. Checked here with their MXF files, as the command line tool checks a package folder, except that hashes are only verified when you turn on "Verify hashes".
 
@@ -4130,14 +4140,14 @@ package with exactly that fault (see
 suspected to be wrong. [Rule Codes](/imferno/beta/reference/codes.md) lists every code of
 every standard.
 
-Test packages: 0 of 2 rules have a test package (counted per edition).
+Test packages: 2 of 2 rules have a test package (counted per edition).
 
 ### [#](#2016-rules)2016 rules
 
 | Rule | Severity | Reports | Requirements | Test package |
 | --- | --- | --- | --- | --- |
-| `ST2065-5:2016:7.1/PictureElementKey` ✓ | error | Interpretation: |  | — |
-| `ST2065-5:2016:6/ImageSizeNotConstant` ✓ | error | Interpretation: |  | — |
+| `ST2065-5:2016:7.1/PictureElementKey` ✓ | error | Interpretation: |  | [`picture-element-key-80d05b98`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2065-5-2016/picture-element-key-80d05b98.toml) |
+| `ST2065-5:2016:6/ImageSizeNotConstant` ✓ | error | Interpretation: |  | [`image-size-not-constant-5793effc`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2065-5-2016/image-size-not-constant-5793effc.toml) |
 
 
 ## Tests per rule
@@ -4554,11 +4564,11 @@ shall |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 5.3.6.5 #2
 shall |  | Covered | Tests: [1 test, edition not named](#tests-per-rule) |
 | 5.3.6.5 #3
-shall |  | Covered | Tests: [1 test, edition not named](#tests-per-rule) |
+shall |  | Covered | Tests: [2 tests, edition not named](#tests-per-rule) |
 | 5.3.6.5 #4
 shall |  | Not machine-checkable (n/m*) |  |
 | 5.3.6.5 #5
-shall |  | Not machine-checkable (n/m*) | Tests: [1 test, edition not named](#tests-per-rule) |
+shall |  | Not machine-checkable (n/m*) | Tests: [2 tests, edition not named](#tests-per-rule) |
 | 5.3.6.5 #6
 shall |  | Covered | Tests: [None](#tests-per-rule) |
 | 5.3.6.5 #7
@@ -4851,11 +4861,11 @@ shall |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 5.3.6.5 #2
 shall |  | Covered | Tests: [1 test, edition not named](#tests-per-rule) |
 | 5.3.6.5 #3
-shall |  | Covered | Tests: [1 test, edition not named](#tests-per-rule) |
+shall |  | Covered | Tests: [2 tests, edition not named](#tests-per-rule) |
 | 5.3.6.5 #4
 shall |  | Not machine-checkable (n/m*) |  |
 | 5.3.6.5 #5
-shall |  | Not machine-checkable (n/m*) | Tests: [1 test, edition not named](#tests-per-rule) |
+shall |  | Not machine-checkable (n/m*) | Tests: [2 tests, edition not named](#tests-per-rule) |
 | 5.3.6.5 #6
 shall |  | Covered | Tests: [None](#tests-per-rule) |
 | 5.3.6.5 #7
@@ -5136,11 +5146,11 @@ shall |  | Covered | Tests: [1 test, edition not named](#tests-per-rule) |
 | 5.3.6.5 #1
 shall |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 5.3.6.5 #3
-shall |  | Covered | Tests: [1 test, edition not named](#tests-per-rule) |
+shall |  | Covered | Tests: [2 tests, edition not named](#tests-per-rule) |
 | 5.3.6.5 #4
 shall |  | Not machine-checkable (n/m*) |  |
 | 5.3.6.5 #5
-shall |  | Not machine-checkable (n/m*) | Tests: [1 test, edition not named](#tests-per-rule) |
+shall |  | Not machine-checkable (n/m*) | Tests: [2 tests, edition not named](#tests-per-rule) |
 | 5.3.6.5 #6
 shall |  | Covered | Tests: [None](#tests-per-rule) |
 | 5.3.6.5 #7
@@ -5953,8 +5963,9 @@ edition a test names is in [traceability.json](../../traceability.json).
 
 `crates/imferno-core/src/validation/mod.rs:audio_warns_missing_mca_sub_descriptors`
 
-[`ST2067-2/MCATagNameMissing`](#ST2067-2/MCATagNameMissing): 1 test
+[`ST2067-2/MCATagNameMissing`](#ST2067-2/MCATagNameMissing): 2 tests
 
+`crates/imferno-core/src/mxf/audio_mca.rs:adm_audio_is_not_held_to_the_mca_label_items`
 `crates/imferno-core/src/mxf/audio_mca.rs:flags_gosg_table7_items_and_missing_tag_name`
 
 [`ST2067-2/MCATagSymbol`](#ST2067-2/MCATagSymbol): 1 test
@@ -6009,8 +6020,9 @@ edition a test names is in [traceability.json](../../traceability.json).
 
 `crates/imferno-core/src/mxf/audio_mca.rs:flags_quantization_other_than_24`
 
-[`ST2067-2/RFC5646SpokenLanguageMissing`](#ST2067-2/RFC5646SpokenLanguageMissing): 1 test
+[`ST2067-2/RFC5646SpokenLanguageMissing`](#ST2067-2/RFC5646SpokenLanguageMissing): 2 tests
 
+`crates/imferno-core/src/mxf/audio_mca.rs:adm_audio_is_not_held_to_the_mca_label_items`
 `crates/imferno-core/src/mxf/audio_mca.rs:fires_warning_when_rfc5646_spoken_language_missing`
 
 [`ST2067-2/ReferenceAudioAlignmentLevelMissing`](#ST2067-2/ReferenceAudioAlignmentLevelMissing): 1 test
@@ -8166,50 +8178,50 @@ package with exactly that fault (see
 suspected to be wrong. [Rule Codes](/imferno/beta/reference/codes.md) lists every code of
 every standard.
 
-Test packages: 0 of 38 rules have a test package (counted per edition).
+Test packages: 37 of 38 rules have a test package (counted per edition).
 
 ### [#](#2023-rules)2023 rules
 
 | Rule | Severity | Reports | Requirements | Test package |
 | --- | --- | --- | --- | --- |
-| `ST2067-203:2023:6.3.2/SequenceResourceNotTrackFile` ✓ | error | Interpretation: |  | — |
-| `ST2067-203:2023:6.3.4.1/VirtualTrackParameterSetMissing` ✓ | error |  |  | — |
-| `ST2067-203:2023:6.3.4.1/VirtualTrackParameterSetDuplicate` ✓ | error |  |  | — |
-| `ST2067-203:2023:6.3.4.2/VirtualTrackParameterSetIdDuplicate` ✓ | error |  |  | — |
-| `ST2067-203:2023:6.3.4.3/VirtualTrackParameterSetOrphaned` ✓ | error |  |  | — |
-| `ST2067-203:2023:6.3.4.1/VirtualTrackParameterSetInvalid` ✓ | error | Interpretation: |  | — |
-| `ST2067-203:2023:6.3.4.4/OperationalModeUnknown` ✓ | error | Interpretation: |  | — |
-| `ST2067-203:2023:7.1/OperationalModeNotRecognized` ✓ | warning |  |  | — |
-| `ST2067-203:2023:6.3.4.5/SoundfieldGroupSelectorDuplicate` ✓ | error |  |  | — |
-| `ST2067-203:2023:6.3.5.2/SoundfieldGroupSelectorResourceIdOrphaned` ✓ | error |  |  | — |
-| `ST2067-203:2023:6.3.4.5/SoundfieldGroupLinkIdDuplicate` ✓ | error | Interpretation: |  | — |
-| `ST2067-203:2023:6.3.3/EditRateNotHomogeneous` ✓ | error | Interpretation: |  | — |
-| `ST2067-203:2023:6.3.2/EditRateNotMultipleOfMainImage` ✓ | error | Interpretation: |  | — |
+| `ST2067-203:2023:6.3.2/SequenceResourceNotTrackFile` ✓ | error | Interpretation: |  | [`sequence-resource-not-track-file-ca559a7c`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-203-2023/sequence-resource-not-track-file-ca559a7c.toml) |
+| `ST2067-203:2023:6.3.4.1/VirtualTrackParameterSetMissing` ✓ | error |  |  | [`virtual-track-parameter-set-missing-0da6913d`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-203-2023/virtual-track-parameter-set-missing-0da6913d.toml) |
+| `ST2067-203:2023:6.3.4.1/VirtualTrackParameterSetDuplicate` ✓ | error |  |  | [`virtual-track-parameter-set-duplicate-11f1b0c3`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-203-2023/virtual-track-parameter-set-duplicate-11f1b0c3.toml) |
+| `ST2067-203:2023:6.3.4.2/VirtualTrackParameterSetIdDuplicate` ✓ | error |  |  | [`virtual-track-parameter-set-id-duplicate-8b5265c4`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-203-2023/virtual-track-parameter-set-id-duplicate-8b5265c4.toml) |
+| `ST2067-203:2023:6.3.4.3/VirtualTrackParameterSetOrphaned` ✓ | error |  |  | [`virtual-track-parameter-set-orphaned-06cf2efd`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-203-2023/virtual-track-parameter-set-orphaned-06cf2efd.toml) |
+| `ST2067-203:2023:6.3.4.1/VirtualTrackParameterSetInvalid` ✓ | error | Interpretation: |  | [`virtual-track-parameter-set-invalid-927aa91c`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-203-2023/virtual-track-parameter-set-invalid-927aa91c.toml) |
+| `ST2067-203:2023:6.3.4.4/OperationalModeUnknown` ✓ | error | Interpretation: |  | [`operational-mode-unknown-5c5f91cc`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-203-2023/operational-mode-unknown-5c5f91cc.toml) |
+| `ST2067-203:2023:7.1/OperationalModeNotRecognized` ✓ | warning |  |  | [`operational-mode-not-recognized-e540efdc`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-203-2023/operational-mode-not-recognized-e540efdc.toml) |
+| `ST2067-203:2023:6.3.4.5/SoundfieldGroupSelectorDuplicate` ✓ | error |  |  | [`soundfield-group-selector-duplicate-30e76474`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-203-2023/soundfield-group-selector-duplicate-30e76474.toml) |
+| `ST2067-203:2023:6.3.5.2/SoundfieldGroupSelectorResourceIdOrphaned` ✓ | error |  |  | [`soundfield-group-selector-resource-id-orphaned-eee16756`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-203-2023/soundfield-group-selector-resource-id-orphaned-eee16756.toml) |
+| `ST2067-203:2023:6.3.4.5/SoundfieldGroupLinkIdDuplicate` ✓ | error | Interpretation: |  | [`soundfield-group-link-id-duplicate-8cf3d0f4`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-203-2023/soundfield-group-link-id-duplicate-8cf3d0f4.toml) |
+| `ST2067-203:2023:6.3.3/EditRateNotHomogeneous` ✓ | error | Interpretation: |  | [`edit-rate-not-homogeneous-403919f8`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-203-2023/edit-rate-not-homogeneous-403919f8.toml) |
+| `ST2067-203:2023:6.3.2/EditRateNotMultipleOfMainImage` ✓ | error | Interpretation: |  | [`edit-rate-not-multiple-of-main-image-66d001d6`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-203-2023/edit-rate-not-multiple-of-main-image-66d001d6.toml) |
 | `ST2067-203:2023:5.1/TrackFileNotMGA` ✓ | error | Interpretation: |  | — |
-| `ST2067-203:2023:5.5.1/TrackFileAudioSampleRate` ✓ | error | Interpretation: |  | — |
-| `ST2067-203:2023:5.5.1/TrackFileQuantizationBits` ✓ | error |  |  | — |
-| `ST2067-203:2023:5.5.1/TrackFileSoundCompression` ✓ | error | Interpretation: |  | — |
-| `ST2067-203:2023:5.5.1/TrackFileReferenceItemMissing` ✓ | warning |  |  | — |
-| `ST2067-203:2023:5.5.1/TrackFileElectrospatialFormulation` ✓ | error | Interpretation: |  | — |
-| `ST2067-203:2023:5.2/IndexTableRandomAccess` ✓ | error | Interpretation: |  | — |
-| `ST2067-203:2023:5.4/TrackFileNotClipWrapped` ✓ | error | Interpretation: |  | — |
-| `ST2067-203:2023:5.1/ContainerConstraintsSubDescriptorMissing` ✓ | error | Interpretation: |  | — |
-| `ST2067-203:2023:4.2/SADMSectionCount` ✓ | error | Interpretation: |  | — |
-| `ST2067-203:2023:4.2/SADMSectionIdentifier` ✓ | error | Interpretation: |  | — |
-| `ST2067-203:2023:4.2/SADMSectionNotFirst` ✓ | error | Interpretation: |  | — |
-| `ST2067-203:2023:4.2/AudioMetadataPackUsed` ✓ | error | Interpretation: |  | — |
-| `ST2067-203:2023:5.1/SADMSubDescriptorMismatch` ✓ | error | Interpretation: |  | — |
-| `ST2067-203:2023:5.5.2/SADMProfileLevelULBatchMissing` ✓ | warning | Interpretation: |  | — |
-| `ST2067-203:2023:5.6.1/ForbiddenMCASubDescriptor` ✓ | error | Interpretation: |  | — |
-| `ST2067-203:2023:5.6.1/SoundfieldGroupLabelForSupplementalSection` ✓ | error | Interpretation: |  | — |
-| `ST2067-203:2023:5.6.2/SoundfieldGroupLabelValue` ✓ | error | Interpretation: |  | — |
-| `ST2067-203:2023:5.6.2/MCATagNameMissing` ✓ | error |  |  | — |
-| `ST2067-203:2023:5.6.2/MCAChannelIDPresent` ✓ | error |  |  | — |
-| `ST2067-203:2023:5.6.2/SoundfieldGroupLabelItemMissing` ✓ | warning | Interpretation: |  | — |
-| `ST2067-203:2023:6.3.2/ResourceEditRateNotTrackFile` ✓ | error | Interpretation: |  | — |
-| `ST2067-203:2023:6.3.3/AudioSampleRateNotHomogeneous` ✓ | error | Interpretation: |  | — |
-| `ST2067-203:2023:6.3.5.3/SoundfieldGroupLinkIdNotInTrackFile` ✓ | error | Interpretation: |  | — |
-| `ST2067-203:2023:7.2.2/OperationalModeALabelItems` ✓ | error | Interpretation: |  | — |
+| `ST2067-203:2023:5.5.1/TrackFileAudioSampleRate` ✓ | error | Interpretation: |  | [`track-file-audio-sample-rate-89642742`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-203-2023/track-file-audio-sample-rate-89642742.toml) |
+| `ST2067-203:2023:5.5.1/TrackFileQuantizationBits` ✓ | error |  |  | [`track-file-quantization-bits-c7e72604`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-203-2023/track-file-quantization-bits-c7e72604.toml) |
+| `ST2067-203:2023:5.5.1/TrackFileSoundCompression` ✓ | error | Interpretation: |  | [`track-file-sound-compression-0085fb09`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-203-2023/track-file-sound-compression-0085fb09.toml) |
+| `ST2067-203:2023:5.5.1/TrackFileReferenceItemMissing` ✓ | warning |  |  | [`track-file-reference-item-missing-ff227379`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-203-2023/track-file-reference-item-missing-ff227379.toml) |
+| `ST2067-203:2023:5.5.1/TrackFileElectrospatialFormulation` ✓ | error | Interpretation: |  | [`track-file-electrospatial-formulation-ad8d97e9`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-203-2023/track-file-electrospatial-formulation-ad8d97e9.toml) |
+| `ST2067-203:2023:5.2/IndexTableRandomAccess` ✓ | error | Interpretation: |  | [`index-table-random-access-b565c8a3`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-203-2023/index-table-random-access-b565c8a3.toml) |
+| `ST2067-203:2023:5.4/TrackFileNotClipWrapped` ✓ | error | Interpretation: |  | [`track-file-not-clip-wrapped-4b6d0d1a`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-203-2023/track-file-not-clip-wrapped-4b6d0d1a.toml) |
+| `ST2067-203:2023:5.1/ContainerConstraintsSubDescriptorMissing` ✓ | error | Interpretation: |  | [`container-constraints-sub-descriptor-missing-968aed32`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-203-2023/container-constraints-sub-descriptor-missing-968aed32.toml) |
+| `ST2067-203:2023:4.2/SADMSectionCount` ✓ | error | Interpretation: |  | [`sadm-section-count-8483321c`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-203-2023/sadm-section-count-8483321c.toml) |
+| `ST2067-203:2023:4.2/SADMSectionIdentifier` ✓ | error | Interpretation: |  | [`sadm-section-identifier-2275d7ad`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-203-2023/sadm-section-identifier-2275d7ad.toml) |
+| `ST2067-203:2023:4.2/SADMSectionNotFirst` ✓ | error | Interpretation: |  | [`sadm-section-not-first-cc3c85ec`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-203-2023/sadm-section-not-first-cc3c85ec.toml) |
+| `ST2067-203:2023:4.2/AudioMetadataPackUsed` ✓ | error | Interpretation: |  | [`audio-metadata-pack-used-020b8b5f`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-203-2023/audio-metadata-pack-used-020b8b5f.toml) |
+| `ST2067-203:2023:5.1/SADMSubDescriptorMismatch` ✓ | error | Interpretation: |  | [`sadm-sub-descriptor-mismatch-80ffb00e`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-203-2023/sadm-sub-descriptor-mismatch-80ffb00e.toml) |
+| `ST2067-203:2023:5.5.2/SADMProfileLevelULBatchMissing` ✓ | warning | Interpretation: |  | [`sadm-profile-level-ul-batch-missing-89a4aa35`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-203-2023/sadm-profile-level-ul-batch-missing-89a4aa35.toml) |
+| `ST2067-203:2023:5.6.1/ForbiddenMCASubDescriptor` ✓ | error | Interpretation: |  | [`forbidden-mca-sub-descriptor-7587b612`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-203-2023/forbidden-mca-sub-descriptor-7587b612.toml) |
+| `ST2067-203:2023:5.6.1/SoundfieldGroupLabelForSupplementalSection` ✓ | error | Interpretation: |  | [`soundfield-group-label-for-supplemental-section-fe727651`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-203-2023/soundfield-group-label-for-supplemental-section-fe727651.toml) |
+| `ST2067-203:2023:5.6.2/SoundfieldGroupLabelValue` ✓ | error | Interpretation: |  | [`soundfield-group-label-value-3534565a`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-203-2023/soundfield-group-label-value-3534565a.toml) |
+| `ST2067-203:2023:5.6.2/MCATagNameMissing` ✓ | error |  |  | [`mca-tag-name-missing-bd51b7a3`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-203-2023/mca-tag-name-missing-bd51b7a3.toml) |
+| `ST2067-203:2023:5.6.2/MCAChannelIDPresent` ✓ | error |  |  | [`mca-channel-id-present-ffc3d4ce`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-203-2023/mca-channel-id-present-ffc3d4ce.toml) |
+| `ST2067-203:2023:5.6.2/SoundfieldGroupLabelItemMissing` ✓ | warning | Interpretation: |  | [`soundfield-group-label-item-missing-e0ffbe0e`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-203-2023/soundfield-group-label-item-missing-e0ffbe0e.toml) |
+| `ST2067-203:2023:6.3.2/ResourceEditRateNotTrackFile` ✓ | error | Interpretation: |  | [`resource-edit-rate-not-track-file-99a01eb1`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-203-2023/resource-edit-rate-not-track-file-99a01eb1.toml) |
+| `ST2067-203:2023:6.3.3/AudioSampleRateNotHomogeneous` ✓ | error | Interpretation: |  | [`audio-sample-rate-not-homogeneous-d737c4a1`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-203-2023/audio-sample-rate-not-homogeneous-d737c4a1.toml) |
+| `ST2067-203:2023:6.3.5.3/SoundfieldGroupLinkIdNotInTrackFile` ✓ | error | Interpretation: |  | [`soundfield-group-link-id-not-in-track-file-f54222f2`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-203-2023/soundfield-group-link-id-not-in-track-file-f54222f2.toml) |
+| `ST2067-203:2023:7.2.2/OperationalModeALabelItems` ✓ | error | Interpretation: |  | [`operational-mode-a-label-items-709d7fcf`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-203-2023/operational-mode-a-label-items-709d7fcf.toml) |
 
 
 ## Tests per rule
@@ -8529,28 +8541,28 @@ package with exactly that fault (see
 suspected to be wrong. [Rule Codes](/imferno/beta/reference/codes.md) lists every code of
 every standard.
 
-Test packages: 0 of 17 rules have a test package (counted per edition).
+Test packages: 14 of 17 rules have a test package (counted per edition).
 
 ### [#](#2026-05-rules)2026-05 rules
 
 | Rule | Severity | Reports | Requirements | Test package |
 | --- | --- | --- | --- | --- |
-| `ST2067-204:2026-05:6.3.2/SequenceResourceNotTrackFile` ✓ | error | Interpretation: |  | — |
-| `ST2067-204:2026-05:6.3.4.1/VirtualTrackParameterSetMissing` ✓ | error |  |  | — |
-| `ST2067-204:2026-05:6.3.4.1/VirtualTrackParameterSetDuplicate` ✓ | error |  |  | — |
-| `ST2067-204:2026-05:6.3.4.2/VirtualTrackParameterSetIdDuplicate` ✓ | error |  |  | — |
-| `ST2067-204:2026-05:6.3.4.3/VirtualTrackParameterSetOrphaned` ✓ | error |  |  | — |
-| `ST2067-204:2026-05:6.3.4.1/VirtualTrackParameterSetInvalid` ✓ | error | Interpretation: |  | — |
-| `ST2067-204:2026-05:6.3.4.4/OperationalModeUnknown` ✓ | error | Interpretation: |  | — |
-| `ST2067-204:2026-05:7.1/OperationalModeNotRecognized` ✓ | warning |  |  | — |
-| `ST2067-204:2026-05:6.3.4.5/SoundfieldGroupSelectorDuplicate` ✓ | error |  |  | — |
-| `ST2067-204:2026-05:6.3.5.2/SoundfieldGroupSelectorResourceIdOrphaned` ✓ | error |  |  | — |
-| `ST2067-204:2026-05:6.3.4.5/SoundfieldGroupLinkIdDuplicate` ✓ | error | Interpretation: |  | — |
+| `ST2067-204:2026-05:6.3.2/SequenceResourceNotTrackFile` ✓ | error | Interpretation: |  | [`sequence-resource-not-track-file-d0f8e9dc`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-204-2026-05/sequence-resource-not-track-file-d0f8e9dc.toml) |
+| `ST2067-204:2026-05:6.3.4.1/VirtualTrackParameterSetMissing` ✓ | error |  |  | [`virtual-track-parameter-set-missing-28ca3f96`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-204-2026-05/virtual-track-parameter-set-missing-28ca3f96.toml) |
+| `ST2067-204:2026-05:6.3.4.1/VirtualTrackParameterSetDuplicate` ✓ | error |  |  | [`virtual-track-parameter-set-duplicate-f611c94f`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-204-2026-05/virtual-track-parameter-set-duplicate-f611c94f.toml) |
+| `ST2067-204:2026-05:6.3.4.2/VirtualTrackParameterSetIdDuplicate` ✓ | error |  |  | [`virtual-track-parameter-set-id-duplicate-71b7e9fd`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-204-2026-05/virtual-track-parameter-set-id-duplicate-71b7e9fd.toml) |
+| `ST2067-204:2026-05:6.3.4.3/VirtualTrackParameterSetOrphaned` ✓ | error |  |  | [`virtual-track-parameter-set-orphaned-4e946060`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-204-2026-05/virtual-track-parameter-set-orphaned-4e946060.toml) |
+| `ST2067-204:2026-05:6.3.4.1/VirtualTrackParameterSetInvalid` ✓ | error | Interpretation: |  | [`virtual-track-parameter-set-invalid-f8860810`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-204-2026-05/virtual-track-parameter-set-invalid-f8860810.toml) |
+| `ST2067-204:2026-05:6.3.4.4/OperationalModeUnknown` ✓ | error | Interpretation: |  | [`operational-mode-unknown-a01bd9d4`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-204-2026-05/operational-mode-unknown-a01bd9d4.toml) |
+| `ST2067-204:2026-05:7.1/OperationalModeNotRecognized` ✓ | warning |  |  | [`operational-mode-not-recognized-b275b15e`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-204-2026-05/operational-mode-not-recognized-b275b15e.toml) |
+| `ST2067-204:2026-05:6.3.4.5/SoundfieldGroupSelectorDuplicate` ✓ | error |  |  | [`soundfield-group-selector-duplicate-c1b6982e`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-204-2026-05/soundfield-group-selector-duplicate-c1b6982e.toml) |
+| `ST2067-204:2026-05:6.3.5.2/SoundfieldGroupSelectorResourceIdOrphaned` ✓ | error |  |  | [`soundfield-group-selector-resource-id-orphaned-21c5e90c`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-204-2026-05/soundfield-group-selector-resource-id-orphaned-21c5e90c.toml) |
+| `ST2067-204:2026-05:6.3.4.5/SoundfieldGroupLinkIdDuplicate` ✓ | error | Interpretation: |  | [`soundfield-group-link-id-duplicate-bd4c2e53`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-204-2026-05/soundfield-group-link-id-duplicate-bd4c2e53.toml) |
 | `ST2067-204:2026-05:6.3.3/EditRateNotHomogeneous` ✓ | error | Interpretation: |  | — |
 | `ST2067-204:2026-05:5.1/TrackFileNotWAVEPCM` ✓ | error | Interpretation: |  | — |
-| `ST2067-204:2026-05:5.1/TrackFileChannelAssignment` ✓ | error | Interpretation: |  | — |
-| `ST2067-204:2026-05:5.4.1/ForbiddenMCASubDescriptor` ✓ | error | Interpretation: |  | — |
-| `ST2067-204:2026-05:6.3.2/ResourceEditRateNotTrackFile` ✓ | error | Interpretation: |  | — |
+| `ST2067-204:2026-05:5.1/TrackFileChannelAssignment` ✓ | error | Interpretation: |  | [`track-file-channel-assignment-221a6f5a`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-204-2026-05/track-file-channel-assignment-221a6f5a.toml) |
+| `ST2067-204:2026-05:5.4.1/ForbiddenMCASubDescriptor` ✓ | error | Interpretation: |  | [`forbidden-mca-sub-descriptor-7a5e3ef7`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-204-2026-05/forbidden-mca-sub-descriptor-7a5e3ef7.toml) |
+| `ST2067-204:2026-05:6.3.2/ResourceEditRateNotTrackFile` ✓ | error | Interpretation: |  | [`resource-edit-rate-not-track-file-762b545d`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-204-2026-05/resource-edit-rate-not-track-file-762b545d.toml) |
 | `ST2067-204:2026-05:6.3.3/AudioSampleRateNotHomogeneous` ✓ | error | Interpretation: |  | — |
 
 
@@ -11957,42 +11969,42 @@ package with exactly that fault (see
 suspected to be wrong. [Rule Codes](/imferno/beta/reference/codes.md) lists every code of
 every standard.
 
-Test packages: 0 of 30 rules have a test package (counted per edition).
+Test packages: 26 of 30 rules have a test package (counted per edition).
 
 ### [#](#2018-rules)2018 rules
 
 | Rule | Severity | Reports | Requirements | Test package |
 | --- | --- | --- | --- | --- |
 | `ST2067-50:2018:9.1/ApplicationIdentification` ✓ | error | Interpretation: |  | — |
-| `ST2067-50:2018:8.2.1/ImageDescriptorNotRgba` ✓ | error | Interpretation: |  | — |
-| `ST2067-50:2018:8.2.1/EssenceContainer` ✓ | error | Interpretation: |  | — |
-| `ST2067-50:2018:5.2/PictureEssenceCoding` ✓ | error | Interpretation: |  | — |
-| `ST2067-50:2018:5.2/TransferCharacteristic` ✓ | error | Interpretation: |  | — |
-| `ST2067-50:2018:5.2/ColorPrimaries` ✓ | error | Interpretation: |  | — |
-| `ST2067-50:2018:5.2/DescriptorItemNotAllowed` ✓ | error | Interpretation: |  | — |
-| `ST2067-50:2018:5.2/FrameLayout` ✓ | error | Interpretation: |  | — |
-| `ST2067-50:2018:5.2/SampledArea` ✓ | error |  |  | — |
-| `ST2067-50:2018:5.2/VideoLineMap` ✓ | error | Interpretation: |  | — |
-| `ST2067-50:2018:5.2/ScanningDirection` ✓ | error |  |  | — |
-| `ST2067-50:2018:5.2/PixelLayout` ✓ | error | Interpretation: |  | — |
-| `ST2067-50:2018:5.2/ContainerConstraintsSubDescriptorMissing` ✓ | error | Interpretation: |  | — |
+| `ST2067-50:2018:8.2.1/ImageDescriptorNotRgba` ✓ | error | Interpretation: |  | [`image-descriptor-not-rgba-d08ccd75`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-50-2018/image-descriptor-not-rgba-d08ccd75.toml) |
+| `ST2067-50:2018:8.2.1/EssenceContainer` ✓ | error | Interpretation: |  | [`essence-container-406daee3`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-50-2018/essence-container-406daee3.toml) |
+| `ST2067-50:2018:5.2/PictureEssenceCoding` ✓ | error | Interpretation: |  | [`picture-essence-coding-f872efea`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-50-2018/picture-essence-coding-f872efea.toml) |
+| `ST2067-50:2018:5.2/TransferCharacteristic` ✓ | error | Interpretation: |  | [`transfer-characteristic-2e30ca8b`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-50-2018/transfer-characteristic-2e30ca8b.toml) |
+| `ST2067-50:2018:5.2/ColorPrimaries` ✓ | error | Interpretation: |  | [`color-primaries-c5fce74e`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-50-2018/color-primaries-c5fce74e.toml) |
+| `ST2067-50:2018:5.2/DescriptorItemNotAllowed` ✓ | error | Interpretation: |  | [`descriptor-item-not-allowed-c63159fd`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-50-2018/descriptor-item-not-allowed-c63159fd.toml) |
+| `ST2067-50:2018:5.2/FrameLayout` ✓ | error | Interpretation: |  | [`frame-layout-8c4a4a72`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-50-2018/frame-layout-8c4a4a72.toml) |
+| `ST2067-50:2018:5.2/SampledArea` ✓ | error |  |  | [`sampled-area-29d16913`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-50-2018/sampled-area-29d16913.toml) |
+| `ST2067-50:2018:5.2/VideoLineMap` ✓ | error | Interpretation: |  | [`video-line-map-8ab01734`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-50-2018/video-line-map-8ab01734.toml) |
+| `ST2067-50:2018:5.2/ScanningDirection` ✓ | error |  |  | [`scanning-direction-95d8e3e9`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-50-2018/scanning-direction-95d8e3e9.toml) |
+| `ST2067-50:2018:5.2/PixelLayout` ✓ | error | Interpretation: |  | [`pixel-layout-c8fe45cb`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-50-2018/pixel-layout-c8fe45cb.toml) |
+| `ST2067-50:2018:5.2/ContainerConstraintsSubDescriptorMissing` ✓ | error | Interpretation: |  | [`container-constraints-sub-descriptor-missing-230fe84a`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-50-2018/container-constraints-sub-descriptor-missing-230fe84a.toml) |
 | `ST2067-50:2018:6.3.3/FrameRate` ✓ | error | Interpretation: |  | — |
-| `ST2067-50:2018:9.2/HomogeneousImageEssence` ✓ | error | Interpretation: |  | — |
+| `ST2067-50:2018:9.2/HomogeneousImageEssence` ✓ | error | Interpretation: |  | [`homogeneous-image-essence-d2565322`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-50-2018/homogeneous-image-essence-d2565322.toml) |
 | `ST2067-50:2018:9.4/SegmentDuration` ✓ | error | Interpretation: |  | — |
-| `ST2067-50:2018:8.2.4.1/MasteringDisplayItems` ✓ | error | Interpretation: |  | — |
-| `ST2067-50:2018:8.2.1/TargetFrameCount` ✓ | error | Interpretation: |  | — |
-| `ST2067-50:2018:8.2.5.3/TargetFrameItemsMissing` ✓ | error | Interpretation: |  | — |
-| `ST2067-50:2018:8.2.5.4/TargetFrameAncillaryResourceId` ✓ | error | Interpretation: |  | — |
+| `ST2067-50:2018:8.2.4.1/MasteringDisplayItems` ✓ | error | Interpretation: |  | [`mastering-display-items-ceaa0499`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-50-2018/mastering-display-items-ceaa0499.toml) |
+| `ST2067-50:2018:8.2.1/TargetFrameCount` ✓ | error | Interpretation: |  | [`target-frame-count-a1135b84`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-50-2018/target-frame-count-a1135b84.toml) |
+| `ST2067-50:2018:8.2.5.3/TargetFrameItemsMissing` ✓ | error | Interpretation: |  | [`target-frame-items-missing-bd4e88d3`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-50-2018/target-frame-items-missing-bd4e88d3.toml) |
+| `ST2067-50:2018:8.2.5.4/TargetFrameAncillaryResourceId` ✓ | error | Interpretation: |  | [`target-frame-ancillary-resource-id-12af436e`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-50-2018/target-frame-ancillary-resource-id-12af436e.toml) |
 | `ST2067-50:2018:8.2.5.5/TargetFrameMediaType` ✓ | error |  |  | — |
-| `ST2067-50:2018:8.2.5.6/TargetFrameIndex` ✓ | error | Interpretation: |  | — |
-| `ST2067-50:2018:8.2.5.9/TargetFrameAcesReference` ✓ | error | Interpretation: |  | — |
-| `ST2067-50:2018:8.2.5.10/TargetFrameViewingEnvironment` ✓ | error | Interpretation: |  | — |
-| `ST2067-50:2018:8.2.1/TargetFrameStreamMissing` ✓ | error | Interpretation: |  | — |
-| `ST2067-50:2018:8.2.5.1/TargetFrameSubDescriptorCount` ✓ | error | Interpretation: |  | — |
-| `ST2067-50:2018:7.2/TargetFrameFileFormat` ✓ | error | Interpretation: |  | — |
-| `ST2067-50:2018:B.2/TargetFramePng` ✓ | error | Interpretation: |  | — |
-| `ST2067-50:2018:C.1/TargetFrameTiffHeader` ✓ | error | Interpretation: |  | — |
-| `ST2067-50:2018:C.2/TargetFrameTiffFields` ✓ | error | Interpretation: |  | — |
+| `ST2067-50:2018:8.2.5.6/TargetFrameIndex` ✓ | error | Interpretation: |  | [`target-frame-index-e89ef219`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-50-2018/target-frame-index-e89ef219.toml) |
+| `ST2067-50:2018:8.2.5.9/TargetFrameAcesReference` ✓ | error | Interpretation: |  | [`target-frame-aces-reference-537aaad4`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-50-2018/target-frame-aces-reference-537aaad4.toml) |
+| `ST2067-50:2018:8.2.5.10/TargetFrameViewingEnvironment` ✓ | error | Interpretation: |  | [`target-frame-viewing-environment-b1aab562`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-50-2018/target-frame-viewing-environment-b1aab562.toml) |
+| `ST2067-50:2018:8.2.1/TargetFrameStreamMissing` ✓ | error | Interpretation: |  | [`target-frame-stream-missing-beb31b2b`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-50-2018/target-frame-stream-missing-beb31b2b.toml) |
+| `ST2067-50:2018:8.2.5.1/TargetFrameSubDescriptorCount` ✓ | error | Interpretation: |  | [`target-frame-sub-descriptor-count-5e6a6196`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-50-2018/target-frame-sub-descriptor-count-5e6a6196.toml) |
+| `ST2067-50:2018:7.2/TargetFrameFileFormat` ✓ | error | Interpretation: |  | [`target-frame-file-format-8a35d2d6`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-50-2018/target-frame-file-format-8a35d2d6.toml) |
+| `ST2067-50:2018:B.2/TargetFramePng` ✓ | error | Interpretation: |  | [`target-frame-png-3deb3b21`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-50-2018/target-frame-png-3deb3b21.toml) |
+| `ST2067-50:2018:C.1/TargetFrameTiffHeader` ✓ | error | Interpretation: |  | [`target-frame-tiff-header-7955557f`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-50-2018/target-frame-tiff-header-7955557f.toml) |
+| `ST2067-50:2018:C.2/TargetFrameTiffFields` ✓ | error | Interpretation: |  | [`target-frame-tiff-fields-8508fd1a`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-50-2018/target-frame-tiff-fields-8508fd1a.toml) |
 
 
 ## Tests per rule
@@ -13483,7 +13495,7 @@ give the number of tests per requirement and list the tests once per rule.
 
 What is measured, and what is not:
 
-- **Tests** are the test functions of the workspace (1767 found). The
+- **Tests** are the test functions of the workspace (1773 found). The
   scan in `xtask/src/test_scan.rs` reads their source; it does not run
   them. A test refers to a rule by its id or code in a string, by its
   name in a string passed to an assertion or filter call, by a path to

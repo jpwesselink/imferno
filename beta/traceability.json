@@ -7,7 +7,7 @@
     "rulesNegativeOnly": 0,
     "rulesWithTests": 630,
     "rulesWithoutTests": 50,
-    "testFunctions": 1764
+    "testFunctions": 1767
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -31916,7 +31916,8 @@
       "summary": "A Composition that references an ISXD Track File has one or more ISXD Virtual Tracks",
       "testedInEdition": true,
       "tests": [
-        "crates/corpus-tests/tests/app2e_isxd.rs:isxd_referenced_without_isxd_virtual_track"
+        "crates/corpus-tests/tests/app2e_isxd.rs:isxd_referenced_without_isxd_virtual_track",
+        "crates/corpus-tests/tests/built_packages.rs:isxd_track_file_outside_an_isxd_virtual_track"
       ]
     },
     {
@@ -41150,6 +41151,7 @@
     {
       "id": "ST2067-201/IabChannelSubDescriptorRecommended",
       "negativeTests": [
+        "crates/corpus-tests/tests/built_packages.rs:iab_presets_validate_without_errors",
         "crates/imferno-core/src/validation/iab.rs:plugin_2021_silent_on_annex_e_recommendation",
         "crates/imferno-core/src/validation/iab.rs:plugin_2026_silent_when_iab_channel_subdescriptors_present",
         "crates/imferno-core/tests/iab_2026_fixture.rs:fixture_conformant_passes_under_2026_plugin",
@@ -41299,7 +41301,8 @@
       "id": "ST2067-202/ISXDVirtualTrackMissing",
       "negativeTests": [],
       "tests": [
-        "crates/corpus-tests/tests/app2e_isxd.rs:isxd_referenced_without_isxd_virtual_track"
+        "crates/corpus-tests/tests/app2e_isxd.rs:isxd_referenced_without_isxd_virtual_track",
+        "crates/corpus-tests/tests/built_packages.rs:isxd_track_file_outside_an_isxd_virtual_track"
       ]
     },
     {
@@ -42023,6 +42026,7 @@
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:modelled_sequences_get_no_not_validated_notice"
       ],
       "tests": [
+        "crates/corpus-tests/tests/built_packages.rs:isxd_track_file_outside_an_isxd_virtual_track",
         "crates/corpus-tests/tests/extension_sequences.rs:sadm_packages_are_not_reported_as_fully_validated",
         "crates/imferno-core/src/diagnostics/mod.rs:not_validated_notice_clears_is_fully_validated",
         "crates/imferno-core/src/validation/sadm_tests.rs:adm_compliant_cpl_has_no_plugin_findings_and_a_narrowed_notice",
@@ -42104,6 +42108,7 @@
     {
       "id": "IMFERNO/EditionAssumed",
       "negativeTests": [
+        "crates/corpus-tests/tests/built_packages.rs:iab_presets_validate_without_errors",
         "crates/imferno-core/src/validation/mod.rs:configurable_registry_pins_the_cpl_edition",
         "crates/imferno-core/src/validation/mod.rs:get_validators_for_cpl_returns_core_2016_for_app2e_2016",
         "crates/imferno-core/src/validation/mod.rs:non_imf_cpl_namespaces_are_bounced_without_other_rules",
@@ -42195,6 +42200,7 @@
     {
       "id": "IMFERNO/DeliveryNotChecked",
       "negativeTests": [
+        "crates/corpus-tests/tests/built_packages.rs:iab_presets_validate_without_errors",
         "crates/corpus-tests/tests/built_packages.rs:opl_presets_validate_without_errors",
         "crates/corpus-tests/tests/built_packages.rs:other_seeds_other_ids_still_no_errors",
         "crates/corpus-tests/tests/built_packages.rs:presets_validate_without_errors",
@@ -42286,6 +42292,7 @@
     {
       "id": "IMFERNO/EssenceContainersDetected",
       "negativeTests": [
+        "crates/corpus-tests/tests/built_packages.rs:iab_presets_validate_without_errors",
         "crates/corpus-tests/tests/built_packages.rs:opl_presets_validate_without_errors",
         "crates/corpus-tests/tests/built_packages.rs:other_seeds_other_ids_still_no_errors",
         "crates/corpus-tests/tests/built_packages.rs:presets_validate_without_errors",

@@ -3,7 +3,7 @@ name = "imferno-builder"
 version = "0.1.0"
 edition = "2021"
 description = "Writes small, structurally complete IMF Track Files and packages for imferno's tests"
-license = "MIT"
+license = "MIT AND OFL-1.1"
 publish = false
 
 [dependencies]

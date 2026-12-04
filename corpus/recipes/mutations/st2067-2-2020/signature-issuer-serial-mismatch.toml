@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "signature-issuer-serial-mismatch"
 case = "mutations/st2067-2-2020/signature-issuer-serial-mismatch"
 seed = 24

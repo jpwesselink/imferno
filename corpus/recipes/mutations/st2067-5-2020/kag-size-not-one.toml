@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "kag-size-not-one"
 case = "mutations/st2067-5-2020/kag-size-not-one"
 seed = 5

@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "audio-resource-not-audio-track-file"
 case = "mutations/st2067-2-2020/audio-resource-not-audio-track-file"
 seed = 5

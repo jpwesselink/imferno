@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "marker-sequence-resource-type"
 case = "mutations/st2067-3-2020/marker-sequence-resource-type"
 seed = 5

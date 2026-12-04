@@ -34,6 +34,41 @@ pub fn copyright() -> String {
     copyright_without_years(LICENSE)
 }
 
+/// The copyright holder of the repository's LICENSE: `JP Wesselink`.
+pub fn holder() -> String {
+    copyright()
+        .trim_start_matches("Copyright (c)")
+        .trim()
+        .to_string()
+}
+
+/// The opening of the provenance the essence of a built Track File carries.
+pub const ESSENCE_OPENING: &str = "Imferno testing materials.";
+
+/// The copyright notice the essence of a built Track File carries:
+/// `Imferno testing materials. (C) JP Wesselink. MIT License. <repository>`.
+/// Plain ASCII, so it fits a Latin JPEG 2000 comment as is.
+pub fn essence_copyright() -> String {
+    format!(
+        "{ESSENCE_OPENING} (C) {}. MIT License. {REPOSITORY}",
+        holder()
+    )
+}
+
+/// [`essence_copyright`] followed by the builder format and `role`, the
+/// role path the Track File's identifiers are derived under
+/// (`trackfile/<role>/<hash>` when built from a recipe).
+///
+/// Not the case name or recipe hash: a Track File of one spec has the same
+/// Id, and so must have the same bytes, in every case that holds it.
+pub fn essence_provenance(role: &str) -> String {
+    format!(
+        "{} - imferno-builder format {}, {role}",
+        essence_copyright(),
+        crate::FORMAT
+    )
+}
+
 /// The copyright line of `license` (`Copyright (c) <years> <holder>`)
 /// without its years.
 fn copyright_without_years(license: &str) -> String {
@@ -454,6 +489,21 @@ pub fn consequence(code: &str, severity: &str) -> String {
     }
 }
 
+/// Whether the package of `r` carries the font [`crate::track_file::FONT`]:
+/// a timed text font resource whose stream no mutation replaces.
+fn carries_font(r: &Recipe) -> bool {
+    r.mutations.iter().any(|m| {
+        let Some(role) = m.target.strip_suffix("/timed_text_resource") else {
+            return false;
+        };
+        m.value.trim_start().starts_with("font ")
+            && !r
+                .mutations
+                .iter()
+                .any(|o| o.target.starts_with(&format!("{role}/generic_stream/")))
+    })
+}
+
 /// The README of the package of normalized recipe `r`, of `case`.
 pub fn readme(r: &Recipe, case: &Case) -> String {
     let name = &case.name;
@@ -559,6 +609,13 @@ pub fn readme(r: &Recipe, case: &Case) -> String {
         "- {}. MIT License; see LICENSE in the repository.\n",
         copyright()
     ));
+    if carries_font(r) {
+        t.push_str(
+            "- The font in the timed text Track File is JetBrains Mono, under the SIL Open \
+             Font License 1.1, not the MIT License; see \
+             crates/imferno-builder/fonts/OFL.txt in the repository.\n",
+        );
+    }
     t
 }
 

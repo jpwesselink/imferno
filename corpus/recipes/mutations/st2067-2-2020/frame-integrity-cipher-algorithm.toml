@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "frame-integrity-cipher-algorithm"
 case = "mutations/st2067-2-2020/frame-integrity-cipher-algorithm"
 seed = 28

@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "footer-partition-missing"
 case = "mutations/st377-1-2011/footer-partition-missing"
 seed = 5

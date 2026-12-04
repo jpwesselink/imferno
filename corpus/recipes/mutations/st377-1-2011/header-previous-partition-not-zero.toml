@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "header-previous-partition-not-zero"
 case = "mutations/st377-1-2011/header-previous-partition-not-zero"
 seed = 5

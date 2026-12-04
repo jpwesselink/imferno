@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "app2e2020-signed-pkl"
 case = "presets/app2e2020-signed-pkl"
 seed = 24

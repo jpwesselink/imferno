@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "content-storage-not-single"
 case = "mutations/st377-1-2011/content-storage-not-single"
 seed = 5

@@ -15,7 +15,7 @@
 
 /// App #2E 2020, the picture split over volumes 1 and 2.
 pub const APP2E_2020: &str = r#"
-format = 3
+format = 4
 name = "app2e2020-two-volumes"
 case = "volumes/app2e2020-two-volumes"
 seed = 5
@@ -45,7 +45,7 @@ split = { picture = [1, 2] }
 
 /// App #2 2016, the picture split over volumes 1 and 2.
 pub const APP2_2016: &str = r#"
-format = 3
+format = 4
 name = "app2v2016-two-volumes"
 case = "volumes/app2v2016-two-volumes"
 seed = 2
@@ -76,7 +76,7 @@ split = { picture = [1, 2] }
 /// App #2 2013, the picture split over volumes 1 and 2 and the audio on
 /// volume 2.
 pub const APP2_2013: &str = r#"
-format = 3
+format = 4
 name = "app2v2013-two-volumes"
 case = "volumes/app2v2013-two-volumes"
 seed = 1
@@ -110,7 +110,7 @@ split = { picture = [1, 2] }
 /// of the file-system Basic Map Profile (ST 429-9:2007 Annex A): assets
 /// spread over the volumes, none split (A.6).
 pub const APP2_2013_NO_SPLIT: &str = r#"
-format = 3
+format = 4
 name = "app2v2013-two-volumes-no-split"
 case = "volumes/app2v2013-two-volumes-no-split"
 seed = 3
@@ -141,7 +141,7 @@ place = { audio = 2, timed-text = 2 }
 /// App #2 2013 on three volumes: the picture split over all three, the
 /// audio on volume 2 and the timed text on volume 3.
 pub const APP2_2013_THREE: &str = r#"
-format = 3
+format = 4
 name = "app2v2013-three-volumes"
 case = "volumes/app2v2013-three-volumes"
 seed = 4

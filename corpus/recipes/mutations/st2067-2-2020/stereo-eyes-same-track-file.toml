@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "stereo-eyes-same-track-file"
 case = "mutations/st2067-2-2020/stereo-eyes-same-track-file"
 seed = 33

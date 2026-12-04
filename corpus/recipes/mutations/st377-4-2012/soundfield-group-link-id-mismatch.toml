@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "soundfield-group-link-id-mismatch"
 case = "mutations/st377-4-2012/soundfield-group-link-id-mismatch"
 seed = 5

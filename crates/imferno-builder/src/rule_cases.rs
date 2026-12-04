@@ -279,7 +279,7 @@ pub fn committed_preset(name: &str) -> Option<u64> {
 /// The committed recipe of two CPLs, of App #2E 2023 and 2026, sharing
 /// one picture Track File.
 pub const TWO_EDITIONS: &str = r#"
-format = 3
+format = 4
 name = "app2e-two-editions"
 case = "presets/app2e-two-editions"
 seed = 7
@@ -1154,7 +1154,7 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     // The IMSC 1.1 Image profile for a text document.
     m("ST2067-2:2020:5.4.2/TimedTextImscImageProfileText", E, &[("trackfile/timed-text/item/descriptor/NamespaceURI", "hex:0068007400740070003a002f002f007700770077002e00770033002e006f00720067002f006e0073002f00740074006d006c002f00700072006f00660069006c0065002f0069006d007300630031002e0031002f0069006d006100670065")]),
     m("ST2067-2:2020:5.4.5/TimedTextImageResourceMissing", E, &[("trackfile/timed-text/essence", "replace:<div>=><div xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte\" smpte:backgroundImage=\"a.png\">")]),
-    m("ST2067-2:2020:5.4.6/TimedTextFontResourceMissing", E, &[("trackfile/timed-text/essence", "replace:<p begin==><p tts:fontFamily=\"Gill\" begin=")]),
+    m("ST2067-2:2020:5.4.6/TimedTextFontResourceMissing", E, &[("trackfile/timed-text/essence", "replace:<p begin==><p tts:fontFamily=\"JetBrains Mono\" begin=")]),
     // en-! (UTF-16).
     m("ST2067-2:2020:H/TimedTextMalformedLanguageTag", E, &[("trackfile/timed-text/item/descriptor/RFC5646LanguageTagList", "hex:0065006e002d0021")]),
     // ── ST 2067-20:2016 (App #2), picture descriptor ──
@@ -1805,8 +1805,8 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     m("ST2067-2:2020:6.3.3/TimedTextResourceDurationShort", E, &[("trackfile/timed-text/essence", "replace:end=\"3f\"=>end=\"30f\"")]),
     // A font of the older media type, used by the document.
     m("ST2067-2:2020:5.4.6/FontMediaTypeLegacy", I, &[
-        ("trackfile/timed-text/timed_text_resource", "font Gill as application/x-font-opentype"),
-        ("trackfile/timed-text/essence", "replace:<p begin==><p tts:fontFamily=\"Gill\" begin="),
+        ("trackfile/timed-text/timed_text_resource", "font JetBrains Mono as application/x-font-opentype"),
+        ("trackfile/timed-text/essence", "replace:<p begin==><p tts:fontFamily=\"JetBrains Mono\" begin="),
     ]),
     // An image resource of type image/jpeg.
     m("ST2067-2:2020:5.4.5/TimedTextResourceMIMETypeUnsupported", E, &[("trackfile/timed-text/timed_text_resource", "image a.png as image/jpeg")]),
@@ -1966,8 +1966,8 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     // A font resource the document uses whose stream holds the start of a
     // WOFF file.
     m("ST2067-2:2020:5.4.6/TimedTextFontNotOpenType", E, &[
-        ("trackfile/timed-text/timed_text_resource", "font Gill"),
-        ("trackfile/timed-text/essence", "replace:<p begin==><p tts:fontFamily=\"Gill\" begin="),
+        ("trackfile/timed-text/timed_text_resource", "font JetBrains Mono"),
+        ("trackfile/timed-text/essence", "replace:<p begin==><p tts:fontFamily=\"JetBrains Mono\" begin="),
         ("trackfile/timed-text/generic_stream/0", "hex:774f46460001000000000000"),
     ]),
     // The picture Track File declares stereoscopic essence (a

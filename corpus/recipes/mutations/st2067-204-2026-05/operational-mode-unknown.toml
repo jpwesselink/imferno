@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "operational-mode-unknown"
 case = "mutations/st2067-204-2026-05/operational-mode-unknown"
 seed = 19

@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "sequence-number-first-not-one"
 case = "mutations/st429-6-2006/sequence-number-first-not-one"
 seed = 28

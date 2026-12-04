@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "mca-channel-id-forbidden"
 case = "mutations/st2067-201-2026/mca-channel-id-forbidden"
 seed = 16

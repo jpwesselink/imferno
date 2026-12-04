@@ -2788,7 +2788,7 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with one change: in the timed text Track File, in the essence, \"<p begin=\" is replaced with \"<p tts:fontFamily=\"Gill\" begin=\". This breaks ST 2067-2:2020 §5.4.6 (timed text font resource missing), reported as an error.",
+      "description": "The App #2E 2020 base package with one change: in the timed text Track File, in the essence, \"<p begin=\" is replaced with \"<p tts:fontFamily=\"JetBrains Mono\" begin=\". This breaks ST 2067-2:2020 §5.4.6 (timed text font resource missing), reported as an error.",
       "expected": {
         "code": "ST2067-2:2020:5.4.6/TimedTextFontResourceMissing",
         "severity": "Error"
@@ -6974,7 +6974,7 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with these changes: in the timed text Track File, a font resource for the family \"Gill\" (as application/x-font-opentype) is added; in the essence, \"<p begin=\" is replaced with \"<p tts:fontFamily=\"Gill\" begin=\". This goes against the recommendation of ST 2067-2:2020 §5.4.6 (font media type legacy); imferno reports it as a notice.",
+      "description": "The App #2E 2020 base package with these changes: in the timed text Track File, a font resource for the family \"JetBrains Mono\" (as application/x-font-opentype) is added; in the essence, \"<p begin=\" is replaced with \"<p tts:fontFamily=\"JetBrains Mono\" begin=\". This goes against the recommendation of ST 2067-2:2020 §5.4.6 (font media type legacy); imferno reports it as a notice.",
       "expected": {
         "code": "ST2067-2:2020:5.4.6/FontMediaTypeLegacy",
         "severity": "Info"
@@ -7380,7 +7380,7 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with these changes: in the timed text Track File, a font resource for the family \"Gill\" is added; in the essence, \"<p begin=\" is replaced with \"<p tts:fontFamily=\"Gill\" begin=\"; the resource of Generic Stream partition 1 is set to the bytes 774f46460001000000000000. This breaks ST 2067-2:2020 §5.4.6 (timed text font not open type), reported as an error.",
+      "description": "The App #2E 2020 base package with these changes: in the timed text Track File, a font resource for the family \"JetBrains Mono\" is added; in the essence, \"<p begin=\" is replaced with \"<p tts:fontFamily=\"JetBrains Mono\" begin=\"; the resource of Generic Stream partition 1 is set to the bytes 774f46460001000000000000. This breaks ST 2067-2:2020 §5.4.6 (timed text font not open type), reported as an error.",
       "expected": {
         "code": "ST2067-2:2020:5.4.6/TimedTextFontNotOpenType",
         "severity": "Error"

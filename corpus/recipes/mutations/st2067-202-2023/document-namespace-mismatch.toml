@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "document-namespace-mismatch"
 case = "mutations/st2067-202-2023/document-namespace-mismatch"
 seed = 15

@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "mca-tag-symbol-missing"
 case = "mutations/st2067-201-2026/mca-tag-symbol-missing"
 seed = 16

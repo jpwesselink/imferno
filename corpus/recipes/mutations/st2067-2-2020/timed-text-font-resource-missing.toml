@@ -1,8 +1,8 @@
-format = 3
+format = 4
 name = "timed-text-font-resource-missing"
 case = "mutations/st2067-2-2020/timed-text-font-resource-missing"
 seed = 5
-description = 'The App #2E 2020 base package with one change: in the timed text Track File, in the essence, "<p begin=" is replaced with "<p tts:fontFamily="Gill" begin=". This breaks ST 2067-2:2020 §5.4.6 (timed text font resource missing), reported as an error.'
+description = 'The App #2E 2020 base package with one change: in the timed text Track File, in the essence, "<p begin=" is replaced with "<p tts:fontFamily="JetBrains Mono" begin=". This breaks ST 2067-2:2020 §5.4.6 (timed text font resource missing), reported as an error.'
 expect = "ST2067-2:2020:5.4.6/TimedTextFontResourceMissing Error"
 
 [[track_file]]
@@ -23,4 +23,4 @@ track_files = ["picture", "audio", "timed-text"]
 
 [[mutation]]
 target = "trackfile/timed-text/essence"
-value = 'replace:<p begin==><p tts:fontFamily="Gill" begin='
+value = 'replace:<p begin==><p tts:fontFamily="JetBrains Mono" begin='

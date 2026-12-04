@@ -169,7 +169,10 @@ impl Skeleton<'_> {
         let ident = LocalSet::new(reg.set_key("Identification"))
             .with(e("InstanceID"), val::uuid(iid("ident")))
             .with(e("GenerationID"), val::uuid(generation))
-            .with(e("ApplicationSupplierName"), val::utf16("imferno"))
+            .with(
+                e("ApplicationSupplierName"),
+                val::utf16(&crate::readme::holder()),
+            )
             .with(e("ApplicationName"), val::utf16("imferno-builder"))
             .with(e("ApplicationVersionString"), val::utf16("0.1.0"))
             .with(
@@ -617,10 +620,11 @@ impl PictureBuilder {
             timestamp: self.stamp(),
         }
         .build();
+        let comment = crate::readme::essence_provenance(&self.role);
         let frames = (0..self.frames)
             .map(|i| {
                 let salt = derived_uuid(self.seed, &format!("{}/frame/{i}", self.role));
-                j2k.codestream(self.payload, salt.as_bytes()[0])
+                j2k.codestream(self.payload, salt.as_bytes()[0], &comment)
             })
             .collect();
         let essence = Essence {
@@ -905,6 +909,17 @@ impl AudioBuilder {
 /// The IMSC1 text profile designator (ST 2067-2 §5.4).
 pub const IMSC1_TEXT: &str = "http://www.w3.org/ns/ttml/profile/imsc1/text";
 
+/// The font of a timed text font resource: JetBrains Mono Regular 2.304,
+/// an OpenType font (CFF outlines) under the SIL Open Font License 1.1
+/// (`fonts/OFL.txt`), not the MIT License of the rest of the repository.
+/// Carried unmodified.
+pub const FONT: &[u8] = include_bytes!("../fonts/JetBrainsMono-Regular.otf");
+
+/// The text and background colours of the subtitle of the default
+/// document: the brand orange of "Imferno testing materials.", the text
+/// colour of the rest, on the dark background of the imferno site.
+pub const SUBTITLE_COLORS: (&str, &str, &str) = ("#f97316", "#dfdfd6", "#121212");
+
 /// Builder of an IMSC1 timed text Track File.
 #[derive(Debug, Clone)]
 pub struct TimedTextBuilder {
@@ -978,24 +993,42 @@ impl TimedTextBuilder {
         self
     }
 
-    /// The default document: one paragraph from 0 to the last frame. For
-    /// ST 2067-2:2013 its head carries the TimedTextResourceID (§5.4.3).
+    /// The default document: one paragraph from 0 to the last frame that
+    /// shows the provenance of the Track File
+    /// ([`crate::readme::essence_provenance`]), which its head also carries
+    /// as ttm:desc and ttm:copyright metadata. For ST 2067-2:2013 the head
+    /// carries the TimedTextResourceID (§5.4.3) too.
     pub fn default_document(&self) -> String {
-        let head = if self.core == Core::V2013 {
+        // TTML1 §12.1.3 and §12.1.4 document metadata (IMSC #metadata):
+        // where the document comes from, after the TimedTextResourceID.
+        // Roles and the repository URL hold no character XML escapes.
+        let provenance = format!(
+            "<ttm:desc>{}</ttm:desc><ttm:copyright>{}</ttm:copyright>",
+            crate::readme::essence_provenance(&self.role),
+            crate::readme::essence_copyright(),
+        );
+        let resource_id = if self.core == Core::V2013 {
             format!(
-                "<head><metadata><TimedTextResourceID xmlns=\"{}\">urn:uuid:{}</TimedTextResourceID></metadata></head>",
+                "<TimedTextResourceID xmlns=\"{}\">urn:uuid:{}</TimedTextResourceID>",
                 Core::V2013.namespace(),
                 self.resource_id()
             )
         } else {
-            "<head/>".to_string()
+            String::new()
         };
+        let head = format!("<head><metadata>{resource_id}{provenance}</metadata></head>");
+        // The same provenance, shown: "Imferno testing materials." in the
+        // brand colour, the rest in the text colour.
+        let shown = crate::readme::essence_provenance(&self.role);
+        let (opening, rest) = shown.split_at(crate::readme::ESSENCE_OPENING.len());
         format!(
             "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\
 <tt xmlns=\"http://www.w3.org/ns/ttml\" xmlns:ttp=\"http://www.w3.org/ns/ttml#parameter\" \
 xmlns:tts=\"http://www.w3.org/ns/ttml#styling\" \
+xmlns:ttm=\"http://www.w3.org/ns/ttml#metadata\" \
 ttp:profile=\"{IMSC1_TEXT}\" ttp:timeBase=\"media\" ttp:frameRate=\"{fr}\" {mult}xml:lang=\"{lang}\">\n\
-{head}\n<body><div><p begin=\"0f\" end=\"{end}f\">imferno</p></div></body>\n</tt>\n",
+{head}\n<body><div><p begin=\"0f\" end=\"{end}f\" tts:color=\"{text}\" tts:backgroundColor=\"{background}\">\
+<span tts:color=\"{brand}\">{opening}</span>{rest}</p></div></body>\n</tt>\n",
             fr = (self.edit_rate.num + self.edit_rate.den - 1) / self.edit_rate.den,
             mult = if self.edit_rate.den == 1 {
                 String::new()
@@ -1004,6 +1037,11 @@ ttp:profile=\"{IMSC1_TEXT}\" ttp:timeBase=\"media\" ttp:frameRate=\"{fr}\" {mult
             },
             lang = self.language,
             end = self.frames,
+            brand = SUBTITLE_COLORS.0,
+            text = SUBTITLE_COLORS.1,
+            background = SUBTITLE_COLORS.2,
+            opening = opening,
+            rest = rest,
         )
     }
 
@@ -1331,13 +1369,13 @@ impl TimedTextResource {
         type5(ns, &self.name)
     }
 
-    /// The resource bytes: a 1x1 PNG, or the header of an OpenType font
-    /// with no tables (imferno does not decode either).
+    /// The resource bytes: a 1x1 PNG, or the font [`FONT`] (JetBrains
+    /// Mono, whatever family the document names).
     pub fn data(&self) -> Vec<u8> {
         if self.image {
             target_frame_png()
         } else {
-            b"OTTO\x00\x00\x00\x00\x00\x00\x00\x00".to_vec()
+            FONT.to_vec()
         }
     }
 
@@ -2214,6 +2252,42 @@ impl AcesBuilder {
 #[cfg(test)]
 mod plugin_tests {
     use super::*;
+
+    fn contains(hay: &[u8], needle: &str) -> bool {
+        hay.windows(needle.len()).any(|w| w == needle.as_bytes())
+    }
+
+    /// Every built Track File names its supplier, the picture codestreams
+    /// and the timed text document carry the provenance of the Track File.
+    #[test]
+    fn essence_says_where_it_comes_from() {
+        let line = crate::readme::essence_provenance("trackfile/picture/x");
+        assert!(line.starts_with("Imferno testing materials. (C) JP Wesselink. MIT License. "));
+        let picture = TrackFile::picture_j2k(App::App2E(crate::edition::App2E::V2020))
+            .role("trackfile/picture/x")
+            .build()
+            .bytes();
+        assert!(contains(&picture, &line));
+        let supplier: Vec<u8> = "JP Wesselink"
+            .encode_utf16()
+            .flat_map(u16::to_be_bytes)
+            .collect();
+        assert!(picture.windows(supplier.len()).any(|w| w == supplier));
+
+        let tt = TrackFile::timed_text().role("trackfile/timed-text/y");
+        let doc = tt.default_document();
+        let line = crate::readme::essence_provenance("trackfile/timed-text/y");
+        assert!(doc.contains(&format!("<ttm:desc>{line}</ttm:desc>")));
+        assert!(doc.contains(&format!(
+            "<ttm:copyright>{}</ttm:copyright>",
+            crate::readme::essence_copyright()
+        )));
+        let rest = &line["Imferno testing materials.".len()..];
+        assert!(doc.contains(&format!(
+            "<span tts:color=\"#f97316\">Imferno testing materials.</span>{rest}</p>"
+        )));
+        assert!(FONT.starts_with(b"OTTO"));
+    }
 
     #[test]
     fn target_frame_png_chunks_carry_their_crc() {

@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "soundfield-group-channel-not-member-unlisted"
 case = "mutations/st2067-2-2020/soundfield-group-channel-not-member-unlisted"
 seed = 5

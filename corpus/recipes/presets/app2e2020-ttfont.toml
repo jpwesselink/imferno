@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "app2e2020-ttfont"
 case = "presets/app2e2020-ttfont"
 seed = 40
@@ -23,8 +23,8 @@ track_files = ["picture", "audio", "timed-text"]
 
 [[mutation]]
 target = "trackfile/timed-text/timed_text_resource"
-value = "font Gill"
+value = "font JetBrains Mono"
 
 [[mutation]]
 target = "trackfile/timed-text/essence"
-value = 'replace:<p begin==><p tts:fontFamily="Gill" begin='
+value = 'replace:<p begin==><p tts:fontFamily="JetBrains Mono" begin='

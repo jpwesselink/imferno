@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "uuid-not-version4"
 case = "mutations/st2067-2-2020/uuid-not-version4"
 seed = 5

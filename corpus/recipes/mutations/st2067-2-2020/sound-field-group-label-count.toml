@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "sound-field-group-label-count"
 case = "mutations/st2067-2-2020/sound-field-group-label-count"
 seed = 5

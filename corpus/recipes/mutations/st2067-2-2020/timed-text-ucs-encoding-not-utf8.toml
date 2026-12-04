@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "timed-text-ucs-encoding-not-utf8"
 case = "mutations/st2067-2-2020/timed-text-ucs-encoding-not-utf8"
 seed = 5

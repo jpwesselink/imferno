@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "essence-container"
 case = "mutations/st2067-50-2018/essence-container"
 seed = 20

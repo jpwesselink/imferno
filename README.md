@@ -166,4 +166,4 @@ If imferno is useful to your workflow, consider [sponsoring the project](https:/
 
 ## License
 
-MIT
+MIT. The one exception is the font in `crates/imferno-builder/fonts/`: JetBrains Mono, under the SIL Open Font License 1.1 (`crates/imferno-builder/fonts/OFL.txt`), not MIT.

@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "alpha-transparency"
 case = "mutations/st2067-20-2016/alpha-transparency"
 seed = 2

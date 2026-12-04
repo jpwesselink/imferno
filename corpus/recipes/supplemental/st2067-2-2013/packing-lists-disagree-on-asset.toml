@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "packing-lists-disagree-on-asset"
 case = "supplemental/st2067-2-2013/packing-lists-disagree-on-asset"
 seed = 42

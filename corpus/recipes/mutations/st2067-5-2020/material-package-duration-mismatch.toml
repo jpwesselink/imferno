@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "material-package-duration-mismatch"
 case = "mutations/st2067-5-2020/material-package-duration-mismatch"
 seed = 5

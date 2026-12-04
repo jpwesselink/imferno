@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "cpl-id-asset-map-mismatch"
 case = "mutations/st2067-2-2020/cpl-id-asset-map-mismatch"
 seed = 5

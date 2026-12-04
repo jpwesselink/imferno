@@ -6,12 +6,12 @@
 <script src="/imferno/pr-215/version-switcher.js" defer>
   <script>{;const saved = localStorage.getItem('rspress-theme-appearance');const preferDark = window.matchMedia('(prefers-color-scheme: dark)').matches;const defaultTheme = 'auto';const theme = saved === 'light' || saved === 'dark' || saved === 'auto' ? saved : defaultTheme;const isDark = theme === 'auto' ? preferDark : theme === 'dark';document.documentElement.classList.toggle('dark', isDark);document.documentElement.classList.toggle('rp-dark', isDark);document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';}</script>
 <link href="/imferno/pr-215/static/css/styles.b3762f93ee.css" rel="stylesheet">
-<link rel="preload" href="/imferno/pr-215/static/js/async/route-085c624368b3.f514028d06.js" as="script">
+<link rel="preload" href="/imferno/pr-215/static/js/async/route-085c624368b3.a2bd470a7a.js" as="script">
 <script defer src="/imferno/pr-215/static/js/styles.05058a09da.js"></script>
 <script defer src="/imferno/pr-215/static/js/lib-react.eed87ac8be.js"></script>
 <script defer src="/imferno/pr-215/static/js/lib-router.2de5cde730.js"></script>
 <script defer src="/imferno/pr-215/static/js/fx.9ca4ef94ae.js"></script>
-<script defer src="/imferno/pr-215/static/js/index.19db9de09f.js"></script>
+<script defer src="/imferno/pr-215/static/js/index.6f2510bded.js"></script>
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="generator" content="Rspress v2.1.6">
 <link rel="alternate" type="text/markdown" href="/imferno/pr-215/guide/validation.md">
@@ -57,12 +57,13 @@
 </ul>
 <p>How much of each standard is checked, per edition, is on <a href="/imferno/pr-215/reference/standards" class="rp-link">Standards</a>.</p>
 <h3 class="rp-toc-include" id="packages-on-more-than-one-volume"><a href="#packages-on-more-than-one-volume" class="rp-header-anchor rp-link" aria-hidden="true" tabindex="-1">#</a>Packages on more than one volume</h3>
-<p>ST 429-9:2007 lets a package span several volumes: each volume is a folder with the same <code>ASSETMAP.xml</code> and a <code>VOLINDEX.xml</code> that gives its number, and a large file can be split into chunks across them. Give imferno the folder that holds the volume folders (<code>vol1/</code>, <code>vol2/</code>); it reads each chunk from its volume, joins the split files, and checks their size, hash and MXF headers as one file. A volume is known by its <code>VOLINDEX.xml</code>, not by its folder name. What the edition says:</p>
+<p>ST 429-9:2007 describes a package that spans several volumes, and an asset split into chunks that may lie on different volumes (§5.4, §7, §8). That is its general structure. Its Annex A, the Basic Map Profile for a file system, tightens it: each volume holds the same <code>ASSETMAP.xml</code> and a <code>VOLINDEX.xml</code> that gives its number (A.4, A.5), and assets are not split (A.6). A split asset therefore follows another map profile.</p>
+<p>Give imferno the folder that holds the volume folders (<code>vol1/</code>, <code>vol2/</code>). A folder is taken for a volume only when its <code>ASSETMAP.xml</code> says the package has more than one volume (<code>VolumeCount</code> above 1); a folder that holds two ordinary packages is not a volume set. imferno reads each chunk from its volume, joins the split files, and checks their size, hash and MXF headers as one file. A volume is known by its <code>VOLINDEX.xml</code>, not by its folder name. What the edition says:</p>
 <ul>
-<li><strong>ST 2067-2:2016 and 2020</strong> deliver under ST 429-9:2014, which allows one volume only. A package on two volumes gets the ST 429-9:2014 errors for its Asset Map (<code>VolumeCountNotOne</code>, <code>ChunkCountNotOne</code>, <code>ChunkVolumeIndexNotOne</code>, <code>ChunkOffsetNotZero</code>), one for each place in the Asset Map, and no missing-file, size or hash errors for the chunks.</li>
+<li><strong>ST 2067-2:2016 and 2020</strong> deliver under ST 429-9:2014, which allows one volume and one chunk. A package on two volumes gets the ST 429-9:2014 errors for its Asset Map (<code>VolumeCountNotOne</code>, <code>ChunkCountNotOne</code>, <code>ChunkVolumeIndexNotOne</code>, <code>ChunkOffsetNotZero</code>, and <code>ChunkLengthMismatch</code> for each chunk whose <code>Length</code> is not the size of the file), one for each place in the Asset Map, and no missing-file, size or hash errors for the chunks.</li>
 <li><strong>ST 2067-2:2013</strong> refers to no edition of ST 429-9, so more than one volume is not an error. The package is checked in full.</li>
 </ul>
-<p>Given one volume alone, imferno says once that the package spans more volumes than it was given (<code>IMFERNO:Package/VolumesNotGiven</code>), checks what is on that volume, and the report is not fully validated. Volume folders that contradict each other (two with the same number, a number past the volume count, chunks that do not fit together) are reported as <code>VolumeSetInconsistent</code> or <code>ChunksNotJoined</code>, and what they hold is not checked. The CLI and the playground both take the folder of volumes.</p>
+<p>Given one volume alone, imferno says once that the package spans more volumes than it was given (<code>IMFERNO:Package/VolumesNotGiven</code>), checks what is on that volume, and the report is not fully validated. Each folder beside the volumes that is not read is named in a <code>VolumeSetInconsistent</code> warning: one that holds another package, a symbolic link (not followed out of the folder given), two folders with the same number (neither is read, and that volume counts as not given), a number past the volume count, a folder without a <code>VOLINDEX.xml</code>. Chunks that do not fit together are reported as <code>ChunksNotJoined</code>; in a package of one volume the file of the last chunk is still read, as before. What these hold is not checked, and the report is not fully validated. The CLI and the playground both take the folder of volumes.</p>
 <h2 class="rp-toc-include" id="what-is-not-checked"><a href="#what-is-not-checked" class="rp-header-anchor rp-link" aria-hidden="true" tabindex="-1">#</a>What is not checked</h2>
 <ul>
 <li>

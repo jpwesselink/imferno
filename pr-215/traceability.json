@@ -7,7 +7,7 @@
     "rulesNegativeOnly": 0,
     "rulesWithTests": 640,
     "rulesWithoutTests": 50,
-    "testFunctions": 1867
+    "testFunctions": 1876
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -28777,7 +28777,8 @@
       "summary": "Length is absent or the length of the asset in bytes",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/package/loading_tests.rs:assetmap_chunk_length_of_one_chunk"
+        "crates/imferno-core/src/package/loading_tests.rs:assetmap_chunk_length_of_one_chunk",
+        "crates/imferno-core/src/package/loading_tests.rs:assetmap_value_constraints_of_429_9_2014"
       ]
     },
     {
@@ -37527,11 +37528,11 @@
     {
       "id": "ST429-9/ChunkLengthMismatch",
       "negativeTests": [
-        "crates/imferno-core/src/package/loading_tests.rs:assetmap_value_constraints_of_429_9_2014",
         "crates/imferno-core/src/package/loading_tests.rs:chunk_length_not_checked_when_pkls_disagree_on_size"
       ],
       "tests": [
-        "crates/imferno-core/src/package/loading_tests.rs:assetmap_chunk_length_of_one_chunk"
+        "crates/imferno-core/src/package/loading_tests.rs:assetmap_chunk_length_of_one_chunk",
+        "crates/imferno-core/src/package/loading_tests.rs:assetmap_value_constraints_of_429_9_2014"
       ]
     },
     {
@@ -37863,6 +37864,7 @@
     {
       "id": "ST2067-2/SizeMismatch",
       "negativeTests": [
+        "crates/imferno-core/src/package/loading_tests.rs:chunks_of_one_volume_that_do_not_join",
         "crates/imferno-core/src/package/loading_tests.rs:chunks_that_do_not_join_are_not_read"
       ],
       "tests": [
@@ -37874,7 +37876,9 @@
     {
       "id": "ST2067-2/FileNotFound",
       "negativeTests": [
-        "crates/imferno-core/src/package/loading_tests.rs:chunks_that_do_not_join_are_not_read"
+        "crates/imferno-core/src/package/loading_tests.rs:chunks_of_one_volume_that_do_not_join",
+        "crates/imferno-core/src/package/loading_tests.rs:chunks_that_do_not_join_are_not_read",
+        "crates/imferno-core/src/package/loading_tests.rs:more_chunks_than_are_joined"
       ],
       "tests": [
         "crates/imferno-core/src/diagnostics/mod.rs:aggregate_collapses_repeat_codes_within_a_bucket",
@@ -42137,6 +42141,9 @@
       "id": "IMFERNO/MultiVolumePackage",
       "negativeTests": [],
       "tests": [
+        "crates/corpus-tests/tests/volumes.rs:a_contested_index_reads_neither_folder",
+        "crates/corpus-tests/tests/volumes.rs:a_linked_volume_folder_is_not_followed",
+        "crates/corpus-tests/tests/volumes.rs:another_package_beside_the_volumes_is_reported",
         "crates/corpus-tests/tests/volumes.rs:volume_one_alone_says_volume_two_was_not_given"
       ]
     },
@@ -42144,6 +42151,9 @@
       "id": "IMFERNO/VolumesNotGiven",
       "negativeTests": [],
       "tests": [
+        "crates/corpus-tests/tests/volumes.rs:a_contested_index_reads_neither_folder",
+        "crates/corpus-tests/tests/volumes.rs:a_linked_volume_folder_is_not_followed",
+        "crates/corpus-tests/tests/volumes.rs:another_package_beside_the_volumes_is_reported",
         "crates/corpus-tests/tests/volumes.rs:volume_one_alone_says_volume_two_was_not_given",
         "crates/imferno-core/src/package/loading_tests.rs:assetmap_value_constraints_of_429_9_2014"
       ]
@@ -42152,6 +42162,9 @@
       "id": "IMFERNO/VolumeSetInconsistent",
       "negativeTests": [],
       "tests": [
+        "crates/corpus-tests/tests/volumes.rs:a_contested_index_reads_neither_folder",
+        "crates/corpus-tests/tests/volumes.rs:a_linked_volume_folder_is_not_followed",
+        "crates/corpus-tests/tests/volumes.rs:another_package_beside_the_volumes_is_reported",
         "crates/imferno-core/src/package/loading_tests.rs:chunk_volume_outside_the_set"
       ]
     },
@@ -42159,7 +42172,10 @@
       "id": "IMFERNO/ChunksNotJoined",
       "negativeTests": [],
       "tests": [
-        "crates/imferno-core/src/package/loading_tests.rs:chunks_that_do_not_join_are_not_read"
+        "crates/imferno-core/src/package/loading_tests.rs:chunks_not_joined_findings_are_capped",
+        "crates/imferno-core/src/package/loading_tests.rs:chunks_of_one_volume_that_do_not_join",
+        "crates/imferno-core/src/package/loading_tests.rs:chunks_that_do_not_join_are_not_read",
+        "crates/imferno-core/src/package/loading_tests.rs:more_chunks_than_are_joined"
       ]
     },
     {

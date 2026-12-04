@@ -1366,7 +1366,7 @@ The Rules section of each standard's page links the package, for example
 
 ## Hostile packages
 
-57 packages are built to hurt a validator: lengths that point past the
+60 packages are built to hurt a validator: lengths that point past the
 end of a file, partition chains that loop, very large or deeply nested XML,
 entity expansion, paths that climb out of the package, empty and very large
 files. Each is validated in a separate process with a limit on CPU time and
@@ -1375,7 +1375,7 @@ error or say that it could not validate everything: never a clean pass.
 2 of them are valid packages that are hostile only by their
 size; those must pass cleanly.
 
-45 run with every `cargo test`. 6 heavy ones run
+47 run with every `cargo test`. 7 heavy ones run
 every night in a release build. 6 cases that still fail are
 listed in the test with the reason; they run every night as a report until
 they are fixed.
@@ -1429,6 +1429,9 @@ they are fixed.
 | `sparse-4gib` |  |  |
 | `descriptor-20k-sub-descriptors` |  |  |
 | `volumes-index-conflict` |  |  |
+| `volumes-index-contested` |  |  |
+| `volumes-5k-chunks` |  |  |
+| `volumes-100k-chunks` |  |  |
 | `volumes-index-outside` |  |  |
 | `volumes-index-missing` |  |  |
 | `volumes-assetmap-differs` |  |  |
@@ -1556,12 +1559,14 @@ How much of each standard is checked, per edition, is on [Standards](/imferno/pr
 
 ### Packages on more than one volume
 
-ST 429-9:2007 lets a package span several volumes: each volume is a folder with the same `ASSETMAP.xml` and a `VOLINDEX.xml` that gives its number, and a large file can be split into chunks across them. Give imferno the folder that holds the volume folders (`vol1/`, `vol2/`); it reads each chunk from its volume, joins the split files, and checks their size, hash and MXF headers as one file. A volume is known by its `VOLINDEX.xml`, not by its folder name. What the edition says:
+ST 429-9:2007 describes a package that spans several volumes, and an asset split into chunks that may lie on different volumes (§5.4, §7, §8). That is its general structure. Its Annex A, the Basic Map Profile for a file system, tightens it: each volume holds the same `ASSETMAP.xml` and a `VOLINDEX.xml` that gives its number (A.4, A.5), and assets are not split (A.6). A split asset therefore follows another map profile.
 
-- **ST 2067-2:2016 and 2020** deliver under ST 429-9:2014, which allows one volume only. A package on two volumes gets the ST 429-9:2014 errors for its Asset Map (`VolumeCountNotOne`, `ChunkCountNotOne`, `ChunkVolumeIndexNotOne`, `ChunkOffsetNotZero`), one for each place in the Asset Map, and no missing-file, size or hash errors for the chunks.
+Give imferno the folder that holds the volume folders (`vol1/`, `vol2/`). A folder is taken for a volume only when its `ASSETMAP.xml` says the package has more than one volume (`VolumeCount` above 1); a folder that holds two ordinary packages is not a volume set. imferno reads each chunk from its volume, joins the split files, and checks their size, hash and MXF headers as one file. A volume is known by its `VOLINDEX.xml`, not by its folder name. What the edition says:
+
+- **ST 2067-2:2016 and 2020** deliver under ST 429-9:2014, which allows one volume and one chunk. A package on two volumes gets the ST 429-9:2014 errors for its Asset Map (`VolumeCountNotOne`, `ChunkCountNotOne`, `ChunkVolumeIndexNotOne`, `ChunkOffsetNotZero`, and `ChunkLengthMismatch` for each chunk whose `Length` is not the size of the file), one for each place in the Asset Map, and no missing-file, size or hash errors for the chunks.
 - **ST 2067-2:2013** refers to no edition of ST 429-9, so more than one volume is not an error. The package is checked in full.
 
-Given one volume alone, imferno says once that the package spans more volumes than it was given (`IMFERNO:Package/VolumesNotGiven`), checks what is on that volume, and the report is not fully validated. Volume folders that contradict each other (two with the same number, a number past the volume count, chunks that do not fit together) are reported as `VolumeSetInconsistent` or `ChunksNotJoined`, and what they hold is not checked. The CLI and the playground both take the folder of volumes.
+Given one volume alone, imferno says once that the package spans more volumes than it was given (`IMFERNO:Package/VolumesNotGiven`), checks what is on that volume, and the report is not fully validated. Each folder beside the volumes that is not read is named in a `VolumeSetInconsistent` warning: one that holds another package, a symbolic link (not followed out of the folder given), two folders with the same number (neither is read, and that volume counts as not given), a number past the volume count, a folder without a `VOLINDEX.xml`. Chunks that do not fit together are reported as `ChunksNotJoined`; in a package of one volume the file of the last chunk is still read, as before. What these hold is not checked, and the report is not fully validated. The CLI and the playground both take the folder of volumes.
 
 ## What is not checked
 
@@ -13118,7 +13123,7 @@ shall |  | Covered | Tests: [2 tests](#tests-per-rule) |
 | 7.3 #1
 shall |  | Covered | Tests: [2 tests](#tests-per-rule) |
 | 7.4 #1
-shall |  | Covered | Tests: [1 test](#tests-per-rule) |
+shall |  | Covered | Tests: [2 tests](#tests-per-rule) |
 | A.2 #1
 shall |  | Covered | Tests: [1 test](#tests-per-rule) |
 | A.2 #2
@@ -13259,9 +13264,10 @@ edition a test names is in [traceability.json](../../traceability.json).
 
 `crates/imferno-core/src/package/loading_tests.rs:assetmap_value_constraints_of_429_9_2014`
 
-[`ST429-9/ChunkLengthMismatch`](#ST429-9/ChunkLengthMismatch): 1 test
+[`ST429-9/ChunkLengthMismatch`](#ST429-9/ChunkLengthMismatch): 2 tests
 
 `crates/imferno-core/src/package/loading_tests.rs:assetmap_chunk_length_of_one_chunk`
+`crates/imferno-core/src/package/loading_tests.rs:assetmap_value_constraints_of_429_9_2014`
 
 [`ST429-9/ChunkOffsetNotZero`](#ST429-9/ChunkOffsetNotZero): 2 tests
 
@@ -13618,7 +13624,7 @@ give the number of tests per requirement and list the tests once per rule.
 
 What is measured, and what is not:
 
-- **Tests** are the test functions of the workspace (1867 found). The
+- **Tests** are the test functions of the workspace (1876 found). The
   scan in `xtask/src/test_scan.rs` reads their source; it does not run
   them. A test refers to a rule by its id or code in a string, by its
   name in a string passed to an assertion or filter call, by a path to

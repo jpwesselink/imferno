@@ -158,7 +158,7 @@ The Rules section of each standard's page links the package, for example
 
 ## Hostile packages
 
-57 packages are built to hurt a validator: lengths that point past the
+60 packages are built to hurt a validator: lengths that point past the
 end of a file, partition chains that loop, very large or deeply nested XML,
 entity expansion, paths that climb out of the package, empty and very large
 files. Each is validated in a separate process with a limit on CPU time and
@@ -167,7 +167,7 @@ error or say that it could not validate everything: never a clean pass.
 2 of them are valid packages that are hostile only by their
 size; those must pass cleanly.
 
-45 run with every `cargo test`. 6 heavy ones run
+47 run with every `cargo test`. 7 heavy ones run
 every night in a release build. 6 cases that still fail are
 listed in the test with the reason; they run every night as a report until
 they are fixed.
@@ -221,6 +221,9 @@ they are fixed.
 | `sparse-4gib` |  |  |
 | `descriptor-20k-sub-descriptors` |  |  |
 | `volumes-index-conflict` |  |  |
+| `volumes-index-contested` |  |  |
+| `volumes-5k-chunks` |  |  |
+| `volumes-100k-chunks` |  |  |
 | `volumes-index-outside` |  |  |
 | `volumes-index-missing` |  |  |
 | `volumes-assetmap-differs` |  |  |

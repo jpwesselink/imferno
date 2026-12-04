@@ -22,7 +22,7 @@ rules that check it, and the tests of those rules.
 - 965 requirements are checked by rules. For 838 of them, each of
   their rules has a test that asserts the rule fires. A test that only shows a
   rule stays silent does not count.
-- 641 of the 691 rules have such a test. The rest are listed in
+- 647 of the 697 rules have such a test. The rest are listed in
   `xtask/known-untested.txt`, which may only shrink.
 
 The counts are per edition: a test that names a rule in another edition does
@@ -45,19 +45,24 @@ The schemas checked, by the name their findings give: `AM-2014`, `CPL-2013`, `CP
 
 The builder (`crates/imferno-builder`) writes small, complete IMF packages:
 Asset Map, Packing List, CPL and MXF Track Files. Each package comes from a
-recipe, a short TOML file. The recipe's hash is part of its case ID
-(`app2e2020-base-db05dcec`). Each committed case can be rebuilt from its ID with
-`cargo xtask build-case <ID>`, which finds its recipe under `corpus/recipes/`
-and checks the hash. The same recipe and builder version give the same bytes.
-The 581 recipes are committed; a test checks that they match
-what the builder writes.
+recipe, a short TOML file. A case is named by the path of its recipe under
+`corpus/recipes/`, without `.toml`, for example `presets/app2e2020-base`;
+the recipe states that name in its `case` field.
+`cargo xtask build-case <name>` rebuilds it into the folder of the same name
+under `test-data/generated/`; the last part of the name is enough when no
+other case ends the same way. The package's README and CPL Annotation carry the
+case name, the recipe hash and the builder format, so they say which recipe
+made the bytes. The same recipe and builder format give the same bytes: the
+590 recipes are committed with the SHA-256 of each
+package's files, and a test fails when those bytes change while the recipe
+and the builder format did not.
 
-Each package carries a `README.md`, listed in its Packing List as an asset of
-type `text/markdown` and in its Asset Map. ST 2067-2:2016 and 2020 §7.3.1 and
-ST 2067-2:2013 §7.2 let the Packing List reference assets not listed in Table 19
-(2013: Table 18). It says what the
-package is and, for a fault case, what was changed and which rule and clause
-that breaks; it also gives the case ID, the Core Constraints and Application
+Each package carries a `README.md`, listed in its Packing List as an asset
+of type `text/markdown` and in its Asset Map. ST 2067-2:2016 and 2020
+§7.3.1 and ST 2067-2:2013 §7.2 let the Packing List reference assets not
+listed in Table 19 (2013: Table 18). It says what the package is and, for a
+fault case, what was changed and which rule and clause that breaks; it also
+gives the case name, the recipe hash, the Core Constraints and Application
 editions, the expected result, the command that rebuilds the package, and
 where the recipe and the license are.
 
@@ -120,15 +125,15 @@ thing and must give exactly the findings expected.
 | `app2e2020-mcatitle-missing` |  | exactly its findings |
 
 
-**One fault, one rule.** 529 rule cases each start from the
+**One fault, one rule.** 535 rule cases each start from the
 `app2e2020-base` preset and change exactly one thing. Each must raise exactly its
-rule, with its severity, and nothing else. 520 of the 691
-checks have such a sample package (523 of the 1460 rule codes,
+rule, with its severity, and nothing else. 522 of the 697
+checks have such a sample package (526 of the 1470 rule codes,
 counting each edition of a check separately). More are added with every
 release: first the checks on CPL, Packing List and Asset Map XML, then the
 MXF header metadata items, then the package kinds the builder cannot make yet.
 The Rules section of each standard's page links the package, for example
-[`image-size-not-constant-8bb0e2eb`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2065-5-2016/image-size-not-constant-8bb0e2eb.toml).
+[`mutations/st2065-5-2016/image-size-not-constant`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2065-5-2016/image-size-not-constant.toml).
 
 | Standard | Rules (per edition) | With a test package |
 | --- | --- | --- |
@@ -139,7 +144,7 @@ The Rules section of each standard's page links the package, for example
 | [SMPTE ST 429-9 — Asset Mapping and File Segmentation](/imferno/pr-217/reference/requirements/st429-9#rules) | 24 | 11 |
 | [SMPTE ST 430-2 — Digital Certificate](/imferno/pr-217/reference/requirements/st430-2#rules) | 36 | 18 |
 | [SMPTE ST 2065-5 — ACES in the MXF Generic Container](/imferno/pr-217/reference/requirements/st2065-5#rules) | 2 | 2 |
-| [SMPTE ST 2067-2 — Core Constraints](/imferno/pr-217/reference/requirements/st2067-2#rules) | 381 | 117 |
+| [SMPTE ST 2067-2 — Core Constraints](/imferno/pr-217/reference/requirements/st2067-2#rules) | 387 | 120 |
 | [SMPTE ST 2067-3 — Composition Playlist](/imferno/pr-217/reference/requirements/st2067-3#rules) | 144 | 35 |
 | [SMPTE ST 2067-5 — Essence Component](/imferno/pr-217/reference/requirements/st2067-5#rules) | 90 | 19 |
 | [SMPTE ST 2067-9 — Sidecar Composition Map](/imferno/pr-217/reference/requirements/st2067-9#rules) | 11 | 10 |
@@ -158,7 +163,7 @@ The Rules section of each standard's page links the package, for example
 
 ## Hostile packages
 
-46 packages are built to hurt a validator: lengths that point past the
+60 packages are built to hurt a validator: lengths that point past the
 end of a file, partition chains that loop, very large or deeply nested XML,
 entity expansion, paths that climb out of the package, empty and very large
 files. Each is validated in a separate process with a limit on CPU time and
@@ -167,7 +172,7 @@ error or say that it could not validate everything: never a clean pass.
 2 of them are valid packages that are hostile only by their
 size; those must pass cleanly.
 
-34 run with every `cargo test`. 6 heavy ones run
+47 run with every `cargo test`. 7 heavy ones run
 every night in a release build. 6 cases that still fail are
 listed in the test with the reason; they run every night as a report until
 they are fixed.
@@ -220,6 +225,20 @@ they are fixed.
 | `declared-4gib` |  |  |
 | `sparse-4gib` |  |  |
 | `descriptor-20k-sub-descriptors` |  |  |
+| `volumes-index-conflict` |  |  |
+| `volumes-index-contested` |  |  |
+| `volumes-5k-chunks` |  |  |
+| `volumes-100k-chunks` |  |  |
+| `volumes-index-outside` |  |  |
+| `volumes-index-missing` |  |  |
+| `volumes-assetmap-differs` |  |  |
+| `volumes-chunk-volume-outside` |  |  |
+| `volumes-chunk-offset-huge` |  |  |
+| `volumes-chunks-overlap` |  |  |
+| `volumes-chunk-length-beyond` |  |  |
+| `volumes-count-huge` |  |  |
+| `volumes-count-zero` |  |  |
+| `volumes-many-folders` |  |  |
 
 
 ## Fuzzing
@@ -236,25 +255,25 @@ seed once the crash is fixed, so every such pull request checks it again.
 Rules are edition-exact. Each rule lists, per edition of its standard, the
 clause it comes from, or that the edition does not contain it. A finding's
 code names the edition that was applied, for example
-`ST2067-3:2016:7.2/SegmentDuration`. There are 1460 rule codes, one per
-rule and edition; 1369 of them have been checked against that edition's
+`ST2067-3:2016:7.2/SegmentDuration`. There are 1470 rule codes, one per
+rule and edition; 1375 of them have been checked against that edition's
 text (marked `✓` in the Rules sections).
 
 Where a standard is unclear, or two clauses contradict each other, the rule
 records an interpretation: what imferno does and why. It is shown as
 "Interpretation" under the rule in the Rules section of the standard's page,
 for example [ST 2067-2](/imferno/pr-217/reference/requirements/st2067-2.md#rules).
-815 rule codes carry one. 0 clauses known or suspected to be
+821 rule codes carry one. 0 clauses known or suspected to be
 wrong are marked `†` until they are corrected.
 
 ## Reproduce
 
-Any case ID from the list, such as `image-size-not-constant-8bb0e2eb`, builds one package.
+Any case name from the list, such as `mutations/st2065-5-2016/image-size-not-constant`, builds one package.
 
 ```sh
-cargo xtask build-case --list                  # every case ID
-cargo xtask build-case <case-id> --validate    # build one package into test-data/generated/ and validate it
-cargo xtask build-case --all --validate        # every case
+cargo xtask build-case --list                  # every case name
+cargo xtask build-case <case-name> --validate  # build one package into test-data/generated/ and validate it
+cargo xtask build-case --all --validate        # empty test-data/generated/, build every case and validate it
 cargo test                                     # every test, with the light hostile packages
 cargo test --release -p corpus-tests --test robustness -- --ignored hostile_cases_heavy
 cargo xtask generate-docs                      # regenerate the numbers of this page and the reference pages

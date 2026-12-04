@@ -514,6 +514,9 @@ severity is the default of that edition.
 | [`ST2067-2:2013:D/StereoEyesSameTrackFile`](/imferno/pr-217/reference/requirements/st2067-2#ST2067-2:2013:D/StereoEyesSameTrackFile) | error |  |
 | [`ST2067-2:2016:D/StereoEyesSameTrackFile`](/imferno/pr-217/reference/requirements/st2067-2#ST2067-2:2016:D/StereoEyesSameTrackFile) | error |  |
 | [`ST2067-2:2020:C/StereoEyesSameTrackFile`](/imferno/pr-217/reference/requirements/st2067-2#ST2067-2:2020:C/StereoEyesSameTrackFile) | error |  |
+| [`ST2067-2:2013:D/StereoTrackFileBothEyes`](/imferno/pr-217/reference/requirements/st2067-2#ST2067-2:2013:D/StereoTrackFileBothEyes) | error |  |
+| [`ST2067-2:2016:D/StereoTrackFileBothEyes`](/imferno/pr-217/reference/requirements/st2067-2#ST2067-2:2016:D/StereoTrackFileBothEyes) | error |  |
+| [`ST2067-2:2020:C/StereoTrackFileBothEyes`](/imferno/pr-217/reference/requirements/st2067-2#ST2067-2:2020:C/StereoTrackFileBothEyes) | error |  |
 | [`ST2067-2:2016:7.3.3/PackingListGroupIdPresent`](/imferno/pr-217/reference/requirements/st2067-2#ST2067-2:2016:7.3.3/PackingListGroupIdPresent) | warning |  |
 | [`ST2067-2:2020:7.3.3/PackingListGroupIdPresent`](/imferno/pr-217/reference/requirements/st2067-2#ST2067-2:2020:7.3.3/PackingListGroupIdPresent) | warning |  |
 | [`ST2067-2:2020:5.4.6/FontMediaTypeLegacy`](/imferno/pr-217/reference/requirements/st2067-2#ST2067-2:2020:5.4.6/FontMediaTypeLegacy) | info |  |
@@ -599,6 +602,9 @@ severity is the default of that edition.
 | [`ST2067-2:2013:5.3.3/WaveClipNotWholeSamples`](/imferno/pr-217/reference/requirements/st2067-2#ST2067-2:2013:5.3.3/WaveClipNotWholeSamples) | error |  |
 | [`ST2067-2:2016:5.3.3/WaveClipNotWholeSamples`](/imferno/pr-217/reference/requirements/st2067-2#ST2067-2:2016:5.3.3/WaveClipNotWholeSamples) | error |  |
 | [`ST2067-2:2020:5.3.3/WaveClipNotWholeSamples`](/imferno/pr-217/reference/requirements/st2067-2#ST2067-2:2020:5.3.3/WaveClipNotWholeSamples) | error |  |
+| [`ST2067-2:2013:5.3.3/AudioElementNotClipWrapped`](/imferno/pr-217/reference/requirements/st2067-2#ST2067-2:2013:5.3.3/AudioElementNotClipWrapped) | error |  |
+| [`ST2067-2:2016:5.3.3/AudioElementNotClipWrapped`](/imferno/pr-217/reference/requirements/st2067-2#ST2067-2:2016:5.3.3/AudioElementNotClipWrapped) | error |  |
+| [`ST2067-2:2020:5.3.3/AudioElementNotClipWrapped`](/imferno/pr-217/reference/requirements/st2067-2#ST2067-2:2020:5.3.3/AudioElementNotClipWrapped) | error |  |
 | [`ST2067-2:2013:5.3.3/SoundEssenceCodingNotPcm`](/imferno/pr-217/reference/requirements/st2067-2#ST2067-2:2013:5.3.3/SoundEssenceCodingNotPcm) | error |  |
 | [`ST2067-2:2016:5.3.3/SoundEssenceCodingNotPcm`](/imferno/pr-217/reference/requirements/st2067-2#ST2067-2:2016:5.3.3/SoundEssenceCodingNotPcm) | error |  |
 | [`ST2067-2:2020:5.3.3/SoundEssenceCodingNotPcm`](/imferno/pr-217/reference/requirements/st2067-2#ST2067-2:2020:5.3.3/SoundEssenceCodingNotPcm) | error |  |
@@ -1592,6 +1598,10 @@ severity is the default of that edition.
 
 | Code | Severity | Reports |
 | --- | --- | --- |
+| [`IMFERNO:Package/MultiVolumePackage`](/imferno/pr-217/reference/requirements/imferno-checks#IMFERNO:Package/MultiVolumePackage) | info |  |
+| [`IMFERNO:Package/VolumesNotGiven`](/imferno/pr-217/reference/requirements/imferno-checks#IMFERNO:Package/VolumesNotGiven) | info |  |
+| [`IMFERNO:Package/VolumeSetInconsistent`](/imferno/pr-217/reference/requirements/imferno-checks#IMFERNO:Package/VolumeSetInconsistent) | warning |  |
+| [`IMFERNO:Package/ChunksNotJoined`](/imferno/pr-217/reference/requirements/imferno-checks#IMFERNO:Package/ChunksNotJoined) | warning |  |
 | [`IMFERNO:Cpl/ExtensionSequenceNotValidated`](/imferno/pr-217/reference/requirements/imferno-checks#IMFERNO:Cpl/ExtensionSequenceNotValidated) | warning |  |
 | [`IMFERNO:Cpl/MarkerLabelScopeNotValidated`](/imferno/pr-217/reference/requirements/imferno-checks#IMFERNO:Cpl/MarkerLabelScopeNotValidated) | warning |  |
 | [`IMFERNO:Package/OplNotFullyValidated`](/imferno/pr-217/reference/requirements/imferno-checks#IMFERNO:Package/OplNotFullyValidated) | warning |  |

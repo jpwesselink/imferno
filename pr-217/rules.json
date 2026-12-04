@@ -1590,6 +1590,12 @@
               "description": "A StereoImageTrackFileResourceType shall represent stereoscopic content consisting of two Track Files, each of monoscopic essence (2013, 2016 Annex D; 2020 Annex C)."
             },
             {
+              "category": "Reference",
+              "code": "ST2067-2:2013:D/StereoTrackFileBothEyes",
+              "defaultSeverity": "error",
+              "description": "The Track Files referenced by the LeftEye and RightEye elements shall contain views associated with the left and right eyes of the viewer (2013, 2016 Annex D; 2020 Annex C): one Track File is the LeftEye of one stereoscopic Resource and the RightEye of another."
+            },
+            {
               "category": "Video",
               "code": "ST2067-2:2013:H/ActiveAreaOutsideDisplay",
               "defaultSeverity": "error",
@@ -1732,6 +1738,12 @@
               "code": "ST2067-2:2013:5.3.3/WaveClipNotWholeSamples",
               "defaultSeverity": "error",
               "description": "The length of a clip-wrapped Wave audio element is not a multiple of one sample frame (a sample of every channel), so it ends partway through a sample frame (§5.3.3, ST 382 §6)."
+            },
+            {
+              "category": "Container",
+              "code": "ST2067-2:2013:5.3.3/AudioElementNotClipWrapped",
+              "defaultSeverity": "error",
+              "description": "Audio essence shall be clip-wrapped as a Wave Clip-Wrapped Element (§5.3.3): the essence element key's byte 15 is 02h (ST 382 §6.5.2)."
             },
             {
               "category": "Audio",
@@ -2339,6 +2351,12 @@
               "description": "A StereoImageTrackFileResourceType shall represent stereoscopic content consisting of two Track Files, each of monoscopic essence (2013, 2016 Annex D; 2020 Annex C)."
             },
             {
+              "category": "Reference",
+              "code": "ST2067-2:2016:D/StereoTrackFileBothEyes",
+              "defaultSeverity": "error",
+              "description": "The Track Files referenced by the LeftEye and RightEye elements shall contain views associated with the left and right eyes of the viewer (2013, 2016 Annex D; 2020 Annex C): one Track File is the LeftEye of one stereoscopic Resource and the RightEye of another."
+            },
+            {
               "category": "Structure",
               "code": "ST2067-2:2016:7.3.3/PackingListGroupIdPresent",
               "defaultSeverity": "warn",
@@ -2517,6 +2535,12 @@
               "code": "ST2067-2:2016:5.3.3/WaveClipNotWholeSamples",
               "defaultSeverity": "error",
               "description": "The length of a clip-wrapped Wave audio element is not a multiple of one sample frame (a sample of every channel), so it ends partway through a sample frame (§5.3.3, ST 382 §6)."
+            },
+            {
+              "category": "Container",
+              "code": "ST2067-2:2016:5.3.3/AudioElementNotClipWrapped",
+              "defaultSeverity": "error",
+              "description": "Audio essence shall be clip-wrapped as a Wave Clip-Wrapped Element (§5.3.3): the essence element key's byte 15 is 02h (ST 382 §6.5.2)."
             },
             {
               "category": "Audio",
@@ -3148,6 +3172,12 @@
               "description": "A StereoImageTrackFileResourceType shall represent stereoscopic content consisting of two Track Files, each of monoscopic essence (2013, 2016 Annex D; 2020 Annex C)."
             },
             {
+              "category": "Reference",
+              "code": "ST2067-2:2020:C/StereoTrackFileBothEyes",
+              "defaultSeverity": "error",
+              "description": "The Track Files referenced by the LeftEye and RightEye elements shall contain views associated with the left and right eyes of the viewer (2013, 2016 Annex D; 2020 Annex C): one Track File is the LeftEye of one stereoscopic Resource and the RightEye of another."
+            },
+            {
               "category": "Structure",
               "code": "ST2067-2:2020:7.3.3/PackingListGroupIdPresent",
               "defaultSeverity": "warn",
@@ -3332,6 +3362,12 @@
               "code": "ST2067-2:2020:5.3.3/WaveClipNotWholeSamples",
               "defaultSeverity": "error",
               "description": "The length of a clip-wrapped Wave audio element is not a multiple of one sample frame (a sample of every channel), so it ends partway through a sample frame (§5.3.3, ST 382 §6)."
+            },
+            {
+              "category": "Container",
+              "code": "ST2067-2:2020:5.3.3/AudioElementNotClipWrapped",
+              "defaultSeverity": "error",
+              "description": "Audio essence shall be clip-wrapped as a Wave Clip-Wrapped Element (§5.3.3): the essence element key's byte 15 is 02h (ST 382 §6.5.2)."
             },
             {
               "category": "Audio",
@@ -8918,6 +8954,30 @@
       "groups": [
         {
           "rules": [
+            {
+              "category": "Structure",
+              "code": "IMFERNO:Package/MultiVolumePackage",
+              "defaultSeverity": "info",
+              "description": "The package spans several volumes: its Asset Map gives a VolumeCount above 1, and imferno was given a folder that holds more than one of them, each a folder with the same Asset Map and a VOLINDEX.xml naming its Index (the multi-volume form of ST 429-9:2007, §5.4, §8, Annex A.4 and A.5). Each Chunk was read from the volume its VolumeIndex names, and an asset split into chunks (§7) was joined in the order of its ChunkList before its size, hash and MXF headers were checked. A volume is known by the Index in its VOLINDEX.xml, not by its folder name. Whether the edition of the package allows more than one volume or chunk is a separate finding: the ST 2067-2:2016 and 2020 delivery (ST 429-9:2014) allows one of each."
+            },
+            {
+              "category": "Structure",
+              "code": "IMFERNO:Package/VolumesNotGiven",
+              "defaultSeverity": "info",
+              "description": "The package spans several volumes (an Asset Map VolumeCount above 1), and assets of the Asset Map have chunks on volumes imferno was not given, or on a volume whose folder it did not read (two folders give its Index). Those assets were not checked (presence, size, hash, MXF headers), and are not reported missing one by one. Give the folder that holds every volume, one folder per volume, each with its ASSETMAP.xml and VOLINDEX.xml. The report is not fully validated (is_fully_validated = false); is_compliant is unaffected because nothing is known to be wrong."
+            },
+            {
+              "category": "Structure",
+              "code": "IMFERNO:Package/VolumeSetInconsistent",
+              "defaultSeverity": "warn",
+              "description": "The volumes of a package that spans several volumes do not fit together, or a folder beside them was not read. Each such folder is named: two or more folders give the same Index in their VOLINDEX.xml (none of them is read, and that volume counts as not given), an Index is 0 or above the VolumeCount, a folder has no readable VOLINDEX.xml (the Basic Map Profile, ST 429-9:2007 A.5, has one on every volume), a volume's Asset Map is not the same document as that of the first volume read (A.4 has the same Asset Map on each volume), a Chunk has a VolumeIndex of 0 or above the VolumeCount, a folder beside the volumes holds another package or volume set or an Asset Map that cannot be read, a folder is a symbolic link (imferno does not follow it out of the folder it was given), or the folder holds more than 256 folders (the rest are not looked at). At most 10 of these are listed, the rest counted in one more. What is in a folder that is not read, and an asset with a chunk on a volume outside the set, is not checked. The report is not fully validated (is_fully_validated = false). Not an Error: no edition of ST 2067-2 refers to the multi-volume form of ST 429-9:2007, so imferno does not report it as a requirement."
+            },
+            {
+              "category": "Asset",
+              "code": "IMFERNO:Package/ChunksNotJoined",
+              "defaultSeverity": "warn",
+              "description": "An asset of the Asset Map is split into several chunks, but the chunks do not join into one file, so the asset as a whole was not checked (presence, size, hash, MXF headers). Chunks are the general structure of ST 429-9:2007 (§6.4, §7); its file-system Basic Map Profile (Annex A.6) does not segment assets, and ST 429-9:2014 allows one chunk only. The chunks are joined in the order of the ChunkList: each needs a Length, the first an Offset of 0 (or none), and each next one the Offset where the one before ends; a chunk's file must be as long as its Length. A gap, an overlap, an Offset or Length past the end, a file of another length, or more than 1024 chunks stops the join. With several volumes the asset is not read; in a package of one volume (VolumeCount 1) the file of the last chunk is read, as before chunks were joined, and the finding says so. At most 10 are listed, the rest counted in one more. The report is not fully validated (is_fully_validated = false)."
+            },
             {
               "category": "Structure",
               "code": "IMFERNO:Cpl/ExtensionSequenceNotValidated",

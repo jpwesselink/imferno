@@ -1,16 +1,16 @@
 /* @ts-self-types="./imferno_examples_wasm.d.ts" */
 
 /**
- * Build the package of example `caseId` in memory: an array of
+ * Build the package of example `caseName` in memory: an array of
  * `{ name, data }`, `data` a `Uint8Array`: the MXF Track Files, CPLs,
  * Packing List, `ASSETMAP.xml` and `VOLINDEX.xml`.
- * @param {string} caseId
+ * @param {string} caseName
  * @returns {Array<any>}
  */
-export function buildExample(caseId) {
+export function buildExample(caseName) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
-        const ptr0 = passStringToWasm0(caseId, wasm.__wbindgen_export3, wasm.__wbindgen_export4);
+        const ptr0 = passStringToWasm0(caseName, wasm.__wbindgen_export3, wasm.__wbindgen_export4);
         const len0 = WASM_VECTOR_LEN;
         wasm.buildExample(retptr, ptr0, len0);
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
@@ -26,11 +26,13 @@ export function buildExample(caseId) {
 }
 
 /**
- * The example packages: `{ id, title, kind, standard, description?,
- * base?, expected }` each,
+ * The example packages: `{ name, title, kind, standard, description?,
+ * rule?, base?, expected }` each, `name` the case name
+ * (`presets/app2e2020-base`),
  * where `kind` is `"preset"` (a valid package, `expected` null) or
- * `"mutation"` (one fault: `expected` is `{ code, severity }`, the finding
- * the package adds to the example `base` it changes one thing of).
+ * `"mutation"` (one fault: `expected` is `{ code, severity, also? }`, the
+ * finding the package adds to the example `base` it changes one thing of,
+ * and the codes that come with it by necessity).
  * @returns {any}
  */
 export function listExamples() {

@@ -101,10 +101,6 @@
     {
       "label": "#215 feat/multi-volume",
       "path": "/pr-215/"
-    },
-    {
-      "label": "#219 feat/passing-volume-cases",
-      "path": "/pr-219/"
     }
   ],
   "latest": "/v3.0.1/"

@@ -30,9 +30,14 @@ const HASH: &str = "qvTGHdzF6KLavt4PO0gs2a6pQ00=";
 /// `a.bin` is not a Table 19 asset: its Id is the Type 5 UUID of `hello`
 /// (ST 2067-2 §7.3.1).
 fn package(asset: &[u8]) -> tempfile::TempDir {
+    package_with("a.bin", asset, "application/octet-stream")
+}
+
+/// [`package`] with the asset at `name`, listed as type `ty`.
+fn package_with(name: &str, asset: &[u8], ty: &str) -> tempfile::TempDir {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
-    std::fs::write(root.join("a.bin"), asset).unwrap();
+    std::fs::write(root.join(name), asset).unwrap();
     std::fs::write(
         root.join("PKL.xml"),
         format!(
@@ -46,7 +51,7 @@ fn package(asset: &[u8]) -> tempfile::TempDir {
     <Id>urn:uuid:fa5f5d99-596b-54d9-8ac5-715b5fe0f3d9</Id>
     <Hash>{HASH}</Hash>
     <Size>5</Size>
-    <Type>application/octet-stream</Type>
+    <Type>{ty}</Type>
     <HashAlgorithm Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
   </Asset>
 </AssetList>
@@ -56,7 +61,8 @@ fn package(asset: &[u8]) -> tempfile::TempDir {
     .unwrap();
     std::fs::write(
         root.join("ASSETMAP.xml"),
-        r#"<?xml version="1.0"?>
+        format!(
+            r#"<?xml version="1.0"?>
 <AssetMap xmlns="http://www.smpte-ra.org/schemas/429-9/2007/AM">
 <Id>urn:uuid:dddddddd-0000-4000-8000-000000000004</Id>
 <Creator>t</Creator><VolumeCount>1</VolumeCount>
@@ -65,9 +71,10 @@ fn package(asset: &[u8]) -> tempfile::TempDir {
   <Asset><Id>urn:uuid:aaaaaaaa-0000-4000-8000-000000000001</Id><PackingList>true</PackingList>
     <ChunkList><Chunk><Path>PKL.xml</Path></Chunk></ChunkList></Asset>
   <Asset><Id>urn:uuid:fa5f5d99-596b-54d9-8ac5-715b5fe0f3d9</Id>
-    <ChunkList><Chunk><Path>a.bin</Path></Chunk></ChunkList></Asset>
+    <ChunkList><Chunk><Path>{name}</Path></Chunk></ChunkList></Asset>
 </AssetList>
-</AssetMap>"#,
+</AssetMap>"#
+        ),
     )
     .unwrap();
     dir
@@ -128,6 +135,37 @@ fn other_assets_of_the_packing_list_are_not_unreferenced() {
         report.errors.is_empty() && report.warnings.is_empty(),
         "{report}"
     );
+}
+
+/// The exemption above is for files that are neither MXF nor XML. A Track
+/// File the Packing List lists as application/octet-stream, or a CPL it
+/// lists as text/plain, is still an unreferenced asset when nothing uses
+/// it: the file decides, not the listed type. A README.md listed as
+/// text/markdown is not.
+#[test]
+fn a_track_file_or_cpl_under_another_type_is_still_unreferenced() {
+    // An MXF header partition pack key (ST 377-1 §7.1), under a name that
+    // does not say MXF.
+    let mxf = [
+        0x06, 0x0e, 0x2b, 0x34, 0x02, 0x05, 0x01, 0x01, 0x0d, 0x01, 0x02, 0x01, 0x01, 0x02, 0x04,
+        0x00, 0x83, 0x00, 0x00, 0x00,
+    ];
+    let dir = package_with("a.bin", &mxf, "application/octet-stream");
+    let report = parse(&dir).validate(&ValidationOptions::default());
+    assert_eq!(count(&report, "UnreferencedAsset"), 1, "{report}");
+
+    let dir = package_with("a.mxf", b"hello", "application/octet-stream");
+    let report = parse(&dir).validate(&ValidationOptions::default());
+    assert_eq!(count(&report, "UnreferencedAsset"), 1, "{report}");
+
+    let cpl = "\u{feff}<?xml version=\"1.0\"?>\n<CompositionPlaylist/>";
+    let dir = package_with("a.txt", cpl.as_bytes(), "text/plain");
+    let report = parse(&dir).validate(&ValidationOptions::default());
+    assert_eq!(count(&report, "UnreferencedAsset"), 1, "{report}");
+
+    let dir = package_with("README.md", b"# Test package\n", "text/markdown");
+    let report = parse(&dir).validate(&ValidationOptions::default());
+    assert_eq!(count(&report, "UnreferencedAsset"), 0, "{report}");
 }
 
 #[test]

@@ -390,6 +390,13 @@ pub enum MimeType {
 }
 
 impl MimeType {
+    /// The type of a `<Type>` element. Type and subtype are compared
+    /// without regard to case and without parameters (RFC 2045 §5.1), so
+    /// `Text/XML; charset=UTF-8` is XML. A value that is not written
+    /// exactly as `text/xml`, `application/xml` or `application/mxf` stays
+    /// [`MimeType::Other`] with its text, which the checks of the text
+    /// itself (ST 429-8 §6.5, ST 2067-2 §7.3.1) need; [`Self::is_xml`]
+    /// and [`Self::is_mxf`] still recognise it.
     pub fn parse(s: &str) -> Self {
         match s.trim() {
             "text/xml" => Self::TextXml,
@@ -399,12 +406,29 @@ impl MimeType {
         }
     }
 
+    /// `type/subtype` in lower case, without parameters or whitespace.
+    fn essence_of(s: &str) -> String {
+        s.split(';')
+            .next()
+            .unwrap_or_default()
+            .trim()
+            .to_ascii_lowercase()
+    }
+
+    /// `type/subtype` in lower case, without parameters.
+    pub fn essence(&self) -> String {
+        match self {
+            Self::Other(s) => Self::essence_of(s),
+            known => known.to_string(),
+        }
+    }
+
     pub fn is_xml(&self) -> bool {
-        matches!(self, Self::TextXml | Self::ApplicationXml)
+        matches!(self.essence().as_str(), "text/xml" | "application/xml")
     }
 
     pub fn is_mxf(&self) -> bool {
-        matches!(self, Self::ApplicationMxf)
+        self.essence() == "application/mxf"
     }
 }
 
@@ -1865,6 +1889,20 @@ mod tests {
             result.asset_list.assets[0].hash.algorithm,
             HashAlgorithm::Sha1
         );
+    }
+
+    /// RFC 2045 §5.1: type and subtype are case-insensitive, parameters
+    /// are not part of them; the text itself is kept.
+    #[test]
+    fn mime_type_kind_ignores_case_and_parameters() {
+        let t = MimeType::parse(" Text/XML; charset=UTF-8 ");
+        assert!(t.is_xml() && !t.is_mxf());
+        assert_eq!(t.to_string(), "Text/XML; charset=UTF-8");
+        assert!(MimeType::parse("APPLICATION/MXF").is_mxf());
+        assert!(MimeType::parse("application/xml;x=1").is_xml());
+        assert!(!MimeType::parse("application/octet-stream").is_mxf());
+        assert!(!MimeType::parse("text/plain").is_xml());
+        assert_eq!(MimeType::parse("text/xml"), MimeType::TextXml);
     }
 
     /// SMPTE ST 2067-2 §9: PKL with <GroupId> for partial deliveries.

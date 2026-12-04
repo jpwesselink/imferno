@@ -59,7 +59,9 @@ The {t.generatedPackages} recipes are committed; a test checks that they match
 what the builder writes.
 
 Each package carries a `README.md`, listed in its Packing List as an asset of
-type `text/markdown` (ST 2067-2 §7.3.1) and in its Asset Map. It says what the
+type `text/markdown` and in its Asset Map. ST 2067-2:2016 and 2020 §7.3.1 and
+ST 2067-2:2013 §7.2 let the Packing List reference assets not listed in Table 19
+(2013: Table 18). It says what the
 package is and, for a fault case, what was changed and which rule and clause
 that breaks; it also gives the case ID, the Core Constraints and Application
 editions, the expected result, the command that rebuilds the package, and

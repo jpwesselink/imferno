@@ -88,7 +88,12 @@ fuzz_target!(|data: &[u8]| {
     );
     let packs = partition_essence_containers(&mut reader).unwrap_or_default();
     let _ = starts_with_encrypted_triplet(&mut reader);
-    let _ = check_wave_clip_lengths(&mut reader, Path::new("fuzz.mxf"), St2067_2Edition::V2020);
+    let _ = check_wave_clip_lengths(
+        &mut reader,
+        Path::new("fuzz.mxf"),
+        St2067_2Edition::V2020,
+        Some(4),
+    );
     let _ = index_summary(&mut reader);
     let _ = essence_klvs(&mut reader);
     let _ = check_isxd_essence(&mut reader, ISXD, Path::new("fuzz.mxf"));

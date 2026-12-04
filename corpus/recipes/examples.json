@@ -1052,7 +1052,7 @@
       "name": "mutations/st2067-2-2020/uuid-not-rfc4122-essence-descriptor",
       "rule": "UUID values used by this specification shall be generated as specified in IETF RFC 4122 (§4.2): the variant field is 10xx and the version field is 1 to 5.",
       "standard": "ST 2067-2:2020",
-      "title": "UUID not RFC4122 (changed: Id)"
+      "title": "UUID not RFC4122 (changed: essence descriptor)"
     },
     {
       "base": "presets/app2e2020-base",
@@ -1065,7 +1065,7 @@
       "name": "mutations/st2067-2-2020/uuid-not-rfc4122-mca-link-id",
       "rule": "UUID values used by this specification shall be generated as specified in IETF RFC 4122 (§4.2): the variant field is 10xx and the version field is 1 to 5.",
       "standard": "ST 2067-2:2020",
-      "title": "UUID not RFC4122 (changed: MCALinkID)"
+      "title": "UUID not RFC4122 (changed: mca link id)"
     },
     {
       "base": "presets/app2v2013-base",
@@ -2238,7 +2238,7 @@
       "name": "mutations/st2067-2-2020/essence-descriptor-differs-from-track-file-image-aspect-ratio",
       "rule": "The entire File Descriptor structure (including Sub Descriptors) referenced by the top-level File Package of each Track File referenced by the Composition Playlist shall be mapped to a single EssenceDescriptor element (§6.8): the EssenceDescriptor a Resource references differs from the File Descriptor of its Track File.",
       "standard": "ST 2067-2:2020",
-      "title": "Essence descriptor differs from track file (changed: ImageAspectRatio)"
+      "title": "Essence descriptor differs from track file (changed: image aspect ratio)"
     },
     {
       "base": "presets/app2e2020-base",
@@ -2251,7 +2251,7 @@
       "name": "mutations/st2067-2-2020/essence-descriptor-differs-from-track-file-mca-tag-name",
       "rule": "The entire File Descriptor structure (including Sub Descriptors) referenced by the top-level File Package of each Track File referenced by the Composition Playlist shall be mapped to a single EssenceDescriptor element (§6.8): the EssenceDescriptor a Resource references differs from the File Descriptor of its Track File.",
       "standard": "ST 2067-2:2020",
-      "title": "Essence descriptor differs from track file (changed: MCATagName)"
+      "title": "Essence descriptor differs from track file (changed: mca tag name)"
     },
     {
       "base": "presets/app2e2020-base",
@@ -2264,7 +2264,7 @@
       "name": "mutations/st2067-2-2020/essence-descriptor-differs-from-track-file-rfc5646-spoken-language",
       "rule": "The entire File Descriptor structure (including Sub Descriptors) referenced by the top-level File Package of each Track File referenced by the Composition Playlist shall be mapped to a single EssenceDescriptor element (§6.8): the EssenceDescriptor a Resource references differs from the File Descriptor of its Track File.",
       "standard": "ST 2067-2:2020",
-      "title": "Essence descriptor differs from track file (changed: RFC5646SpokenLanguage)"
+      "title": "Essence descriptor differs from track file (changed: rfc5646 spoken language)"
     },
     {
       "base": "presets/app2e2020-base",
@@ -2277,7 +2277,7 @@
       "name": "mutations/st2067-2-2020/essence-descriptor-differs-from-track-file-essence-length",
       "rule": "The entire File Descriptor structure (including Sub Descriptors) referenced by the top-level File Package of each Track File referenced by the Composition Playlist shall be mapped to a single EssenceDescriptor element (§6.8): the EssenceDescriptor a Resource references differs from the File Descriptor of its Track File.",
       "standard": "ST 2067-2:2020",
-      "title": "Essence descriptor differs from track file (changed: EssenceLength)"
+      "title": "Essence descriptor differs from track file (changed: essence length)"
     },
     {
       "base": "presets/app2v2016-base",
@@ -6853,7 +6853,7 @@
       "name": "mutations/st2067-2-2020/asset-id-not-type5-scm",
       "rule": "For assets not listed in Table 19, the Packing List Asset Id shall be a Type 5 UUID made from the SHA-1 hash of the entire asset (§7.3.1).",
       "standard": "ST 2067-2:2020",
-      "title": "Asset ID not type5 (changed: Id, preset app2e2020-scm)"
+      "title": "Asset ID not type5 (changed: scm)"
     },
     {
       "base": "presets/app2e2020-base",
@@ -7178,7 +7178,7 @@
       "name": "mutations/st2067-2-2020/mca-label-not-per-table8-428-12",
       "rule": "An MCA label whose UL is an ST 2067-8 label has a UL that ST 2067-8 does not list, or an MCA Tag Symbol or MCA Tag Name other than ST 2067-8 gives it (§5.3.6.6 Table 8).",
       "standard": "ST 2067-2:2020",
-      "title": "MCA label not per table8 (changed: MCATagSymbol, preset app2e2020-uhd-b12-pcm51)"
+      "title": "MCA label not per table8 (changed: 428 12)"
     },
     {
       "base": "presets/app2e2020-base",
@@ -7191,7 +7191,7 @@
       "name": "mutations/st2067-2-2020/soundfield-group-channel-not-member-center",
       "rule": "A channel label references a soundfield group label whose soundfield group does not contain that channel, as ST 2067-8 Table 3 lists them (§5.3.6.6).",
       "standard": "ST 2067-2:2020",
-      "title": "Soundfield group channel not member (changed: MCALabelDictionaryID)"
+      "title": "Soundfield group channel not member (changed: center)"
     },
     {
       "base": "presets/app2e2020-base",
@@ -7204,7 +7204,7 @@
       "name": "mutations/st2067-2-2020/soundfield-group-channel-not-member-unlisted",
       "rule": "A channel label references a soundfield group label whose soundfield group does not contain that channel, as ST 2067-8 Table 3 lists them (§5.3.6.6).",
       "standard": "ST 2067-2:2020",
-      "title": "Soundfield group channel not member (changed: MCALabelDictionaryID)"
+      "title": "Soundfield group channel not member (changed: unlisted)"
     },
     {
       "base": "presets/app2e2020-base",

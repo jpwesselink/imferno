@@ -3,11 +3,11 @@
     "checkedRequirements": 955,
     "checkedRequirementsEditionExplicit": 359,
     "checkedRequirementsWithTests": 828,
-    "rules": 680,
+    "rules": 681,
     "rulesNegativeOnly": 0,
-    "rulesWithTests": 630,
+    "rulesWithTests": 631,
     "rulesWithoutTests": 50,
-    "testFunctions": 1773
+    "testFunctions": 1784
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -15554,6 +15554,7 @@
       "tests": [
         "crates/imferno-core/src/mxf/essence.rs:an_empty_essence_container_batch_is_reported",
         "crates/imferno-core/src/mxf/essence.rs:partition_batch_against_the_descriptor",
+        "crates/imferno-core/src/mxf/essence.rs:partition_batch_of_an_encrypted_file",
         "crates/imferno-core/src/mxf/partitions.rs:st2067_5_a_partition_without_a_label_is_reported",
         "crates/imferno-core/src/package/loading_tests.rs:mxf_without_essence_containers_is_reported",
         "crates/imferno-core/tests/mxf_structure.rs:partition_batch_missing_descriptor_container_is_reported",
@@ -17257,6 +17258,7 @@
         "crates/imferno-core/src/mxf/essence.rs:an_empty_essence_container_batch_is_reported",
         "crates/imferno-core/src/mxf/essence.rs:one_essence_container_label",
         "crates/imferno-core/src/mxf/essence.rs:partition_batch_against_the_descriptor",
+        "crates/imferno-core/src/mxf/essence.rs:partition_batch_of_an_encrypted_file",
         "crates/imferno-core/src/mxf/essence_component.rs:the_preface_lists_one_essence_container_label",
         "crates/imferno-core/src/mxf/partitions.rs:st2067_5_a_partition_without_a_label_is_reported",
         "crates/imferno-core/src/package/loading_tests.rs:mxf_without_essence_containers_is_reported",
@@ -17685,7 +17687,8 @@
       "summary": "Table: static metadata goes on an event track lasting the whole file",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/essence_component.rs:static_tracks_are_reported_outside_isxd"
+        "crates/imferno-core/src/mxf/essence_component.rs:static_tracks_are_reported_outside_isxd",
+        "crates/imferno-core/src/mxf/essence_component.rs:the_static_track_of_the_cryptographic_framework_is_not_reported"
       ]
     },
     {
@@ -18351,6 +18354,7 @@
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/scm/signature.rs:a_changed_signed_info_does_not_verify",
+        "crates/imferno-core/src/scm/signature.rs:a_signature_in_the_scm_namespace_is_verified",
         "crates/imferno-core/src/scm/signature.rs:scm_signatures_are_verified"
       ]
     },
@@ -36833,6 +36837,7 @@
       ],
       "tests": [
         "crates/imferno-core/src/mxf/essence_container_items.rs:preface_without_the_descriptor_ul_fires",
+        "crates/imferno-core/src/mxf/essence_container_items.rs:the_encrypted_label_replaces_the_plaintext_one",
         "crates/imferno-core/tests/plugin_track_files.rs:isxd_track_file_with_another_descriptor_ul",
         "crates/imferno-core/tests/plugin_track_files.rs:isxd_track_file_with_another_essence_container_ul",
         "crates/imferno-core/tests/plugin_track_files.rs:isxd_track_file_with_batches_missing_the_descriptor_ul"
@@ -36845,6 +36850,7 @@
       ],
       "tests": [
         "crates/imferno-core/src/mxf/essence.rs:partition_batch_against_the_descriptor",
+        "crates/imferno-core/src/mxf/essence.rs:partition_batch_of_an_encrypted_file",
         "crates/imferno-core/tests/mxf_structure.rs:partition_batch_missing_descriptor_container_is_reported",
         "crates/imferno-core/tests/plugin_track_files.rs:isxd_track_file_with_another_descriptor_ul",
         "crates/imferno-core/tests/plugin_track_files.rs:isxd_track_file_with_another_essence_container_ul",
@@ -37121,6 +37127,13 @@
       "negativeTests": [],
       "tests": [
         "crates/imferno-core/src/mxf/encryption.rs:st429_6_plaintext_offset_and_source_key_are_checked"
+      ]
+    },
+    {
+      "id": "ST429-6/EncryptedSourceValueLength",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/encryption.rs:st429_6_encrypted_source_value_length_is_checked"
       ]
     },
     {
@@ -39580,7 +39593,8 @@
       "negativeTests": [],
       "tests": [
         "crates/imferno-core/src/mxf/essence_component.rs:static_tracks_are_reported_outside_isxd",
-        "crates/imferno-core/src/mxf/essence_component.rs:the_2013_edition_reports_the_same_rules"
+        "crates/imferno-core/src/mxf/essence_component.rs:the_2013_edition_reports_the_same_rules",
+        "crates/imferno-core/src/mxf/essence_component.rs:the_static_track_of_the_cryptographic_framework_is_not_reported"
       ]
     },
     {
@@ -39665,6 +39679,7 @@
       "id": "ST2067-9/SignatureDigestMismatch",
       "negativeTests": [],
       "tests": [
+        "crates/imferno-core/src/scm/signature.rs:a_signature_in_the_scm_namespace_is_verified",
         "crates/imferno-core/src/scm/signature.rs:scm_signatures_are_verified"
       ]
     },
@@ -42477,6 +42492,7 @@
       "id": "IMFERNO/SignatureNotValidated",
       "negativeTests": [
         "crates/imferno-core/src/package/pkl_form.rs:a_well_formed_signed_packing_list_has_no_findings",
+        "crates/imferno-core/src/scm/signature.rs:a_dsig_and_an_scm_signature_are_not_verified",
         "crates/imferno-core/src/scm/signature.rs:scm_signatures_are_verified"
       ],
       "tests": [

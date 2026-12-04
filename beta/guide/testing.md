@@ -22,7 +22,7 @@ rules that check it, and the tests of those rules.
 - 955 requirements are checked by rules. For 828 of them, each of
   their rules has a test that asserts the rule fires. A test that only shows a
   rule stays silent does not count.
-- 630 of the 680 rules have such a test. The rest are listed in
+- 631 of the 681 rules have such a test. The rest are listed in
   `xtask/known-untested.txt`, which may only shrink.
 
 The counts are per edition: a test that names a rule in another edition does
@@ -47,10 +47,10 @@ The builder (`crates/imferno-builder`) writes small, complete IMF packages:
 Asset Map, Packing List, CPL and MXF Track Files. Each package comes from a
 recipe, a short TOML file. The same recipe gives the same bytes every time,
 and the recipe's hash is part of its case ID (`app2e2020-base-8b3dd26c`), so any case can be
-rebuilt from its ID alone. The 435 recipes are committed under
+rebuilt from its ID alone. The 522 recipes are committed under
 `corpus/recipes/`; a test checks that they match what the builder writes.
 
-**Presets.** 23 presets, one or more per application edition,
+**Presets.** 33 presets, one or more per application edition,
 must validate without errors. 9 variants of them each change one
 thing and must give exactly the findings expected.
 
@@ -79,6 +79,16 @@ thing and must give exactly the findings expected.
 | `app2e2026-adm-adm2` |  | no errors |
 | `app5v2018-base` |  | no errors |
 | `app5v2018-picture2` |  | no errors |
+| `app2e2020-signed-cpl` |  | no errors |
+| `app2e2020-signed-pkl` |  | no errors |
+| `app2e2020-signed-cpl-signed-pkl` |  | no errors |
+| `app2e2020-scm-signed-scm` |  | no errors |
+| `app2e2020-encrypted` |  | no errors |
+| `app2e2020-integrity` |  | no errors |
+| `app2e2020-isxd-isxd2` |  | no errors |
+| `app2e2020-iab-iab2` |  | no errors |
+| `app2e2020-picture2` |  | no errors |
+| `app2v2016-picture2` |  | no errors |
 | `app2e2020-kag512` |  | exactly its findings |
 | `app2e2020-idx-missing` |  | exactly its findings |
 | `app2e2020-idx-lead` |  | exactly its findings |
@@ -90,10 +100,10 @@ thing and must give exactly the findings expected.
 | `app2e2020-mcatitle-missing` |  | exactly its findings |
 
 
-**One fault, one rule.** 402 rule cases each start from the
+**One fault, one rule.** 479 rule cases each start from the
 `app2e2020-base` preset and change exactly one thing. Each must raise exactly its
-rule, with its severity, and nothing else. 398 of the 680
-checks have such a sample package (399 of the 1437 rule codes,
+rule, with its severity, and nothing else. 475 of the 681
+checks have such a sample package (476 of the 1438 rule codes,
 counting each edition of a check separately). More are added with every
 release: first the checks on CPL, Packing List and Asset Map XML, then the
 MXF header metadata items, then the package kinds the builder cannot make yet.
@@ -102,20 +112,22 @@ The Rules section of each standard's page links the package, for example
 
 | Standard | Rules (per edition) | With a test package |
 | --- | --- | --- |
-| [SMPTE ST 377-1 — MXF File Format](/imferno/beta/reference/requirements/st377-1#rules) | 56 | 18 |
+| [SMPTE ST 377-1 — MXF File Format](/imferno/beta/reference/requirements/st377-1#rules) | 56 | 20 |
 | [SMPTE ST 377-4 — MXF Multichannel Audio Labeling](/imferno/beta/reference/requirements/st377-4#rules) | 12 | 5 |
-| [SMPTE ST 429-8 — Packing List](/imferno/beta/reference/requirements/st429-8#rules) | 20 | 5 |
+| [SMPTE ST 429-6 — MXF Track File Essence Encryption](/imferno/beta/reference/requirements/st429-6#rules) | 15 | 15 |
+| [SMPTE ST 429-8 — Packing List](/imferno/beta/reference/requirements/st429-8#rules) | 20 | 18 |
 | [SMPTE ST 429-9 — Asset Mapping and File Segmentation](/imferno/beta/reference/requirements/st429-9#rules) | 24 | 11 |
+| [SMPTE ST 430-2 — Digital Certificate](/imferno/beta/reference/requirements/st430-2#rules) | 36 | 18 |
 | [SMPTE ST 2065-5 — ACES in the MXF Generic Container](/imferno/beta/reference/requirements/st2065-5#rules) | 2 | 2 |
-| [SMPTE ST 2067-2 — Core Constraints](/imferno/beta/reference/requirements/st2067-2#rules) | 360 | 56 |
-| [SMPTE ST 2067-3 — Composition Playlist](/imferno/beta/reference/requirements/st2067-3#rules) | 144 | 29 |
+| [SMPTE ST 2067-2 — Core Constraints](/imferno/beta/reference/requirements/st2067-2#rules) | 360 | 71 |
+| [SMPTE ST 2067-3 — Composition Playlist](/imferno/beta/reference/requirements/st2067-3#rules) | 144 | 35 |
 | [SMPTE ST 2067-5 — Essence Component](/imferno/beta/reference/requirements/st2067-5#rules) | 90 | 19 |
-| [SMPTE ST 2067-9 — Sidecar Composition Map](/imferno/beta/reference/requirements/st2067-9#rules) | 11 | 6 |
-| [SMPTE ST 2067-20 — Application #2](/imferno/beta/reference/requirements/st2067-20#rules) | 99 | 46 |
-| [SMPTE ST 2067-21 — Application #2E](/imferno/beta/reference/requirements/st2067-21#rules) | 241 | 61 |
+| [SMPTE ST 2067-9 — Sidecar Composition Map](/imferno/beta/reference/requirements/st2067-9#rules) | 11 | 10 |
+| [SMPTE ST 2067-20 — Application #2](/imferno/beta/reference/requirements/st2067-20#rules) | 99 | 47 |
+| [SMPTE ST 2067-21 — Application #2E](/imferno/beta/reference/requirements/st2067-21#rules) | 241 | 62 |
 | [SMPTE ST 2067-50 — Application #5 ACES](/imferno/beta/reference/requirements/st2067-50#rules) | 30 | 26 |
-| [SMPTE ST 2067-201 — IAB Level 0 Plug-in](/imferno/beta/reference/requirements/st2067-201#rules) | 107 | 34 |
-| [SMPTE ST 2067-202 — ISXD Plug-in](/imferno/beta/reference/requirements/st2067-202#rules) | 15 | 11 |
+| [SMPTE ST 2067-201 — IAB Level 0 Plug-in](/imferno/beta/reference/requirements/st2067-201#rules) | 107 | 35 |
+| [SMPTE ST 2067-202 — ISXD Plug-in](/imferno/beta/reference/requirements/st2067-202#rules) | 15 | 12 |
 | [SMPTE ST 2067-203 — MGA S-ADM Audio Plug-in](/imferno/beta/reference/requirements/st2067-203#rules) | 38 | 37 |
 | [SMPTE ST 2067-204 — Audio with ADM Metadata Plug-in](/imferno/beta/reference/requirements/st2067-204#rules) | 17 | 14 |
 | [SMPTE ST 2067-100 — Output Profile List](/imferno/beta/reference/requirements/st2067-100#rules) | 8 | 8 |
@@ -204,15 +216,15 @@ seed once the crash is fixed, so every such pull request checks it again.
 Rules are edition-exact. Each rule lists, per edition of its standard, the
 clause it comes from, or that the edition does not contain it. A finding's
 code names the edition that was applied, for example
-`ST2067-3:2016:7.2/SegmentDuration`. There are 1437 rule codes, one per
-rule and edition; 1346 of them have been checked against that edition's
+`ST2067-3:2016:7.2/SegmentDuration`. There are 1438 rule codes, one per
+rule and edition; 1347 of them have been checked against that edition's
 text (marked `✓` in the Rules sections).
 
 Where a standard is unclear, or two clauses contradict each other, the rule
 records an interpretation: what imferno does and why. It is shown as
 "Interpretation" under the rule in the Rules section of the standard's page,
 for example [ST 2067-2](/imferno/beta/reference/requirements/st2067-2.md#rules).
-792 rule codes carry one. 0 clauses known or suspected to be
+793 rule codes carry one. 0 clauses known or suspected to be
 wrong are marked `†` until they are corrected.
 
 ## Reproduce

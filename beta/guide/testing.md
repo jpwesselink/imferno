@@ -46,11 +46,20 @@ The schemas checked, by the name their findings give: `AM-2014`, `CPL-2013`, `CP
 The builder (`crates/imferno-builder`) writes small, complete IMF packages:
 Asset Map, Packing List, CPL and MXF Track Files. Each package comes from a
 recipe, a short TOML file. The recipe's hash is part of its case ID
-(`app2e2020-base-8b3dd26c`). Each committed case can be rebuilt from its ID with
+(`app2e2020-base-db05dcec`). Each committed case can be rebuilt from its ID with
 `cargo xtask build-case <ID>`, which finds its recipe under `corpus/recipes/`
 and checks the hash. The same recipe and builder version give the same bytes.
-The 571 recipes are committed; a test checks that they match
+The 574 recipes are committed; a test checks that they match
 what the builder writes.
+
+Each package carries a `README.md`, listed in its Packing List as an asset of
+type `text/markdown` and in its Asset Map. ST 2067-2:2016 and 2020 §7.3.1 and
+ST 2067-2:2013 §7.2 let the Packing List reference assets not listed in Table 19
+(2013: Table 18). It says what the
+package is and, for a fault case, what was changed and which rule and clause
+that breaks; it also gives the case ID, the Core Constraints and Application
+editions, the expected result, the command that rebuilds the package, and
+where the recipe and the license are.
 
 **Presets.** 42 presets, one or more per application edition,
 must validate without errors. 9 variants of them each change one
@@ -111,15 +120,15 @@ thing and must give exactly the findings expected.
 | `app2e2020-mcatitle-missing` |  | exactly its findings |
 
 
-**One fault, one rule.** 519 rule cases each start from the
+**One fault, one rule.** 522 rule cases each start from the
 `app2e2020-base` preset and change exactly one thing. Each must raise exactly its
 rule, with its severity, and nothing else. 515 of the 686
-checks have such a sample package (516 of the 1448 rule codes,
+checks have such a sample package (518 of the 1448 rule codes,
 counting each edition of a check separately). More are added with every
 release: first the checks on CPL, Packing List and Asset Map XML, then the
 MXF header metadata items, then the package kinds the builder cannot make yet.
 The Rules section of each standard's page links the package, for example
-[`image-size-not-constant-5793effc`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2065-5-2016/image-size-not-constant-5793effc.toml).
+[`image-size-not-constant-8bb0e2eb`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2065-5-2016/image-size-not-constant-8bb0e2eb.toml).
 
 | Standard | Rules (per edition) | With a test package |
 | --- | --- | --- |
@@ -130,7 +139,7 @@ The Rules section of each standard's page links the package, for example
 | [SMPTE ST 429-9 — Asset Mapping and File Segmentation](/imferno/beta/reference/requirements/st429-9#rules) | 24 | 11 |
 | [SMPTE ST 430-2 — Digital Certificate](/imferno/beta/reference/requirements/st430-2#rules) | 36 | 18 |
 | [SMPTE ST 2065-5 — ACES in the MXF Generic Container](/imferno/beta/reference/requirements/st2065-5#rules) | 2 | 2 |
-| [SMPTE ST 2067-2 — Core Constraints](/imferno/beta/reference/requirements/st2067-2#rules) | 369 | 110 |
+| [SMPTE ST 2067-2 — Core Constraints](/imferno/beta/reference/requirements/st2067-2#rules) | 369 | 112 |
 | [SMPTE ST 2067-3 — Composition Playlist](/imferno/beta/reference/requirements/st2067-3#rules) | 144 | 35 |
 | [SMPTE ST 2067-5 — Essence Component](/imferno/beta/reference/requirements/st2067-5#rules) | 90 | 19 |
 | [SMPTE ST 2067-9 — Sidecar Composition Map](/imferno/beta/reference/requirements/st2067-9#rules) | 11 | 10 |
@@ -240,7 +249,7 @@ wrong are marked `†` until they are corrected.
 
 ## Reproduce
 
-Any case ID from the list, such as `image-size-not-constant-5793effc`, builds one package.
+Any case ID from the list, such as `image-size-not-constant-8bb0e2eb`, builds one package.
 
 ```sh
 cargo xtask build-case --list                  # every case ID

@@ -1,13 +1,13 @@
 {
   "counts": {
     "checkedRequirements": 955,
-    "checkedRequirementsEditionExplicit": 359,
+    "checkedRequirementsEditionExplicit": 360,
     "checkedRequirementsWithTests": 828,
     "rules": 686,
     "rulesNegativeOnly": 0,
     "rulesWithTests": 636,
     "rulesWithoutTests": 50,
-    "testFunctions": 1841
+    "testFunctions": 1858
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -7830,7 +7830,7 @@
       "clause": "7.3.1",
       "document": "https://pub.smpte.org/doc/st2067-2/20200407-pub/",
       "edition": "2020",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 3,
       "rules": [
         "ST2067-2:2020:7.3.1/AssetIdNotType5"
@@ -7841,6 +7841,7 @@
       "summary": "Other assets have a Type 5 UUID made from the SHA-1 of the asset",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-builder/src/readme.rs:expect_parses",
         "crates/imferno-core/tests/editrate_identity.rs:non_table_19_asset_without_a_type_5_id_is_reported"
       ]
     },
@@ -28507,6 +28508,7 @@
       "summary": "Type is a valid MIME type",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-builder/src/readme.rs:mutation_readme_names_its_rule_and_folder",
         "crates/imferno-core/src/package/pkl_form.rs:asset_type_is_a_mime_type",
         "crates/imferno-core/src/package/pkl_form.rs:checks_apply_to_the_2016_packing_list"
       ]
@@ -37364,6 +37366,7 @@
       "id": "ST429-8/TypeNotMime",
       "negativeTests": [],
       "tests": [
+        "crates/imferno-builder/src/readme.rs:mutation_readme_names_its_rule_and_folder",
         "crates/imferno-core/src/package/pkl_form.rs:asset_type_is_a_mime_type",
         "crates/imferno-core/src/package/pkl_form.rs:checks_apply_to_the_2016_packing_list"
       ]
@@ -38484,6 +38487,7 @@
         "crates/imferno-core/tests/editrate_identity.rs:non_table_19_asset_without_a_type_5_id_is_reported"
       ],
       "tests": [
+        "crates/imferno-builder/src/readme.rs:expect_parses",
         "crates/imferno-core/src/package/loading_tests.rs:scm_asset_id_of_a_2016_package_is_a_type_5_uuid",
         "crates/imferno-core/tests/editrate_identity.rs:non_table_19_asset_without_a_type_5_id_is_reported"
       ]
@@ -42461,10 +42465,12 @@
       "negativeTests": [
         "crates/corpus-tests/tests/built_packages.rs:unplayed_presets_validate_without_errors",
         "crates/corpus-tests/tests/extension_sequences.rs:sadm_package_keeps_extension_sequence_references",
-        "crates/corpus-tests/tests/extension_sequences.rs:unreadable_sadm_sequence_keeps_its_references_at_package_level"
+        "crates/corpus-tests/tests/extension_sequences.rs:unreadable_sadm_sequence_keeps_its_references_at_package_level",
+        "crates/imferno-core/tests/hash_options.rs:a_track_file_or_cpl_under_another_type_is_still_unreferenced",
+        "crates/imferno-core/tests/hash_options.rs:other_assets_of_the_packing_list_are_not_unreferenced"
       ],
       "tests": [
-        "crates/imferno-core/tests/hash_options.rs:hashing_keeps_every_package_rule",
+        "crates/imferno-core/tests/hash_options.rs:a_track_file_or_cpl_under_another_type_is_still_unreferenced",
         "crates/imferno-core/tests/messages.rs:long_asset_map_paths_are_kept_in_full"
       ]
     },
@@ -42473,6 +42479,7 @@
       "negativeTests": [],
       "tests": [
         "crates/imferno-core/src/package/mod.rs:unlisted_file_reported_as_info_with_skip_disk_checks",
+        "crates/imferno-core/tests/hash_options.rs:hashing_keeps_every_package_rule",
         "crates/imferno-core/tests/messages.rs:long_asset_map_paths_are_kept_in_full"
       ]
     },

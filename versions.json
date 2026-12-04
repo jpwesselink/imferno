@@ -105,6 +105,10 @@
     {
       "label": "#210 chore/copyright-years",
       "path": "/pr-210/"
+    },
+    {
+      "label": "#211 docs/citation",
+      "path": "/pr-211/"
     }
   ],
   "latest": "/v3.0.1/"

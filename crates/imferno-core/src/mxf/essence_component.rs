@@ -108,6 +108,8 @@ struct Descriptor {
     sample_rate: Option<String>,
     audio_sample_rate: Option<String>,
     container: Option<String>,
+    /// FrameLayout is SeparateFields: two fields per content package.
+    separate_fields: bool,
 }
 
 #[derive(Debug, Default, Clone)]
@@ -423,6 +425,11 @@ pub fn analyse(regxml: &str) -> HeaderFacts {
                     "EditRate" if parent.ends_with("Track") => {
                         if let Some(t) = track.as_mut() {
                             t.edit_rate = Some(value);
+                        }
+                    }
+                    "FrameLayout" if up(&stack, 1) == "EssenceDescription" => {
+                        if let Some(d) = package.as_mut().and_then(|p| p.descriptor.as_mut()) {
+                            d.separate_fields = value.trim() == "SeparateFields";
                         }
                     }
                     "SampleRate" | "AudioSampleRate" | "ContainerFormat"
@@ -1660,7 +1667,15 @@ fn check(
             };
             if let (Some(rate), Some(expected)) = (t.edit_rate.as_deref(), expected) {
                 if let (Some(a), Some(b)) = (rational(rate), rational(expected)) {
-                    if a != b {
+                    // Interlaced (SeparateFields): each content package
+                    // holds two fields, so the edit rate is the frame rate
+                    // while the Sample Rate is the rate of the stored
+                    // rectangles, the fields (ST 377-1 G.2.2; ST 422 Table
+                    // A.1 gives the field rate for I1 and I2). Either is
+                    // accepted, as for the CPL frame rate.
+                    let field_rate = d.is_some_and(|d| d.separate_fields)
+                        && rational(&format!("{}/{}", a.0 * 2, a.1)) == Some(b);
+                    if a != b && !field_rate {
                         add(
                             named(&t.class, t.instance.as_deref()),
                             &st2067_5::TrackEditRate,
@@ -2345,6 +2360,33 @@ mod tests {
             ..Doc::default()
         };
         assert_eq!(d.codes(), ["ST2067-5:2020:5.1.7/PictureNotFrameWrapped"]);
+    }
+
+    /// An interlaced picture: content packages of two fields at the frame
+    /// rate, a Sample Rate at the field rate (ST 377-1 G.2.2).
+    #[test]
+    fn interlaced_picture_edit_rate_may_be_half_the_sample_rate() {
+        let interlaced = |layout: &str| {
+            Doc {
+            mp_tracks: track(PICTURE, "24/1"),
+            fp_tracks: track(PICTURE, "24/1"),
+            descriptor: format!(
+                "<r0:RGBADescriptor><r1:SampleRate>48/1</r1:SampleRate>\
+                <r1:FrameLayout>{layout}</r1:FrameLayout>\
+                <r1:ContainerFormat>urn:smpte:ul:060e2b34.0401010d.0d010301.02190100</r1:ContainerFormat>\
+                </r0:RGBADescriptor>"
+            ),
+            ..Doc::default()
+        }
+        };
+        assert_eq!(interlaced("SeparateFields").codes(), Vec::<String>::new());
+        assert_eq!(
+            interlaced("FullFrame").codes(),
+            [
+                "ST2067-5:2020:5.3/TrackEditRate",
+                "ST2067-5:2020:5.3/TrackEditRate"
+            ]
+        );
     }
 
     #[test]

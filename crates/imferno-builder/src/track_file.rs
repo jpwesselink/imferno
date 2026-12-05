@@ -263,11 +263,17 @@ impl Skeleton<'_> {
         sets.push(clip("fp-clip", None));
 
         let mut d = self.descriptor.clone();
+        // The descriptor's own SampleRate when it has one (an interlaced
+        // picture: the field rate), else the edit rate.
+        let sample_rate = d
+            .get(&e("SampleRate"))
+            .map_or_else(|| rate.clone(), |v| v.to_vec());
+        d.remove(&e("SampleRate"));
         let mut common = LocalSet::new(d.key)
             .with(e("InstanceID"), val::uuid(iid("descriptor")))
             .with(e("LinkedGenerationID"), val::uuid(generation))
             .with(e("LinkedTrackID"), val::u32(TRACK_ID))
-            .with(e("SampleRate"), rate.clone())
+            .with(e("SampleRate"), sample_rate)
             .with(e("EssenceLength"), val::i64(self.duration as i64))
             .with(e("ContainerFormat"), val::ul(self.essence_container));
         common.items.append(&mut d.items);
@@ -671,6 +677,12 @@ impl PictureBuilder {
         if self.interlaced {
             // ST 377-1 G.2.10: 1, the first field the first in time.
             d.set(e("FieldDominance"), val::u8(1));
+            // ST 422:2014 Table A.1 (I1) and ST 377-1 G.2.2: the rate of the
+            // stored rectangles, here fields, twice the frame rate.
+            d.set(
+                e("SampleRate"),
+                val::rational(self.edit_rate.num * 2, self.edit_rate.den),
+            );
         }
         let j2c_layout = match self.color {
             ColorModel::Rgb444 => {

@@ -1231,7 +1231,7 @@ rules that check it, and the tests of those rules.
 - 963 requirements are checked by rules. For 837 of them, each of
   their rules has a test that asserts the rule fires. A test that only shows a
   rule stays silent does not count.
-- 666 of the 716 rules have such a test. The rest are listed in
+- 667 of the 717 rules have such a test. The rest are listed in
   `xtask/known-untested.txt`, which may only shrink.
 
 The counts are per edition: a test that names a rule in another edition does
@@ -1340,8 +1340,8 @@ thing and must give exactly the findings expected.
 
 **One fault, one rule.** 578 rule cases each start from the
 `app2e2020-base` preset and change exactly one thing. Each must raise exactly its
-rule, with its severity, and nothing else. 552 of the 716
-checks have such a sample package (570 of the 1512 rule codes,
+rule, with its severity, and nothing else. 552 of the 717
+checks have such a sample package (570 of the 1513 rule codes,
 counting each edition of a check separately). More are added with every
 release: first the checks on CPL, Packing List and Asset Map XML, then the
 MXF header metadata items, then the package kinds the builder cannot make yet.
@@ -1468,7 +1468,7 @@ seed once the crash is fixed, so every such pull request checks it again.
 Rules are edition-exact. Each rule lists, per edition of its standard, the
 clause it comes from, or that the edition does not contain it. A finding's
 code names the edition that was applied, for example
-`ST2067-3:2016:7.2/SegmentDuration`. There are 1512 rule codes, one per
+`ST2067-3:2016:7.2/SegmentDuration`. There are 1513 rule codes, one per
 rule and edition; 1416 of them have been checked against that edition's
 text (marked `✓` in the Rules sections).
 
@@ -1591,7 +1591,7 @@ Given one volume alone, imferno says once that the package spans more volumes th
 
   Switching the notice off (`"DiskChecksNotRun": "off"`) hides it, but `isFullyValidated` stays `false`. To validate in full, run imferno on a local copy of the package folder, or drop the folder with its MXF files into the playground.
 - **A verified signature does not mean the signer is trusted.** It shows that the document has not changed since it was signed and that its certificates are consistent with each other. Whether the root certificate is one you trust, and whether a certificate was revoked, cannot be seen in the files and is not checked.
-- **Essence is not decoded.** Only the MXF header metadata is read; pictures and sound are not checked.
+- **Essence is not decoded.** Pictures and sound are not checked. For Application #2 and #2E, the JPEG 2000 codestream headers of the first frame of each picture Track File are read; when that frame cannot be read, the report says so and is not fully validated (`IMFERNO:Mxf/CodestreamNotChecked`).
 - **Encrypted essence is not checked.** imferno does not have the key. For a Track File whose essence is encrypted (ST 429-6), it checks the file structure, the header metadata and the items of the encrypted triplets, but not what the essence holds, such as IAB frames or ISXD documents. The report names those Track Files and is not fully validated (`IMFERNO:Package/EncryptedEssenceNotChecked`). A picture that carries frame integrity checks only (ST 2067-2 §5.2.4) is not encrypted and does not count.
 - **OPL macros of other specifications**, and whether the macros fit the essence they are applied to, are not checked. Such an OPL is reported as not fully validated (`IMFERNO:Package/OplNotFullyValidated`).
 
@@ -3647,6 +3647,7 @@ severity is the default of that edition.
 | [`IMFERNO:Mxf/EssenceContainerNotRecognised`](/imferno/pr-231/reference/requirements/imferno-checks#IMFERNO:Mxf/EssenceContainerNotRecognised) | warning |  |
 | [`IMFERNO:Mxf/EncryptionNotFullyValidated`](/imferno/pr-231/reference/requirements/imferno-checks#IMFERNO:Mxf/EncryptionNotFullyValidated) | warning |  |
 | [`IMFERNO:Package/EncryptedEssenceNotChecked`](/imferno/pr-231/reference/requirements/imferno-checks#IMFERNO:Package/EncryptedEssenceNotChecked) | info |  |
+| [`IMFERNO:Mxf/CodestreamNotChecked`](/imferno/pr-231/reference/requirements/imferno-checks#IMFERNO:Mxf/CodestreamNotChecked) | info |  |
 | [`IMFERNO:Mxf/EssenceContainersDetected`](/imferno/pr-231/reference/requirements/imferno-checks#IMFERNO:Mxf/EssenceContainersDetected) | info |  |
 | [`IMFERNO:General/IoError`](/imferno/pr-231/reference/requirements/imferno-checks#IMFERNO:General/IoError) | error |  |
 | [`IMFERNO:Package/UnreferencedAsset`](/imferno/pr-231/reference/requirements/imferno-checks#IMFERNO:Package/UnreferencedAsset) | info |  |
@@ -4008,7 +4009,7 @@ lists every code of every standard.
 
 ## imferno engine
 
-Test packages: 0 of 41 rules have a test package (counted per edition).
+Test packages: 0 of 42 rules have a test package (counted per edition).
 
 | Rule | Severity | Reports | Requirements | Test package |
 | --- | --- | --- | --- | --- |
@@ -4037,6 +4038,7 @@ Test packages: 0 of 41 rules have a test package (counted per edition).
 | `IMFERNO:Mxf/EssenceContainerNotRecognised` | warning |  |  | — |
 | `IMFERNO:Mxf/EncryptionNotFullyValidated` | warning |  |  | — |
 | `IMFERNO:Package/EncryptedEssenceNotChecked` | info |  |  | — |
+| `IMFERNO:Mxf/CodestreamNotChecked` | info |  |  | — |
 | `IMFERNO:Mxf/EssenceContainersDetected` | info |  |  | — |
 | `IMFERNO:General/IoError` | error |  |  | — |
 | `IMFERNO:Package/UnreferencedAsset` | info |  |  | — |
@@ -9139,35 +9141,35 @@ shall |  | Not machine-checkable (n/m*) |  |
 | B.5 #1
 shall |  | Not machine-checkable (n/m*) |  |
 | H #1
-shall |  | Not covered | Tests: [6 tests](#tests-per-rule) |
+shall |  | Not covered | Tests: [7 tests](#tests-per-rule) |
 | H #2
-shall |  | Not covered | Tests: [6 tests](#tests-per-rule) |
+shall |  | Not covered | Tests: [7 tests](#tests-per-rule) |
 | H #3
-shall |  | Not covered | Tests: [6 tests](#tests-per-rule) |
+shall |  | Not covered | Tests: [7 tests](#tests-per-rule) |
 | H #4
-shall |  | Not covered | Tests: [6 tests](#tests-per-rule) |
+shall |  | Not covered | Tests: [7 tests](#tests-per-rule) |
 | H #5
-shall |  | Not covered | Tests: [6 tests](#tests-per-rule) |
+shall |  | Not covered | Tests: [7 tests](#tests-per-rule) |
 | H #6
-shall |  | Not covered | Tests: [6 tests](#tests-per-rule) |
+shall |  | Not covered | Tests: [7 tests](#tests-per-rule) |
 | H #7
-shall |  | Not covered | Tests: [6 tests](#tests-per-rule) |
+shall |  | Not covered | Tests: [7 tests](#tests-per-rule) |
 | H #8
 shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | H #9
-shall |  | Not covered | Tests: [6 tests](#tests-per-rule) |
+shall |  | Not covered | Tests: [7 tests](#tests-per-rule) |
 | H #10
-shall |  | Not covered | Tests: [6 tests](#tests-per-rule) |
+shall |  | Not covered | Tests: [7 tests](#tests-per-rule) |
 | H #11
-shall |  | Not covered | Tests: [6 tests](#tests-per-rule) |
+shall |  | Not covered | Tests: [7 tests](#tests-per-rule) |
 | H #12
-shall |  | Not covered | Tests: [6 tests](#tests-per-rule) |
+shall |  | Not covered | Tests: [7 tests](#tests-per-rule) |
 | H #13
-shall |  | Not covered | Tests: [6 tests](#tests-per-rule) |
+shall |  | Not covered | Tests: [7 tests](#tests-per-rule) |
 | H #14
-shall |  | Not covered | Tests: [6 tests](#tests-per-rule) |
+shall |  | Not covered | Tests: [7 tests](#tests-per-rule) |
 | H #15
-shall |  | Not covered | Tests: [6 tests](#tests-per-rule) |
+shall |  | Not covered | Tests: [7 tests](#tests-per-rule) |
 | H #16
 shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | H #17
@@ -9175,9 +9177,9 @@ shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | H #18
 shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | H #19
-shall |  | Not covered | Tests: [6 tests](#tests-per-rule) |
+shall |  | Not covered | Tests: [7 tests](#tests-per-rule) |
 | H #20
-shall |  | Not covered | Tests: [2 tests](#tests-per-rule) |
+shall |  | Not covered | Tests: [3 tests](#tests-per-rule) |
 | H #21
 should |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 
@@ -9228,7 +9230,7 @@ shall |  | Not covered |  |
 | 5.2.2.9 #1
 shall |  | Not machine-checkable (n/m*) |  |
 | 5.5.1 #1
-shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
+shall |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 5.5.2 #1
 shall |  | Not covered | Tests: [1 test, not for every rule](#tests-per-rule) |
 | 5.5.3 #1
@@ -9372,35 +9374,35 @@ shall |  | Not machine-checkable (n/m*) |  |
 | B.5 #1
 shall |  | Not machine-checkable (n/m*) |  |
 | I #1
-shall |  | Not covered | Tests: [6 tests](#tests-per-rule) |
+shall |  | Not covered | Tests: [7 tests](#tests-per-rule) |
 | I #2
-shall |  | Not covered | Tests: [6 tests](#tests-per-rule) |
+shall |  | Not covered | Tests: [7 tests](#tests-per-rule) |
 | I #3
-shall |  | Not covered | Tests: [6 tests](#tests-per-rule) |
+shall |  | Not covered | Tests: [7 tests](#tests-per-rule) |
 | I #4
-shall |  | Not covered | Tests: [6 tests](#tests-per-rule) |
+shall |  | Not covered | Tests: [7 tests](#tests-per-rule) |
 | I #5
-shall |  | Not covered | Tests: [6 tests](#tests-per-rule) |
+shall |  | Not covered | Tests: [7 tests](#tests-per-rule) |
 | I #6
-shall |  | Not covered | Tests: [6 tests](#tests-per-rule) |
+shall |  | Not covered | Tests: [7 tests](#tests-per-rule) |
 | I #7
-shall |  | Not covered | Tests: [6 tests](#tests-per-rule) |
+shall |  | Not covered | Tests: [7 tests](#tests-per-rule) |
 | I #8
 shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | I #9
-shall |  | Not covered | Tests: [6 tests](#tests-per-rule) |
+shall |  | Not covered | Tests: [7 tests](#tests-per-rule) |
 | I #10
-shall |  | Not covered | Tests: [6 tests](#tests-per-rule) |
+shall |  | Not covered | Tests: [7 tests](#tests-per-rule) |
 | I #11
-shall |  | Not covered | Tests: [6 tests](#tests-per-rule) |
+shall |  | Not covered | Tests: [7 tests](#tests-per-rule) |
 | I #12
-shall |  | Not covered | Tests: [6 tests](#tests-per-rule) |
+shall |  | Not covered | Tests: [7 tests](#tests-per-rule) |
 | I #13
-shall |  | Not covered | Tests: [6 tests](#tests-per-rule) |
+shall |  | Not covered | Tests: [7 tests](#tests-per-rule) |
 | I #14
-shall |  | Not covered | Tests: [6 tests](#tests-per-rule) |
+shall |  | Not covered | Tests: [7 tests](#tests-per-rule) |
 | I #15
-shall |  | Not covered | Tests: [6 tests](#tests-per-rule) |
+shall |  | Not covered | Tests: [7 tests](#tests-per-rule) |
 | I #16
 shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | I #17
@@ -9408,7 +9410,7 @@ shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | I #18
 shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | I #19
-shall |  | Not covered | Tests: [6 tests](#tests-per-rule) |
+shall |  | Not covered | Tests: [7 tests](#tests-per-rule) |
 | I #20
 shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
 
@@ -10139,8 +10141,9 @@ edition a test names is in [traceability.json](../../traceability.json).
 
 `crates/imferno-core/src/validation/mod.rs:app2e_rejects_interlaced_outside_table_3_column`
 
-[`ST2067-21/FrameNotOneCodestream`](#ST2067-21/FrameNotOneCodestream): 1 test
+[`ST2067-21/FrameNotOneCodestream`](#ST2067-21/FrameNotOneCodestream): 2 tests
 
+`crates/imferno-core/src/validation/app2e/codestream.rs:a_codestream_without_a_tile_part_is_not_one_codestream`
 `crates/imferno-core/src/validation/app2e/codestream.rs:a_frame_is_one_codestream`
 
 [`ST2067-21/FrameRate`](#ST2067-21/FrameRate): 2 tests
@@ -10159,13 +10162,15 @@ edition a test names is in [traceability.json](../../traceability.json).
 `crates/imferno-core/src/validation/mod.rs:app2e_flags_cdci_horizontal_subsampling_missing`
 `crates/imferno-core/src/validation/mod.rs:app2e_table_3_rejects_combinations_that_fit_no_single_column`
 
-[`ST2067-21/HtCodestreamConstraints`](#ST2067-21/HtCodestreamConstraints): 6 tests
+[`ST2067-21/HtCodestreamConstraints`](#ST2067-21/HtCodestreamConstraints): 8 tests
 
 `crates/imferno-core/src/validation/app2e.rs:ht_constraints_violations_are_reported`
 `crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities`
 `crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling`
 `crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings`
 `crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only`
+`crates/imferno-core/src/validation/app2e/codestream.rs:ccap15_bit_5_picks_the_parameter_b_table`
+`crates/imferno-core/src/validation/app2e/codestream.rs:findings_of_one_rule_on_a_track_file_are_all_kept`
 `crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table`
 
 [`ST2067-21/HtIrvParameterBMax`](#ST2067-21/HtIrvParameterBMax): 1 test
@@ -10177,8 +10182,9 @@ edition a test names is in [traceability.json](../../traceability.json).
 `crates/imferno-core/src/validation/app2e.rs:above_table_value_warns`
 `crates/imferno-core/src/validation/app2e.rs:b_31_is_allowed_but_above_is_an_error`
 
-[`ST2067-21/HtParameterBAboveTable`](#ST2067-21/HtParameterBAboveTable): 1 test
+[`ST2067-21/HtParameterBAboveTable`](#ST2067-21/HtParameterBAboveTable): 2 tests
 
+`crates/imferno-core/src/validation/app2e/codestream.rs:ccap15_bit_5_picks_the_parameter_b_table`
 `crates/imferno-core/src/validation/app2e/codestream.rs:parameter_b_is_compared_with_the_table`
 
 [`ST2067-21/HtParameterBBelowTable`](#ST2067-21/HtParameterBBelowTable): 1 test
@@ -13873,7 +13879,7 @@ give the number of tests per requirement and list the tests once per rule.
 
 What is measured, and what is not:
 
-- **Tests** are the test functions of the workspace (1955 found). The
+- **Tests** are the test functions of the workspace (1963 found). The
   scan in `xtask/src/test_scan.rs` reads their source; it does not run
   them. A test refers to a rule by its id or code in a string, by its
   name in a string passed to an assertion or filter call, by a path to
@@ -13888,7 +13894,7 @@ What is measured, and what is not:
 - **Helpers.** A reference inside a helper function counts for the tests
   that call that helper, and takes the sense of the call: a helper
   called inside `assert!(!..)` gives a negative test.
-- **Rules** are the checks in the rule catalogue: 716 in all. 666
+- **Rules** are the checks in the rule catalogue: 717 in all. 667
   have at least one positive test. The other 50 are listed in
   `xtask/known-untested.txt`, which may only shrink. A rule whose tests
   are all negative counts as untested (0 such rules now).

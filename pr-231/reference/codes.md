@@ -1664,6 +1664,7 @@ severity is the default of that edition.
 | [`IMFERNO:Mxf/EssenceContainerNotRecognised`](/imferno/pr-231/reference/requirements/imferno-checks#IMFERNO:Mxf/EssenceContainerNotRecognised) | warning |  |
 | [`IMFERNO:Mxf/EncryptionNotFullyValidated`](/imferno/pr-231/reference/requirements/imferno-checks#IMFERNO:Mxf/EncryptionNotFullyValidated) | warning |  |
 | [`IMFERNO:Package/EncryptedEssenceNotChecked`](/imferno/pr-231/reference/requirements/imferno-checks#IMFERNO:Package/EncryptedEssenceNotChecked) | info |  |
+| [`IMFERNO:Mxf/CodestreamNotChecked`](/imferno/pr-231/reference/requirements/imferno-checks#IMFERNO:Mxf/CodestreamNotChecked) | info |  |
 | [`IMFERNO:Mxf/EssenceContainersDetected`](/imferno/pr-231/reference/requirements/imferno-checks#IMFERNO:Mxf/EssenceContainersDetected) | info |  |
 | [`IMFERNO:General/IoError`](/imferno/pr-231/reference/requirements/imferno-checks#IMFERNO:General/IoError) | error |  |
 | [`IMFERNO:Package/UnreferencedAsset`](/imferno/pr-231/reference/requirements/imferno-checks#IMFERNO:Package/UnreferencedAsset) | info |  |

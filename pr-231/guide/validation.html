@@ -6,12 +6,12 @@
 <script src="/imferno/pr-231/version-switcher.js" defer>
   <script>{;const saved = localStorage.getItem('rspress-theme-appearance');const preferDark = window.matchMedia('(prefers-color-scheme: dark)').matches;const defaultTheme = 'auto';const theme = saved === 'light' || saved === 'dark' || saved === 'auto' ? saved : defaultTheme;const isDark = theme === 'auto' ? preferDark : theme === 'dark';document.documentElement.classList.toggle('dark', isDark);document.documentElement.classList.toggle('rp-dark', isDark);document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';}</script>
 <link href="/imferno/pr-231/static/css/styles.b3762f93ee.css" rel="stylesheet">
-<link rel="preload" href="/imferno/pr-231/static/js/async/route-085c624368b3.c46f19b718.js" as="script">
+<link rel="preload" href="/imferno/pr-231/static/js/async/route-085c624368b3.947490da4d.js" as="script">
 <script defer src="/imferno/pr-231/static/js/styles.05058a09da.js"></script>
 <script defer src="/imferno/pr-231/static/js/lib-react.eed87ac8be.js"></script>
 <script defer src="/imferno/pr-231/static/js/lib-router.2de5cde730.js"></script>
 <script defer src="/imferno/pr-231/static/js/fx.9ca4ef94ae.js"></script>
-<script defer src="/imferno/pr-231/static/js/index.183eabf485.js"></script>
+<script defer src="/imferno/pr-231/static/js/index.0df970d25d.js"></script>
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="generator" content="Rspress v2.1.6">
 <link rel="alternate" type="text/markdown" href="/imferno/pr-231/guide/validation.md">
@@ -83,7 +83,7 @@
 <p><strong>A verified signature does not mean the signer is trusted.</strong> It shows that the document has not changed since it was signed and that its certificates are consistent with each other. Whether the root certificate is one you trust, and whether a certificate was revoked, cannot be seen in the files and is not checked.</p>
 </li>
 <li>
-<p><strong>Essence is not decoded.</strong> Only the MXF header metadata is read; pictures and sound are not checked.</p>
+<p><strong>Essence is not decoded.</strong> Pictures and sound are not checked. For Application #2 and #2E, the JPEG 2000 codestream headers of the first frame of each picture Track File are read; when that frame cannot be read, the report says so and is not fully validated (<code>IMFERNO:Mxf/CodestreamNotChecked</code>).</p>
 </li>
 <li>
 <p><strong>Encrypted essence is not checked.</strong> imferno does not have the key. For a Track File whose essence is encrypted (ST 429-6), it checks the file structure, the header metadata and the items of the encrypted triplets, but not what the essence holds, such as IAB frames or ISXD documents. The report names those Track Files and is not fully validated (<code>IMFERNO:Package/EncryptedEssenceNotChecked</code>). A picture that carries frame integrity checks only (ST 2067-2 §5.2.4) is not encrypted and does not count.</p>

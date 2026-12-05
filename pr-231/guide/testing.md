@@ -22,7 +22,7 @@ rules that check it, and the tests of those rules.
 - 963 requirements are checked by rules. For 837 of them, each of
   their rules has a test that asserts the rule fires. A test that only shows a
   rule stays silent does not count.
-- 666 of the 716 rules have such a test. The rest are listed in
+- 667 of the 717 rules have such a test. The rest are listed in
   `xtask/known-untested.txt`, which may only shrink.
 
 The counts are per edition: a test that names a rule in another edition does
@@ -131,8 +131,8 @@ thing and must give exactly the findings expected.
 
 **One fault, one rule.** 578 rule cases each start from the
 `app2e2020-base` preset and change exactly one thing. Each must raise exactly its
-rule, with its severity, and nothing else. 552 of the 716
-checks have such a sample package (570 of the 1512 rule codes,
+rule, with its severity, and nothing else. 552 of the 717
+checks have such a sample package (570 of the 1513 rule codes,
 counting each edition of a check separately). More are added with every
 release: first the checks on CPL, Packing List and Asset Map XML, then the
 MXF header metadata items, then the package kinds the builder cannot make yet.
@@ -259,7 +259,7 @@ seed once the crash is fixed, so every such pull request checks it again.
 Rules are edition-exact. Each rule lists, per edition of its standard, the
 clause it comes from, or that the edition does not contain it. A finding's
 code names the edition that was applied, for example
-`ST2067-3:2016:7.2/SegmentDuration`. There are 1512 rule codes, one per
+`ST2067-3:2016:7.2/SegmentDuration`. There are 1513 rule codes, one per
 rule and edition; 1416 of them have been checked against that edition's
 text (marked `✓` in the Rules sections).
 

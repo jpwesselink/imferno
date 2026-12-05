@@ -118,6 +118,32 @@ pub struct Imp {
     /// A supplemental package written with its original; `None`: one
     /// package, written as before.
     pub supplemental: Option<Supplemental>,
+    /// Changes to the files of the package as written (recipe targets
+    /// `package/…`), after every document is made.
+    pub package_edits: Vec<PackageEdit>,
+}
+
+/// A change to the files of a package as written (recipe target
+/// `package/…`), made after every document is made: no Packing List or
+/// Asset Map entry changes with it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PackageEdit {
+    /// `package/volindex = omit`: no `VOLINDEX.xml` is written.
+    OmitVolindex,
+    /// `package/volindex = truncate:<n>`: `VOLINDEX.xml` ends after its
+    /// first n bytes.
+    TruncateVolindex(usize),
+    /// `package/rename = <from> -> <to>`: the file `from` is written as
+    /// `to`; the documents still name it `from`.
+    Rename(String, String),
+    /// `package/copy = <from> -> <to>`: a copy of the file `from` is also
+    /// written as `to` (`/` between folders), listed nowhere.
+    Copy(String, String),
+    /// `package/folder_name = <name>`: the package is written in a folder
+    /// of this name (the last part of its case name, see
+    /// [`Imp::write_to_parent`]). The name of the folder that holds the
+    /// Asset Map is limited (ST 429-9:2014 Annex A.4).
+    FolderName(String),
 }
 
 /// A supplemental package written together with the original package it
@@ -278,7 +304,72 @@ impl Imp {
             readme: None,
             volumes: None,
             supplemental: None,
+            package_edits: Vec::new(),
         }
+    }
+
+    /// The name of the folder the package is written in, when a
+    /// `package/folder_name` edit gives one.
+    pub fn folder_name(&self) -> Option<&str> {
+        self.package_edits.iter().find_map(|e| match e {
+            PackageEdit::FolderName(n) => Some(n.as_str()),
+            _ => None,
+        })
+    }
+
+    /// `files` with the [`PackageEdit`]s made; the name of a file a
+    /// rename or copy names that is not there is an error.
+    fn edit_files(
+        &self,
+        mut files: Vec<(String, Vec<u8>)>,
+    ) -> Result<Vec<(String, Vec<u8>)>, String> {
+        let is_volindex = |n: &str| n == "VOLINDEX.xml" || n.ends_with("/VOLINDEX.xml");
+        for e in &self.package_edits {
+            match e {
+                PackageEdit::OmitVolindex => files.retain(|(n, _)| !is_volindex(n)),
+                PackageEdit::TruncateVolindex(len) => {
+                    for (_, bytes) in files.iter_mut().filter(|(n, _)| is_volindex(n)) {
+                        bytes.truncate(*len);
+                    }
+                }
+                PackageEdit::Rename(from, to) => {
+                    let file = files
+                        .iter_mut()
+                        .find(|(n, _)| n == from)
+                        .ok_or_else(|| format!("package/rename: no file {from}"))?;
+                    file.0 = to.clone();
+                }
+                PackageEdit::Copy(from, to) => {
+                    let bytes = files
+                        .iter()
+                        .find(|(n, _)| n == from)
+                        .map(|(_, b)| b.clone())
+                        .ok_or_else(|| format!("package/copy: no file {from}"))?;
+                    files.push((to.clone(), bytes));
+                }
+                PackageEdit::FolderName(_) => {}
+            }
+        }
+        if let Some(n) = files
+            .iter()
+            .enumerate()
+            .find(|(i, (n, _))| files[..*i].iter().any(|(m, _)| m == n))
+            .map(|(_, (n, _))| n)
+        {
+            return Err(format!("package/…: two files named {n}"));
+        }
+        Ok(files)
+    }
+
+    /// Whether the [`PackageEdit`]s can be made: each file a rename or
+    /// copy names is there, and no two files get one name.
+    pub(crate) fn check_package_edits(&self) -> Result<(), String> {
+        if self.package_edits.is_empty() {
+            return Ok(());
+        }
+        let docs = self.documents();
+        self.edit_files(self.package_files_unedited(&docs).files)
+            .map(|_| ())
     }
 
     /// Document `xml` of kind `doc` as written: its edits applied and,
@@ -771,6 +862,18 @@ impl Imp {
     /// written into [`SUPPLEMENTAL_DIR`] and [`ORIGINAL_DIR`], the original
     /// first.
     pub fn package_files(&self, docs: &Documents) -> PackageFiles {
+        let mut package = self.package_files_unedited(docs);
+        if !self.package_edits.is_empty() {
+            // Checked when the recipe was read (`check_package_edits`).
+            package.files = self
+                .edit_files(package.files)
+                .expect("package edits checked");
+        }
+        package
+    }
+
+    /// [`Imp::package_files`] before the [`PackageEdit`]s.
+    fn package_files_unedited(&self, docs: &Documents) -> PackageFiles {
         let mut assets: Vec<Asset> = Vec::new();
         for (tf, (name, bytes)) in self.track_files.iter().zip(&docs.track_files) {
             assets.push((tf.id, name.clone(), bytes, "application/mxf"));

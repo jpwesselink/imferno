@@ -1,0 +1,26 @@
+format = 5
+name = "malformed-xml"
+case = "mutations/st429-9-2014/malformed-xml"
+seed = 5
+description = "The App #2E 2020 base package with one change: the Volume Index (VOLINDEX.xml) ends after its first 126 bytes. This goes against the recommendation of ST 429-9:2014 §8 (malformed XML); imferno reports it as a warning."
+expect = "ST429-9:2014:8/MalformedXml Warning"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "package/volindex"
+value = "truncate:126"

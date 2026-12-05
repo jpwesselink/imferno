@@ -73,7 +73,8 @@ describe('playground examples', () => {
         for (const e of list) {
             const files = examples.buildExample(e.name);
             const names = files.map((f) => f.name);
-            expect(names).toContain('ASSETMAP.xml');
+            // The Asset Map, named exactly so but in one example (AssetMapFileName).
+            expect(names.some((n) => n.toLowerCase() === 'assetmap.xml')).toBe(true);
             expect(names.some((n) => n.endsWith('.mxf'))).toBe(true);
             const result = validateFiles(e.name, files);
             const v = result.validation;

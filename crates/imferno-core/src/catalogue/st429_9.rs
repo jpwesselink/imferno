@@ -257,7 +257,7 @@ pub static AssetMapFolderNameTooLong: Rule<E> = Rule {
     description: "The name of the folder that holds the Asset Map is longer than 100 characters (Annex A.4).",
     example: Some("an Asset Map in a top-level folder named with 120 characters"),
     editions: &[checked(E::V2014, "A.4", Shall).interpret(
-        "The package folder imferno is given is taken to hold the Asset Map. Its name counts when it is not the root of a mounted file system (on Unix, when it is on the same device as its parent folder): an Asset Map in the root of a file system has no folder name to limit. Characters are counted as Unicode scalar values. Applied under the ST 2067-2:2016/2020 delivery (§8), not to an ST 2067-2:2013 package. Checked on a package read from a local folder on Unix. A local copy may sit in a folder with another name than the one the package was delivered in; only the name of the folder given is checked.",
+        "The package folder imferno is given is taken to hold the Asset Map. Its name counts when it is not the root of a mounted file system (on Unix, when it is on the same device as its parent folder): an Asset Map in the root of a file system has no folder name to limit. Characters are counted as Unicode scalar values. Applied under the ST 2067-2:2016/2020 delivery (§8), not to an ST 2067-2:2013 package. Checked on a package read from a local folder on Unix, and on package files given by name (a folder dropped in the browser) by the name of their folder as given, where no file system tells whether it is the root of one. A local copy may sit in a folder with another name than the one the package was delivered in; only the name of the folder given is checked.",
         None,
     )],
 };

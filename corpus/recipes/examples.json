@@ -2131,6 +2131,100 @@
     },
     {
       "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: no Volume Index (VOLINDEX.xml) is written. This goes against the recommendation of ST 429-9:2014 §8 (volindex missing); imferno reports it as a notice.",
+      "expected": {
+        "code": "ST429-9:2014:8/VolindexMissing",
+        "severity": "Info"
+      },
+      "kind": "mutation",
+      "name": "mutations/st429-9-2014/volindex-missing",
+      "rule": "No volume-index document found in the package root.",
+      "standard": "ST 429-9:2014",
+      "title": "Volindex missing"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: the Volume Index (VOLINDEX.xml) ends after its first 126 bytes. This goes against the recommendation of ST 429-9:2014 §8 (malformed XML); imferno reports it as a warning.",
+      "expected": {
+        "code": "ST429-9:2014:8/MalformedXml",
+        "severity": "Warning"
+      },
+      "kind": "mutation",
+      "name": "mutations/st429-9-2014/malformed-xml",
+      "rule": "The VOLINDEX.xml document is not well-formed XML.",
+      "standard": "ST 429-9:2014",
+      "title": "Malformed XML"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: the file \"ASSETMAP.xml\" is named \"assetmap.xml\". This breaks ST 429-9:2014 Annex A.4 (asset map file name), reported as an error.",
+      "expected": {
+        "code": "ST429-9:2014:A.4/AssetMapFileName",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st429-9-2014/asset-map-file-name",
+      "rule": "The Asset Map file is not named exactly ASSETMAP.xml (Basic Map Profile v2).",
+      "standard": "ST 429-9:2014",
+      "title": "Asset map file name"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: the package folder is named \"asset-map-folder-name-too-long-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\". This breaks ST 429-9:2014 Annex A.4 (asset map folder name too long), reported as an error.",
+      "expected": {
+        "code": "ST429-9:2014:A.4/AssetMapFolderNameTooLong",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st429-9-2014/asset-map-folder-name-too-long-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "rule": "The name of the folder that holds the Asset Map is longer than 100 characters (Annex A.4).",
+      "standard": "ST 429-9:2014",
+      "title": "Asset map folder name too long"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with these changes: a copy of the file \"ASSETMAP.xml\" is written as \"picture/ASSETMAP.xml\"; in the picture Track File, the file is named \"picture/picture_5bc8a99d-65fb-44d3-9f6b-309d410537a2.mxf\". This breaks ST 429-9:2014 §5 (multiple asset maps), reported as an error.",
+      "expected": {
+        "code": "ST429-9:2014:5/MultipleAssetMaps",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st429-9-2014/multiple-asset-maps",
+      "rule": "A folder below the folder of the Asset Map that holds assets the Asset Map references (or lies on the way to them) holds another file named ASSETMAP.xml, so the Mapped File Set (Annex A.1) holds more than one Asset Map (Clause 5).",
+      "standard": "ST 429-9:2014",
+      "title": "Multiple asset maps"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: the file \"picture_5bc8a99d-65fb-44d3-9f6b-309d410537a2.mxf\" is named \"PICTURE_5bc8a99d-65fb-44d3-9f6b-309d410537a2.mxf\". This breaks ST 429-9:2014 Annex A.2 (path case), reported as an error.",
+      "expected": {
+        "also": [
+          "ST2067-2:2020:7.2/FileNotFound"
+        ],
+        "code": "ST429-9:2014:A.2/PathCase",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st429-9-2014/path-case",
+      "rule": "An Asset Map Path names a file or folder with a different case than it has on disk (Annex A.2).",
+      "standard": "ST 429-9:2014",
+      "title": "Path case"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: the entry of the timed text Track File in the Asset Map gets an Asset element with Path \"timed_text_707b2d02-9d59-463f-97a2-cb98b2e2f7f5.mxf\" after it. This breaks ST 429-9:2014 Annex A.2 (path duplicate), reported as an error.",
+      "expected": {
+        "code": "ST429-9:2014:A.2/PathDuplicate",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st429-9-2014/path-duplicate",
+      "rule": "Two Asset Map Paths are identical regardless of case (Basic Map Profile v2).",
+      "standard": "ST 429-9:2014",
+      "title": "Path duplicate"
+    },
+    {
+      "base": "presets/app2e2020-base",
       "description": "The App #2E 2020 base package with one change: the XML declaration of the Packing List gets the attribute encoding=\"ISO-8859-1\". This breaks ST 2067-2:2020 §4.3 (XML document not utf 8), reported as an error.",
       "expected": {
         "code": "ST2067-2:2020:4.3/XmlDocumentNotUtf8",

@@ -1,0 +1,26 @@
+format = 5
+name = "path-duplicate"
+case = "mutations/st429-9-2014/path-duplicate"
+seed = 5
+description = 'The App #2E 2020 base package with one change: the entry of the timed text Track File in the Asset Map gets an Asset element with Path "timed_text_707b2d02-9d59-463f-97a2-cb98b2e2f7f5.mxf" after it. This breaks ST 429-9:2014 Annex A.2 (path duplicate), reported as an error.'
+expect = "ST429-9:2014:A.2/PathDuplicate Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "assetmap/Asset#2"
+value = "insert-after:<Asset><Id>urn:uuid:707b2d02-9d59-463f-97a2-cb98b2e2f7f5</Id><ChunkList><Chunk><Path>timed_text_707b2d02-9d59-463f-97a2-cb98b2e2f7f5.mxf</Path></Chunk></ChunkList></Asset>"

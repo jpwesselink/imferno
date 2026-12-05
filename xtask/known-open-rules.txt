@@ -21,11 +21,3 @@ ST377-1/PartitionEssenceContainersIncomplete
 ST377-1/RandomIndexPackIncomplete
 ST377-1/TrackSequenceMissing
 ST377-4/SoundfieldGroupUnreferenced
-ST429-9/AssetMapFileName
-ST429-9/AssetMapFolderNameTooLong
-ST429-9/MalformedXml
-ST429-9/MultipleAssetMaps
-ST429-9/PathCase
-ST429-9/PathDuplicate
-ST429-9/SymbolicLink
-ST429-9/VolindexMissing

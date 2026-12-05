@@ -7,7 +7,7 @@
     "rulesNegativeOnly": 0,
     "rulesWithTests": 670,
     "rulesWithoutTests": 50,
-    "testFunctions": 1987
+    "testFunctions": 1988
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -38323,6 +38323,7 @@
         "crates/imferno-core/tests/supplemental_packages.rs:two_dependencies_that_disagree_on_a_track_file_are_reported"
       ],
       "tests": [
+        "crates/imferno-builder/src/supplemental_cases.rs:covered_rules",
         "crates/imferno-builder/src/supplemental_cases.rs:each_failing_case_names_one_rule",
         "crates/imferno-core/src/package/loading_tests.rs:chunk_length_not_checked_when_pkls_disagree_on_size",
         "crates/imferno-core/src/package/loading_tests.rs:multi_pkl_conflict_count_is_order_independent",

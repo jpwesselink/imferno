@@ -272,27 +272,28 @@ pub fn check_iab_essence(
     let file = path.display();
     if let Some(klvs) = klvs {
         let elements: Vec<&EssenceKlv> = klvs.iter().filter(|k| !is_fill_key(&k.key)).collect();
+        // An encrypted triplet (ST 429-6) is the element its Source Key
+        // names. One whose Source Key cannot be read cannot be told apart:
+        // then the elements are not checked.
+        let unknown = elements.iter().any(|k| k.element_key().is_none());
+        let is_iab = |k: &EssenceKlv| k.element_key().is_some_and(is_iab_element_key);
         let other: Vec<String> = elements
             .iter()
-            .filter(|k| !is_iab_element_key(&k.key))
-            .map(|k| hex_ul(&k.key))
+            .filter(|k| !is_iab(k))
+            .map(|k| hex_ul(k.element_key().unwrap_or(&k.key)))
             .collect();
-        let iab: Vec<&EssenceKlv> = elements
-            .iter()
-            .copied()
-            .filter(|k| is_iab_element_key(&k.key))
-            .collect();
+        let iab: Vec<&EssenceKlv> = elements.iter().copied().filter(|k| is_iab(k)).collect();
         // One clip-wrapped element (ST 379-2 §8.4.2: a single KLV), in
         // every edition: 2026 §5.5 keeps the single Sound Element, and the
         // "in each Partition" of §5.7.2 is about where Stream Offsets are
         // counted from (ST 377-1 §11.1.4), not a second element.
-        if !other.is_empty() || iab.len() != 1 {
+        if !unknown && (!other.is_empty() || iab.len() != 1) {
             let n = iab.len();
             // The first element that is not an IAB element, else the
             // second IAB element, else the first element.
             let at = elements
                 .iter()
-                .find(|k| !is_iab_element_key(&k.key))
+                .find(|k| !is_iab(k))
                 .or(iab.get(1))
                 .or(elements.first())
                 .map(|k| k.value_at.saturating_sub(k.kl));
@@ -372,9 +373,13 @@ pub fn check_iab_essence(
         }
     }
     if st2067_201::IndexStreamOffsetWithoutKL.in_edition(spec_ed) {
+        // Not for an encrypted Track File: its index points at encrypted
+        // triplets (ST 429-6 §10.3), which do not hold the key and length
+        // of the plaintext element, so which Stream Offset §5.7.2 asks for
+        // there is not settled.
         let first = klvs
             .and_then(|k| k.first())
-            .filter(|k| is_iab_element_key(&k.key));
+            .filter(|k| !k.is_encrypted() && is_iab_element_key(&k.key));
         if let (Some(first), Some(offset)) = (first, index.first_offset) {
             if offset != first.kl {
                 let mut location = Location::new().with_file(path.to_path_buf());
@@ -547,8 +552,23 @@ mod tests {
             value_at: kl,
             kl,
             len: 100,
+            source_key: None,
         }
     }
+
+    /// An encrypted triplet (ST 429-6) carrying an element of `source`
+    /// (`None`: a Source Key that cannot be read).
+    fn encrypted(source: Option<[u8; 16]>, kl: u64) -> EssenceKlv {
+        EssenceKlv {
+            source_key: source,
+            ..klv(TRIPLET, kl)
+        }
+    }
+
+    const TRIPLET: [u8; 16] = [
+        0x06, 0x0e, 0x2b, 0x34, 0x02, 0x04, 0x01, 0x01, 0x0d, 0x01, 0x03, 0x01, 0x02, 0x7e, 0x01,
+        0x00,
+    ];
 
     const IAB: [u8; 16] = [
         0x06, 0x0e, 0x2b, 0x34, 0x01, 0x02, 0x01, 0x05, 0x0d, 0x01, 0x03, 0x01, 0x16, 0x01, 0x0d,
@@ -639,6 +659,57 @@ mod tests {
         };
         let found = essence(&[in_partition(IAB, 20, 100), second], &index, E26);
         assert_eq!(found[0].location.offset, Some(900));
+    }
+
+    /// ST 429-6: an encrypted IAB element is an encrypted triplet whose
+    /// Source Key is the IAB element key; it is the one IAB element.
+    #[test]
+    fn an_encrypted_triplet_is_the_element_its_source_key_names() {
+        let index = IndexSummary {
+            rates: vec![(24, 1)],
+            first_offset: Some(20),
+            ..Default::default()
+        };
+        for ed in [E19, St2067_201Edition::V2021, E26] {
+            assert!(
+                essence(&[encrypted(Some(IAB), 20)], &index, ed).is_empty(),
+                "{ed:?}"
+            );
+            // A triplet of another element is not an IAB element.
+            let found = essence(&[encrypted(Some(PCM), 20)], &index, ed);
+            assert_eq!(names(&found), ["EssenceElementInvalid"], "{ed:?}");
+            assert!(found[0]
+                .detail
+                .as_deref()
+                .is_some_and(|d| d.contains("060e2b34.01020101.0d010301.16010101")));
+            assert_eq!(
+                names(&essence(
+                    &[encrypted(Some(IAB), 20), encrypted(Some(IAB), 20)],
+                    &index,
+                    E19
+                )),
+                ["EssenceElementInvalid"]
+            );
+            // A Source Key that cannot be read: not told apart, not
+            // checked.
+            assert!(essence(&[encrypted(None, 20)], &index, ed).is_empty());
+        }
+    }
+
+    /// ST 429-6 §10.3: the index of an encrypted Track File points at the
+    /// triplets, so the 2026 Stream Offset rule is not checked there.
+    #[test]
+    fn the_stream_offset_is_not_checked_on_encrypted_essence() {
+        let index = IndexSummary {
+            rates: vec![(24, 1)],
+            first_offset: Some(0),
+            ..Default::default()
+        };
+        assert_eq!(
+            names(&essence(&[klv(IAB, 20)], &index, E26)),
+            ["IndexStreamOffsetWithoutKL"]
+        );
+        assert!(essence(&[encrypted(Some(IAB), 20)], &index, E26).is_empty());
     }
 
     #[test]

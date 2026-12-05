@@ -363,7 +363,8 @@ pub struct TrackSpec {
     pub channels: Option<u16>,
     /// Picture: its frames in Encrypted Triplets (ST 429-6): `aes`
     /// (AES-128-CBC with a TEST key from the seed) or `integrity` (no
-    /// cipher, the fixed key of ST 2067-2 §5.2.4); see [`crate::crypt`].
+    /// cipher, the fixed key of ST 2067-2 §5.2.4); ISXD: its elements in
+    /// Encrypted Triplets, `aes` only; see [`crate::crypt`].
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub encryption: Option<String>,
     /// Picture and audio: `true` for essence you can look at and hear
@@ -804,8 +805,23 @@ impl Recipe {
                     }
                 }
                 "audio" | "timed-text" | "isxd" | "iab" | "sadm" | "adm" | "anc" | "cdp" => {
+                    if let Some(m) = &t.encryption {
+                        // ST 429-6 wraps each element in an Encrypted
+                        // Triplet, each ISXD frame. Not an IAB clip: its
+                        // index points at each edit unit inside the one
+                        // element, and §10.3 asks each entry to point at a
+                        // triplet.
+                        if t.kind != "isxd"
+                            || crate::crypt::Mode::parse(m) != Some(crate::crypt::Mode::Aes)
+                        {
+                            return Err(invalid(format!(
+                                "Track File {:?}: encryption {m:?}; built for picture (aes, \
+                                 integrity) and ISXD (aes) Track Files",
+                                t.role
+                            )));
+                        }
+                    }
                     for (f, set) in [
-                        ("encryption", t.encryption.is_some()),
                         ("app", t.app.is_some()),
                         ("width", t.width.is_some()),
                         ("height", t.height.is_some()),
@@ -1054,10 +1070,11 @@ impl Recipe {
     /// first in its Sequence); `signed-cpl`, `signed-pkl`, `signed-scm`
     /// (the document signed with TEST-ONLY keys, see [`crate::sign`]);
     /// `encrypted`, `integrity` (the picture in Encrypted Triplets, see
-    /// [`crate::crypt`]); `showcase` (two seconds of a title card you can
-    /// look at and a tone per audio channel, see [`crate::showcase`]). The
-    /// name is the preset; the case is `presets/<preset>`
-    /// (`showcase/<preset>` for those of
+    /// [`crate::crypt`]); `isxd-encrypted` (an ISXD Track File as `isxd`, its
+    /// elements in Encrypted Triplets); `showcase` (two seconds of a title
+    /// card you can look at and a tone per audio channel, see
+    /// [`crate::showcase`]). The name is the preset; the case is
+    /// `presets/<preset>` (`showcase/<preset>` for those of
     /// [`crate::rule_cases::SHOWCASE_PRESETS`]) when `seed` is the seed it
     /// is committed with ([`crate::rule_cases::committed_preset`]), none
     /// otherwise.
@@ -1095,6 +1112,7 @@ impl Recipe {
         let mut stereo = false;
         let mut unplayed = false;
         let mut unplayed_anc = false;
+        let mut encrypted_extra: Vec<String> = Vec::new();
         let mut showcase = false;
         let m = |field: &str, value: &str| MutationSpec {
             target: format!("trackfile/picture/{field}"),
@@ -1119,7 +1137,7 @@ impl Recipe {
                     Some(
                         t @ ("idx-missing" | "idx-lead" | "idx-footer" | "rip-missing"
                         | "header-open" | "rate-mismatch" | "mcatitle-missing" | "signed-cpl"
-                        | "signed-pkl" | "signed-scm" | "unplayed-anc"),
+                        | "signed-pkl" | "signed-scm" | "unplayed-anc" | "isxd-encrypted"),
                     ),
                 ) => (t.to_string(), 2),
                 _ => (tokens[i].to_string(), 1),
@@ -1139,6 +1157,12 @@ impl Recipe {
                 "pcm51" => audio.channels = Some(6),
                 "encrypted" => picture.encryption = Some("aes".into()),
                 "integrity" => picture.encryption = Some("integrity".into()),
+                // An ISXD Track File (as `isxd`) encrypted with AES-128.
+                k @ "isxd-encrypted" => {
+                    let kind = k.trim_end_matches("-encrypted").to_string();
+                    encrypted_extra.push(kind.clone());
+                    extra.push(kind);
+                }
                 "nott" => tt = false,
                 // A title card you can look at and a tone per audio
                 // channel, for two seconds ([`crate::showcase`]).
@@ -1245,6 +1269,7 @@ impl Recipe {
             track_files.push(TrackSpec {
                 role,
                 channels: (kind == "adm" || kind == "audio").then_some(2),
+                encryption: encrypted_extra.contains(&kind).then(|| "aes".into()),
                 kind,
                 rate: track_files[0].rate.clone(),
                 ..track_files[1].clone()

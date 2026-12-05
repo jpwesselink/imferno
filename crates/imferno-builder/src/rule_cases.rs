@@ -77,6 +77,9 @@ pub const APP2E_2020_INTEGRITY: (&str, u64) = ("app2e2020-integrity", 28);
 pub const APP2E_2020_ISXD2: (&str, u64) = ("app2e2020-isxd-isxd2", 29);
 /// App #2E 2020 whose IAB Virtual Track plays two Track Files.
 pub const APP2E_2020_IAB2: (&str, u64) = ("app2e2020-iab-iab2", 30);
+/// App #2E 2020 whose ISXD Track File is encrypted (ST 429-6, AES-128-CBC
+/// with a TEST key derived from the seed, see [`crate::crypt`]).
+pub const APP2E_2020_ISXD_ENCRYPTED: (&str, u64) = ("app2e2020-isxd-encrypted", 45);
 /// App #2E 2020 whose Main Image track plays two Track Files.
 pub const APP2E_2020_PICTURE2: (&str, u64) = ("app2e2020-picture2", 31);
 /// App #2 2016 whose Main Image track plays two Track Files.
@@ -133,6 +136,7 @@ pub const CLEAN_PRESETS: &[(&str, u64)] = &[
     APP2E_2020_ENCRYPTED,
     APP2E_2020_INTEGRITY,
     APP2E_2020_ISXD2,
+    APP2E_2020_ISXD_ENCRYPTED,
     APP2E_2020_PICTURE2,
     APP2_2016_PICTURE2,
     APP2E_2020_STEREO,

@@ -861,6 +861,28 @@ pub struct EssenceKlv {
     pub kl: u64,
     /// Bytes of the value.
     pub len: u64,
+    /// For an encrypted triplet (ST 429-6), the Source Key it carries, the
+    /// key of the plaintext element; `None` for another item, or when the
+    /// triplet's Source Key cannot be read.
+    pub source_key: Option<[u8; 16]>,
+}
+
+impl EssenceKlv {
+    /// Whether the item is an encrypted triplet (ST 429-6).
+    pub fn is_encrypted(&self) -> bool {
+        is_encrypted_triplet_key(&self.key)
+    }
+
+    /// The key of the essence element the item holds: the Source Key of
+    /// an encrypted triplet, else its own key. `None` for an encrypted
+    /// triplet whose Source Key cannot be read.
+    pub fn element_key(&self) -> Option<&[u8; 16]> {
+        if self.is_encrypted() {
+            self.source_key.as_ref()
+        } else {
+            Some(&self.key)
+        }
+    }
 }
 
 /// Whether `key` is that of a KLV Fill item (ST 336), any version.
@@ -876,7 +898,8 @@ const MAX_ESSENCE_KLVS: usize = 2_000_000;
 /// The KLV packets in the essence of the essence partitions of the Track
 /// File `r` reads (not the header metadata, index tables or Generic
 /// Stream partitions), in file order, fill items included; only the keys
-/// and lengths are read. `None` when the partitions cannot be found, a
+/// and lengths are read, and the Source Key of an encrypted triplet
+/// ([`EssenceKlv::source_key`]). `None` when the partitions cannot be found, a
 /// packet runs past its partition, or there are more than
 /// [`MAX_ESSENCE_KLVS`].
 pub fn essence_klvs<R: Read + Seek>(r: &mut R) -> Option<Vec<EssenceKlv>> {
@@ -909,12 +932,18 @@ pub fn essence_klvs<R: Read + Seek>(r: &mut R) -> Option<Vec<EssenceKlv>> {
             if next > end || out.len() >= MAX_ESSENCE_KLVS {
                 return None;
             }
+            let source_key = if is_encrypted_triplet_key(&key) {
+                triplet_source(r, value_at, len).map(|(k, _)| k)
+            } else {
+                None
+            };
             out.push(EssenceKlv {
                 partition: p.at,
                 key,
                 value_at,
                 kl: 16 + len_size,
                 len,
+                source_key,
             });
             pos = next;
         }
@@ -4124,6 +4153,27 @@ mod tests {
         ];
         klv(&mut out, &key, &v);
         out
+    }
+
+    /// The Source Key of an encrypted triplet (ST 429-6) is read with it:
+    /// the element it holds.
+    #[test]
+    fn essence_klvs_read_the_source_key_of_a_triplet() {
+        let mut essence = triplet(48, 48, 3, 20);
+        klv(&mut essence, &element_key(0x05), &[1, 2, 3]);
+        let bytes = file(&[
+            part(0x02, 0, 0, vec![], vec![]),
+            part(0x03, 1, 0, vec![], essence),
+            part(0x04, 0, 0, vec![], vec![]),
+        ]);
+        let klvs = essence_klvs(&mut Cursor::new(bytes)).unwrap();
+        assert_eq!(klvs.len(), 2);
+        assert!(klvs[0].is_encrypted());
+        assert_eq!(klvs[0].source_key, Some(element_key(0x05)));
+        assert_eq!(klvs[0].element_key(), Some(&element_key(0x05)));
+        assert!(!klvs[1].is_encrypted());
+        assert_eq!(klvs[1].source_key, None);
+        assert_eq!(klvs[1].element_key(), Some(&element_key(0x05)));
     }
 
     #[test]

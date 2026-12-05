@@ -214,6 +214,10 @@ pub const PRESET_DESCRIPTIONS: &[(&str, &str)] = &[
         "A valid App #2E 2020 package whose picture is encrypted with AES-128 (ST 429-6). The key is made up for testing.",
     ),
     (
+        "app2e2020-isxd-encrypted",
+        "A valid App #2E 2020 package whose ISXD Track File is encrypted with AES-128 (ST 429-6). The key is made up for testing.",
+    ),
+    (
         "app2e2020-integrity",
         "A valid App #2E 2020 package whose picture frames carry integrity checks (MICs, ST 2067-2 §5.2.4) without being encrypted.",
     ),

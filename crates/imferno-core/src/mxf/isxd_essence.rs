@@ -118,17 +118,8 @@ struct Stream {
 impl Stream {
     fn add(&mut self, key: &[u8; 16], value: Option<&[u8]>, namespace_uri: Option<&str>) {
         let i = self.elements;
-        self.elements += 1;
-        if !is_isxd_key(key) {
-            self.first_other.get_or_insert(i);
-            self.other_keys.push(hex_ul(key));
+        if !self.add_key(Some(key)) {
             return;
-        }
-        // Byte 14 is the element count. A count of 0 is left alone: it
-        // does not say the item holds more than one element.
-        if key[13] > 0x01 {
-            self.first_not_single.get_or_insert(i);
-            self.not_single += 1;
         }
         let Some(root) = value.and_then(read_root) else {
             self.not_xml.push(i);
@@ -150,6 +141,29 @@ impl Stream {
                 self.namespace_off.push((i, root));
             }
         }
+    }
+
+    /// The key checks of one element, `None` when its key is not known;
+    /// whether it is an ISXD data element. Its document is not read: for
+    /// an encrypted triplet, whose value is not the document.
+    fn add_key(&mut self, key: Option<&[u8; 16]>) -> bool {
+        let i = self.elements;
+        self.elements += 1;
+        let Some(key) = key else {
+            return false;
+        };
+        if !is_isxd_key(key) {
+            self.first_other.get_or_insert(i);
+            self.other_keys.push(hex_ul(key));
+            return false;
+        }
+        // Byte 14 is the element count. A count of 0 is left alone: it
+        // does not say the item holds more than one element.
+        if key[13] > 0x01 {
+            self.first_not_single.get_or_insert(i);
+            self.not_single += 1;
+        }
+        true
     }
 
     fn issues(self, namespace_uri: Option<&str>, path: &Path) -> Vec<ValidationIssue> {
@@ -314,6 +328,13 @@ pub fn check_isxd_essence<R: Read + Seek>(
     let mut stream = Stream::default();
     for k in klvs.iter().filter(|k| !is_fill_key(&k.key)) {
         stream.offsets.push(k.value_at.saturating_sub(k.kl));
+        // An encrypted triplet (ST 429-6) is the element its Source Key
+        // names (not checked when that cannot be read); its value is
+        // encrypted, so its document is not read.
+        if k.is_encrypted() {
+            stream.add_key(k.element_key());
+            continue;
+        }
         let value = if is_isxd_key(&k.key) {
             klv_value(r, k, MAX_DOCUMENT_BYTES)
         } else {
@@ -393,6 +414,36 @@ mod tests {
         );
         // Without a NamespaceURI (reported elsewhere) nothing is compared.
         assert!(names(&[(&KEY, DOC)], None).is_empty());
+    }
+
+    /// ST 429-6: an encrypted triplet is checked as the element its
+    /// Source Key names; its encrypted value is not read as a document.
+    #[test]
+    fn encrypted_triplets_are_the_elements_their_source_keys_name() {
+        let codes = |s: Stream| -> Vec<String> {
+            s.issues(Some("urn:a"), Path::new("/isxd.mxf"))
+                .into_iter()
+                .map(|i| i.code)
+                .collect()
+        };
+        let mut s = Stream::default();
+        assert!(s.add_key(Some(&KEY)));
+        assert!(!s.add_key(None));
+        assert!(codes(s).is_empty());
+        let mut pcm = KEY;
+        pcm[8..16].copy_from_slice(&[0x0d, 0x01, 0x03, 0x01, 0x16, 0x01, 0x01, 0x01]);
+        let mut two = KEY;
+        two[13] = 0x02;
+        let mut s = Stream::default();
+        s.add_key(Some(&pcm));
+        s.add_key(Some(&two));
+        assert_eq!(
+            codes(s),
+            [
+                "ST2067-202:2023:8.1/DataElementKeyInvalid",
+                "ST2067-202:2023:7.4/DataItemNotSingleElement"
+            ]
+        );
     }
 
     #[test]

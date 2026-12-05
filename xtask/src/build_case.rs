@@ -193,6 +193,11 @@ pub const PRESETS: &[(&str, u64, &str)] = &[
         "App #2E 2020: an IAB Virtual Track of two IAB Track Files",
     ),
     (
+        "app2e2020-isxd-encrypted",
+        45,
+        "App #2E 2020: the ISXD Track File encrypted (ST 429-6, AES-128 with a TEST-ONLY key)",
+    ),
+    (
         "app2e2020-picture2",
         31,
         "App #2E 2020: a Main Image Virtual Track of two picture Track Files",

@@ -464,7 +464,7 @@ pub static IndexStreamOffsetWithoutKL: Rule<E> = Rule {
     editions: &[
         absent(E::V2019).verified(),
         absent(E::V2021).verified(),
-        checked(E::V2026, "5.7.2", Shall).interpret("Checked on edit unit 0, whose Index Entry shall give the size of the Key and Length of the first IAB element of the first essence partition; where the later edit units start needs the frames of the bitstream and is not checked.", None),
+        checked(E::V2026, "5.7.2", Shall).interpret("Checked on edit unit 0, whose Index Entry shall give the size of the Key and Length of the first IAB element of the first essence partition; where the later edit units start needs the frames of the bitstream and is not checked. Not checked on an encrypted Track File: its Index Entries point at encrypted triplets (ST 429-6 §10.3), which do not hold the Key and Length of the plaintext element, and §5.7.2 does not say which Stream Offset it asks for there.", None),
     ],
 };
 
@@ -534,7 +534,7 @@ pub static MCAUseClassInvalid: Rule<E> = Rule {
 };
 
 const ESSENCE_TRACK: &str = "Checked on the Track File: the Timeline Track of the top-level File Package that the IAB Essence Descriptor's LinkedTrackID names (the only Timeline Track when there is no LinkedTrackID). The label is compared ignoring its version byte.";
-const ELEMENT_KEY: &str = "Checked on the keys of the KLV packets in the essence partitions of the Track File (fill items aside): each is the IAB element key, compared ignoring the version byte and the cc and nn bytes, and there is one element, the single KLV of clip wrapping (ST 379-2 §8.4.2). Not checked when the partitions cannot be read.";
+const ELEMENT_KEY: &str = "Checked on the keys of the KLV packets in the essence partitions of the Track File (fill items aside): each is the IAB element key, compared ignoring the version byte and the cc and nn bytes, and there is one element, the single KLV of clip wrapping (ST 379-2 §8.4.2). An encrypted triplet (ST 429-6) counts as the element its Source Key names; when the Source Key of one cannot be read, the elements are not checked. Not checked when the partitions cannot be read.";
 const INDEX: &str = "Checked against the Edit Rate of the Timeline Track of the top-level File Package that the IAB Essence Descriptor's LinkedTrackID names; every index table segment of the Track File is compared. Not checked when the partitions or the index tables cannot be read.";
 const TOP_DESCRIPTOR: &str = "Checked on the File Descriptor the top-level File Package of the Track File references: it shall be one IABEssenceDescriptor.";
 const TRACK_FILE: &str = "Checked on the IAB Essence Descriptor of the Track File and its IAB Soundfield Label SubDescriptor.";

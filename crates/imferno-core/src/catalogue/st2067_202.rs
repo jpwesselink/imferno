@@ -132,7 +132,7 @@ pub static DataItemNotSingleElement: Rule<E> = Rule {
     description: "Each Data Item of an ISXD Track File shall contain only a single Data Element (§7.4): the element count (byte 14, kk) of an ISXD data key is above 1.",
     example: Some("Key urn:smpte:ul:060e2b34.01020105.0e090502.01020102 (two elements in the item)."),
     editions: &[
-        checked(E::V2023, "7.4", Shall).interpret("Checked on the element count byte (kk) of each ISXD data key: a count above 1 is reported. A count of 0 is not: §8.1 only names the byte (Table 2, NOTE 1).", None),
+        checked(E::V2023, "7.4", Shall).interpret("Checked on the element count byte (kk) of each ISXD data key: a count above 1 is reported. A count of 0 is not: §8.1 only names the byte (Table 2, NOTE 1). An encrypted triplet (ST 429-6) is checked on its Source Key; one whose Source Key cannot be read is not checked.", None),
     ],
 };
 
@@ -169,8 +169,8 @@ pub static DocumentNamespaceMismatch: Rule<E> = Rule {
     ],
 };
 
-const KEYS: &str = "Checked on the keys of the KLV packets in the essence partitions of the Track File, fill items aside; the version byte and the kk and nn bytes are not compared. Not checked when the partitions cannot be read.";
-const DOCUMENTS: &str = "Checked on the value of every ISXD data element of the essence partitions of the Track File, read as XML (well-formedness, the root element and the namespace declarations in scope on it). Validity against the schema of the application's data model, and the constraints of ST 429-17, are not checked. Not checked when the partitions cannot be read or a value exceeds 64 MiB.";
+const KEYS: &str = "Checked on the keys of the KLV packets in the essence partitions of the Track File, fill items aside; the version byte and the kk and nn bytes are not compared. An encrypted triplet (ST 429-6) counts as the element its Source Key names; one whose Source Key cannot be read is not checked. Not checked when the partitions cannot be read.";
+const DOCUMENTS: &str = "Checked on the value of every ISXD data element of the essence partitions of the Track File, read as XML (well-formedness, the root element and the namespace declarations in scope on it). Validity against the schema of the application's data model, and the constraints of ST 429-17, are not checked. Not checked when the partitions cannot be read or a value exceeds 64 MiB, nor on encrypted triplets (ST 429-6), whose value is encrypted.";
 
 /// No ContainerConstraintsSubDescriptor on the ISXD Data Essence Descriptor (§7.1 → ST 379-2).
 pub static ContainerConstraintsSubDescriptorMissing: Rule<E> = Rule {

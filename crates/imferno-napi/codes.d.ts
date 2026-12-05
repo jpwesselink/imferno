@@ -530,6 +530,9 @@ export declare const codes: {
     readonly HtTileParts: "ST2067-21/HtTileParts";
     readonly HtParameterBAboveTable: "ST2067-21/HtParameterBAboveTable";
     readonly HtParameterBBelowTable: "ST2067-21/HtParameterBBelowTable";
+    readonly CodestreamProfileNotListed: "ST2067-21/CodestreamProfileNotListed";
+    readonly CodestreamProfileConstraints: "ST2067-21/CodestreamProfileConstraints";
+    readonly PictureEssenceCodingRsiz: "ST2067-21/PictureEssenceCodingRsiz";
     readonly DisplayF2OffsetProgressive: "ST2067-21/DisplayF2OffsetProgressive";
     readonly MasteringDisplayAllOrNone: "ST2067-21/MasteringDisplayAllOrNone";
     readonly MasteringDisplayNotAllowed: "ST2067-21/MasteringDisplayNotAllowed";

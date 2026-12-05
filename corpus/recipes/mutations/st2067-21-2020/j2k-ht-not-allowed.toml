@@ -2,8 +2,8 @@ format = 5
 name = "j2k-ht-not-allowed"
 case = "mutations/st2067-21-2020/j2k-ht-not-allowed"
 seed = 5
-description = "The App #2E 2020 base package with one change: in the picture Track File, the PictureCompression of the File Descriptor is set to the UL 060e2b34.0401010d.04010202.03010801. This breaks ST 2067-21:2020 §5.5.2 (J2K ht not allowed), reported as an error."
-expect = "ST2067-21:2020:5.5.2/J2KHtNotAllowed Error"
+description = "The App #2E 2020 base package with these changes: in the picture Track File, the PictureCompression of the File Descriptor is set to the UL 060e2b34.0401010d.04010202.03010801; bytes 1 to 2 of the body of the SIZ marker segment of each JPEG 2000 codestream are set to 40 00; the Rsiz of the JPEG2000SubDescriptor is set to the bytes 4000. This goes against the recommendation of ST 2067-21:2020 §5.5.2 (J2K ht not allowed); imferno reports it as a warning."
+expect = "ST2067-21:2020:5.5.2/J2KHtNotAllowed Warning"
 
 [[track_file]]
 role = "picture"
@@ -24,3 +24,11 @@ track_files = ["picture", "audio", "timed-text"]
 [[mutation]]
 target = "trackfile/picture/item/descriptor/PictureCompression"
 value = "hex:060e2b340401010d0401020203010801"
+
+[[mutation]]
+target = "trackfile/picture/codestream/patch/SIZ"
+value = "patch:0:4000"
+
+[[mutation]]
+target = "trackfile/picture/item/JPEG2000SubDescriptor/Rsiz"
+value = "hex:4000"

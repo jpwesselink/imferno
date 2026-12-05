@@ -13,6 +13,12 @@ pub use crate::validation::App2EEdition;
 
 type E = App2EEdition;
 
+/// Why the JPEG 2000 table rules report a Warning (C5).
+const SHALL_SUPPORT: &str = "The table is worded as the combinations implementations shall support, not as the only combinations a file may use: a combination outside it is not explicitly forbidden. imferno reads the table as the combinations a file is expected to use and reports one outside it as a Warning, not an Error; the strength is an interpretation, an open question.";
+
+/// How the JPEG 2000 table rules on the CPL's descriptor read the table.
+const TABLE_READING: &str = "The table is worded as the combinations implementations shall support; imferno reads it as the combinations of profile, operating level, sublevel and image frame dimensions a file is expected to use. Checked on the Picture Essence Coding label and the StoredWidth and StoredHeight of the CPL's image descriptor; the codestream itself has CodestreamProfileNotListed.";
+
 /// Color system designator is not in the permitted set.
 pub static ColorSystem: Rule<E> = Rule {
     name: "ColorSystem",
@@ -858,7 +864,10 @@ pub static J2KHtNotAllowed: Rule<E> = Rule {
     editions: &[
         absent(E::V2014).verified(),
         absent(E::V2016),
-        checked(E::V2020, "5.5.2", Shall).interpret("The table is worded as the combinations implementations shall support; imferno treats them as the permitted combinations of profile and image frame dimensions.", None),
+        checked(E::V2020, "5.5.2", Shall)
+            .severity(Severity::Warning)
+            .reason(SHALL_SUPPORT)
+            .interpret(TABLE_READING, None),
         absent(E::V2023).verified(),
         absent(E::V2026).verified(),
     ],
@@ -873,9 +882,18 @@ pub static J2K4KResolution: Rule<E> = Rule {
     editions: &[
         absent(E::V2014).verified(),
         absent(E::V2016),
-        checked(E::V2020, "5.5.2", Shall).interpret("The table is worded as the combinations implementations shall support; imferno treats them as the permitted combinations of profile and image frame dimensions.", None),
-        checked(E::V2023, "5.5.2", Shall).interpret("The table is worded as the combinations implementations shall support; imferno treats them as the permitted combinations of profile and image frame dimensions.", None),
-        checked(E::V2026, "6.5.2", Shall).interpret("The table is worded as the combinations implementations shall support; imferno treats them as the permitted combinations of profile and image frame dimensions.", None),
+        checked(E::V2020, "5.5.2", Shall)
+            .severity(Severity::Warning)
+            .reason(SHALL_SUPPORT)
+            .interpret(TABLE_READING, None),
+        checked(E::V2023, "5.5.2", Shall)
+            .severity(Severity::Warning)
+            .reason(SHALL_SUPPORT)
+            .interpret(TABLE_READING, None),
+        checked(E::V2026, "6.5.2", Shall)
+            .severity(Severity::Warning)
+            .reason(SHALL_SUPPORT)
+            .interpret(TABLE_READING, None),
     ],
 };
 
@@ -888,9 +906,18 @@ pub static J2K2KResolution: Rule<E> = Rule {
     editions: &[
         absent(E::V2014).verified(),
         absent(E::V2016),
-        checked(E::V2020, "5.5.2", Shall).interpret("The table is worded as the combinations implementations shall support; imferno treats them as the permitted combinations of profile and image frame dimensions.", None),
-        checked(E::V2023, "5.5.2", Shall).interpret("The table is worded as the combinations implementations shall support; imferno treats them as the permitted combinations of profile and image frame dimensions.", None),
-        checked(E::V2026, "6.5.2", Shall).interpret("The table is worded as the combinations implementations shall support; imferno treats them as the permitted combinations of profile and image frame dimensions.", None),
+        checked(E::V2020, "5.5.2", Shall)
+            .severity(Severity::Warning)
+            .reason(SHALL_SUPPORT)
+            .interpret(TABLE_READING, None),
+        checked(E::V2023, "5.5.2", Shall)
+            .severity(Severity::Warning)
+            .reason(SHALL_SUPPORT)
+            .interpret(TABLE_READING, None),
+        checked(E::V2026, "6.5.2", Shall)
+            .severity(Severity::Warning)
+            .reason(SHALL_SUPPORT)
+            .interpret(TABLE_READING, None),
     ],
 };
 
@@ -903,9 +930,9 @@ pub static J2KBcpResolution: Rule<E> = Rule {
     editions: &[
         absent(E::V2014).verified(),
         absent(E::V2016),
-        checked(E::V2020, "5.5.2", Shall).interpret("The table is worded as the combinations implementations shall support; imferno treats them as the permitted combinations of profile and image frame dimensions.", None),
-        checked(E::V2023, "5.5.2", Shall).interpret("The table is worded as the combinations implementations shall support; imferno treats them as the permitted combinations of profile and image frame dimensions.", None),
-        checked(E::V2026, "6.5.2", Shall).interpret("The table is worded as the combinations implementations shall support; imferno treats them as the permitted combinations of profile and image frame dimensions.", None),
+        checked(E::V2020, "5.5.2", Shall).severity(Severity::Warning).reason(SHALL_SUPPORT).interpret(TABLE_READING, None),
+        checked(E::V2023, "5.5.2", Shall).severity(Severity::Warning).reason(SHALL_SUPPORT).interpret(TABLE_READING, None),
+        checked(E::V2026, "6.5.2", Shall).severity(Severity::Warning).reason(SHALL_SUPPORT).interpret(TABLE_READING, None),
     ],
 };
 
@@ -913,14 +940,14 @@ pub static J2KBcpResolution: Rule<E> = Rule {
 pub static J2KProfileNotAllowed: Rule<E> = Rule {
     name: "J2KProfileNotAllowed",
     category: Category::Encoding,
-    description: "The JPEG 2000 profile is not listed in the edition's JPEG 2000 profile table.",
+    description: "The Picture Essence Coding label names a JPEG 2000 profile, operating level or sublevel that the edition's JPEG 2000 table does not list: an 8K IMF profile before 2026, a Mainlevel above the column's (2k: 6, 4k: 8, 8k: 10), a lossy IMF profile at Sublevel 0 or a reversible one at another Sublevel, a Broadcast Contribution level the table leaves out, or another JPEG 2000 profile label of the SMPTE Labels register.",
     example: Some("<PictureCompression>urn:smpte:ul:060e2b34.0401010d.04010202.03010403</PictureCompression>  <!-- 8K IMF profile, not in the 2023 table -->"),
     editions: &[
         absent(E::V2014).verified(),
         absent(E::V2016),
-        checked(E::V2020, "5.5.2", Shall).interpret("The table is worded as the combinations implementations shall support; imferno treats them as the permitted combinations of profile and image frame dimensions.", None),
-        checked(E::V2023, "5.5.2", Shall).interpret("The table is worded as the combinations implementations shall support; imferno treats them as the permitted combinations of profile and image frame dimensions.", None),
-        absent(E::V2026).verified(),
+        checked(E::V2020, "5.5.2", Shall).severity(Severity::Warning).reason(SHALL_SUPPORT).interpret(TABLE_READING, None),
+        checked(E::V2023, "5.5.2", Shall).severity(Severity::Warning).reason(SHALL_SUPPORT).interpret(TABLE_READING, None),
+        checked(E::V2026, "6.5.2", Shall).severity(Severity::Warning).reason(SHALL_SUPPORT).interpret(TABLE_READING, None),
     ],
 };
 
@@ -1014,7 +1041,7 @@ pub static J2K8KResolution: Rule<E> = Rule {
         absent(E::V2016).verified(),
         absent(E::V2020).verified(),
         absent(E::V2023).verified(),
-        checked(E::V2026, "6.5.2", Shall).interpret("The table is worded as the combinations implementations shall support; imferno treats them as the permitted combinations of profile and image frame dimensions.", None),
+        checked(E::V2026, "6.5.2", Shall).severity(Severity::Warning).reason(SHALL_SUPPORT).interpret(TABLE_READING, None),
     ],
 };
 
@@ -1072,7 +1099,7 @@ pub static PictureEssenceCoding: Rule<E> = Rule {
     example: Some("<PictureCompression>urn:smpte:ul:060e2b34.04010107.04010202.03010100</PictureCompression>  <!-- JPEG 2000 node label -->"),
     editions: &[
         absent(E::V2014).verified(),
-        checked(E::V2016, "6.1.4", Shall).interpret("2016 has the same SHALL as later editions; only the JPEG 2000 node labels (03010100, 03010800), which name no profile or level, are reported.", None),
+        checked(E::V2016, "6.1.4", Shall).interpret("2016 has the same SHALL as later editions; only the JPEG 2000 node labels (03010100, 03010800), which name no profile or level, are reported. Whether another JPEG 2000 label names a profile and operating level of Section 5.3, and the one the codestream uses, is not checked: the profiles are those of ISO/IEC 15444-1:2004/Amd 7, which imferno does not have. Such a label is JPEG 2000 and is not reported as another coding.", None),
         checked(E::V2020, "6.2.5", Shall),
         checked(E::V2023, "6.2.5", Shall),
         checked(E::V2026, "7.2.5", Shall),
@@ -1089,8 +1116,8 @@ pub static HtCodestreamConstraints: Rule<E> = Rule {
         absent(E::V2014).verified(),
         absent(E::V2016).verified(),
         absent(E::V2020).verified(),
-        checked(E::V2023, "I", Shall).interpret("Checked on the JPEG 2000 sub-descriptor of the CPL, and on the main header of the codestream of the first frame of each Image Track File the CPL's Main Image Virtual Track plays (the other frames are not read; an encrypted Track File is read only when its frame is plaintext: every Plaintext Offset equal to its Source Length, or a CipherAlgorithm of all zeros; a first frame not read is named in IMFERNO:Mxf/CodestreamNotChecked or IMFERNO:Package/EncryptedEssenceNotChecked). In the codestream the COC marker segments are held to the same table rows as COD (the same decomposition levels and code-block size for all components, code-block style, transform and precincts), and an RGN marker breaks the RGNFREE set. The PPM, TLM and POC markers and the tile-parts have rules of their own. Sub-sampling \"XRsiz = 2 for i = {2,3}\": the text does not say whether i counts from one (C'B, C'R) or from zero as in ITU-T T.800; until the reading is settled, both readings are accepted and only what both reject is reported. Precinct size PPx = PPy = 7 for the NLLL band is required as written: the table also requires the LOCAL codestream set, which ITU-T T.814 8.6 defines with PPx + PPy <= 14 at the lowest resolution level (Annex I NOTE 4).", None),
-        checked(E::V2026, "H", Shall).interpret("Checked on the JPEG 2000 sub-descriptor of the CPL, and on the main header of the codestream of the first frame of each Image Track File the CPL's Main Image Virtual Track plays (the other frames are not read; an encrypted Track File is read only when its frame is plaintext: every Plaintext Offset equal to its Source Length, or a CipherAlgorithm of all zeros; a first frame not read is named in IMFERNO:Mxf/CodestreamNotChecked or IMFERNO:Package/EncryptedEssenceNotChecked). In the codestream the COC marker segments are held to the same table rows as COD (the same decomposition levels and code-block size for all components, code-block style, transform and precincts), and an RGN marker breaks the RGNFREE set. The PPM, TLM and POC markers and the tile-parts have rules of their own. Sub-sampling \"XRsiz = 2 for i = {2,3}\": the text does not say whether i counts from one (C'B, C'R) or from zero as in ITU-T T.800; until the reading is settled, both readings are accepted and only what both reject is reported. Precinct size PPx = PPy = 7 for the NLLL band is required as written: the table also requires the LOCAL codestream set, which ITU-T T.814 8.6 defines with PPx + PPy <= 14 at the lowest resolution level (Annex H NOTE 4).", None),
+        checked(E::V2023, "I", Shall).interpret("Checked on the JPEG 2000 sub-descriptor of the CPL, and on the main header of the codestream of the first frame of each Image Track File the CPL's Main Image Virtual Track plays (the other frames are not read; an encrypted Track File is read only when its frame is plaintext: every Plaintext Offset equal to its Source Length, or a CipherAlgorithm of all zeros; a first frame not read is named in IMFERNO:Mxf/CodestreamNotChecked or IMFERNO:Package/EncryptedEssenceNotChecked). In the codestream the COC marker segments are held to the same table rows as COD (the same decomposition levels and code-block size for all components, code-block style, transform and precincts), and an RGN marker breaks the RGNFREE set; a main header without a CAP marker segment breaks the Capabilities row (Pcap15 = 1) and the Codestream row (ISO/IEC 15444-15:2019 A.3.1: \"The CAP marker segment shall be present.\"), as the sub-descriptor without J2KExtendedCapabilities has J2KExtendedCapabilities. The PPM, TLM and POC markers and the tile-parts have rules of their own. Sub-sampling \"XRsiz = 2 for i = {2,3}\": i counts from one, so i = 2, 3 are C'B and C'R. The component ordering table (§5.5.3 Table 7) numbers the components from zero (Y' or R' 0, C'B 1, C'R 2); counted from zero, i = 2 would be C'R and i = 3 a component that three-component Y'C'BC'R does not have, which gives no usable layout. A layout only the from-zero reading would accept is reported. Precinct size PPx = PPy = 7 for the NLLL band is required as written: the table also requires the LOCAL codestream set, which ITU-T T.814 8.6 defines with PPx + PPy <= 14 at the lowest resolution level (Annex I NOTE 4).", None),
+        checked(E::V2026, "H", Shall).interpret("Checked on the JPEG 2000 sub-descriptor of the CPL, and on the main header of the codestream of the first frame of each Image Track File the CPL's Main Image Virtual Track plays (the other frames are not read; an encrypted Track File is read only when its frame is plaintext: every Plaintext Offset equal to its Source Length, or a CipherAlgorithm of all zeros; a first frame not read is named in IMFERNO:Mxf/CodestreamNotChecked or IMFERNO:Package/EncryptedEssenceNotChecked). In the codestream the COC marker segments are held to the same table rows as COD (the same decomposition levels and code-block size for all components, code-block style, transform and precincts), and an RGN marker breaks the RGNFREE set; a main header without a CAP marker segment breaks the Capabilities row (Pcap15 = 1) and the Codestream row (ISO/IEC 15444-15:2019 A.3.1: \"The CAP marker segment shall be present.\"), as the sub-descriptor without J2KExtendedCapabilities has J2KExtendedCapabilities. The PPM, TLM and POC markers and the tile-parts have rules of their own. Sub-sampling \"XRsiz = 2 for i = {2,3}\": i counts from one, so i = 2, 3 are C'B and C'R. The component ordering table (§6.5.3 Table 6) numbers the components from zero (Y' or R' 0, C'B 1, C'R 2); counted from zero, i = 2 would be C'R and i = 3 a component that three-component Y'C'BC'R does not have, which gives no usable layout. A layout only the from-zero reading would accept is reported. Precinct size PPx = PPy = 7 for the NLLL band is required as written: the table also requires the LOCAL codestream set, which ITU-T T.814 8.6 defines with PPx + PPy <= 14 at the lowest resolution level (Annex H NOTE 4).", None),
     ],
 };
 
@@ -1236,6 +1263,51 @@ pub static HtParameterBBelowTable: Rule<E> = Rule {
         absent(E::V2020).verified(),
         checked(E::V2023, "I", Shall).verified().severity(Severity::Warning).reason("The text gives B as a value \"calculated according to\" the table; an open interpretation question asks that the table values be maxima, which a smaller B meets. Until the reading is settled for this edition a smaller B is not an Error.").interpret(first_frame!("Ccap15 bit 5 picks the table: zero Table I.2 (APP2.HT.REV), one Table I.3 (APP2.HT.IRV); a COD transform that does not match it (5-3 for REV, 9-7 for IRV) is reported as HtCodestreamConstraints. The table row of Ssiz (7, 9, 11 or 15, the same for all components) gives B; MAGB_P (bits 0-4 of Ccap15) gives B as ITU-T T.814 A.3.7 says. Another Ssiz has no row and is not checked."), None),
         checked(E::V2026, "H", Shall).verified().severity(Severity::Warning).reason("The text gives the APP2.HT.REV B as a value \"calculated according to\" Table H.2; an open interpretation question asks that the table values be maxima, which a smaller B meets, and this edition made that change for APP2.HT.IRV only. Until the reading is settled a smaller B is not an Error.").interpret(first_frame!("APP2.HT.REV only, as Ccap15 bit 5 zero says (a COD transform other than 5-3 with it is reported as HtCodestreamConstraints): the Table H.2 row of Ssiz (7, 9, 11 or 15, the same for all components) and the column of SGcod.C and the number of decomposition levels give B; MAGB_P (bits 0-4 of Ccap15) gives B as ITU-T T.814 A.3.7 says. The header of Table H.2 is malformed (four column headings over three columns of values, the SGcod.C = 1 headings in the other order); the column order of 2023 Table I.2 is assumed: SGcod.C = 0 and NL <= 5; SGcod.C = 0 and NL > 5 or SGcod.C = 1 and NL <= 5; SGcod.C = 1 and NL > 5. Another Ssiz has no row and is not checked."), None),
+    ],
+};
+
+/// The codestream's JPEG 2000 profile and frame size are not a combination of the edition's table.
+pub static CodestreamProfileNotListed: Rule<E> = Rule {
+    name: "CodestreamProfileNotListed",
+    category: Category::Encoding,
+    description: "The JPEG 2000 profile, operating level and sublevel the Rsiz of the codestream gives (ITU-T T.800 Table A.10), with the image size of the codestream, are not a combination of the edition's JPEG 2000 table (2020 and 2023 Table 6, 2026 Table 5). In 2023 and 2026 an HT-J2K codestream (Rsiz bit 14, and Pcap15 in the CAP marker segment) is in the HT-J2K entries; an Rsiz with bit 14 set and no CAP marker segment, or one without Pcap15, names extended capabilities other than HT-J2K, which the table does not list. In 2020 an Rsiz with bit 14 set is a value its ITU-T T.800 (11/2015) Table A.10 reserves, and the table has no HT-J2K. Not checked for ST 2067-21:2016, whose profiles are those of ISO/IEC 15444-1:2004/Amd 7, a text imferno does not have.",
+    example: Some("Rsiz 0611h (8k IMF Single Tile Lossy Profile Mainlevel 1 Sublevel 1) in a Track File of an App #2E 2020 CPL"),
+    editions: &[
+        absent(E::V2014).verified(),
+        absent(E::V2016),
+        checked(E::V2020, "5.5.2", Shall).verified().severity(Severity::Warning).reason(SHALL_SUPPORT).interpret(first_frame!("The profile, Mainlevel and Sublevel are read from Rsiz as ITU-T T.800 (11/2015) | ISO/IEC 15444-1:2016 Table A.10 gives them; an Rsiz with bit 14 or 15 set is a value that table reserves (\"All other values reserved\"), named as such: this edition cites neither the 2019 text, which gives those bits a meaning, nor ISO/IEC 15444-15. The image is Xsiz - XOsiz by Ysiz - YOsiz: the frame, or for interlaced essence the field (one per codestream), which is held to the column as it is (a frame twice as high is not checked against the column height; the frame layout has rules of its own). A column lists a lossy IMF profile at the Sublevels Table A.53 allows at its Mainlevel, except Sublevel 0, and a reversible one at Sublevel 0 only. The table is worded as the combinations implementations shall support; it is read as the combinations a file is expected to use."), None),
+        checked(E::V2023, "5.5.2", Shall).verified().severity(Severity::Warning).reason(SHALL_SUPPORT).interpret(first_frame!("The profile, Mainlevel and Sublevel are read from Rsiz as ITU-T T.800 (06/2019) | ISO/IEC 15444-1:2019 Table A.10 gives them. An Rsiz with bit 14 set (and bit 15 clear) is an HT-J2K codestream, listed in each column, when the CAP marker segment identifies the extended capabilities as ISO/IEC 15444-15 (Pcap15 set; ITU-T T.800 (06/2019) Table A.10 NOTE 1, ISO/IEC 15444-15:2019 A.2 and A.3.1); without a CAP marker segment, or with one without Pcap15, it names other extended capabilities, which the table does not list (the HT-J2K constraints table reports the missing CAP marker or Pcap15). The image is Xsiz - XOsiz by Ysiz - YOsiz: the frame, or for interlaced essence the field (one per codestream), which is held to the column as it is (a frame twice as high is not checked against the column height; the frame layout has rules of its own). A column lists a lossy IMF profile at the Sublevels Table A.53 allows at its Mainlevel, except Sublevel 0, and a reversible one at Sublevel 0 only. The table is worded as the combinations implementations shall support; it is read as the combinations a file is expected to use."), None),
+        checked(E::V2026, "6.5.2", Shall).verified().severity(Severity::Warning).reason(SHALL_SUPPORT).interpret(first_frame!("The profile, Mainlevel and Sublevel are read from Rsiz as ITU-T T.800 (06/2019) | ISO/IEC 15444-1:2019 Table A.10 gives them. An Rsiz with bit 14 set (and bit 15 clear) is an HT-J2K codestream, listed in each column, when the CAP marker segment identifies the extended capabilities as ISO/IEC 15444-15 (Pcap15 set; ITU-T T.800 (06/2019) Table A.10 NOTE 1, ISO/IEC 15444-15:2019 A.2 and A.3.1); without a CAP marker segment, or with one without Pcap15, it names other extended capabilities, which the table does not list (the HT-J2K constraints table reports the missing CAP marker or Pcap15). The image is Xsiz - XOsiz by Ysiz - YOsiz: the frame, or for interlaced essence the field (one per codestream), which is held to the column as it is (a frame twice as high is not checked against the column height; the frame layout has rules of its own). A column lists a lossy IMF profile at the Sublevels Table A.53 allows at its Mainlevel, except Sublevel 0, and a reversible one at Sublevel 0 only. The table is worded as the combinations implementations shall support; it is read as the combinations a file is expected to use."), None),
+    ],
+};
+
+/// The codestream breaks a constraint of the JPEG 2000 profile its Rsiz names.
+pub static CodestreamProfileConstraints: Rule<E> = Rule {
+    name: "CodestreamProfileConstraints",
+    category: Category::Encoding,
+    description: "The main header or a tile-part header of the codestream breaks a codestream restriction of the Broadcast Contribution or IMF profile its Rsiz names (ITU-T T.800 Tables A.48 to A.54): the operating level or sublevel, image size, tiles, image and tile origin, sub-sampling, number of components, bit depth, RGN, PPM and PPT markers, COD, COC, QCD and QCC outside the main header, decomposition levels, layers, code-block size and style, transform, precincts, progression order, POC marker, tile-parts or TLM marker. The maximum components sampling rate and compressed bit rate of the level are not checked: they need the frame rate and the size of every frame. Not checked for ST 2067-21:2016, whose profiles are those of ISO/IEC 15444-1:2004/Amd 7, a text imferno does not have.",
+    example: Some("Rsiz 0436h (2k IMF Single Tile Lossy Profile), COD with progression order RPCL  <!-- the profile has CPRL -->"),
+    editions: &[
+        absent(E::V2014).verified(),
+        absent(E::V2016),
+        checked(E::V2020, "5.5.2", Shall).verified().interpret(first_frame!("The JPEG 2000 profiles are those of ISO/IEC 15444-1:2016 (ITU-T T.800 (11/2015)): the restrictions of Tables A.48, A.51 and A.52 that the main header and tile-part headers show, and the levels and sublevels of Tables A.49, A.50 and A.53, are checked for the profile the Rsiz names, whether or not the edition's table lists it. Sub-sampling \"XRsiz1 = 1, XRsizi = 2 for remaining components\" (Broadcast Contribution also \"XRsiz4 = 1\"): the components count from one, XRsiz1 being the first component (Y' or R'). The component ordering table (§5.5.3 Table 7) numbers the components from zero; counted from zero, XRsiz1 would be C'B and Y' would be sub-sampled, which gives no usable layout. A layout only the from-zero reading would accept is reported. The reversible IMF profiles bound the decomposition levels by XTsiz from 1024 up; for a tile narrower than 1024 no row applies and only NL >= 1 is checked. Not checked: the maximum components sampling rate and compressed bit rate (Tables A.49, A.50, A.53, A.54), and that every image of the codestream has the same decomposition levels."), None),
+        checked(E::V2023, "5.5.2", Shall).verified().interpret(first_frame!("The JPEG 2000 profiles are those of ISO/IEC 15444-1:2019 (ITU-T T.800 (06/2019)): the restrictions of Tables A.48, A.51 and A.52 that the main header and tile-part headers show, and the levels and sublevels of Tables A.49, A.50 and A.53, are checked for the profile the Rsiz names (bits 14 and 15 clear), whether or not the edition's table lists it. Sub-sampling \"XRsiz1 = 1, XRsizi = 2 for remaining components\" (Broadcast Contribution also \"XRsiz4 = 1\"): the components count from one, XRsiz1 being the first component (Y' or R'). The component ordering table (§5.5.3 Table 7) numbers the components from zero; counted from zero, XRsiz1 would be C'B and Y' would be sub-sampled, which gives no usable layout. A layout only the from-zero reading would accept is reported. The reversible IMF profiles bound the decomposition levels by XTsiz from 1024 up; for a tile narrower than 1024 no row applies and only NL >= 1 is checked. Not checked: the maximum components sampling rate and compressed bit rate (Tables A.49, A.50, A.53, A.54), and that every image of the codestream has the same decomposition levels. HT-J2K codestreams have the Annex I rules."), None),
+        checked(E::V2026, "6.5.2", Shall).verified().interpret(first_frame!("The JPEG 2000 profiles are those of ISO/IEC 15444-1:2019 (ITU-T T.800 (06/2019)): the restrictions of Tables A.48, A.51 and A.52 that the main header and tile-part headers show, and the levels and sublevels of Tables A.49, A.50 and A.53, are checked for the profile the Rsiz names (bits 14 and 15 clear), whether or not the edition's table lists it. Sub-sampling \"XRsiz1 = 1, XRsizi = 2 for remaining components\" (Broadcast Contribution also \"XRsiz4 = 1\"): the components count from one, XRsiz1 being the first component (Y' or R'). The component ordering table (§6.5.3 Table 6) numbers the components from zero; counted from zero, XRsiz1 would be C'B and Y' would be sub-sampled, which gives no usable layout. A layout only the from-zero reading would accept is reported. The reversible IMF profiles bound the decomposition levels by XTsiz from 1024 up; for a tile narrower than 1024 no row applies and only NL >= 1 is checked. Not checked: the maximum components sampling rate and compressed bit rate (Tables A.49, A.50, A.53, A.54), and that every image of the codestream has the same decomposition levels. HT-J2K codestreams have the Annex H rules."), None),
+    ],
+};
+
+/// The Picture Essence Coding label names another profile, level or coding than the codestream.
+pub static PictureEssenceCodingRsiz: Rule<E> = Rule {
+    name: "PictureEssenceCodingRsiz",
+    category: Category::Encoding,
+    description: "The Picture Essence Coding of the Track File's image descriptor names a JPEG 2000 profile, operating level or sublevel other than the one the Rsiz of its codestream gives, or names HT-J2K for a codestream that is not HT-J2K (2023, 2026: Rsiz bit 14 with Pcap15 in the CAP marker segment; 2020, which cites no ISO/IEC 15444-15: an Rsiz without bit 14). Not checked for ST 2067-21:2016, whose profiles are those of ISO/IEC 15444-1:2004/Amd 7, a text imferno does not have.",
+    example: Some("<PictureCompression>urn:smpte:ul:060e2b34.0401010d.04010202.03010212</PictureCompression> (2k IMF Single Tile Lossy Mainlevel 6 Sublevel 3) for a codestream of Rsiz 0426h (Sublevel 2)"),
+    editions: &[
+        absent(E::V2014).verified(),
+        absent(E::V2016),
+        checked(E::V2020, "6.2.5", Shall).verified().interpret(first_frame!("The Broadcast Contribution and IMF profile labels of the SMPTE Labels register (04010202.030101xx, xx 11h to 17h; 04010202.0301ppxx, pp 02h to 07h, xx numbering the Mainlevel and Sublevel combinations of Table A.53) are compared with the Rsiz of the codestream as ITU-T T.800 (11/2015) | ISO/IEC 15444-1:2016 Table A.10 gives it, where an Rsiz with bit 14 or 15 set is a value that table reserves. This edition cites no ISO/IEC 15444-15: the HT-J2K label 04010202.03010801 names no profile of its text, and is reported for a codestream whose Rsiz does not have bit 14 set; with bit 14 set, a reserved value, it is not compared (J2KHtNotAllowed reports the label). Other labels (the JPEG 2000 node labels, the Digital Cinema profiles) are not compared. The label of the Track File header's descriptor is compared; the CPL copy has EssenceDescriptorDiffersFromTrackFile."), None),
+        checked(E::V2023, "6.2.5", Shall).verified().interpret(first_frame!("The Broadcast Contribution and IMF profile labels of the SMPTE Labels register (04010202.030101xx, xx 11h to 17h; 04010202.0301ppxx, pp 02h to 07h, xx numbering the Mainlevel and Sublevel combinations of Table A.53) are compared with the Rsiz of the codestream as ITU-T T.800 (06/2019) | ISO/IEC 15444-1:2019 Table A.10 gives it, and the HT-J2K label 04010202.03010801 is held to an HT-J2K codestream: Rsiz bit 14 set, bit 15 clear, and a CAP marker segment with Pcap15 set (ITU-T T.800 (06/2019) Table A.10 NOTE 1, ISO/IEC 15444-15:2019 A.2 and A.3.1); other labels (the JPEG 2000 node labels, the Digital Cinema profiles) are not compared. The label of the Track File header's descriptor is compared; the CPL copy has EssenceDescriptorDiffersFromTrackFile."), None),
+        checked(E::V2026, "7.2.5", Shall).verified().interpret(first_frame!("The Broadcast Contribution and IMF profile labels of the SMPTE Labels register (04010202.030101xx, xx 11h to 17h; 04010202.0301ppxx, pp 02h to 07h, xx numbering the Mainlevel and Sublevel combinations of Table A.53) are compared with the Rsiz of the codestream as ITU-T T.800 (06/2019) | ISO/IEC 15444-1:2019 Table A.10 gives it, and the HT-J2K label 04010202.03010801 is held to an HT-J2K codestream: Rsiz bit 14 set, bit 15 clear, and a CAP marker segment with Pcap15 set (ITU-T T.800 (06/2019) Table A.10 NOTE 1, ISO/IEC 15444-15:2019 A.2 and A.3.1); other labels (the JPEG 2000 node labels, the Digital Cinema profiles) are not compared. The label of the Track File header's descriptor is compared; the CPL copy has EssenceDescriptorDiffersFromTrackFile."), None),
     ],
 };
 
@@ -1427,6 +1499,9 @@ pub static ALL: &[&dyn AnyRule] = &[
     &HtTileParts,
     &HtParameterBAboveTable,
     &HtParameterBBelowTable,
+    &CodestreamProfileNotListed,
+    &CodestreamProfileConstraints,
+    &PictureEssenceCodingRsiz,
     &DisplayF2OffsetProgressive,
     &MasteringDisplayAllOrNone,
     &MasteringDisplayNotAllowed,

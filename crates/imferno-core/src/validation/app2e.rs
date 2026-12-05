@@ -26,6 +26,7 @@
 
 mod codestream;
 mod descriptor_extras;
+mod profile;
 
 pub use codestream::{codestream_issues, FirstFrame, ImageEssence};
 
@@ -1113,6 +1114,61 @@ impl App2E {
             || !st2067_21::RequiredStoredWidth.in_edition(self.edition)
     }
 
+    /// A Picture Essence Coding that is none of the JPEG 2000 labels
+    /// [`crate::cpl::VideoCodec`] knows. Another label of the JPEG 2000
+    /// node (04010202.0301xxxx: a profile, level or sublevel the table does
+    /// not list) is J2KProfileNotAllowed from 2020 on, whose tables list
+    /// the profiles. It is JPEG 2000, so not J2KRequired: in ST 2067-21:2016
+    /// and ST 2067-20, whose profile tables are not checked (they need
+    /// ISO/IEC 15444-1:2004/Amd 7 and Amd 3), nothing is reported. Any
+    /// other label is J2KRequired.
+    fn report_not_a_listed_codec(
+        &self,
+        codec: &crate::cpl::VideoCodec,
+        loc: &Location,
+        issues: &mut Vec<ValidationIssue>,
+    ) {
+        if let crate::cpl::VideoCodec::Unknown(ul) = codec {
+            if profile::is_j2k_label(ul) {
+                let Some(table) = self.j2k_table() else {
+                    return;
+                };
+                let name = match profile::from_label(ul) {
+                    Some(profile::LabelCoding::Part1(p)) => p.name(),
+                    _ => "a JPEG 2000 profile".to_string(),
+                };
+                issues.extend(
+                    self.issue(
+                        &st2067_21::J2KProfileNotAllowed,
+                        format!(
+                            "The image coding label names {name}, which {} does not list.",
+                            table.name()
+                        ),
+                    )
+                    .with_detail(format!(
+                        "Picture Essence Coding {ul} names {name}, a JPEG 2000 profile, operating \
+                         level or sublevel that {} of {} does not list",
+                        table.name(),
+                        self.edition.name()
+                    ))
+                    .with_location(loc.clone()),
+                );
+                return;
+            }
+        }
+        issues.extend(
+            self.issue(
+                &st2067_21::J2KRequired,
+                format!("The image is coded as {codec}; it must be JPEG 2000."),
+            )
+            .with_detail(format!(
+                "PictureCompression shall be JPEG 2000 for App2E, found: {}",
+                codec
+            ))
+            .with_location(loc.clone()),
+        );
+    }
+
     /// Validate a J2K PictureEssenceCoding UL against the edition's JPEG 2000
     /// profile table (2020 §5.5.2 Table 6, 2023 §5.5.2 Table 6, 2026 §6.5.2
     /// Table 5).
@@ -1339,17 +1395,7 @@ impl App2E {
         // §6.2.5: PictureCompression shall be JPEG 2000 (ISO 15444-1 or 15444-15)
         if let Some(ref codec) = rgba.picture_compression {
             if !codec.is_jpeg2000_family() {
-                issues.extend(
-                    self.issue(
-                        &st2067_21::J2KRequired,
-                        format!("The image is coded as {codec}; it must be JPEG 2000."),
-                    )
-                    .with_detail(format!(
-                        "PictureCompression shall be JPEG 2000 for App2E, found: {}",
-                        codec
-                    ))
-                    .with_location(loc.clone()),
-                );
+                self.report_not_a_listed_codec(codec, &loc, issues);
             } else {
                 // §6.2.5: J2K profile must be a recognized App2E profile with valid resolution.
                 if self.size_known_or_unrequired(rgba.stored_width, rgba.stored_height) {
@@ -1738,17 +1784,7 @@ impl App2E {
         // §6.2.5: PictureCompression shall be JPEG 2000
         if let Some(ref codec) = cdci.picture_compression {
             if !codec.is_jpeg2000_family() {
-                issues.extend(
-                    self.issue(
-                        &st2067_21::J2KRequired,
-                        format!("The image is coded as {codec}; it must be JPEG 2000."),
-                    )
-                    .with_detail(format!(
-                        "PictureCompression shall be JPEG 2000 for App2E, found: {}",
-                        codec
-                    ))
-                    .with_location(loc.clone()),
-                );
+                self.report_not_a_listed_codec(codec, &loc, issues);
             } else {
                 // §6.2.5: J2K profile must be a recognized App2E profile with valid resolution.
                 if self.size_known_or_unrequired(cdci.stored_width, cdci.stored_height) {
@@ -2606,18 +2642,19 @@ impl App2E {
             ));
         }
         // Sub-sampling: (XRsiz = 1 for all i) or (XRsiz = 2 for i = {2, 3}
-        // and 1 otherwise), YRsiz = 1 for all i. The table does not say
-        // whether i counts from one (positions 1, 2: C'B, C'R) or from zero
-        // as in T.800 (positions 2, 3). Until the reading is settled, both
-        // readings are accepted; only what both reject is reported.
+        // and 1 otherwise), YRsiz = 1 for all i. i counts from one: i = 2, 3
+        // are C'B and C'R, components 1 and 2 of the component ordering
+        // table (2023 Table 7, 2026 Table 6), which numbers them from zero
+        // (Y' 0, C'B 1, C'R 2). Counted from zero, i = 2 would be C'R and
+        // i = 3 a component three-component Y'C'BC'R does not have: no
+        // usable layout.
         let xr: Vec<u32> = sizing.iter().map(|c| c.xr_siz.unwrap_or(1)).collect();
         let yr_ok = sizing.iter().all(|c| c.yr_siz.unwrap_or(1) == 1);
-        let sub_sampled_at = |first: usize| {
-            xr.iter()
-                .enumerate()
-                .all(|(i, &v)| v == if i == first || i == first + 1 { 2 } else { 1 })
-        };
-        let xr_ok = xr.iter().all(|&v| v == 1) || sub_sampled_at(1) || sub_sampled_at(2);
+        let sub_sampled = xr
+            .iter()
+            .enumerate()
+            .all(|(i, &v)| v == if i == 1 || i == 2 { 2 } else { 1 });
+        let xr_ok = xr.iter().all(|&v| v == 1) || sub_sampled;
         if !(xr_ok && yr_ok) {
             let yr: Vec<u32> = sizing.iter().map(|c| c.yr_siz.unwrap_or(1)).collect();
             broken.push(format!("Sub-sampling: XRsiz {xr:?}, YRsiz {yr:?}"));
@@ -4258,20 +4295,13 @@ mod image_item_tests {
         xml
     }
 
-    /// Sub-sampling row "XRsiz = 2 for i = {2,3}": the text does not say
-    /// whether i counts from one (C'B, C'R) or from zero (T.800 numbering,
-    /// C'R and the fourth component). Until the reading is settled, both readings
-    /// are accepted and only what both reject is reported.
+    /// Sub-sampling row "XRsiz = 2 for i = {2,3}": i counts from one, so
+    /// i = 2, 3 are C'B and C'R (components 1 and 2 of the component
+    /// ordering table, numbered from zero). The from-zero reading (C'R and
+    /// a fourth component) is not accepted.
     #[test]
-    fn ht_sub_sampling_accepts_both_component_numberings() {
-        for xr in [
-            &[1, 1, 1][..],
-            &[1, 2, 2],
-            &[1, 2, 2, 1],
-            &[1, 1, 2],
-            &[1, 1, 2, 2],
-            &[1, 1, 1, 1],
-        ] {
+    fn ht_sub_sampling_counts_components_from_one() {
+        for xr in [&[1, 1, 1][..], &[1, 2, 2], &[1, 2, 2, 1], &[1, 1, 1, 1]] {
             assert_eq!(
                 ht_findings(App2EEdition::V2023, &with_xrsiz(xr)),
                 Vec::<String>::new(),
@@ -4281,6 +4311,8 @@ mod image_item_tests {
         for xr in [
             &[2, 1, 1][..],
             &[1, 2, 1],
+            &[1, 1, 2],
+            &[1, 1, 2, 2],
             &[1, 2, 2, 2],
             &[2, 2, 2],
             &[1, 3, 3],

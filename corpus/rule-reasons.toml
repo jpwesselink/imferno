@@ -310,6 +310,10 @@ reason = "A CPL is also an XML document of the package, so ST 2067-2 XmlDocument
 kind = "never-alone"
 reason = "At 59.94 frames per second a segment that is not a multiple of 5 frames holds a fractional number of audio samples, so the audio cannot end with the picture: ST 2067-3 SegmentDurationIntegerEditUnits fires with it (or AudioVirtualTrackMissing without audio)."
 
+["ST2067-21/CodestreamProfileNotListed"]
+kind = "never-alone"
+reason = "The Picture Essence Coding label names the codestream's profile, level and sublevel, or PictureEssenceCodingRsiz fires; a codestream outside the table then has a label outside it too, so J2KProfileNotAllowed, J2K4KResolution, J2K2KResolution, J2KBcpResolution or J2KHtNotAllowed fires with it (the cases of those rules carry it)."
+
 # ── ST 2067-20 ──
 
 ["ST2067-20/SegmentDurationMultiple"]

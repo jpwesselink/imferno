@@ -2,8 +2,8 @@ format = 5
 name = "j2k8k-resolution"
 case = "mutations/st2067-21-2026/j2k8k-resolution"
 seed = 10
-description = "The App #2E 2026 base package with one change: in the picture Track File, the PictureCompression of the File Descriptor is set to the UL 060e2b34.0401010d.04010202.03010403. This breaks ST 2067-21:2026 §6.5.2 (J2K8K resolution), reported as an error."
-expect = "ST2067-21:2026:6.5.2/J2K8KResolution Error"
+description = "The App #2E 2026 base package with these changes: in the picture Track File, the PictureCompression of the File Descriptor is set to the UL 060e2b34.0401010d.04010202.03010403; bytes 1 to 2 of the body of the SIZ marker segment of each JPEG 2000 codestream are set to 06 11; the Rsiz of the JPEG2000SubDescriptor is set to the bytes 0611. This goes against the recommendation of ST 2067-21:2026 §6.5.2 (J2K8K resolution); imferno reports it as a warning."
+expect = "ST2067-21:2026:6.5.2/J2K8KResolution Warning"
 
 [[track_file]]
 role = "picture"
@@ -24,3 +24,11 @@ track_files = ["picture", "audio", "timed-text"]
 [[mutation]]
 target = "trackfile/picture/item/descriptor/PictureCompression"
 value = "hex:060e2b340401010d0401020203010403"
+
+[[mutation]]
+target = "trackfile/picture/codestream/patch/SIZ"
+value = "patch:0:0611"
+
+[[mutation]]
+target = "trackfile/picture/item/JPEG2000SubDescriptor/Rsiz"
+value = "hex:0611"

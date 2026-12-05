@@ -105,10 +105,6 @@
     {
       "label": "#223 fix/iab-2026-partitions",
       "path": "/pr-223/"
-    },
-    {
-      "label": "#225 fix/iab-2026-single-element",
-      "path": "/pr-225/"
     }
   ],
   "latest": "/v3.0.1/"

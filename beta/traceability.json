@@ -7,7 +7,7 @@
     "rulesNegativeOnly": 0,
     "rulesWithTests": 653,
     "rulesWithoutTests": 50,
-    "testFunctions": 1932
+    "testFunctions": 1936
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -29340,6 +29340,7 @@
       "summary": "The bitstream is one Sound Element with the IAB Essence Element Key",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/iab_track_file.rs:an_encrypted_triplet_is_the_element_its_source_key_names",
         "crates/imferno-core/src/mxf/iab_track_file.rs:one_iab_element_in_the_file_in_every_edition",
         "crates/imferno-core/src/mxf/iab_track_file.rs:the_essence_is_one_iab_element"
       ]
@@ -30203,6 +30204,7 @@
       "summary": "The bitstream is one Sound Element with the IAB Essence Element Key",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/iab_track_file.rs:an_encrypted_triplet_is_the_element_its_source_key_names",
         "crates/imferno-core/src/mxf/iab_track_file.rs:one_iab_element_in_the_file_in_every_edition",
         "crates/imferno-core/src/mxf/iab_track_file.rs:the_essence_is_one_iab_element"
       ]
@@ -31062,6 +31064,7 @@
       "summary": "The bitstream is one Sound Element with the IAB Essence Element Key",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/iab_track_file.rs:an_encrypted_triplet_is_the_element_its_source_key_names",
         "crates/imferno-core/src/mxf/iab_track_file.rs:one_iab_element_in_the_file_in_every_edition",
         "crates/imferno-core/src/mxf/iab_track_file.rs:the_essence_is_one_iab_element"
       ]
@@ -31243,7 +31246,8 @@
       "summary": "Each Index Entry marks the start of an Edit Unit, counting the key and length of the essence element",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/iab_track_file.rs:index_rate_and_stream_offset"
+        "crates/imferno-core/src/mxf/iab_track_file.rs:index_rate_and_stream_offset",
+        "crates/imferno-core/src/mxf/iab_track_file.rs:the_stream_offset_is_not_checked_on_encrypted_essence"
       ]
     },
     {
@@ -32242,6 +32246,7 @@
       "summary": "Each data frame is KLV-wrapped with a Generic Container Data Element Key",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/isxd_essence.rs:encrypted_triplets_are_the_elements_their_source_keys_name",
         "crates/imferno-core/src/mxf/isxd_essence.rs:keys_are_checked"
       ]
     },
@@ -32304,6 +32309,7 @@
       "summary": "Only Data Elements are carried",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/isxd_essence.rs:encrypted_triplets_are_the_elements_their_source_keys_name",
         "crates/imferno-core/src/mxf/isxd_essence.rs:keys_are_checked"
       ]
     },
@@ -32323,6 +32329,7 @@
       "summary": "Each Data Item holds a single Data Element",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/isxd_essence.rs:encrypted_triplets_are_the_elements_their_source_keys_name",
         "crates/imferno-core/src/mxf/isxd_essence.rs:keys_are_checked"
       ]
     },
@@ -32342,6 +32349,7 @@
       "summary": "The data element key is Frame Wrapped ISXD Data",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/isxd_essence.rs:encrypted_triplets_are_the_elements_their_source_keys_name",
         "crates/imferno-core/src/mxf/isxd_essence.rs:keys_are_checked"
       ]
     },
@@ -41574,6 +41582,7 @@
       "id": "ST2067-201/EssenceElementInvalid",
       "negativeTests": [],
       "tests": [
+        "crates/imferno-core/src/mxf/iab_track_file.rs:an_encrypted_triplet_is_the_element_its_source_key_names",
         "crates/imferno-core/src/mxf/iab_track_file.rs:one_iab_element_in_the_file_in_every_edition",
         "crates/imferno-core/src/mxf/iab_track_file.rs:the_essence_is_one_iab_element"
       ]
@@ -41589,7 +41598,8 @@
       "id": "ST2067-201/IndexStreamOffsetWithoutKL",
       "negativeTests": [],
       "tests": [
-        "crates/imferno-core/src/mxf/iab_track_file.rs:index_rate_and_stream_offset"
+        "crates/imferno-core/src/mxf/iab_track_file.rs:index_rate_and_stream_offset",
+        "crates/imferno-core/src/mxf/iab_track_file.rs:the_stream_offset_is_not_checked_on_encrypted_essence"
       ]
     },
     {
@@ -41706,6 +41716,7 @@
       "id": "ST2067-202/DataElementKeyInvalid",
       "negativeTests": [],
       "tests": [
+        "crates/imferno-core/src/mxf/isxd_essence.rs:encrypted_triplets_are_the_elements_their_source_keys_name",
         "crates/imferno-core/src/mxf/isxd_essence.rs:keys_are_checked"
       ]
     },
@@ -41713,6 +41724,7 @@
       "id": "ST2067-202/DataItemNotSingleElement",
       "negativeTests": [],
       "tests": [
+        "crates/imferno-core/src/mxf/isxd_essence.rs:encrypted_triplets_are_the_elements_their_source_keys_name",
         "crates/imferno-core/src/mxf/isxd_essence.rs:keys_are_checked"
       ]
     },

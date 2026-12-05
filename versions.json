@@ -105,6 +105,10 @@
     {
       "label": "#223 fix/iab-2026-partitions",
       "path": "/pr-223/"
+    },
+    {
+      "label": "#228 feat/encrypted-not-fully-validated",
+      "path": "/pr-228/"
     }
   ],
   "latest": "/v3.0.1/"

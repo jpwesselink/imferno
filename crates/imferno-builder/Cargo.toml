@@ -6,6 +6,12 @@ description = "Writes small, structurally complete IMF Track Files and packages 
 license = "MIT AND OFL-1.1"
 publish = false
 
+[features]
+default = ["showcase"]
+# The title card codestreams of the showcase presets (src/showcase.rs,
+# showcase/), about 400 KB; the playground's wasm build leaves them out.
+showcase = []
+
 [dependencies]
 uuid = { workspace = true }
 sha1 = { workspace = true }

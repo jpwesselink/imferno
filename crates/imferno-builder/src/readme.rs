@@ -314,6 +314,22 @@ pub const PRESET_DESCRIPTIONS: &[(&str, &str)] = &[
         "The App #2E 2020 base package with the MCA Title left out of the audio's soundfield group label. This breaks ST 2067-2:2020 §5.3.6.5.",
     ),
     (
+        "app2v2013-showcase",
+        "A valid App #2 package under the 2013 editions that you can play: two seconds of a title card in HD 10-bit YCbCr 4:2:2 JPEG 2000 (Broadcast Contribution profile), stereo PCM with a 1 kHz tone on the left channel, then on the right, and timed text.",
+    ),
+    (
+        "app2e2020-ycc-showcase",
+        "A valid App #2E 2020 package that you can play: two seconds of a title card in HD 10-bit YCbCr 4:2:2 JPEG 2000 (IMF 2K profile), stereo PCM with a 1 kHz tone on the left channel, then on the right, and timed text.",
+    ),
+    (
+        "app2e2020-uhd-b12-pcm51-showcase",
+        "A valid App #2E 2020 package that you can play: two seconds of a title card in UHD 12-bit RGB JPEG 2000 (IMF 4K profile), 5.1 PCM with a tone on each channel in turn (1 kHz; 80 Hz on LFE), and timed text.",
+    ),
+    (
+        "app2e2023-uhd-ht-showcase",
+        "A valid App #2E 2023 package that you can play: two seconds of a title card in UHD 10-bit RGB High Throughput JPEG 2000, stereo PCM with a 1 kHz tone on the left channel, then on the right, and timed text.",
+    ),
+    (
         "app2e-two-editions",
         "Two CPLs, one of App #2E 2023 and one of App #2E 2026, that share one HD picture Track File. The first plays stereo audio, the second 5.1 audio.",
     ),

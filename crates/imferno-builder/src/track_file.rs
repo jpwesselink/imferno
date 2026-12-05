@@ -357,6 +357,9 @@ pub struct PictureBuilder {
     pub ht: bool,
     /// Bytes of dummy tile data per frame.
     pub payload: usize,
+    /// Every frame the committed title card codestream of these coding
+    /// parameters instead of dummy data ([`crate::showcase`]).
+    pub showcase: bool,
     /// `None`: derived from the seed.
     pub timestamp: Option<Timestamp>,
     pub role: String,
@@ -380,6 +383,7 @@ impl PictureBuilder {
             color,
             ht: false,
             payload: 64,
+            showcase: false,
             timestamp: None,
             role: "picture".into(),
         }
@@ -427,6 +431,11 @@ impl PictureBuilder {
         self.ht = ht;
         self
     }
+    /// The frames a title card you can look at ([`crate::showcase`]).
+    pub fn showcase(mut self, showcase: bool) -> Self {
+        self.showcase = showcase;
+        self
+    }
 
     /// The JPEG 2000 profile: its PictureCompression label symbol and Rsiz.
     fn profile(&self) -> (String, u16) {
@@ -463,8 +472,56 @@ impl PictureBuilder {
         }
     }
 
-    /// The JPEG 2000 coding parameters of the frames.
+    /// The JPEG 2000 coding parameters of the frames: for a showcase
+    /// picture those of its title card codestream ([`Self::showcase_card`]).
+    ///
+    /// # Panics
+    /// For a showcase picture of coding parameters no title card is
+    /// encoded with.
     pub fn j2k(&self) -> J2kParams {
+        if self.showcase {
+            return self
+                .showcase_card()
+                .unwrap_or_else(|| panic!("{}", self.no_card()))
+                .1;
+        }
+        self.declared_j2k()
+    }
+
+    /// The title card codestream of the coding parameters the builder
+    /// declares for this picture, and its parameters.
+    pub fn showcase_card(&self) -> Option<(&'static [u8], J2kParams)> {
+        crate::showcase::card_for(&self.declared_j2k())
+    }
+
+    /// Why [`Self::showcase_card`] has none.
+    pub fn no_card(&self) -> String {
+        let what = format!(
+            "{}x{} {}-bit {}{}, {}",
+            self.width,
+            self.height,
+            self.bit_depth,
+            match self.color {
+                ColorModel::Rgb444 => "RGB",
+                ColorModel::YCbCr422 => "YCbCr 4:2:2",
+            },
+            if self.ht { " HTJ2K" } else { "" },
+            self.profile().0
+        );
+        if crate::showcase::CARDS.is_empty() {
+            format!(
+                "showcase picture {what}: imferno-builder is built without its showcase feature"
+            )
+        } else {
+            format!(
+                "showcase picture {what}: no title card is encoded with these coding parameters \
+                 (crates/imferno-builder/showcase)"
+            )
+        }
+    }
+
+    /// The coding parameters the builder declares for the picture.
+    fn declared_j2k(&self) -> J2kParams {
         let s = self.bit_depth - 1;
         let components = match self.color {
             ColorModel::Rgb444 => vec![(s, 1, 1); 3],
@@ -626,12 +683,19 @@ impl PictureBuilder {
         }
         .build();
         let comment = crate::readme::essence_provenance(&self.role);
-        let frames = (0..self.frames)
-            .map(|i| {
-                let salt = derived_uuid(self.seed, &format!("{}/frame/{i}", self.role));
-                j2k.codestream(self.payload, salt.as_bytes()[0], &comment)
-            })
-            .collect();
+        let frames = match self.showcase_card().filter(|_| self.showcase) {
+            // The same title card every frame.
+            Some((card, _)) => {
+                let frame = crate::j2k::with_comment(card, &comment).expect("a main header");
+                vec![frame; self.frames as usize]
+            }
+            None => (0..self.frames)
+                .map(|i| {
+                    let salt = derived_uuid(self.seed, &format!("{}/frame/{i}", self.role));
+                    j2k.codestream(self.payload, salt.as_bytes()[0], &comment)
+                })
+                .collect(),
+        };
         let essence = Essence {
             key: gc_element_key(track_number),
             wrapping: Wrapping::Frame,
@@ -683,6 +747,9 @@ pub struct AudioBuilder {
     /// An ADM Audio Track File (ST 2067-204): the Channel Assignment of
     /// the ADM labeling framework and no MCA labels of ST 377-4.
     pub adm: bool,
+    /// A tone burst per channel, one channel after the other, instead of
+    /// silence ([`crate::showcase::pcm`]).
+    pub showcase: bool,
     /// `None`: derived from the seed.
     pub timestamp: Option<Timestamp>,
     pub role: String,
@@ -706,6 +773,7 @@ impl AudioBuilder {
             reference_image_edit_rate: Rate::new(24, 1),
             reference_audio_alignment_level: -20,
             adm: false,
+            showcase: false,
             timestamp: None,
             role: "audio".into(),
         }
@@ -718,6 +786,12 @@ impl AudioBuilder {
     /// do not define them.
     pub fn adm(mut self, adm: bool) -> Self {
         self.adm = adm;
+        self
+    }
+
+    /// A tone burst per channel you can hear ([`crate::showcase::pcm`]).
+    pub fn showcase(mut self, showcase: bool) -> Self {
+        self.showcase = showcase;
         self
     }
 
@@ -876,7 +950,19 @@ impl AudioBuilder {
         let essence = Essence {
             key: gc_element_key(track_number),
             wrapping: Wrapping::Clip,
-            elements: vec![vec![0u8; (self.samples * u64::from(block_align)) as usize]],
+            elements: vec![if self.showcase {
+                // 5.1 has its LFE channel fourth.
+                let lfe = (self.channels == 6 && !self.adm).then_some(3);
+                crate::showcase::pcm(
+                    self.samples,
+                    self.sample_rate,
+                    self.channels,
+                    self.bits,
+                    lfe,
+                )
+            } else {
+                vec![0u8; (self.samples * u64::from(block_align)) as usize]
+            }],
             // ST 382 §6.5.5: the length of a clip-wrapped wave element is
             // 8-byte BER long form.
             length: BerLength::Fixed(8),

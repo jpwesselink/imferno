@@ -2056,7 +2056,13 @@ mod tests {
         let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../test-data/ISXD/CompleteIMP/ISXD_TEST_1_01_dovi_isxd.mxf");
         if !path.exists() {
-            return; // the MXF test data is not checked in
+            // The MXF test data is not checked in (scripts/fetch-test-data.sh).
+            assert!(
+                std::env::var_os("CI").is_none(),
+                "fixture {} is missing in CI",
+                path.display()
+            );
+            return;
         }
         let issues = validate_mxf_essence(&path, St2067_2Edition::V2020);
         assert!(

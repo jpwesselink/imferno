@@ -77,6 +77,12 @@ jsonschema = { version = "0.60", default-features = false }
 pretty_assertions = { workspace = true }
 tempfile          = { workspace = true }
 xmloxide          = "0.4"
+# Tests run against the workspace's patched uppsala, so they expect the
+# per-element XSD paths of `uppsala-patched`. `cargo test --workspace` gets
+# the feature through feature unification (imferno-napi, imferno-wasm, ...);
+# this turns it on for `cargo test -p imferno-core` too. A path-only
+# dev-dependency is dropped by `cargo publish`.
+imferno-core = { path = ".", features = ["uppsala-patched"] }
 
 [[example]]
 name = "xsd_validate_spike"

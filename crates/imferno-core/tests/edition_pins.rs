@@ -420,7 +420,7 @@ fn disagreeing_pins_are_named() {
 
 /// ST 2067-201:2019 because only it cites the CPL's ST 2067-2:2016: the CPL
 /// itself names no ST 2067-201 edition, so the inference is announced with
-/// the pin to override it (IMF UG question #8).
+/// the pin to override it (an open interpretation question).
 #[test]
 fn iab_edition_inferred_from_the_core_is_announced() {
     let xml = std::fs::read_to_string(

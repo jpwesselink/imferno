@@ -53,7 +53,7 @@ under `test-data/generated/`; the last part of the name is enough when no
 other case ends the same way. The package's README and CPL Annotation carry the
 case name, the recipe hash and the builder format, so they say which recipe
 made the bytes. The same recipe and builder format give the same bytes: the
-664 recipes are committed with the SHA-256 of each
+670 recipes are committed with the SHA-256 of each
 package's files, and a test fails when those bytes change while the recipe
 and the builder format did not.
 
@@ -66,7 +66,7 @@ gives the case name, the recipe hash, the Core Constraints and Application
 editions, the expected result, the command that rebuilds the package, and
 where the recipe and the license are.
 
-**Presets.** 46 presets, one or more per application edition,
+**Presets.** 47 presets, one or more per application edition,
 must validate without errors. 9 variants of them each change one
 thing and must give exactly the findings expected.
 
@@ -108,6 +108,7 @@ thing and must give exactly the findings expected.
 | `app2e2020-picture2` |  | no errors |
 | `app2v2016-picture2` |  | no errors |
 | `app2e2020-stereo` |  | no errors |
+| `app2e2020-ycc-p25-stereo` |  | no errors |
 | `app2e2020-anc` |  | no errors |
 | `app2e2020-cdp` |  | no errors |
 | `app2e2020-audio2` |  | no errors |
@@ -129,10 +130,10 @@ thing and must give exactly the findings expected.
 | `app2e2020-mcatitle-missing` |  | exactly its findings |
 
 
-**One fault, one rule.** 594 rule cases each start from the
+**One fault, one rule.** 599 rule cases each start from the
 `app2e2020-base` preset and change exactly one thing. Each must raise exactly its
-rule, with its severity, and nothing else. 568 of the 720
-checks have such a sample package (586 of the 1523 rule codes,
+rule, with its severity, and nothing else. 573 of the 720
+checks have such a sample package (591 of the 1523 rule codes,
 counting each edition of a check separately). More are added with every
 release: first the checks on CPL, Packing List and Asset Map XML, then the
 MXF header metadata items, then the package kinds the builder cannot make yet.
@@ -153,7 +154,7 @@ The Rules section of each standard's page links the package, for example
 | [SMPTE ST 2067-5 — Essence Component](/imferno/beta/reference/requirements/st2067-5#rules) | 92 | 46 |
 | [SMPTE ST 2067-9 — Sidecar Composition Map](/imferno/beta/reference/requirements/st2067-9#rules) | 11 | 10 |
 | [SMPTE ST 2067-20 — Application #2](/imferno/beta/reference/requirements/st2067-20#rules) | 105 | 50 |
-| [SMPTE ST 2067-21 — Application #2E](/imferno/beta/reference/requirements/st2067-21#rules) | 272 | 73 |
+| [SMPTE ST 2067-21 — Application #2E](/imferno/beta/reference/requirements/st2067-21#rules) | 272 | 78 |
 | [SMPTE ST 2067-50 — Application #5 ACES](/imferno/beta/reference/requirements/st2067-50#rules) | 30 | 26 |
 | [SMPTE ST 2067-201 — IAB Level 0 Plug-in](/imferno/beta/reference/requirements/st2067-201#rules) | 107 | 35 |
 | [SMPTE ST 2067-202 — ISXD Plug-in](/imferno/beta/reference/requirements/st2067-202#rules) | 15 | 12 |

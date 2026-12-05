@@ -5,8 +5,8 @@
 //!
 //! - **§5.4** — the Essence Track is a Sound Essence Track whose Edit Rate
 //!   is the Sample Rate of the IAB Essence Descriptor.
-//! - **§5.5** — the essence is a single element with the IAB element key;
-//!   (2026) one per partition (§5.7.2).
+//! - **§5.5** — the essence is a single element with the IAB element key
+//!   (all editions).
 //! - **§5.7** (2026: §5.7.1, §5.7.2) — the Index Edit Rate is the Edit
 //!   Rate of the Essence Track; (2026) the Stream Offset counts the key and
 //!   length of the element.
@@ -282,38 +282,18 @@ pub fn check_iab_essence(
             .copied()
             .filter(|k| is_iab_element_key(&k.key))
             .collect();
-        // One clip-wrapped element (ST 379-2 §8.4.2: a single KLV). 2026
-        // §5.7.2 has the Essence Container start with a KL in each
-        // Partition: there, one IAB element per partition.
-        let per_partition = spec_ed == St2067_201Edition::V2026;
-        let partitions = {
-            let mut p: Vec<u64> = iab.iter().map(|k| k.partition).collect();
-            p.dedup();
-            p.len()
-        };
-        let too_many = if per_partition {
-            iab.len() > partitions
-        } else {
-            iab.len() > 1
-        };
-        if !other.is_empty() || iab.is_empty() || too_many {
+        // One clip-wrapped element (ST 379-2 §8.4.2: a single KLV), in
+        // every edition: 2026 §5.5 keeps the single Sound Element, and the
+        // "in each Partition" of §5.7.2 is about where Stream Offsets are
+        // counted from (ST 377-1 §11.1.4), not a second element.
+        if !other.is_empty() || iab.len() != 1 {
             let n = iab.len();
-            // The first element that is not an IAB element, else the first
-            // IAB element too many, else the first element.
-            let mut in_partition: Vec<u64> = Vec::new();
-            let extra = iab.iter().enumerate().find(|(i, k)| {
-                if per_partition {
-                    let seen = in_partition.contains(&k.partition);
-                    in_partition.push(k.partition);
-                    seen
-                } else {
-                    *i > 0
-                }
-            });
+            // The first element that is not an IAB element, else the
+            // second IAB element, else the first element.
             let at = elements
                 .iter()
                 .find(|k| !is_iab_element_key(&k.key))
-                .or(extra.map(|(_, k)| k))
+                .or(iab.get(1))
                 .or(elements.first())
                 .map(|k| k.value_at.saturating_sub(k.kl));
             let mut location = Location::new().with_file(path.to_path_buf());
@@ -322,37 +302,21 @@ pub fn check_iab_essence(
                 &st2067_201::EssenceElementInvalid,
                 spec_ed,
                 location,
-                if per_partition && too_many {
-                    format!(
-                        "A partition of this IAB track file holds more than one IAB element ({n} IAB elements in {partitions} partitions)."
-                    )
-                } else {
-                    format!(
-                        "The essence of this IAB track file is not one IAB element ({n} IAB, {} other).",
-                        other.len()
-                    )
-                },
+                format!(
+                    "The essence of this IAB track file is not one IAB element ({n} IAB, {} other).",
+                    other.len()
+                ),
                 format!(
                     "MXF {file}: {} element(s) in the essence partitions, {n} with the IAB \
-                     element key 060e2b34.01020101.0d010301.16cc0dnn{}{}; ST 2067-201:{} §5.5 \
-                     requires a single Sound Element with that key{}.",
+                     element key 060e2b34.01020101.0d010301.16cc0dnn{}; ST 2067-201:{} §5.5 \
+                     requires a single Sound Element with that key.",
                     elements.len(),
-                    if per_partition {
-                        format!(" in {partitions} partition(s)")
-                    } else {
-                        String::new()
-                    },
                     if other.is_empty() {
                         String::new()
                     } else {
                         format!(", others: {}", other[..other.len().min(3)].join(", "))
                     },
                     spec_ed.label(),
-                    if per_partition {
-                        ", one per partition (§5.7.2)"
-                    } else {
-                        ""
-                    }
                 ),
             ));
         }
@@ -630,14 +594,21 @@ mod tests {
     }
 
     #[test]
-    fn in_2026_each_partition_holds_one_iab_element() {
+    fn one_iab_element_in_the_file_in_every_edition() {
         let index = IndexSummary {
             rates: vec![(24, 1)],
             first_offset: Some(20),
             ..Default::default()
         };
+        // One element in each of several partitions is more than one
+        // Sound Element (§5.5), 2026 included: its §5.7.2 says where
+        // Stream Offsets count from, not that each partition may hold one.
         let split = [in_partition(IAB, 20, 100), in_partition(IAB, 20, 900)];
-        assert!(essence(&split, &index, E26).is_empty());
+        let three = [
+            in_partition(IAB, 20, 100),
+            in_partition(IAB, 20, 900),
+            in_partition(IAB, 20, 1700),
+        ];
         let fill = [
             0x06, 0x0e, 0x2b, 0x34, 0x01, 0x01, 0x01, 0x02, 0x03, 0x01, 0x02, 0x10, 0x01, 0x00,
             0x00, 0x00,
@@ -647,25 +618,27 @@ mod tests {
             in_partition(fill, 20, 100),
             in_partition(IAB, 20, 900),
         ];
-        assert!(essence(&with_fill, &index, E26).is_empty());
         let twice = [in_partition(IAB, 20, 100), in_partition(IAB, 20, 100)];
-        assert_eq!(
-            names(&essence(&twice, &index, E26)),
-            ["EssenceElementInvalid"]
-        );
         let foreign = [in_partition(IAB, 20, 100), in_partition(PCM, 20, 900)];
-        assert_eq!(
-            names(&essence(&foreign, &index, E26)),
-            ["EssenceElementInvalid"]
-        );
-        // 2019 and 2021 have no partition provision: one clip-wrapped
-        // element.
-        for ed in [E19, St2067_201Edition::V2021] {
-            assert_eq!(
-                names(&essence(&split, &index, ed)),
-                ["EssenceElementInvalid"]
-            );
+        for ed in [E19, St2067_201Edition::V2021, E26] {
+            for klvs in [&split[..], &three, &with_fill, &twice, &foreign] {
+                assert_eq!(
+                    names(&essence(klvs, &index, ed)),
+                    ["EssenceElementInvalid"],
+                    "{ed:?}"
+                );
+            }
+            // A fill item next to the one element is not a second one.
+            let one_with_fill = [in_partition(IAB, 20, 100), in_partition(fill, 20, 100)];
+            assert!(essence(&one_with_fill, &index, ed).is_empty(), "{ed:?}");
         }
+        // The finding points at the key of the second IAB element.
+        let second = EssenceKlv {
+            value_at: 920,
+            ..in_partition(IAB, 20, 900)
+        };
+        let found = essence(&[in_partition(IAB, 20, 100), second], &index, E26);
+        assert_eq!(found[0].location.offset, Some(900));
     }
 
     #[test]

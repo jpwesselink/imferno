@@ -238,7 +238,7 @@ pub static PathCase: Rule<E> = Rule {
     category: Category::Structure,
     description: "An Asset Map Path names a file or folder with a different case than it has on disk (Annex A.2).",
     example: Some("<Path>video.mxf</Path> for the file VIDEO.mxf"),
-    editions: &[checked(E::V2014, "A.2", Shall).interpret("Each segment of the Path is compared with the names in its folder: a segment that matches a name only when case is ignored is reported, also on a file system that ignores case. A Path whose file is missing is reported as missing, not here. A Path that passes through a folder that is a symbolic link is compared only up to that folder.", None)],
+    editions: &[checked(E::V2014, "A.2", Shall).interpret("Each segment of the Path is compared with the names in its folder: a segment that matches a name only when case is ignored is reported, also on a file system that ignores case. A Path that matches no name, even ignoring case, is reported as missing, not here. On a file system that keeps case, a Path that differs only in case also names no file, so it is reported as missing too. A Path that passes through a folder that is a symbolic link is compared only up to that folder.", None)],
 };
 
 /// The Asset Map is not encoded in UTF-8.

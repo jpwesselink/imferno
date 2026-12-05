@@ -1705,6 +1705,7 @@ fn parse_package_edit(what: &str, v: &str) -> Result<crate::imp::PackageEdit, &'
         let s = s.trim();
         (!s.is_empty()
             && !s.starts_with('/')
+            && !s.contains(['\\', ':'])
             && s.split('/').all(|p| !p.is_empty() && p != "." && p != ".."))
         .then(|| s.to_string())
     };

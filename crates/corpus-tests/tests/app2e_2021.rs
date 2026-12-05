@@ -40,17 +40,28 @@ fn app2e2021_bad_frame_structure() {
 }
 
 ///
-/// The validator rejects PictureCompression UL `03010101` for this CPL.
-/// UL `03010101` (byte[14]=01, byte[15]=01) is not a recognized BCP sub-level
-/// (valid BCP sub-levels are 0x11–0x17). It maps to `Unknown` → not J2K family → error.
+/// PictureCompression UL `03010101` is the JPEG 2000 Digital Cinema Profile
+/// label of the SMPTE Labels register: JPEG 2000, but not a profile of the
+/// 2023 table (§5.5.2 Table 6). The table lists the combinations
+/// "implementations shall support"; imferno reads it as the combinations a
+/// file is expected to use, so a profile outside it is a Warning
+/// (J2KProfileNotAllowed), not J2KRequired.
 #[test]
 fn app2e2021_bad_codec() {
     let cpl = read_cpl("Application2E2021/CPL_b2e1ace2-9c7d-4c12-b2f7-24bde303869e-bad-codec.xml");
     let issues = validate_cpl(&cpl);
+    let found: Vec<_> = issues
+        .iter()
+        .filter(|i| i.code.ends_with("/J2KProfileNotAllowed"))
+        .collect();
     assert!(
-        !errors(&issues).is_empty(),
-        "expected errors for non-JPEG 2000 codec"
+        !found.is_empty()
+            && found
+                .iter()
+                .all(|i| i.severity == imferno_core::Severity::Warning),
+        "expected J2KProfileNotAllowed as a Warning; got: {issues:#?}"
     );
+    assert!(!issues.iter().any(|i| i.code.ends_with("/J2KRequired")));
 }
 
 ///

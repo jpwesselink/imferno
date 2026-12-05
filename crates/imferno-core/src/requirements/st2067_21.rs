@@ -22,8 +22,12 @@ const MAX_CLL: &str = "needs the decoded image essence, which imferno does not d
 const UNKNOWN: &str = "whether the value is known is not recorded in the files";
 const ONE_EACH: &str = "a repeated MaxCLL or MaxFALL stops the CPL from being read; it is not reported under this clause";
 const CPL_COPY_21: &str = "checked on the CPL copy of the image descriptor, which often leaves the JPEG 2000 sub-descriptor out; the Track File header is not checked";
-const PEC: &str = "a JPEG 2000 label that names no profile or level is reported; whether the label matches the codestream's Rsiz needs the profile and level values of ISO/IEC 15444-1, whose text is not at hand";
-const PROFILES: &str = "the Picture Essence Coding label and the frame size of the descriptor are checked against the table; the profile, level and sublevel the codestream's Rsiz gives, and the codestream constraints of the ISO/IEC 15444-1 profiles, need the text of ISO/IEC 15444-1, which is not at hand";
+const PEC: &str = "a JPEG 2000 label that names no profile or level is reported, and the label of the Track File's descriptor is compared with the Rsiz of the codestream of its first frame; the other frames are not read";
+/// ST 2067-21:2016 cites ISO/IEC 15444-1:2004/Amd 7 for its profiles.
+const PEC_AMD7: &str = "a JPEG 2000 label that names no profile or level is reported; whether the label matches the codestream's Rsiz needs ISO/IEC 15444-1 Amd 7 text (ISO/IEC 15444-1:2004/Amd 7, which this edition cites and imferno does not have)";
+const PROFILES: &str = "the Picture Essence Coding label and frame size of the CPL's descriptor, and the profile, level, sublevel and frame size the first frame's codestream gives, are checked against the table, and that codestream against the restrictions of its ISO/IEC 15444-1 profile that its main header and tile-part headers show; not checked: the maximum sampling rate and bit rate of the operating levels (they need the frame rate and the size of every frame), and the other frames";
+/// ST 2067-21:2016 §5.3, read as the 2020 and later tables are.
+const PROFILES_AMD7: &str = "needs ISO/IEC 15444-1 Amd 7 text: which profile, level and sublevel a codestream's Rsiz names, and the codestream constraints of the profiles, are those of ISO/IEC 15444-1:2004/Amd 7, which this edition cites and imferno does not have";
 const DEPTH: &str = "presence is checked, and the value of the Track File's descriptor against the bit depth of its first frame's codestream; the other frames are not read";
 const ST422: &str = "the Picture Essence Coding is checked to be JPEG 2000, and the JPEG 2000 sub-descriptor of the Track File against the main header of its first frame's codestream; the essence container and the wrapping of the codestreams are not checked against ST 422, and the other frames are not read";
 /// HT-J2K table rows checked on the CPL's sub-descriptor and the first frame.
@@ -43,7 +47,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     // Image essence: 2014 and 2016 list what implementations support.
     na(&["5.1", "5.1", "", "", ""], Shall, "Implementations support the image characteristics of the table", READERS),
     na(&["5.2", "5.2", "", "", ""], Shall, "Implementations support the colorimetry systems of the table", READERS),
-    na(&["", "5.3", "", "", ""], Shall, "Implementations support the JPEG 2000 profiles and frame sizes of Table 5", READERS),
+    nc(&["", "5.3", "", "", ""], Shall, "The JPEG 2000 profile and the frame size are a combination of Table 5", PROFILES_AMD7),
     // Image essence from 2020 on.
     nc(&["", "", "5.1", "5.1", "6.1"], Shall, "Image essence consists of image frames, each a rectangular pixel array", J2K),
     c(&["", "", "5.2", "5.2", "6.2.1"], Shall, "Each image frame fits a combination of characteristics of the image characteristics table", &["Resolution", "FrameRate", "FrameLayoutInterlaced", "StereoscopicInterlaced", "ColorSystem", "ComponentDepth", "HorizontalSubsampling", "ComponentRefValues"]),
@@ -63,9 +67,9 @@ pub(crate) static ENTRIES: &[Entry] = &[
     na(&["", "", "5.3", "5.3", "6.3"], Shall, "Implementations support the colorimetry systems of the table", READERS),
     na(&["", "", "5.4", "5.4", "6.4"], Shall, "Implementations support the quantization systems of the table", READERS),
     part(&["", "", "5.5.1", "5.5.1", "6.5.1"], Shall, "Each frame (progressive) or field (interlaced) is one codestream", FIRST_FRAME, &["FrameNotOneCodestream"]),
-    part(&["", "", "5.5.2", "", ""], Shall, "The JPEG 2000 profile and the frame size are a combination of Table 6", PROFILES, &["J2KBcpResolution", "J2K2KResolution", "J2K4KResolution", "J2KProfileNotAllowed", "J2KHtNotAllowed"]),
-    part(&["", "", "", "5.5.2", ""], Shall, "The JPEG 2000 profile or HT-J2K constraints and the frame size are a combination of Table 6", PROFILES, &["J2KBcpResolution", "J2K2KResolution", "J2K4KResolution", "J2KProfileNotAllowed"]),
-    part(&["", "", "", "", "6.5.2"], Shall, "The JPEG 2000 profile or HT-J2K constraints and the frame size are a combination of Table 5", PROFILES, &["J2KBcpResolution", "J2K2KResolution", "J2K4KResolution", "J2K8KResolution"]),
+    part(&["", "", "5.5.2", "", ""], Shall, "The JPEG 2000 profile and the frame size are a combination of Table 6", PROFILES, &["J2KBcpResolution", "J2K2KResolution", "J2K4KResolution", "J2KProfileNotAllowed", "J2KHtNotAllowed", "CodestreamProfileNotListed", "CodestreamProfileConstraints"]),
+    part(&["", "", "", "5.5.2", ""], Shall, "The JPEG 2000 profile or HT-J2K constraints and the frame size are a combination of Table 6", PROFILES, &["J2KBcpResolution", "J2K2KResolution", "J2K4KResolution", "J2KProfileNotAllowed", "CodestreamProfileNotListed", "CodestreamProfileConstraints"]),
+    part(&["", "", "", "", "6.5.2"], Shall, "The JPEG 2000 profile or HT-J2K constraints and the frame size are a combination of Table 5", PROFILES, &["J2KBcpResolution", "J2K2KResolution", "J2K4KResolution", "J2K8KResolution", "J2KProfileNotAllowed", "CodestreamProfileNotListed", "CodestreamProfileConstraints"]),
     nc(&["", "", "5.5.3", "5.5.3", "6.5.3"], Shall, "Codestream components are ordered as the component ordering table gives", J2K),
     // Image Track Files from 2020 on.
     sum(&["", "", "6.1", "6.1", ""], Shall, "Image Track Files contain image essence that conforms to Clause 5", &["5"]),
@@ -103,7 +107,8 @@ pub(crate) static ENTRIES: &[Entry] = &[
     c(&["", "", "6.2.2", "6.2.2", "7.2.2"], Shall, "Transfer Characteristic is the label of the COLOR system used", &["TransferCharacteristicUnknown", "ColorSystem"]),
     c(&["", "", "6.2.3", "6.2.3", "7.2.3"], Shall, "Coding Equations are the label of the COLOR system used", &["CodingEquationsUnknown", "ColorSystem"]),
     c(&["", "", "6.2.4", "6.2.4", "7.2.4"], Shall, "Color Primaries are the label of the COLOR system used", &["ColorPrimariesUnknown", "ColorSystem"]),
-    part(&["", "6.1.4", "6.2.5", "6.2.5", "7.2.5"], Shall, "Picture Essence Coding reflects the JPEG 2000 profile and operating level used (or, from 2023, is the HT-J2K label)", PEC, &["PictureEssenceCoding"]),
+    part(&["", "6.1.4", "", "", ""], Shall, "Picture Essence Coding reflects the JPEG 2000 profile and operating level used", PEC_AMD7, &["PictureEssenceCoding"]),
+    part(&["", "", "6.2.5", "6.2.5", "7.2.5"], Shall, "Picture Essence Coding reflects the JPEG 2000 profile and operating level used (or, from 2023, is the HT-J2K label)", PEC, &["PictureEssenceCoding", "PictureEssenceCodingRsiz"]),
     na(&["", "", "6.2.6", "6.2.6", "7.2.6"], Shall, "An empty Alternative Center Cuts item is ignored", READERS),
     // Mastering Display Color Volume metadata
     c(&["", "6.1.5", "6.2.7", "6.2.7", "7.2.7"], Shall, "With the listed COLOR systems, all or none of the mastering display items are present", &["MasteringDisplayAllOrNone"]),

@@ -3938,23 +3938,29 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with one change: in the picture Track File, the PictureCompression of the File Descriptor is set to the UL 060e2b34.0401010d.04010202.03010403. This breaks ST 2067-21:2020 §5.5.2 (J2K profile not allowed), reported as an error.",
+      "description": "The App #2E 2020 base package with these changes: in the picture Track File, the PictureCompression of the File Descriptor is set to the UL 060e2b34.0401010d.04010202.03010403; bytes 1 to 2 of the body of the SIZ marker segment of each JPEG 2000 codestream are set to 06 11; the Rsiz of the JPEG2000SubDescriptor is set to the bytes 0611. This goes against the recommendation of ST 2067-21:2020 §5.5.2 (J2K profile not allowed); imferno reports it as a warning.",
       "expected": {
+        "also": [
+          "ST2067-21:2020:5.5.2/CodestreamProfileNotListed"
+        ],
         "code": "ST2067-21:2020:5.5.2/J2KProfileNotAllowed",
-        "severity": "Error"
+        "severity": "Warning"
       },
       "kind": "mutation",
       "name": "mutations/st2067-21-2020/j2k-profile-not-allowed",
-      "rule": "The JPEG 2000 profile is not listed in the edition's JPEG 2000 profile table.",
+      "rule": "The Picture Essence Coding label names a JPEG 2000 profile, operating level or sublevel that the edition's JPEG 2000 table does not list: an 8K IMF profile before 2026, a Mainlevel above the column's (2k: 6, 4k: 8, 8k: 10), a lossy IMF profile at Sublevel 0 or a reversible one at another Sublevel, a Broadcast Contribution level the table leaves out, or another JPEG 2000 profile label of the SMPTE Labels register.",
       "standard": "ST 2067-21:2020",
       "title": "J2K profile not allowed"
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with one change: in the picture Track File, the PictureCompression of the File Descriptor is set to the UL 060e2b34.0401010d.04010202.03010303. This breaks ST 2067-21:2020 §5.5.2 (J2K4K resolution), reported as an error.",
+      "description": "The App #2E 2020 base package with these changes: in the picture Track File, the PictureCompression of the File Descriptor is set to the UL 060e2b34.0401010d.04010202.03010303; bytes 1 to 2 of the body of the SIZ marker segment of each JPEG 2000 codestream are set to 05 11; the Rsiz of the JPEG2000SubDescriptor is set to the bytes 0511. This goes against the recommendation of ST 2067-21:2020 §5.5.2 (J2K4K resolution); imferno reports it as a warning.",
       "expected": {
+        "also": [
+          "ST2067-21:2020:5.5.2/CodestreamProfileNotListed"
+        ],
         "code": "ST2067-21:2020:5.5.2/J2K4KResolution",
-        "severity": "Error"
+        "severity": "Warning"
       },
       "kind": "mutation",
       "name": "mutations/st2067-21-2020/j2k4k-resolution",
@@ -3964,10 +3970,13 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with one change: in the picture Track File, the PictureCompression of the File Descriptor is set to the UL 060e2b34.0401010d.04010202.03010801. This breaks ST 2067-21:2020 §5.5.2 (J2K ht not allowed), reported as an error.",
+      "description": "The App #2E 2020 base package with these changes: in the picture Track File, the PictureCompression of the File Descriptor is set to the UL 060e2b34.0401010d.04010202.03010801; bytes 1 to 2 of the body of the SIZ marker segment of each JPEG 2000 codestream are set to 40 00; the Rsiz of the JPEG2000SubDescriptor is set to the bytes 4000. This goes against the recommendation of ST 2067-21:2020 §5.5.2 (J2K ht not allowed); imferno reports it as a warning.",
       "expected": {
+        "also": [
+          "ST2067-21:2020:5.5.2/CodestreamProfileNotListed"
+        ],
         "code": "ST2067-21:2020:5.5.2/J2KHtNotAllowed",
-        "severity": "Error"
+        "severity": "Warning"
       },
       "kind": "mutation",
       "name": "mutations/st2067-21-2020/j2k-ht-not-allowed",
@@ -4055,10 +4064,13 @@
     },
     {
       "base": "presets/app2e2026-base",
-      "description": "The App #2E 2026 base package with one change: in the picture Track File, the PictureCompression of the File Descriptor is set to the UL 060e2b34.0401010d.04010202.03010403. This breaks ST 2067-21:2026 §6.5.2 (J2K8K resolution), reported as an error.",
+      "description": "The App #2E 2026 base package with these changes: in the picture Track File, the PictureCompression of the File Descriptor is set to the UL 060e2b34.0401010d.04010202.03010403; bytes 1 to 2 of the body of the SIZ marker segment of each JPEG 2000 codestream are set to 06 11; the Rsiz of the JPEG2000SubDescriptor is set to the bytes 0611. This goes against the recommendation of ST 2067-21:2026 §6.5.2 (J2K8K resolution); imferno reports it as a warning.",
       "expected": {
+        "also": [
+          "ST2067-21:2026:6.5.2/CodestreamProfileNotListed"
+        ],
         "code": "ST2067-21:2026:6.5.2/J2K8KResolution",
-        "severity": "Error"
+        "severity": "Warning"
       },
       "kind": "mutation",
       "name": "mutations/st2067-21-2026/j2k8k-resolution",
@@ -4182,6 +4194,32 @@
       "rule": "The HT-J2K codestream has no TLM marker segment in its main header (2023 Table I.1, 2026 Table H.1).",
       "standard": "ST 2067-21:2023",
       "title": "HT tlm missing"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the TLM marker segment is left out of each JPEG 2000 codestream. This breaks ST 2067-21:2020 §5.5.2 (codestream profile constraints), reported as an error.",
+      "expected": {
+        "code": "ST2067-21:2020:5.5.2/CodestreamProfileConstraints",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-21-2020/codestream-profile-constraints",
+      "rule": "The main header or a tile-part header of the codestream breaks a codestream restriction of the Broadcast Contribution or IMF profile its Rsiz names (ITU-T T.800 Tables A.48 to A.54): the operating level or sublevel, image size, tiles, image and tile origin, sub-sampling, number of components, bit depth, RGN, PPM and PPT markers, COD, COC, QCD and QCC outside the main header, decomposition levels, layers, code-block size and style, transform, precincts, progression order, POC marker, tile-parts or TLM marker. The maximum components sampling rate and compressed bit rate of the level are not checked: they need the frame rate and the size of every frame. Not checked for ST 2067-21:2016, whose profiles are those of ISO/IEC 15444-1:2004/Amd 7, a text imferno does not have.",
+      "standard": "ST 2067-21:2020",
+      "title": "Codestream profile constraints"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the PictureCompression of the File Descriptor is set to the UL 060e2b34.0401010d.04010202.03010211. This breaks ST 2067-21:2020 §6.2.5 (picture essence coding rsiz), reported as an error.",
+      "expected": {
+        "code": "ST2067-21:2020:6.2.5/PictureEssenceCodingRsiz",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-21-2020/picture-essence-coding-rsiz",
+      "rule": "The Picture Essence Coding of the Track File's image descriptor names a JPEG 2000 profile, operating level or sublevel other than the one the Rsiz of its codestream gives, or names HT-J2K for a codestream without Rsiz bit 14 (or the reverse). Not checked for ST 2067-21:2016, whose profiles are those of ISO/IEC 15444-1:2004/Amd 7, a text imferno does not have.",
+      "standard": "ST 2067-21:2020",
+      "title": "Picture essence coding rsiz"
     },
     {
       "base": "presets/app2e2023-uhd-ht",

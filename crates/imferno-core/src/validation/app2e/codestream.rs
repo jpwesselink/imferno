@@ -14,10 +14,16 @@
 //!   codestream: the rows the sub-descriptor also carries
 //!   (`HtCodestreamConstraints`, with COC and RGN), the TLM, POC and PPM
 //!   markers, the tile-parts and the MAGB_P of Ccap15 against Tables
-//!   I.2 / I.3 / H.2.
+//!   I.2 / I.3 / H.2;
+//! - from 2020 on, the JPEG 2000 profile the Rsiz names (ISO/IEC 15444-1,
+//!   [`super::profile`]): against the edition's JPEG 2000 table (2020 and
+//!   2023 §5.5.2 Table 6, 2026 §6.5.2 Table 5), against the codestream
+//!   restrictions of the profile, and against the Picture Essence Coding
+//!   of the Track File's descriptor (2020 and 2023 §6.2.5, 2026 §7.2.5).
 
 use std::path::PathBuf;
 
+use super::profile::{self, Coding, LabelCoding, Profile, Table};
 use super::{parse_hex_bytes, App2E, App2EEdition, MaybeIssue};
 use crate::catalogue::imferno::{self, ImfernoEdition};
 use crate::catalogue::st2067_21;
@@ -460,10 +466,144 @@ impl App2E {
             }
         }
 
+        if let Some(table) = self.j2k_table() {
+            self.check_profile(e, cs, table, loc, &mut issues);
+        }
         if cs.siz.rsiz & 0x4000 != 0 && self.edition.allows_ht() && !self.applies_st2067_20() {
             self.check_ht_codestream(cs, loc, &mut issues);
         }
         issues
+    }
+
+    /// The JPEG 2000 table of the edition, for the profile checks on the
+    /// codestream: from 2020 on, whose editions cite an ISO/IEC 15444-1
+    /// text imferno has. Not ST 2067-21:2016 (ISO/IEC 15444-1:2004/Amd 7)
+    /// nor ST 2067-20 (Amd 3).
+    pub(super) fn j2k_table(&self) -> Option<Table> {
+        if self.applies_st2067_20() {
+            return None;
+        }
+        match self.edition {
+            App2EEdition::V2020 => Some(Table::V2020),
+            App2EEdition::V2023 => Some(Table::V2023),
+            App2EEdition::V2026 => Some(Table::V2026),
+            App2EEdition::V2014 | App2EEdition::V2016 => None,
+        }
+    }
+
+    /// The profile the codestream's Rsiz names against the edition's JPEG
+    /// 2000 table (CodestreamProfileNotListed) and the constraints of that
+    /// profile (CodestreamProfileConstraints), and the Picture Essence
+    /// Coding of the Track File's descriptor against the Rsiz
+    /// (PictureEssenceCodingRsiz).
+    fn check_profile(
+        &self,
+        e: &ImageEssence,
+        cs: &Codestream,
+        table: Table,
+        loc: &Location,
+        issues: &mut Vec<ValidationIssue>,
+    ) {
+        let s = &cs.siz;
+        let rsiz = s.rsiz;
+        let t800 = match table {
+            Table::V2020 => "ITU-T T.800 (11/2015) | ISO/IEC 15444-1:2016",
+            _ => "ITU-T T.800 (06/2019) | ISO/IEC 15444-1:2019",
+        };
+        let coding = if rsiz & 0xc000 == 0x4000 {
+            Some(Coding::Ht)
+        } else {
+            Profile::from_rsiz(rsiz).map(Coding::Part1)
+        };
+        let named = |c: Option<Coding>| match c {
+            Some(Coding::Part1(p)) => p.name(),
+            Some(Coding::Ht) => "HT-J2K".to_string(),
+            None => "no Broadcast Contribution or IMF profile".to_string(),
+        };
+        // The image of the codestream: the frame, or for interlaced essence
+        // the field (one per codestream), whose frame is twice as high.
+        // The field is held to the column as it is: the frame layout is
+        // the descriptor's, which has rules of its own.
+        let width = s.xsiz.saturating_sub(s.xosiz);
+        let height = s.ysiz.saturating_sub(s.yosiz);
+        if !coding.is_some_and(|c| table.lists(c, width, height)) {
+            issues.extend(
+                self.issue(
+                    &st2067_21::CodestreamProfileNotListed,
+                    format!(
+                        "The codestream's JPEG 2000 coding ({}) at {width}x{height} is not a \
+                         combination of {}.",
+                        named(coding),
+                        table.name()
+                    ),
+                )
+                .with_detail(format!(
+                    "The first codestream has Rsiz {rsiz:04X}h: {} ({t800} Table A.10), and an \
+                     image of {width}x{height}. {} of {} lists no such combination of JPEG 2000 \
+                     profile, operating level, sublevel and image frame size.",
+                    named(coding),
+                    table.name(),
+                    self.edition.name()
+                ))
+                .with_location(loc.clone()),
+            );
+        }
+        if let Some(Coding::Part1(p)) = coding {
+            for row in profile::breaches(p, cs) {
+                issues.extend(
+                    self.issue(
+                        &st2067_21::CodestreamProfileConstraints,
+                        format!(
+                            "The codestream breaks a constraint of its JPEG 2000 profile ({}).",
+                            p.name()
+                        ),
+                    )
+                    .with_detail(format!(
+                        "{} (Rsiz {rsiz:04X}h), {t800} {}: {row}.",
+                        p.name(),
+                        p.table()
+                    ))
+                    .with_location(loc.clone()),
+                );
+            }
+        }
+
+        let Some(d) = e.descriptor.as_ref() else {
+            return;
+        };
+        let Some(label) = d.value("PictureCompression") else {
+            return;
+        };
+        let differs = match profile::from_label(label) {
+            Some(LabelCoding::Ht) => (rsiz & 0x4000 == 0).then(|| {
+                format!(
+                    "Picture Essence Coding {label} names HT-J2K (ISO/IEC 15444-15); the \
+                     codestream's Rsiz {rsiz:04X}h does not have bit 14 set: {}",
+                    named(coding)
+                )
+            }),
+            Some(LabelCoding::Part1(p)) => (rsiz != p.rsiz()).then(|| {
+                format!(
+                    "Picture Essence Coding {label} names {} (Rsiz {:04X}h); the codestream's \
+                     Rsiz is {rsiz:04X}h: {}",
+                    p.name(),
+                    p.rsiz(),
+                    named(coding)
+                )
+            }),
+            None => None,
+        };
+        if let Some(detail) = differs {
+            issues.extend(
+                self.issue(
+                    &st2067_21::PictureEssenceCodingRsiz,
+                    "The image coding label does not name the codestream's JPEG 2000 profile \
+                     and level.",
+                )
+                .with_detail(format!("{detail} ({t800} Table A.10)."))
+                .with_location(Location::mxf_set(e.path.clone(), d.name.clone())),
+            );
+        }
     }
 
     /// The HT-J2K constraints table (2023 Table I.1, 2026 Table H.1) on the
@@ -777,8 +917,11 @@ mod tests {
             codes(App2EEdition::V2026, &c),
             ["ST2067-21:2026:H/HtPpmPresent"]
         );
-        // Not in 2020, which has no HT-J2K table.
-        assert!(codes(App2EEdition::V2020, &ht(2, 2, 3, IRV_11, &[])).is_empty());
+        // Not in 2020, which has no HT-J2K table and lists no HT-J2K.
+        assert_eq!(
+            codes(App2EEdition::V2020, &ht(2, 2, 3, IRV_11, &[])),
+            ["ST2067-21:2020:5.5.2/CodestreamProfileNotListed"]
+        );
     }
 
     #[test]
@@ -873,9 +1016,13 @@ mod tests {
     fn a_frame_is_one_codestream() {
         let mut c = ht(2, 2, 3, IRV_11, &[tlm()]);
         c.extend([0, 0]);
+        // 2020 lists no HT-J2K: the table rule too.
         assert_eq!(
             codes(App2EEdition::V2020, &c),
-            ["ST2067-21:2020:5.5.1/FrameNotOneCodestream"]
+            [
+                "ST2067-21:2020:5.5.1/FrameNotOneCodestream",
+                "ST2067-21:2020:5.5.2/CodestreamProfileNotListed"
+            ]
         );
         assert_eq!(
             codes(App2EEdition::V2023, &c),
@@ -1014,6 +1161,8 @@ mod tests {
         )
     }
 
+    /// The codes `edition` reports, but CodestreamProfileNotListed (the
+    /// HT-J2K fixture in 2020, whose table has no HT-J2K).
     fn codes_with(edition: App2EEdition, descriptor: Node, c: &[u8]) -> Vec<String> {
         let e = ImageEssence {
             path: "picture.mxf".into(),
@@ -1025,6 +1174,7 @@ mod tests {
             .check_codestream(&e)
             .into_iter()
             .map(|i| i.code)
+            .filter(|c| !c.ends_with("/CodestreamProfileNotListed"))
             .collect()
     }
 
@@ -1102,5 +1252,195 @@ mod tests {
             app2(App2Edition::V2013, cdci("10", "16384"), &bare),
             ["ST2067-20:2013:5.1.4.1/FrameNotOneCodestream"]
         );
+    }
+
+    /// An ISO/IEC 15444-1 codestream of Rsiz `rsiz`, `width` by `height`,
+    /// as the IMF Single Tile Lossy profiles have it: one tile, Y'C'BC'R
+    /// 4:2:2 at 10 bits, CPRL, one layer, 5 levels, 32x32 code-blocks of
+    /// style 0, 9-7, precincts 7 then 8, a TLM marker and one tile-part per
+    /// component; then the main header segments `extra`.
+    fn part1(rsiz: u16, width: u32, height: u32, extra: &[(u16, Vec<u8>)]) -> Vec<u8> {
+        let mut c = vec![0xff, 0x4f];
+        let mut siz = rsiz.to_be_bytes().to_vec();
+        for v in [width, height, 0, 0, width, height, 0, 0] {
+            siz.extend(v.to_be_bytes());
+        }
+        siz.extend([0x00, 0x03, 9, 1, 1, 9, 2, 1, 9, 2, 1]);
+        let mut cod = vec![0x01, 0x04, 0x00, 0x01, 0x00, 5, 3, 3, 0x00, 0x00, 0x77];
+        cod.extend([0x88; 5]);
+        let segs: Vec<(u16, Vec<u8>)> = vec![
+            (SIZ, siz),
+            (j2k::COD, cod),
+            (QCD, vec![0x22, 0x48, 0x00]),
+            tlm(),
+        ];
+        for (m, body) in segs.iter().chain(extra) {
+            c.extend(m.to_be_bytes());
+            c.extend((body.len() as u16 + 2).to_be_bytes());
+            c.extend(body);
+        }
+        for i in 0..3u8 {
+            c.extend([0xff, 0x90, 0x00, 0x0a, 0x00, 0x00]);
+            c.extend(18u32.to_be_bytes());
+            c.extend([i, 3, 0xff, 0x93, 1, 2, 3, 4]);
+        }
+        c.extend([0xff, 0xd9]);
+        c
+    }
+
+    /// `c` without its TLM marker segment.
+    fn without_tlm(mut c: Vec<u8>) -> Vec<u8> {
+        let at = c.windows(2).position(|w| w == [0xff, 0x55]).unwrap();
+        c.drain(at..at + 6);
+        c
+    }
+
+    /// A CDCI descriptor of Picture Essence Coding label `label` (the
+    /// last four bytes) and FrameLayout `layout`.
+    fn labelled(label: &str, layout: &str) -> Node {
+        node(
+            "CDCIDescriptor",
+            vec![
+                leaf(
+                    "PictureCompression",
+                    &format!("urn:smpte:ul:060e2b34.0401010d.04010202.{label}"),
+                ),
+                leaf("FrameLayout", layout),
+            ],
+        )
+    }
+
+    /// 2k IMF Single Tile Lossy Mainlevel 6 Sublevel 3: Rsiz 0436h, label
+    /// 03010212.
+    const M6S3: u16 = 0x0436;
+
+    #[test]
+    fn a_codestream_of_a_listed_profile_passes() {
+        let c = part1(M6S3, 1920, 1080, &[]);
+        for ed in [
+            App2EEdition::V2020,
+            App2EEdition::V2023,
+            App2EEdition::V2026,
+        ] {
+            assert!(codes(ed, &c).is_empty(), "{ed:?}: {:?}", codes(ed, &c));
+            assert!(codes_with(ed, labelled("03010212", "FullFrame"), &c).is_empty());
+        }
+        // 4k lossy at UHD.
+        let c = part1(0x0536, 3840, 2160, &[]);
+        assert!(codes(App2EEdition::V2023, &c).is_empty());
+    }
+
+    #[test]
+    fn a_profile_outside_the_table_is_a_warning() {
+        // 8k IMF lossy Mainlevel 1 Sublevel 1 at 7680x4320: in the 2026
+        // table only.
+        let c = part1(0x0611, 7680, 4320, &[]);
+        assert_eq!(
+            codes(App2EEdition::V2020, &c),
+            ["ST2067-21:2020:5.5.2/CodestreamProfileNotListed"]
+        );
+        assert_eq!(
+            codes(App2EEdition::V2023, &c),
+            ["ST2067-21:2023:5.5.2/CodestreamProfileNotListed"]
+        );
+        assert!(codes(App2EEdition::V2026, &c).is_empty());
+        let e = ImageEssence {
+            path: "picture.mxf".into(),
+            frame_at: None,
+            descriptor: None,
+            codestream: FirstFrame::parse(&c),
+        };
+        let found = App2E::new(App2EEdition::V2023).check_codestream(&e);
+        assert_eq!(found[0].severity, crate::diagnostics::Severity::Warning);
+        // A lossy profile at Sublevel 0, a 4k profile at HD.
+        assert_eq!(
+            codes(App2EEdition::V2026, &part1(0x0406, 1920, 1080, &[])),
+            ["ST2067-21:2026:6.5.2/CodestreamProfileNotListed"]
+        );
+        assert_eq!(
+            codes(App2EEdition::V2026, &part1(0x0536, 1920, 1080, &[])),
+            ["ST2067-21:2026:6.5.2/CodestreamProfileNotListed"]
+        );
+        // No profile at all (Rsiz 0).
+        assert_eq!(
+            codes(App2EEdition::V2020, &part1(0, 1920, 1080, &[])),
+            ["ST2067-21:2020:5.5.2/CodestreamProfileNotListed"]
+        );
+    }
+
+    #[test]
+    fn the_profile_constraints_are_errors() {
+        let c = without_tlm(part1(M6S3, 1920, 1080, &[]));
+        assert_eq!(
+            codes(App2EEdition::V2020, &c),
+            ["ST2067-21:2020:5.5.2/CodestreamProfileConstraints"]
+        );
+        assert_eq!(
+            codes(App2EEdition::V2023, &c),
+            ["ST2067-21:2023:5.5.2/CodestreamProfileConstraints"]
+        );
+        assert_eq!(
+            codes(App2EEdition::V2026, &c),
+            ["ST2067-21:2026:6.5.2/CodestreamProfileConstraints"]
+        );
+        // One finding per broken row: no TLM, and a POC marker.
+        let c = without_tlm(part1(M6S3, 1920, 1080, &[(POC, vec![0, 0, 0, 1, 3, 4])]));
+        assert_eq!(codes(App2EEdition::V2026, &c).len(), 2);
+        // A profile outside the table is still held to its constraints:
+        // 4k lossy at 7680 is past its Xsiz.
+        let found = codes(App2EEdition::V2026, &part1(0x0536, 7680, 2160, &[]));
+        assert_eq!(
+            found,
+            [
+                "ST2067-21:2026:6.5.2/CodestreamProfileNotListed",
+                "ST2067-21:2026:6.5.2/CodestreamProfileConstraints"
+            ]
+        );
+    }
+
+    #[test]
+    fn the_picture_essence_coding_names_the_codestream_profile() {
+        let c = part1(M6S3, 1920, 1080, &[]);
+        // Sublevel 2 (03010211) for a Sublevel 3 codestream.
+        let s2 = labelled("03010211", "FullFrame");
+        assert_eq!(
+            codes_with(App2EEdition::V2020, s2.clone(), &c),
+            ["ST2067-21:2020:6.2.5/PictureEssenceCodingRsiz"]
+        );
+        assert_eq!(
+            codes_with(App2EEdition::V2023, s2.clone(), &c),
+            ["ST2067-21:2023:6.2.5/PictureEssenceCodingRsiz"]
+        );
+        assert_eq!(
+            codes_with(App2EEdition::V2026, s2, &c),
+            ["ST2067-21:2026:7.2.5/PictureEssenceCodingRsiz"]
+        );
+        // The HT-J2K label for a codestream without Rsiz bit 14.
+        assert_eq!(
+            codes_with(App2EEdition::V2023, labelled("03010801", "FullFrame"), &c),
+            ["ST2067-21:2023:6.2.5/PictureEssenceCodingRsiz"]
+        );
+        // Broadcast Contribution Single Tile Level 3 (03010113, Rsiz
+        // 0103h) matches; the JPEG 2000 node label is not compared.
+        let bcp = part1(0x0103, 1920, 1080, &[]);
+        assert!(
+            codes_with(App2EEdition::V2020, labelled("03010113", "FullFrame"), &bcp).is_empty()
+        );
+        assert!(codes_with(App2EEdition::V2020, labelled("03010100", "FullFrame"), &c).is_empty());
+        // The HT-J2K label and an HT-J2K codestream.
+        let h = ht(2, 2, 3, IRV_11, &[tlm()]);
+        assert!(codes_with(App2EEdition::V2026, labelled("03010801", "FullFrame"), &h).is_empty());
+    }
+
+    #[test]
+    fn editions_citing_an_absent_15444_1_text_are_not_checked() {
+        use crate::validation::App2Edition;
+        // ST 2067-21:2016 (ISO/IEC 15444-1 Amd 7), ST 2067-20 (Amd 3).
+        let c = without_tlm(part1(0x0611, 7680, 4320, &[]));
+        let label = labelled("03010211", "FullFrame");
+        assert!(codes_with(App2EEdition::V2016, label.clone(), &c).is_empty());
+        assert!(codes_with(App2EEdition::V2014, label.clone(), &c).is_empty());
+        assert!(app2(App2Edition::V2013, label.clone(), &c).is_empty());
+        assert!(app2(App2Edition::V2016, label, &c).is_empty());
     }
 }

@@ -367,6 +367,12 @@ pub struct RuleMutation {
 /// Findings that come with a rule mutation by necessity: (rule code, the
 /// codes that come with it).
 ///
+/// A Picture Essence Coding label of a profile, level or frame size the
+/// JPEG 2000 table does not list (J2KProfileNotAllowed, J2K4KResolution,
+/// J2KHtNotAllowed) is that of the codestream too, or the label does not
+/// name the codestream's profile (PictureEssenceCodingRsiz): the codestream
+/// is then outside the table as well (CodestreamProfileNotListed).
+///
 /// A soundfield group labelled as one with fewer channels than it has
 /// (ST 2067-2 §5.3.6.6, SoundfieldChannelCount) also has channels that are
 /// not channels of the group it is labelled as
@@ -377,6 +383,22 @@ pub struct RuleMutation {
 /// §7.4); they do not join into one file, so imferno also says that the
 /// asset as a whole was not checked (ChunksNotJoined, not fully validated).
 pub const COMPANIONS: &[(&str, &[&str])] = &[
+    (
+        "ST2067-21:2020:5.5.2/J2KProfileNotAllowed",
+        &["ST2067-21:2020:5.5.2/CodestreamProfileNotListed"],
+    ),
+    (
+        "ST2067-21:2020:5.5.2/J2K4KResolution",
+        &["ST2067-21:2020:5.5.2/CodestreamProfileNotListed"],
+    ),
+    (
+        "ST2067-21:2020:5.5.2/J2KHtNotAllowed",
+        &["ST2067-21:2020:5.5.2/CodestreamProfileNotListed"],
+    ),
+    (
+        "ST2067-21:2026:6.5.2/J2K8KResolution",
+        &["ST2067-21:2026:6.5.2/CodestreamProfileNotListed"],
+    ),
     (
         "ST2067-2:2020:5.3.6.6/SoundfieldChannelCount",
         &["ST2067-2:2020:5.3.6.6/SoundfieldGroupChannelNotMember"],
@@ -1357,9 +1379,14 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     m("ST2067-21:2020:6.1.1/RequiredStoredHeight", E, &[("trackfile/picture/item/descriptor/StoredHeight", "remove")]),
     m("ST2067-21:2020:6.2.5/PictureEssenceCoding", E, &[("trackfile/picture/item/descriptor/PictureCompression", "hex:060e2b34040101070401020203010100")]),
     m("ST2067-21:2020:6.2.5/J2KRequired", E, &[("trackfile/picture/item/descriptor/PictureCompression", "hex:060e2b34040101010401020101020000")]),
-    m("ST2067-21:2020:5.5.2/J2KProfileNotAllowed", E, &[("trackfile/picture/item/descriptor/PictureCompression", "hex:060e2b340401010d0401020203010403")]),
-    m("ST2067-21:2020:5.5.2/J2K4KResolution", E, &[("trackfile/picture/item/descriptor/PictureCompression", "hex:060e2b340401010d0401020203010303")]),
-    m("ST2067-21:2020:5.5.2/J2KHtNotAllowed", E, &[("trackfile/picture/item/descriptor/PictureCompression", "hex:060e2b340401010d0401020203010801")]),
+    // The label, the codestream's Rsiz and the sub-descriptor's Rsiz name
+    // one profile (else PictureEssenceCodingRsiz or
+    // CodestreamSubDescriptorMismatch fires): an 8k IMF profile, which the
+    // 2020 table does not list; a 4k IMF profile at HD, outside the 4k
+    // column; HT-J2K, which 2020 does not list.
+    m("ST2067-21:2020:5.5.2/J2KProfileNotAllowed", W, &[("trackfile/picture/item/descriptor/PictureCompression", "hex:060e2b340401010d0401020203010403"), ("trackfile/picture/codestream/patch/SIZ", "patch:0:0611"), ("trackfile/picture/item/JPEG2000SubDescriptor/Rsiz", "hex:0611")]),
+    m("ST2067-21:2020:5.5.2/J2K4KResolution", W, &[("trackfile/picture/item/descriptor/PictureCompression", "hex:060e2b340401010d0401020203010303"), ("trackfile/picture/codestream/patch/SIZ", "patch:0:0511"), ("trackfile/picture/item/JPEG2000SubDescriptor/Rsiz", "hex:0511")]),
+    m("ST2067-21:2020:5.5.2/J2KHtNotAllowed", W, &[("trackfile/picture/item/descriptor/PictureCompression", "hex:060e2b340401010d0401020203010801"), ("trackfile/picture/codestream/patch/SIZ", "patch:0:4000"), ("trackfile/picture/item/JPEG2000SubDescriptor/Rsiz", "hex:4000")]),
     m("ST2067-21:2020:6.5.1/CodingStyle", E, &[("trackfile/picture/item/JPEG2000SubDescriptor/CodingStyleDefault", "remove")]),
     m("ST2067-21:2020:6.5.1/J2CLayout", E, &[("trackfile/picture/item/JPEG2000SubDescriptor/J2CLayout", "remove")]),
     m("ST2067-21:2020:6.5.1/Jpeg2000SubDescriptor", W, &[("trackfile/picture/item/descriptor/SubDescriptors", "refs:")]),
@@ -1368,7 +1395,8 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     on(APP2E_2023_HT, "ST2067-21:2023:6.5.1/J2KExtendedCapabilities", E, &[("trackfile/picture/item/JPEG2000SubDescriptor/J2KExtendedCapabilities", "remove")]),
     // Two quality layers.
     on(APP2E_2023_HT, "ST2067-21:2023:I/HtCodestreamConstraints", E, &[("trackfile/picture/item/JPEG2000SubDescriptor/CodingStyleDefault", "patch:2:0002"), ("trackfile/picture/codestream/patch/COD", "patch:2:0002")]),
-    on(APP2E_2026, "ST2067-21:2026:6.5.2/J2K8KResolution", E, &[("trackfile/picture/item/descriptor/PictureCompression", "hex:060e2b340401010d0401020203010403")]),
+    // An 8k IMF profile (label, codestream and sub-descriptor) at HD.
+    on(APP2E_2026, "ST2067-21:2026:6.5.2/J2K8KResolution", W, &[("trackfile/picture/item/descriptor/PictureCompression", "hex:060e2b340401010d0401020203010403"), ("trackfile/picture/codestream/patch/SIZ", "patch:0:0611"), ("trackfile/picture/item/JPEG2000SubDescriptor/Rsiz", "hex:0611")]),
     // Ccap15: HTIRV, MAGB_P 31 (B 74).
     on(APP2E_2026_HT, "ST2067-21:2026:H/HtIrvParameterBMax", E, &[("trackfile/picture/item/JPEG2000SubDescriptor/J2KExtendedCapabilities", "hex:000200000000000100000002003f"), ("trackfile/picture/codestream/patch/CAP", "patch:4:003f")]),
     // Ccap15: HTIRV, MAGB_P 7 (B 15), above 14 for 12 bits with the colour transform.
@@ -1384,6 +1412,11 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     on(APP2E_2020_YCC, "ST2067-21:2020:6.4.1/ComponentDepthValue", E, &[("trackfile/picture/codestream/patch/SIZ", "patch:36:0b01010b02010b0201"), ("trackfile/picture/item/JPEG2000SubDescriptor/PictureComponentSizing", "hex:00000003000000030b01010b02010b0201")]),
     on(APP2_2013, "ST2067-20:2013:6.1.2.3.1/ComponentDepthValue", E, &[("trackfile/picture/codestream/patch/SIZ", "patch:36:0b01010b02010b0201"), ("trackfile/picture/item/JPEG2000SubDescriptor/PictureComponentSizing", "hex:00000003000000030b01010b02010b0201")]),
     on(APP2E_2023_HT, "ST2067-21:2023:I/HtTlmMissing", E, &[("trackfile/picture/codestream/TLM", "remove")]),
+    // The IMF profiles require a TLM marker segment (ITU-T T.800 Table A.51).
+    m("ST2067-21:2020:5.5.2/CodestreamProfileConstraints", E, &[("trackfile/picture/codestream/TLM", "remove")]),
+    // The label names Sublevel 2 (03010211) for a codestream of Mainlevel 6
+    // Sublevel 3 (Rsiz 0436h).
+    m("ST2067-21:2020:6.2.5/PictureEssenceCodingRsiz", E, &[("trackfile/picture/item/descriptor/PictureCompression", "hex:060e2b340401010d0401020203010211")]),
     // A progression order change: RPCL for the first layer, resolutions 0 to 2.
     on(APP2E_2023_HT, "ST2067-21:2023:I/HtPocPresent", E, &[("trackfile/picture/codestream/POC", "add:hex:00000001030302")]),
     on(APP2E_2026_HT, "ST2067-21:2026:H/HtPpmPresent", E, &[("trackfile/picture/codestream/PPM", "add:hex:0000000000")]),

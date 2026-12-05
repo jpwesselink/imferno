@@ -26,6 +26,7 @@
 
 mod codestream;
 mod descriptor_extras;
+mod profile;
 
 pub use codestream::{codestream_issues, FirstFrame, ImageEssence};
 
@@ -1113,6 +1114,55 @@ impl App2E {
             || !st2067_21::RequiredStoredWidth.in_edition(self.edition)
     }
 
+    /// A Picture Essence Coding that is none of the JPEG 2000 labels
+    /// [`crate::cpl::VideoCodec`] knows. Another label of the JPEG 2000
+    /// node (04010202.0301xxxx: a profile, level or sublevel the table does
+    /// not list) is J2KProfileNotAllowed from 2020 on, whose tables list
+    /// the profiles; any other label is J2KRequired.
+    fn report_not_a_listed_codec(
+        &self,
+        codec: &crate::cpl::VideoCodec,
+        loc: &Location,
+        issues: &mut Vec<ValidationIssue>,
+    ) {
+        if let (crate::cpl::VideoCodec::Unknown(ul), Some(table)) = (codec, self.j2k_table()) {
+            if profile::is_j2k_label(ul) {
+                let name = match profile::from_label(ul) {
+                    Some(profile::LabelCoding::Part1(p)) => p.name(),
+                    _ => "a JPEG 2000 profile".to_string(),
+                };
+                issues.extend(
+                    self.issue(
+                        &st2067_21::J2KProfileNotAllowed,
+                        format!(
+                            "The image coding label names {name}, which {} does not list.",
+                            table.name()
+                        ),
+                    )
+                    .with_detail(format!(
+                        "Picture Essence Coding {ul} names {name}, a JPEG 2000 profile, operating \
+                         level or sublevel that {} of {} does not list",
+                        table.name(),
+                        self.edition.name()
+                    ))
+                    .with_location(loc.clone()),
+                );
+                return;
+            }
+        }
+        issues.extend(
+            self.issue(
+                &st2067_21::J2KRequired,
+                format!("The image is coded as {codec}; it must be JPEG 2000."),
+            )
+            .with_detail(format!(
+                "PictureCompression shall be JPEG 2000 for App2E, found: {}",
+                codec
+            ))
+            .with_location(loc.clone()),
+        );
+    }
+
     /// Validate a J2K PictureEssenceCoding UL against the edition's JPEG 2000
     /// profile table (2020 §5.5.2 Table 6, 2023 §5.5.2 Table 6, 2026 §6.5.2
     /// Table 5).
@@ -1339,17 +1389,7 @@ impl App2E {
         // §6.2.5: PictureCompression shall be JPEG 2000 (ISO 15444-1 or 15444-15)
         if let Some(ref codec) = rgba.picture_compression {
             if !codec.is_jpeg2000_family() {
-                issues.extend(
-                    self.issue(
-                        &st2067_21::J2KRequired,
-                        format!("The image is coded as {codec}; it must be JPEG 2000."),
-                    )
-                    .with_detail(format!(
-                        "PictureCompression shall be JPEG 2000 for App2E, found: {}",
-                        codec
-                    ))
-                    .with_location(loc.clone()),
-                );
+                self.report_not_a_listed_codec(codec, &loc, issues);
             } else {
                 // §6.2.5: J2K profile must be a recognized App2E profile with valid resolution.
                 if self.size_known_or_unrequired(rgba.stored_width, rgba.stored_height) {
@@ -1738,17 +1778,7 @@ impl App2E {
         // §6.2.5: PictureCompression shall be JPEG 2000
         if let Some(ref codec) = cdci.picture_compression {
             if !codec.is_jpeg2000_family() {
-                issues.extend(
-                    self.issue(
-                        &st2067_21::J2KRequired,
-                        format!("The image is coded as {codec}; it must be JPEG 2000."),
-                    )
-                    .with_detail(format!(
-                        "PictureCompression shall be JPEG 2000 for App2E, found: {}",
-                        codec
-                    ))
-                    .with_location(loc.clone()),
-                );
+                self.report_not_a_listed_codec(codec, &loc, issues);
             } else {
                 // §6.2.5: J2K profile must be a recognized App2E profile with valid resolution.
                 if self.size_known_or_unrequired(cdci.stored_width, cdci.stored_height) {

@@ -7,6 +7,21 @@
 
 use corpus_tests::{errors, read_cpl};
 use imferno_core::validation::{App2E2020, ConstraintsValidator};
+use imferno_core::{Severity, ValidationIssue};
+
+/// The JPEG 2000 table finding `name`, a Warning: the table lists the
+/// combinations "implementations shall support", which imferno reads as
+/// the combinations a file is expected to use, not the only ones allowed.
+fn table_warning(issues: &[ValidationIssue], name: &str) {
+    let found: Vec<_> = issues
+        .iter()
+        .filter(|i| i.code.ends_with(&format!("/{name}")))
+        .collect();
+    assert!(
+        !found.is_empty() && found.iter().all(|i| i.severity == Severity::Warning),
+        "expected {name} as a Warning; got: {issues:#?}"
+    );
+}
 
 // ── VALID ────────────────────────────────────────────────────────────────────
 
@@ -33,24 +48,18 @@ fn app2e2020_bad_j2k_profile_2k() {
     let cpl =
         read_cpl("Application2E2020/CPL_46154ef9-7b54-45eb-a85c-00efcb0d47a7_2k_j2k_profile.xml");
     let issues = App2E2020.validate_cpl(&cpl);
-    assert!(
-        !errors(&issues).is_empty(),
-        "expected App2E errors for bad 2K J2K profile"
-    );
+    table_warning(&issues, "J2K2KResolution");
 }
 
 ///
 /// 8K J2K profile UL (byte[14]=07) is not a recognized App2E profile.
-/// The validator rejects it; our validator maps it to Unknown → not J2K family → error.
+/// Not in the 2020 table: a Warning (see [`table_warning`]).
 #[test]
 fn app2e2020_bad_j2k_profile_8k() {
     let cpl =
         read_cpl("Application2E2020/CPL_46154ef9-7b54-45eb-a85c-00efcb0d47a7_8k_j2k_profile.xml");
     let issues = App2E2020.validate_cpl(&cpl);
-    assert!(
-        !errors(&issues).is_empty(),
-        "expected App2E errors for bad 8K J2K profile"
-    );
+    table_warning(&issues, "J2KProfileNotAllowed");
 }
 
 ///
@@ -61,10 +70,7 @@ fn app2e2020_bad_j2k_profile_ht() {
     let cpl =
         read_cpl("Application2E2020/CPL_46154ef9-7b54-45eb-a85c-00efcb0d47a7_ht_j2k_profile.xml");
     let issues = App2E2020.validate_cpl(&cpl);
-    assert!(
-        !errors(&issues).is_empty(),
-        "expected App2E errors for bad HT J2K profile"
-    );
+    table_warning(&issues, "J2KHtNotAllowed");
 }
 
 ///
@@ -75,10 +81,7 @@ fn app2e2020_bad_j2k_profile_hd_resolution() {
     let cpl =
         read_cpl("Application2E2020/CPL_46154ef9-7b54-45eb-a85c-00efcb0d47a7_HD_resolution.xml");
     let issues = App2E2020.validate_cpl(&cpl);
-    assert!(
-        !errors(&issues).is_empty(),
-        "expected App2E errors for HD resolution in a 4K CPL"
-    );
+    table_warning(&issues, "J2K4KResolution");
 }
 
 ///
@@ -88,10 +91,7 @@ fn app2e2020_bad_j2k_profile_hd_resolution() {
 fn app2e2020_bad_j2k_profile_dci4k_bcp() {
     let cpl = read_cpl("Application2E2020/CPL_46154ef9-7b54-45eb-a85c-00efcb0d47a7_DCI4k_bcp.xml");
     let issues = App2E2020.validate_cpl(&cpl);
-    assert!(
-        !errors(&issues).is_empty(),
-        "expected App2E errors for DCI 4K BCP"
-    );
+    table_warning(&issues, "J2KBcpResolution");
 }
 
 // ── INVALID — codec ───────────────────────────────────────────────────────────

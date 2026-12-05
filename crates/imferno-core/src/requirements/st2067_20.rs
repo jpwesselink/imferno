@@ -64,7 +64,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     nc(&["5.1.3.9", "5.1.3.9"], Shall, "In 4:2:2 sampling C'B and C'R are halved horizontally, co-sited with even Y' samples", J2K),
     nm(&["5.1.3.10", "5.1.3.10"], Shall, "The two images of a stereoscopic pair are coincident in time", STEREO_TIME),
     part(&["5.1.4.1", "5.1.4.1"], Shall, "Each frame (progressive) or field (interlaced) is one codestream", FIRST_FRAME, &["FrameNotOneCodestream"]),
-    na(&["5.1.4.1", "5.1.4.1"], Shall, "Implementations support the JPEG 2000 profiles and levels of Table 5", READERS),
+    nc(&["5.1.4.1", "5.1.4.1"], Shall, "The JPEG 2000 profile and level are one of Table 5", "needs ISO/IEC 15444-1 Amd 3 text: which profile and level a codestream's Rsiz names, and the codestream constraints of the Broadcast Contribution profiles, are those of ISO/IEC 15444-1:2004/Amd 3, which this edition cites and imferno does not have; the table is read as the profiles a file is expected to use, as the ST 2067-21 tables from 2020 on"),
     nc(&["5.1.4.2", "5.1.4.2"], Shall, "Codestream components are ordered as Table 6 gives", J2K),
     // 6.1 Image Track Files
     sum(&["6.1.1", "6.1.1"], Shall, "Image Track Files contain image essence that conforms to Clause 5", &["5"]),
@@ -95,7 +95,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     c(&["6.1.2.1.5", "6.1.2.1.5"], Shall, "Transfer Characteristic is the BT.709 label with COLOR.1, COLOR.2 and COLOR.3", &["TransferCharacteristic"]),
     c(&["6.1.2.1.6", "6.1.2.1.6"], Shall, "Coding Equations are BT.601 with COLOR.1 and COLOR.2, BT.709 with COLOR.3", &["CodingEquations"]),
     c(&["6.1.2.1.7", "6.1.2.1.7"], Shall, "Color Primaries are the label of the COLOR system used", &["ColorPrimaries"]),
-    part(&["6.1.2.1.8", "6.1.2.1.8"], Shall, "Picture Essence Coding reflects the JPEG 2000 profile and level used", "a JPEG 2000 label that names no profile or level is reported; whether the label matches the codestream's Rsiz needs the profile and level values of ISO/IEC 15444-1, whose text is not at hand", &["PictureEssenceCoding"]),
+    part(&["6.1.2.1.8", "6.1.2.1.8"], Shall, "Picture Essence Coding reflects the JPEG 2000 profile and level used", "a JPEG 2000 label that names no profile or level is reported; whether the label matches the codestream's Rsiz needs ISO/IEC 15444-1 Amd 3 text (ISO/IEC 15444-1:2004/Amd 3, which this edition cites and imferno does not have)", &["PictureEssenceCoding"]),
     na(&["6.1.2.1.9", "6.1.2.1.9"], Shall, "An empty Alternative Center Cuts item is ignored", READERS),
     // Table 9
     c(&["6.1.2.2.1", "6.1.2.2.1"], Shall, "Table 9: ComponentMaxRef is present", &["ComponentMaxRef"]),

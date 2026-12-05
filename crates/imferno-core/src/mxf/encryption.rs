@@ -298,7 +298,9 @@ pub fn labels_encrypted_essence(
 /// all-zero CipherAlgorithm), or each of the `triplets` read has a
 /// Plaintext Offset equal to its Source Length, so no byte of it is
 /// encrypted (ST 429-6 §7.4). Frame integrity Image Track Files are made
-/// so (ST 2067-2:2016 and 2020 §5.2.4).
+/// so (ST 2067-2:2016 and 2020 §5.2.4). `triplets` are the first few of
+/// the file ([`crate::mxf::partitions::first_encrypted_triplets`]), so the
+/// offsets are judged on a sample; the rule's description says so.
 pub fn plaintext_readable(regxml: &str, triplets: &[EncryptedTriplet]) -> bool {
     let ciphers: Vec<[u8; 16]> = extract_all_fields(regxml, "CipherAlgorithm")
         .iter()

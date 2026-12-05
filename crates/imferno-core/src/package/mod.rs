@@ -7845,17 +7845,24 @@ fn encrypted_essence_notice(files: &[(ImfUuid, PathBuf)]) -> ValidationIssue {
             |n| n.to_string_lossy().into_owned(),
         )
     };
-    let names: Vec<String> = files.iter().map(|(_, p)| name(p)).collect();
-    let message = match files.len() {
-        1 => format!(
-            "The essence of 1 Track File is encrypted, so the checks on its content need the \
-             key and did not run: {}.",
-            names[0]
+    // Sorted, so the notice reads the same on every run (the Packing
+    // Lists, and so the Track Files, are visited in no fixed order).
+    let mut files = files.to_vec();
+    files.sort_by(|(a, pa), (b, pb)| {
+        name(pa)
+            .cmp(&name(pb))
+            .then(a.to_string().cmp(&b.to_string()))
+    });
+    // One Track File by name; more are listed in the detail, keeping the
+    // message short.
+    let message = match files.as_slice() {
+        [(_, p)] => format!(
+            "Track File {} is encrypted; its content was not checked, which needs the key.",
+            name(p)
         ),
-        n => format!(
-            "The essence of {n} Track Files is encrypted, so the checks on their content need \
-             the key and did not run: {}.",
-            names.join(", ")
+        _ => format!(
+            "{} Track Files are encrypted; their content was not checked, which needs the key.",
+            files.len()
         ),
     };
     let listed: Vec<String> = files
@@ -8125,9 +8132,9 @@ mod loading_tests;
 mod tests {
     use super::*;
 
-    /// The encrypted essence notice says first, in words, how many Track
-    /// Files are encrypted and names them; the detail gives their asset
-    /// Ids. It clears is_fully_validated, not is_compliant.
+    /// The encrypted essence notice says first, in words, which Track File
+    /// is encrypted, or how many; the detail names them all, sorted, with
+    /// their asset Ids. It clears is_fully_validated, not is_compliant.
     #[test]
     fn encrypted_essence_notice_names_the_track_files() {
         let a = ImfUuid::parse("6a0c3b1e-2f4d-4a8b-9c1e-0d2f3a4b5c6d").unwrap();
@@ -8136,22 +8143,20 @@ mod tests {
         assert_eq!(one.code, "IMFERNO:Package/EncryptedEssenceNotChecked");
         assert_eq!(
             one.message,
-            "The essence of 1 Track File is encrypted, so the checks on its content need the \
-             key and did not run: picture.mxf."
+            "Track File picture.mxf is encrypted; its content was not checked, which needs the key."
         );
         assert!(one.detail.as_deref().unwrap().contains(&a.to_string()));
         let two = encrypted_essence_notice(&[
             (a, PathBuf::from("/p/picture.mxf")),
             (b, PathBuf::from("/p/isxd.mxf")),
         ]);
-        assert!(
-            two.message.starts_with(
-                "The essence of 2 Track Files is encrypted, so the checks on their content"
-            ),
-            "{}",
-            two.message
+        assert_eq!(
+            two.message,
+            "2 Track Files are encrypted; their content was not checked, which needs the key."
         );
-        assert!(two.message.ends_with(": picture.mxf, isxd.mxf."));
+        // The detail lists them sorted by name, whatever order they came in.
+        let detail = two.detail.as_deref().unwrap();
+        assert!(detail.find("isxd.mxf").unwrap() < detail.find("picture.mxf").unwrap());
         let mut report = ValidationReport::new(ValidationProfile::default());
         report.add(one);
         assert!(!report.is_fully_validated);

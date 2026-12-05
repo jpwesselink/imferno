@@ -189,7 +189,7 @@ fn encrypted_presets_validate_without_errors_and_not_fully() {
         assert!(
             notices[0]
                 .message
-                .starts_with("The essence of 1 Track File is encrypted"),
+                .ends_with(" is encrypted; its content was not checked, which needs the key."),
             "case {case}: {}",
             notices[0].message
         );

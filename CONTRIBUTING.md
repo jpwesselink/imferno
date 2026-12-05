@@ -6,7 +6,7 @@ corrections to how a clause is read are the most useful contributions.
 ## Build and test
 
 ```bash
-./scripts/fetch-test-data.sh   # MXF test fixtures (GitHub Release assets)
+./scripts/fetch-test-data.sh   # MXF test fixtures (GitHub Release assets; cached once, linked into every checkout and worktree)
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace

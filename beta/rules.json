@@ -9183,6 +9183,12 @@
               "description": "An MXF Track File holds encrypted triplets, but its header metadata as imferno converted it shows no Cryptographic Context and no Descriptive Metadata segment (DMSegment / DescriptiveMarker) or Cryptographic Framework at all, so the chain that carries the Cryptographic Context may not have been converted. Whether the Cryptographic Context is present (ST 429-6 §5), its cipher and MIC algorithms (§6.5, §6.6) and the Cryptographic Context Links of the triplets (§7.3, §8.1) were therefore not checked. When the Descriptive Metadata is present and holds no Cryptographic Context, ST429-6/CryptographicContextMissing is reported instead. The report is not fully validated (is_fully_validated = false)."
             },
             {
+              "category": "Security",
+              "code": "IMFERNO:Package/EncryptedEssenceNotChecked",
+              "defaultSeverity": "info",
+              "description": "The essence of one or more Track Files is encrypted, so the checks that read the essence itself did not run: they need the key, which imferno does not have. A Track File counts as encrypted when its essence holds ST 429-6 Encrypted Triplets, or when its Preface, a partition pack or its File Descriptor carries the Encrypted Essence Container label (ST 429-6 §4). Its structure, header metadata, index tables and the items of the encrypted triplets are still checked; what is not checked is what the plaintext would show, such as the IAB frames (ST 2067-201), the ISXD XML documents (ST 2067-202), the ANC packets of ancillary data, the timed text resources, the WAVE audio element lengths and the ACES images. An Image Track File that uses ST 429-6 only for frame integrity (ST 2067-2:2016 and 2020 §5.2.4: no cipher, or every Plaintext Offset equal to its Source Length) is not counted: its essence is not hidden and imferno has no check that would read it. The Plaintext Offsets are judged on the first 8 encrypted triplets of the file. The message names the Track File when there is one; the detail names them all; the report is not fully validated (is_fully_validated = false), and is_compliant is unaffected because nothing is known to be wrong."
+            },
+            {
               "category": "Container",
               "code": "IMFERNO:Mxf/EssenceContainersDetected",
               "defaultSeverity": "info",

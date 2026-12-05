@@ -6,12 +6,12 @@
 <script src="/imferno/beta/version-switcher.js" defer>
   <script>{;const saved = localStorage.getItem('rspress-theme-appearance');const preferDark = window.matchMedia('(prefers-color-scheme: dark)').matches;const defaultTheme = 'auto';const theme = saved === 'light' || saved === 'dark' || saved === 'auto' ? saved : defaultTheme;const isDark = theme === 'auto' ? preferDark : theme === 'dark';document.documentElement.classList.toggle('dark', isDark);document.documentElement.classList.toggle('rp-dark', isDark);document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';}</script>
 <link href="/imferno/beta/static/css/styles.b3762f93ee.css" rel="stylesheet">
-<link rel="preload" href="/imferno/beta/static/js/async/route-085c624368b3.48b99c1d6d.js" as="script">
+<link rel="preload" href="/imferno/beta/static/js/async/route-085c624368b3.f785e9ff6e.js" as="script">
 <script defer src="/imferno/beta/static/js/styles.05058a09da.js"></script>
 <script defer src="/imferno/beta/static/js/lib-react.eed87ac8be.js"></script>
 <script defer src="/imferno/beta/static/js/lib-router.2de5cde730.js"></script>
 <script defer src="/imferno/beta/static/js/fx.9ca4ef94ae.js"></script>
-<script defer src="/imferno/beta/static/js/index.f5d05403d3.js"></script>
+<script defer src="/imferno/beta/static/js/index.b58f7eccaf.js"></script>
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="generator" content="Rspress v2.1.6">
 <link rel="alternate" type="text/markdown" href="/imferno/beta/guide/validation.md">
@@ -83,6 +83,9 @@
 </li>
 <li>
 <p><strong>Essence is not decoded.</strong> Only the MXF header metadata is read; pictures and sound are not checked.</p>
+</li>
+<li>
+<p><strong>Encrypted essence is not checked.</strong> imferno does not have the key. For a Track File whose essence is encrypted (ST 429-6), it checks the file structure, the header metadata and the items of the encrypted triplets, but not what the essence holds, such as IAB frames or ISXD documents. The report names those Track Files and is not fully validated (<code>IMFERNO:Package/EncryptedEssenceNotChecked</code>). A picture that carries frame integrity checks only (ST 2067-2 §5.2.4) is not encrypted and does not count.</p>
 </li>
 <li>
 <p><strong>OPL macros of other specifications</strong>, and whether the macros fit the essence they are applied to, are not checked. Such an OPL is reported as not fully validated (<code>IMFERNO:Package/OplNotFullyValidated</code>).</p>

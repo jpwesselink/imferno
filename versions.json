@@ -105,6 +105,10 @@
     {
       "label": "#223 fix/iab-2026-partitions",
       "path": "/pr-223/"
+    },
+    {
+      "label": "#227 fix/encrypted-iab-elements",
+      "path": "/pr-227/"
     }
   ],
   "latest": "/v3.0.1/"

@@ -534,6 +534,11 @@ fn track_file_whose_package_uid_cannot_be_read_is_not_fully_validated() {
 fn id_mismatch_package_reports_the_track_file_asset_id() {
     let pkg = test_data().join("MERIDIAN_161006_ID_MISMATCH");
     if !pkg.join(asset_path(MERIDIAN, "161006_00.mxf")).exists() {
+        assert!(
+            std::env::var_os("CI").is_none(),
+            "MXF fixtures of {} are missing in CI",
+            pkg.display()
+        );
         eprintln!("skipping: MXF fixtures not fetched (scripts/fetch-test-data.sh)");
         return;
     }

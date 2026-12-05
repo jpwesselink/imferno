@@ -2526,7 +2526,12 @@ mod tests {
         if !path.exists() {
             // Corpus MXFs are fetched via scripts/fetch-test-data.sh —
             // skip quietly when absent (same convention as the other
-            // fixture-gated tests).
+            // fixture-gated tests), but never in CI, which fetches them.
+            assert!(
+                std::env::var_os("CI").is_none(),
+                "fixture {} is missing in CI",
+                path.display()
+            );
             return;
         }
         let xml = parse_mxf_to_regxml(
@@ -2831,16 +2836,24 @@ mod tests {
     /// `dir` whose name ends with `suffix`.
     fn real_regxml(rel: &str) -> Option<(String, PathBuf)> {
         let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../test-data");
+        // With no match the path is `rel` as given, which does not exist.
         let path = match rel.split_once("/*") {
             Some((dir, suffix)) => std::fs::read_dir(root.join(dir))
-                .ok()?
+                .into_iter()
+                .flatten()
                 .flatten()
                 .map(|e| e.path())
-                .find(|p| p.to_string_lossy().ends_with(suffix))?,
+                .find(|p| p.to_string_lossy().ends_with(suffix))
+                .unwrap_or_else(|| root.join(rel)),
             None => root.join(rel),
         };
         if !path.exists() {
             // Corpus MXFs come from scripts/fetch-test-data.sh.
+            assert!(
+                std::env::var_os("CI").is_none(),
+                "fixture {} is missing in CI",
+                path.display()
+            );
             return None;
         }
         let xml = parse_mxf_to_regxml(

@@ -9,10 +9,35 @@ TAG="test-data-v1"
 ARCHIVE="imferno-test-data-mxf.tar.gz"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 
-# Skip if MXFs already present
-if compgen -G "$ROOT/test-data/**/*.mxf" > /dev/null 2>&1; then
-    echo "MXF files already present, skipping download."
-    echo "To force re-download, run: find test-data -name '*.mxf' -delete"
+# Directories under test-data that hold files in git (outside a git
+# checkout: files other than the fetched ones), with their parents.
+tracked_files() {
+    if git -C "$ROOT" rev-parse --is-inside-work-tree > /dev/null 2>&1; then
+        git -C "$ROOT" ls-files test-data
+    else
+        (cd "$ROOT" && find test-data -type f ! -name '*.mxf' ! -name '.mxf-fetched')
+    fi
+}
+tracked_dirs() {
+    tracked_files | while IFS= read -r f; do
+        d="$(dirname "$f")"
+        while [ "$d" != "." ]; do
+            echo "$d"
+            d="$(dirname "$d")"
+        done
+    done | sort -u
+}
+TRACKED=$'\n'"$(tracked_dirs)"$'\n'
+
+# The stamp records the archive and the directory layout the MXFs were
+# placed into. Skip only when both match: after a sample package directory
+# is renamed, a fetch from before the rename left its MXFs in the old
+# directory, and the files must be placed again.
+STAMP="$ROOT/test-data/.mxf-fetched"
+LAYOUT="$TAG $(printf '%s' "$TRACKED" | cksum | tr -d ' ')"
+if [ "${1:-}" != "--force" ] && [ -f "$STAMP" ] && [ "$(cat "$STAMP")" = "$LAYOUT" ]; then
+    echo "MXF files already in place, skipping download."
+    echo "To force re-download, run: $0 --force"
     exit 0
 fi
 
@@ -42,13 +67,16 @@ is_subsequence() { # $1 within $2
 
 # macOS AppleDouble files (._*) in the archive are metadata, not fixtures.
 find "$EXTRACT" -type f -name '._*' -delete
+COUNT=$(find "$EXTRACT" -type f | wc -l | tr -d ' ')
 
 # Archive directories missing from the checkout, listed before anything is
-# moved (moving creates directories, which must not change the answer).
+# moved (moving creates directories, which must not change the answer). A
+# directory left on disk from before a rename, holding no file in git, is
+# missing too: the MXFs go to the renamed directory.
 MISSING=$'\n'
 while IFS= read -r -d '' d; do
     rel="${d#"$EXTRACT"/}"
-    [ -d "$ROOT/$rel" ] || MISSING="$MISSING$rel"$'\n'
+    [[ "$TRACKED" == *$'\n'"$rel"$'\n'* ]] || MISSING="$MISSING$rel"$'\n'
 done < <(find "$EXTRACT" -mindepth 1 -type d -print0)
 
 while IFS= read -r -d '' f; do
@@ -75,5 +103,5 @@ while IFS= read -r -d '' f; do
     mv "$f" "$ROOT/$dest/$base"
 done < <(find "$EXTRACT" -type f -print0)
 
-COUNT=$(find "$ROOT/test-data" -name '*.mxf' | wc -l | tr -d ' ')
-echo "Extracted $COUNT MXF files into test-data/"
+echo "$LAYOUT" > "$STAMP"
+echo "Placed $COUNT MXF files in test-data/"

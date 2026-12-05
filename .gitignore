@@ -1,5 +1,7 @@
 # MXF test data (fetched from GitHub Release assets, not stored in git)
 *.mxf
+# Written by scripts/fetch-test-data.sh: the layout the MXFs were placed into.
+test-data/.mxf-fetched
 
 # Exception: small, curated MXF unit-test fixtures live in the
 # imferno-core tests/ tree. Each is <50KB and synthesised /

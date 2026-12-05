@@ -813,6 +813,11 @@ mod tests {
         let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../test-data/IAB/CompleteIMP/meridian_2398_Atmos_20190603_first10s.mxf");
         if !path.exists() {
+            assert!(
+                std::env::var_os("CI").is_none(),
+                "fixture {} is missing in CI",
+                path.display()
+            );
             return;
         }
         let xml = crate::mxf::metadata::parse_mxf_to_regxml_with_partition_fallback(

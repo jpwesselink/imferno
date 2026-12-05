@@ -1047,7 +1047,7 @@ pub fn mxf_editions(
 ///
 /// An edition named only through the CPL's ST 2067-2 edition (its dated
 /// reference) is applied but announced (EditionAssumed): the CPL itself
-/// names no ST 2067-201 edition (IMF UG question #8).
+/// names no ST 2067-201 edition (an open interpretation question).
 pub fn cpl_iab_edition(cpl: &CompositionPlaylist, pins: &Pins) -> EditionChoice<St2067_201Edition> {
     let own = cpl_iab_edition_unpinned(cpl);
     let mut follows = Vec::new();

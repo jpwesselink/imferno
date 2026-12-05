@@ -2605,7 +2605,7 @@ impl App2E {
         // Sub-sampling: (XRsiz = 1 for all i) or (XRsiz = 2 for i = {2, 3}
         // and 1 otherwise), YRsiz = 1 for all i. The table does not say
         // whether i counts from one (positions 1, 2: C'B, C'R) or from zero
-        // as in T.800 (positions 2, 3). Until the IMF UG rules, both
+        // as in T.800 (positions 2, 3). Until the reading is settled, both
         // readings are accepted; only what both reject is reported.
         let xr: Vec<u32> = sizing.iter().map(|c| c.xr_siz.unwrap_or(1)).collect();
         let yr_ok = sizing.iter().all(|c| c.yr_siz.unwrap_or(1) == 1);
@@ -4257,7 +4257,7 @@ mod image_item_tests {
 
     /// Sub-sampling row "XRsiz = 2 for i = {2,3}": the text does not say
     /// whether i counts from one (C'B, C'R) or from zero (T.800 numbering,
-    /// C'R and the fourth component). Until the IMF UG rules, both readings
+    /// C'R and the fourth component). Until the reading is settled, both readings
     /// are accepted and only what both reject is reported.
     #[test]
     fn ht_sub_sampling_accepts_both_component_numberings() {

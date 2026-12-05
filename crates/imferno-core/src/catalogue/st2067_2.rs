@@ -1092,9 +1092,9 @@ pub static UuidNotVersion4: Rule<E> = Rule {
     description: "UUID values that identify assets or cryptographic information shall be generated from a (pseudo-)random number source and have a Version field value of 4 (§4.2).",
     example: Some("<Id>urn:uuid:6ba7b810-9dad-11d1-80b4-00c04fd430c8</Id>  <!-- version 1 -->"),
     editions: &[
-        checked(E::V2013, "4.2", Shall).interpret("Checked on the Packing List Asset Ids (every asset: 2013 sets no Type 5 rule), the CPL Id and the CPL KeyIds. PKL Id not checked: whether the Packing List is an asset under §4.2 is open (IMF UG question). Only the Version field is checked; randomness cannot be.", None),
-        checked(E::V2016, "4.2", Shall).interpret("Checked on the Packing List Asset Ids of the assets Table 19 lists (CPL, Track File, OPL; §7.3.1 gives the others Type 5 Ids), the CPL Id and the CPL KeyIds. PKL Id not checked: whether the Packing List is an asset under §4.2 is open (IMF UG question). Only the Version field is checked; randomness cannot be.", None),
-        checked(E::V2020, "4.2", Shall).interpret("Checked on the Packing List Asset Ids of the assets Table 19 lists (CPL, Track File, OPL, SCM; §7.3.1 gives the others Type 5 Ids), the CPL Id and the CPL KeyIds. PKL Id not checked: whether the Packing List is an asset under §4.2 is open (IMF UG question). Only the Version field is checked; randomness cannot be.", None),
+        checked(E::V2013, "4.2", Shall).interpret("Checked on the Packing List Asset Ids (every asset: 2013 sets no Type 5 rule), the CPL Id and the CPL KeyIds. PKL Id not checked: whether the Packing List is an asset under §4.2 is an open interpretation question. Only the Version field is checked; randomness cannot be.", None),
+        checked(E::V2016, "4.2", Shall).interpret("Checked on the Packing List Asset Ids of the assets Table 19 lists (CPL, Track File, OPL; §7.3.1 gives the others Type 5 Ids), the CPL Id and the CPL KeyIds. PKL Id not checked: whether the Packing List is an asset under §4.2 is an open interpretation question. Only the Version field is checked; randomness cannot be.", None),
+        checked(E::V2020, "4.2", Shall).interpret("Checked on the Packing List Asset Ids of the assets Table 19 lists (CPL, Track File, OPL, SCM; §7.3.1 gives the others Type 5 Ids), the CPL Id and the CPL KeyIds. PKL Id not checked: whether the Packing List is an asset under §4.2 is an open interpretation question. Only the Version field is checked; randomness cannot be.", None),
     ],
 };
 

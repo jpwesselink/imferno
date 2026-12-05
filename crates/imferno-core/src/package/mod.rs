@@ -4405,7 +4405,7 @@ impl Imferno {
     /// UUIDs that identify assets have Version 4 (§4.2): the Asset Id of a
     /// Track File (MXF), OPL and, in 2020 Table 19, SCM. The Packing List's
     /// own Id is not checked: whether the Packing List is an asset under
-    /// §4.2 is open (an IMF UG question), and no Error without a clear SHALL.
+    /// §4.2 is an open interpretation question, and no Error without a clear SHALL.
     /// 2016 and 2020 §7.3.1 give every asset Table 19 does not list a Type 5
     /// Id; 2013 sets no such rule, so there every asset Id has Version 4.
     /// A CPL's Id is checked by the CPL validator, not here. An XML asset
@@ -10810,7 +10810,7 @@ mod tests {
     }
 
     /// Without HashAlgorithm the algorithm is not specified (2016/2020), and
-    /// 2013 names SHA-256 with a 160-bit result (IMF UG question): unchecked.
+    /// 2013 names SHA-256 with a 160-bit result (open interpretation question): unchecked.
     #[test]
     fn resource_hash_is_not_checked_without_algorithm_or_in_2013() {
         let (_dir, package) = package_with_resource_hash("2016", ABC_SHA1, EMPTY_SHA1, false);

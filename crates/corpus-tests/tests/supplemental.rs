@@ -288,8 +288,8 @@ fn the_original_alone() {
             .collect();
         let want: Vec<String> = if recipe.name == "track-file-id-package-uid-mismatch" {
             vec![
-                "ST2067-2:2020:7.3.1/AssetIdPackageUidMismatch".into(),
                 "ST2067-2:2020:6.5/TrackFileIdPackageUidMismatch".into(),
+                "ST2067-2:2020:7.3.1/AssetIdPackageUidMismatch".into(),
             ]
         } else {
             Vec::new()

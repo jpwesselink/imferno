@@ -2496,7 +2496,7 @@ fn a_2013_packing_list_listed_under_another_id_is_not_a_429_9_finding() {
 /// the order of the keys; without one, the folder that holds every file.
 #[test]
 fn package_root_is_the_folder_of_the_asset_map() {
-    let files: HashMap<String, String> = [
+    let files: std::collections::BTreeMap<String, String> = [
         "/p/imp/sub/deeper/CPL.xml",
         "/p/imp/sub/PKL.xml",
         "/p/imp/ASSETMAP.xml",
@@ -2507,12 +2507,14 @@ fn package_root_is_the_folder_of_the_asset_map() {
     .map(|k| (k.to_string(), String::new()))
     .collect();
     assert_eq!(package_root(&files), PathBuf::from("/p/imp"));
-    let files: HashMap<String, String> = ["/p/imp/sub/PKL.xml", "/p/imp/CPL.xml", "/p/imp/x/y.xml"]
-        .iter()
-        .map(|k| (k.to_string(), String::new()))
-        .collect();
+    let files: std::collections::BTreeMap<String, String> =
+        ["/p/imp/sub/PKL.xml", "/p/imp/CPL.xml", "/p/imp/x/y.xml"]
+            .iter()
+            .map(|k| (k.to_string(), String::new()))
+            .collect();
     assert_eq!(package_root(&files), PathBuf::from("/p/imp"));
-    let files: HashMap<String, String> = [("ASSETMAP.xml".to_string(), String::new())].into();
+    let files: std::collections::BTreeMap<String, String> =
+        [("ASSETMAP.xml".to_string(), String::new())].into();
     assert_eq!(package_root(&files), PathBuf::new());
 }
 

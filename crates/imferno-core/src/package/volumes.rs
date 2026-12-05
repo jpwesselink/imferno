@@ -306,7 +306,7 @@ fn inconsistent(message: String, detail: String) -> ValidationIssue {
 /// give the same Index (none of them is read: that volume counts as not
 /// given), and what the scan left out (symbolic links, folders past
 /// [`MAX_VOLUME_FOLDERS`]). Linear in the size of the file map.
-pub(crate) fn detect(files: &HashMap<String, String>) -> Option<Layout> {
+pub(crate) fn detect(files: &BTreeMap<String, String>) -> Option<Layout> {
     // Each folder's Asset Map and Volume Index (the exact name first).
     #[derive(Default)]
     struct Folder<'a> {

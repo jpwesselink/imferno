@@ -161,7 +161,7 @@ impl std::fmt::Display for SmpteUl {
 /// In XML documents UUIDs appear as `urn:uuid:<uuid>`. In JSON/WASM output
 /// they serialise as bare UUID strings (`"0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca85"`).
 /// Deserialization accepts both forms.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
 #[cfg_attr(feature = "typescript", ts(type = "string"))]
 pub struct ImfUuid(pub Uuid);

@@ -59,6 +59,8 @@ error   This audio track file is 16-bit; IMF requires 24-bit audio.
 
 In the playground, that place opens the file in the file browser with the part of its outline that holds the byte. SARIF gives the offset as the `byteOffset` of the result's `region`.
 
+Within each severity the findings are listed file by file, top to bottom (a CPL whose format is not the one its Application expects, `ST2067-2/ApplicationCplMismatch`, comes first, as the likely cause of what follows): findings about the package as a whole first, then by file path, then by line and column in an XML file or byte offset in an MXF file, then by element path, then by place in the composition (CPL, segment, sequence, resource), then by rule code. The same package always gives the same report, in the same order, in every output format.
+
 ## What gets checked
 
 - **Package structure**: the Asset Map, Volume Index and Packing Lists (ST 429-9, ST 429-8, ST 2067-2): every asset present, sizes as declared, UUIDs that resolve and are unique, Basic Map Profile v2 paths.

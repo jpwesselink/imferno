@@ -296,9 +296,10 @@ fn soundfield_from_descriptor(ed: &EssenceDescriptor) -> Option<String> {
     None
 }
 
-/// Merge a single trait-object sequence into the track map
+/// Merge a single trait-object sequence into the tracks, which keep the
+/// order the CPL first lists them in
 fn merge_sequences_dyn(
-    track_map: &mut HashMap<String, CplSequence>,
+    tracks: &mut Vec<CplSequence>,
     type_name: &str,
     seq: &dyn SequenceAccess,
     cpl_er: &Option<String>,
@@ -311,7 +312,7 @@ fn merge_sequences_dyn(
         .iter()
         .map(|r| map_resource(r, cpl_er))
         .collect();
-    if let Some(existing) = track_map.get_mut(&tid) {
+    if let Some(existing) = tracks.iter_mut().find(|s| s.track_id == tid) {
         existing.resources.extend(resources);
     } else {
         // Resolve metadata from essence descriptor
@@ -324,18 +325,15 @@ fn merge_sequences_dyn(
         let language = ed.and_then(language_from_descriptor);
         let channel_count = ed.and_then(channel_count_from_descriptor);
         let soundfield = ed.and_then(soundfield_from_descriptor);
-        track_map.insert(
-            tid.clone(),
-            CplSequence {
-                r#type: type_name.to_string(),
-                id: seq.id().to_string(),
-                track_id: tid,
-                language,
-                channel_count,
-                soundfield,
-                resources,
-            },
-        );
+        tracks.push(CplSequence {
+            r#type: type_name.to_string(),
+            id: seq.id().to_string(),
+            track_id: tid,
+            language,
+            channel_count,
+            soundfield,
+            resources,
+        });
     }
 }
 
@@ -357,15 +355,15 @@ fn extract_sequences(cpl: &crate::cpl::CompositionPlaylist) -> (Option<String>, 
             HashMap::new()
         };
 
-    let mut track_map: HashMap<String, CplSequence> = HashMap::new();
+    let mut tracks: Vec<CplSequence> = Vec::new();
 
     for seg in &cpl.segment_list.segments {
         for (seq, type_name) in seg.sequence_list.all_sequences_typed() {
-            merge_sequences_dyn(&mut track_map, type_name, seq, &edit_rate, &descriptors);
+            merge_sequences_dyn(&mut tracks, type_name, seq, &edit_rate, &descriptors);
         }
     }
 
-    (edit_rate, track_map.into_values().collect())
+    (edit_rate, tracks)
 }
 
 /// Collect all TrackFileIds referenced in a CPL across all sequence types

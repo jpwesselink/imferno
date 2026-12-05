@@ -109,6 +109,10 @@
     {
       "label": "#228 feat/encrypted-not-fully-validated",
       "path": "/pr-228/"
+    },
+    {
+      "label": "#229 fix/local-core-tests",
+      "path": "/pr-229/"
     }
   ],
   "latest": "/v3.0.1/"

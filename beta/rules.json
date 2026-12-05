@@ -5066,7 +5066,7 @@
               "category": "Encoding",
               "code": "ST2067-20:2013:6.1.2/J2KRequired",
               "defaultSeverity": "error",
-              "description": "Picture Essence Coding is not JPEG 2000; Image Track Files shall conform to SMPTE ST 422 (JPEG 2000 in MXF)."
+              "description": "Picture Essence Coding is not JPEG 2000; Image Track Files shall conform to SMPTE ST 422 (JPEG 2000 in MXF). A label of the JPEG 2000 picture coding node (04010202.0301xxxx) is JPEG 2000 and not reported here, whatever profile it names: the profile table (clause 5.1.4.1; ST 2067-21:2016 clause 5.3) is not checked, because its profiles are those of ISO/IEC 15444-1:2004/Amd 3 (for ST 2067-21:2016, Amd 7), which imferno does not have."
             },
             {
               "category": "Encoding",
@@ -5383,7 +5383,7 @@
               "category": "Encoding",
               "code": "ST2067-20:2016:6.1.2/J2KRequired",
               "defaultSeverity": "error",
-              "description": "Picture Essence Coding is not JPEG 2000; Image Track Files shall conform to SMPTE ST 422 (JPEG 2000 in MXF)."
+              "description": "Picture Essence Coding is not JPEG 2000; Image Track Files shall conform to SMPTE ST 422 (JPEG 2000 in MXF). A label of the JPEG 2000 picture coding node (04010202.0301xxxx) is JPEG 2000 and not reported here, whatever profile it names: the profile table (clause 5.1.4.1; ST 2067-21:2016 clause 5.3) is not checked, because its profiles are those of ISO/IEC 15444-1:2004/Amd 3 (for ST 2067-21:2016, Amd 7), which imferno does not have."
             },
             {
               "category": "Encoding",
@@ -6134,32 +6134,32 @@
             {
               "category": "Encoding",
               "code": "ST2067-21:2020:5.5.2/J2KHtNotAllowed",
-              "defaultSeverity": "error",
+              "defaultSeverity": "warn",
               "description": "JPEG 2000 HT (ISO 15444-15) is not permitted by App2E 2020."
             },
             {
               "category": "Encoding",
               "code": "ST2067-21:2020:5.5.2/J2K4KResolution",
-              "defaultSeverity": "error",
+              "defaultSeverity": "warn",
               "description": "JPEG 2000 IMF 4K Profile: stored resolution is outside the permitted range."
             },
             {
               "category": "Encoding",
               "code": "ST2067-21:2020:5.5.2/J2K2KResolution",
-              "defaultSeverity": "error",
+              "defaultSeverity": "warn",
               "description": "JPEG 2000 IMF 2K Profile: stored resolution is outside the permitted range."
             },
             {
               "category": "Encoding",
               "code": "ST2067-21:2020:5.5.2/J2KBcpResolution",
-              "defaultSeverity": "error",
+              "defaultSeverity": "warn",
               "description": "JPEG 2000 Broadcast Contribution Profile: stored resolution is outside the permitted range."
             },
             {
               "category": "Encoding",
               "code": "ST2067-21:2020:5.5.2/J2KProfileNotAllowed",
-              "defaultSeverity": "error",
-              "description": "The JPEG 2000 profile is not listed in the edition's JPEG 2000 profile table."
+              "defaultSeverity": "warn",
+              "description": "The Picture Essence Coding label names a JPEG 2000 profile, operating level or sublevel that the edition's JPEG 2000 table does not list: an 8K IMF profile before 2026, a Mainlevel above the column's (2k: 6, 4k: 8, 8k: 10), a lossy IMF profile at Sublevel 0 or a reversible one at another Sublevel, a Broadcast Contribution level the table leaves out, or another JPEG 2000 profile label of the SMPTE Labels register."
             },
             {
               "category": "Video",
@@ -6220,6 +6220,24 @@
               "code": "ST2067-21:2020:6.4.1/ComponentDepthValue",
               "defaultSeverity": "error",
               "description": "The ComponentDepth of the CDCI descriptor in the Track File header is not the bit depth of the codestream's components (Ssiz + 1)."
+            },
+            {
+              "category": "Encoding",
+              "code": "ST2067-21:2020:5.5.2/CodestreamProfileNotListed",
+              "defaultSeverity": "warn",
+              "description": "The JPEG 2000 profile, operating level and sublevel the Rsiz of the codestream gives (ITU-T T.800 Table A.10), with the image size of the codestream, are not a combination of the edition's JPEG 2000 table (2020 and 2023 Table 6, 2026 Table 5). In 2023 and 2026 an HT-J2K codestream (Rsiz bit 14, and Pcap15 in the CAP marker segment) is in the HT-J2K entries; an Rsiz with bit 14 set and no CAP marker segment, or one without Pcap15, names extended capabilities other than HT-J2K, which the table does not list. In 2020 an Rsiz with bit 14 set is a value its ITU-T T.800 (11/2015) Table A.10 reserves, and the table has no HT-J2K. Not checked for ST 2067-21:2016, whose profiles are those of ISO/IEC 15444-1:2004/Amd 7, a text imferno does not have."
+            },
+            {
+              "category": "Encoding",
+              "code": "ST2067-21:2020:5.5.2/CodestreamProfileConstraints",
+              "defaultSeverity": "error",
+              "description": "The main header or a tile-part header of the codestream breaks a codestream restriction of the Broadcast Contribution or IMF profile its Rsiz names (ITU-T T.800 Tables A.48 to A.54): the operating level or sublevel, image size, tiles, image and tile origin, sub-sampling, number of components, bit depth, RGN, PPM and PPT markers, COD, COC, QCD and QCC outside the main header, decomposition levels, layers, code-block size and style, transform, precincts, progression order, POC marker, tile-parts or TLM marker. The maximum components sampling rate and compressed bit rate of the level are not checked: they need the frame rate and the size of every frame. Not checked for ST 2067-21:2016, whose profiles are those of ISO/IEC 15444-1:2004/Amd 7, a text imferno does not have."
+            },
+            {
+              "category": "Encoding",
+              "code": "ST2067-21:2020:6.2.5/PictureEssenceCodingRsiz",
+              "defaultSeverity": "error",
+              "description": "The Picture Essence Coding of the Track File's image descriptor names a JPEG 2000 profile, operating level or sublevel other than the one the Rsiz of its codestream gives, or names HT-J2K for a codestream that is not HT-J2K (2023, 2026: Rsiz bit 14 with Pcap15 in the CAP marker segment; 2020, which cites no ISO/IEC 15444-15: an Rsiz without bit 14). Not checked for ST 2067-21:2016, whose profiles are those of ISO/IEC 15444-1:2004/Amd 7, a text imferno does not have."
             },
             {
               "category": "Video",
@@ -6589,26 +6607,26 @@
             {
               "category": "Encoding",
               "code": "ST2067-21:2023:5.5.2/J2K4KResolution",
-              "defaultSeverity": "error",
+              "defaultSeverity": "warn",
               "description": "JPEG 2000 IMF 4K Profile: stored resolution is outside the permitted range."
             },
             {
               "category": "Encoding",
               "code": "ST2067-21:2023:5.5.2/J2K2KResolution",
-              "defaultSeverity": "error",
+              "defaultSeverity": "warn",
               "description": "JPEG 2000 IMF 2K Profile: stored resolution is outside the permitted range."
             },
             {
               "category": "Encoding",
               "code": "ST2067-21:2023:5.5.2/J2KBcpResolution",
-              "defaultSeverity": "error",
+              "defaultSeverity": "warn",
               "description": "JPEG 2000 Broadcast Contribution Profile: stored resolution is outside the permitted range."
             },
             {
               "category": "Encoding",
               "code": "ST2067-21:2023:5.5.2/J2KProfileNotAllowed",
-              "defaultSeverity": "error",
-              "description": "The JPEG 2000 profile is not listed in the edition's JPEG 2000 profile table."
+              "defaultSeverity": "warn",
+              "description": "The Picture Essence Coding label names a JPEG 2000 profile, operating level or sublevel that the edition's JPEG 2000 table does not list: an 8K IMF profile before 2026, a Mainlevel above the column's (2k: 6, 4k: 8, 8k: 10), a lossy IMF profile at Sublevel 0 or a reversible one at another Sublevel, a Broadcast Contribution level the table leaves out, or another JPEG 2000 profile label of the SMPTE Labels register."
             },
             {
               "category": "Video",
@@ -6717,6 +6735,24 @@
               "code": "ST2067-21:2023:I/HtParameterBBelowTable",
               "defaultSeverity": "warn",
               "description": "The MAGB_P set of the HT-J2K codestream's Ccap15 gives a parameter B below the value the table gives for its bit depth, multiple component transform and (reversible) number of decomposition levels: 2023 Tables I.2 (APP2.HT.REV) and I.3 (APP2.HT.IRV), 2026 Table H.2 (APP2.HT.REV)."
+            },
+            {
+              "category": "Encoding",
+              "code": "ST2067-21:2023:5.5.2/CodestreamProfileNotListed",
+              "defaultSeverity": "warn",
+              "description": "The JPEG 2000 profile, operating level and sublevel the Rsiz of the codestream gives (ITU-T T.800 Table A.10), with the image size of the codestream, are not a combination of the edition's JPEG 2000 table (2020 and 2023 Table 6, 2026 Table 5). In 2023 and 2026 an HT-J2K codestream (Rsiz bit 14, and Pcap15 in the CAP marker segment) is in the HT-J2K entries; an Rsiz with bit 14 set and no CAP marker segment, or one without Pcap15, names extended capabilities other than HT-J2K, which the table does not list. In 2020 an Rsiz with bit 14 set is a value its ITU-T T.800 (11/2015) Table A.10 reserves, and the table has no HT-J2K. Not checked for ST 2067-21:2016, whose profiles are those of ISO/IEC 15444-1:2004/Amd 7, a text imferno does not have."
+            },
+            {
+              "category": "Encoding",
+              "code": "ST2067-21:2023:5.5.2/CodestreamProfileConstraints",
+              "defaultSeverity": "error",
+              "description": "The main header or a tile-part header of the codestream breaks a codestream restriction of the Broadcast Contribution or IMF profile its Rsiz names (ITU-T T.800 Tables A.48 to A.54): the operating level or sublevel, image size, tiles, image and tile origin, sub-sampling, number of components, bit depth, RGN, PPM and PPT markers, COD, COC, QCD and QCC outside the main header, decomposition levels, layers, code-block size and style, transform, precincts, progression order, POC marker, tile-parts or TLM marker. The maximum components sampling rate and compressed bit rate of the level are not checked: they need the frame rate and the size of every frame. Not checked for ST 2067-21:2016, whose profiles are those of ISO/IEC 15444-1:2004/Amd 7, a text imferno does not have."
+            },
+            {
+              "category": "Encoding",
+              "code": "ST2067-21:2023:6.2.5/PictureEssenceCodingRsiz",
+              "defaultSeverity": "error",
+              "description": "The Picture Essence Coding of the Track File's image descriptor names a JPEG 2000 profile, operating level or sublevel other than the one the Rsiz of its codestream gives, or names HT-J2K for a codestream that is not HT-J2K (2023, 2026: Rsiz bit 14 with Pcap15 in the CAP marker segment; 2020, which cites no ISO/IEC 15444-15: an Rsiz without bit 14). Not checked for ST 2067-21:2016, whose profiles are those of ISO/IEC 15444-1:2004/Amd 7, a text imferno does not have."
             },
             {
               "category": "Video",
@@ -7086,20 +7122,26 @@
             {
               "category": "Encoding",
               "code": "ST2067-21:2026:6.5.2/J2K4KResolution",
-              "defaultSeverity": "error",
+              "defaultSeverity": "warn",
               "description": "JPEG 2000 IMF 4K Profile: stored resolution is outside the permitted range."
             },
             {
               "category": "Encoding",
               "code": "ST2067-21:2026:6.5.2/J2K2KResolution",
-              "defaultSeverity": "error",
+              "defaultSeverity": "warn",
               "description": "JPEG 2000 IMF 2K Profile: stored resolution is outside the permitted range."
             },
             {
               "category": "Encoding",
               "code": "ST2067-21:2026:6.5.2/J2KBcpResolution",
-              "defaultSeverity": "error",
+              "defaultSeverity": "warn",
               "description": "JPEG 2000 Broadcast Contribution Profile: stored resolution is outside the permitted range."
+            },
+            {
+              "category": "Encoding",
+              "code": "ST2067-21:2026:6.5.2/J2KProfileNotAllowed",
+              "defaultSeverity": "warn",
+              "description": "The Picture Essence Coding label names a JPEG 2000 profile, operating level or sublevel that the edition's JPEG 2000 table does not list: an 8K IMF profile before 2026, a Mainlevel above the column's (2k: 6, 4k: 8, 8k: 10), a lossy IMF profile at Sublevel 0 or a reversible one at another Sublevel, a Broadcast Contribution level the table leaves out, or another JPEG 2000 profile label of the SMPTE Labels register."
             },
             {
               "category": "Video",
@@ -7134,7 +7176,7 @@
             {
               "category": "Encoding",
               "code": "ST2067-21:2026:6.5.2/J2K8KResolution",
-              "defaultSeverity": "error",
+              "defaultSeverity": "warn",
               "description": "JPEG 2000 IMF 8K Profile: stored resolution is outside the permitted range."
             },
             {
@@ -7226,6 +7268,24 @@
               "code": "ST2067-21:2026:H/HtParameterBBelowTable",
               "defaultSeverity": "warn",
               "description": "The MAGB_P set of the HT-J2K codestream's Ccap15 gives a parameter B below the value the table gives for its bit depth, multiple component transform and (reversible) number of decomposition levels: 2023 Tables I.2 (APP2.HT.REV) and I.3 (APP2.HT.IRV), 2026 Table H.2 (APP2.HT.REV)."
+            },
+            {
+              "category": "Encoding",
+              "code": "ST2067-21:2026:6.5.2/CodestreamProfileNotListed",
+              "defaultSeverity": "warn",
+              "description": "The JPEG 2000 profile, operating level and sublevel the Rsiz of the codestream gives (ITU-T T.800 Table A.10), with the image size of the codestream, are not a combination of the edition's JPEG 2000 table (2020 and 2023 Table 6, 2026 Table 5). In 2023 and 2026 an HT-J2K codestream (Rsiz bit 14, and Pcap15 in the CAP marker segment) is in the HT-J2K entries; an Rsiz with bit 14 set and no CAP marker segment, or one without Pcap15, names extended capabilities other than HT-J2K, which the table does not list. In 2020 an Rsiz with bit 14 set is a value its ITU-T T.800 (11/2015) Table A.10 reserves, and the table has no HT-J2K. Not checked for ST 2067-21:2016, whose profiles are those of ISO/IEC 15444-1:2004/Amd 7, a text imferno does not have."
+            },
+            {
+              "category": "Encoding",
+              "code": "ST2067-21:2026:6.5.2/CodestreamProfileConstraints",
+              "defaultSeverity": "error",
+              "description": "The main header or a tile-part header of the codestream breaks a codestream restriction of the Broadcast Contribution or IMF profile its Rsiz names (ITU-T T.800 Tables A.48 to A.54): the operating level or sublevel, image size, tiles, image and tile origin, sub-sampling, number of components, bit depth, RGN, PPM and PPT markers, COD, COC, QCD and QCC outside the main header, decomposition levels, layers, code-block size and style, transform, precincts, progression order, POC marker, tile-parts or TLM marker. The maximum components sampling rate and compressed bit rate of the level are not checked: they need the frame rate and the size of every frame. Not checked for ST 2067-21:2016, whose profiles are those of ISO/IEC 15444-1:2004/Amd 7, a text imferno does not have."
+            },
+            {
+              "category": "Encoding",
+              "code": "ST2067-21:2026:7.2.5/PictureEssenceCodingRsiz",
+              "defaultSeverity": "error",
+              "description": "The Picture Essence Coding of the Track File's image descriptor names a JPEG 2000 profile, operating level or sublevel other than the one the Rsiz of its codestream gives, or names HT-J2K for a codestream that is not HT-J2K (2023, 2026: Rsiz bit 14 with Pcap15 in the CAP marker segment; 2020, which cites no ISO/IEC 15444-15: an Rsiz without bit 14). Not checked for ST 2067-21:2016, whose profiles are those of ISO/IEC 15444-1:2004/Amd 7, a text imferno does not have."
             },
             {
               "category": "Video",

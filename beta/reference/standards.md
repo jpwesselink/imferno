@@ -25,10 +25,10 @@ check; n/m\* counts those no software can check from the files.
 | [ST 2067-5 Essence Component](/imferno/beta/reference/requirements/st2067-5) | [2013](/imferno/beta/reference/requirements/st2067-5#2013) | 42 / 65 | 5 / 5 | 3 |
 | [2020](/imferno/beta/reference/requirements/st2067-5#2020) | 46 / 68 | 5 / 5 | 3 |
 | [ST 2067-9 Sidecar Composition Map](/imferno/beta/reference/requirements/st2067-9) | [2018](/imferno/beta/reference/requirements/st2067-9#2018) | 13 / 14 | — | 7 |
-| [ST 2067-20 Application #2](/imferno/beta/reference/requirements/st2067-20) | [2013](/imferno/beta/reference/requirements/st2067-20#2013) | 43 / 62+ ST 2067-2:2013 68 / 89 | — | 6 |
-| [2016](/imferno/beta/reference/requirements/st2067-20#2016) | 44 / 62+ ST 2067-2:2016 93 / 117 | — | 6 |
-| [ST 2067-21 Application #2E](/imferno/beta/reference/requirements/st2067-21) | [2014](/imferno/beta/reference/requirements/st2067-21#2014) | 5 / 6+ ST 2067-20:2013 42 / 61 | — | 0 |
-| [2016](/imferno/beta/reference/requirements/st2067-21#2016) | 11 / 16+ ST 2067-20:2016 42 / 59 | 1 / 1 | 6 |
+| [ST 2067-20 Application #2](/imferno/beta/reference/requirements/st2067-20) | [2013](/imferno/beta/reference/requirements/st2067-20#2013) | 43 / 63+ ST 2067-2:2013 68 / 89 | — | 6 |
+| [2016](/imferno/beta/reference/requirements/st2067-20#2016) | 44 / 63+ ST 2067-2:2016 93 / 117 | — | 6 |
+| [ST 2067-21 Application #2E](/imferno/beta/reference/requirements/st2067-21) | [2014](/imferno/beta/reference/requirements/st2067-21#2014) | 5 / 6+ ST 2067-20:2013 42 / 62 | — | 0 |
+| [2016](/imferno/beta/reference/requirements/st2067-21#2016) | 11 / 17+ ST 2067-20:2016 42 / 60 | 1 / 1 | 6 |
 | [2020](/imferno/beta/reference/requirements/st2067-21#2020) | 49 / 70+ ST 2067-2:2020 92 / 115 | 1 / 1 | 12 |
 | [2023](/imferno/beta/reference/requirements/st2067-21#2023) | 50 / 91+ ST 2067-2:2020 92 / 115 | 2 / 2 | 12 |
 | [2026](/imferno/beta/reference/requirements/st2067-21#2026) | 49 / 90+ ST 2067-2:2020 92 / 115 | 2 / 3 | 12 |
@@ -150,10 +150,10 @@ How requirements are counted:
 | [ST 2067-5](/imferno/beta/reference/requirements/st2067-5) | 2013 | 67 | 42 | 0 | 23 | 2 | 42 of 65 | 5 of 5 |
 | [ST 2067-5](/imferno/beta/reference/requirements/st2067-5) | 2020 | 70 | 46 | 0 | 22 | 2 | 46 of 68 | 5 of 5 |
 | [ST 2067-9](/imferno/beta/reference/requirements/st2067-9) | 2018 | 19 | 11 | 2 | 1 | 5 | 13 of 14 | 0 of 0 |
-| [ST 2067-20](/imferno/beta/reference/requirements/st2067-20) | 2013 | 68 | 43 | 0 | 19 | 6 | 43 of 62 | 0 of 0 |
-| [ST 2067-20](/imferno/beta/reference/requirements/st2067-20) | 2016 | 68 | 44 | 0 | 18 | 6 | 44 of 62 | 0 of 0 |
+| [ST 2067-20](/imferno/beta/reference/requirements/st2067-20) | 2013 | 69 | 43 | 0 | 20 | 6 | 43 of 63 | 0 of 0 |
+| [ST 2067-20](/imferno/beta/reference/requirements/st2067-20) | 2016 | 69 | 44 | 0 | 19 | 6 | 44 of 63 | 0 of 0 |
 | [ST 2067-21](/imferno/beta/reference/requirements/st2067-21) | 2014 | 6 | 5 | 0 | 1 | 0 | 5 of 6 | 0 of 0 |
-| [ST 2067-21](/imferno/beta/reference/requirements/st2067-21) | 2016 | 21 | 10 | 1 | 5 | 5 | 11 of 16 | 1 of 1 |
+| [ST 2067-21](/imferno/beta/reference/requirements/st2067-21) | 2016 | 22 | 10 | 1 | 6 | 5 | 11 of 17 | 1 of 1 |
 | [ST 2067-21](/imferno/beta/reference/requirements/st2067-21) | 2020 | 81 | 48 | 1 | 21 | 11 | 49 of 70 | 1 of 1 |
 | [ST 2067-21](/imferno/beta/reference/requirements/st2067-21) | 2023 | 102 | 49 | 1 | 41 | 11 | 50 of 91 | 2 of 2 |
 | [ST 2067-21](/imferno/beta/reference/requirements/st2067-21) | 2026 | 101 | 48 | 1 | 41 | 11 | 49 of 90 | 2 of 3 |
@@ -181,7 +181,7 @@ give the number of tests per requirement and list the tests once per rule.
 
 What is measured, and what is not:
 
-- **Tests** are the test functions of the workspace (1963 found). The
+- **Tests** are the test functions of the workspace (1979 found). The
   scan in `xtask/src/test_scan.rs` reads their source; it does not run
   them. A test refers to a rule by its id or code in a string, by its
   name in a string passed to an assertion or filter call, by a path to
@@ -196,7 +196,7 @@ What is measured, and what is not:
 - **Helpers.** A reference inside a helper function counts for the tests
   that call that helper, and takes the sense of the call: a helper
   called inside `assert!(!..)` gives a negative test.
-- **Rules** are the checks in the rule catalogue: 717 in all. 667
+- **Rules** are the checks in the rule catalogue: 720 in all. 670
   have at least one positive test. The other 50 are listed in
   `xtask/known-untested.txt`, which may only shrink. A rule whose tests
   are all negative counts as untested (0 such rules now).

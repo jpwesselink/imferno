@@ -3,11 +3,11 @@
     "checkedRequirements": 963,
     "checkedRequirementsEditionExplicit": 366,
     "checkedRequirementsWithTests": 837,
-    "rules": 717,
+    "rules": 720,
     "rulesNegativeOnly": 0,
-    "rulesWithTests": 667,
+    "rulesWithTests": 670,
     "rulesWithoutTests": 50,
-    "testFunctions": 1963
+    "testFunctions": 1979
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -18958,12 +18958,12 @@
       "document": "https://pub.smpte.org/doc/st2067-20/20130829-pub/",
       "edition": "2013",
       "n": 2,
-      "reason": "a requirement on software that reads the files",
+      "reason": "needs ISO/IEC 15444-1 Amd 3 text: which profile and level a codestream's Rsiz names, and the codestream constraints of the Broadcast Contribution profiles, are those of ISO/IEC 15444-1:2004/Amd 3, which this edition cites and imferno does not have; the table is read as the profiles a file is expected to use, as the ST 2067-21 tables from 2020 on",
       "rules": [],
       "spec": "ST 2067-20",
-      "status": "Not applicable",
+      "status": "Not covered",
       "strength": "shall",
-      "summary": "Implementations support the JPEG 2000 profiles and levels of Table 5",
+      "summary": "The JPEG 2000 profile and level are one of Table 5",
       "tests": []
     },
     {
@@ -19456,7 +19456,7 @@
       "edition": "2013",
       "editionExplicit": true,
       "n": 1,
-      "reason": "a JPEG 2000 label that names no profile or level is reported; whether the label matches the codestream's Rsiz needs the profile and level values of ISO/IEC 15444-1, whose text is not at hand",
+      "reason": "a JPEG 2000 label that names no profile or level is reported; whether the label matches the codestream's Rsiz needs ISO/IEC 15444-1 Amd 3 text (ISO/IEC 15444-1:2004/Amd 3, which this edition cites and imferno does not have)",
       "rules": [
         "ST2067-20:2013:6.1.2.1.8/PictureEssenceCoding"
       ],
@@ -20309,12 +20309,12 @@
       "document": "https://pub.smpte.org/doc/st2067-20/20160518-pub/",
       "edition": "2016",
       "n": 2,
-      "reason": "a requirement on software that reads the files",
+      "reason": "needs ISO/IEC 15444-1 Amd 3 text: which profile and level a codestream's Rsiz names, and the codestream constraints of the Broadcast Contribution profiles, are those of ISO/IEC 15444-1:2004/Amd 3, which this edition cites and imferno does not have; the table is read as the profiles a file is expected to use, as the ST 2067-21 tables from 2020 on",
       "rules": [],
       "spec": "ST 2067-20",
-      "status": "Not applicable",
+      "status": "Not covered",
       "strength": "shall",
-      "summary": "Implementations support the JPEG 2000 profiles and levels of Table 5",
+      "summary": "The JPEG 2000 profile and level are one of Table 5",
       "tests": []
     },
     {
@@ -20800,7 +20800,7 @@
       "edition": "2016",
       "editionExplicit": false,
       "n": 1,
-      "reason": "a JPEG 2000 label that names no profile or level is reported; whether the label matches the codestream's Rsiz needs the profile and level values of ISO/IEC 15444-1, whose text is not at hand",
+      "reason": "a JPEG 2000 label that names no profile or level is reported; whether the label matches the codestream's Rsiz needs ISO/IEC 15444-1 Amd 3 text (ISO/IEC 15444-1:2004/Amd 3, which this edition cites and imferno does not have)",
       "rules": [
         "ST2067-20:2016:6.1.2.1.8/PictureEssenceCoding"
       ],
@@ -21598,12 +21598,12 @@
       "document": "https://pub.smpte.org/doc/st2067-21/20160518-pub/",
       "edition": "2016",
       "n": 1,
-      "reason": "a requirement on software that reads the files",
+      "reason": "needs ISO/IEC 15444-1 Amd 7 text: which profile, level and sublevel a codestream's Rsiz names, and the codestream constraints of the profiles, are those of ISO/IEC 15444-1:2004/Amd 7, which this edition cites and imferno does not have",
       "rules": [],
       "spec": "ST 2067-21",
-      "status": "Not applicable",
+      "status": "Not covered",
       "strength": "shall",
-      "summary": "Implementations support the JPEG 2000 profiles and frame sizes of Table 5",
+      "summary": "The JPEG 2000 profile and the frame size are a combination of Table 5",
       "tests": []
     },
     {
@@ -21675,14 +21675,14 @@
       "edition": "2016",
       "editionExplicit": false,
       "n": 1,
-      "reason": "a JPEG 2000 label that names no profile or level is reported; whether the label matches the codestream's Rsiz needs the profile and level values of ISO/IEC 15444-1, whose text is not at hand",
+      "reason": "a JPEG 2000 label that names no profile or level is reported; whether the label matches the codestream's Rsiz needs ISO/IEC 15444-1 Amd 7 text (ISO/IEC 15444-1:2004/Amd 7, which this edition cites and imferno does not have)",
       "rules": [
         "ST2067-21:2016:6.1.4/PictureEssenceCoding"
       ],
       "spec": "ST 2067-21",
       "status": "Not covered",
       "strength": "shall",
-      "summary": "Picture Essence Coding reflects the JPEG 2000 profile and operating level used (or, from 2023, is the HT-J2K label)",
+      "summary": "Picture Essence Coding reflects the JPEG 2000 profile and operating level used",
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/validation/app2e.rs:ht_node_label_is_not_the_ht_label",
@@ -22383,13 +22383,15 @@
       "edition": "2020",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the Picture Essence Coding label and the frame size of the descriptor are checked against the table; the profile, level and sublevel the codestream's Rsiz gives, and the codestream constraints of the ISO/IEC 15444-1 profiles, need the text of ISO/IEC 15444-1, which is not at hand",
+      "reason": "the Picture Essence Coding label and frame size of the CPL's descriptor, and the profile, level, sublevel and frame size the first frame's codestream gives, are checked against the table, and that codestream against the restrictions of its ISO/IEC 15444-1 profile that its main header and tile-part headers show; not checked: the maximum sampling rate and bit rate of the operating levels (they need the frame rate and the size of every frame), and the other frames",
       "rules": [
         "ST2067-21:2020:5.5.2/J2KBcpResolution",
         "ST2067-21:2020:5.5.2/J2K2KResolution",
         "ST2067-21:2020:5.5.2/J2K4KResolution",
         "ST2067-21:2020:5.5.2/J2KProfileNotAllowed",
-        "ST2067-21:2020:5.5.2/J2KHtNotAllowed"
+        "ST2067-21:2020:5.5.2/J2KHtNotAllowed",
+        "ST2067-21:2020:5.5.2/CodestreamProfileNotListed",
+        "ST2067-21:2020:5.5.2/CodestreamProfileConstraints"
       ],
       "spec": "ST 2067-21",
       "status": "Not covered",
@@ -22398,6 +22400,13 @@
       "testedInEdition": false,
       "tests": [
         "crates/imferno-core/src/validation/app2e.rs:ht_node_label_is_not_the_ht_label",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:a_frame_is_one_codestream",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:a_profile_outside_the_table_is_a_warning",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:markers_of_the_ht_table_are_checked",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:rsiz_bit_14_is_ht_j2k_with_pcap15",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_descriptors_carry_the_codestream_values",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_picture_essence_coding_names_the_codestream_profile",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_profile_constraints_are_errors",
         "crates/imferno-core/src/validation/mod.rs:j2k_ht_not_allowed_only_fires_for_app2e_2020"
       ]
     },
@@ -22922,9 +22931,10 @@
       "edition": "2020",
       "editionExplicit": false,
       "n": 1,
-      "reason": "a JPEG 2000 label that names no profile or level is reported; whether the label matches the codestream's Rsiz needs the profile and level values of ISO/IEC 15444-1, whose text is not at hand",
+      "reason": "a JPEG 2000 label that names no profile or level is reported, and the label of the Track File's descriptor is compared with the Rsiz of the codestream of its first frame; the other frames are not read",
       "rules": [
-        "ST2067-21:2020:6.2.5/PictureEssenceCoding"
+        "ST2067-21:2020:6.2.5/PictureEssenceCoding",
+        "ST2067-21:2020:6.2.5/PictureEssenceCodingRsiz"
       ],
       "spec": "ST 2067-21",
       "status": "Not covered",
@@ -22934,7 +22944,8 @@
       "tests": [
         "crates/imferno-core/src/validation/app2e.rs:ht_node_label_is_not_the_ht_label",
         "crates/imferno-core/src/validation/app2e.rs:jpeg2000_node_label_names_no_profile_or_level",
-        "crates/imferno-core/src/validation/app2e.rs:jpeg2000_node_label_names_no_profile_or_level_in_2016"
+        "crates/imferno-core/src/validation/app2e.rs:jpeg2000_node_label_names_no_profile_or_level_in_2016",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_picture_essence_coding_names_the_codestream_profile"
       ]
     },
     {
@@ -24086,12 +24097,14 @@
       "edition": "2023",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the Picture Essence Coding label and the frame size of the descriptor are checked against the table; the profile, level and sublevel the codestream's Rsiz gives, and the codestream constraints of the ISO/IEC 15444-1 profiles, need the text of ISO/IEC 15444-1, which is not at hand",
+      "reason": "the Picture Essence Coding label and frame size of the CPL's descriptor, and the profile, level, sublevel and frame size the first frame's codestream gives, are checked against the table, and that codestream against the restrictions of its ISO/IEC 15444-1 profile that its main header and tile-part headers show; not checked: the maximum sampling rate and bit rate of the operating levels (they need the frame rate and the size of every frame), and the other frames",
       "rules": [
         "ST2067-21:2023:5.5.2/J2KBcpResolution",
         "ST2067-21:2023:5.5.2/J2K2KResolution",
         "ST2067-21:2023:5.5.2/J2K4KResolution",
-        "ST2067-21:2023:5.5.2/J2KProfileNotAllowed"
+        "ST2067-21:2023:5.5.2/J2KProfileNotAllowed",
+        "ST2067-21:2023:5.5.2/CodestreamProfileNotListed",
+        "ST2067-21:2023:5.5.2/CodestreamProfileConstraints"
       ],
       "spec": "ST 2067-21",
       "status": "Not covered",
@@ -24099,6 +24112,11 @@
       "summary": "The JPEG 2000 profile or HT-J2K constraints and the frame size are a combination of Table 6",
       "testedInEdition": false,
       "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:a_profile_outside_the_table_is_a_warning",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:rsiz_bit_14_is_ht_j2k_with_pcap15",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_descriptors_carry_the_codestream_values",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_picture_essence_coding_names_the_codestream_profile",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_profile_constraints_are_errors",
         "crates/imferno-core/src/validation/mod.rs:app2e_8k_imf_profiles_are_2026_only"
       ]
     },
@@ -24641,9 +24659,10 @@
       "edition": "2023",
       "editionExplicit": false,
       "n": 1,
-      "reason": "a JPEG 2000 label that names no profile or level is reported; whether the label matches the codestream's Rsiz needs the profile and level values of ISO/IEC 15444-1, whose text is not at hand",
+      "reason": "a JPEG 2000 label that names no profile or level is reported, and the label of the Track File's descriptor is compared with the Rsiz of the codestream of its first frame; the other frames are not read",
       "rules": [
-        "ST2067-21:2023:6.2.5/PictureEssenceCoding"
+        "ST2067-21:2023:6.2.5/PictureEssenceCoding",
+        "ST2067-21:2023:6.2.5/PictureEssenceCodingRsiz"
       ],
       "spec": "ST 2067-21",
       "status": "Not covered",
@@ -24653,7 +24672,9 @@
       "tests": [
         "crates/imferno-core/src/validation/app2e.rs:ht_node_label_is_not_the_ht_label",
         "crates/imferno-core/src/validation/app2e.rs:jpeg2000_node_label_names_no_profile_or_level",
-        "crates/imferno-core/src/validation/app2e.rs:jpeg2000_node_label_names_no_profile_or_level_in_2016"
+        "crates/imferno-core/src/validation/app2e.rs:jpeg2000_node_label_names_no_profile_or_level_in_2016",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:rsiz_bit_14_is_ht_j2k_with_pcap15",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_picture_essence_coding_names_the_codestream_profile"
       ]
     },
     {
@@ -25478,9 +25499,10 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_constraints_violations_are_reported",
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
-        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
+        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_counts_components_from_one",
         "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
         "crates/imferno-core/src/validation/app2e/codestream.rs:findings_of_one_rule_on_a_track_file_are_all_kept",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:rsiz_bit_14_is_ht_j2k_with_pcap15",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
@@ -25503,9 +25525,10 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_constraints_violations_are_reported",
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
-        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
+        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_counts_components_from_one",
         "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
         "crates/imferno-core/src/validation/app2e/codestream.rs:findings_of_one_rule_on_a_track_file_are_all_kept",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:rsiz_bit_14_is_ht_j2k_with_pcap15",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
@@ -25528,9 +25551,10 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_constraints_violations_are_reported",
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
-        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
+        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_counts_components_from_one",
         "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
         "crates/imferno-core/src/validation/app2e/codestream.rs:findings_of_one_rule_on_a_track_file_are_all_kept",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:rsiz_bit_14_is_ht_j2k_with_pcap15",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
@@ -25553,9 +25577,10 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_constraints_violations_are_reported",
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
-        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
+        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_counts_components_from_one",
         "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
         "crates/imferno-core/src/validation/app2e/codestream.rs:findings_of_one_rule_on_a_track_file_are_all_kept",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:rsiz_bit_14_is_ht_j2k_with_pcap15",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
@@ -25578,9 +25603,10 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_constraints_violations_are_reported",
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
-        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
+        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_counts_components_from_one",
         "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
         "crates/imferno-core/src/validation/app2e/codestream.rs:findings_of_one_rule_on_a_track_file_are_all_kept",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:rsiz_bit_14_is_ht_j2k_with_pcap15",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
@@ -25603,9 +25629,10 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_constraints_violations_are_reported",
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
-        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
+        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_counts_components_from_one",
         "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
         "crates/imferno-core/src/validation/app2e/codestream.rs:findings_of_one_rule_on_a_track_file_are_all_kept",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:rsiz_bit_14_is_ht_j2k_with_pcap15",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
@@ -25628,9 +25655,10 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_constraints_violations_are_reported",
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
-        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
+        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_counts_components_from_one",
         "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
         "crates/imferno-core/src/validation/app2e/codestream.rs:findings_of_one_rule_on_a_track_file_are_all_kept",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:rsiz_bit_14_is_ht_j2k_with_pcap15",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
@@ -25672,9 +25700,10 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_constraints_violations_are_reported",
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
-        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
+        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_counts_components_from_one",
         "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
         "crates/imferno-core/src/validation/app2e/codestream.rs:findings_of_one_rule_on_a_track_file_are_all_kept",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:rsiz_bit_14_is_ht_j2k_with_pcap15",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
@@ -25697,9 +25726,10 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_constraints_violations_are_reported",
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
-        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
+        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_counts_components_from_one",
         "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
         "crates/imferno-core/src/validation/app2e/codestream.rs:findings_of_one_rule_on_a_track_file_are_all_kept",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:rsiz_bit_14_is_ht_j2k_with_pcap15",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
@@ -25722,9 +25752,10 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_constraints_violations_are_reported",
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
-        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
+        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_counts_components_from_one",
         "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
         "crates/imferno-core/src/validation/app2e/codestream.rs:findings_of_one_rule_on_a_track_file_are_all_kept",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:rsiz_bit_14_is_ht_j2k_with_pcap15",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
@@ -25747,9 +25778,10 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_constraints_violations_are_reported",
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
-        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
+        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_counts_components_from_one",
         "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
         "crates/imferno-core/src/validation/app2e/codestream.rs:findings_of_one_rule_on_a_track_file_are_all_kept",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:rsiz_bit_14_is_ht_j2k_with_pcap15",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
@@ -25772,9 +25804,10 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_constraints_violations_are_reported",
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
-        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
+        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_counts_components_from_one",
         "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
         "crates/imferno-core/src/validation/app2e/codestream.rs:findings_of_one_rule_on_a_track_file_are_all_kept",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:rsiz_bit_14_is_ht_j2k_with_pcap15",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
@@ -25797,9 +25830,10 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_constraints_violations_are_reported",
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
-        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
+        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_counts_components_from_one",
         "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
         "crates/imferno-core/src/validation/app2e/codestream.rs:findings_of_one_rule_on_a_track_file_are_all_kept",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:rsiz_bit_14_is_ht_j2k_with_pcap15",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
@@ -25822,9 +25856,10 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_constraints_violations_are_reported",
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
-        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
+        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_counts_components_from_one",
         "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
         "crates/imferno-core/src/validation/app2e/codestream.rs:findings_of_one_rule_on_a_track_file_are_all_kept",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:rsiz_bit_14_is_ht_j2k_with_pcap15",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
@@ -25904,9 +25939,10 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_constraints_violations_are_reported",
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
-        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
+        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_counts_components_from_one",
         "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
         "crates/imferno-core/src/validation/app2e/codestream.rs:findings_of_one_rule_on_a_track_file_are_all_kept",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:rsiz_bit_14_is_ht_j2k_with_pcap15",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
@@ -26295,12 +26331,15 @@
       "edition": "2026",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the Picture Essence Coding label and the frame size of the descriptor are checked against the table; the profile, level and sublevel the codestream's Rsiz gives, and the codestream constraints of the ISO/IEC 15444-1 profiles, need the text of ISO/IEC 15444-1, which is not at hand",
+      "reason": "the Picture Essence Coding label and frame size of the CPL's descriptor, and the profile, level, sublevel and frame size the first frame's codestream gives, are checked against the table, and that codestream against the restrictions of its ISO/IEC 15444-1 profile that its main header and tile-part headers show; not checked: the maximum sampling rate and bit rate of the operating levels (they need the frame rate and the size of every frame), and the other frames",
       "rules": [
         "ST2067-21:2026:6.5.2/J2KBcpResolution",
         "ST2067-21:2026:6.5.2/J2K2KResolution",
         "ST2067-21:2026:6.5.2/J2K4KResolution",
-        "ST2067-21:2026:6.5.2/J2K8KResolution"
+        "ST2067-21:2026:6.5.2/J2K8KResolution",
+        "ST2067-21:2026:6.5.2/J2KProfileNotAllowed",
+        "ST2067-21:2026:6.5.2/CodestreamProfileNotListed",
+        "ST2067-21:2026:6.5.2/CodestreamProfileConstraints"
       ],
       "spec": "ST 2067-21",
       "status": "Not covered",
@@ -26308,6 +26347,11 @@
       "summary": "The JPEG 2000 profile or HT-J2K constraints and the frame size are a combination of Table 5",
       "testedInEdition": false,
       "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:a_profile_outside_the_table_is_a_warning",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:rsiz_bit_14_is_ht_j2k_with_pcap15",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_descriptors_carry_the_codestream_values",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_picture_essence_coding_names_the_codestream_profile",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_profile_constraints_are_errors",
         "crates/imferno-core/src/validation/mod.rs:app2e_8k_imf_profiles_are_2026_only"
       ]
     },
@@ -26832,9 +26876,10 @@
       "edition": "2026",
       "editionExplicit": false,
       "n": 1,
-      "reason": "a JPEG 2000 label that names no profile or level is reported; whether the label matches the codestream's Rsiz needs the profile and level values of ISO/IEC 15444-1, whose text is not at hand",
+      "reason": "a JPEG 2000 label that names no profile or level is reported, and the label of the Track File's descriptor is compared with the Rsiz of the codestream of its first frame; the other frames are not read",
       "rules": [
-        "ST2067-21:2026:7.2.5/PictureEssenceCoding"
+        "ST2067-21:2026:7.2.5/PictureEssenceCoding",
+        "ST2067-21:2026:7.2.5/PictureEssenceCodingRsiz"
       ],
       "spec": "ST 2067-21",
       "status": "Not covered",
@@ -26844,7 +26889,9 @@
       "tests": [
         "crates/imferno-core/src/validation/app2e.rs:ht_node_label_is_not_the_ht_label",
         "crates/imferno-core/src/validation/app2e.rs:jpeg2000_node_label_names_no_profile_or_level",
-        "crates/imferno-core/src/validation/app2e.rs:jpeg2000_node_label_names_no_profile_or_level_in_2016"
+        "crates/imferno-core/src/validation/app2e.rs:jpeg2000_node_label_names_no_profile_or_level_in_2016",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:rsiz_bit_14_is_ht_j2k_with_pcap15",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_picture_essence_coding_names_the_codestream_profile"
       ]
     },
     {
@@ -27670,9 +27717,10 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_constraints_violations_are_reported",
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
-        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
+        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_counts_components_from_one",
         "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
         "crates/imferno-core/src/validation/app2e/codestream.rs:ccap15_bit_5_picks_the_parameter_b_table",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:rsiz_bit_14_is_ht_j2k_with_pcap15",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
@@ -27695,9 +27743,10 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_constraints_violations_are_reported",
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
-        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
+        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_counts_components_from_one",
         "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
         "crates/imferno-core/src/validation/app2e/codestream.rs:ccap15_bit_5_picks_the_parameter_b_table",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:rsiz_bit_14_is_ht_j2k_with_pcap15",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
@@ -27720,9 +27769,10 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_constraints_violations_are_reported",
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
-        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
+        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_counts_components_from_one",
         "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
         "crates/imferno-core/src/validation/app2e/codestream.rs:ccap15_bit_5_picks_the_parameter_b_table",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:rsiz_bit_14_is_ht_j2k_with_pcap15",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
@@ -27745,9 +27795,10 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_constraints_violations_are_reported",
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
-        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
+        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_counts_components_from_one",
         "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
         "crates/imferno-core/src/validation/app2e/codestream.rs:ccap15_bit_5_picks_the_parameter_b_table",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:rsiz_bit_14_is_ht_j2k_with_pcap15",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
@@ -27770,9 +27821,10 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_constraints_violations_are_reported",
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
-        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
+        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_counts_components_from_one",
         "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
         "crates/imferno-core/src/validation/app2e/codestream.rs:ccap15_bit_5_picks_the_parameter_b_table",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:rsiz_bit_14_is_ht_j2k_with_pcap15",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
@@ -27795,9 +27847,10 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_constraints_violations_are_reported",
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
-        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
+        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_counts_components_from_one",
         "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
         "crates/imferno-core/src/validation/app2e/codestream.rs:ccap15_bit_5_picks_the_parameter_b_table",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:rsiz_bit_14_is_ht_j2k_with_pcap15",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
@@ -27820,9 +27873,10 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_constraints_violations_are_reported",
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
-        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
+        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_counts_components_from_one",
         "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
         "crates/imferno-core/src/validation/app2e/codestream.rs:ccap15_bit_5_picks_the_parameter_b_table",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:rsiz_bit_14_is_ht_j2k_with_pcap15",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
@@ -27864,9 +27918,10 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_constraints_violations_are_reported",
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
-        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
+        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_counts_components_from_one",
         "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
         "crates/imferno-core/src/validation/app2e/codestream.rs:ccap15_bit_5_picks_the_parameter_b_table",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:rsiz_bit_14_is_ht_j2k_with_pcap15",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
@@ -27889,9 +27944,10 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_constraints_violations_are_reported",
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
-        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
+        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_counts_components_from_one",
         "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
         "crates/imferno-core/src/validation/app2e/codestream.rs:ccap15_bit_5_picks_the_parameter_b_table",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:rsiz_bit_14_is_ht_j2k_with_pcap15",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
@@ -27914,9 +27970,10 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_constraints_violations_are_reported",
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
-        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
+        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_counts_components_from_one",
         "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
         "crates/imferno-core/src/validation/app2e/codestream.rs:ccap15_bit_5_picks_the_parameter_b_table",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:rsiz_bit_14_is_ht_j2k_with_pcap15",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
@@ -27939,9 +27996,10 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_constraints_violations_are_reported",
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
-        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
+        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_counts_components_from_one",
         "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
         "crates/imferno-core/src/validation/app2e/codestream.rs:ccap15_bit_5_picks_the_parameter_b_table",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:rsiz_bit_14_is_ht_j2k_with_pcap15",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
@@ -27964,9 +28022,10 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_constraints_violations_are_reported",
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
-        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
+        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_counts_components_from_one",
         "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
         "crates/imferno-core/src/validation/app2e/codestream.rs:ccap15_bit_5_picks_the_parameter_b_table",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:rsiz_bit_14_is_ht_j2k_with_pcap15",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
@@ -27989,9 +28048,10 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_constraints_violations_are_reported",
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
-        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
+        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_counts_components_from_one",
         "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
         "crates/imferno-core/src/validation/app2e/codestream.rs:ccap15_bit_5_picks_the_parameter_b_table",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:rsiz_bit_14_is_ht_j2k_with_pcap15",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
@@ -28014,9 +28074,10 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_constraints_violations_are_reported",
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
-        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
+        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_counts_components_from_one",
         "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
         "crates/imferno-core/src/validation/app2e/codestream.rs:ccap15_bit_5_picks_the_parameter_b_table",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:rsiz_bit_14_is_ht_j2k_with_pcap15",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
@@ -28096,9 +28157,10 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_constraints_violations_are_reported",
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
-        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
+        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_counts_components_from_one",
         "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
         "crates/imferno-core/src/validation/app2e/codestream.rs:ccap15_bit_5_picks_the_parameter_b_table",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:rsiz_bit_14_is_ht_j2k_with_pcap15",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
@@ -41127,7 +41189,9 @@
     },
     {
       "id": "ST2067-21/J2KProfileNotAllowed",
-      "negativeTests": [],
+      "negativeTests": [
+        "crates/corpus-tests/tests/app2e_2021.rs:app2e2021_bad_codec"
+      ],
       "tests": [
         "crates/imferno-core/src/validation/mod.rs:app2e_8k_imf_profiles_are_2026_only"
       ]
@@ -41241,10 +41305,11 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_constraints_violations_are_reported",
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
-        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
+        "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_counts_components_from_one",
         "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
         "crates/imferno-core/src/validation/app2e/codestream.rs:ccap15_bit_5_picks_the_parameter_b_table",
         "crates/imferno-core/src/validation/app2e/codestream.rs:findings_of_one_rule_on_a_track_file_are_all_kept",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:rsiz_bit_14_is_ht_j2k_with_pcap15",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
@@ -41320,6 +41385,38 @@
       "negativeTests": [],
       "tests": [
         "crates/imferno-core/src/validation/app2e/codestream.rs:parameter_b_is_compared_with_the_table"
+      ]
+    },
+    {
+      "id": "ST2067-21/CodestreamProfileNotListed",
+      "negativeTests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:a_codestream_of_a_listed_profile_passes",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:editions_citing_an_absent_15444_1_text_are_not_checked",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:rsiz_bit_14_is_a_reserved_value_in_2020"
+      ],
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:a_frame_is_one_codestream",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:a_profile_outside_the_table_is_a_warning",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:markers_of_the_ht_table_are_checked",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:rsiz_bit_14_is_ht_j2k_with_pcap15",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_descriptors_carry_the_codestream_values",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_picture_essence_coding_names_the_codestream_profile",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_profile_constraints_are_errors"
+      ]
+    },
+    {
+      "id": "ST2067-21/CodestreamProfileConstraints",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_profile_constraints_are_errors"
+      ]
+    },
+    {
+      "id": "ST2067-21/PictureEssenceCodingRsiz",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:rsiz_bit_14_is_ht_j2k_with_pcap15",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_picture_essence_coding_names_the_codestream_profile"
       ]
     },
     {

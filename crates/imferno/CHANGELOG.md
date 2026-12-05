@@ -7,6 +7,53 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.0.0](https://github.com/jpwesselink/imferno/compare/imferno-v3.0.1...imferno-v4.0.0) - 2026-12-05
+
+### Added
+
+- *(validation)* one pin for everything — --core-spec pins the editions it cites
+- *(validation)* [**breaking**] ST 2067-3:2020 as its own edition, chosen and announced per CPL
+- SARIF 2.1.0 output (core, CLI --format sarif, NAPI/WASM toSarif)
+- *(core)* [**breaking**] report every finding from the rule tables, per edition
+- *(validation)* validate each ST 2067-21 edition against its own text
+
+### Fixed
+
+- *(validation)* edition pins narrow each other, app pins keep plug-ins, per-track-file editions (review theme 11) ([#124](https://github.com/jpwesselink/imferno/pull/124))
+- *(validation)* edit rates and Track File identity (review theme 9)
+- *(cpl)* CplUnparseable clears is_fully_validated; hostile ExtensionProperties tests
+- review follow-ups for CLI settings (load hint, null options, EPIPE)
+- *(cli)* exit 2 only for invalid invocation; consistent load-failure output
+- [**breaking**] CLI settings, exit codes and API options do what they say (review theme 3)
+- *(validation)* [**breaking**] resolve the IAB plug-in edition like every other edition
+- *(catalogue)* ContentKindUnknown is an Error in every edition
+- package edition, 2013 delivery rules, verified rows, rule warnings, SARIF paths
+- *(validation)* audit P2 batch — 9 spec-conformance findings across audio MCA, IAB, ISXD
+
+### Other
+
+- Give every test package a README.md listed in its Packing List
+- Address review: say why the files were not read, prove each notice alone
+- Report a validation without the MXF files as not fully validated
+- Rename keys for JS only at the boundary; keep the CLI's JSON fixed
+- named rule profiles in the CLI rules config format
+- Neutral interpretation notes; drop external issue links
+- ST 2067-2 §6.8: compare SubDescriptors both ways, UL values without panicking
+- ST 2067-5: report a missing Generation UID as a Warning
+- Refuse partition and primer packs that claim more items than they hold
+- Report Packing Lists that disagree on an asset, resolve dependency track files through their Packing List
+- Validate supplemental packages together with their original package
+- Correct the public docs and generate one standards table
+- Check growth, not wall-clock time, in hostile-input tests ([#131](https://github.com/jpwesselink/imferno/pull/131))
+- Validate Application #2 (ST 2067-20) and apply it under App #2E 2014/2016 ([#128](https://github.com/jpwesselink/imferno/pull/128))
+- Merge branch 'main' into fix/review-editrate-identity
+- Address PR #115 second review: SequenceType by namespace, parse failures not validated, recovered references only suppress
+- Address PR #115 review: unreadable Extension Sequences, suppressed notices, --require-full-validation
+- Merge branch 'main' into fix/review-cli-settings
+- Read MCA labels per sub-descriptor set (review theme 1)
+- *(validation)* one function per edition choice, taking Option<CorePin>
+- *(deps)* uppsala 0.12, inline dcml types into primary schemas
+
 ## [2.4.0](https://github.com/jpwesselink/imferno/compare/imferno-v2.3.0...imferno-v2.4.0) - 2026-05-11
 
 ### Added

@@ -7,6 +7,190 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.0.0](https://github.com/jpwesselink/imferno/compare/imferno-wasm-v3.0.1...imferno-wasm-v4.0.0) - 2026-12-05
+
+### Added
+
+- [**breaking**] camelCase field names in the Node and WASM packages
+- *(report)* say when content was not validated (H8); tolerate vendor ExtensionSequence
+- *(diagnostics)* IMFERNO:Package/EditionPinned announces every pinned edition
+- *(validation)* one pin for everything — --core-spec pins the editions it cites
+- *(diagnostics)* IMFERNO:Package/EditionConflict for namespace-vs-evidence contradictions
+- *(validation)* [**breaking**] bounce CPLs that are not IMF Composition Playlists
+- *(validation)* [**breaking**] ST 2067-3:2020 as its own edition, chosen and announced per CPL
+- SARIF 2.1.0 output (core, CLI --format sarif, NAPI/WASM toSarif)
+- *(package)* require the Asset Map file to be named ASSETMAP.xml
+- *(package)* report a CPL whose Id differs from its AssetMap asset Id
+- *(bindings)* formatReport accepts the ValidationResult from validate()
+- *(validation)* report CPLs whose application profile was not validated
+- *(assetmap)* check ST 429-9:2014 Annex A.2 path rules on disk
+- *(mxf)* require Duration on Timeline Track structural components
+- *(validation)* check APP2.HT.IRV parameter B limits (ST 2067-21:2026)
+- *(validation)* validate each ST 2067-21 edition against its own text
+- *(validation)* audit P3 batch — IAB §5.10.2/Annex C.2/§6.2 and ISXD §6/§9.3 gap rules, font/otf (AUDIT-18, AUDIT-21, AUDIT-13 partial)
+
+### Fixed
+
+- *(validation)* edit rates and Track File identity (review theme 9)
+- *(isxd,iab)* cite the SHALL each Essence Container finding enforces
+- *(cpl)* review follow-up for PR #121 (CplUnparseable Warning, order-tolerant ExtensionProperties, non-IMF roots)
+- *(cpl)* an unreadable CPL fails the package; IAB ESF symbols; ST 2067-2 §6.1 ApplicationIdentification (review theme 8)
+- *(iab, isxd)* container UL, ConformsToSpecifications, homogeneous essence (review theme 12)
+- *(package)* review follow-up for PR #120 (FIFO, containment re-check, edition gating)
+- *(package)* load and check Asset Map documents (H12-H17, H19, M25, M28)
+- *(cpl)* check SourceEncoding and TrackFileId per eye of a stereo resource
+- review follow-ups for CLI settings (load hint, null options, EPIPE)
+- *(xsd)* label XSD findings with the resolved CPL edition and the schema clause (L7, A7-10)
+- say when disk checks cannot run; null is "not set" for every option
+- *(app2e)* check the remaining App #2E image SHALLs (H7, H40-H45, L5)
+- *(cpl)* keep Extension Sequences; cover ISXD and Marker sequences per kind
+- [**breaking**] CLI settings, exit codes and API options do what they say (review theme 3)
+- *(validation)* a Core Constraints URI in ApplicationIdentification is evidence; pin sources named
+- *(validation)* [**breaking**] resolve the IAB plug-in edition like every other edition
+- *(catalogue)* remove IMFERNO/IntrinsicDurationZero and CompositionTimecodeRateMismatch
+- *(catalogue)* correct three strengths found in review
+- *(validation)* re-emit ResourceList, ContentTitle and required-track rules
+- *(mxf)* check the OP1a qualifier bits per ST 2067-5 §5.2.1
+- *(catalogue)* verify ST 2067-2 clauses and strength per edition
+- *(catalogue)* verify ST 377-1 clauses and strength
+- *(catalogue)* verify ST 2067-3 clauses and strength per edition
+- 2013 Packing List Size/Hash under ST 429-8; announce the ST 429-9 edition
+- package edition, 2013 delivery rules, verified rows, rule warnings, SARIF paths
+- *(validation)* edition-exact CplIdAssetMapMismatch codes
+- *(validation)* one DigitalSignature notice per package, signed CPLs only
+- *(validation)* allow SourceDuration 0 on a Resource
+- *(types)* clean rustdoc artefacts out of the generated JSDoc
+- *(wasm)* declare the functions index.js actually exports, with generated types
+- *(package)* report CPL track files outside the package as info
+- *(validation)* drop non-ST 2067-21 rules from the App #2E 2023 code set
+- *(validation)* accept the 8K JPEG 2000 IMF profiles under ST 2067-21:2026
+- *(validation)* audit P2 batch — 9 spec-conformance findings across audio MCA, IAB, ISXD
+- *(validation)* audit P1 batch — invented IAB rule, timed-text UL byte, ADM-gated Mode A
+
+### Other
+
+- JPEG 2000 profile checks on the codestream (ISO/IEC 15444-1)
+- Codestream checks: name what was not read, fix parser edge cases
+- Encrypted essence: the package is not fully validated
+- Review fixes: VBI case, MPEG PES label, strong reference targets, two new rules
+- ST 2067-5 cases break one rule only; check the clauses they also broke
+- Merge main into feat/passing-volume-cases
+- Volume cases that pass: no split, three volumes, one volume with chunk fields
+- Merge main into feat/st2067-2-requirements
+- ST 2067-2 review fixes: honest coverage, new checks, fewer false positives
+- Name cases by their recipe path, not by name and hash
+- Check more of ST 2067-2: ST 428-12 labels, ANC and CDP packets, languages, sRGB
+- Volume sets: VolumeCount decides, left-out folders are reported, per-chunk Length
+- Multi-volume cases, hostile volume cases, docs and playground
+- Merge branch 'main' into feat/mxf-finding-offsets
+- Find MXF finding offsets in the partition the conversion read
+- Playground examples: check every fault against its own base, fix titles and picker
+- Give MXF findings the byte offset of what they are about
+- offer every committed recipe as an example
+- Regenerate the TS declarations for AudioSubDescriptors
+- Merge branch 'main' into feat/st2067-2-complete
+- MXF outline: keep numbers in range, say why parts were not read
+- list the MXF files and show their outline
+- Report Track Files of stereoscopic essence played as one picture
+- Check that timed text images are PNG and fonts OpenType
+- Merge pull request #205 from jpwesselink/feat/partial-without-mxf
+- Report a validation without the MXF files as not fully validated
+- Derive the MIC key the common way; warn on other readings of ST 429-6 7.10
+- Address review: per-track crypto static-track exemption, ESV padding rule, encrypted label needs triplets
+- Docs site: an XML-only validator for the page, the MXF one for the worker
+- Merge remote-tracking branch 'origin/main' into feat/browser-mxf
+- Merge pull request #195 from jpwesselink/feat/js-camelcase
+- Rename keys for JS only at the boundary; keep the CLI's JSON fixed
+- validatePackageFiles validates a package folder through random access
+- Read package files by random access, so the MXF checks run where there is no disk
+- Keep the full path of PackingListFlagNotPkl; regenerate .d.ts; examples test timeout
+- Merge main; regenerate docs
+- MXF rule cases: sample packages for 56 descriptor and structure rules
+- Findings say where: file, line and element path
+- Merge pull request #173 from jpwesselink/feat/playground-examples
+- named rule profiles in the CLI rules config format
+- Merge remote-tracking branch 'origin/main' into feat/playground-examples
+- ST 2067-202: report an ISXD Track File without a ContainerConstraintsSubDescriptor (§7.1, ST 379-2)
+- try an example built in the browser
+- Neutral interpretation notes; drop external issue links
+- Review fixes: RIP and KLV length checks, hostile case expectations, recipe folders
+- Check PreviousPartition and the RIP offsets; linear nested Asset Map search
+- Builder review fixes; check the index edit rate of every Track File
+- Regenerate the requirement, code and standards pages
+- Encryption checks: soften descriptive ST 429-6 rows, avoid a false missing-context error
+- Regenerate the requirement, code and standards pages
+- ST 2067-2: check the track files of image, audio and timed text Resources
+- Refine the MXF header structure checks
+- ST 2067-5 and ST 377-1: check the OP1a header metadata structure
+- ST 2067-5: honest coverage, Generation ID and DMS-1 extension checks, clearer requirement pages
+- ST 2067-5: descriptive metadata schemes, audio and data wrapping, VBR audio index
+- Check more of ST 2067-5: element types, index placement, durations, MPEG, VBI and ANC descriptors, Generation IDs, static tracks
+- Recognise the ISXD essence container label; narrow what the ACES notice says was not read
+- Regenerate the type declarations for the ST 2065-5 spec id
+- Check ST 2067-5 partitions, index tables and header metadata, ACES image sizes and Target Frames
+- Merge remote-tracking branch 'origin/main' into feat/coverage-plugins
+- Merge remote-tracking branch 'origin/main' into feat/xmldsig-verify
+- Requirement lists for the IAB, ISXD, S-ADM and ADM plug-ins, with new Track File checks
+- Choose certificate rules by CA bit; check certificate uniqueness in the package
+- Show what ST 2067-21:2014 and :2016 take from ST 2067-20, check their image frames against ST 2067-20 Table 2, report mastering display items with COLOR.3 under the 2020 edition
+- Merge remote-tracking branch 'origin/main' into feat/coverage-app2
+- Merge remote-tracking branch 'origin/main' into feat/xmldsig-verify
+- Check signer certificates against ST 430-2; read signatures by namespace
+- List the ST 2067-20 and ST 2067-21 requirements and check the mastering display items, stored size and stereoscopy
+- Check RFC 4122 UUID layout and the language tag list syntax, scope UTF-8 to IMF documents, show coverage per edition
+- Verify the signatures of CPLs, Packing Lists and SCMs
+- Split not checked from not machine-checkable, derive summary requirements, check ancillary data track files
+- Merge the ST 2067-2, ST 2067-3, ST 429-8 and ST 429-9 coverage checks
+- Bound the signature reader, apply the ST 429-8 checks to every IMF Packing List and narrow several checks to what the texts state
+- Check more ST 2067-2 requirements: audio items, tracks, stereo, partitions, timed text documents
+- Check more of ST 2067-3, ST 429-8 and ST 429-9
+- Merge main into feat/supplemental-packages
+- Report Packing Lists that disagree on an asset, resolve dependency track files through their Packing List
+- Validate Output Profile Lists beyond the schema
+- Validate supplemental packages together with their original package
+- Validate Application #5 (ACES) CPLs against ST 2067-50:2018
+- Correct the public docs and generate one standards table
+- Report an Application whose CPL format differs, and use it for the package edition when the CPL's format does not fit ([#130](https://github.com/jpwesselink/imferno/pull/130))
+- Check MXF structure and timed text track files ([#126](https://github.com/jpwesselink/imferno/pull/126))
+- Validate Application #2 (ST 2067-20) and apply it under App #2E 2014/2016 ([#128](https://github.com/jpwesselink/imferno/pull/128))
+- Check the MXF track files of S-ADM and ADM audio ([#127](https://github.com/jpwesselink/imferno/pull/127))
+- Check S-ADM and ADM audio in the CPL (ST 2067-203, ST 2067-204) ([#77](https://github.com/jpwesselink/imferno/pull/77))
+- Make validation findings readable: short message first, details after ([#125](https://github.com/jpwesselink/imferno/pull/125))
+- Merge branch 'main' into fix/review-editrate-identity
+- Merge origin/main into fix/review-editrate-identity
+- Merge branch 'main' into fix/review-cpl-parse-appid
+- Merge origin/main into fix/review-cpl-parse-appid
+- Merge branch 'main' into fix/review-iab-isxd
+- Address PR #115 second review: SequenceType by namespace, parse failures not validated, recovered references only suppress
+- Merge remote-tracking branch 'origin/main' into fix/review-iab-isxd
+- Merge remote-tracking branch 'origin/main' into fix/review-cpl-parse-appid
+- Merge origin/main ([#120](https://github.com/jpwesselink/imferno/pull/120)) into fix/review-extension-sequences
+- Address PR #115 review: unreadable Extension Sequences, suppressed notices, --require-full-validation
+- Merge origin/main into fix/review-package-loading
+- Merge origin/main ([#119](https://github.com/jpwesselink/imferno/pull/119)) into fix/review-extension-sequences
+- Merge origin/main into fix/review-extension-sequences
+- Merge origin/main into fix/review-cpl-core
+- Merge origin/main into fix/review-cpl-core
+- Merge branch 'main' into fix/review-xsd-xmldsig
+- Check the remaining ST 2067-3 CPL SHALLs (review theme 7)
+- Merge branch 'main' into fix/review-cli-settings
+- Merge remote-tracking branch 'origin/main' into fix/review-xsd-xmldsig
+- Merge pull request #116 from jpwesselink/fix/review-app2e-image
+- Read MCA labels per sub-descriptor set (review theme 1)
+- *(deps)* replace unmaintained chrono with jiff (RUSTSEC-2026-0543)
+- *(wasm)* restore pnpm-lock.yaml
+- regenerate catalogue artefacts and docs
+- regenerate catalogue artefacts from the rule tables
+- *(types)* regenerate types.d.ts for Location.segment_id
+- Merge remote-tracking branch 'origin/main' into fix/real-world-findings
+- *(types)* regenerate types.d.ts after merging main
+- Merge remote-tracking branch 'origin/main' into fix/napi-typescript-types
+- *(wasm)* delete stale demo/scratch files and unused docs WASM artifacts
+- contract for the WASM declarations; reachable-any and export checks
+- *(wasm)* drop the raw wasm export and the Tsify declarations
+- guard that binding outputs match their declared TypeScript types
+- regenerate validation code reference and JS code maps
+
 ### Changed
 
 - [**breaking**] (v4) @imferno/wasm and @imferno/node return camelCase field names throughout: `isCompliant`, `isPlayable`, `isFullyValidated`, `ruleWarnings`, `additionalInstances`, an issue's `location` (`cplId`, `cplFilename`, `cplTitle`, `sequenceId`, `resourceId`) and `context` (`assetUuid`, `suppressedBy`), and the parsed package (`contentTitle`, `segmentList`, essence descriptor fields such as `activeWidth`). @imferno/node now also uses the camelCase CPL names @imferno/wasm had (`essenceDescriptorList.essenceDescriptors`, `segmentList.segments`). Map keys, rule codes and enum values are unchanged. `formatReport` and `toSarif` take the result as returned. The CLI's `--format json` keeps the Rust field names. No aliases for the old names. The context key `st2067_2_edition` (on signature profile findings) is now `core_constraints_edition` everywhere, `coreConstraintsEdition` in JS.

@@ -105,6 +105,10 @@
     {
       "label": "#223 fix/iab-2026-partitions",
       "path": "/pr-223/"
+    },
+    {
+      "label": "#230 fix/deterministic-finding-order",
+      "path": "/pr-230/"
     }
   ],
   "latest": "/v3.0.1/"

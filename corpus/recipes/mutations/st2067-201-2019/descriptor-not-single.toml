@@ -1,0 +1,30 @@
+format = 5
+name = "descriptor-not-single"
+case = "mutations/st2067-201-2019/descriptor-not-single"
+seed = 17
+description = 'The App #2E 2016 "app2e2016-iab" package with one change: in the IAB Track File, the File Descriptor is put in a Multiple Descriptor, which the file package references. This breaks ST 2067-201:2019 §5.9 (descriptor not single), reported as an error.'
+expect = "ST2067-201:2019:5.9/DescriptorNotSingle Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[track_file]]
+role = "iab"
+kind = "iab"
+
+[[cpl]]
+app = "app2e2016"
+track_files = ["picture", "audio", "timed-text", "iab"]
+
+[[mutation]]
+target = "trackfile/iab/multiple_descriptor"
+value = "true"

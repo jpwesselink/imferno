@@ -163,6 +163,12 @@ pub struct Supplemental {
     /// package's Packing List lists too, as the original's Packing List
     /// does; they are not in its Asset Map, and their file is not in it.
     pub lists: Vec<String>,
+    /// Track Files (by role) of the original that the supplemental
+    /// package carries a copy of, under the same Id: the copy written
+    /// again a year later by the same application
+    /// ([`crate::track_file::TrackFile::rewritten`]), so its bytes, and the
+    /// Hash its Packing List gives, differ.
+    pub copies: Vec<String>,
 }
 
 /// The folder of the original package of a [`Supplemental`] package.
@@ -933,11 +939,22 @@ impl Imp {
             .filter(|a| !in_supplemental(&a.1))
             .cloned()
             .collect();
-        let supplemental: Vec<Asset> = assets
+        // The supplemental package's copies of Track Files of the original.
+        let copies: Vec<(Uuid, String, Vec<u8>)> = self
+            .track_files
+            .iter()
+            .zip(&docs.track_files)
+            .filter(|(t, _)| sup.copies.contains(&t.role))
+            .map(|(t, (name, _))| (t.id, name.clone(), t.rewritten().bytes()))
+            .collect();
+        let mut supplemental: Vec<Asset> = assets
             .iter()
             .filter(|a| in_supplemental(&a.1) || listed_too(&a.1))
             .cloned()
             .collect();
+        for (id, name, bytes) in &copies {
+            supplemental.push((*id, name.clone(), bytes, "application/mxf"));
+        }
 
         let mut files = Vec::new();
         for (dir, part, ids, kinds) in [

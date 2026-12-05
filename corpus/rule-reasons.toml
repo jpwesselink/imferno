@@ -166,10 +166,6 @@ reason = "A Track File outside the package cannot be read, so imferno also says 
 kind = "never-alone"
 reason = "The rule checks the CPL's copy of the audio descriptor, which §6.8 makes the Track File's own, so either the file or the copy differs. A Track File without labels has fewer labels than channels, which the file itself breaks (ChannelLabelCountMismatch). A copy without SubDescriptors of a Track File with labels differs from that file (EssenceDescriptorDiffersFromTrackFile), in one package and for a Track File read from the original a version file is validated with (supplemental/st2067-2-2020/mca-sub-descriptors shows that); a version file validated without its original also reports the Track File as not in the package (TrackFileNotInPackage)."
 
-["ST2067-2/PackingListsDisagreeOnAsset"]
-kind = "needs-builder:supplemental"
-reason = "Open — alone it needs either a Packing List that lists an asset its package does not contain, which ST 2067-2:2013 §7.1 (an IMP is one Packing List and the assets it references) probably does not allow, or two original packages that disagree on an asset, which the builder cannot write. Within one package the Packing List that disagrees also disagrees with the file (SizeMismatch or ChecksumMismatch). supplemental/st2067-2-2013/packing-lists-disagree-on-asset tests the comparison on the first construction and is not counted as its package."
-
 ["ST2067-2/TimedTextNotSingleElement"]
 kind = "never-alone"
 reason = "A Timed Text Resource in more than one element is indexed by fewer entries than it has elements, so ST 2067-5 DataNotClipOrFrameWrapped fires with it; by an entry for each element or by a constant bit rate index, so TimedTextIndexNotSingleEntry (ST 429-5 §7.2: one entry, EditUnitByteCount 0) fires with it; or not at all, so ST 2067-5 IndexTablesIncomplete fires with it."
@@ -230,7 +226,7 @@ reason = "An element of a second type needs a track of its own in the file packa
 
 ["ST2067-5/MpegDescriptorItemMissing"]
 kind = "needs-builder:mpeg"
-reason = "Open — the clause covers MPEG video component files, and the builder writes no MPEG video Track Files; no IMF Application imferno knows plays MPEG video, so the case would be a Track File no CPL plays."
+reason = "Open — the clause covers MPEG video component files, and the builder writes no MPEG video Track Files (an ST 381 mapping of an MPEG-2 or AVC elementary stream); no IMF Application imferno knows plays MPEG video, so the case would be a Track File no CPL plays."
 
 # ── ST 2067-21 (MXF descriptor) ──
 
@@ -350,13 +346,9 @@ reason = "An IABSequence without Resources also has an empty ResourceList (ST 20
 kind = "never-alone"
 reason = "A Resource that does not point to the IAB EssenceDescriptor leaves that descriptor unused (ST 2067-3 DanglingEssenceDescriptor), and an Id that names no descriptor is also SourceEncodingUnresolved."
 
-["ST2067-201/DescriptorNotSingle"]
-kind = "needs-builder:iab"
-reason = "Open — needs an IAB Track File whose top-level File Package has a Multiple Descriptor; the builder writes the IAB Essence Descriptor on its own."
-
 ["ST2067-201/IabChannelSubDescriptorRecommended"]
-kind = "needs-builder:iab"
-reason = "Open — the IAB Channel SubDescriptor (ST 2067-201:2026 Annex E) is not in the SMPTE registers imferno embeds, so the builder writes none and every 2026 IAB package of the builder carries this notice."
+kind = "essence-content"
+reason = "Every 2026 IAB package of the builder shows this notice (presets/app2e2020-iab): whether the recommendation is met depends on the BedDefinitions in the Immersive Audio Bitstream, which imferno does not decode, so it gives the notice for any IAB Track File without IAB Channel SubDescriptors, and a package that misses the recommendation shows the same notice. The builder's bitstream has no BedDefinition, so it meets the recommendation with none."
 
 # ── ST 429-8 ──
 

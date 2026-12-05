@@ -142,7 +142,8 @@ fn with_the_original_exactly_the_expected_findings() {
 
 /// Alone, the version file names the Track Files of the original its CPL
 /// plays and does not list as not in the package (picture and audio, or
-/// the audio alone when its Packing List lists the picture), and in its
+/// the audio alone when its Packing List lists the picture or it carries
+/// a copy of it), and in its
 /// notices every Track File of the original as not checked, the one its
 /// Packing List lists too; it is not fully validated. The rule its recipe
 /// breaks in the version file's own documents is still reported; the
@@ -156,7 +157,11 @@ fn alone_the_version_file_says_what_it_could_not_check() {
             .filter(|i| i.code == NOT_VALIDATED)
             .flat_map(|i| i.detail.clone())
             .collect();
+        let sup = recipe.supplemental.as_ref().unwrap();
         for role in ["picture", "audio"] {
+            if sup.copies.iter().any(|c| c == role) {
+                continue;
+            }
             let id = track_file_id(dir.path(), role);
             assert!(
                 named.iter().any(|d| d.contains(&id)),
@@ -168,10 +173,10 @@ fn alone_the_version_file_says_what_it_could_not_check() {
             .into_iter()
             .filter(|i| i.code.ends_with("/TrackFileNotInPackage"))
             .collect();
-        let listed = recipe.supplemental.as_ref().unwrap().lists.len();
+        let listed = sup.lists.len();
         assert_eq!(
             not_in.len(),
-            2 - listed,
+            2 - listed - sup.copies.len(),
             "case {name}:\n{}",
             describe(&report)
         );

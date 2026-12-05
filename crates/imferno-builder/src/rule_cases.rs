@@ -428,6 +428,23 @@ pub struct RuleMutation {
 /// package files of the playground do: the asset is missing too
 /// (FileNotFound). On a file system that ignores case the file is found
 /// and PathCase comes alone.
+///
+/// A SoundfieldGroupLabelSubDescriptor no AudioChannelLabelSubDescriptor
+/// references (ST 377-4 §5.1.2, SoundfieldGroupUnreferenced) breaks
+/// ST 2067-2 §5.3.6.3 too: an Audio Track File has exactly one soundfield
+/// group label, which all its channel labels reference. Either the group
+/// is a second one (SoundFieldGroupLabelCount), or it is the only one and
+/// the channels name no group (SoundfieldGroupLinkIDMissing) or another
+/// (SoundfieldGroupLinkIDMismatch). The case adds a second one.
+///
+/// An IAB Track File whose Essence Track is not described by a single IAB
+/// Essence Descriptor (ST 2067-201 §5.9, DescriptorNotSingle) has another
+/// descriptor at the top of its File Package, and the CPL's copy of that
+/// descriptor (ST 2067-2 §6.8) is then not an IAB Essence Descriptor,
+/// which the IABSequence Resource's SourceEncoding has to reference
+/// (IABSequenceSourceEncodingInvalid). The case puts the IAB Essence
+/// Descriptor in a Multiple Descriptor, which ST 2067-5 §5.3 allows only
+/// for VBI and ANC data (MultipleDescriptorNotAllowed).
 pub const COMPANIONS: &[(&str, &[&str])] = &[
     (
         "ST2067-21:2020:5.5.2/J2KProfileNotAllowed",
@@ -487,6 +504,17 @@ pub const COMPANIONS: &[(&str, &[&str])] = &[
     (
         "ST429-9:2014:A.2/PathCase",
         &["ST2067-2:2020:7.2/FileNotFound"],
+    ),
+    (
+        "ST377-4:2012:5.1.2/SoundfieldGroupUnreferenced",
+        &["ST2067-2:2020:5.3.6.3/SoundFieldGroupLabelCount"],
+    ),
+    (
+        "ST2067-201:2019:5.9/DescriptorNotSingle",
+        &[
+            "ST2067-201:2019:6.2/IABSequenceSourceEncodingInvalid",
+            "ST2067-5:2013:5.3/MultipleDescriptorNotAllowed",
+        ],
     ),
 ];
 
@@ -1425,6 +1453,9 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     m("ST377-4:2012:6.3/MCALinkIDMissing", E, &[("trackfile/audio/item/AudioChannelLabelSubDescriptor#0/MCALinkID", "remove")]),
     m("ST377-4:2012:6.3.2/MCALinkIDNotUnique", E, &[("trackfile/audio/item/AudioChannelLabelSubDescriptor/MCALinkID", "hex:00112233445546778899aabbccddeeff")]),
     m("ST377-4:2012:6.4.1/SoundfieldGroupLinkIDMismatch", E, &[("trackfile/audio/item/AudioChannelLabelSubDescriptor#0/SoundfieldGroupLinkID", "hex:00112233445566778899aabbccddeeff")]),
+    // A second soundfield group label, a copy of the first with its own
+    // MCALinkID, that no channel references (see COMPANIONS).
+    m("ST377-4:2012:5.1.2/SoundfieldGroupUnreferenced", E, &[("trackfile/audio/add_sub_descriptor", "SoundfieldGroupLabelSubDescriptor from SoundfieldGroupLabelSubDescriptor")]),
     // UTF-16 "1x": starts with a digit. The label's UL and its group's
     // are ones no table lists, so its Table 8 symbol and its membership of
     // the group are not compared too.
@@ -1696,6 +1727,10 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     on(APP2E_2020_IAB, "ST2067-201:2026:5.9/SoundCompressionMissing", E, &[("trackfile/iab/item/descriptor/SoundCompression", "remove")]),
     on(APP2E_2020_IAB, "ST2067-201:2026:5.9/SoundCompressionInvalid", E, &[("trackfile/iab/item/descriptor/SoundCompression", "hex:060e2b340401010d0403030100000000")]),
     on(APP2E_2016_IAB, "ST2067-201:2019:5.9/ChannelCountNotZero", E, &[("trackfile/iab/item/descriptor/ChannelCount", "u32:2")]),
+    // The IAB Essence Descriptor inside a Multiple Descriptor (see
+    // COMPANIONS). Under 2019, where the 2026 notice on IAB Channel
+    // SubDescriptors, which reads the CPL's top-level descriptor, is absent.
+    on(APP2E_2016_IAB, "ST2067-201:2019:5.9/DescriptorNotSingle", E, &[("trackfile/iab/multiple_descriptor", "true")]),
     on(APP2E_2020_IAB, "ST2067-201:2026:5.10.2/SubDescriptorMissing", E, &[
         ("trackfile/iab/klv/remove", "IABSoundfieldLabelSubDescriptor"),
         ("trackfile/iab/item/descriptor/SubDescriptors", "remove"),

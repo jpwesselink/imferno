@@ -735,6 +735,7 @@ export const codes = {
     MxfFooterNotLocated: "IMFERNO/MxfFooterNotLocated",
     EssenceContainerNotRecognised: "IMFERNO/EssenceContainerNotRecognised",
     EncryptionNotFullyValidated: "IMFERNO/EncryptionNotFullyValidated",
+    EncryptedEssenceNotChecked: "IMFERNO/EncryptedEssenceNotChecked",
     EssenceContainersDetected: "IMFERNO/EssenceContainersDetected",
     IoError: "IMFERNO/IoError",
     UnreferencedAsset: "IMFERNO/UnreferencedAsset",

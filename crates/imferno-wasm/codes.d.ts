@@ -735,6 +735,7 @@ export declare const codes: {
     readonly MxfFooterNotLocated: "IMFERNO/MxfFooterNotLocated";
     readonly EssenceContainerNotRecognised: "IMFERNO/EssenceContainerNotRecognised";
     readonly EncryptionNotFullyValidated: "IMFERNO/EncryptionNotFullyValidated";
+    readonly EncryptedEssenceNotChecked: "IMFERNO/EncryptedEssenceNotChecked";
     readonly EssenceContainersDetected: "IMFERNO/EssenceContainersDetected";
     readonly IoError: "IMFERNO/IoError";
     readonly UnreferencedAsset: "IMFERNO/UnreferencedAsset";

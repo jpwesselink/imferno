@@ -273,6 +273,45 @@ pub(crate) fn is_encrypted_container(label: &[u8; 16]) -> bool {
     same_label(label, &ENCRYPTED_CONTAINER)
 }
 
+/// Whether the file says its essence is encrypted (ST 429-6 §4): the
+/// Encrypted Essence Container label is in the Preface EssenceContainers
+/// of `regxml`, in a File Descriptor's ContainerFormat, or in a partition
+/// pack batch of `partition_containers`.
+pub fn labels_encrypted_essence(
+    regxml: &str,
+    partition_containers: &[(u64, Vec<[u8; 16]>)],
+) -> bool {
+    batch(regxml, "EssenceContainers")
+        .iter()
+        .any(is_encrypted_container)
+        || extract_all_fields(regxml, "ContainerFormat")
+            .iter()
+            .filter_map(|v| parse_ul_bytes(v))
+            .any(|l| is_encrypted_container(&l))
+        || partition_containers
+            .iter()
+            .any(|(_, b)| b.iter().any(is_encrypted_container))
+}
+
+/// Whether the encrypted triplets of a Track File carry their plaintext
+/// readable without a key: its Cryptographic Context names no cipher (an
+/// all-zero CipherAlgorithm), or each of the `triplets` read has a
+/// Plaintext Offset equal to its Source Length, so no byte of it is
+/// encrypted (ST 429-6 §7.4). Frame integrity Image Track Files are made
+/// so (ST 2067-2:2016 and 2020 §5.2.4).
+pub fn plaintext_readable(regxml: &str, triplets: &[EncryptedTriplet]) -> bool {
+    let ciphers: Vec<[u8; 16]> = extract_all_fields(regxml, "CipherAlgorithm")
+        .iter()
+        .filter_map(|v| parse_ul_bytes(v))
+        .collect();
+    let no_cipher = !ciphers.is_empty() && ciphers.iter().all(|c| *c == [0u8; 16]);
+    no_cipher
+        || (!triplets.is_empty()
+            && triplets
+                .iter()
+                .all(|t| t.plaintext_offset == t.source_length))
+}
+
 /// Whether two labels are equal, byte 8 (registry version) aside.
 fn same_label(a: &[u8; 16], b: &[u8; 16]) -> bool {
     a.iter()
@@ -1176,5 +1215,56 @@ mod tests {
     fn the_frame_integrity_mic_key_with_the_key_in_the_high_bits() {
         let keys = mic_keys(&FRAME_INTEGRITY_CIPHER_KEY);
         assert_eq!(hex(&keys[0]), "3af751fb6dc34e303c8dcfbe70e73308");
+    }
+
+    /// ST 429-6 §4: the Encrypted Essence Container label in the Preface,
+    /// a File Descriptor or a partition pack says the essence is
+    /// encrypted; a plaintext file says nothing of the kind.
+    #[test]
+    fn the_encrypted_container_label_says_the_essence_is_encrypted() {
+        let plain = header("").replace("0d010301.020b0100", "0d010301.020c0100");
+        assert!(!labels_encrypted_essence(&plain, &[]));
+        assert!(!labels_encrypted_essence(
+            &plain,
+            &[(0, vec![[0u8; 16]]), (100, vec![])]
+        ));
+        assert!(labels_encrypted_essence(&header(""), &[]));
+        assert!(labels_encrypted_essence(&plain, &[(0, PACKS.to_vec())]));
+        let descriptor = plain.replace(
+            "<r2:ContainerFormat>urn:smpte:ul:060e2b34.04010107.0d010301.020c0100",
+            "<r2:ContainerFormat>urn:smpte:ul:060e2b34.04010107.0d010301.020b0100",
+        );
+        assert!(labels_encrypted_essence(&descriptor, &[]));
+    }
+
+    /// The plaintext of encrypted triplets is readable without the key
+    /// when no cipher is named or every Plaintext Offset equals its Source
+    /// Length; not when the cipher hides any byte, nor when a Plaintext
+    /// Offset is past its Source Length (§7.4: not a value to trust).
+    #[test]
+    fn plaintext_is_readable_only_when_no_byte_is_enciphered() {
+        let aes = header(CONTEXT);
+        assert!(!plaintext_readable(&aes, &good()));
+        assert!(!plaintext_readable(&aes, &[]));
+        let offset = |o: u64| -> Vec<EncryptedTriplet> {
+            good()
+                .into_iter()
+                .map(|t| EncryptedTriplet {
+                    plaintext_offset: o,
+                    ..t
+                })
+                .collect()
+        };
+        assert!(plaintext_readable(&aes, &offset(100)));
+        assert!(!plaintext_readable(&aes, &offset(101)));
+        let mut mixed = offset(100);
+        mixed[2].plaintext_offset = 50;
+        assert!(!plaintext_readable(&aes, &mixed));
+        let no_cipher = header(&CONTEXT.replace(
+            "060e2b34.04010107.02090201.01000000",
+            "00000000.00000000.00000000.00000000",
+        ));
+        assert!(plaintext_readable(&no_cipher, &good()));
+        assert!(plaintext_readable(&no_cipher, &[]));
     }
 }

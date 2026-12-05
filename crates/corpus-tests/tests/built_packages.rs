@@ -167,6 +167,52 @@ fn plugin_presets_validate_without_errors() {
     }
 }
 
+/// The presets with an encrypted Track File: no Error, beyond [`EXPECTED`]
+/// only the notice that the encrypted essence was not checked, naming
+/// that one Track File, and not fully validated.
+#[test]
+fn encrypted_presets_validate_without_errors_and_not_fully() {
+    const NOT_CHECKED: &str = "IMFERNO:Package/EncryptedEssenceNotChecked";
+    for (name, seed) in imferno_builder::rule_cases::ENCRYPTED_PRESETS {
+        let (case, imp) = preset(name, *seed);
+        let report = validate(&imp);
+        let unexpected = all(&report).into_iter().any(|i| {
+            matches!(i.severity, Severity::Error | Severity::Critical)
+                || !(EXPECTED.iter().any(|(c, _)| *c == i.code) || i.code == NOT_CHECKED)
+        });
+        assert!(!unexpected, "case {case}; findings:\n{}", describe(&report));
+        let notices: Vec<_> = all(&report)
+            .into_iter()
+            .filter(|i| i.code == NOT_CHECKED)
+            .collect();
+        assert_eq!(notices.len(), 1, "case {case}");
+        assert!(
+            notices[0]
+                .message
+                .starts_with("The essence of 1 Track File is encrypted"),
+            "case {case}: {}",
+            notices[0].message
+        );
+        assert!(!report.is_fully_validated, "case {case}");
+        assert!(report.is_compliant, "case {case}");
+    }
+}
+
+/// A frame integrity picture (ST 2067-2 §5.2.4) is not encrypted: its
+/// plaintext is readable, so the package stays fully validated.
+#[test]
+fn frame_integrity_preset_is_fully_validated() {
+    let (name, seed) = imferno_builder::rule_cases::APP2E_2020_INTEGRITY;
+    let (case, imp) = preset(name, seed);
+    let report = validate(&imp);
+    assert!(
+        !codes(&report).contains("IMFERNO:Package/EncryptedEssenceNotChecked"),
+        "case {case}; findings:\n{}",
+        describe(&report)
+    );
+    assert!(report.is_fully_validated, "case {case}");
+}
+
 /// The presets with a Track File no CPL plays: no Error, fully validated,
 /// and beyond [`EXPECTED`] only the notice that it is not used.
 #[test]

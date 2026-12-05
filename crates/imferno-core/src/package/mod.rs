@@ -5459,6 +5459,9 @@ impl Imferno {
         // The ACES Image Track Files whose file was read, for the
         // Application #5 coverage notice.
         let mut aces_read: std::collections::HashSet<ImfUuid> = std::collections::HashSet::new();
+        // The Track Files whose essence is encrypted, in the order read,
+        // for the EncryptedEssenceNotChecked notice.
+        let mut encrypted_essence: Vec<(ImfUuid, PathBuf)> = Vec::new();
         let mut sadm_files: HashMap<
             ImfUuid,
             (PathBuf, crate::mxf::sadm_track_file::TrackFileHeader),
@@ -5876,6 +5879,48 @@ impl Imferno {
                                     let issue =
                                         issue.with_context("asset_uuid", asset.id.to_string());
                                     report.add(issue);
+                                }
+                            }
+                            // Encrypted essence (ST 429-6), as the file
+                            // shows it: encrypted triplets, or the
+                            // Encrypted Essence Container label. What
+                            // reads the essence itself needs the key, so
+                            // it did not run (EncryptedEssenceNotChecked).
+                            // Not counted: an Image Track File whose
+                            // plaintext is readable (frame integrity,
+                            // §5.2.4), as no check reads the essence of a
+                            // non-ACES image.
+                            let holds_triplets = reader().ok().is_some_and(|mut r| {
+                                crate::mxf::partitions::starts_with_encrypted_triplet(&mut r)
+                            });
+                            let encrypted = holds_triplets
+                                || crate::mxf::encryption::labels_encrypted_essence(
+                                    &regxml,
+                                    &reader()
+                                        .ok()
+                                        .and_then(|mut r| {
+                                            crate::mxf::partitions::partition_essence_containers(
+                                                &mut r,
+                                            )
+                                        })
+                                        .unwrap_or_default(),
+                                );
+                            if encrypted {
+                                let triplets = reader()
+                                    .ok()
+                                    .and_then(|mut r| {
+                                        crate::mxf::partitions::first_encrypted_triplets(&mut r)
+                                    })
+                                    .unwrap_or_default();
+                                let readable_image = crate::mxf::image::is_image(&regxml)
+                                    && !crate::mxf::aces::is_aces(&regxml)
+                                    && crate::mxf::encryption::plaintext_readable(
+                                        &regxml, &triplets,
+                                    );
+                                if !readable_image
+                                    && !encrypted_essence.iter().any(|(id, _)| *id == asset.id)
+                                {
+                                    encrypted_essence.push((asset.id, path.clone()));
                                 }
                             }
                             // ST 2067-2 §5.5 Ancillary Data Track Files and the
@@ -6397,6 +6442,7 @@ impl Imferno {
                     audio_files.remove(&asset.id);
                     sadm_files.remove(&asset.id);
                     aces_read.remove(&asset.id);
+                    encrypted_essence.retain(|(id, _)| *id != asset.id);
                     core_files.remove(&crate::mxf::core_track_file::key(&asset.id));
                 }
 
@@ -6496,6 +6542,10 @@ impl Imferno {
         // ST 2067-203 / ST 2067-204 Track Files.
         if !sadm_files.is_empty() {
             self.validate_sadm_track_files(report, &sadm_files, &pins, spec_ed);
+        }
+
+        if !encrypted_essence.is_empty() {
+            report.add(encrypted_essence_notice(&encrypted_essence));
         }
 
         // The findings on a file read that name a header metadata set get
@@ -7784,6 +7834,49 @@ fn disk_checks_not_run_notice(why: DiskSkip) -> ValidationIssue {
         .with_suggestion(suggestion)
 }
 
+/// The `EncryptedEssenceNotChecked` notice for the Track Files `files`
+/// (asset Id and path) whose essence is encrypted: the checks that read
+/// the essence need the key and did not run, so the report is not fully
+/// validated.
+fn encrypted_essence_notice(files: &[(ImfUuid, PathBuf)]) -> ValidationIssue {
+    let name = |p: &Path| {
+        p.file_name().map_or_else(
+            || p.display().to_string(),
+            |n| n.to_string_lossy().into_owned(),
+        )
+    };
+    let names: Vec<String> = files.iter().map(|(_, p)| name(p)).collect();
+    let message = match files.len() {
+        1 => format!(
+            "The essence of 1 Track File is encrypted, so the checks on its content need the \
+             key and did not run: {}.",
+            names[0]
+        ),
+        n => format!(
+            "The essence of {n} Track Files is encrypted, so the checks on their content need \
+             the key and did not run: {}.",
+            names.join(", ")
+        ),
+    };
+    let listed: Vec<String> = files
+        .iter()
+        .map(|(id, p)| format!("{} (asset {id})", name(p)))
+        .collect();
+    ValidationIssue::from_rule(
+        &imferno::EncryptedEssenceNotChecked,
+        ImfernoEdition::Current,
+        message,
+    )
+    .with_detail(format!(
+        "ST 429-6 encrypted essence (Encrypted Triplets, or the Encrypted Essence Container \
+         label) in: {}. Without the key imferno checks the file structure, the header \
+         metadata, the index tables and the items of the encrypted triplets, but not the \
+         essence they carry, such as IAB frames, ISXD documents, ANC packets, timed text \
+         resources or ACES images. The report is not fully validated.",
+        listed.join("; ")
+    ))
+}
+
 /// Options controlling validation behaviour.
 #[derive(Debug, Default, Clone)]
 pub struct ValidationOptions {
@@ -8031,6 +8124,39 @@ mod loading_tests;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The encrypted essence notice says first, in words, how many Track
+    /// Files are encrypted and names them; the detail gives their asset
+    /// Ids. It clears is_fully_validated, not is_compliant.
+    #[test]
+    fn encrypted_essence_notice_names_the_track_files() {
+        let a = ImfUuid::parse("6a0c3b1e-2f4d-4a8b-9c1e-0d2f3a4b5c6d").unwrap();
+        let b = ImfUuid::parse("7b1d4c2f-3a5e-4b9c-8d2f-1e3a4b5c6d7e").unwrap();
+        let one = encrypted_essence_notice(&[(a, PathBuf::from("/p/picture.mxf"))]);
+        assert_eq!(one.code, "IMFERNO:Package/EncryptedEssenceNotChecked");
+        assert_eq!(
+            one.message,
+            "The essence of 1 Track File is encrypted, so the checks on its content need the \
+             key and did not run: picture.mxf."
+        );
+        assert!(one.detail.as_deref().unwrap().contains(&a.to_string()));
+        let two = encrypted_essence_notice(&[
+            (a, PathBuf::from("/p/picture.mxf")),
+            (b, PathBuf::from("/p/isxd.mxf")),
+        ]);
+        assert!(
+            two.message.starts_with(
+                "The essence of 2 Track Files is encrypted, so the checks on their content"
+            ),
+            "{}",
+            two.message
+        );
+        assert!(two.message.ends_with(": picture.mxf, isxd.mxf."));
+        let mut report = ValidationReport::new(ValidationProfile::default());
+        report.add(one);
+        assert!(!report.is_fully_validated);
+        assert!(report.is_compliant && report.is_playable);
+    }
 
     /// An Asset Map Path of many folders costs no more than the folders
     /// that exist: the search for nested Asset Maps stops at the first

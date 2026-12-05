@@ -17,8 +17,8 @@
 use std::collections::{BTreeSet, HashMap};
 
 use imferno_builder::rule_cases::{
-    CLEAN_PRESETS, IAB_PRESETS, OPL_PRESETS, PLUGIN_PRESETS, PRESET_FAULTS, RULE_MUTATIONS,
-    UNPLAYED_PRESETS,
+    CLEAN_PRESETS, ENCRYPTED_PRESETS, IAB_PRESETS, OPL_PRESETS, PLUGIN_PRESETS, PRESET_FAULTS,
+    RULE_MUTATIONS, UNPLAYED_PRESETS,
 };
 use imferno_builder::{Imp, Recipe};
 use imferno_core::package::{parse_binding_options, validate, OptionScope};
@@ -275,6 +275,7 @@ pub fn examples() -> Value {
         IAB_PRESETS,
         OPL_PRESETS,
         PLUGIN_PRESETS,
+        ENCRYPTED_PRESETS,
         UNPLAYED_PRESETS,
     ]
     .concat();

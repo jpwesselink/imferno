@@ -390,6 +390,17 @@ pub static EncryptionNotFullyValidated: Rule<E> = Rule {
     )],
 };
 
+/// The essence of Track Files is encrypted (ST 429-6), so the checks that
+/// read the essence itself did not run: they need the key. A coverage
+/// notice: it clears `ValidationReport::is_fully_validated`.
+pub static EncryptedEssenceNotChecked: Rule<E> = Rule {
+    name: "EncryptedEssenceNotChecked",
+    category: Category::Security,
+    description: "The essence of one or more Track Files is encrypted, so the checks that read the essence itself did not run: they need the key, which imferno does not have. A Track File counts as encrypted when its essence holds ST 429-6 Encrypted Triplets, or when its Preface, a partition pack or its File Descriptor carries the Encrypted Essence Container label (ST 429-6 §4). Its structure, header metadata, index tables and the items of the encrypted triplets are still checked; what is not checked is what the plaintext would show, such as the IAB frames (ST 2067-201), the ISXD XML documents (ST 2067-202), the ANC packets of ancillary data, the timed text resources, the WAVE audio element lengths and the ACES images. An Image Track File that uses ST 429-6 only for frame integrity (ST 2067-2:2016 and 2020 §5.2.4: no cipher, or every Plaintext Offset equal to its Source Length) is not counted: its essence is not hidden and imferno has no check that would read it. The notice names the Track Files; the report is not fully validated (is_fully_validated = false), and is_compliant is unaffected because nothing is known to be wrong.",
+    example: Some("The essence of 1 Track File is encrypted, so the checks on its content need the key and did not run: picture.mxf."),
+    editions: &[row(E::Current, "Package", Severity::Info)],
+};
+
 /// An Application validator ran, but part of the Application's requirements
 /// were not checked: what the Track Files' essence shows, or the Track
 /// Files themselves when they were not read. A coverage notice: it clears
@@ -526,6 +537,7 @@ pub static NOT_VALIDATED: &[&dyn AnyRule] = &[
     &MxfFooterNotLocated,
     &EssenceContainerNotRecognised,
     &EncryptionNotFullyValidated,
+    &EncryptedEssenceNotChecked,
     &ParseError,
     &PklParseError,
     &XmlAssetParseError,
@@ -558,6 +570,7 @@ pub static ALL: &[&dyn AnyRule] = &[
     &MxfFooterNotLocated,
     &EssenceContainerNotRecognised,
     &EncryptionNotFullyValidated,
+    &EncryptedEssenceNotChecked,
     &EssenceContainersDetected,
     &IoError,
     &UnreferencedAsset,

@@ -12,7 +12,9 @@ publish = false
 crate-type = ["cdylib"]
 
 [dependencies]
-imferno-builder = { path = "../imferno-builder", version = "0.1.0" }
+# Without `showcase`: the title card codestreams of the showcase presets,
+# which are no playground examples, stay out of the module.
+imferno-builder = { path = "../imferno-builder", version = "0.1.0", default-features = false }
 wasm-bindgen = { workspace = true }
 js-sys = { workspace = true }
 serde_json = { workspace = true }

@@ -60,6 +60,7 @@ pub mod readme;
 pub mod recipe;
 pub mod register;
 pub mod rule_cases;
+pub mod showcase;
 pub mod sign;
 pub mod supplemental_cases;
 pub mod track_file;

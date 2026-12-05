@@ -113,6 +113,18 @@ fn presets_validate_without_errors() {
     }
 }
 
+/// The showcase presets, of a real title card picture and audible PCM:
+/// no Error, fully validated, nothing beyond [`EXPECTED`], as the other
+/// presets.
+#[test]
+fn showcase_presets_validate_without_errors() {
+    for (name, seed) in imferno_builder::rule_cases::SHOWCASE_PRESETS {
+        let (case, imp) = preset(name, *seed);
+        assert!(case.starts_with("showcase/"), "{case}");
+        assert_clean(&case, &validate(&imp));
+    }
+}
+
 /// The presets with an Output Profile List: no Error, and beyond
 /// [`EXPECTED`] only what imferno says it did not check of the OPL.
 #[test]

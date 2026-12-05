@@ -3,7 +3,8 @@
 //!
 //! The codestream is a main header (SOC, SIZ, COD, QCD), one tile-part of a
 //! few bytes of dummy data and EOC: enough for a reader of the markers, not
-//! a decodable picture.
+//! a decodable picture. The showcase presets use real codestreams instead
+//! ([`crate::showcase`]), whose main header [`parse_main_header`] reads.
 
 /// The coding parameters a picture Track File declares.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -153,18 +154,7 @@ impl J2kParams {
             c.extend_from_slice(&(2 + body.len() as u16).to_be_bytes());
             c.extend_from_slice(body);
         }
-        // COM: Lcom, Rcom 1 (Latin), the text.
-        if !comment.is_empty() {
-            let text: Vec<u8> = comment
-                .chars()
-                .map(|ch| u8::try_from(u32::from(ch)).unwrap_or(b'?'))
-                .take(usize::from(u16::MAX) - 4)
-                .collect();
-            c.extend_from_slice(&[0xff, 0x64]);
-            c.extend_from_slice(&(4 + text.len() as u16).to_be_bytes());
-            c.extend_from_slice(&[0x00, 0x01]);
-            c.extend_from_slice(&text);
-        }
+        c.extend(com_segment(comment));
         // SOT, SOD, tile data
         let psot = (12 + 2 + payload) as u32;
         c.extend_from_slice(&[0xff, 0x90, 0x00, 0x0a, 0x00, 0x00]);
@@ -175,6 +165,105 @@ impl J2kParams {
         c.extend_from_slice(&[0xff, 0xd9]);
         c
     }
+}
+
+/// A COM marker segment of Latin text (Rcom 1, ISO/IEC 15444-1 A.9.2);
+/// nothing when `comment` is empty.
+fn com_segment(comment: &str) -> Vec<u8> {
+    if comment.is_empty() {
+        return Vec::new();
+    }
+    let text: Vec<u8> = comment
+        .chars()
+        .map(|ch| u8::try_from(u32::from(ch)).unwrap_or(b'?'))
+        .take(usize::from(u16::MAX) - 4)
+        .collect();
+    let mut c = vec![0xff, 0x64];
+    c.extend_from_slice(&(4 + text.len() as u16).to_be_bytes());
+    c.extend_from_slice(&[0x00, 0x01]);
+    c.extend_from_slice(&text);
+    c
+}
+
+/// A marker segment: the marker and its body after the length.
+type Segment<'a> = (u16, &'a [u8]);
+
+/// The marker segments of the main header of `codestream`, up to the
+/// first SOT, and the offset of that SOT; `None` when it does not start
+/// with SOC or a segment runs past the end.
+fn main_header(codestream: &[u8]) -> Option<(Vec<Segment<'_>>, usize)> {
+    if codestream.get(..2)? != [0xff, 0x4f] {
+        return None;
+    }
+    let mut segments = Vec::new();
+    let mut at = 2;
+    loop {
+        let marker = u16::from_be_bytes(codestream.get(at..at + 2)?.try_into().ok()?);
+        if marker == 0xff90 {
+            return Some((segments, at));
+        }
+        let len = usize::from(u16::from_be_bytes(
+            codestream.get(at + 2..at + 4)?.try_into().ok()?,
+        ));
+        let body = codestream.get(at + 4..at + 2 + len)?;
+        segments.push((marker, body));
+        at += 2 + len;
+    }
+}
+
+/// The coding parameters the main header of `codestream` gives: SIZ (one
+/// tile at the image origin), COD, QCD and CAP. `None` when it has no main
+/// header of those markers.
+pub fn parse_main_header(codestream: &[u8]) -> Option<J2kParams> {
+    let (segments, _) = main_header(codestream)?;
+    let find = |m: u16| segments.iter().find(|(x, _)| *x == m).map(|(_, b)| *b);
+    let siz = find(0xff51)?;
+    let u32_at = |i: usize| Some(u32::from_be_bytes(siz.get(i..i + 4)?.try_into().ok()?));
+    let csiz = usize::from(u16::from_be_bytes(siz.get(34..36)?.try_into().ok()?));
+    let components = (0..csiz)
+        .map(|i| {
+            let c = siz.get(36 + 3 * i..39 + 3 * i)?;
+            Some((c[0], c[1], c[2]))
+        })
+        .collect::<Option<Vec<_>>>()?;
+    let capabilities = match find(0xff50) {
+        Some(cap) => {
+            let pcap = u32::from_be_bytes(cap.get(..4)?.try_into().ok()?);
+            let ccap = cap[4..]
+                .as_chunks::<2>()
+                .0
+                .iter()
+                .map(|c| u16::from_be_bytes(*c))
+                .collect();
+            Some((pcap, ccap))
+        }
+        None => None,
+    };
+    Some(J2kParams {
+        rsiz: u16::from_be_bytes(siz.get(..2)?.try_into().ok()?),
+        width: u32_at(2)?,
+        height: u32_at(6)?,
+        components,
+        coding_style_default: find(0xff52)?.to_vec(),
+        quantization_default: find(0xff5c)?.to_vec(),
+        capabilities,
+    })
+}
+
+/// `codestream` with its COM marker segments left out of the main header
+/// and, when `comment` is not empty, a COM marker segment of `comment`
+/// last in it, before the first SOT. The tile-parts are unchanged.
+pub fn with_comment(codestream: &[u8], comment: &str) -> Option<Vec<u8>> {
+    let (segments, end) = main_header(codestream)?;
+    let mut c = vec![0xff, 0x4f];
+    for (marker, body) in segments.iter().filter(|(m, _)| *m != 0xff64) {
+        c.extend_from_slice(&marker.to_be_bytes());
+        c.extend_from_slice(&(2 + body.len() as u16).to_be_bytes());
+        c.extend_from_slice(body);
+    }
+    c.extend(com_segment(comment));
+    c.extend_from_slice(&codestream[end..]);
+    Some(c)
 }
 
 #[cfg(test)]
@@ -221,5 +310,26 @@ mod tests {
         let sot = c.windows(2).position(|w| w == [0xff, 0x90]).unwrap();
         assert_eq!(&c[com..sot], b"\xff\x64\x00\x09\x00\x01hello");
         assert!(!plain.windows(2).any(|w| w == [0xff, 0x64]));
+    }
+
+    /// The main header of a written codestream reads back as the
+    /// parameters it was written from; a comment is swapped, not added.
+    #[test]
+    fn main_header_reads_back() {
+        let p = J2kParams {
+            rsiz: 0x4000,
+            width: 64,
+            height: 32,
+            components: vec![(9, 1, 1), (9, 2, 1), (9, 2, 1)],
+            coding_style_default: coding_style(2, 2, false, 0x40),
+            quantization_default: quantization(2, 10),
+            capabilities: Some((1 << 17, vec![0x0022])),
+        };
+        let c = p.codestream(8, 3, "first");
+        assert_eq!(parse_main_header(&c), Some(p.clone()));
+        let swapped = with_comment(&c, "second").unwrap();
+        assert_eq!(swapped, p.codestream(8, 3, "second"));
+        assert_eq!(with_comment(&c, "").unwrap(), p.codestream(8, 3, ""));
+        assert_eq!(parse_main_header(&c[1..]), None);
     }
 }

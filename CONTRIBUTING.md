@@ -46,7 +46,8 @@ there without `.toml`: the presets as `presets/<preset>`, such as
 breaking only that rule) as `mutations/<spec>-<edition>/<rule>`, the rule
 name in kebab-case, such as
 `mutations/st2067-2-2020/application-identification-duplicate`, and the
-packages on several volumes as `volumes/<name>`. The recipe
+packages on several volumes as `volumes/<name>`, and the presets you
+can play (a real picture and sound) as `showcase/<preset>`. The recipe
 states that name in its `case` field, so the name is part of the recipe
 and of its hash. Build one with `cargo xtask build-case <name>`; the last
 part of the name is enough when no other case ends the same way.

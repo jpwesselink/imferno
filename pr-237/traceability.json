@@ -7,7 +7,7 @@
     "rulesNegativeOnly": 0,
     "rulesWithTests": 670,
     "rulesWithoutTests": 50,
-    "testFunctions": 1986
+    "testFunctions": 1987
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -17813,6 +17813,7 @@
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/mxf/essence_component.rs:edit_rates_follow_the_essence",
+        "crates/imferno-core/src/mxf/essence_component.rs:interlaced_picture_edit_rate_may_be_half_the_sample_rate",
         "crates/imferno-core/src/mxf/essence_component.rs:material_package_edit_rates_follow_the_essence"
       ]
     },
@@ -17832,6 +17833,7 @@
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/mxf/essence_component.rs:edit_rates_follow_the_essence",
+        "crates/imferno-core/src/mxf/essence_component.rs:interlaced_picture_edit_rate_may_be_half_the_sample_rate",
         "crates/imferno-core/src/mxf/essence_component.rs:material_package_edit_rates_follow_the_essence"
       ]
     },
@@ -40071,6 +40073,7 @@
       "negativeTests": [],
       "tests": [
         "crates/imferno-core/src/mxf/essence_component.rs:edit_rates_follow_the_essence",
+        "crates/imferno-core/src/mxf/essence_component.rs:interlaced_picture_edit_rate_may_be_half_the_sample_rate",
         "crates/imferno-core/src/mxf/essence_component.rs:material_package_edit_rates_follow_the_essence"
       ]
     },

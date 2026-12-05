@@ -363,7 +363,8 @@ pub struct TrackSpec {
     pub channels: Option<u16>,
     /// Picture: its frames in Encrypted Triplets (ST 429-6): `aes`
     /// (AES-128-CBC with a TEST key from the seed) or `integrity` (no
-    /// cipher, the fixed key of ST 2067-2 §5.2.4); see [`crate::crypt`].
+    /// cipher, the fixed key of ST 2067-2 §5.2.4); IAB and ISXD: its
+    /// elements in Encrypted Triplets, `aes` only; see [`crate::crypt`].
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub encryption: Option<String>,
 }
@@ -771,8 +772,20 @@ impl Recipe {
                     }
                 }
                 "audio" | "timed-text" | "isxd" | "iab" | "sadm" | "adm" | "anc" | "cdp" => {
+                    if let Some(m) = &t.encryption {
+                        // ST 429-6 wraps each element in an Encrypted
+                        // Triplet: the IAB clip, each ISXD frame.
+                        if !matches!(t.kind.as_str(), "iab" | "isxd")
+                            || crate::crypt::Mode::parse(m) != Some(crate::crypt::Mode::Aes)
+                        {
+                            return Err(invalid(format!(
+                                "Track File {:?}: encryption {m:?}; built for picture (aes, \
+                                 integrity), IAB and ISXD (aes) Track Files",
+                                t.role
+                            )));
+                        }
+                    }
                     for (f, set) in [
-                        ("encryption", t.encryption.is_some()),
                         ("app", t.app.is_some()),
                         ("width", t.width.is_some()),
                         ("height", t.height.is_some()),
@@ -1021,8 +1034,10 @@ impl Recipe {
     /// first in its Sequence); `signed-cpl`, `signed-pkl`, `signed-scm`
     /// (the document signed with TEST-ONLY keys, see [`crate::sign`]);
     /// `encrypted`, `integrity` (the picture in Encrypted Triplets, see
-    /// [`crate::crypt`]). The name is the preset; the case is
-    /// `presets/<preset>` when `seed` is the seed it is committed with
+    /// [`crate::crypt`]); `iab-encrypted`, `isxd-encrypted` (an IAB or ISXD
+    /// Track File as `iab`, `isxd`, its elements in Encrypted Triplets).
+    /// The name is the preset; the case is `presets/<preset>` when `seed`
+    /// is the seed it is committed with
     /// ([`crate::rule_cases::committed_preset`]), none otherwise.
     pub fn preset(preset: &str, seed: u64) -> Result<Recipe, RecipeError> {
         let parts: Vec<&str> = preset.split('-').collect();
@@ -1057,6 +1072,7 @@ impl Recipe {
         let mut stereo = false;
         let mut unplayed = false;
         let mut unplayed_anc = false;
+        let mut encrypted_extra: Vec<String> = Vec::new();
         let m = |field: &str, value: &str| MutationSpec {
             target: format!("trackfile/picture/{field}"),
             value: value.into(),
@@ -1080,7 +1096,8 @@ impl Recipe {
                     Some(
                         t @ ("idx-missing" | "idx-lead" | "idx-footer" | "rip-missing"
                         | "header-open" | "rate-mismatch" | "mcatitle-missing" | "signed-cpl"
-                        | "signed-pkl" | "signed-scm" | "unplayed-anc"),
+                        | "signed-pkl" | "signed-scm" | "unplayed-anc" | "iab-encrypted"
+                        | "isxd-encrypted"),
                     ),
                 ) => (t.to_string(), 2),
                 _ => (tokens[i].to_string(), 1),
@@ -1100,6 +1117,13 @@ impl Recipe {
                 "pcm51" => audio.channels = Some(6),
                 "encrypted" => picture.encryption = Some("aes".into()),
                 "integrity" => picture.encryption = Some("integrity".into()),
+                // An IAB or ISXD Track File (as `iab`, `isxd`) encrypted
+                // with AES-128.
+                k @ ("iab-encrypted" | "isxd-encrypted") => {
+                    let kind = k.trim_end_matches("-encrypted").to_string();
+                    encrypted_extra.push(kind.clone());
+                    extra.push(kind);
+                }
                 "nott" => tt = false,
                 // No audio Track File: with `nott`, a package of picture
                 // alone, small enough to hold minutes of it.
@@ -1203,6 +1227,7 @@ impl Recipe {
             track_files.push(TrackSpec {
                 role,
                 channels: (kind == "adm" || kind == "audio").then_some(2),
+                encryption: encrypted_extra.contains(&kind).then(|| "aes".into()),
                 kind,
                 rate: track_files[0].rate.clone(),
                 ..track_files[1].clone()

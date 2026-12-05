@@ -1,0 +1,27 @@
+format = 4
+name = "app2e2020-iab-encrypted"
+case = "presets/app2e2020-iab-encrypted"
+seed = 44
+description = "A valid App #2E 2020 package whose IAB immersive audio Track File is encrypted with AES-128 (ST 429-6), checked against ST 2067-201:2026. The key is made up for testing."
+expect = "valid"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[track_file]]
+role = "iab"
+kind = "iab"
+encryption = "aes"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text", "iab"]

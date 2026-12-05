@@ -169,8 +169,8 @@ pub static DocumentNamespaceMismatch: Rule<E> = Rule {
     ],
 };
 
-const KEYS: &str = "Checked on the keys of the KLV packets in the essence partitions of the Track File, fill items aside; the version byte and the kk and nn bytes are not compared. Not checked when the partitions cannot be read.";
-const DOCUMENTS: &str = "Checked on the value of every ISXD data element of the essence partitions of the Track File, read as XML (well-formedness, the root element and the namespace declarations in scope on it). Validity against the schema of the application's data model, and the constraints of ST 429-17, are not checked. Not checked when the partitions cannot be read or a value exceeds 64 MiB.";
+const KEYS: &str = "Checked on the keys of the KLV packets in the essence partitions of the Track File, fill items aside; the version byte and the kk and nn bytes are not compared. An encrypted triplet (ST 429-6) counts as the element its Source Key names; one whose Source Key cannot be read is not checked. Not checked when the partitions cannot be read.";
+const DOCUMENTS: &str = "Checked on the value of every ISXD data element of the essence partitions of the Track File, read as XML (well-formedness, the root element and the namespace declarations in scope on it). Validity against the schema of the application's data model, and the constraints of ST 429-17, are not checked. Not checked when the partitions cannot be read or a value exceeds 64 MiB, nor on encrypted triplets (ST 429-6), whose value is encrypted.";
 
 /// No ContainerConstraintsSubDescriptor on the ISXD Data Essence Descriptor (§7.1 → ST 379-2).
 pub static ContainerConstraintsSubDescriptorMissing: Rule<E> = Rule {

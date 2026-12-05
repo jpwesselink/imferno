@@ -643,6 +643,7 @@ mod tests {
             value_at: 0,
             kl: 20,
             len,
+            source_key: None,
         };
         assert!(image_sizes(&[FRAME_LABEL], &[klv(100), klv(100)], p).is_empty());
         assert_eq!(

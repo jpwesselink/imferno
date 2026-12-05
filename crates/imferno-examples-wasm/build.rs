@@ -1,7 +1,9 @@
 //! Embed the committed recipes (`corpus/recipes/<case name>.toml`): a
 //! table of case name and recipe text, `$OUT_DIR/recipes.rs`. The packages
-//! on several volumes (`volumes/`) and the version files with their original
-//! (`supplemental/`) are no playground examples and are left out.
+//! on several volumes (`volumes/`), the version files with their original
+//! (`supplemental/`) and the showcase presets (`showcase/`, whose title card
+//! codestreams this build leaves out) are no playground examples and are
+//! left out.
 
 use std::path::{Path, PathBuf};
 
@@ -14,7 +16,7 @@ fn recipes(dir: &Path, out: &mut Vec<PathBuf>) {
     for p in entries {
         if p.is_dir() {
             if p.file_name()
-                .is_some_and(|n| n == "volumes" || n == "supplemental")
+                .is_some_and(|n| n == "volumes" || n == "supplemental" || n == "showcase")
             {
                 continue;
             }

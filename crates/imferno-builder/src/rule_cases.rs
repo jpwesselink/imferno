@@ -186,6 +186,19 @@ pub const UNPLAYED_PRESETS: &[(&str, u64)] = &[
     APP2_2013_UNPLAYED_ANC,
 ];
 
+/// The showcase presets, with their seeds: valid packages of two seconds
+/// of a title card you can look at and a tone burst per audio channel
+/// ([`crate::showcase`]), one per committed title card codestream. Their
+/// cases are `showcase/<preset>`; they are no playground examples (their
+/// essence is too large for the browser build). The corpus tests check
+/// each validates without errors.
+pub const SHOWCASE_PRESETS: &[(&str, u64)] = &[
+    ("app2v2013-showcase", 44),
+    ("app2e2020-ycc-showcase", 45),
+    ("app2e2020-uhd-b12-pcm51-showcase", 46),
+    ("app2e2023-uhd-ht-showcase", 47),
+];
+
 /// A finding: its code and severity.
 pub type Finding = (&'static str, &'static str);
 
@@ -260,6 +273,7 @@ pub fn preset_expect(name: &str) -> Option<String> {
         OPL_PRESETS,
         PLUGIN_PRESETS,
         UNPLAYED_PRESETS,
+        SHOWCASE_PRESETS,
     ]
     .concat()
     .iter()
@@ -281,6 +295,7 @@ pub fn committed_preset(name: &str) -> Option<u64> {
                 OPL_PRESETS,
                 PLUGIN_PRESETS,
                 UNPLAYED_PRESETS,
+                SHOWCASE_PRESETS,
             ]
             .concat(),
         )

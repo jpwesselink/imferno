@@ -366,6 +366,12 @@ pub struct TrackSpec {
     /// cipher, the fixed key of ST 2067-2 §5.2.4); see [`crate::crypt`].
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub encryption: Option<String>,
+    /// Picture and audio: `true` for essence you can look at and hear
+    /// ([`crate::showcase`]): every frame a committed title card
+    /// codestream of the picture's coding parameters, a tone burst per
+    /// audio channel. Absent (or `false`): dummy frames and silence.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub showcase: Option<bool>,
 }
 
 /// A CPL of a recipe.
@@ -699,6 +705,14 @@ impl Recipe {
                     Ok(())
                 }
             };
+            // `false` is the default, left out so that the hash of a recipe
+            // without showcase essence does not change.
+            if t.showcase == Some(false) {
+                t.showcase = None;
+            }
+            if t.kind != "picture" && t.kind != "audio" {
+                not_for("showcase", t.showcase.is_some())?;
+            }
             let r0 = rate(t.rate.as_deref().unwrap_or("24/1"))?;
             t.rate = Some(format!("{}/{}", r0.num, r0.den));
             t.frames = Some(t.frames.unwrap_or(if r0.den == 1001 { 5 } else { 3 }));
@@ -750,6 +764,25 @@ impl Recipe {
                     }
                     t.color = Some(color);
                     t.ht = Some(t.ht.unwrap_or(false));
+                    if t.showcase == Some(true) {
+                        let p = TrackFile::picture_j2k(a)
+                            .width(t.width.expect("set"))
+                            .height(t.height.expect("set"))
+                            .bit_depth(bits)
+                            .color(if t.color.as_deref() == Some("rgb") {
+                                ColorModel::Rgb444
+                            } else {
+                                ColorModel::YCbCr422
+                            })
+                            .ht(t.ht == Some(true));
+                        if p.showcase_card().is_none() {
+                            return Err(invalid(format!(
+                                "Track File {:?}: {}",
+                                t.role,
+                                p.no_card()
+                            )));
+                        }
+                    }
                 }
                 "aces" => {
                     for (f, set) in [
@@ -1021,9 +1054,13 @@ impl Recipe {
     /// first in its Sequence); `signed-cpl`, `signed-pkl`, `signed-scm`
     /// (the document signed with TEST-ONLY keys, see [`crate::sign`]);
     /// `encrypted`, `integrity` (the picture in Encrypted Triplets, see
-    /// [`crate::crypt`]). The name is the preset; the case is
-    /// `presets/<preset>` when `seed` is the seed it is committed with
-    /// ([`crate::rule_cases::committed_preset`]), none otherwise.
+    /// [`crate::crypt`]); `showcase` (two seconds of a title card you can
+    /// look at and a tone per audio channel, see [`crate::showcase`]). The
+    /// name is the preset; the case is `presets/<preset>`
+    /// (`showcase/<preset>` for those of
+    /// [`crate::rule_cases::SHOWCASE_PRESETS`]) when `seed` is the seed it
+    /// is committed with ([`crate::rule_cases::committed_preset`]), none
+    /// otherwise.
     pub fn preset(preset: &str, seed: u64) -> Result<Recipe, RecipeError> {
         let parts: Vec<&str> = preset.split('-').collect();
         let a = app(parts[0])?;
@@ -1040,6 +1077,7 @@ impl Recipe {
             frames: None,
             channels: None,
             encryption: None,
+            showcase: None,
         };
         let mut audio = TrackSpec {
             role: "audio".into(),
@@ -1057,6 +1095,7 @@ impl Recipe {
         let mut stereo = false;
         let mut unplayed = false;
         let mut unplayed_anc = false;
+        let mut showcase = false;
         let m = |field: &str, value: &str| MutationSpec {
             target: format!("trackfile/picture/{field}"),
             value: value.into(),
@@ -1101,6 +1140,9 @@ impl Recipe {
                 "encrypted" => picture.encryption = Some("aes".into()),
                 "integrity" => picture.encryption = Some("integrity".into()),
                 "nott" => tt = false,
+                // A title card you can look at and a tone per audio
+                // channel, for two seconds ([`crate::showcase`]).
+                "showcase" => showcase = true,
                 // No audio Track File: with `nott`, a package of picture
                 // alone, small enough to hold minutes of it.
                 "noaudio" => with_audio = false,
@@ -1263,12 +1305,31 @@ impl Recipe {
             track_files.retain(|t| t.role != "audio");
             roles.retain(|r| r != "audio");
         }
+        if showcase {
+            for t in &mut track_files {
+                // Two seconds: 48 frames at 24 fps.
+                let q = rate(t.rate.as_deref().unwrap_or("24/1"))?;
+                t.frames = Some((2 * q.num as u64).div_ceil(q.den as u64));
+                if t.kind == "picture" || t.kind == "audio" {
+                    t.showcase = Some(true);
+                }
+            }
+        }
 
         let recipe = Recipe {
             format: FORMAT,
             name: preset.to_string(),
-            case: (crate::rule_cases::committed_preset(preset) == Some(seed))
-                .then(|| format!("presets/{preset}")),
+            case: (crate::rule_cases::committed_preset(preset) == Some(seed)).then(|| {
+                let folder = if crate::rule_cases::SHOWCASE_PRESETS
+                    .iter()
+                    .any(|(n, _)| *n == preset)
+                {
+                    "showcase"
+                } else {
+                    "presets"
+                };
+                format!("{folder}/{preset}")
+            }),
             seed,
             description: crate::readme::preset_description(preset)
                 .unwrap_or_default()
@@ -2993,6 +3054,7 @@ impl Imp {
                             ColorModel::YCbCr422
                         })
                         .ht(t.ht.expect("normalized"))
+                        .showcase(t.showcase == Some(true))
                         .edit_rate(q.num, q.den)
                         .frames(u32::try_from(frames).map_err(|_| invalid("too many frames"))?)
                         .build()
@@ -3000,6 +3062,7 @@ impl Imp {
                 "audio" => TrackFile::audio_pcm(sample_rate, t.channels.expect("normalized"))
                     .seed(seed)
                     .role(role)
+                    .showcase(t.showcase == Some(true))
                     .frames_at(frames, q)
                     .build(),
                 "isxd" => TrackFile::isxd()

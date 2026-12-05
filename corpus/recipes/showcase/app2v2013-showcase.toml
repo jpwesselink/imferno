@@ -1,0 +1,27 @@
+format = 4
+name = "app2v2013-showcase"
+case = "showcase/app2v2013-showcase"
+seed = 44
+description = "A valid App #2 package under the 2013 editions that you can play: two seconds of a title card in HD 10-bit YCbCr 4:2:2 JPEG 2000 (Broadcast Contribution profile), stereo PCM with a 1 kHz tone on the left channel, then on the right, and timed text."
+expect = "valid"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+frames = 48
+showcase = true
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+frames = 48
+showcase = true
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+frames = 48
+
+[[cpl]]
+app = "app2v2013"
+track_files = ["picture", "audio", "timed-text"]

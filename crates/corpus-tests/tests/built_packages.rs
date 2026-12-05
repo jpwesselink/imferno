@@ -35,9 +35,17 @@ fn validate_dir(dir: &Path) -> ValidationReport {
 }
 
 fn validate(imp: &Imp) -> ValidationReport {
-    let dir = tempfile::tempdir().expect("tempdir");
-    imp.write_to_dir(dir.path()).expect("write package");
-    validate_dir(dir.path())
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let dir = package_dir(&tmp, imp);
+    imp.write_to_dir(&dir).expect("write package");
+    validate_dir(&dir)
+}
+
+/// Where to write `imp` in `tmp`: the folder it names (a
+/// `package/folder_name` edit), else `tmp` itself.
+fn package_dir(tmp: &tempfile::TempDir, imp: &Imp) -> std::path::PathBuf {
+    imp.folder_name()
+        .map_or_else(|| tmp.path().to_path_buf(), |f| tmp.path().join(f))
 }
 
 fn preset(name: &str, seed: u64) -> (String, Imp) {
@@ -788,6 +796,8 @@ fn rule_mutations_point_at_their_place() {
                 .map(|(n, _)| n.rsplit('/').next().unwrap_or(n).to_string())
                 .unwrap_or_else(|| panic!("{}: no such file", entry.code))
         };
+        // A file renamed: its old name, which its Asset Map Path gives.
+        let mut renamed_from: Option<String> = None;
         // The file the mutation edits, and whether it is an XML document.
         let (expected, xml) = match doc {
             "cpl" => (
@@ -817,6 +827,23 @@ fn rule_mutations_point_at_their_place() {
             }
             // A Track File's path: the Asset Map that holds it.
             "trackfile" if target.ends_with("/file_name") => ("ASSETMAP.xml".to_string(), false),
+            // A change to the files as written: the file it changes (a
+            // file renamed: under its new name, or the old one its Asset
+            // Map Path still gives), the Asset Map for the package folder.
+            "package" => {
+                let value = entry.mutations[0].1;
+                let base = |s: &str| s.trim().rsplit('/').next().unwrap_or(s).to_string();
+                let (from, to) = value.split_once("->").unwrap_or((value, value));
+                match first {
+                    "volindex" => ("VOLINDEX.xml".to_string(), false),
+                    "folder_name" => ("ASSETMAP.xml".to_string(), false),
+                    "rename" => {
+                        renamed_from = Some(base(from));
+                        (base(to), false)
+                    }
+                    _ => (base(to), false),
+                }
+            }
             "trackfile" => (
                 imp.track_files
                     .iter()
@@ -879,16 +906,15 @@ fn rule_mutations_point_at_their_place() {
             && !target.ends_with("/omit")
             && field != "file_name"
             && field != "content";
-        let dir = tempfile::tempdir().expect("tempdir");
-        imp.write_to_dir(dir.path()).expect("write package");
-        let report = validate_dir(dir.path());
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let dir = package_dir(&tmp, &imp);
+        imp.write_to_dir(&dir).expect("write package");
+        let report = validate_dir(&dir);
         let mxf_ranges = in_mxf.then(|| {
             files
                 .iter()
                 .find(|(n, _)| n.rsplit('/').next() == Some(expected.as_str()))
-                .and_then(|(n, _)| {
-                    imferno_core::mxf::outline::outline_of_file(&dir.path().join(n)).ok()
-                })
+                .and_then(|(n, _)| imferno_core::mxf::outline::outline_of_file(&dir.join(n)).ok())
                 .map(|o| {
                     // What every mutation of the case changes in this file.
                     let prefix = format!("trackfile/{first}/");
@@ -918,7 +944,8 @@ fn rule_mutations_point_at_their_place() {
                 && path.is_some_and(|p| {
                     p.starts_with("CompositionPlaylist/EssenceDescriptorList/EssenceDescriptor")
                 });
-            let in_file = file == Some(expected.as_str())
+            let in_file = (file == Some(expected.as_str())
+                || (file.is_some() && file == renamed_from.as_deref()))
                 && match &change {
                     // In an MXF file: at a byte of what the mutation changes.
                     None => mxf_ranges.as_ref().is_none_or(|ranges| {

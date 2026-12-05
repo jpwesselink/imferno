@@ -141,7 +141,9 @@ pub static DuplicateUuid: Rule<E> = Rule {
     name: "DuplicateUuid",
     category: Category::Reference,
     description: "Two or more assets within the package share the same UUID.",
-    example: Some("Two AssetMap `<Asset><Id>urn:uuid:00…01</Id></Asset>` entries with the same Id"),
+    example: Some(
+        "Two Packing List `<Asset><Id>urn:uuid:00…01</Id></Asset>` entries with the same Id",
+    ),
     editions: &[
         checked(E::V2013, "7.2", Shall),
         checked(E::V2016, "7.3.1", Shall),

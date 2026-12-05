@@ -398,31 +398,9 @@ reason = "No schema is known for another Asset Map namespace, so the schema chec
 kind = "never-alone"
 reason = "A scheme, query or fragment needs ':', '?' or '#', which PathCharacters also reports; a leading '/' points outside the package (PathTraversal)."
 
-["ST429-9/PathDuplicate"]
-kind = "needs-builder:file-layout"
-reason = "Open — needs two files whose names differ only in case, which a case-insensitive file system cannot hold."
-
-["ST429-9/PathCase"]
-kind = "needs-builder:file-layout"
-reason = "Open — a Path in another case than its file is only found on a case-insensitive file system, so the result depends on where it runs."
-
-["ST429-9/VolindexMissing"]
-kind = "needs-builder:file-layout"
-
-["ST429-9/MalformedXml"]
-kind = "needs-builder:file-layout"
-
-["ST429-9/AssetMapFileName"]
-kind = "needs-builder:file-layout"
-
-["ST429-9/AssetMapFolderNameTooLong"]
-kind = "needs-builder:file-layout"
-
 ["ST429-9/SymbolicLink"]
-kind = "needs-builder:file-layout"
-
-["ST429-9/MultipleAssetMaps"]
-kind = "needs-builder:file-layout"
+kind = "package"
+reason = "A symbolic link is not a file with bytes: a corpus package is a list of files and their bytes, built in the browser too, where no link can be made. The loading tests make links on disk (a link inside the package is reported, one that leaves it is PathTraversal)."
 
 # ── ST 2067-203 (MGA S-ADM) ──
 

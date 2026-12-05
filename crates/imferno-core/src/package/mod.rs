@@ -436,33 +436,31 @@ fn pkg_or_pkl_issue(
 pub type PackageEdition = crate::validation::EditionChoice<St2067_2Edition>;
 
 /// The name of the package folder `root` when it is longer than 100
-/// characters and `root` is not the root of a mounted file system (its
-/// device differs from its parent's), for ST 429-9:2014 A.4. `None` for an
-/// in-memory package and off Unix.
+/// characters, for ST 429-9:2014 A.4. A folder on disk (on Unix) counts
+/// when it is not the root of a mounted file system (its device differs
+/// from its parent's). Package files given by name (a folder dropped in
+/// the browser) count by the name of their folder as given: there is no
+/// file system to ask. `None` for XML documents alone.
 fn long_asset_map_folder_name(root: &Path) -> Option<String> {
+    if root.as_os_str().is_empty() {
+        return None;
+    }
+    let long = |name: &str| (name.chars().count() > 100).then(|| name.to_string());
     #[cfg(unix)]
-    {
+    if let Ok(dir) = root.canonicalize() {
         use std::os::unix::fs::MetadataExt;
-        if root.as_os_str().is_empty() {
-            return None;
-        }
-        let dir = root.canonicalize().ok()?;
-        let name = dir.file_name()?.to_str()?.to_string();
-        if name.chars().count() <= 100 {
-            return None;
-        }
+        let name = long(dir.file_name()?.to_str()?)?;
         let parent = dir.parent()?;
         let (own, up) = (
             std::fs::metadata(&dir).ok()?,
             std::fs::metadata(parent).ok()?,
         );
-        (own.dev() == up.dev()).then_some(name)
+        return (own.dev() == up.dev()).then_some(name);
     }
-    #[cfg(not(unix))]
-    {
-        let _ = root;
-        None
+    if crate::storage::package_files::is_active() && root.parent().is_some() {
+        return long(root.file_name()?.to_str()?);
     }
+    None
 }
 
 /// The ST 2067-2 delivery rules of ST 429-9:2014 (Annex A Basic Map Profile
@@ -2053,7 +2051,8 @@ impl Imferno {
                                 St429_9Edition::V2014,
                                 "VOLINDEX.xml is not well-formed XML.",
                             )
-                            .with_detail(e.to_string()),
+                            .with_detail(e.to_string())
+                            .with_file("VOLINDEX.xml"),
                         );
                     }
                     vi
@@ -2065,17 +2064,21 @@ impl Imferno {
                             St429_9Edition::V2014,
                             "VOLINDEX.xml is not well-formed XML.",
                         )
-                        .with_detail(e.to_string()),
+                        .with_detail(e.to_string())
+                        .with_file("VOLINDEX.xml"),
                     );
                     VolumeIndex { index: 1 }
                 }
             },
             None => {
-                volindex_issues.push(ValidationIssue::from_rule(
-                    &st429_9::VolindexMissing,
-                    St429_9Edition::V2014,
-                    "VOLINDEX.xml is missing; the package is read as a single volume.",
-                ));
+                volindex_issues.push(
+                    ValidationIssue::from_rule(
+                        &st429_9::VolindexMissing,
+                        St429_9Edition::V2014,
+                        "VOLINDEX.xml is missing; the package is read as a single volume.",
+                    )
+                    .with_file("VOLINDEX.xml"),
+                );
                 VolumeIndex { index: 1 }
             }
         };
@@ -2146,6 +2149,7 @@ impl Imferno {
                         "ST 429-9 Annex A.4 requires the exact name; a case-sensitive reader \
                          finds no Asset Map.",
                     )
+                    .with_file(&name)
                     .with_context("file", name),
                 );
                 xml.as_str()
@@ -2472,7 +2476,8 @@ impl Imferno {
                     St429_9Edition::V2014,
                     "The name of the folder that holds the Asset Map is longer than 100 characters.",
                 )
-                .with_detail(format!("'{name}' has {} characters", name.chars().count())),
+                .with_detail(format!("'{name}' has {} characters", name.chars().count()))
+                .with_file("ASSETMAP.xml"),
             );
         }
 

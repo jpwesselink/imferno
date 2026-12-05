@@ -1110,6 +1110,11 @@ pub fn changes(base: (&str, u64), mutations: &[(&str, &str)]) -> Vec<String> {
             copy = None;
             continue;
         }
+        if let Some(what) = target.strip_prefix("package/") {
+            said.push(Said::Plain(package_change(what, value)));
+            copy = None;
+            continue;
+        }
         let Some(w) = work.as_mut() else {
             said.push(Said::Plain(format!("{target} is changed")));
             continue;
@@ -1162,6 +1167,32 @@ pub fn changes(base: (&str, u64), mutations: &[(&str, &str)]) -> Vec<String> {
         }
     }
     render(said)
+}
+
+/// A change `package/<what>` to `value` in words.
+fn package_change(what: &str, value: &str) -> String {
+    let pair = || {
+        value
+            .split_once("->")
+            .map_or((value, ""), |(f, t)| (f.trim(), t.trim()))
+    };
+    match what {
+        "volindex" if value == "omit" => "no Volume Index (VOLINDEX.xml) is written".into(),
+        "volindex" => format!(
+            "the Volume Index (VOLINDEX.xml) ends after its first {} bytes",
+            value.strip_prefix("truncate:").unwrap_or(value)
+        ),
+        "rename" => {
+            let (from, to) = pair();
+            format!("the file {} is named {}", q(from), q(to))
+        }
+        "copy" => {
+            let (from, to) = pair();
+            format!("a copy of the file {} is written as {}", q(from), q(to))
+        }
+        "folder_name" => format!("the package folder is named {}", q(value)),
+        _ => format!("package/{what} is changed"),
+    }
 }
 
 /// Whether `element#k` of `xml` lies inside `outer#ok`.

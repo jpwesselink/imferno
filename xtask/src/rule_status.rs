@@ -566,7 +566,7 @@ mod tests {
     /// it above the value on main. Within a branch it may go back up to
     /// the count the list honestly has, as long as it stays at or below
     /// main's value.
-    pub const CEILING: usize = 5;
+    pub const CEILING: usize = 1;
 
     fn open() -> BTreeSet<String> {
         all()

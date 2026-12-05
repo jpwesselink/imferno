@@ -282,6 +282,11 @@ pub struct SupplementalRecipe {
     /// not in it.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub lists: Vec<String>,
+    /// Track Files (by role) of the original that the supplemental
+    /// package carries a copy of, under the same Id, written again a year
+    /// later: its bytes and Hash differ from the original's.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub copies: Vec<String>,
 }
 
 /// An Output Profile List of a recipe.
@@ -1031,7 +1036,7 @@ impl Recipe {
                 return bad("each package needs at least one CPL".into());
             }
             let mut roles = std::collections::BTreeSet::new();
-            for role in sup.track_files.iter().chain(&sup.lists) {
+            for role in sup.track_files.iter().chain(&sup.lists).chain(&sup.copies) {
                 if !r.track_files.iter().any(|t| t.role == *role) {
                     return bad(format!("no Track File {role:?} in the recipe"));
                 }
@@ -3508,6 +3513,7 @@ impl Imp {
             cpls: s.cpls.clone(),
             track_files: s.track_files.clone(),
             lists: s.lists.clone(),
+            copies: s.copies.clone(),
         });
         // The folder a package is written in is named after its case.
         if let Some(folder) = imp.folder_name() {
@@ -3786,6 +3792,8 @@ track_files = ["picture", "audio"]
         assert!(sup("cpls = [0, 1]").contains("at least one CPL"));
         assert!(sup("cpls = [1]\ntrack_files = [\"sound\"]").contains("sound"));
         assert!(sup("cpls = [1]\nlists = [\"sound\"]").contains("sound"));
+        assert!(sup("cpls = [1]\ncopies = [\"sound\"]").contains("sound"));
+        assert!(sup("cpls = [1]\nlists = [\"picture\"]\ncopies = [\"picture\"]").contains("twice"));
         assert!(sup("cpls = [1]\ntrack_files = [\"audio\"]")
             .contains("CPL 0 of the original plays \"audio\""));
         assert!(

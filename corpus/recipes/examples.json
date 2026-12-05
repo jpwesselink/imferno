@@ -2970,6 +2970,22 @@
     },
     {
       "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the audio Track File, a second SoundfieldGroupLabelSubDescriptor is added, a copy of the first. This breaks ST 377-4:2012 §5.1.2 (soundfield group unreferenced), reported as an error.",
+      "expected": {
+        "also": [
+          "ST2067-2:2020:5.3.6.3/SoundFieldGroupLabelCount"
+        ],
+        "code": "ST377-4:2012:5.1.2/SoundfieldGroupUnreferenced",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-4-2012/soundfield-group-unreferenced",
+      "rule": "A SoundfieldGroupLabelSubDescriptor shall be referenced by one or more AudioChannelLabelSubDescriptors (2012 §5.1.2, 2021 §5.1.2.1).",
+      "standard": "ST 377-4:2012",
+      "title": "Soundfield group unreferenced"
+    },
+    {
+      "base": "presets/app2e2020-base",
       "description": "The App #2E 2020 base package with these changes: in the audio Track File, the MCATagSymbol and MCALabelDictionaryID of AudioChannelLabelSubDescriptor 1 are set to \"1x\" and the UL 060e2b34.0401010d.03020110.00000000; the MCALabelDictionaryID of the SoundfieldGroupLabelSubDescriptor is set to the UL 060e2b34.0401010d.03020210.00000000. This breaks ST 377-4:2012 §6.3.3 (MCA tag symbol syntax), reported as an error.",
       "expected": {
         "code": "ST377-4:2012:6.3.3/MCATagSymbolSyntax",
@@ -5358,6 +5374,23 @@
       "rule": "IABEssenceDescriptor: ChannelCount shall be the distinguished value 0 (2019 edition).",
       "standard": "ST 2067-201:2019",
       "title": "Channel count not zero"
+    },
+    {
+      "base": "presets/app2e2016-iab",
+      "description": "The App #2E 2016 \"app2e2016-iab\" package with one change: in the IAB Track File, the File Descriptor is put in a Multiple Descriptor, which the file package references. This breaks ST 2067-201:2019 §5.9 (descriptor not single), reported as an error.",
+      "expected": {
+        "also": [
+          "ST2067-201:2019:6.2/IABSequenceSourceEncodingInvalid",
+          "ST2067-5:2013:5.3/MultipleDescriptorNotAllowed"
+        ],
+        "code": "ST2067-201:2019:5.9/DescriptorNotSingle",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-201-2019/descriptor-not-single",
+      "rule": "A single IAB Essence Descriptor shall be associated with the Essence Track (§5.9): the top-level File Package describes its essence with another descriptor, a Multiple Descriptor, or more than one IAB Essence Descriptor.",
+      "standard": "ST 2067-201:2019",
+      "title": "Descriptor not single"
     },
     {
       "base": "presets/app2e2020-iab",

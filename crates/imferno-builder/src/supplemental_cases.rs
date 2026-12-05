@@ -181,6 +181,26 @@ value = "text:1024"
 "#
 );
 
+/// The version file carries a copy of the original's picture under the
+/// same Id, written again a year later by the same application (ST 377-1
+/// §7.5.2 rule 1: it updates the Modification Date): the two Packing Lists
+/// give that Id different Hashes. Both packages contain every asset their
+/// Packing List lists, so the case rests on nothing contested: the sample
+/// package of the rule (a Warning under ST 2067-2:2016 and 2020).
+pub const PACKING_LISTS_DISAGREE_ON_ASSET_2020: &str = concat!(
+    r#"
+format = 5
+name = "packing-lists-disagree-on-asset"
+case = "supplemental/st2067-2-2020/packing-lists-disagree-on-asset"
+seed = 41
+description = "The App #2E 2020 version file of supplemental/app2e2020-version-file, validated with its original version: the version file carries its own copy of the original's picture Track File, under the same asset Id, written again a year later by the same application (the same essence and header metadata, with a later FileLastModified and Modification Date, as ST 377-1 §7.5.2 rule 1 allows). Each package contains every asset its Packing List lists, and each Packing List gives the Hash of its own copy, so the two Packing Lists give the picture's Id different Hashes. ST 2067-2:2020 §7.3.1 requires only that the Ids within one Packing List differ; that two Packing Lists giving one Id different Hashes describe two different assets is an inference, so imferno reports it as a warning for review."
+expect = "ST2067-2:2020:7.3.1/PackingListsDisagreeOnAsset Warning"
+"#,
+    app2e_2020!(),
+    r#"copies = ["picture"]
+"#
+);
+
 /// Every committed supplemental case.
 pub const SUPPLEMENTAL_CASES: &[&str] = &[
     APP2E_2020,
@@ -188,6 +208,7 @@ pub const SUPPLEMENTAL_CASES: &[&str] = &[
     MCA_SUB_DESCRIPTORS,
     TRACK_FILE_ID_PACKAGE_UID_MISMATCH,
     PACKING_LISTS_DISAGREE_ON_ASSET,
+    PACKING_LISTS_DISAGREE_ON_ASSET_2020,
 ];
 
 /// The rule a case shows alone: the one code its `expect` lists that is
@@ -254,14 +275,17 @@ mod tests {
             assert!(files.iter().any(|(n, _)| n == "vf/README.md"));
             assert!(!files.iter().any(|(n, _)| n == "ov/README.md"));
             // The timed text is the version file's, picture and audio the
-            // original's.
+            // original's; a copy of the picture is the version file's too.
+            let copies = r.supplemental.as_ref().unwrap().copies.len();
+            let mut dirs: Vec<&str> = files
+                .iter()
+                .filter(|(n, _)| n.ends_with(".mxf"))
+                .map(|(n, _)| n.split('/').next().unwrap())
+                .collect();
+            dirs.sort();
             assert_eq!(
-                files
-                    .iter()
-                    .filter(|(n, _)| n.ends_with(".mxf"))
-                    .map(|(n, _)| n.split('/').next().unwrap())
-                    .collect::<Vec<_>>(),
-                ["ov", "ov", "vf"],
+                dirs,
+                [&["ov", "ov", "vf"][..], &vec!["vf"; copies]].concat(),
                 "{name}"
             );
         }
@@ -283,11 +307,12 @@ mod tests {
                 None,
                 Some("ST2067-2:2020:6.5/TrackFileIdPackageUidMismatch".into()),
                 Some("ST2067-2:2013:7.2/PackingListsDisagreeOnAsset".into()),
+                Some("ST2067-2:2020:7.3.1/PackingListsDisagreeOnAsset".into()),
             ]
         );
     }
 
-    /// Only the case that rests on nothing contested is a sample package:
+    /// Only the cases that rest on nothing contested are sample packages:
     /// not the one whose version file lists a Track File it does not
     /// contain.
     #[test]
@@ -296,7 +321,13 @@ mod tests {
             .iter()
             .filter_map(|t| covered_rule(&Recipe::from_toml(t).unwrap()))
             .collect();
-        assert_eq!(covered, ["ST2067-2:2020:6.5/TrackFileIdPackageUidMismatch"]);
+        assert_eq!(
+            covered,
+            [
+                "ST2067-2:2020:6.5/TrackFileIdPackageUidMismatch",
+                "ST2067-2:2020:7.3.1/PackingListsDisagreeOnAsset"
+            ]
+        );
     }
 
     /// A `supplemental/assetmap/…` mutation edits the version file's
@@ -332,6 +363,40 @@ mod tests {
             );
             assert!(!other.contains("mutated-creator"), "{target}");
         }
+    }
+
+    /// A copy is the version file's own asset under the original's Id: in
+    /// its Packing List and Asset Map, of the same size as the original's
+    /// file and with other bytes, so the two Packing Lists give the Id
+    /// different Hashes.
+    #[test]
+    fn a_copy_has_the_id_and_size_of_the_original_and_other_bytes() {
+        let r = Recipe::from_toml(PACKING_LISTS_DISAGREE_ON_ASSET_2020).unwrap();
+        let files = Imp::from_recipe(&r).unwrap().write_to_memory();
+        let picture = |dir: &str| {
+            files
+                .iter()
+                .find(|(n, _)| n.starts_with(&format!("{dir}/picture_")))
+                .unwrap()
+        };
+        let (ov_name, ov) = picture("ov");
+        let (vf_name, vf) = picture("vf");
+        assert_eq!(
+            ov_name.trim_start_matches("ov/"),
+            vf_name.trim_start_matches("vf/")
+        );
+        assert_eq!(ov.len(), vf.len());
+        assert_ne!(ov, vf);
+        let text_of = |prefix: &str| {
+            files
+                .iter()
+                .find(|(n, _)| n.starts_with(prefix))
+                .map(|(_, b)| String::from_utf8(b.clone()).unwrap())
+                .unwrap()
+        };
+        let file = vf_name.trim_start_matches("vf/");
+        assert!(text_of("vf/PKL_").contains(file));
+        assert!(text_of("vf/ASSETMAP.xml").contains(file));
     }
 
     /// The version file's Packing List lists the original's picture only

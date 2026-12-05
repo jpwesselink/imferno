@@ -1,0 +1,31 @@
+format = 5
+name = "packing-lists-disagree-on-asset"
+case = "supplemental/st2067-2-2020/packing-lists-disagree-on-asset"
+seed = 41
+description = "The App #2E 2020 version file of supplemental/app2e2020-version-file, validated with its original version: the version file carries its own copy of the original's picture Track File, under the same asset Id, written again a year later by the same application (the same essence and header metadata, with a later FileLastModified and Modification Date, as ST 377-1 §7.5.2 rule 1 allows). Each package contains every asset its Packing List lists, and each Packing List gives the Hash of its own copy, so the two Packing Lists give the picture's Id different Hashes. ST 2067-2:2020 §7.3.1 requires only that the Ids within one Packing List differ; that two Packing Lists giving one Id different Hashes describe two different assets is an inference, so imferno reports it as a warning for review."
+expect = "ST2067-2:2020:7.3.1/PackingListsDisagreeOnAsset Warning"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio"]
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[supplemental]
+cpls = [1]
+track_files = ["timed-text"]
+copies = ["picture"]

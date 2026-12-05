@@ -62,6 +62,36 @@ pub struct TrackFile {
 }
 
 impl TrackFile {
+    /// This Track File written again a year later by the same application:
+    /// the same essence and header metadata under the same Id, with the
+    /// Preface's Last Modified Date and the Modification Date of its one
+    /// Identification Set one year on (ST 377-1 §7.5.2 rule 1), so other
+    /// bytes of the same size.
+    pub fn rewritten(&self) -> TrackFile {
+        let reg = register();
+        let mut copy = self.clone();
+        for (set, item) in [
+            ("Preface", "FileLastModified"),
+            ("Identification", "FileModificationDate"),
+        ] {
+            let key = reg.set_key(set);
+            let item = reg.element(item);
+            for s in copy
+                .model
+                .header_metadata
+                .iter_mut()
+                .filter(|s| s.key == key)
+            {
+                if let Some(mut date) = s.get(&item).map(<[u8]>::to_vec) {
+                    let year = u16::from_be_bytes([date[0], date[1]]) + 1;
+                    date[..2].copy_from_slice(&year.to_be_bytes());
+                    s.set(item, date);
+                }
+            }
+        }
+        copy
+    }
+
     /// The MXF bytes.
     pub fn bytes(&self) -> Vec<u8> {
         if let Some(content) = &self.content {

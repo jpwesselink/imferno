@@ -50,7 +50,8 @@ pub const CARDS: &[(&str, &[u8])] = &[];
 /// does: the same Rsiz, size, components and CodingStyleDefault, the same
 /// quantization style and guard bits, and for HTJ2K the same Pcap and
 /// Ccap15 HTIRV bit. Returns the codestream and its parameters as its main
-/// header gives them (the step sizes and MAGB_P the encoder chose).
+/// header gives them (the step sizes the encoder chose, and the MAGB_P
+/// `make.sh` sets).
 pub fn card_for(declared: &J2kParams) -> Option<(&'static [u8], J2kParams)> {
     let htirv = |p: &J2kParams| {
         p.capabilities
@@ -198,6 +199,52 @@ mod tests {
             assert_eq!(bytes[bytes.len() - 2..], [0xff, 0xd9], "{name}: EOC");
             let plain = crate::j2k::with_comment(bytes, "").unwrap();
             assert_eq!(plain, *bytes, "{name}: no COM marker");
+            // Tile-parts: one per resolution for RPCL (ST 2067-21:2023
+            // Table I.1), one per component for CPRL; and a TLM marker.
+            let (tlm, tile_parts) = tlm_and_tile_parts(bytes);
+            assert!(tlm, "{name}: TLM marker");
+            let want = match p.coding_style_default[1] {
+                0x02 => usize::from(p.coding_style_default[5]) + 1,
+                0x04 => p.components.len(),
+                other => panic!("{name}: progression order {other}"),
+            };
+            assert_eq!(tile_parts, want, "{name}: tile-parts");
+        }
+    }
+
+    /// Whether the main header of `codestream` has a TLM marker segment,
+    /// and how many tile-parts follow it (walking SOT to SOT by Psot).
+    #[cfg(feature = "showcase")]
+    fn tlm_and_tile_parts(codestream: &[u8]) -> (bool, usize) {
+        let u16_at = |i: usize| u16::from_be_bytes([codestream[i], codestream[i + 1]]);
+        let mut at = 2;
+        let mut tlm = false;
+        while u16_at(at) != 0xff90 {
+            tlm |= u16_at(at) == 0xff55;
+            at += 2 + usize::from(u16_at(at + 2));
+        }
+        let mut tile_parts = 0;
+        while u16_at(at) == 0xff90 {
+            let psot = u32::from_be_bytes(codestream[at + 6..at + 10].try_into().unwrap());
+            tile_parts += 1;
+            at += psot as usize;
+        }
+        assert_eq!(u16_at(at), 0xffd9, "EOC after the last tile-part");
+        (tlm, tile_parts)
+    }
+
+    /// Parameter B of ST 2067-21:2023 Table I.3 (APP2.HT.IRV) for Ssiz
+    /// `ssiz` and the colour transform `mct` (SGcod.C).
+    #[cfg(feature = "showcase")]
+    fn ht_irv_parameter_b(ssiz: u8, mct: bool) -> u8 {
+        match (ssiz, mct) {
+            (7, _) => 9,
+            (9, _) => 11,
+            (11, false) => 13,
+            (11, true) => 14,
+            (15, false) => 17,
+            (15, true) => 18,
+            other => panic!("Ssiz {other:?} is not in Table I.3"),
         }
     }
 
@@ -274,6 +321,18 @@ mod tests {
                 p.extended_capabilities(),
                 "{name}"
             );
+            // HTJ2K: Ccap15 is HTIRV with the MAGB_P of parameter B from
+            // ST 2067-21:2023 Table I.3, and no sub-band has more
+            // magnitude bits than B.
+            if let Some((_, ccap)) = &p.capabilities {
+                let b = ht_irv_parameter_b(p.components[0].0, p.coding_style_default[4] == 1);
+                let ccap15 = 0x0020 | crate::j2k::magb_p(b);
+                assert_eq!(ccap, &[ccap15], "{name}: Ccap15");
+                let caps = sub.get(&e("J2KExtendedCapabilities")).unwrap();
+                assert_eq!(caps[caps.len() - 2..], ccap15.to_be_bytes(), "{name}");
+                let mb = crate::j2k::magnitude_bits(&p.quantization_default);
+                assert!(mb <= b, "{name}: {mb} magnitude bits, B {b}");
+            }
             let rgb = p.coding_style_default[4] == 1;
             let d = of(reg.set_key(if rgb {
                 "RGBADescriptor"

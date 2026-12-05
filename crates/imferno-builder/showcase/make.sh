@@ -3,8 +3,8 @@
 # title card (card.html) with headless Chrome at each picture size, convert
 # it with ffmpeg, encode it with OpenJPEG (opj_compress) or, for HTJ2K,
 # OpenJPH (ojph_compress), then drop the encoder's COM marker and, where
-# the encoder cannot write it, set Rsiz (fixup.py). See README.md for the
-# versions used.
+# the encoder cannot write it, set Rsiz or Ccap15 (fixup.py). See README.md
+# for the versions used.
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -37,14 +37,15 @@ rgb() {
 }
 
 # App #2 2013: HD 10-bit YCbCr 4:2:2, Broadcast Contribution Single Tile
-# Level 3 (Rsiz 0103h, which opj_compress has no option for).
+# Level 3 (Rsiz 0103h, which opj_compress has no option for), one tile-part
+# per component and a TLM marker, as the IMF cards.
 render 1920 1080 "App #2 2013 · HD · 10 bit · YCbCr 4:2:2" "$work/a.png"
 ycc422 "$work/a.png" "$work/a.rawl"
 opj_compress -i "$work/a.rawl" -o "$work/a.j2c" \
     -F 1920,1080,3,10,u@1x1:2x1:2x1 \
     -n 6 -b 32,32 -c "[256,256],[256,256],[256,256],[256,256],[256,256],[128,128]" \
-    -p CPRL -I -mct 0 -GuardBits 1 -r 300 >/dev/null
-python3 -I "$here/fixup.py" "$work/a.j2c" "$here/bcst-hd-ycc422-b10.j2c" 0103
+    -p CPRL -TP C -TLM -I -mct 0 -GuardBits 1 -r 300 >/dev/null
+python3 -I "$here/fixup.py" "$work/a.j2c" "$here/bcst-hd-ycc422-b10.j2c" rsiz=0103
 
 # App #2E 2020: HD 10-bit YCbCr 4:2:2, IMF 2K single tile lossy M6S3.
 render 1920 1080 "App #2E 2020 · HD · 10 bit · YCbCr 4:2:2" "$work/b.png"
@@ -64,13 +65,19 @@ opj_compress -i "$work/c.rawl" -o "$work/c.j2c" \
     -I -mct 1 -GuardBits 1 -r 300 >/dev/null
 python3 -I "$here/fixup.py" "$work/c.j2c" "$here/imf4k-uhd-rgb-b12.j2c"
 
-# App #2E 2023: UHD 10-bit RGB, HTJ2K (Rsiz 4000h, CAP), 9/7 irreversible.
+# App #2E 2023: UHD 10-bit RGB, HTJ2K (Rsiz 4000h, CAP), 9/7 irreversible,
+# one tile-part per resolution and a TLM marker (RPCL, ST 2067-21:2023
+# Table I.1). Ccap15 0023h: HTIRV and MAGB_P 3, for parameter B 11 of
+# Table I.3 (10 bit, colour transform); ojph_compress writes MAGB_P 0. The
+# step size keeps the largest exponent of the QCD at 11, so that no
+# sub-band has more than 11 magnitude bits (one guard bit).
 render 3840 2160 "App #2E 2023 · UHD · 10 bit · RGB · HTJ2K" "$work/d.png"
 rgb "$work/d.png" "$work/d.rawl" 10
 python3 -I "$here/ppm.py" "$work/d.rawl" "$work/d.ppm" 3840 2160 10
 ojph_compress -i "$work/d.ppm" -o "$work/d.j2c" \
     -num_decomps 6 -block_size '{32,32}' -precincts '{128,128},{256,256}' \
-    -prog_order RPCL -colour_trans true -reversible false -qstep 0.014 >/dev/null
-python3 -I "$here/fixup.py" "$work/d.j2c" "$here/ht-uhd-rgb-b10.j2c"
+    -prog_order RPCL -tileparts R -tlm_marker true \
+    -colour_trans true -reversible false -qstep 0.04 >/dev/null
+python3 -I "$here/fixup.py" "$work/d.j2c" "$here/ht-uhd-rgb-b10.j2c" ccap15=0023
 
 ls -l "$here"/*.j2c

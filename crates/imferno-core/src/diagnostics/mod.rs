@@ -794,8 +794,9 @@ impl ValidationReport {
     /// 4. the rule's display code, then the message and the detail.
     ///
     /// The sort is stable: findings equal in all of these keep the order
-    /// they were found in. [`crate::package::Imferno::validate`] calls it
-    /// once, after the locations are filled in and the rule overrides
+    /// they were found in. `validate_with_file_results` (behind
+    /// [`crate::package::Imferno::validate`] and `validate_parallel`) calls
+    /// it once, after the locations are filled in and the rule overrides
     /// applied, and before [`Self::aggregate`], whose first instance of a
     /// rule is then the first in report order.
     pub fn sort_findings(&mut self) {

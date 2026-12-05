@@ -7667,7 +7667,7 @@ impl Imferno {
             let mut audio_tracks = 0;
             let mut video_tracks = 0;
             let mut subtitle_tracks = 0;
-            let mut codecs = std::collections::HashSet::new();
+            let mut codecs = std::collections::BTreeSet::new();
 
             for segment in &cpl.segment_list.segments {
                 let seq_list = &segment.sequence_list;
@@ -7718,7 +7718,7 @@ impl Imferno {
             let mut audio_tracks = 0;
             let mut video_tracks = 0;
             let mut subtitle_tracks = 0;
-            let mut codecs = std::collections::HashSet::new();
+            let mut codecs = std::collections::BTreeSet::new();
 
             for segment in &cpl.segment_list.segments {
                 let seq_list = &segment.sequence_list;

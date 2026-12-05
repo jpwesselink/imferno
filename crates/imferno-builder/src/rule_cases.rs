@@ -29,7 +29,6 @@ pub const BASE: (&str, u64) = ("app2e2020-base", 5);
 pub const APP2_2013: (&str, u64) = ("app2v2013-base", 1);
 pub const APP2_2016: (&str, u64) = ("app2v2016-base", 2);
 pub const APP2_2016_RGB: (&str, u64) = ("app2v2016-rgb", 2);
-pub const APP2E_2014: (&str, u64) = ("app2e2014-base", 3);
 pub const APP2E_2020_YCC: (&str, u64) = ("app2e2020-ycc-p5994", 7);
 pub const APP2E_2023: (&str, u64) = ("app2e2023-base", 8);
 pub const APP2E_2023_HT: (&str, u64) = ("app2e2023-uhd-ht", 9);
@@ -404,6 +403,13 @@ pub struct RuleMutation {
 /// imferno reads a clip-wrapped element as one frame then, and reports
 /// FrameNotOneCodestream). The case is the first.
 ///
+/// A partition pack or Preface batch of an IMF Track File that leaves the
+/// File Descriptor's Essence Container out (ST 377-1 §7.1, Annex A.2)
+/// lists either one label, which then names another container than the
+/// one used (ST 2067-5 §5.2.2, EssenceContainerLabelMismatch, compared
+/// with the File Descriptor), or more or fewer than one
+/// (EssenceContainerLabelNotSingle). The cases list one.
+///
 /// An Asset Map Path in another case than its file (ST 429-9:2014 A.2,
 /// PathCase) resolves to no file on a file system that keeps case, as the
 /// package files of the playground do: the asset is missing too
@@ -440,6 +446,18 @@ pub const COMPANIONS: &[(&str, &[&str])] = &[
     ),
     (
         "ST2067-5:2020:5.1.7/PictureNotFrameWrapped",
+        &["ST2067-5:2020:5.2.2/EssenceContainerLabelMismatch"],
+    ),
+    (
+        "ST377-1:2011:7.1/PartitionEssenceContainersIncomplete",
+        &["ST2067-5:2020:5.2.2/EssenceContainerLabelMismatch"],
+    ),
+    (
+        "ST377-1:2011:7.1/OpenPartitionEssenceContainersIncomplete",
+        &["ST2067-5:2020:5.2.2/EssenceContainerLabelMismatch"],
+    ),
+    (
+        "ST377-1:2011:A.2/PrefaceEssenceContainersIncomplete",
         &["ST2067-5:2020:5.2.2/EssenceContainerLabelMismatch"],
     ),
     (
@@ -814,30 +832,32 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
         E,
         &[("trackfile/picture/klv/rip/1", "remove")],
     ),
-    // The batches list the "FU" frame-wrapped JPEG 2000 container (the
-    // same Not Clip-wrapped elements, ST 422); the File Descriptor gives
-    // "P1". Under App #2E 2014: ST 2067-21:2014 asks for no wrapping mode,
-    // the later editions ask for P1 (§6.1.1).
-    on(
-        APP2E_2014,
+    // The batches of the picture Track File list the frame-wrapped MPEG-2
+    // video container of ST 381 (060e2b34.04010102.0d010301.02046001),
+    // the File Descriptor the "P1" JPEG 2000 container. Not another
+    // JPEG 2000 wrapping: ST 2067-21:2014 (§4.1, through ST 2067-20:2013
+    // §6.1.2) and the later editions (§6.1.1) ask ST 422 wrapping mode P1
+    // of progressive essence, and ST 422 prohibits "FU" (2013 and 2014
+    // §5.3), neither of which imferno checks. A label of another mapping
+    // over these elements breaks ST 2067-5 §5.2.2 only (see COMPANIONS).
+    m(
         "ST377-1:2011:7.1/PartitionEssenceContainersIncomplete",
         E,
         &[(
             "trackfile/picture/essence_containers",
-            "urn:smpte:ul:060e2b34.04010107.0d010301.020c0100",
+            "urn:smpte:ul:060e2b34.04010102.0d010301.02046001",
         )],
     ),
     // An Open header partition (a Closed, Complete footer carries the
-    // header metadata) whose batch alone lists the "FU" container.
-    on(
-        APP2E_2014,
+    // header metadata) whose batch alone lists the MPEG-2 video container.
+    m(
         "ST377-1:2011:7.1/OpenPartitionEssenceContainersIncomplete",
         W,
         &[
             ("trackfile/picture/header_status", "open-incomplete"),
             (
                 "trackfile/picture/header_essence_containers",
-                "urn:smpte:ul:060e2b34.04010107.0d010301.020c0100",
+                "urn:smpte:ul:060e2b34.04010102.0d010301.02046001",
             ),
         ],
     ),

@@ -3421,6 +3421,16 @@ impl Imp {
                 .partition_split()
                 .map_err(|e| invalid(format!("trackfile/{}: {e}", tf.role)))?;
         }
+        // The KLV edits on the file as the last mutation leaves it: a
+        // later mutation may take away what an edit names (the Random
+        // Index Pack, a partition), which is an error here, not a panic
+        // when the file is written.
+        for tf in imp.track_files.iter().filter(|t| t.content.is_none()) {
+            if !tf.klv_ops.is_empty() {
+                crate::edit::try_apply_ops(&tf.model.write(), &tf.klv_ops)
+                    .map_err(|e| invalid(format!("trackfile/{}: {e}", tf.role)))?;
+            }
+        }
         for s in &r.signed {
             match s.as_str() {
                 "cpl" => imp.signed.extend((0..imp.cpls.len()).map(Doc::Cpl)),
@@ -3602,6 +3612,25 @@ track_files = ["picture", "audio"]
             m.recipe().unwrap().case_name().unwrap(),
             "mutations/st429-8-2007/type-not-mime"
         );
+    }
+
+    /// A KLV edit is checked on the file the last mutation leaves: an
+    /// entry of the Random Index Pack a later mutation takes away with the
+    /// whole pack is a recipe error, not a panic when the file is written.
+    #[test]
+    fn a_klv_edit_a_later_mutation_undoes_is_an_error() {
+        let mut r = Recipe::preset("app2e2020-base", 5).unwrap();
+        r.mutations.push(MutationSpec {
+            target: "trackfile/picture/klv/rip/1".into(),
+            value: "remove".into(),
+        });
+        assert!(Imp::from_recipe(&r).is_ok());
+        r.mutations.push(MutationSpec {
+            target: "trackfile/picture/random_index_pack".into(),
+            value: "false".into(),
+        });
+        let e = Imp::from_recipe(&r).unwrap_err().to_string();
+        assert!(e.contains("trackfile/picture"), "{e}");
     }
 
     #[test]

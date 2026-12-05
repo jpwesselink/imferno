@@ -6302,6 +6302,7 @@ impl Imferno {
                                     &regxml,
                                     path,
                                     c1.edition,
+                                    st2067_5_ed,
                                     || {
                                         reader().ok().is_some_and(|mut r| {
                                             crate::mxf::partitions::starts_with_encrypted_triplet(
@@ -6371,8 +6372,12 @@ impl Imferno {
                 //
                 // An empty header partition pack batch reported there (ST
                 // 2067-5 EssenceContainerLabelNotSingle) is not reported
-                // again as ST 377-1 NoEssenceContainers below.
+                // again as ST 377-1 NoEssenceContainers below, and a
+                // partition pack label that is not the File Descriptor's
+                // (ST 2067-5 EssenceContainerLabelMismatch) not again
+                // against the essence elements.
                 let mut labels_reported = false;
+                let mut mismatch_reported = false;
                 for issue in crate::mxf::essence::validate_mxf_essence_from_reader(
                     reader(),
                     path,
@@ -6382,6 +6387,8 @@ impl Imferno {
                 ) {
                     labels_reported |=
                         issue.is(&crate::catalogue::st2067_5::EssenceContainerLabelNotSingle);
+                    mismatch_reported |=
+                        issue.is(&crate::catalogue::st2067_5::EssenceContainerLabelMismatch);
                     let issue = issue.with_context("asset_uuid", asset.id.to_string());
                     report.add(issue);
                 }
@@ -6407,7 +6414,10 @@ impl Imferno {
                 // and once ST 2067-2 reports an index partition that does not
                 // follow its essence, IndexPartitionNotAdjacent is not: an
                 // index partition that neither leads nor follows does not
-                // follow either, so the ST 2067-2 finding covers it.
+                // follow either, so the ST 2067-2 finding covers it. The
+                // label of the header partition pack is reported once
+                // (EssenceContainerLabelMismatch, above against the File
+                // Descriptor, here against the essence elements).
                 if let Ok(mut r) = reader() {
                     for issue in crate::mxf::partitions::check_essence_component(
                         &mut r,
@@ -6418,6 +6428,9 @@ impl Imferno {
                             && issue.is(&crate::catalogue::st2067_5::BodyPartitionsIrregular))
                             || (following_reported
                                 && issue.is(&crate::catalogue::st2067_5::IndexPartitionNotAdjacent))
+                            || (mismatch_reported
+                                && issue
+                                    .is(&crate::catalogue::st2067_5::EssenceContainerLabelMismatch))
                         {
                             continue;
                         }
@@ -8247,6 +8260,70 @@ mod loading_tests;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// `drop_added` drops the findings added since the mark that it is
+    /// asked to, in every severity; those before the mark stay, matching
+    /// or not, and so do the flags.
+    #[test]
+    fn drop_added_drops_only_the_findings_added_since_the_mark() {
+        let issue = |rule: &'static crate::diagnostics::rule::Rule<imferno::ImfernoEdition>| {
+            ValidationIssue::from_rule(rule, imferno::ImfernoEdition::Current, "x")
+        };
+        let mut report = ValidationReport::new(ValidationProfile::default());
+        report.add(issue(&imferno::PartitionPackParseFailed));
+        let mark = ReportMark::of(&report);
+        report.add(issue(&imferno::PartitionPackParseFailed));
+        report.add(issue(&imferno::EssenceContainersDetected));
+        report.add(issue(&imferno::TrackFileIdentityNotValidated));
+        let flags = [
+            report.is_playable,
+            report.is_compliant,
+            report.is_fully_validated,
+        ];
+        let before: usize = [
+            &report.critical,
+            &report.errors,
+            &report.warnings,
+            &report.info,
+        ]
+        .iter()
+        .map(|v| v.len())
+        .sum();
+        mark.drop_added(&mut report, |i| {
+            i.is(&imferno::PartitionPackParseFailed) || i.is(&imferno::EssenceContainersDetected)
+        });
+        let left: Vec<&str> = [
+            &report.critical,
+            &report.errors,
+            &report.warnings,
+            &report.info,
+        ]
+        .into_iter()
+        .flatten()
+        .map(|i| i.code.as_str())
+        .collect();
+        assert_eq!(before, 4);
+        assert_eq!(
+            left.iter()
+                .filter(|c| c.ends_with("/PartitionPackParseFailed"))
+                .count(),
+            1
+        );
+        assert!(!left
+            .iter()
+            .any(|c| c.ends_with("/EssenceContainersDetected")));
+        assert!(left
+            .iter()
+            .any(|c| c.ends_with("/TrackFileIdentityNotValidated")));
+        assert_eq!(
+            [
+                report.is_playable,
+                report.is_compliant,
+                report.is_fully_validated
+            ],
+            flags
+        );
+    }
 
     /// The encrypted essence notice says first, in words, which Track File
     /// is encrypted, or how many; the detail names them all, sorted, with

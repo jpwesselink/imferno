@@ -1181,9 +1181,12 @@
       "title": "Random index pack incomplete"
     },
     {
-      "base": "presets/app2e2014-base",
-      "description": "The App #2E 2014 base package with one change: in the picture Track File, the essence containers are set to the UL 060e2b34.04010107.0d010301.020c0100. This breaks ST 377-1:2011 §7.1 (partition essence containers incomplete), reported as an error.",
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the essence containers are set to the UL 060e2b34.04010102.0d010301.02046001. This breaks ST 377-1:2011 §7.1 (partition essence containers incomplete), reported as an error.",
       "expected": {
+        "also": [
+          "ST2067-5:2020:5.2.2/EssenceContainerLabelMismatch"
+        ],
         "code": "ST377-1:2011:7.1/PartitionEssenceContainersIncomplete",
         "severity": "Error"
       },
@@ -1194,9 +1197,12 @@
       "title": "Partition essence containers incomplete"
     },
     {
-      "base": "presets/app2e2014-base",
-      "description": "The App #2E 2014 base package with these changes: in the picture Track File, the header partition is marked open and incomplete; the essence containers of the header partition are set to the UL 060e2b34.04010107.0d010301.020c0100. This goes against the recommendation of ST 377-1:2011 §7.1 (open partition essence containers incomplete); imferno reports it as a warning.",
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with these changes: in the picture Track File, the header partition is marked open and incomplete; the essence containers of the header partition are set to the UL 060e2b34.04010102.0d010301.02046001. This goes against the recommendation of ST 377-1:2011 §7.1 (open partition essence containers incomplete); imferno reports it as a warning.",
       "expected": {
+        "also": [
+          "ST2067-5:2020:5.2.2/EssenceContainerLabelMismatch"
+        ],
         "code": "ST377-1:2011:7.1/OpenPartitionEssenceContainersIncomplete",
         "severity": "Warning"
       },
@@ -3010,6 +3016,9 @@
       "base": "presets/app2e2020-base",
       "description": "The App #2E 2020 base package with one change: in the picture Track File, the EssenceContainers of the Preface is set to a batch of one UL, 060e2b34.04010101.0d010301.02060200. This breaks ST 377-1:2011 Annex A.2 (preface essence containers incomplete), reported as an error.",
       "expected": {
+        "also": [
+          "ST2067-5:2020:5.2.2/EssenceContainerLabelMismatch"
+        ],
         "code": "ST377-1:2011:A.2/PrefaceEssenceContainersIncomplete",
         "severity": "Error"
       },

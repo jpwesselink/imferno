@@ -210,7 +210,7 @@ reason = "Over Generic Container elements, a label of another container does not
 
 ["ST2067-5/EssenceContainerLabelMismatch"]
 kind = "never-alone"
-reason = "A label that does not correspond to the essence elements is either not a Generic Container label, so EssenceContainerNotGenericContainer (§5.1.2) fires with it, or the label of a mapping whose own standard (ST 422, ST 2065-5, ST 382, ST 429-5 or ST 436-1) gives other element keys, which the file then breaks too. imferno does not check those element keys yet, apart from comparing them with the label here."
+reason = "A label that does not correspond to the essence elements is either not a Generic Container label, so EssenceContainerNotGenericContainer (§5.1.2) fires with it, or the label of a mapping whose own standard (ST 422, ST 2065-5, ST 382, ST 429-5 or ST 436-1) gives other element keys, which the file then breaks too. imferno does not check those element keys yet, apart from comparing them with the label here. A label that is not the File Descriptor's leaves the descriptor's container out of the batch it is in, which ST 377-1 reports with it (PartitionEssenceContainersIncomplete or OpenPartitionEssenceContainersIncomplete §7.1, PrefaceEssenceContainersIncomplete Annex A.2)."
 
 ["ST2067-5/DataNotClipOrFrameWrapped"]
 kind = "never-alone"

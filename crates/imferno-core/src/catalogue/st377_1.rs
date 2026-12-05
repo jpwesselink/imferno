@@ -127,10 +127,12 @@ pub static PrefaceEssenceContainersIncomplete: Rule<E> = Rule {
     description: "The Preface EssenceContainers batch shall contain all values that appear in the Essence Container property of the File Descriptors of the Top-Level File Packages (Annex A.2).",
     example: Some("An ISXD Track File whose descriptor carries the Frame Wrapped ISXD Container UL but whose Preface EssenceContainers batch lists only another container UL."),
     editions: &[
-        checked(E::V2011, "A.2", Shall).interpret("Checked on ISXD Track Files against the ContainerFormat of their ISXDDataEssenceDescriptors; ULs are compared ignoring the version byte (byte 8), as §6.3 notes ST 336 allows. A Preface without the batch contains none of the values.", None),
-        checked(E::V2019, "A.2", Shall).interpret("Checked on ISXD Track Files against the ContainerFormat of their ISXDDataEssenceDescriptors; ULs are compared ignoring the version byte (byte 8), as §6.3 notes ST 336 allows. A Preface without the batch contains none of the values.", None),
+        checked(E::V2011, "A.2", Shall).interpret(PREFACE_BATCH, None),
+        checked(E::V2019, "A.2", Shall).interpret(PREFACE_BATCH, None),
     ],
 };
+
+const PREFACE_BATCH: &str = "Checked on every Track File against the ContainerFormat of the File Descriptors of its Essence Description; ULs are compared ignoring the version byte (byte 8), as §6.3 notes ST 336 allows. A Preface without the batch contains none of the values. In a Track File whose essence holds Encrypted Triplets, the Encrypted Essence Container label stands in the batch for the label of the essence (ST 429-6 §4), and the batch is not compared. In an IMF Track File a batch of one label that leaves out the descriptor's also names another container than the one used, which ST 2067-5 §5.2.2 reports (EssenceContainerLabelMismatch).";
 
 /// A Closed Partition Pack's EssenceContainers batch lacks the Essence Container of a File Descriptor (§7.1).
 pub static PartitionEssenceContainersIncomplete: Rule<E> = Rule {
@@ -144,7 +146,7 @@ pub static PartitionEssenceContainersIncomplete: Rule<E> = Rule {
     ],
 };
 
-const PARTITION_BATCH: &str = "Checked on the header partition pack and, when found, the footer partition pack, against the ContainerFormat of the File Descriptors without Locators in the Top-Level File Packages (the Source Packages the Material Package's Source Clips reference). ULs are compared ignoring the version byte (byte 8), as §6.3 notes ST 336 allows. An empty batch is NoEssenceContainers.";
+const PARTITION_BATCH: &str = "Checked on the header partition pack and, when found, the footer partition pack, against the ContainerFormat of the File Descriptors without Locators in the Top-Level File Packages (the Source Packages the Material Package's Source Clips reference). ULs are compared ignoring the version byte (byte 8), as §6.3 notes ST 336 allows. An empty batch is NoEssenceContainers. The batch is read as its item count of 16-byte ULs (Table 5: Batch of UL, 8+16n bytes); the item length in its header (§4.3: the length of each element) is not checked, so a batch that gives another item length is read as ULs all the same and not reported. In an IMF Track File a batch of one label that leaves out the descriptor's also names another container than the one used, which ST 2067-5 §5.2.2 reports (EssenceContainerLabelMismatch).";
 
 /// An Open Partition Pack's EssenceContainers batch lacks the Essence Container of a File Descriptor (§7.1, should).
 pub static OpenPartitionEssenceContainersIncomplete: Rule<E> = Rule {

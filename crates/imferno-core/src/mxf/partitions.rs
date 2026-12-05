@@ -1471,10 +1471,11 @@ fn type_name(t: u8) -> &'static str {
 /// (ST 429-5) data; VBI (020d) and ANC (020e) data of ST 436-1, whose
 /// elements are Frame-Wrapped VI Elements (byte 15 01h) and Frame-Wrapped
 /// ANC Elements (02h). For JPEG 2000 the Content Kind of the label (its
-/// byte 15) gives the wrapping, and ST 422 §6.1.1.2 the Essence Element
-/// Type of the elements: Clip-wrapped JPEG 2000 Picture Elements (09h)
-/// under "Cn" (02h), Not Clip-wrapped ones (08h) under the frame and field
-/// wrappings "FU", "I1", "I2", "F1" and "P1" (01h, 03h to 06h). `None` for
+/// byte 15) gives the wrapping, and the Essence element type of ST 422
+/// (2013 and 2014 §6.1.2, 2019 and 2022 §6.1.1.2) that of the elements:
+/// Clip-wrapped JPEG 2000 Picture Elements (09h) under "Cn" (02h), Not
+/// Clip-wrapped ones (08h) under the frame and field wrappings "FU", "I1",
+/// "I2", "F1" and "P1" (01h, 03h to 06h). `None` for
 /// the other labels, among them MPEG PES (0207, ST 381), which may carry
 /// picture or sound.
 fn mapping_element_type(u: &[u8; 16]) -> Option<(u8, Option<u8>)> {
@@ -2181,8 +2182,10 @@ pub fn check_essence_component<R: Read + Seek>(
                             ),
                         )
                     });
-                // ST 436-1: the Essence Element Type (key byte 15) of the
-                // elements of the VBI and ANC mappings.
+                // The Essence Element Type (key byte 15) the mapping fixes:
+                // that of the VBI and ANC mappings of ST 436-1, and for
+                // JPEG 2000 (ST 422) clip-wrapped or not, by the wrapping
+                // of the label.
                 let other_kind = || {
                     let want_kind = want_kind?;
                     elements
@@ -3175,6 +3178,53 @@ mod tests {
             pack_codes(bytes, St377_1Edition::V2019),
             ["ST377-1:2019:12.2/RandomIndexPackIncomplete"]
         );
+    }
+
+    /// The walk back from the footer along PreviousPartition stays among
+    /// the packs of the Random Index Pack when the footer the header names
+    /// and every PreviousPartition on the way are among them; it leaves
+    /// them at a partition they do not list, or a footer they do not hold.
+    #[test]
+    fn the_walk_back_stays_in_the_packs_it_starts_from() {
+        // `at` relative to a header at 100; (at, previous); the header
+        // names the footer at 300.
+        let pack = |at: u64, previous: u64, footer: u64| Pack {
+            at: 100 + at,
+            kind: 0x03,
+            status: 0x04,
+            end: 100 + at + 20,
+            this: at,
+            previous,
+            footer,
+            header_byte_count: 0,
+            index_byte_count: 0,
+            body_offset: 0,
+            body_sid: 0,
+            kag: 1,
+            index_sid: 0,
+            op: [0; 16],
+            essence_containers: Vec::new(),
+        };
+        let all = [
+            pack(0, 0, 300),
+            pack(100, 0, 0),
+            pack(200, 100, 0),
+            pack(300, 200, 0),
+        ];
+        assert!(walk_stays_in(&all, 100));
+        // The body partition at 200 left out: the footer's
+        // PreviousPartition leads out of the packs.
+        let without = [all[0].clone(), all[1].clone(), all[3].clone()];
+        assert!(!walk_stays_in(&without, 100));
+        // The footer left out.
+        assert!(!walk_stays_in(&all[..3], 100));
+        // No header among the packs.
+        assert!(!walk_stays_in(&all[1..], 100));
+        // A header that names no footer: nothing to walk.
+        assert!(walk_stays_in(&[pack(0, 0, 0)], 100));
+        // A PreviousPartition that does not go back ends the walk.
+        let looping = [pack(0, 0, 200), pack(100, 0, 0), pack(200, 200, 0)];
+        assert!(walk_stays_in(&looping, 100));
     }
 
     /// ST 377-1 §6.3.1: an MXF file is a contiguous sequence of KLV
@@ -4883,6 +4933,7 @@ mod tests {
             assert!(mismatch(ec_codes(file_with(&with(0x09), label(frame)))));
         }
         assert!(mismatch(ec_codes(file_with(&with(0x08), label(0x02)))));
+        assert!(!mismatch(ec_codes(file_with(&with(0x09), label(0x02)))));
         assert_eq!(mapping_element_type(&label(0x02)), Some((0x05, Some(0x09))));
         assert_eq!(mapping_element_type(&label(0x07)), Some((0x05, None)));
     }

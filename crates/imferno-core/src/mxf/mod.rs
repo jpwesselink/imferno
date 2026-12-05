@@ -326,12 +326,14 @@ pub fn parse_mxf_header_info_from_reader<R: Read>(reader: &mut R) -> Result<MxfH
     let operational_pattern = format_ul(&body[64..80]);
 
     // ── Step 5: Parse EssenceContainers batch at offset 80 ───────────────────
-    // A Batch of UL (ST 377-1 Table 13: 8+16n bytes): a 4-byte count, a
-    // 4-byte item length, then `count` ULs of 16 bytes. Read as the other
+    // A Batch of UL (ST 377-1 §4.3 and Table 5: 8+16n bytes): a 4-byte
+    // count, a 4-byte item length, then `count` ULs of 16 bytes. Read as the other
     // partition pack readers read it (the essence checks, `smpte-mxf`, and
     // `partitions::read_pack`): the ULs are taken as 16 bytes whatever the
-    // item length says, and a count the pack cannot hold makes the pack
-    // unreadable, so this list is empty only when the count is 0.
+    // item length says (an item length other than 16 is not reported,
+    // see the interpretation of PartitionEssenceContainersIncomplete), and
+    // a count the pack cannot hold makes the pack unreadable, so this list
+    // is empty only when the count is 0.
     let count = u32::from_be_bytes([body[80], body[81], body[82], body[83]]) as usize;
     let need = count.saturating_mul(16).saturating_add(88);
     if need > body.len() {

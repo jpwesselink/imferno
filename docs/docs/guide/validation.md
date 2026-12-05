@@ -92,6 +92,7 @@ Given one volume alone, imferno says once that the package spans more volumes th
   Switching the notice off (`"DiskChecksNotRun": "off"`) hides it, but `isFullyValidated` stays `false`. To validate in full, run imferno on a local copy of the package folder, or drop the folder with its MXF files into the playground.
 - **A verified signature does not mean the signer is trusted.** It shows that the document has not changed since it was signed and that its certificates are consistent with each other. Whether the root certificate is one you trust, and whether a certificate was revoked, cannot be seen in the files and is not checked.
 - **Essence is not decoded.** Only the MXF header metadata is read; pictures and sound are not checked.
+- **Encrypted essence is not checked.** imferno does not have the key. For a Track File whose essence is encrypted (ST 429-6), it checks the file structure, the header metadata and the items of the encrypted triplets, but not what the essence holds, such as IAB frames or ISXD documents. The report names those Track Files and is not fully validated (`IMFERNO:Package/EncryptedEssenceNotChecked`). A picture that carries frame integrity checks only (ST 2067-2 §5.2.4) is not encrypted and does not count.
 - **OPL macros of other specifications**, and whether the macros fit the essence they are applied to, are not checked. Such an OPL is reported as not fully validated (`IMFERNO:Package/OplNotFullyValidated`).
 
 ## Untrusted packages

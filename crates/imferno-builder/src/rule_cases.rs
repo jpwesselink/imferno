@@ -133,10 +133,8 @@ pub const CLEAN_PRESETS: &[(&str, u64)] = &[
     APP2E_2020_SIGNED_PKL,
     APP2E_2020_SIGNED_BOTH,
     APP2E_2020_SIGNED_SCM,
-    APP2E_2020_ENCRYPTED,
     APP2E_2020_INTEGRITY,
     APP2E_2020_ISXD2,
-    APP2E_2020_ISXD_ENCRYPTED,
     APP2E_2020_PICTURE2,
     APP2_2016_PICTURE2,
     APP2E_2020_STEREO,
@@ -180,6 +178,13 @@ pub const PLUGIN_PRESETS: &[(&str, u64)] = &[
     APP2E_2020_ANC,
     APP2E_2020_CDP,
 ];
+
+/// The presets with an encrypted Track File, with their seeds: valid
+/// packages, but not fully validated, as imferno says: without the key it
+/// does not check the encrypted essence itself
+/// (EncryptedEssenceNotChecked). The corpus tests check each validates
+/// without errors.
+pub const ENCRYPTED_PRESETS: &[(&str, u64)] = &[APP2E_2020_ENCRYPTED, APP2E_2020_ISXD_ENCRYPTED];
 
 /// The presets with a Track File no CPL plays, with their seeds: valid
 /// packages, with the Info notice that the Track File is not used. The
@@ -276,6 +281,7 @@ pub fn preset_expect(name: &str) -> Option<String> {
         IAB_PRESETS,
         OPL_PRESETS,
         PLUGIN_PRESETS,
+        ENCRYPTED_PRESETS,
         UNPLAYED_PRESETS,
         SHOWCASE_PRESETS,
     ]
@@ -298,6 +304,7 @@ pub fn committed_preset(name: &str) -> Option<u64> {
                 IAB_PRESETS,
                 OPL_PRESETS,
                 PLUGIN_PRESETS,
+                ENCRYPTED_PRESETS,
                 UNPLAYED_PRESETS,
                 SHOWCASE_PRESETS,
             ]

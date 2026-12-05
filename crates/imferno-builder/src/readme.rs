@@ -211,11 +211,11 @@ pub const PRESET_DESCRIPTIONS: &[(&str, &str)] = &[
     ),
     (
         "app2e2020-encrypted",
-        "A valid App #2E 2020 package whose picture is encrypted with AES-128 (ST 429-6). The key is made up for testing.",
+        "A valid App #2E 2020 package whose picture is encrypted with AES-128 (ST 429-6). It is not fully validated: without the key imferno cannot check the picture itself. The key is made up for testing.",
     ),
     (
         "app2e2020-isxd-encrypted",
-        "A valid App #2E 2020 package whose ISXD Track File is encrypted with AES-128 (ST 429-6). The key is made up for testing.",
+        "A valid App #2E 2020 package whose ISXD Track File is encrypted with AES-128 (ST 429-6). It is not fully validated: without the key imferno cannot check the XML documents in it. The key is made up for testing.",
     ),
     (
         "app2e2020-integrity",

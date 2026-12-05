@@ -1694,6 +1694,7 @@ IMFERNO/MxfHeaderUnreadable | - | IMFERNO:Mxf/MxfHeaderUnreadable | Warning | sh
 IMFERNO/MxfFooterNotLocated | - | IMFERNO:Mxf/MxfFooterNotLocated | Warning | should | unverified
 IMFERNO/EssenceContainerNotRecognised | - | IMFERNO:Mxf/EssenceContainerNotRecognised | Warning | should | unverified
 IMFERNO/EncryptionNotFullyValidated | - | IMFERNO:Mxf/EncryptionNotFullyValidated | Warning | should | unverified
+IMFERNO/EncryptedEssenceNotChecked | - | IMFERNO:Package/EncryptedEssenceNotChecked | Info | may | unverified
 IMFERNO/EssenceContainersDetected | - | IMFERNO:Mxf/EssenceContainersDetected | Info | may | unverified
 IMFERNO/IoError | - | IMFERNO:General/IoError | Error | shall | unverified
 IMFERNO/UnreferencedAsset | - | IMFERNO:Package/UnreferencedAsset | Info | may | unverified

@@ -29448,7 +29448,7 @@
       "edition": "2014",
       "editionExplicit": true,
       "n": 2,
-      "reason": "checked for a package read from a local folder on Unix; not on Windows or for a package given in memory",
+      "reason": "checked for a package read from a local folder on Unix, and for package files given by name under a folder (a folder dropped in the browser); not on Windows, nor for a single file given without a folder",
       "rules": [
         "ST429-9:2014:A.4/AssetMapFolderNameTooLong"
       ],

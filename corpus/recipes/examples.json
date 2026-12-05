@@ -289,6 +289,14 @@
       "title": "A stereoscopic Main Image (ST 2067-2 Annex C)"
     },
     {
+      "description": "A valid App #2E 2020 package with a stereoscopic Y'C'BC'R picture at 25 frames per second: each Resource of the Main Image track plays a left and a right eye Track File (ST 2067-2 Annex C).",
+      "expected": null,
+      "kind": "preset",
+      "name": "presets/app2e2020-ycc-p25-stereo",
+      "standard": "App #2E 2020",
+      "title": "A stereoscopic Y'C'BC'R Main Image at 25 frames per second"
+    },
+    {
       "description": "A valid App #2E 2020 package with an Ancillary Data Track File of ST 436-1 ANC packets (ST 2067-2 §5.5).",
       "expected": null,
       "kind": "preset",
@@ -4170,6 +4178,39 @@
     },
     {
       "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with these changes: in the picture Track File, the frame height is set to 1600 pixels; the PictureCompression of the File Descriptor is set to the UL 060e2b34.0401010d.04010202.03010212; bytes 1 to 2 of the body of the SIZ marker segment of each JPEG 2000 codestream are set to 04 36; the Rsiz of the JPEG2000SubDescriptor is set to the bytes 0436. This goes against the recommendation of ST 2067-21:2020 §5.5.2 (J2K2K resolution); imferno reports it as a warning.",
+      "expected": {
+        "also": [
+          "ST2067-21:2020:5.5.2/CodestreamProfileNotListed",
+          "ST2067-21:2020:5.5.2/CodestreamProfileConstraints"
+        ],
+        "code": "ST2067-21:2020:5.5.2/J2K2KResolution",
+        "severity": "Warning"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-21-2020/j2k2k-resolution",
+      "rule": "JPEG 2000 IMF 2K Profile: stored resolution is outside the permitted range.",
+      "standard": "ST 2067-21:2020",
+      "title": "J2K2K resolution"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with these changes: in the picture Track File, the frame height is set to 2200 pixels; the PictureCompression of the File Descriptor is set to the UL 060e2b34.0401010d.04010202.03010115; bytes 1 to 2 of the body of the SIZ marker segment of each JPEG 2000 codestream are set to 01 05; the Rsiz of the JPEG2000SubDescriptor is set to the bytes 0105. This goes against the recommendation of ST 2067-21:2020 §5.5.2 (J2K bcp resolution); imferno reports it as a warning.",
+      "expected": {
+        "also": [
+          "ST2067-21:2020:5.5.2/CodestreamProfileNotListed"
+        ],
+        "code": "ST2067-21:2020:5.5.2/J2KBcpResolution",
+        "severity": "Warning"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-21-2020/j2k-bcp-resolution",
+      "rule": "JPEG 2000 Broadcast Contribution Profile: stored resolution is outside the permitted range.",
+      "standard": "ST 2067-21:2020",
+      "title": "J2K bcp resolution"
+    },
+    {
+      "base": "presets/app2e2020-base",
       "description": "The App #2E 2020 base package with these changes: in the picture Track File, the PictureCompression of the File Descriptor is set to the UL 060e2b34.0401010d.04010202.03010801; bytes 1 to 2 of the body of the SIZ marker segment of each JPEG 2000 codestream are set to 40 00; the Rsiz of the JPEG2000SubDescriptor is set to the bytes 4000. This goes against the recommendation of ST 2067-21:2020 §5.5.2 (J2K ht not allowed); imferno reports it as a warning.",
       "expected": {
         "also": [
@@ -4485,6 +4526,45 @@
       "rule": "The MAGB_P set of the HT-J2K codestream's Ccap15 gives a parameter B below the value the table gives for its bit depth, multiple component transform and (reversible) number of decomposition levels: 2023 Tables I.2 (APP2.HT.REV) and I.3 (APP2.HT.IRV), 2026 Table H.2 (APP2.HT.REV).",
       "standard": "ST 2067-21:2023",
       "title": "HT parameter b below table"
+    },
+    {
+      "base": "presets/app2e2020-ycc-p5994",
+      "description": "The App #2E 2020 \"app2e2020-ycc-p5994\" package with these changes: in the picture Track File, the frame width is set to 4096 pixels; the frame height is set to 2160 pixels. This breaks ST 2067-21:2020 §5.2 (resolution), reported as an error.",
+      "expected": {
+        "code": "ST2067-21:2020:5.2/Resolution",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-21-2020/resolution",
+      "rule": "Image resolution is not in the permitted set for App2E.",
+      "standard": "ST 2067-21:2020",
+      "title": "Resolution"
+    },
+    {
+      "base": "presets/app2e2020-noaudio-nott",
+      "description": "The App #2E 2020 \"app2e2020-noaudio-nott\" package with one change: in the picture Track File, the edit rate is set to 48/1. This breaks ST 2067-21:2020 §5.2 (frame rate), reported as an error.",
+      "expected": {
+        "code": "ST2067-21:2020:5.2/FrameRate",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-21-2020/frame-rate",
+      "rule": "Frame rate is not in the permitted set for App2E.",
+      "standard": "ST 2067-21:2020",
+      "title": "Frame rate"
+    },
+    {
+      "base": "presets/app2e2020-ycc-p25-stereo",
+      "description": "The App #2E 2020 \"app2e2020-ycc-p25-stereo\" package with these changes: in the picture Track File, the picture is built interlaced: each frame two fields of half its height, each field a JPEG 2000 codestream in an essence element of its own (ST 422 I1 wrapping); in the second picture Track File, the picture is built interlaced: each frame two fields of half its height, each field a JPEG 2000 codestream in an essence element of its own (ST 422 I1 wrapping). This breaks ST 2067-21:2020 §5.2 (stereoscopic interlaced), reported as an error.",
+      "expected": {
+        "code": "ST2067-21:2020:5.2/StereoscopicInterlaced",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-21-2020/stereoscopic-interlaced",
+      "rule": "A stereoscopic image (used by the LeftEye or RightEye of a stereoscopic Resource) is interlaced; the edition's image-characteristics table allows stereoscopic images only in its progressive columns.",
+      "standard": "ST 2067-21:2020",
+      "title": "Stereoscopic interlaced"
     },
     {
       "base": "presets/app2e2020-ycc-p5994",

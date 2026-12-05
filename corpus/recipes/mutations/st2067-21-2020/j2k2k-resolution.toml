@@ -1,0 +1,38 @@
+format = 5
+name = "j2k2k-resolution"
+case = "mutations/st2067-21-2020/j2k2k-resolution"
+seed = 5
+description = "The App #2E 2020 base package with these changes: in the picture Track File, the frame height is set to 1600 pixels; the PictureCompression of the File Descriptor is set to the UL 060e2b34.0401010d.04010202.03010212; bytes 1 to 2 of the body of the SIZ marker segment of each JPEG 2000 codestream are set to 04 36; the Rsiz of the JPEG2000SubDescriptor is set to the bytes 0436. This goes against the recommendation of ST 2067-21:2020 §5.5.2 (J2K2K resolution); imferno reports it as a warning."
+expect = "ST2067-21:2020:5.5.2/J2K2KResolution Warning"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/height"
+value = "1600"
+
+[[mutation]]
+target = "trackfile/picture/item/descriptor/PictureCompression"
+value = "hex:060e2b340401010d0401020203010212"
+
+[[mutation]]
+target = "trackfile/picture/codestream/patch/SIZ"
+value = "patch:0:0436"
+
+[[mutation]]
+target = "trackfile/picture/item/JPEG2000SubDescriptor/Rsiz"
+value = "hex:0436"

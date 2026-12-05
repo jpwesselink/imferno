@@ -351,6 +351,11 @@ pub struct TrackSpec {
     pub color: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ht: Option<bool>,
+    /// Picture: `interlaced` for frames of two fields, each field a
+    /// codestream of half the frame height in an essence element of its
+    /// own (ST 422 "I1"); absent: progressive. `height` is the frame's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub layout: Option<String>,
     /// Picture and timed text: the edit rate; audio: the picture rate it
     /// syncs to. `24/1`, `25/1`, `60000/1001`, …
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -417,7 +422,9 @@ pub struct CplRecipe {
 ///   set symbol: the File Descriptor's set key becomes that class's),
 ///   `index_flags` (`u8:<n>`: the Flags of every Index Entry), `rate`
 ///   (`<n>/<d>`) and `frames` (`<n>`) (the Track File built at that edit
-///   rate or duration), `target_frames` (`<n>`: the ACES Target Frame
+///   rate or duration), `width`, `height` (`<n>`) and `layout`
+///   (`interlaced`, `progressive`) (a picture built with that frame size
+///   or structure), `target_frames` (`<n>`: the ACES Target Frame
 ///   written n times, each in its own Generic Stream partition),
 ///   `generic_stream/<k>` (`hex:<bytes>`: the resource of Generic Stream
 ///   partition k, from 0),
@@ -784,6 +791,22 @@ impl Recipe {
                     }
                     t.color = Some(color);
                     t.ht = Some(t.ht.unwrap_or(false));
+                    // `progressive` is the default, left out so that the
+                    // hash of a progressive picture does not change.
+                    if t.layout.as_deref() == Some("progressive") {
+                        t.layout = None;
+                    }
+                    match t.layout.as_deref() {
+                        None => {}
+                        Some("interlaced") => {}
+                        Some(other) => {
+                            return Err(invalid(format!(
+                                "Track File {:?}: layout {other:?}; known: progressive, \
+                                 interlaced",
+                                t.role
+                            )))
+                        }
+                    }
                     if t.showcase == Some(true) {
                         let p = TrackFile::picture_j2k(a)
                             .width(t.width.expect("set"))
@@ -811,6 +834,7 @@ impl Recipe {
                         ("bits", t.bits.is_some()),
                         ("color", t.color.is_some()),
                         ("ht", t.ht.is_some()),
+                        ("layout", t.layout.is_some()),
                         ("channels", t.channels.is_some()),
                     ] {
                         not_for(f, set)?;
@@ -847,6 +871,7 @@ impl Recipe {
                         ("bits", t.bits.is_some()),
                         ("color", t.color.is_some()),
                         ("ht", t.ht.is_some()),
+                        ("layout", t.layout.is_some()),
                     ] {
                         not_for(f, set)?;
                     }
@@ -1109,6 +1134,7 @@ impl Recipe {
             bits: None,
             color: None,
             ht: None,
+            layout: None,
             rate: None,
             frames: None,
             channels: None,
@@ -1455,6 +1481,9 @@ enum Change {
     /// The picture built with another width or height (before the others).
     Width(u32),
     Height(u32),
+    /// The picture built interlaced (`true`) or progressive (before the
+    /// others).
+    Layout(bool),
     /// The Track File built with another duration (before the others).
     Frames(u64),
     /// Audio: the Track File built at another sample rate (before the
@@ -2027,6 +2056,20 @@ fn parse_mutation(m: &MutationSpec, r: &Recipe) -> Result<Mutation, RecipeError>
             } else {
                 Change::Height(n)
             }
+        }
+        "layout" => {
+            if r.track_files
+                .iter()
+                .find(|t| t.role == role)
+                .is_none_or(|t| t.kind != "picture")
+            {
+                return Err(bad("layout applies to a picture Track File"));
+            }
+            Change::Layout(match v {
+                "interlaced" => true,
+                "progressive" => false,
+                _ => return Err(bad("interlaced or progressive")),
+            })
         }
         "rate" => Change::Rate(rate(v).map_err(|_| bad("not <n>/<d>"))?),
         "sample_rate" => Change::SampleRate(match v {
@@ -3010,6 +3053,7 @@ fn apply(tf: &mut TrackFile, change: Change) -> Result<(), RecipeError> {
         | Change::Frames(_)
         | Change::Width(_)
         | Change::Height(_)
+        | Change::Layout(_)
         | Change::Encryption(_) => {}
         Change::IndexFlags(f) => match &mut model.index {
             Some(crate::mxf::IndexTable::Vbr { flags, .. })
@@ -3232,6 +3276,7 @@ impl Imp {
             let mut q = rate(t.rate.as_deref().expect("normalized"))?;
             let mut frames = t.frames.expect("normalized");
             let (mut width, mut height) = (t.width, t.height);
+            let mut interlaced = t.layout.as_deref() == Some("interlaced");
             let mut sample_rate = 48_000;
             // `rate` and `frames` mutations build the Track File anew.
             for m in &r.mutations {
@@ -3243,7 +3288,18 @@ impl Imp {
                     }
                     Mutation::Track(role, Change::Width(n)) if role == t.role => width = Some(n),
                     Mutation::Track(role, Change::Height(n)) if role == t.role => height = Some(n),
+                    Mutation::Track(role, Change::Layout(b)) if role == t.role => interlaced = b,
                     _ => {}
+                }
+            }
+            if interlaced {
+                let h = height.unwrap_or(0);
+                if h % 2 != 0 || t.encryption.is_some() || t.showcase == Some(true) {
+                    return Err(invalid(format!(
+                        "Track File {:?}: an interlaced picture is built of an even height, \
+                         without encryption or showcase essence",
+                        t.role
+                    )));
                 }
             }
             let player = r
@@ -3280,6 +3336,7 @@ impl Imp {
                             ColorModel::YCbCr422
                         })
                         .ht(t.ht.expect("normalized"))
+                        .interlaced(interlaced)
                         .showcase(t.showcase == Some(true))
                         .edit_rate(q.num, q.den)
                         .frames(u32::try_from(frames).map_err(|_| invalid("too many frames"))?)

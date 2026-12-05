@@ -6,10 +6,5 @@
 ST2067-2/PackingListsDisagreeOnAsset
 ST2067-201/DescriptorNotSingle
 ST2067-201/IabChannelSubDescriptorRecommended
-ST2067-21/FrameRate
-ST2067-21/J2K2KResolution
-ST2067-21/J2KBcpResolution
-ST2067-21/Resolution
-ST2067-21/StereoscopicInterlaced
 ST2067-5/MpegDescriptorItemMissing
 ST377-4/SoundfieldGroupUnreferenced

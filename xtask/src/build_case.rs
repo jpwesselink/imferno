@@ -213,6 +213,11 @@ pub const PRESETS: &[(&str, u64, &str)] = &[
         "App #2E 2020: a stereoscopic Main Image (ST 2067-2 Annex C)",
     ),
     (
+        "app2e2020-ycc-p25-stereo",
+        48,
+        "App #2E 2020: a stereoscopic Y'C'BC'R Main Image at 25 frames per second",
+    ),
+    (
         "app2e2020-anc",
         34,
         "App #2E 2020: an Ancillary Data Track File of ST 436-1 ANC data (ST 2067-2 §5.5)",

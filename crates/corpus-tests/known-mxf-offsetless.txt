@@ -13,6 +13,9 @@ ST2067-20:2016:5.1.2/ImageCharacteristics
 ST2067-20:2016:6.1.2.1.1/RequiredPictureCompression
 ST2067-20:2016:7.2.1/HomogeneousImageEssence
 ST2067-21:2020:5.2/FrameLayoutInterlaced
+ST2067-21:2020:5.2/FrameRate
+ST2067-21:2020:5.2/Resolution
+ST2067-21:2020:5.2/StereoscopicInterlaced
 ST2067-21:2020:6.1.1/RequiredFrameLayout
 ST2067-21:2020:6.1.1/RequiredStoredHeight
 ST2067-21:2020:6.1.1/RequiredStoredWidth
@@ -37,7 +40,9 @@ ST2067-20:2016:6.1.2.2.1/Palette
 ST2067-20:2016:6.1.2.2.1/PaletteLayout
 ST2067-20:2016:6.1.2.2.1/ScanningDirection
 ST2067-20:2016:6.1.2.2.2/ComponentRefValues
+ST2067-21:2020:5.5.2/J2K2KResolution
 ST2067-21:2020:5.5.2/J2K4KResolution
+ST2067-21:2020:5.5.2/J2KBcpResolution
 ST2067-21:2020:5.5.2/J2KHtNotAllowed
 ST2067-21:2020:5.5.2/J2KProfileNotAllowed
 ST2067-21:2020:6.2.1.1/StoredSize

@@ -961,6 +961,11 @@ fn track_change(role: &str, field: &str, value: &str) -> Said {
             "width" => format!("the frame width is set to {v} pixels"),
             "height" => format!("the frame height is set to {v} pixels"),
             "rate" => format!("the edit rate is set to {v}"),
+            "layout" if v == "interlaced" => "the picture is built interlaced: each frame two \
+                fields of half its height, each field a JPEG 2000 codestream in an essence \
+                element of its own (ST 422 I1 wrapping)"
+                .into(),
+            "layout" => format!("the picture is built {v}"),
             "sample_rate" => format!("the audio is sampled at {v} Hz"),
             "group_of_soundfield_groups" => {
                 "the soundfield group is put in a Main Program group of soundfield groups".into()

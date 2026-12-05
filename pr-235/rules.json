@@ -4423,7 +4423,7 @@
               "category": "Container",
               "code": "ST2067-5:2013:5.2.2/EssenceContainerLabelMismatch",
               "defaultSeverity": "error",
-              "description": "IMF Essence Components shall each specify one essence container label that shall correspond to the essence container used in that file (§5.2.2): the label names another container than the one the essence elements are in."
+              "description": "IMF Essence Components shall each specify one essence container label that shall correspond to the essence container used in that file (§5.2.2): the label names another container than the one the essence elements are in, or than the one the File Descriptor names."
             },
             {
               "category": "Container",
@@ -4704,7 +4704,7 @@
               "category": "Container",
               "code": "ST2067-5:2020:5.2.2/EssenceContainerLabelMismatch",
               "defaultSeverity": "error",
-              "description": "IMF Essence Components shall each specify one essence container label that shall correspond to the essence container used in that file (§5.2.2): the label names another container than the one the essence elements are in."
+              "description": "IMF Essence Components shall each specify one essence container label that shall correspond to the essence container used in that file (§5.2.2): the label names another container than the one the essence elements are in, or than the one the File Descriptor names."
             },
             {
               "category": "Container",

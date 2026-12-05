@@ -47,7 +47,8 @@ mod sequence_coverage_tests;
 pub use app2::{App2, App2Edition, App2_2013, App2_2016};
 pub(crate) use app2e::codestream_issues;
 pub use app2e::{
-    App2E, App2E2014, App2E2016, App2E2020, App2E2023, App2E2026, App2EEdition, ImageEssence,
+    App2E, App2E2014, App2E2016, App2E2020, App2E2023, App2E2026, App2EEdition, FirstFrame,
+    ImageEssence,
 };
 pub use app5::{App5, App5_2018};
 pub use edition::{

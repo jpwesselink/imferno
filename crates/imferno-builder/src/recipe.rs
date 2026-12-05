@@ -1802,7 +1802,14 @@ fn parse_mutation(m: &MutationSpec, r: &Recipe) -> Result<Mutation, RecipeError>
             };
             let op = &f["codestream/".len()..];
             Change::Codestream(match op {
-                "tile_parts" if v == "one" => CodestreamEdit::OneTilePart,
+                "tile_parts" => CodestreamEdit::TileParts(match v {
+                    "one" => 1,
+                    n => n
+                        .parse()
+                        .ok()
+                        .filter(|n| (1..=65_535).contains(n))
+                        .ok_or_else(|| bad("one, or a number of tile-parts from 1 to 65535"))?,
+                }),
                 "trailing" => CodestreamEdit::Trailing(
                     v.strip_prefix("hex:")
                         .and_then(hex)

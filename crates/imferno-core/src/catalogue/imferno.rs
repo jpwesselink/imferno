@@ -401,6 +401,18 @@ pub static EncryptedEssenceNotChecked: Rule<E> = Rule {
     editions: &[row(E::Current, "Package", Severity::Info)],
 };
 
+/// The codestream of the first frame of a JPEG 2000 Image Track File was
+/// not read, so the codestream rules of ST 2067-20 and ST 2067-21 did not
+/// run on it. A coverage notice: it clears
+/// `ValidationReport::is_fully_validated`.
+pub static CodestreamNotChecked: Rule<E> = Rule {
+    name: "CodestreamNotChecked",
+    category: Category::Asset,
+    description: "The JPEG 2000 codestream of the first frame of an Image Track File that an Application #2 or #2E CPL plays was not read, so the codestream rules (ST 2067-20, ST 2067-21: one codestream per frame, the sub-descriptor and ComponentDepth against the main header, the HT-J2K table) did not run on that Track File. Either its first picture element was not found or is longer than 64 MiB, or, for a frame integrity file (ST 429-6 with every frame plaintext), the plaintext of its first frame could not be read, or the codestream is past what imferno reads: a main header or tile-part header over 1 MiB, or more than 4096 tile-parts. A Track File whose essence is encrypted is named in EncryptedEssenceNotChecked instead. The detail says why; the report is not fully validated (is_fully_validated = false), and is_compliant is unaffected because nothing is known to be wrong.",
+    example: Some("Skipped the JPEG 2000 codestream checks of 'picture.mxf': its first frame was not read."),
+    editions: &[row(E::Current, "Mxf", Severity::Info)],
+};
+
 /// An Application validator ran, but part of the Application's requirements
 /// were not checked: what the Track Files' essence shows, or the Track
 /// Files themselves when they were not read. A coverage notice: it clears
@@ -538,6 +550,7 @@ pub static NOT_VALIDATED: &[&dyn AnyRule] = &[
     &EssenceContainerNotRecognised,
     &EncryptionNotFullyValidated,
     &EncryptedEssenceNotChecked,
+    &CodestreamNotChecked,
     &ParseError,
     &PklParseError,
     &XmlAssetParseError,
@@ -571,6 +584,7 @@ pub static ALL: &[&dyn AnyRule] = &[
     &EssenceContainerNotRecognised,
     &EncryptionNotFullyValidated,
     &EncryptedEssenceNotChecked,
+    &CodestreamNotChecked,
     &EssenceContainersDetected,
     &IoError,
     &UnreferencedAsset,

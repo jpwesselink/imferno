@@ -5,7 +5,8 @@
 //!
 //! [`parse`] reads one codestream: the value of one frame-wrapped picture
 //! element. A main header longer than [`MAX_HEADER_BYTES`] or more than
-//! [`MAX_TILE_PARTS`] tile-parts are not read.
+//! [`MAX_TILE_PARTS`] tile-parts are not read: that is imferno's own limit
+//! ([`ParseError::Limit`]), not a fault of the codestream.
 
 /// Most bytes of a main header or tile-part header read.
 pub const MAX_HEADER_BYTES: usize = 1 << 20;
@@ -195,10 +196,20 @@ impl Codestream {
 
 /// Why a codestream could not be read, in a few words.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ParseError(pub String);
+pub enum ParseError {
+    /// The bytes are not one codestream.
+    Broken(String),
+    /// The codestream is past what imferno reads ([`MAX_HEADER_BYTES`],
+    /// [`MAX_TILE_PARTS`]): it was not checked.
+    Limit(String),
+}
 
 fn err<T>(why: impl Into<String>) -> Result<T, ParseError> {
-    Err(ParseError(why.into()))
+    Err(ParseError::Broken(why.into()))
+}
+
+fn limit<T>(why: impl Into<String>) -> Result<T, ParseError> {
+    Err(ParseError::Limit(why.into()))
 }
 
 fn u16_at(b: &[u8], i: usize) -> Option<u16> {
@@ -214,7 +225,8 @@ type Segment = (u16, Vec<u8>);
 
 /// The marker segments from `at` up to (not including) the first marker
 /// in `stop`, and that marker's offset. Every marker in between has a
-/// length (T.800 A.1.4).
+/// length (T.800 A.1.4), except FF30h to FF3Fh, which have no marker
+/// segment parameters (T.800 A.1) and are skipped.
 fn segments(
     c: &[u8],
     mut at: usize,
@@ -235,6 +247,13 @@ fn segments(
                 "no marker at byte {at} of a header ({marker:04X}h)"
             ));
         }
+        if marker <= 0xff3f {
+            at += 2;
+            if at - start > limit {
+                return self::limit(format!("a header is longer than {limit} bytes"));
+            }
+            continue;
+        }
         let Some(len) = u16_at(c, at + 2).map(usize::from) else {
             return err(format!(
                 "the codestream ends inside {}",
@@ -250,7 +269,7 @@ fn segments(
         out.push((marker, body.to_vec()));
         at += 2 + len;
         if at - start > limit {
-            return err(format!("a header is longer than {limit} bytes"));
+            return self::limit(format!("a header is longer than {limit} bytes"));
         }
     }
 }
@@ -279,21 +298,31 @@ fn read_siz(body: &[u8]) -> Option<Siz> {
 
 /// The main header and tile-part headers of the codestream `c`: SOC, the
 /// main header up to the first SOT (SIZ first), then each tile-part found
-/// by its Psot, up to EOC. A Psot of 0 (the last tile-part runs to EOC)
-/// ends the walk at the last two bytes of `c`.
+/// by its Psot, up to EOC; at least one tile-part (every tile has one,
+/// T.800 A.4.2). A Psot of 0 (the last tile-part runs to EOC) ends the
+/// walk at the first EOC marker after its SOD: the tile data holds no
+/// marker of FF90h and above (T.800 A.1), so bytes after that EOC are
+/// counted in `trailing`.
 pub fn parse(c: &[u8]) -> Result<Codestream, ParseError> {
     if u16_at(c, 0) != Some(SOC) {
         return err("it does not start with the SOC marker");
     }
     let (main, mut at) = segments(c, 2, &[SOT, EOC], MAX_HEADER_BYTES)?;
     let siz = match main.first() {
-        Some((SIZ, body)) => read_siz(body).ok_or_else(|| ParseError("SIZ is too short".into()))?,
+        Some((SIZ, body)) => {
+            read_siz(body).ok_or_else(|| ParseError::Broken("SIZ is too short".into()))?
+        }
         _ => return err("SIZ is not the first marker segment after SOC"),
     };
     let mut tile_parts = Vec::new();
     loop {
         match u16_at(c, at) {
             Some(SOT) => {}
+            Some(EOC) if tile_parts.is_empty() => {
+                return err(format!(
+                    "the main header ends in EOC at byte {at}: the codestream has no tile-part"
+                ))
+            }
             Some(EOC) => {
                 return Ok(Codestream {
                     siz,
@@ -311,13 +340,13 @@ pub fn parse(c: &[u8]) -> Result<Codestream, ParseError> {
             None => return err("the codestream has no EOC marker"),
         }
         if tile_parts.len() >= MAX_TILE_PARTS {
-            return err(format!("more than {MAX_TILE_PARTS} tile-parts"));
+            return limit(format!("it has more than {MAX_TILE_PARTS} tile-parts"));
         }
         let sot = c
             .get(at + 4..at + 12)
             .filter(|_| u16_at(c, at + 2) == Some(10))
             .ok_or_else(|| {
-                ParseError(format!(
+                ParseError::Broken(format!(
                     "the SOT marker segment at byte {at} is not 10 bytes"
                 ))
             })?;
@@ -333,9 +362,20 @@ pub fn parse(c: &[u8]) -> Result<Codestream, ParseError> {
             markers: header.iter().map(|(m, _)| *m).collect(),
         });
         let next = if psot == 0 {
-            c.len().saturating_sub(2)
+            // The first EOC after SOD.
+            match c
+                .get(sod + 2..)
+                .and_then(|data| data.windows(2).position(|w| w == EOC.to_be_bytes()))
+            {
+                Some(i) => sod + 2 + i,
+                None => {
+                    return err(format!(
+                        "the tile-part at byte {at} has Psot 0, and no EOC marker follows it"
+                    ))
+                }
+            }
         } else {
-            at + psot as usize
+            at.saturating_add(psot as usize)
         };
         if next <= sod || next > c.len() {
             return err(format!(
@@ -454,5 +494,54 @@ mod tests {
         let mut d = c.clone();
         d[3] = 0x52;
         assert!(parse(&d).is_err());
+        // No tile-part: SOC SIZ COD QCD EOC.
+        let none = sample(2, 1, 0, &[]);
+        assert!(matches!(parse(&none), Err(ParseError::Broken(_))));
+    }
+
+    #[test]
+    fn markers_without_a_length_are_skipped() {
+        // FF30h after QCD, then the tile-part.
+        let mut c = sample(2, 1, 1, &[]);
+        let sot = c.windows(2).position(|w| w == [0xff, 0x90]).unwrap();
+        c.splice(sot..sot, [0xff, 0x30]);
+        let cs = parse(&c).unwrap();
+        assert_eq!(cs.tile_parts.len(), 1);
+        assert!(!cs.in_main(0xff30));
+    }
+
+    #[test]
+    fn a_psot_of_zero_runs_to_the_first_eoc() {
+        let mut c = sample(2, 1, 1, &[]);
+        let sot = c.windows(2).position(|w| w == [0xff, 0x90]).unwrap();
+        c[sot + 6..sot + 10].copy_from_slice(&[0, 0, 0, 0]);
+        assert_eq!(parse(&c).unwrap().trailing, 0);
+        c.extend([0, 0, 0]);
+        assert_eq!(parse(&c).unwrap().trailing, 3);
+        // No EOC at all.
+        let end = c.len() - 5;
+        assert!(matches!(parse(&c[..end]), Err(ParseError::Broken(_))));
+    }
+
+    #[test]
+    fn imferno_limits_are_not_faults_of_the_codestream() {
+        // MAX_TILE_PARTS + 1 tile-parts.
+        let mut c = sample(2, 1, 0, &[]);
+        c.truncate(c.len() - 2);
+        for i in 0..=MAX_TILE_PARTS {
+            c.extend([0xff, 0x90, 0x00, 0x0a]);
+            c.extend(((i / 255) as u16).to_be_bytes());
+            c.extend(14u32.to_be_bytes());
+            c.extend([(i % 255) as u8, 0, 0xff, 0x93]);
+        }
+        c.extend([0xff, 0xd9]);
+        assert!(matches!(parse(&c), Err(ParseError::Limit(_))));
+        // A main header over MAX_HEADER_BYTES: COM segments of 64 KiB.
+        let com = vec![0u8; 65_000];
+        let extra: Vec<(u16, &[u8])> = (0..17).map(|_| (COM, com.as_slice())).collect();
+        assert!(matches!(
+            parse(&sample(2, 1, 1, &extra)),
+            Err(ParseError::Limit(_))
+        ));
     }
 }

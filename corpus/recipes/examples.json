@@ -4101,7 +4101,7 @@
       },
       "kind": "mutation",
       "name": "mutations/st2067-21-2020/frame-not-one-codestream",
-      "rule": "The first picture element of an Image Track File is not one JPEG 2000 codestream: it does not start with SOC, its main header or tile-parts cannot be followed to an EOC marker, or bytes follow that EOC.",
+      "rule": "The first picture element of an Image Track File is not one JPEG 2000 codestream: it does not start with SOC, its main header or tile-parts cannot be followed to an EOC marker, it has no tile-part, or bytes follow that EOC.",
       "standard": "ST 2067-21:2020",
       "title": "Frame not one codestream"
     },
@@ -4114,7 +4114,7 @@
       },
       "kind": "mutation",
       "name": "mutations/st2067-20-2013/frame-not-one-codestream",
-      "rule": "The first picture element of an Image Track File is not one JPEG 2000 codestream: it does not start with SOC, its main header or tile-parts cannot be followed to an EOC marker, or bytes follow that EOC.",
+      "rule": "The first picture element of an Image Track File is not one JPEG 2000 codestream: it does not start with SOC, its main header or tile-parts cannot be followed to an EOC marker, it has no tile-part, or bytes follow that EOC.",
       "standard": "ST 2067-20:2013",
       "title": "Frame not one codestream"
     },

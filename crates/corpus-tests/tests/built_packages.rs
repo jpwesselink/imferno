@@ -213,6 +213,35 @@ fn frame_integrity_preset_is_fully_validated() {
     assert!(report.is_fully_validated, "case {case}");
 }
 
+/// A codestream past what imferno reads (more than 4096 tile-parts) is
+/// not checked: only the CodestreamNotChecked notice is added to the base
+/// preset, which clears is_fully_validated, and no codestream rule fires.
+#[test]
+fn a_codestream_imferno_does_not_read_is_named() {
+    use imferno_builder::recipe::MutationSpec;
+    let (name, seed) = imferno_builder::rule_cases::APP2E_2023_HT;
+    let (base, imp) = preset(name, seed);
+    let before = codes(&validate(&imp));
+    let mut recipe = Recipe::preset(name, seed).unwrap();
+    recipe.mutations.push(MutationSpec {
+        target: "trackfile/picture/codestream/tile_parts".into(),
+        value: "4097".into(),
+    });
+    let report = validate(&Imp::from_recipe(&recipe).unwrap());
+    let after = codes(&report);
+    let gained: Vec<_> = after.difference(&before).collect();
+    let lost: Vec<_> = before.difference(&after).collect();
+    assert_eq!(
+        gained,
+        ["IMFERNO:Mxf/CodestreamNotChecked"],
+        "against {base}; findings:\n{}",
+        describe(&report)
+    );
+    assert!(lost.is_empty(), "against {base}: lost {lost:?}");
+    assert!(!report.is_fully_validated);
+    assert!(report.is_compliant);
+}
+
 /// The presets with a Track File no CPL plays: no Error, fully validated,
 /// and beyond [`EXPECTED`] only the notice that it is not used.
 #[test]

@@ -750,8 +750,11 @@ fn track_change(role: &str, field: &str, value: &str) -> Said {
                 .join(" ")
         };
         return track(match (op, v) {
-            ("tile_parts", _) => {
+            ("tile_parts", "one") => {
                 "each JPEG 2000 codestream holds all its tile data in one tile-part".into()
+            }
+            ("tile_parts", n) => {
+                format!("each JPEG 2000 codestream holds its tile data in {n} tile-parts")
             }
             ("trailing", _) => format!(
                 "each JPEG 2000 codestream is followed by the bytes {} in its picture element",

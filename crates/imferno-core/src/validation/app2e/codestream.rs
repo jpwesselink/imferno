@@ -19,6 +19,7 @@
 use std::path::PathBuf;
 
 use super::{parse_hex_bytes, App2E, App2EEdition, MaybeIssue};
+use crate::catalogue::imferno::{self, ImfernoEdition};
 use crate::catalogue::st2067_21;
 use crate::cpl::{
     J2KCcapi, J2KComponentSizing, J2KExtendedCapabilities, JPEG2000SubDescriptor,
@@ -37,9 +38,34 @@ pub struct ImageEssence {
     pub frame_at: Option<u64>,
     /// The File Descriptor of the Track File header (CDCI or RGBA).
     pub descriptor: Option<Node>,
-    /// The first frame's codestream, or why its picture element is not
-    /// one.
-    pub codestream: Result<Codestream, String>,
+    /// The first frame's codestream, or why it was not read.
+    pub codestream: FirstFrame,
+}
+
+/// What the package read of the first frame of an Image Track File.
+#[derive(Debug, Clone)]
+pub enum FirstFrame {
+    /// Its codestream.
+    Read(Codestream),
+    /// Why its picture element is not one codestream
+    /// (FrameNotOneCodestream).
+    NotOneCodestream(String),
+    /// Why imferno did not read it: the codestream rules did not run
+    /// (IMFERNO CodestreamNotChecked).
+    NotRead(String),
+}
+
+impl FirstFrame {
+    /// What [`j2k::parse`] gives for the picture element `frame`.
+    pub fn parse(frame: &[u8]) -> Self {
+        match j2k::parse(frame) {
+            Ok(cs) => Self::Read(cs),
+            Err(j2k::ParseError::Broken(why)) => Self::NotOneCodestream(why),
+            Err(j2k::ParseError::Limit(why)) => {
+                Self::NotRead(format!("its codestream is past what imferno reads: {why}"))
+            }
+        }
+    }
 }
 
 impl ImageEssence {
@@ -262,7 +288,11 @@ pub fn codestream_issues<'a>(
     let mut cpls: Vec<_> = cpls.collect();
     cpls.sort_by_key(|c| c.id.to_string());
     let mut out: Vec<ValidationIssue> = Vec::new();
+    // Findings already reported for a Track File (the rule code, and the
+    // message and detail that tell two findings of one rule apart), so a
+    // second CPL that plays it adds none.
     let mut seen = std::collections::HashSet::new();
+    let mut not_read = std::collections::HashSet::new();
     for cpl in cpls {
         let uris: Vec<&str> = cpl
             .extension_properties
@@ -285,9 +315,21 @@ pub fn codestream_issues<'a>(
             let Some(e) = files.get(&id) else {
                 continue;
             };
+            if let FirstFrame::NotRead(why) = &e.codestream {
+                if !checkers.is_empty() && not_read.insert(id) {
+                    out.push(not_read_notice(e, why).with_context("asset_uuid", id.to_string()));
+                }
+                continue;
+            }
             for checker in &checkers {
                 for issue in checker.check_codestream(e) {
-                    if seen.insert((issue.code.clone(), id)) {
+                    let key = (
+                        issue.code.clone(),
+                        issue.message.clone(),
+                        issue.detail.clone(),
+                        id,
+                    );
+                    if seen.insert(key) {
                         out.push(issue.with_context("asset_uuid", id.to_string()));
                     }
                 }
@@ -295,6 +337,28 @@ pub fn codestream_issues<'a>(
         }
     }
     out
+}
+
+/// The CodestreamNotChecked notice for the Image Track File `e`, whose
+/// first frame was not read for the reason `why`.
+fn not_read_notice(e: &ImageEssence, why: &str) -> ValidationIssue {
+    let name = e.path.file_name().map_or_else(
+        || e.path.display().to_string(),
+        |n| n.to_string_lossy().into_owned(),
+    );
+    ValidationIssue::from_rule(
+        &imferno::CodestreamNotChecked,
+        ImfernoEdition::Current,
+        format!(
+            "Skipped the JPEG 2000 codestream checks of '{name}': its first frame was not read."
+        ),
+    )
+    .with_detail(format!(
+        "The first frame of the Track File was not read: {why}. The codestream rules of the \
+         Application #2 and #2E CPLs that play it did not run on it, so the report is not \
+         fully validated."
+    ))
+    .with_location(e.frame_location())
 }
 
 impl App2E {
@@ -305,8 +369,10 @@ impl App2E {
         let frame = e.frame_location();
         let loc = &frame;
         let cs = match &e.codestream {
-            Ok(cs) => cs,
-            Err(why) => {
+            FirstFrame::Read(cs) => cs,
+            // Reported once per Track File by codestream_issues.
+            FirstFrame::NotRead(_) => return issues,
+            FirstFrame::NotOneCodestream(why) => {
                 issues.extend(
                     self.issue(
                         &st2067_21::FrameNotOneCodestream,
@@ -561,8 +627,7 @@ impl App2E {
             return;
         };
         let cod = cs.main_segment(j2k::COD).unwrap_or_default();
-        let (Some(&mct), Some(&levels), Some(&transform)) = (cod.get(4), cod.get(5), cod.get(9))
-        else {
+        let (Some(&mct), Some(&levels)) = (cod.get(4), cod.get(5)) else {
             return;
         };
         let Some(&(ssiz, _, _)) = cs.siz.components.first() else {
@@ -571,7 +636,10 @@ impl App2E {
         if cs.siz.components.iter().any(|c| c.0 != ssiz) {
             return;
         }
-        let reversible = transform == 1;
+        // Ccap15 bit 5 picks the table: zero APP2.HT.REV, one APP2.HT.IRV.
+        // A COD transform that does not match it (5-3 for REV, 9-7 for
+        // IRV) is an HtCodestreamConstraints finding of its own.
+        let reversible = ccap15 & (1 << 5) == 0;
         let Some(b) = table_b(self.edition, reversible, ssiz, mct, levels) else {
             return;
         };
@@ -658,7 +726,7 @@ mod tests {
             path: "picture.mxf".into(),
             frame_at: None,
             descriptor: None,
-            codestream: j2k::parse(c).map_err(|e| e.0),
+            codestream: FirstFrame::parse(c),
         };
         App2E::new(edition)
             .check_codestream(&e)
@@ -823,6 +891,97 @@ mod tests {
         );
     }
 
+    #[test]
+    fn ccap15_bit_5_picks_the_parameter_b_table() {
+        // Bit 5 zero (APP2.HT.REV) with the 9-7 transform: B is held to
+        // Table H.2 (Ssiz 9, SGcod.C 1, NL 2: B 14, MAGB_P 6), and the
+        // transform that does not match is HtCodestreamConstraints.
+        assert_eq!(
+            codes(App2EEdition::V2026, &ht(2, 2, 3, 0x0006, &[tlm()])),
+            ["ST2067-21:2026:H/HtCodestreamConstraints"]
+        );
+        assert_eq!(
+            codes(App2EEdition::V2026, &ht(2, 2, 3, 0x0007, &[tlm()])),
+            [
+                "ST2067-21:2026:H/HtCodestreamConstraints",
+                "ST2067-21:2026:H/HtParameterBAboveTable"
+            ]
+        );
+    }
+
+    /// The HT fixture CPL, as App #2E 2023, and the Track File its Main
+    /// Image Virtual Track plays.
+    fn ht_cpl() -> (crate::cpl::CompositionPlaylist, crate::assetmap::ImfUuid) {
+        let xml = include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../test-data/HT/IMP/CPL_67be5fc8-87f1-4172-8d52-819ca14c7a20.xml"
+        ))
+        .replace(
+            "http://www.smpte-ra.org/ns/2067-21/2021",
+            App2EEdition::V2023.application_identification_uri(),
+        );
+        let cpl = crate::cpl::parse_cpl(&xml).expect("HT fixture parses");
+        let id = crate::validation::app5::main_image_track_files(&cpl)[0];
+        (cpl, id)
+    }
+
+    #[test]
+    fn findings_of_one_rule_on_a_track_file_are_all_kept() {
+        let (cpl, id) = ht_cpl();
+        // A COC that differs from COD, and an RGN marker: two rows.
+        let coc = (COC, vec![1u8, 0x01, 2, 4, 4, 0x40, 0x00, 0x77, 0x88, 0x88]);
+        let c = ht(2, 2, 3, IRV_11, &[tlm(), coc, (RGN, vec![0, 0, 3])]);
+        let e = ImageEssence {
+            path: "picture.mxf".into(),
+            frame_at: None,
+            descriptor: None,
+            codestream: FirstFrame::parse(&c),
+        };
+        let files = std::collections::HashMap::from([(id, e)]);
+        // The same CPL twice: its findings once.
+        let found = codestream_issues([&cpl, &cpl].into_iter(), &files);
+        let rows: Vec<_> = found
+            .iter()
+            .filter(|i| i.code == "ST2067-21:2023:I/HtCodestreamConstraints")
+            .collect();
+        assert_eq!(rows.len(), 2, "{found:#?}");
+    }
+
+    #[test]
+    fn a_first_frame_not_read_is_a_notice() {
+        let (cpl, id) = ht_cpl();
+        let e = ImageEssence {
+            path: "picture.mxf".into(),
+            frame_at: None,
+            descriptor: None,
+            codestream: FirstFrame::NotRead("it was not found".into()),
+        };
+        let files = std::collections::HashMap::from([(id, e)]);
+        let found = codestream_issues([&cpl, &cpl].into_iter(), &files);
+        let codes: Vec<_> = found.iter().map(|i| i.code.as_str()).collect();
+        assert_eq!(codes, ["IMFERNO:Mxf/CodestreamNotChecked"]);
+        assert!(crate::diagnostics::marks_not_validated(&found[0]));
+        // A limit of imferno's reader is not a fault of the codestream.
+        let mut many = ht(2, 2, 0, IRV_11, &[tlm()]);
+        many.truncate(many.len() - 2);
+        for i in 0..=j2k::MAX_TILE_PARTS {
+            many.extend([0xff, 0x90, 0x00, 0x0a]);
+            many.extend(((i / 255) as u16).to_be_bytes());
+            many.extend(14u32.to_be_bytes());
+            many.extend([(i % 255) as u8, 0, 0xff, 0x93]);
+        }
+        many.extend([0xff, 0xd9]);
+        assert!(matches!(FirstFrame::parse(&many), FirstFrame::NotRead(_)));
+    }
+
+    #[test]
+    fn a_codestream_without_a_tile_part_is_not_one_codestream() {
+        assert_eq!(
+            codes(App2EEdition::V2023, &ht(2, 2, 0, IRV_11, &[tlm()])),
+            ["ST2067-21:2023:5.5.1/FrameNotOneCodestream"]
+        );
+    }
+
     fn node(name: &str, children: Vec<Node>) -> Node {
         Node {
             name: name.into(),
@@ -860,7 +1019,7 @@ mod tests {
             path: "picture.mxf".into(),
             frame_at: None,
             descriptor: Some(descriptor),
-            codestream: j2k::parse(c).map_err(|e| e.0),
+            codestream: FirstFrame::parse(c),
         };
         App2E::new(edition)
             .check_codestream(&e)
@@ -874,7 +1033,7 @@ mod tests {
             path: "picture.mxf".into(),
             frame_at: None,
             descriptor: Some(descriptor),
-            codestream: j2k::parse(c).map_err(|e| e.0),
+            codestream: FirstFrame::parse(c),
         };
         App2E::applying_st2067_20(edition, true)
             .check_codestream(&e)

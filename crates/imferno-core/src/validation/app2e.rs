@@ -27,7 +27,7 @@
 mod codestream;
 mod descriptor_extras;
 
-pub use codestream::{codestream_issues, ImageEssence};
+pub use codestream::{codestream_issues, FirstFrame, ImageEssence};
 
 use super::app2::App2Edition;
 use super::{

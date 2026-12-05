@@ -491,7 +491,7 @@ macro_rules! first_frame {
     ($text:literal) => {
         concat!(
             $text,
-            " Read from the codestream of the first frame of each Image Track File the CPL's Main Image Virtual Track plays; the other frames are not read. Not checked for a Track File whose essence is encrypted (ST 429-6) unless the whole frame is plaintext (Plaintext Offset equal to Source Length): such a file is named in IMFERNO:Package/EncryptedEssenceNotChecked."
+            " Read from the codestream of the first frame of each Image Track File the CPL's Main Image Virtual Track plays; the other frames are not read. A first frame imferno does not read (its picture element not found or longer than 64 MiB, a main header or tile-part header over 1 MiB, more than 4096 tile-parts) is named in IMFERNO:Mxf/CodestreamNotChecked. An encrypted Track File (ST 429-6) is read only when its frame is plaintext: every Plaintext Offset equal to its Source Length, or a CipherAlgorithm of all zeros (no cipher); another is named in IMFERNO:Package/EncryptedEssenceNotChecked."
         )
     };
 }
@@ -500,7 +500,7 @@ macro_rules! first_frame {
 pub static FrameNotOneCodestream: Rule<E> = Rule {
     name: "FrameNotOneCodestream",
     category: Category::Encoding,
-    description: "The first picture element of an Image Track File is not one JPEG 2000 codestream: it does not start with SOC, its main header or tile-parts cannot be followed to an EOC marker, or bytes follow that EOC.",
+    description: "The first picture element of an Image Track File is not one JPEG 2000 codestream: it does not start with SOC, its main header or tile-parts cannot be followed to an EOC marker, it has no tile-part, or bytes follow that EOC.",
     example: Some("picture element: SOC … EOC, then 3 more bytes"),
     editions: &[
         checked(E::V2013, "5.1.4.1", Shall).verified().interpret(first_frame!("Each frame (progressive) or field (interlaced) is one codestream, which the ST 422 wrapping of §6.1.2 (frame wrapping, or one field per element) puts in one picture element: the element value is read as one codestream from SOC to EOC, following the tile-parts by their Psot."), None),

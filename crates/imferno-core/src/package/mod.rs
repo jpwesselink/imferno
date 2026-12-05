@@ -5911,14 +5911,19 @@ impl Imferno {
                             // File, for the codestream checks of the
                             // Application #2 and #2E CPLs that play it (run
                             // once every file is read). An encrypted frame
-                            // is read only when it is all plaintext.
+                            // is read only when it is all plaintext, or
+                            // the cipher is none. A frame that is not read
+                            // gets the CodestreamNotChecked notice; an
+                            // encrypted one is named in
+                            // EncryptedEssenceNotChecked instead.
                             let j2k_descriptor = (crate::mxf::image::is_image(&regxml)
                                 && !crate::mxf::aces::is_aces(&regxml))
                             .then(|| crate::mxf::sadm_track_file::read_header(&regxml))
                             .flatten()
                             .map(|h| h.descriptor)
                             .filter(crate::mxf::j2k::is_j2k_descriptor);
-                            let mut first_frame = None;
+                            use crate::validation::FirstFrame;
+                            let mut first_frame: Option<FirstFrame> = None;
                             let mut frame_at = None;
                             if encrypted {
                                 let triplets = reader()
@@ -5936,9 +5941,26 @@ impl Imferno {
                                         &regxml, &triplets,
                                     );
                                 if readable_image && j2k_descriptor.is_some() {
-                                    first_frame = reader().ok().and_then(|mut r| {
-                                        crate::mxf::j2k::plaintext_frame(&mut r, &triplets)
-                                    });
+                                    first_frame = Some(
+                                        reader()
+                                            .ok()
+                                            .and_then(|mut r| {
+                                                crate::mxf::j2k::plaintext_frame(&mut r, &triplets)
+                                            })
+                                            .map_or_else(
+                                                || {
+                                                    FirstFrame::NotRead(
+                                                        "the plaintext of its first encrypted \
+                                                         triplet could not be read (no triplet, \
+                                                         an Encrypted Source Value shorter than \
+                                                         its Source Length, or a frame longer \
+                                                         than 64 MiB)"
+                                                            .into(),
+                                                    )
+                                                },
+                                                |v| FirstFrame::parse(&v),
+                                            ),
+                                    );
                                     frame_at = triplets.first().map(|t| t.at);
                                 }
                                 if !readable_image
@@ -5947,21 +5969,33 @@ impl Imferno {
                                     encrypted_essence.push((asset.id, path.clone()));
                                 }
                             } else if j2k_descriptor.is_some() {
-                                if let Some((at, v)) = reader().ok().and_then(|mut r| {
-                                    crate::mxf::partitions::first_essence_element_at(&mut r)
-                                }) {
-                                    frame_at = Some(at);
-                                    first_frame = Some(v);
-                                }
+                                first_frame = Some(
+                                    match reader().ok().and_then(|mut r| {
+                                        crate::mxf::partitions::first_essence_element_at(&mut r)
+                                    }) {
+                                        Some((at, v)) => {
+                                            frame_at = Some(at);
+                                            FirstFrame::parse(&v)
+                                        }
+                                        None => FirstFrame::NotRead(
+                                            "its first picture element was not found in the \
+                                             first partition that holds essence, runs past that \
+                                             partition, or is longer than 64 MiB"
+                                                .into(),
+                                        ),
+                                    },
+                                );
                             }
-                            if let (Some(descriptor), Some(frame)) = (j2k_descriptor, first_frame) {
+                            if let (Some(descriptor), Some(codestream)) =
+                                (j2k_descriptor, first_frame)
+                            {
                                 image_essence.insert(
                                     asset.id,
                                     crate::validation::ImageEssence {
                                         path: path.clone(),
                                         frame_at,
                                         descriptor: Some(descriptor),
-                                        codestream: crate::mxf::j2k::parse(&frame).map_err(|e| e.0),
+                                        codestream,
                                     },
                                 );
                             }

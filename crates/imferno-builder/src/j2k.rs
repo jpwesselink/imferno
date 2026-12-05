@@ -332,9 +332,11 @@ pub enum CodestreamEdit {
     /// Bytes written over the body of the first main header segment of
     /// the marker, from the offset.
     Patch(u16, usize, Vec<u8>),
-    /// All the tile data in one tile-part (a TLM marker segment then gives
-    /// that one length).
-    OneTilePart,
+    /// The tile data cut into this many tile-parts, the last ones empty
+    /// when there is less data than tile-parts (a TLM marker segment then
+    /// gives their lengths). Past 255 tile-parts (TPsot is one byte) the
+    /// next ones go to the next tile index, with TNsot 0.
+    TileParts(usize),
     /// Bytes after the EOC marker.
     Trailing(Vec<u8>),
 }
@@ -412,16 +414,39 @@ pub fn edit(codestream: &[u8], edit: &CodestreamEdit) -> Option<Vec<u8>> {
             body.get_mut(*off..off + bytes.len())?
                 .copy_from_slice(bytes);
         }
-        CodestreamEdit::OneTilePart => {
+        CodestreamEdit::TileParts(n) => {
+            let n = (*n).max(1);
             let (data, _) = tile_data(codestream, end)?;
             let data = data.concat();
-            let psot = (14 + data.len()) as u32;
+            let size = data.len().div_ceil(n).max(1);
+            let mut chunks: Vec<&[u8]> = data.chunks(size).collect();
+            chunks.resize(n, &[]);
             if let Some(tlm) = segments.iter_mut().find(|(x, _)| *x == 0xff55) {
-                tlm.1 = tlm_segment(std::iter::once(psot))[4..].to_vec();
+                // Ttlm is one byte: Ztlm 0, Stlm 50h holds tile 0 only.
+                if n > 255 {
+                    tlm.1 = vec![0x00, 0x60];
+                    for (i, d) in chunks.iter().enumerate() {
+                        tlm.1.extend_from_slice(&((i / 255) as u16).to_be_bytes());
+                        tlm.1
+                            .extend_from_slice(&((14 + d.len()) as u32).to_be_bytes());
+                    }
+                } else {
+                    tlm.1 = tlm_segment(chunks.iter().map(|d| (14 + d.len()) as u32))[4..].to_vec();
+                }
             }
-            tail = sot_segment(psot, 0, 1);
-            tail.extend_from_slice(&[0xff, 0x93]);
-            tail.extend(data);
+            tail = Vec::new();
+            for (i, d) in chunks.iter().enumerate() {
+                let (isot, tpsot, tnsot) = if n > 255 {
+                    ((i / 255) as u16, (i % 255) as u8, 0)
+                } else {
+                    (0, i as u8, n as u8)
+                };
+                let mut sot = sot_segment((14 + d.len()) as u32, tpsot, tnsot);
+                sot[4..6].copy_from_slice(&isot.to_be_bytes());
+                tail.extend(sot);
+                tail.extend_from_slice(&[0xff, 0x93]);
+                tail.extend_from_slice(d);
+            }
             tail.extend_from_slice(&[0xff, 0xd9]);
         }
         CodestreamEdit::Trailing(bytes) => tail.extend_from_slice(bytes),

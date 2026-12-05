@@ -14,6 +14,12 @@
 
 use crate::recipe::{MutationSpec, Recipe, RecipeError};
 
+/// The name of the case of ST 429-9:2014 AssetMapFolderNameTooLong, and of
+/// the folder its package is written in: 101 characters, one more than
+/// Annex A.4 allows the folder that holds the Asset Map.
+pub const LONG_FOLDER_NAME: &str =
+    "asset-map-folder-name-too-long-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+
 /// The preset a mutation starts from unless its entry names another, and
 /// its seed.
 pub const BASE: (&str, u64) = ("app2e2020-base", 5);
@@ -382,6 +388,12 @@ pub struct RuleMutation {
 /// ST 429-9:2014 §6.4 alone (any split of the asset also breaks §7.3 and
 /// §7.4); they do not join into one file, so imferno also says that the
 /// asset as a whole was not checked (ChunksNotJoined, not fully validated).
+///
+/// An Asset Map Path in another case than its file (ST 429-9:2014 A.2,
+/// PathCase) resolves to no file on a file system that keeps case, as the
+/// package files of the playground do: the asset is missing too
+/// (FileNotFound). On a file system that ignores case the file is found
+/// and PathCase comes alone.
 pub const COMPANIONS: &[(&str, &[&str])] = &[
     (
         "ST2067-21:2020:5.5.2/J2KProfileNotAllowed",
@@ -406,6 +418,10 @@ pub const COMPANIONS: &[(&str, &[&str])] = &[
     (
         "ST429-9:2014:6.4/ChunkCountNotOne",
         &["IMFERNO:Package/ChunksNotJoined"],
+    ),
+    (
+        "ST429-9:2014:A.2/PathCase",
+        &["ST2067-2:2020:7.2/FileNotFound"],
     ),
 ];
 
@@ -1206,6 +1222,16 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     m("ST429-9:2014:A.2/PathTooLong", E, &[("trackfile/timed-text/file_name", "timed_text_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.mxf")]),
     m("ST429-9:2014:A.2/PathTooManySegments", E, &[("trackfile/timed-text/file_name", "a/b/c/d/e/f/g/h/i/j/timed_text.mxf")]),
     m("ST429-9:2014:A.3/AssetMapNotUtf8", E, &[("assetmap/?xml", "attr:encoding=ISO-8859-1")]),
+    m("ST429-9:2014:8/VolindexMissing", I, &[("package/volindex", "omit")]),
+    // VOLINDEX.xml cut before the end tag of its VolumeIndex element.
+    m("ST429-9:2014:8/MalformedXml", W, &[("package/volindex", "truncate:126")]),
+    m("ST429-9:2014:A.4/AssetMapFileName", E, &[("package/rename", "ASSETMAP.xml -> assetmap.xml")]),
+    m("ST429-9:2014:A.4/AssetMapFolderNameTooLong", E, &[("package/folder_name", LONG_FOLDER_NAME)]).named(LONG_FOLDER_NAME),
+    // The picture Track File in a folder, which holds a copy of the Asset Map.
+    m("ST429-9:2014:5/MultipleAssetMaps", E, &[("package/copy", "ASSETMAP.xml -> picture/ASSETMAP.xml"), ("trackfile/picture/file_name", "picture/picture_5bc8a99d-65fb-44d3-9f6b-309d410537a2.mxf")]),
+    m("ST429-9:2014:A.2/PathCase", E, &[("package/rename", "picture_5bc8a99d-65fb-44d3-9f6b-309d410537a2.mxf -> PICTURE_5bc8a99d-65fb-44d3-9f6b-309d410537a2.mxf")]),
+    // The timed text asset mapped twice, at the same Path.
+    m("ST429-9:2014:A.2/PathDuplicate", E, &[("assetmap/Asset#2", "insert-after:<Asset><Id>urn:uuid:707b2d02-9d59-463f-97a2-cb98b2e2f7f5</Id><ChunkList><Chunk><Path>timed_text_707b2d02-9d59-463f-97a2-cb98b2e2f7f5.mxf</Path></Chunk></ChunkList></Asset>")]),
     m("ST2067-2:2020:4.3/XmlDocumentNotUtf8", E, &[("pkl/?xml", "attr:encoding=ISO-8859-1")]),
     m("ST2067-2:2020:6.3.1/MainImageVirtualTrackCount", E, &[("cpl/0/MainImageSequence", "duplicate"), ("cpl/0/Id#8", "text:urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"), ("cpl/0/Id#9", "text:urn:uuid:bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"), ("cpl/0/TrackId#1", "text:urn:uuid:cccccccc-cccc-4ccc-8ccc-cccccccccccc")]),
     m("ST2067-2:2020:6.6/SegmentShorterThanOneFrame", E, &[("cpl/0/SourceDuration#0", "text:0"), ("cpl/0/SourceDuration#1", "text:0"), ("cpl/0/SourceDuration#2", "text:0")]),

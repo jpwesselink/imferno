@@ -207,7 +207,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
         &["A.4"],
         Shall,
         "The folder holding an Asset Map has a name of at most 100 characters",
-        "checked for a package read from a local folder on Unix; not on Windows or for a package given in memory",
+        "checked for a package read from a local folder on Unix, and for package files given by name under a folder (a folder dropped in the browser); not on Windows, nor for a single file given without a folder",
         &["AssetMapFolderNameTooLong"],
     ),
     c(

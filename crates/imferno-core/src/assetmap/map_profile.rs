@@ -13,7 +13,8 @@
 //! need the filesystem and are not checked here: "within the Mapped File
 //! Set" (resolved paths are confined to the package root when assets are
 //! located on disk) and case preservation (the Path and the file name on
-//! disk shall have identical case), which is not checked.
+//! disk shall have identical case), checked where the package is read
+//! (`PathCase` in `package`).
 
 use std::collections::HashMap;
 
@@ -36,7 +37,7 @@ pub fn basic_map_profile_v2_issues<'a>(
     let mut issues = Vec::new();
     let mut seen: HashMap<String, &str> = HashMap::new();
 
-    for path in paths {
+    for (k, path) in paths.into_iter().enumerate() {
         let issue = |rule: &'static Rule<St429_9Edition>, detail: String| {
             ValidationIssue::from_rule(
                 rule,
@@ -126,10 +127,19 @@ pub fn basic_map_profile_v2_issues<'a>(
         }
 
         match seen.get(&path.to_lowercase()) {
-            Some(other) => issues.push(issue(
-                &st429_9::PathDuplicate,
-                format!("is identical to '{other}' regardless of case (ST 429-9 A.2)"),
-            )),
+            // At this Path element, the k-th of the document (not the
+            // first with the same text).
+            Some(other) => issues.push(
+                issue(
+                    &st429_9::PathDuplicate,
+                    format!("is identical to '{other}' regardless of case (ST 429-9 A.2)"),
+                )
+                .with_location(
+                    Location::new()
+                        .with_file("ASSETMAP.xml".into())
+                        .with_path(format!("//Path[{}]", k + 1)),
+                ),
+            ),
             None => {
                 seen.insert(path.to_lowercase(), path);
             }

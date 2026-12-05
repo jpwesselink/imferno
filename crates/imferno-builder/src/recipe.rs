@@ -486,6 +486,15 @@ pub struct CplRecipe {
 ///   (element `?xml` is the XML declaration), `rename:<qname>` or
 ///   `text-of:<Element>#<k>` (the text of another element of the
 ///   document).
+/// - `package/<what>`: a change to the files of the package as written,
+///   made after every document is made, so no Packing List or Asset Map
+///   entry changes: `package/volindex` (`omit`: no `VOLINDEX.xml`;
+///   `truncate:<n>`: `VOLINDEX.xml` ends after its first n bytes),
+///   `package/rename` (`<file> -> <new name>`: the file written under
+///   another name), `package/copy` (`<file> -> <name of the copy>`: a
+///   copy of the file written too, `/` between folders) or
+///   `package/folder_name` (`<name>`: the folder the package is written
+///   in, which must be the last part of the case name).
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -1385,6 +1394,8 @@ enum Mutation {
     Xml(XmlEdit),
     /// A change to a certificate a signed document is signed with.
     Cert(Doc, crate::sign::CertEdit),
+    /// A change to the files of the package as written.
+    Package(crate::imp::PackageEdit),
 }
 
 /// What to do to a Track File.
@@ -1686,6 +1697,45 @@ pub(crate) fn parse_xml_mutation(
     }))
 }
 
+/// A `package/<what>` mutation of value `v`.
+fn parse_package_edit(what: &str, v: &str) -> Result<crate::imp::PackageEdit, &'static str> {
+    use crate::imp::PackageEdit;
+    // A file of the package: a relative path of plain names.
+    let file = |s: &str| {
+        let s = s.trim();
+        (!s.is_empty()
+            && !s.starts_with('/')
+            && !s.contains(['\\', ':'])
+            && s.split('/').all(|p| !p.is_empty() && p != "." && p != ".."))
+        .then(|| s.to_string())
+    };
+    let pair = |v: &str| {
+        let (from, to) = v.split_once("->")?;
+        Some((file(from)?, file(to)?)).filter(|(f, t)| f != t)
+    };
+    match what {
+        "volindex" => match v {
+            "omit" => Ok(PackageEdit::OmitVolindex),
+            _ => v
+                .strip_prefix("truncate:")
+                .and_then(|n| n.parse().ok())
+                .map(PackageEdit::TruncateVolindex)
+                .ok_or("value is omit or truncate:<n>"),
+        },
+        "rename" => pair(v)
+            .map(|(f, t)| PackageEdit::Rename(f, t))
+            .ok_or("value is <file> -> <new name>"),
+        "copy" => pair(v)
+            .map(|(f, t)| PackageEdit::Copy(f, t))
+            .ok_or("value is <file> -> <name of the copy>"),
+        "folder_name" => file(v)
+            .filter(|n| !n.contains('/'))
+            .map(PackageEdit::FolderName)
+            .ok_or("value is a folder name"),
+        _ => Err("package/volindex, package/rename, package/copy or package/folder_name"),
+    }
+}
+
 fn parse_mutation(m: &MutationSpec, r: &Recipe) -> Result<Mutation, RecipeError> {
     if let Some((doc, path)) = m.target.split_once("/cert/") {
         let bad = |why: &str| invalid(format!("mutation {:?} = {:?}: {why}", m.target, m.value));
@@ -1713,8 +1763,13 @@ fn parse_mutation(m: &MutationSpec, r: &Recipe) -> Result<Mutation, RecipeError>
         return Ok(Mutation::Xml(x));
     }
     let bad = |why: &str| invalid(format!("mutation {:?} = {:?}: {why}", m.target, m.value));
+    if let Some(what) = m.target.strip_prefix("package/") {
+        return parse_package_edit(what, &m.value)
+            .map(Mutation::Package)
+            .map_err(bad);
+    }
     let rest = m.target.strip_prefix("trackfile/").ok_or_else(|| {
-        bad("target is not trackfile/, cpl/, pkl/, assetmap/, opl/, scm/ or supplemental/")
+        bad("target is not trackfile/, cpl/, pkl/, assetmap/, opl/, scm/, package/ or supplemental/")
     })?;
     let (role, field) = rest.split_once('/').ok_or_else(|| bad("no field"))?;
     if !r.track_files.iter().any(|t| t.role == role) {
@@ -3267,6 +3322,7 @@ impl Imp {
                 }
                 Mutation::Xml(e) => imp.xml_edits.push(e),
                 Mutation::Cert(doc, e) => imp.cert_edits.push((doc, e)),
+                Mutation::Package(e) => imp.package_edits.push(e),
             }
         }
         // A split into essence partitions that cannot be written is an
@@ -3297,8 +3353,18 @@ impl Imp {
             track_files: s.track_files.clone(),
             lists: s.lists.clone(),
         });
+        // The folder a package is written in is named after its case.
+        if let Some(folder) = imp.folder_name() {
+            if case.name.rsplit('/').next() != Some(folder) {
+                return Err(invalid(format!(
+                    "package/folder_name {folder:?}: the case {:?} is not named so",
+                    case.name
+                )));
+            }
+        }
         imp.readme = Some(crate::readme::readme(&r, &case));
         imp.case = Some(case);
+        imp.check_package_edits().map_err(invalid)?;
         Ok(imp)
     }
 }

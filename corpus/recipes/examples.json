@@ -3730,7 +3730,7 @@
     },
     {
       "base": "presets/app2v2016-base",
-      "description": "The App #2 2016 base package with these changes: in the picture Track File, the StoredWidth, StoredHeight, SampledWidth, SampledHeight, DisplayWidth and DisplayHeight of the File Descriptor are set to 3840, 2160, 3840, 2160, 3840 and 2160; the Xsiz, Ysiz, XTsiz and YTsiz of the JPEG2000SubDescriptor are set to 3840, 2160, 3840 and 2160. This breaks ST 2067-20:2016 §5.1.2 (image characteristics), reported as an error.",
+      "description": "The App #2 2016 base package with these changes: in the picture Track File, the StoredWidth, StoredHeight, SampledWidth, SampledHeight, DisplayWidth and DisplayHeight of the File Descriptor are set to 3840, 2160, 3840, 2160, 3840 and 2160; the Xsiz, Ysiz, XTsiz and YTsiz of the JPEG2000SubDescriptor are set to 3840, 2160, 3840 and 2160; bytes 3 to 10 of the body of the SIZ marker segment of each JPEG 2000 codestream are set to 00 00 0F 00 00 00 08 70; bytes 19 to 26 of the body of the SIZ marker segment of each JPEG 2000 codestream are set to 00 00 0F 00 00 00 08 70. This breaks ST 2067-20:2016 §5.1.2 (image characteristics), reported as an error.",
       "expected": {
         "code": "ST2067-20:2016:5.1.2/ImageCharacteristics",
         "severity": "Error"
@@ -4042,14 +4042,14 @@
     },
     {
       "base": "presets/app2e2023-uhd-ht",
-      "description": "The App #2E 2023 \"app2e2023-uhd-ht\" package with one change: in the picture Track File, the bytes 3 to 4 of the CodingStyleDefault of the JPEG2000SubDescriptor is set to 0002. This breaks ST 2067-21:2023 Annex I (ht codestream constraints), reported as an error.",
+      "description": "The App #2E 2023 \"app2e2023-uhd-ht\" package with these changes: in the picture Track File, the bytes 3 to 4 of the CodingStyleDefault of the JPEG2000SubDescriptor is set to 0002; bytes 3 to 4 of the body of the COD marker segment of each JPEG 2000 codestream are set to 00 02. This breaks ST 2067-21:2023 Annex I (ht codestream constraints), reported as an error.",
       "expected": {
         "code": "ST2067-21:2023:I/HtCodestreamConstraints",
         "severity": "Error"
       },
       "kind": "mutation",
       "name": "mutations/st2067-21-2023/ht-codestream-constraints",
-      "rule": "HT-J2K codestream parameters carried by the JPEG 2000 sub-descriptor (Rsiz, CAP, SIZ, COD) break the HT-J2K constraints table (2023 Table I.1, 2026 Table H.1).",
+      "rule": "HT-J2K codestream parameters (Rsiz, CAP, SIZ, COD, COC), as the JPEG 2000 sub-descriptor of the CPL carries them or as the main header of the codestream has them, break the HT-J2K constraints table (2023 Table I.1, 2026 Table H.1).",
       "standard": "ST 2067-21:2023",
       "title": "HT codestream constraints"
     },
@@ -4068,7 +4068,7 @@
     },
     {
       "base": "presets/app2e2026-b12-ht-nott",
-      "description": "The App #2E 2026 \"app2e2026-b12-ht-nott\" package with one change: in the picture Track File, the J2KExtendedCapabilities of the JPEG2000SubDescriptor is set to the bytes 000200000000000100000002003f. This breaks ST 2067-21:2026 Annex H (ht irv parameter b max), reported as an error.",
+      "description": "The App #2E 2026 \"app2e2026-b12-ht-nott\" package with these changes: in the picture Track File, the J2KExtendedCapabilities of the JPEG2000SubDescriptor is set to the bytes 000200000000000100000002003f; bytes 5 to 6 of the body of the CAP marker segment of each JPEG 2000 codestream are set to 00 3F. This breaks ST 2067-21:2026 Annex H (ht irv parameter b max), reported as an error.",
       "expected": {
         "code": "ST2067-21:2026:H/HtIrvParameterBMax",
         "severity": "Error"
@@ -4081,7 +4081,7 @@
     },
     {
       "base": "presets/app2e2026-b12-ht-nott",
-      "description": "The App #2E 2026 \"app2e2026-b12-ht-nott\" package with one change: in the picture Track File, the J2KExtendedCapabilities of the JPEG2000SubDescriptor is set to the bytes 0002000000000001000000020027. This goes against the recommendation of ST 2067-21:2026 Annex H (ht irv parameter b recommended); imferno reports it as a warning.",
+      "description": "The App #2E 2026 \"app2e2026-b12-ht-nott\" package with these changes: in the picture Track File, the J2KExtendedCapabilities of the JPEG2000SubDescriptor is set to the bytes 0002000000000001000000020027; bytes 5 to 6 of the body of the CAP marker segment of each JPEG 2000 codestream are set to 00 27. This goes against the recommendation of ST 2067-21:2026 Annex H (ht irv parameter b recommended); imferno reports it as a warning.",
       "expected": {
         "code": "ST2067-21:2026:H/HtIrvParameterBRecommended",
         "severity": "Warning"
@@ -4091,6 +4091,162 @@
       "rule": "HTJ2K irreversible (APP2.HT.IRV) codestream: the MAGB_P set signalled in Ccap15 allows parameter B above the recommended value for its bit depth and multiple component transform.",
       "standard": "ST 2067-21:2026",
       "title": "HT IRV parameter b recommended"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, each JPEG 2000 codestream is followed by the bytes FF 4F FF D9 in its picture element. This breaks ST 2067-21:2020 §5.5.1 (frame not one codestream), reported as an error.",
+      "expected": {
+        "code": "ST2067-21:2020:5.5.1/FrameNotOneCodestream",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-21-2020/frame-not-one-codestream",
+      "rule": "The first picture element of an Image Track File is not one JPEG 2000 codestream: it does not start with SOC, its main header or tile-parts cannot be followed to an EOC marker, or bytes follow that EOC.",
+      "standard": "ST 2067-21:2020",
+      "title": "Frame not one codestream"
+    },
+    {
+      "base": "presets/app2v2013-base",
+      "description": "The App #2 2013 base package with one change: in the picture Track File, each JPEG 2000 codestream is followed by the bytes FF 4F FF D9 in its picture element. This breaks ST 2067-20:2013 §5.1.4.1 (frame not one codestream), reported as an error.",
+      "expected": {
+        "code": "ST2067-20:2013:5.1.4.1/FrameNotOneCodestream",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-20-2013/frame-not-one-codestream",
+      "rule": "The first picture element of an Image Track File is not one JPEG 2000 codestream: it does not start with SOC, its main header or tile-parts cannot be followed to an EOC marker, or bytes follow that EOC.",
+      "standard": "ST 2067-20:2013",
+      "title": "Frame not one codestream"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the bytes 2 to 3 of the QuantizationDefault of the JPEG2000SubDescriptor is set to 0000. This breaks ST 2067-21:2020 §6.1.1 (codestream sub descriptor mismatch), reported as an error.",
+      "expected": {
+        "code": "ST2067-21:2020:6.1.1/CodestreamSubDescriptorMismatch",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-21-2020/codestream-sub-descriptor-mismatch",
+      "rule": "An item of the JPEG 2000 Picture Sub Descriptor in the Track File header (Rsiz, Xsiz to YTOsiz, Csiz, PictureComponentSizing, CodingStyleDefault, QuantizationDefault, J2KExtendedCapabilities) differs from the value in the main header of the codestream.",
+      "standard": "ST 2067-21:2020",
+      "title": "Codestream sub descriptor mismatch"
+    },
+    {
+      "base": "presets/app2v2016-base",
+      "description": "The App #2 2016 base package with one change: in the picture Track File, the bytes 2 to 3 of the QuantizationDefault of the JPEG2000SubDescriptor is set to 0000. This breaks ST 2067-20:2016 §6.1.2 (codestream sub descriptor mismatch), reported as an error.",
+      "expected": {
+        "code": "ST2067-20:2016:6.1.2/CodestreamSubDescriptorMismatch",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-20-2016/codestream-sub-descriptor-mismatch",
+      "rule": "An item of the JPEG 2000 Picture Sub Descriptor in the Track File header (Rsiz, Xsiz to YTOsiz, Csiz, PictureComponentSizing, CodingStyleDefault, QuantizationDefault) differs from the value in the main header of the codestream.",
+      "standard": "ST 2067-20:2016",
+      "title": "Codestream sub descriptor mismatch"
+    },
+    {
+      "base": "presets/app2e2020-ycc-p5994",
+      "description": "The App #2E 2020 \"app2e2020-ycc-p5994\" package with these changes: in the picture Track File, bytes 37 to 45 of the body of the SIZ marker segment of each JPEG 2000 codestream are set to 0B 01 01 0B 02 01 0B 02 01; the PictureComponentSizing of the JPEG2000SubDescriptor is set to a batch of 3 items: 0b0101, 0b0201 and 0b0201. This breaks ST 2067-21:2020 §6.4.1 (component depth value), reported as an error.",
+      "expected": {
+        "code": "ST2067-21:2020:6.4.1/ComponentDepthValue",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-21-2020/component-depth-value",
+      "rule": "The ComponentDepth of the CDCI descriptor in the Track File header is not the bit depth of the codestream's components (Ssiz + 1).",
+      "standard": "ST 2067-21:2020",
+      "title": "Component depth value"
+    },
+    {
+      "base": "presets/app2v2013-base",
+      "description": "The App #2 2013 base package with these changes: in the picture Track File, bytes 37 to 45 of the body of the SIZ marker segment of each JPEG 2000 codestream are set to 0B 01 01 0B 02 01 0B 02 01; the PictureComponentSizing of the JPEG2000SubDescriptor is set to a batch of 3 items: 0b0101, 0b0201 and 0b0201. This breaks ST 2067-20:2013 §6.1.2.3.1 (component depth value), reported as an error.",
+      "expected": {
+        "code": "ST2067-20:2013:6.1.2.3.1/ComponentDepthValue",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-20-2013/component-depth-value",
+      "rule": "The ComponentDepth of the CDCI descriptor in the Track File header is not the bit depth of the codestream's components (Ssiz + 1).",
+      "standard": "ST 2067-20:2013",
+      "title": "Component depth value"
+    },
+    {
+      "base": "presets/app2e2023-uhd-ht",
+      "description": "The App #2E 2023 \"app2e2023-uhd-ht\" package with one change: in the picture Track File, the TLM marker segment is left out of each JPEG 2000 codestream. This breaks ST 2067-21:2023 Annex I (ht tlm missing), reported as an error.",
+      "expected": {
+        "code": "ST2067-21:2023:I/HtTlmMissing",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-21-2023/ht-tlm-missing",
+      "rule": "The HT-J2K codestream has no TLM marker segment in its main header (2023 Table I.1, 2026 Table H.1).",
+      "standard": "ST 2067-21:2023",
+      "title": "HT tlm missing"
+    },
+    {
+      "base": "presets/app2e2023-uhd-ht",
+      "description": "The App #2E 2023 \"app2e2023-uhd-ht\" package with one change: in the picture Track File, each JPEG 2000 codestream has a POC marker segment in its main header, of the body 00 00 00 01 03 03 02. This breaks ST 2067-21:2023 Annex I (ht poc present), reported as an error.",
+      "expected": {
+        "code": "ST2067-21:2023:I/HtPocPresent",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-21-2023/ht-poc-present",
+      "rule": "The HT-J2K codestream has a POC marker segment, in its main header or a tile-part header (2023 Table I.1, 2026 Table H.1).",
+      "standard": "ST 2067-21:2023",
+      "title": "HT poc present"
+    },
+    {
+      "base": "presets/app2e2026-b12-ht-nott",
+      "description": "The App #2E 2026 \"app2e2026-b12-ht-nott\" package with one change: in the picture Track File, each JPEG 2000 codestream has a PPM marker segment in its main header, of the body 00 00 00 00 00. This breaks ST 2067-21:2026 Annex H (ht ppm present), reported as an error.",
+      "expected": {
+        "code": "ST2067-21:2026:H/HtPpmPresent",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-21-2026/ht-ppm-present",
+      "rule": "The HT-J2K codestream has a PPM marker segment in its main header (2023 Table I.1, 2026 Table H.1).",
+      "standard": "ST 2067-21:2026",
+      "title": "HT ppm present"
+    },
+    {
+      "base": "presets/app2e2026-b12-ht-nott",
+      "description": "The App #2E 2026 \"app2e2026-b12-ht-nott\" package with one change: in the picture Track File, each JPEG 2000 codestream holds all its tile data in one tile-part. This breaks ST 2067-21:2026 Annex H (ht tile parts), reported as an error.",
+      "expected": {
+        "code": "ST2067-21:2026:H/HtTileParts",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-21-2026/ht-tile-parts",
+      "rule": "The HT-J2K codestream does not have the tile-parts its progression order requires: one per resolution (number of decomposition levels plus one) for LRCP, RLCP and RPCL, one per component for CPRL (2023 Table I.1); one per resolution (2026 Table H.1).",
+      "standard": "ST 2067-21:2026",
+      "title": "HT tile parts"
+    },
+    {
+      "base": "presets/app2e2023-uhd-ht",
+      "description": "The App #2E 2023 \"app2e2023-uhd-ht\" package with these changes: in the picture Track File, bytes 5 to 6 of the body of the CAP marker segment of each JPEG 2000 codestream are set to 00 24; the J2KExtendedCapabilities of the JPEG2000SubDescriptor is set to the bytes 0002000000000001000000020024. This breaks ST 2067-21:2023 Annex I (ht parameter b above table), reported as an error.",
+      "expected": {
+        "code": "ST2067-21:2023:I/HtParameterBAboveTable",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-21-2023/ht-parameter-b-above-table",
+      "rule": "The MAGB_P set of the HT-J2K codestream's Ccap15 gives a parameter B above the value the table gives for its bit depth, multiple component transform and (reversible) number of decomposition levels: 2023 Tables I.2 (APP2.HT.REV) and I.3 (APP2.HT.IRV), 2026 Table H.2 (APP2.HT.REV).",
+      "standard": "ST 2067-21:2023",
+      "title": "HT parameter b above table"
+    },
+    {
+      "base": "presets/app2e2023-uhd-ht",
+      "description": "The App #2E 2023 \"app2e2023-uhd-ht\" package with these changes: in the picture Track File, bytes 5 to 6 of the body of the CAP marker segment of each JPEG 2000 codestream are set to 00 22; the J2KExtendedCapabilities of the JPEG2000SubDescriptor is set to the bytes 0002000000000001000000020022. This goes against the recommendation of ST 2067-21:2023 Annex I (ht parameter b below table); imferno reports it as a warning.",
+      "expected": {
+        "code": "ST2067-21:2023:I/HtParameterBBelowTable",
+        "severity": "Warning"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-21-2023/ht-parameter-b-below-table",
+      "rule": "The MAGB_P set of the HT-J2K codestream's Ccap15 gives a parameter B below the value the table gives for its bit depth, multiple component transform and (reversible) number of decomposition levels: 2023 Tables I.2 (APP2.HT.REV) and I.3 (APP2.HT.IRV), 2026 Table H.2 (APP2.HT.REV).",
+      "standard": "ST 2067-21:2023",
+      "title": "HT parameter b below table"
     },
     {
       "base": "presets/app2e2020-ycc-p5994",

@@ -1,4 +1,4 @@
-format = 4
+format = 5
 name = "channel-assignment-missing"
 case = "mutations/st2067-2-2020/channel-assignment-missing"
 seed = 5

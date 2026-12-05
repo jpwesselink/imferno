@@ -34,10 +34,10 @@ agree. Compression is about 200:1 of the uncompressed picture (HTJ2K about
   with bits 11-15 zero, and MAGB_P 3 for parameter B 11 of Table I.3
   (Ssiz 9, SGcod.C 1). OpenJPH writes MAGB_P 0, so `fixup.py` sets Ccap15.
   The step size (`-qstep 0.04`) keeps the largest QCD exponent at 11, so
-  no sub-band has more than B magnitude bits (one guard bit). The meaning
-  of parameter B is from ISO/IEC 15444-15, which is not at hand: the card
-  meets it both as a bound on the magnitude bits the QCD allows and on
-  those used.
+  no sub-band has more than B magnitude bits (one guard bit). Parameter B
+  bounds the HT cleanup magnitudes (ITU-T T.814 | ISO/IEC 15444-15 8.7.3,
+  A.3.7): the card meets it both as a bound on the magnitude bits the QCD
+  allows and on those used.
 - `imf2k-hd-ycc422-b10.j2c` and `imf4k-uhd-rgb-b12.j2c`: the IMF profiles
   of ISO/IEC 15444-1 (Rsiz, levels, code-blocks, precincts, CPRL,
   tile-parts per component, TLM) as OpenJPEG's `-IMF` option applies and
@@ -50,9 +50,12 @@ agree. Compression is about 200:1 of the uncompressed picture (HTJ2K about
   one tile-part per component match the IMF cards; nothing in ST
   2067-20:2013 rules them out.
 
-imferno itself does not read these codestream constraints (TLM,
-tile-parts, MAGB_P against Table I.3); the test above checks them for the
-cards.
+imferno checks the HT-J2K constraints on the codestream of the first
+frame of an App #2E 2023 or 2026 Image Track File (TLM, POC and PPM
+markers, tile-parts, MAGB_P against Tables I.2, I.3 and H.2, and the rows
+the sub-descriptor carries), and on every card the sub-descriptor against
+the main header; the constraints of the ISO/IEC 15444-1 profiles (the
+IMF and Broadcast Contribution cards) are not checked.
 
 ## The card
 

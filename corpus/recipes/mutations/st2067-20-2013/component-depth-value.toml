@@ -1,0 +1,30 @@
+format = 5
+name = "component-depth-value"
+case = "mutations/st2067-20-2013/component-depth-value"
+seed = 1
+description = "The App #2 2013 base package with these changes: in the picture Track File, bytes 37 to 45 of the body of the SIZ marker segment of each JPEG 2000 codestream are set to 0B 01 01 0B 02 01 0B 02 01; the PictureComponentSizing of the JPEG2000SubDescriptor is set to a batch of 3 items: 0b0101, 0b0201 and 0b0201. This breaks ST 2067-20:2013 §6.1.2.3.1 (component depth value), reported as an error."
+expect = "ST2067-20:2013:6.1.2.3.1/ComponentDepthValue Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2013"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/codestream/patch/SIZ"
+value = "patch:36:0b01010b02010b0201"
+
+[[mutation]]
+target = "trackfile/picture/item/JPEG2000SubDescriptor/PictureComponentSizing"
+value = "hex:00000003000000030b01010b02010b0201"

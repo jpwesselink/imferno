@@ -1,4 +1,4 @@
-format = 4
+format = 5
 name = "essence-container-invalid"
 case = "mutations/st2067-201-2026/essence-container-invalid"
 seed = 16

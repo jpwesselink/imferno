@@ -1,4 +1,4 @@
-format = 4
+format = 5
 name = "cryptographic-framework-label-missing"
 case = "mutations/st429-6-2006/cryptographic-framework-label-missing"
 seed = 28

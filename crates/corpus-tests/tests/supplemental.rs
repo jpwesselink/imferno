@@ -316,7 +316,7 @@ fn supplemental_cases_build_the_same_bytes() {
 /// the version file's CPL.
 #[test]
 fn the_originals_timed_text_is_checked_for_its_duration() {
-    let text = r#"format = 4
+    let text = r#"format = 5
 name = "timed-text-from-the-original"
 seed = 43
 description = "x"

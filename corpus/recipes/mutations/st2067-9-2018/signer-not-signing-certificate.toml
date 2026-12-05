@@ -1,4 +1,4 @@
-format = 4
+format = 5
 name = "signer-not-signing-certificate"
 case = "mutations/st2067-9-2018/signer-not-signing-certificate"
 seed = 24

@@ -1,4 +1,4 @@
-format = 4
+format = 5
 name = "deprecated-color-scheme"
 case = "mutations/st2067-102-2022/deprecated-color-scheme"
 seed = 12

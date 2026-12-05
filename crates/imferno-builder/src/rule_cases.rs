@@ -317,7 +317,7 @@ pub fn committed_preset(name: &str) -> Option<u64> {
 /// The committed recipe of two CPLs, of App #2E 2023 and 2026, sharing
 /// one picture Track File.
 pub const TWO_EDITIONS: &str = r#"
-format = 4
+format = 5
 name = "app2e-two-editions"
 case = "presets/app2e-two-editions"
 seed = 7
@@ -1340,7 +1340,7 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     on(APP2_2016, "ST2067-20:2016:6.1.2.4.2/J2CLayoutValue", E, &[("trackfile/picture/item/JPEG2000SubDescriptor/J2CLayout", "hex:52084708420800000000000000000000")]),
     on(APP2_2016, "ST2067-20:2016:6.1.2.4.1/Jpeg2000SubDescriptor", W, &[("trackfile/picture/item/descriptor/SubDescriptors", "refs:")]),
     // A UHD frame: no column of Table 2.
-    on(APP2_2016, "ST2067-20:2016:5.1.2/ImageCharacteristics", E, &[("trackfile/picture/item/descriptor/StoredWidth", "u32:3840"), ("trackfile/picture/item/descriptor/StoredHeight", "u32:2160"), ("trackfile/picture/item/descriptor/SampledWidth", "u32:3840"), ("trackfile/picture/item/descriptor/SampledHeight", "u32:2160"), ("trackfile/picture/item/descriptor/DisplayWidth", "u32:3840"), ("trackfile/picture/item/descriptor/DisplayHeight", "u32:2160"), ("trackfile/picture/item/JPEG2000SubDescriptor/Xsiz", "u32:3840"), ("trackfile/picture/item/JPEG2000SubDescriptor/Ysiz", "u32:2160"), ("trackfile/picture/item/JPEG2000SubDescriptor/XTsiz", "u32:3840"), ("trackfile/picture/item/JPEG2000SubDescriptor/YTsiz", "u32:2160")]),
+    on(APP2_2016, "ST2067-20:2016:5.1.2/ImageCharacteristics", E, &[("trackfile/picture/item/descriptor/StoredWidth", "u32:3840"), ("trackfile/picture/item/descriptor/StoredHeight", "u32:2160"), ("trackfile/picture/item/descriptor/SampledWidth", "u32:3840"), ("trackfile/picture/item/descriptor/SampledHeight", "u32:2160"), ("trackfile/picture/item/descriptor/DisplayWidth", "u32:3840"), ("trackfile/picture/item/descriptor/DisplayHeight", "u32:2160"), ("trackfile/picture/item/JPEG2000SubDescriptor/Xsiz", "u32:3840"), ("trackfile/picture/item/JPEG2000SubDescriptor/Ysiz", "u32:2160"), ("trackfile/picture/item/JPEG2000SubDescriptor/XTsiz", "u32:3840"), ("trackfile/picture/item/JPEG2000SubDescriptor/YTsiz", "u32:2160"), ("trackfile/picture/codestream/patch/SIZ", "patch:2:00000f0000000870"), ("trackfile/picture/codestream/patch/SIZ", "patch:18:00000f0000000870")]),
     on(APP2_2016_RGB, "ST2067-20:2016:6.1.2.2.1/ComponentMaxRef", E, &[("trackfile/picture/item/descriptor/ComponentMaxRef", "remove")]),
     on(APP2_2016_RGB, "ST2067-20:2016:6.1.2.2.1/ComponentMinRef", E, &[("trackfile/picture/item/descriptor/ComponentMinRef", "remove")]),
     on(APP2_2016_RGB, "ST2067-20:2016:6.1.2.2.2/ComponentRefValues", E, &[("trackfile/picture/item/descriptor/ComponentMaxRef", "u32:1000")]),
@@ -1367,12 +1367,31 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     on(APP2E_2023, "ST2067-21:2023:6.2.1/DisplayF2OffsetProgressive", W, &[("trackfile/picture/item/descriptor/DisplayF2Offset", "hex:00000000")]),
     on(APP2E_2023_HT, "ST2067-21:2023:6.5.1/J2KExtendedCapabilities", E, &[("trackfile/picture/item/JPEG2000SubDescriptor/J2KExtendedCapabilities", "remove")]),
     // Two quality layers.
-    on(APP2E_2023_HT, "ST2067-21:2023:I/HtCodestreamConstraints", E, &[("trackfile/picture/item/JPEG2000SubDescriptor/CodingStyleDefault", "patch:2:0002")]),
+    on(APP2E_2023_HT, "ST2067-21:2023:I/HtCodestreamConstraints", E, &[("trackfile/picture/item/JPEG2000SubDescriptor/CodingStyleDefault", "patch:2:0002"), ("trackfile/picture/codestream/patch/COD", "patch:2:0002")]),
     on(APP2E_2026, "ST2067-21:2026:6.5.2/J2K8KResolution", E, &[("trackfile/picture/item/descriptor/PictureCompression", "hex:060e2b340401010d0401020203010403")]),
     // Ccap15: HTIRV, MAGB_P 31 (B 74).
-    on(APP2E_2026_HT, "ST2067-21:2026:H/HtIrvParameterBMax", E, &[("trackfile/picture/item/JPEG2000SubDescriptor/J2KExtendedCapabilities", "hex:000200000000000100000002003f")]),
+    on(APP2E_2026_HT, "ST2067-21:2026:H/HtIrvParameterBMax", E, &[("trackfile/picture/item/JPEG2000SubDescriptor/J2KExtendedCapabilities", "hex:000200000000000100000002003f"), ("trackfile/picture/codestream/patch/CAP", "patch:4:003f")]),
     // Ccap15: HTIRV, MAGB_P 7 (B 15), above 14 for 12 bits with the colour transform.
-    on(APP2E_2026_HT, "ST2067-21:2026:H/HtIrvParameterBRecommended", W, &[("trackfile/picture/item/JPEG2000SubDescriptor/J2KExtendedCapabilities", "hex:0002000000000001000000020027")]),
+    on(APP2E_2026_HT, "ST2067-21:2026:H/HtIrvParameterBRecommended", W, &[("trackfile/picture/item/JPEG2000SubDescriptor/J2KExtendedCapabilities", "hex:0002000000000001000000020027"), ("trackfile/picture/codestream/patch/CAP", "patch:4:0027")]),
+    // ── The JPEG 2000 codestream of the first frame ──
+    // Bytes after the EOC marker of each frame's codestream.
+    m("ST2067-21:2020:5.5.1/FrameNotOneCodestream", E, &[("trackfile/picture/codestream/trailing", "hex:ff4fffd9")]),
+    on(APP2_2013, "ST2067-20:2013:5.1.4.1/FrameNotOneCodestream", E, &[("trackfile/picture/codestream/trailing", "hex:ff4fffd9")]),
+    // The sub-descriptor's QuantizationDefault gives another first step size.
+    m("ST2067-21:2020:6.1.1/CodestreamSubDescriptorMismatch", E, &[("trackfile/picture/item/JPEG2000SubDescriptor/QuantizationDefault", "patch:1:0000")]),
+    on(APP2_2016, "ST2067-20:2016:6.1.2/CodestreamSubDescriptorMismatch", E, &[("trackfile/picture/item/JPEG2000SubDescriptor/QuantizationDefault", "patch:1:0000")]),
+    // 12-bit components (codestream and sub-descriptor); ComponentDepth 10.
+    on(APP2E_2020_YCC, "ST2067-21:2020:6.4.1/ComponentDepthValue", E, &[("trackfile/picture/codestream/patch/SIZ", "patch:36:0b01010b02010b0201"), ("trackfile/picture/item/JPEG2000SubDescriptor/PictureComponentSizing", "hex:00000003000000030b01010b02010b0201")]),
+    on(APP2_2013, "ST2067-20:2013:6.1.2.3.1/ComponentDepthValue", E, &[("trackfile/picture/codestream/patch/SIZ", "patch:36:0b01010b02010b0201"), ("trackfile/picture/item/JPEG2000SubDescriptor/PictureComponentSizing", "hex:00000003000000030b01010b02010b0201")]),
+    on(APP2E_2023_HT, "ST2067-21:2023:I/HtTlmMissing", E, &[("trackfile/picture/codestream/TLM", "remove")]),
+    // A progression order change: RPCL for the first layer, resolutions 0 to 2.
+    on(APP2E_2023_HT, "ST2067-21:2023:I/HtPocPresent", E, &[("trackfile/picture/codestream/POC", "add:hex:00000001030302")]),
+    on(APP2E_2026_HT, "ST2067-21:2026:H/HtPpmPresent", E, &[("trackfile/picture/codestream/PPM", "add:hex:0000000000")]),
+    // RPCL with 5 levels in one tile-part instead of 6.
+    on(APP2E_2026_HT, "ST2067-21:2026:H/HtTileParts", E, &[("trackfile/picture/codestream/tile_parts", "one")]),
+    // 10 bits, colour transform: Table I.3 gives B 11 (MAGB_P 3); 4 gives B 12, 2 gives B 10.
+    on(APP2E_2023_HT, "ST2067-21:2023:I/HtParameterBAboveTable", E, &[("trackfile/picture/codestream/patch/CAP", "patch:4:0024"), ("trackfile/picture/item/JPEG2000SubDescriptor/J2KExtendedCapabilities", "hex:0002000000000001000000020024")]),
+    on(APP2E_2023_HT, "ST2067-21:2023:I/HtParameterBBelowTable", W, &[("trackfile/picture/codestream/patch/CAP", "patch:4:0022"), ("trackfile/picture/item/JPEG2000SubDescriptor/J2KExtendedCapabilities", "hex:0002000000000001000000020022")]),
     // ── ST 2067-21:2020, Y'C'BC'R picture descriptor ──
     on(APP2E_2020_YCC, "ST2067-21:2020:6.2.1/CodingEquationsMissing", E, &[("trackfile/picture/item/descriptor/CodingEquations", "remove")]),
     on(APP2E_2020_YCC, "ST2067-21:2020:6.2.3/CodingEquationsUnknown", E, &[("trackfile/picture/item/descriptor/CodingEquations", "hex:060e2b340401010104010101027f0000")]),

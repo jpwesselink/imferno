@@ -1,4 +1,4 @@
-format = 4
+format = 5
 name = "mca-content-invalid"
 case = "mutations/st2067-201-2026/mca-content-invalid"
 seed = 16

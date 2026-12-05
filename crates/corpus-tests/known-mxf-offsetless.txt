@@ -77,10 +77,7 @@ ST2067-21:2020:B.2/ColorPrimaryValue
 ST2067-21:2020:B.2/MasteringDisplayPrimariesOrder
 ST2067-21:2023:6.2.1/DisplayF2OffsetProgressive
 ST2067-21:2023:6.5.1/J2KExtendedCapabilities
-ST2067-21:2023:I/HtCodestreamConstraints
 ST2067-21:2026:6.5.2/J2K8KResolution
-ST2067-21:2026:H/HtIrvParameterBMax
-ST2067-21:2026:H/HtIrvParameterBRecommended
 ST2067-50:2018:5.2/ColorPrimaries
 ST2067-50:2018:5.2/ContainerConstraintsSubDescriptorMissing
 ST2067-50:2018:5.2/DescriptorItemNotAllowed

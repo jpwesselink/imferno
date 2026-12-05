@@ -1,4 +1,4 @@
-format = 4
+format = 5
 name = "macro-order"
 case = "mutations/st2067-100-2014/macro-order"
 seed = 12

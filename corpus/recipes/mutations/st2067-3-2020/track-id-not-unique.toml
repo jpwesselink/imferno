@@ -1,4 +1,4 @@
-format = 4
+format = 5
 name = "track-id-not-unique"
 case = "mutations/st2067-3-2020/track-id-not-unique"
 seed = 5

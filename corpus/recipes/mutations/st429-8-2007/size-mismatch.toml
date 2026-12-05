@@ -1,4 +1,4 @@
-format = 4
+format = 5
 name = "size-mismatch"
 case = "mutations/st429-8-2007/size-mismatch"
 seed = 1

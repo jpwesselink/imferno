@@ -55,6 +55,10 @@ pub mod isxd;
 /// ST 2067-202 rules on the essence of an ISXD Track File (§5.3, §7.4,
 /// §8.1, §8.3).
 pub mod isxd_essence;
+/// The marker segments of a JPEG 2000 codestream (main header, tile-part
+/// headers), for the checks of the picture essence of Application #2 and
+/// #2E Image Track Files.
+pub mod j2k;
 /// The symbols of the SMPTE Labels register, generated from it.
 mod label_symbols;
 /// The register symbol of a SMPTE label by its UL (the reverse of

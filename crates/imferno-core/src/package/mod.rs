@@ -5461,6 +5461,9 @@ impl Imferno {
         // The Track Files whose essence is encrypted, in the order read,
         // for the EncryptedEssenceNotChecked notice.
         let mut encrypted_essence: Vec<(ImfUuid, PathBuf)> = Vec::new();
+        // The first frame's codestream of the JPEG 2000 Image Track Files
+        // read, for the codestream checks of the CPLs that play them.
+        let mut image_essence: HashMap<ImfUuid, crate::validation::ImageEssence> = HashMap::new();
         let mut sadm_files: HashMap<
             ImfUuid,
             (PathBuf, crate::mxf::sadm_track_file::TrackFileHeader),
@@ -5904,6 +5907,19 @@ impl Imferno {
                                         })
                                         .unwrap_or_default(),
                                 );
+                            // The first frame of a JPEG 2000 Image Track
+                            // File, for the codestream checks of the
+                            // Application #2 and #2E CPLs that play it (run
+                            // once every file is read). An encrypted frame
+                            // is read only when it is all plaintext.
+                            let j2k_descriptor = (crate::mxf::image::is_image(&regxml)
+                                && !crate::mxf::aces::is_aces(&regxml))
+                            .then(|| crate::mxf::sadm_track_file::read_header(&regxml))
+                            .flatten()
+                            .map(|h| h.descriptor)
+                            .filter(crate::mxf::j2k::is_j2k_descriptor);
+                            let mut first_frame = None;
+                            let mut frame_at = None;
                             if encrypted {
                                 let triplets = reader()
                                     .ok()
@@ -5911,16 +5927,43 @@ impl Imferno {
                                         crate::mxf::partitions::first_encrypted_triplets(&mut r)
                                     })
                                     .unwrap_or_default();
+                                // An Image Track File whose frames carry no
+                                // enciphered byte (frame integrity, ST
+                                // 2067-2 §5.2.4) is read; another is not.
                                 let readable_image = crate::mxf::image::is_image(&regxml)
                                     && !crate::mxf::aces::is_aces(&regxml)
                                     && crate::mxf::encryption::plaintext_readable(
                                         &regxml, &triplets,
                                     );
+                                if readable_image && j2k_descriptor.is_some() {
+                                    first_frame = reader().ok().and_then(|mut r| {
+                                        crate::mxf::j2k::plaintext_frame(&mut r, &triplets)
+                                    });
+                                    frame_at = triplets.first().map(|t| t.at);
+                                }
                                 if !readable_image
                                     && !encrypted_essence.iter().any(|(id, _)| *id == asset.id)
                                 {
                                     encrypted_essence.push((asset.id, path.clone()));
                                 }
+                            } else if j2k_descriptor.is_some() {
+                                if let Some((at, v)) = reader().ok().and_then(|mut r| {
+                                    crate::mxf::partitions::first_essence_element_at(&mut r)
+                                }) {
+                                    frame_at = Some(at);
+                                    first_frame = Some(v);
+                                }
+                            }
+                            if let (Some(descriptor), Some(frame)) = (j2k_descriptor, first_frame) {
+                                image_essence.insert(
+                                    asset.id,
+                                    crate::validation::ImageEssence {
+                                        path: path.clone(),
+                                        frame_at,
+                                        descriptor: Some(descriptor),
+                                        codestream: crate::mxf::j2k::parse(&frame).map_err(|e| e.0),
+                                    },
+                                );
                             }
                             // ST 2067-2 §5.5 Ancillary Data Track Files and the
                             // Track Files of AncillaryDataSequence (§6.3.4) and
@@ -6442,6 +6485,7 @@ impl Imferno {
                     sadm_files.remove(&asset.id);
                     aces_read.remove(&asset.id);
                     encrypted_essence.retain(|(id, _)| *id != asset.id);
+                    image_essence.remove(&asset.id);
                     core_files.remove(&crate::mxf::core_track_file::key(&asset.id));
                 }
 
@@ -6541,6 +6585,15 @@ impl Imferno {
         // ST 2067-203 / ST 2067-204 Track Files.
         if !sadm_files.is_empty() {
             self.validate_sadm_track_files(report, &sadm_files, &pins, spec_ed);
+        }
+
+        // The codestream checks of Application #2 and #2E, per CPL edition,
+        // on the Image Track Files its Main Image Virtual Track plays.
+        for issue in crate::validation::codestream_issues(
+            self.composition_playlists.values(),
+            &image_essence,
+        ) {
+            report.add(issue);
         }
 
         if !encrypted_essence.is_empty() {
@@ -7877,8 +7930,8 @@ fn encrypted_essence_notice(files: &[(ImfUuid, PathBuf)]) -> ValidationIssue {
         "ST 429-6 encrypted essence (Encrypted Triplets, or the Encrypted Essence Container \
          label) in: {}. Without the key imferno checks the file structure, the header \
          metadata, the index tables and the items of the encrypted triplets, but not the \
-         essence they carry, such as IAB frames, ISXD documents, ANC packets, timed text \
-         resources or ACES images. The report is not fully validated.",
+         essence they carry, such as JPEG 2000 codestreams, IAB frames, ISXD documents, ANC \
+         packets, timed text resources or ACES images. The report is not fully validated.",
         listed.join("; ")
     ))
 }

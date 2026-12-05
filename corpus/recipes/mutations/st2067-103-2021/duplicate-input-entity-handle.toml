@@ -1,4 +1,4 @@
-format = 4
+format = 5
 name = "duplicate-input-entity-handle"
 case = "mutations/st2067-103-2021/duplicate-input-entity-handle"
 seed = 12

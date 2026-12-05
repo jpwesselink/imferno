@@ -1,4 +1,4 @@
-format = 4
+format = 5
 name = "track-file-channel-assignment"
 case = "mutations/st2067-204-2026-05/track-file-channel-assignment"
 seed = 19

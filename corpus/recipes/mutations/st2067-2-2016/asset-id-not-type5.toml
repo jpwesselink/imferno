@@ -1,4 +1,4 @@
-format = 4
+format = 5
 name = "asset-id-not-type5"
 case = "mutations/st2067-2-2016/asset-id-not-type5"
 seed = 2

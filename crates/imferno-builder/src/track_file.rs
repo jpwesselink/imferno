@@ -540,12 +540,24 @@ impl PictureBuilder {
                 if self.ht { 0x40 } else { 0 },
             ),
             quantization_default: quantization(self.levels(), self.bit_depth),
-            // Pcap15 only; Ccap15: HTIRV (bit 5) and the MAGB_P whose
-            // parameter B covers the magnitude bits the QCD gives (the bit
-            // depth, within ST 2067-21:2026 Table H.3).
+            // Pcap15 only; Ccap15: HTIRV (bit 5) and the MAGB_P of the
+            // parameter B that ST 2067-21:2023 Table I.3 gives for the bit
+            // depth and the colour transform (the most 2026 Table H.3
+            // recommends), which covers the magnitude bits the QCD gives
+            // (the bit depth); B is those bits for a depth with no row.
             capabilities: self.ht.then(|| {
-                let b = magnitude_bits(&quantization(self.levels(), self.bit_depth));
-                (1u32 << 17, vec![0x0020 | magb_p(b)])
+                let bits = magnitude_bits(&quantization(self.levels(), self.bit_depth));
+                let rgb = self.color == ColorModel::Rgb444;
+                let b = match (self.bit_depth, rgb) {
+                    (8, _) => 9,
+                    (10, _) => 11,
+                    (12, false) => 13,
+                    (12, true) => 14,
+                    (16, false) => 17,
+                    (16, true) => 18,
+                    _ => bits,
+                };
+                (1u32 << 17, vec![0x0020 | magb_p(b.max(bits))])
             }),
         }
     }

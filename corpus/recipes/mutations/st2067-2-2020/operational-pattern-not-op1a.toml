@@ -1,4 +1,4 @@
-format = 4
+format = 5
 name = "operational-pattern-not-op1a"
 case = "mutations/st2067-2-2020/operational-pattern-not-op1a"
 seed = 5

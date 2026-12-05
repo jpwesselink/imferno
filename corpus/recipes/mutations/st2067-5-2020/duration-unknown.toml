@@ -1,4 +1,4 @@
-format = 4
+format = 5
 name = "duration-unknown"
 case = "mutations/st2067-5-2020/duration-unknown"
 seed = 5

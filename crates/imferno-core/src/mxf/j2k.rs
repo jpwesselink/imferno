@@ -1,0 +1,458 @@
+//! The marker segments of a JPEG 2000 codestream (ITU-T T.800 | ISO/IEC
+//! 15444-1 Annex A, with the CAP marker of ITU-T T.814 | ISO/IEC 15444-15):
+//! the main header and the tile-part headers, walked by the tile-part
+//! lengths. No packet or code-block data is read or decoded.
+//!
+//! [`parse`] reads one codestream: the value of one frame-wrapped picture
+//! element. A main header longer than [`MAX_HEADER_BYTES`] or more than
+//! [`MAX_TILE_PARTS`] tile-parts are not read.
+
+/// Most bytes of a main header or tile-part header read.
+pub const MAX_HEADER_BYTES: usize = 1 << 20;
+/// Most tile-parts read.
+pub const MAX_TILE_PARTS: usize = 4096;
+
+/// SOC, start of codestream.
+pub const SOC: u16 = 0xff4f;
+/// CAP, extended capabilities.
+pub const CAP: u16 = 0xff50;
+/// SIZ, image and tile size.
+pub const SIZ: u16 = 0xff51;
+/// COD, coding style default.
+pub const COD: u16 = 0xff52;
+/// COC, coding style component.
+pub const COC: u16 = 0xff53;
+/// TLM, tile-part lengths.
+pub const TLM: u16 = 0xff55;
+/// PLM, packet length, main header.
+pub const PLM: u16 = 0xff57;
+/// PLT, packet length, tile-part header.
+pub const PLT: u16 = 0xff58;
+/// QCD, quantization default.
+pub const QCD: u16 = 0xff5c;
+/// QCC, quantization component.
+pub const QCC: u16 = 0xff5d;
+/// RGN, region of interest.
+pub const RGN: u16 = 0xff5e;
+/// POC, progression order change.
+pub const POC: u16 = 0xff5f;
+/// PPM, packed packet headers, main header.
+pub const PPM: u16 = 0xff60;
+/// PPT, packed packet headers, tile-part header.
+pub const PPT: u16 = 0xff61;
+/// COM, comment.
+pub const COM: u16 = 0xff64;
+/// SOT, start of tile-part.
+pub const SOT: u16 = 0xff90;
+/// SOD, start of data.
+pub const SOD: u16 = 0xff93;
+/// EOC, end of codestream.
+pub const EOC: u16 = 0xffd9;
+
+/// The name of a marker, for messages.
+pub fn marker_name(marker: u16) -> String {
+    match marker {
+        SOC => "SOC".into(),
+        CAP => "CAP".into(),
+        SIZ => "SIZ".into(),
+        COD => "COD".into(),
+        COC => "COC".into(),
+        TLM => "TLM".into(),
+        PLM => "PLM".into(),
+        PLT => "PLT".into(),
+        QCD => "QCD".into(),
+        QCC => "QCC".into(),
+        RGN => "RGN".into(),
+        POC => "POC".into(),
+        PPM => "PPM".into(),
+        PPT => "PPT".into(),
+        COM => "COM".into(),
+        SOT => "SOT".into(),
+        SOD => "SOD".into(),
+        EOC => "EOC".into(),
+        m => format!("{m:04X}h"),
+    }
+}
+
+/// The SIZ marker segment (T.800 A.5.1).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Siz {
+    pub rsiz: u16,
+    pub xsiz: u32,
+    pub ysiz: u32,
+    pub xosiz: u32,
+    pub yosiz: u32,
+    pub xtsiz: u32,
+    pub ytsiz: u32,
+    pub xtosiz: u32,
+    pub ytosiz: u32,
+    /// (Ssiz, XRsiz, YRsiz) per component.
+    pub components: Vec<(u8, u8, u8)>,
+}
+
+impl Siz {
+    /// The bit depth of component `i`: the low 7 bits of Ssiz, plus one.
+    pub fn bit_depth(&self, i: usize) -> Option<u32> {
+        self.components
+            .get(i)
+            .map(|(s, _, _)| u32::from(s & 0x7f) + 1)
+    }
+}
+
+/// One tile-part: its SOT values and the markers of its header.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TilePart {
+    /// Offset of its SOT marker in the codestream.
+    pub at: usize,
+    pub isot: u16,
+    pub psot: u32,
+    pub tpsot: u8,
+    pub tnsot: u8,
+    /// The markers of the tile-part header, in order (SOT and SOD not
+    /// included).
+    pub markers: Vec<u16>,
+}
+
+/// What [`parse`] read of a codestream.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Codestream {
+    pub siz: Siz,
+    /// The body (after the length) of each marker segment of the main
+    /// header, in order.
+    pub main: Vec<Segment>,
+    pub tile_parts: Vec<TilePart>,
+    /// Bytes after the EOC marker that ends the codestream (0 when it ends
+    /// the value).
+    pub trailing: usize,
+}
+
+impl Codestream {
+    /// The body of the first main header segment of `marker`.
+    pub fn main_segment(&self, marker: u16) -> Option<&[u8]> {
+        self.main
+            .iter()
+            .find(|(m, _)| *m == marker)
+            .map(|(_, b)| b.as_slice())
+    }
+
+    /// The bodies of every main header segment of `marker`.
+    pub fn main_segments(&self, marker: u16) -> impl Iterator<Item = &[u8]> {
+        self.main
+            .iter()
+            .filter(move |(m, _)| *m == marker)
+            .map(|(_, b)| b.as_slice())
+    }
+
+    /// Whether the main header holds `marker`.
+    pub fn in_main(&self, marker: u16) -> bool {
+        self.main.iter().any(|(m, _)| *m == marker)
+    }
+
+    /// Whether a tile-part header holds `marker`.
+    pub fn in_tile_parts(&self, marker: u16) -> bool {
+        self.tile_parts.iter().any(|t| t.markers.contains(&marker))
+    }
+
+    /// Pcap and the Ccap values of the CAP marker segment (T.800 A.5.2).
+    pub fn capabilities(&self) -> Option<(u32, Vec<u16>)> {
+        let cap = self.main_segment(CAP)?;
+        let pcap = u32::from_be_bytes(cap.get(..4)?.try_into().ok()?);
+        let ccap = cap
+            .get(4..)?
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|c| u16::from_be_bytes(*c))
+            .collect();
+        Some((pcap, ccap))
+    }
+
+    /// Ccap15, when Pcap15 is set: the Ccap entries are in order of the
+    /// set Pcap bits from the most significant (Pcap1) down.
+    pub fn ccap15(&self) -> Option<u16> {
+        let (pcap, ccap) = self.capabilities()?;
+        if pcap & (1 << 17) == 0 {
+            return None;
+        }
+        ccap.get((pcap >> 18).count_ones() as usize).copied()
+    }
+
+    /// The number of decomposition levels of the COD marker segment.
+    pub fn levels(&self) -> Option<u8> {
+        self.main_segment(COD)?.get(5).copied()
+    }
+
+    /// The progression order of the COD marker segment.
+    pub fn progression(&self) -> Option<u8> {
+        self.main_segment(COD)?.get(1).copied()
+    }
+
+    /// The multiple component transformation (SGcod.C) of COD.
+    pub fn mct(&self) -> Option<u8> {
+        self.main_segment(COD)?.get(4).copied()
+    }
+}
+
+/// Why a codestream could not be read, in a few words.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ParseError(pub String);
+
+fn err<T>(why: impl Into<String>) -> Result<T, ParseError> {
+    Err(ParseError(why.into()))
+}
+
+fn u16_at(b: &[u8], i: usize) -> Option<u16> {
+    Some(u16::from_be_bytes(b.get(i..i + 2)?.try_into().ok()?))
+}
+
+fn u32_at(b: &[u8], i: usize) -> Option<u32> {
+    Some(u32::from_be_bytes(b.get(i..i + 4)?.try_into().ok()?))
+}
+
+/// A marker segment: the marker and its body (after the length).
+type Segment = (u16, Vec<u8>);
+
+/// The marker segments from `at` up to (not including) the first marker
+/// in `stop`, and that marker's offset. Every marker in between has a
+/// length (T.800 A.1.4).
+fn segments(
+    c: &[u8],
+    mut at: usize,
+    stop: &[u16],
+    limit: usize,
+) -> Result<(Vec<Segment>, usize), ParseError> {
+    let start = at;
+    let mut out = Vec::new();
+    loop {
+        let Some(marker) = u16_at(c, at) else {
+            return err(format!("the codestream ends inside a header, at byte {at}"));
+        };
+        if stop.contains(&marker) {
+            return Ok((out, at));
+        }
+        if marker >> 8 != 0xff || marker < 0xff30 {
+            return err(format!(
+                "no marker at byte {at} of a header ({marker:04X}h)"
+            ));
+        }
+        let Some(len) = u16_at(c, at + 2).map(usize::from) else {
+            return err(format!(
+                "the codestream ends inside {}",
+                marker_name(marker)
+            ));
+        };
+        let Some(body) = (len >= 2).then(|| c.get(at + 4..at + 2 + len)).flatten() else {
+            return err(format!(
+                "the {} marker segment at byte {at} runs past the end",
+                marker_name(marker)
+            ));
+        };
+        out.push((marker, body.to_vec()));
+        at += 2 + len;
+        if at - start > limit {
+            return err(format!("a header is longer than {limit} bytes"));
+        }
+    }
+}
+
+fn read_siz(body: &[u8]) -> Option<Siz> {
+    let csiz = usize::from(u16_at(body, 34)?);
+    let components = (0..csiz)
+        .map(|i| {
+            let c = body.get(36 + 3 * i..39 + 3 * i)?;
+            Some((c[0], c[1], c[2]))
+        })
+        .collect::<Option<Vec<_>>>()?;
+    Some(Siz {
+        rsiz: u16_at(body, 0)?,
+        xsiz: u32_at(body, 2)?,
+        ysiz: u32_at(body, 6)?,
+        xosiz: u32_at(body, 10)?,
+        yosiz: u32_at(body, 14)?,
+        xtsiz: u32_at(body, 18)?,
+        ytsiz: u32_at(body, 22)?,
+        xtosiz: u32_at(body, 26)?,
+        ytosiz: u32_at(body, 30)?,
+        components,
+    })
+}
+
+/// The main header and tile-part headers of the codestream `c`: SOC, the
+/// main header up to the first SOT (SIZ first), then each tile-part found
+/// by its Psot, up to EOC. A Psot of 0 (the last tile-part runs to EOC)
+/// ends the walk at the last two bytes of `c`.
+pub fn parse(c: &[u8]) -> Result<Codestream, ParseError> {
+    if u16_at(c, 0) != Some(SOC) {
+        return err("it does not start with the SOC marker");
+    }
+    let (main, mut at) = segments(c, 2, &[SOT, EOC], MAX_HEADER_BYTES)?;
+    let siz = match main.first() {
+        Some((SIZ, body)) => read_siz(body).ok_or_else(|| ParseError("SIZ is too short".into()))?,
+        _ => return err("SIZ is not the first marker segment after SOC"),
+    };
+    let mut tile_parts = Vec::new();
+    loop {
+        match u16_at(c, at) {
+            Some(SOT) => {}
+            Some(EOC) => {
+                return Ok(Codestream {
+                    siz,
+                    main,
+                    tile_parts,
+                    trailing: c.len() - (at + 2),
+                })
+            }
+            Some(m) => {
+                return err(format!(
+                    "{} at byte {at}, where a tile-part or EOC should start",
+                    marker_name(m)
+                ))
+            }
+            None => return err("the codestream has no EOC marker"),
+        }
+        if tile_parts.len() >= MAX_TILE_PARTS {
+            return err(format!("more than {MAX_TILE_PARTS} tile-parts"));
+        }
+        let sot = c
+            .get(at + 4..at + 12)
+            .filter(|_| u16_at(c, at + 2) == Some(10))
+            .ok_or_else(|| {
+                ParseError(format!(
+                    "the SOT marker segment at byte {at} is not 10 bytes"
+                ))
+            })?;
+        let isot = u16::from_be_bytes([sot[0], sot[1]]);
+        let psot = u32::from_be_bytes([sot[2], sot[3], sot[4], sot[5]]);
+        let (header, sod) = segments(c, at + 12, &[SOD], MAX_HEADER_BYTES)?;
+        tile_parts.push(TilePart {
+            at,
+            isot,
+            psot,
+            tpsot: sot[6],
+            tnsot: sot[7],
+            markers: header.iter().map(|(m, _)| *m).collect(),
+        });
+        let next = if psot == 0 {
+            c.len().saturating_sub(2)
+        } else {
+            at + psot as usize
+        };
+        if next <= sod || next > c.len() {
+            return err(format!(
+                "the tile-part at byte {at} has Psot {psot}, which does not end inside the codestream"
+            ));
+        }
+        at = next;
+    }
+}
+
+/// Whether the picture descriptor `d` (RegXML) is one of JPEG 2000
+/// essence: it has a JPEG 2000 Picture Sub Descriptor, or its Picture
+/// Essence Coding is a label of the JPEG 2000 node (06.0E.2B.34.04.01.01.xx
+/// .04.01.02.02.03.01, ST 422 Tables 3 and 4).
+pub fn is_j2k_descriptor(d: &crate::mxf::sadm_track_file::Node) -> bool {
+    d.subs_named("JPEG2000SubDescriptor").next().is_some()
+        || d.value("PictureCompression")
+            .is_some_and(|ul| ul.to_ascii_lowercase().contains(".04010202.0301"))
+}
+
+/// Most bytes of a frame read.
+pub const MAX_FRAME_BYTES: u64 = 64 * 1024 * 1024;
+
+/// The plaintext of the first of `triplets` (ST 429-6 §7.7: after the IV
+/// and the Check Value, its Source Length bytes), read from `r`; `None`
+/// when there is no triplet, its Encrypted Source Value is too short for
+/// that, or the frame is longer than [`MAX_FRAME_BYTES`]. Only for a Track
+/// File whose triplets carry no enciphered byte
+/// ([`crate::mxf::encryption::plaintext_readable`]).
+pub fn plaintext_frame<R: std::io::Read + std::io::Seek>(
+    r: &mut R,
+    triplets: &[crate::mxf::partitions::EncryptedTriplet],
+) -> Option<Vec<u8>> {
+    let t = triplets.first()?;
+    if t.source_length > MAX_FRAME_BYTES || t.source_value_len < 32 + t.source_length {
+        return None;
+    }
+    r.seek(std::io::SeekFrom::Start(t.source_value_at.checked_add(32)?))
+        .ok()?;
+    let mut v = vec![0u8; t.source_length as usize];
+    r.read_exact(&mut v).ok()?;
+    Some(v)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// SOC, SIZ (one 16x16 tile, `comps` components of 10 bits), COD (`levels`
+    /// levels, `prog` progression), QCD, `extra` main header segments, then
+    /// `parts` tile-parts of 4 bytes of data each, and EOC.
+    pub(crate) fn sample(prog: u8, levels: u8, parts: u8, extra: &[(u16, &[u8])]) -> Vec<u8> {
+        let mut c = vec![0xff, 0x4f, 0xff, 0x51, 0x00, 0x2f, 0x40, 0x00];
+        for v in [16u32, 16, 0, 0, 16, 16, 0, 0] {
+            c.extend(v.to_be_bytes());
+        }
+        c.extend([0x00, 0x03]);
+        c.extend([9, 1, 1, 9, 1, 1, 9, 1, 1]);
+        let mut cod = vec![0x01, prog, 0x00, 0x01, 0x01, levels, 3, 3, 0x40, 0x00, 0x77];
+        cod.extend(std::iter::repeat_n(0x88, levels as usize));
+        let qcd = [0x22u8, 0x48, 0x00];
+        for (m, body) in [(COD, cod.as_slice()), (QCD, &qcd[..])]
+            .into_iter()
+            .chain(extra.iter().copied())
+        {
+            c.extend(m.to_be_bytes());
+            c.extend((body.len() as u16 + 2).to_be_bytes());
+            c.extend(body);
+        }
+        for i in 0..parts {
+            c.extend([0xff, 0x90, 0x00, 0x0a, 0x00, 0x00]);
+            c.extend(18u32.to_be_bytes());
+            c.extend([i, parts, 0xff, 0x93, 1, 2, 3, 4]);
+        }
+        c.extend([0xff, 0xd9]);
+        c
+    }
+
+    #[test]
+    fn main_header_and_tile_parts_are_read() {
+        let c = sample(2, 2, 3, &[(TLM, &[0, 0x50])]);
+        let cs = parse(&c).unwrap();
+        assert_eq!(cs.siz.xsiz, 16);
+        assert_eq!(cs.siz.rsiz, 0x4000);
+        assert_eq!(cs.siz.components.len(), 3);
+        assert_eq!(cs.siz.bit_depth(0), Some(10));
+        assert_eq!(cs.levels(), Some(2));
+        assert_eq!(cs.progression(), Some(2));
+        assert!(cs.in_main(TLM));
+        assert_eq!(cs.tile_parts.len(), 3);
+        assert_eq!(cs.tile_parts[2].tpsot, 2);
+        assert_eq!(cs.trailing, 0);
+    }
+
+    #[test]
+    fn capabilities_are_read() {
+        let c = sample(2, 1, 1, &[(CAP, &[0x00, 0x02, 0x00, 0x00, 0x00, 0x23])]);
+        let cs = parse(&c).unwrap();
+        assert_eq!(cs.ccap15(), Some(0x23));
+    }
+
+    #[test]
+    fn bytes_after_eoc_are_counted() {
+        let mut c = sample(2, 1, 1, &[]);
+        c.extend([0, 0, 0]);
+        assert_eq!(parse(&c).unwrap().trailing, 3);
+    }
+
+    #[test]
+    fn broken_codestreams_are_errors() {
+        assert!(parse(b"\x00\x00").is_err());
+        let c = sample(2, 1, 1, &[]);
+        // Cut inside the tile-part.
+        assert!(parse(&c[..c.len() - 5]).is_err());
+        // No SIZ first.
+        let mut d = c.clone();
+        d[3] = 0x52;
+        assert!(parse(&d).is_err());
+    }
+}

@@ -486,6 +486,52 @@ pub static StoredSize: Rule<E> = Rule {
     ],
 };
 
+/// How the codestream rules read the essence: said in each of them.
+macro_rules! first_frame {
+    ($text:literal) => {
+        concat!(
+            $text,
+            " Read from the codestream of the first frame of each Image Track File the CPL's Main Image Virtual Track plays; the other frames are not read. Not checked for a Track File whose essence is encrypted (ST 429-6) unless the whole frame is plaintext (Plaintext Offset equal to Source Length): such a file is named in IMFERNO:Package/EncryptedEssenceNotChecked."
+        )
+    };
+}
+
+/// §5.1.4.1: each frame or field is one codestream.
+pub static FrameNotOneCodestream: Rule<E> = Rule {
+    name: "FrameNotOneCodestream",
+    category: Category::Encoding,
+    description: "The first picture element of an Image Track File is not one JPEG 2000 codestream: it does not start with SOC, its main header or tile-parts cannot be followed to an EOC marker, or bytes follow that EOC.",
+    example: Some("picture element: SOC … EOC, then 3 more bytes"),
+    editions: &[
+        checked(E::V2013, "5.1.4.1", Shall).verified().interpret(first_frame!("Each frame (progressive) or field (interlaced) is one codestream, which the ST 422 wrapping of §6.1.2 (frame wrapping, or one field per element) puts in one picture element: the element value is read as one codestream from SOC to EOC, following the tile-parts by their Psot."), None),
+        checked(E::V2016, "5.1.4.1", Shall).verified().interpret(first_frame!("Each frame (progressive) or field (interlaced) is one codestream, which the ST 422 wrapping of §6.1.2 (frame wrapping, or one field per element) puts in one picture element: the element value is read as one codestream from SOC to EOC, following the tile-parts by their Psot."), None),
+    ],
+};
+
+/// §6.1.2: the JPEG 2000 sub-descriptor holds the codestream's values.
+pub static CodestreamSubDescriptorMismatch: Rule<E> = Rule {
+    name: "CodestreamSubDescriptorMismatch",
+    category: Category::Encoding,
+    description: "An item of the JPEG 2000 Picture Sub Descriptor in the Track File header (Rsiz, Xsiz to YTOsiz, Csiz, PictureComponentSizing, CodingStyleDefault, QuantizationDefault) differs from the value in the main header of the codestream.",
+    example: Some("<Csiz>4</Csiz>  <!-- the codestream's SIZ has 3 components -->"),
+    editions: &[
+        checked(E::V2013, "6.1.2", Shall).verified().interpret(first_frame!("Image Track Files conform to ST 422, whose sub-descriptor (ST 422:2013 8.2) holds the values of the codestream's main header: each item present is compared with the SIZ, COD, QCD and CAP marker segments. An item that is absent is not compared."), None),
+        checked(E::V2016, "6.1.2", Shall).verified().interpret(first_frame!("Image Track Files conform to ST 422, whose sub-descriptor (ST 422:2014 8.2) holds the values of the codestream's main header: each item present is compared with the SIZ, COD, QCD and CAP marker segments. An item that is absent is not compared."), None),
+    ],
+};
+
+/// Table 11: ComponentDepth equals the pixel bit depth used.
+pub static ComponentDepthValue: Rule<E> = Rule {
+    name: "ComponentDepthValue",
+    category: Category::Video,
+    description: "The ComponentDepth of the CDCI descriptor in the Track File header is not the bit depth of the codestream's components (Ssiz + 1).",
+    example: Some("<ComponentDepth>8</ComponentDepth>  <!-- the codestream's SIZ has Ssiz 9: 10 bits -->"),
+    editions: &[
+        checked(E::V2013, "6.1.2.3.1", Shall).verified().interpret(first_frame!("The pixel bit depth used is that of the codestream's components (low 7 bits of Ssiz, plus one); each component is compared."), None),
+        checked(E::V2016, "6.1.2.3.1", Shall).verified().interpret(first_frame!("The pixel bit depth used is that of the codestream's components (low 7 bits of Ssiz, plus one); each component is compared."), None),
+    ],
+};
+
 /// The rules the App #2E check code reports, by name (see
 /// [`crate::validation::App2E`]): a check that reports the ST 2067-21 rule
 /// `name` reports this rule when ST 2067-20 is applied.
@@ -534,6 +580,9 @@ static SHARED: &[&Rule<E>] = &[
     &J2CLayoutValue,
     &HomogeneousImageEssence,
     &SegmentDurationMultiple,
+    &FrameNotOneCodestream,
+    &CodestreamSubDescriptorMismatch,
+    &ComponentDepthValue,
 ];
 
 /// The ST 2067-20 rule an App #2E check of the same name reports.
@@ -593,4 +642,7 @@ pub static ALL: &[&dyn AnyRule] = &[
     &HomogeneousImageEssence,
     &SegmentDurationMultiple,
     &StoredSize,
+    &FrameNotOneCodestream,
+    &CodestreamSubDescriptorMismatch,
+    &ComponentDepthValue,
 ];

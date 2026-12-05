@@ -3,11 +3,11 @@
     "checkedRequirements": 963,
     "checkedRequirementsEditionExplicit": 366,
     "checkedRequirementsWithTests": 837,
-    "rules": 704,
+    "rules": 717,
     "rulesNegativeOnly": 0,
-    "rulesWithTests": 654,
+    "rulesWithTests": 667,
     "rulesWithoutTests": 50,
-    "testFunctions": 1944
+    "testFunctions": 1963
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -18707,7 +18707,7 @@
       "document": "https://pub.smpte.org/doc/st2067-20/20130829-pub/",
       "edition": "2013",
       "n": 1,
-      "reason": "needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "not checked: imferno reads the main header and tile-part headers of the first frame's codestream only, and does not check this there",
       "rules": [],
       "spec": "ST 2067-20",
       "status": "Not covered",
@@ -18822,7 +18822,7 @@
       "document": "https://pub.smpte.org/doc/st2067-20/20130829-pub/",
       "edition": "2013",
       "n": 2,
-      "reason": "needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "not checked: imferno reads the main header and tile-part headers of the first frame's codestream only, and does not check this there",
       "rules": [],
       "spec": "ST 2067-20",
       "status": "Not covered",
@@ -18900,7 +18900,7 @@
       "document": "https://pub.smpte.org/doc/st2067-20/20130829-pub/",
       "edition": "2013",
       "n": 1,
-      "reason": "needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "not checked: imferno reads the main header and tile-part headers of the first frame's codestream only, and does not check this there",
       "rules": [],
       "spec": "ST 2067-20",
       "status": "Not covered",
@@ -18913,7 +18913,7 @@
       "document": "https://pub.smpte.org/doc/st2067-20/20130829-pub/",
       "edition": "2013",
       "n": 2,
-      "reason": "needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "not checked: imferno reads the main header and tile-part headers of the first frame's codestream only, and does not check this there",
       "rules": [],
       "spec": "ST 2067-20",
       "status": "Not covered",
@@ -18938,14 +18938,20 @@
       "clause": "5.1.4.1",
       "document": "https://pub.smpte.org/doc/st2067-20/20130829-pub/",
       "edition": "2013",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
-      "rules": [],
+      "reason": "checked on the codestream of the first frame of each Image Track File a CPL plays; the other frames are not read",
+      "rules": [
+        "ST2067-20:2013:5.1.4.1/FrameNotOneCodestream"
+      ],
       "spec": "ST 2067-20",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Each frame (progressive) or field (interlaced) is one codestream",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_descriptors_carry_the_codestream_values"
+      ]
     },
     {
       "clause": "5.1.4.1",
@@ -18965,7 +18971,7 @@
       "document": "https://pub.smpte.org/doc/st2067-20/20130829-pub/",
       "edition": "2013",
       "n": 1,
-      "reason": "needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "not checked: imferno reads the main header and tile-part headers of the first frame's codestream only, and does not check this there",
       "rules": [],
       "spec": "ST 2067-20",
       "status": "Not covered",
@@ -19005,9 +19011,10 @@
       "edition": "2013",
       "editionExplicit": true,
       "n": 1,
-      "reason": "the Picture Essence Coding is checked to be JPEG 2000; the essence container and the wrapping of the codestreams are not checked against ST 422",
+      "reason": "the Picture Essence Coding is checked to be JPEG 2000, and the JPEG 2000 sub-descriptor of the Track File against the main header of its first frame's codestream; the essence container and the wrapping of the codestreams are not checked against ST 422, and the other frames are not read",
       "rules": [
-        "ST2067-20:2013:6.1.2/J2KRequired"
+        "ST2067-20:2013:6.1.2/J2KRequired",
+        "ST2067-20:2013:6.1.2/CodestreamSubDescriptorMismatch"
       ],
       "spec": "ST 2067-20",
       "status": "Not covered",
@@ -19017,6 +19024,7 @@
       "tests": [
         "crates/corpus-tests/tests/app2.rs:app2_non_jpeg2000_coding",
         "crates/corpus-tests/tests/app2.rs:app2e_2014_non_jpeg2000_coding",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_descriptors_carry_the_codestream_values",
         "crates/imferno-core/src/validation/mod.rs:app2e_2014_does_not_apply_later_edition_rules"
       ]
     },
@@ -19051,7 +19059,7 @@
       "document": "https://pub.smpte.org/doc/st2067-20/20130829-pub/",
       "edition": "2013",
       "n": 4,
-      "reason": "the required ST 377-1 items of the descriptor are checked; whether its kind matches the colour components of the codestream needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "the required ST 377-1 items of the descriptor are checked; whether its kind matches the colour components of the codestream is not checked (the main header does not name them)",
       "rules": [],
       "spec": "ST 2067-20",
       "status": "Not covered",
@@ -19347,7 +19355,7 @@
       "edition": "2013",
       "editionExplicit": false,
       "n": 1,
-      "reason": "checked on the values the JPEG 2000 sub-descriptor copies from the codestream; the codestream itself needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "checked on the values the CPL's JPEG 2000 sub-descriptor copies from the codestream; the codestream itself is not compared",
       "rules": [
         "ST2067-20:2013:6.1.2.1.2/StoredSize"
       ],
@@ -19448,7 +19456,7 @@
       "edition": "2013",
       "editionExplicit": true,
       "n": 1,
-      "reason": "a JPEG 2000 label that names no profile or level is reported; whether the label matches the codestream needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "a JPEG 2000 label that names no profile or level is reported; whether the label matches the codestream's Rsiz needs the profile and level values of ISO/IEC 15444-1, whose text is not at hand",
       "rules": [
         "ST2067-20:2013:6.1.2.1.8/PictureEssenceCoding"
       ],
@@ -19637,9 +19645,10 @@
       "edition": "2013",
       "editionExplicit": true,
       "n": 1,
-      "reason": "presence is checked; the pixel bit depth used needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "presence is checked, and the value of the Track File's descriptor against the bit depth of its first frame's codestream; the other frames are not read",
       "rules": [
-        "ST2067-20:2013:6.1.2.3.1/ComponentDepth"
+        "ST2067-20:2013:6.1.2.3.1/ComponentDepth",
+        "ST2067-20:2013:6.1.2.3.1/ComponentDepthValue"
       ],
       "spec": "ST 2067-20",
       "status": "Not covered",
@@ -19647,7 +19656,8 @@
       "summary": "Table 11: ComponentDepth is present and equals the pixel bit depth",
       "testedInEdition": true,
       "tests": [
-        "crates/corpus-tests/tests/app2.rs:app2_component_depth_missing"
+        "crates/corpus-tests/tests/app2.rs:app2_component_depth_missing",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_descriptors_carry_the_codestream_values"
       ]
     },
     {
@@ -20054,7 +20064,7 @@
       "document": "https://pub.smpte.org/doc/st2067-20/20160518-pub/",
       "edition": "2016",
       "n": 1,
-      "reason": "needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "not checked: imferno reads the main header and tile-part headers of the first frame's codestream only, and does not check this there",
       "rules": [],
       "spec": "ST 2067-20",
       "status": "Not covered",
@@ -20163,7 +20173,7 @@
       "document": "https://pub.smpte.org/doc/st2067-20/20160518-pub/",
       "edition": "2016",
       "n": 2,
-      "reason": "needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "not checked: imferno reads the main header and tile-part headers of the first frame's codestream only, and does not check this there",
       "rules": [],
       "spec": "ST 2067-20",
       "status": "Not covered",
@@ -20241,7 +20251,7 @@
       "document": "https://pub.smpte.org/doc/st2067-20/20160518-pub/",
       "edition": "2016",
       "n": 1,
-      "reason": "needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "not checked: imferno reads the main header and tile-part headers of the first frame's codestream only, and does not check this there",
       "rules": [],
       "spec": "ST 2067-20",
       "status": "Not covered",
@@ -20254,7 +20264,7 @@
       "document": "https://pub.smpte.org/doc/st2067-20/20160518-pub/",
       "edition": "2016",
       "n": 2,
-      "reason": "needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "not checked: imferno reads the main header and tile-part headers of the first frame's codestream only, and does not check this there",
       "rules": [],
       "spec": "ST 2067-20",
       "status": "Not covered",
@@ -20279,14 +20289,20 @@
       "clause": "5.1.4.1",
       "document": "https://pub.smpte.org/doc/st2067-20/20160518-pub/",
       "edition": "2016",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
-      "rules": [],
+      "reason": "checked on the codestream of the first frame of each Image Track File a CPL plays; the other frames are not read",
+      "rules": [
+        "ST2067-20:2016:5.1.4.1/FrameNotOneCodestream"
+      ],
       "spec": "ST 2067-20",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Each frame (progressive) or field (interlaced) is one codestream",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_descriptors_carry_the_codestream_values"
+      ]
     },
     {
       "clause": "5.1.4.1",
@@ -20306,7 +20322,7 @@
       "document": "https://pub.smpte.org/doc/st2067-20/20160518-pub/",
       "edition": "2016",
       "n": 1,
-      "reason": "needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "not checked: imferno reads the main header and tile-part headers of the first frame's codestream only, and does not check this there",
       "rules": [],
       "spec": "ST 2067-20",
       "status": "Not covered",
@@ -20346,16 +20362,19 @@
       "edition": "2016",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the Picture Essence Coding is checked to be JPEG 2000; the essence container and the wrapping of the codestreams are not checked against ST 422",
+      "reason": "the Picture Essence Coding is checked to be JPEG 2000, and the JPEG 2000 sub-descriptor of the Track File against the main header of its first frame's codestream; the essence container and the wrapping of the codestreams are not checked against ST 422, and the other frames are not read",
       "rules": [
-        "ST2067-20:2016:6.1.2/J2KRequired"
+        "ST2067-20:2016:6.1.2/J2KRequired",
+        "ST2067-20:2016:6.1.2/CodestreamSubDescriptorMismatch"
       ],
       "spec": "ST 2067-20",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Image Track Files conform to ST 422",
       "testedInEdition": false,
-      "tests": []
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_descriptors_carry_the_codestream_values"
+      ]
     },
     {
       "clause": "6.1.2",
@@ -20388,7 +20407,7 @@
       "document": "https://pub.smpte.org/doc/st2067-20/20160518-pub/",
       "edition": "2016",
       "n": 4,
-      "reason": "the required ST 377-1 items of the descriptor are checked; whether its kind matches the colour components of the codestream needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "the required ST 377-1 items of the descriptor are checked; whether its kind matches the colour components of the codestream is not checked (the main header does not name them)",
       "rules": [],
       "spec": "ST 2067-20",
       "status": "Not covered",
@@ -20685,7 +20704,7 @@
       "edition": "2016",
       "editionExplicit": true,
       "n": 1,
-      "reason": "checked on the values the JPEG 2000 sub-descriptor copies from the codestream; the codestream itself needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "checked on the values the CPL's JPEG 2000 sub-descriptor copies from the codestream; the codestream itself is not compared",
       "rules": [
         "ST2067-20:2016:6.1.2.1.2/StoredSize"
       ],
@@ -20781,7 +20800,7 @@
       "edition": "2016",
       "editionExplicit": false,
       "n": 1,
-      "reason": "a JPEG 2000 label that names no profile or level is reported; whether the label matches the codestream needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "a JPEG 2000 label that names no profile or level is reported; whether the label matches the codestream's Rsiz needs the profile and level values of ISO/IEC 15444-1, whose text is not at hand",
       "rules": [
         "ST2067-20:2016:6.1.2.1.8/PictureEssenceCoding"
       ],
@@ -20966,16 +20985,19 @@
       "edition": "2016",
       "editionExplicit": false,
       "n": 1,
-      "reason": "presence is checked; the pixel bit depth used needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "presence is checked, and the value of the Track File's descriptor against the bit depth of its first frame's codestream; the other frames are not read",
       "rules": [
-        "ST2067-20:2016:6.1.2.3.1/ComponentDepth"
+        "ST2067-20:2016:6.1.2.3.1/ComponentDepth",
+        "ST2067-20:2016:6.1.2.3.1/ComponentDepthValue"
       ],
       "spec": "ST 2067-20",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Table 11: ComponentDepth is present and equals the pixel bit depth",
       "testedInEdition": false,
-      "tests": []
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_descriptors_carry_the_codestream_values"
+      ]
     },
     {
       "clause": "6.1.2.3.1",
@@ -21653,7 +21675,7 @@
       "edition": "2016",
       "editionExplicit": false,
       "n": 1,
-      "reason": "a JPEG 2000 label that names no profile or level is reported; whether the label matches the codestream needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "a JPEG 2000 label that names no profile or level is reported; whether the label matches the codestream's Rsiz needs the profile and level values of ISO/IEC 15444-1, whose text is not at hand",
       "rules": [
         "ST2067-21:2016:6.1.4/PictureEssenceCoding"
       ],
@@ -22096,7 +22118,7 @@
       "document": "https://pub.smpte.org/doc/st2067-21/20200407-pub/",
       "edition": "2020",
       "n": 1,
-      "reason": "needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "not checked: imferno reads the main header and tile-part headers of the first frame's codestream only, and does not check this there",
       "rules": [],
       "spec": "ST 2067-21",
       "status": "Not covered",
@@ -22224,7 +22246,7 @@
       "document": "https://pub.smpte.org/doc/st2067-21/20200407-pub/",
       "edition": "2020",
       "n": 2,
-      "reason": "needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "not checked: imferno reads the main header and tile-part headers of the first frame's codestream only, and does not check this there",
       "rules": [],
       "spec": "ST 2067-21",
       "status": "Not covered",
@@ -22276,7 +22298,7 @@
       "document": "https://pub.smpte.org/doc/st2067-21/20200407-pub/",
       "edition": "2020",
       "n": 1,
-      "reason": "needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "not checked: imferno reads the main header and tile-part headers of the first frame's codestream only, and does not check this there",
       "rules": [],
       "spec": "ST 2067-21",
       "status": "Not covered",
@@ -22289,7 +22311,7 @@
       "document": "https://pub.smpte.org/doc/st2067-21/20200407-pub/",
       "edition": "2020",
       "n": 2,
-      "reason": "needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "not checked: imferno reads the main header and tile-part headers of the first frame's codestream only, and does not check this there",
       "rules": [],
       "spec": "ST 2067-21",
       "status": "Not covered",
@@ -22340,14 +22362,20 @@
       "clause": "5.5.1",
       "document": "https://pub.smpte.org/doc/st2067-21/20200407-pub/",
       "edition": "2020",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
-      "rules": [],
+      "reason": "checked on the codestream of the first frame of each Image Track File a CPL plays; the other frames are not read",
+      "rules": [
+        "ST2067-21:2020:5.5.1/FrameNotOneCodestream"
+      ],
       "spec": "ST 2067-21",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Each frame (progressive) or field (interlaced) is one codestream",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:a_frame_is_one_codestream"
+      ]
     },
     {
       "clause": "5.5.2",
@@ -22355,7 +22383,7 @@
       "edition": "2020",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the Picture Essence Coding label and the frame size of the descriptor are checked against the table; the profile, level and sublevel of the codestream need the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "the Picture Essence Coding label and the frame size of the descriptor are checked against the table; the profile, level and sublevel the codestream's Rsiz gives, and the codestream constraints of the ISO/IEC 15444-1 profiles, need the text of ISO/IEC 15444-1, which is not at hand",
       "rules": [
         "ST2067-21:2020:5.5.2/J2KBcpResolution",
         "ST2067-21:2020:5.5.2/J2K2KResolution",
@@ -22378,7 +22406,7 @@
       "document": "https://pub.smpte.org/doc/st2067-21/20200407-pub/",
       "edition": "2020",
       "n": 1,
-      "reason": "needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "not checked: imferno reads the main header and tile-part headers of the first frame's codestream only, and does not check this there",
       "rules": [],
       "spec": "ST 2067-21",
       "status": "Not covered",
@@ -22419,16 +22447,19 @@
       "edition": "2020",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the Picture Essence Coding is checked to be JPEG 2000; the essence container and the wrapping of the codestreams are not checked against ST 422",
+      "reason": "the Picture Essence Coding is checked to be JPEG 2000, and the JPEG 2000 sub-descriptor of the Track File against the main header of its first frame's codestream; the essence container and the wrapping of the codestreams are not checked against ST 422, and the other frames are not read",
       "rules": [
-        "ST2067-21:2020:6.2.5/J2KRequired"
+        "ST2067-21:2020:6.2.5/J2KRequired",
+        "ST2067-21:2020:6.1.1/CodestreamSubDescriptorMismatch"
       ],
       "spec": "ST 2067-21",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Image Track Files conform to ST 422",
       "testedInEdition": false,
-      "tests": []
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_descriptors_carry_the_codestream_values"
+      ]
     },
     {
       "clause": "6.1.1",
@@ -22462,7 +22493,7 @@
       "edition": "2020",
       "editionExplicit": false,
       "n": 4,
-      "reason": "the required ST 377-1 items of the descriptor are checked; whether its kind matches the colour components of the codestream needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "the required ST 377-1 items of the descriptor are checked; whether its kind matches the colour components of the codestream is not checked (the main header does not name them)",
       "rules": [
         "ST2067-21:2020:6.1.1/RequiredStoredWidth",
         "ST2067-21:2020:6.1.1/RequiredStoredHeight",
@@ -22775,7 +22806,7 @@
       "edition": "2020",
       "editionExplicit": false,
       "n": 1,
-      "reason": "checked on the values the JPEG 2000 sub-descriptor copies from the codestream; the codestream itself needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "checked on the values the CPL's JPEG 2000 sub-descriptor copies from the codestream; the codestream itself is not compared",
       "rules": [
         "ST2067-21:2020:6.2.1.1/StoredSize"
       ],
@@ -22891,7 +22922,7 @@
       "edition": "2020",
       "editionExplicit": false,
       "n": 1,
-      "reason": "a JPEG 2000 label that names no profile or level is reported; whether the label matches the codestream needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "a JPEG 2000 label that names no profile or level is reported; whether the label matches the codestream's Rsiz needs the profile and level values of ISO/IEC 15444-1, whose text is not at hand",
       "rules": [
         "ST2067-21:2020:6.2.5/PictureEssenceCoding"
       ],
@@ -23138,10 +23169,11 @@
       "edition": "2020",
       "editionExplicit": false,
       "n": 1,
-      "reason": "presence is checked; the pixel bit depth used needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "presence is checked, and the value of the Track File's descriptor against the bit depth of its first frame's codestream; the other frames are not read",
       "rules": [
         "ST2067-21:2020:6.4.1/ComponentDepth",
-        "ST2067-21:2020:6.4.1/RequiredComponentDepth"
+        "ST2067-21:2020:6.4.1/RequiredComponentDepth",
+        "ST2067-21:2020:6.4.1/ComponentDepthValue"
       ],
       "spec": "ST 2067-21",
       "status": "Not covered",
@@ -23149,6 +23181,7 @@
       "summary": "CDCI table: ComponentDepth is present and equals the pixel bit depth",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_descriptors_carry_the_codestream_values",
         "crates/imferno-core/src/validation/mod.rs:app2e_flags_cdci_component_depth_invalid",
         "crates/imferno-core/src/validation/mod.rs:app2e_flags_cdci_component_depth_missing",
         "crates/imferno-core/src/validation/mod.rs:app2e_flags_invalid_bit_depth",
@@ -23787,7 +23820,7 @@
       "document": "https://pub.smpte.org/doc/st2067-21/20221124-pub/",
       "edition": "2023",
       "n": 1,
-      "reason": "needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "not checked: imferno reads the main header and tile-part headers of the first frame's codestream only, and does not check this there",
       "rules": [],
       "spec": "ST 2067-21",
       "status": "Not covered",
@@ -23915,7 +23948,7 @@
       "document": "https://pub.smpte.org/doc/st2067-21/20221124-pub/",
       "edition": "2023",
       "n": 2,
-      "reason": "needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "not checked: imferno reads the main header and tile-part headers of the first frame's codestream only, and does not check this there",
       "rules": [],
       "spec": "ST 2067-21",
       "status": "Not covered",
@@ -23967,7 +24000,7 @@
       "document": "https://pub.smpte.org/doc/st2067-21/20221124-pub/",
       "edition": "2023",
       "n": 1,
-      "reason": "needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "not checked: imferno reads the main header and tile-part headers of the first frame's codestream only, and does not check this there",
       "rules": [],
       "spec": "ST 2067-21",
       "status": "Not covered",
@@ -23980,7 +24013,7 @@
       "document": "https://pub.smpte.org/doc/st2067-21/20221124-pub/",
       "edition": "2023",
       "n": 2,
-      "reason": "needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "not checked: imferno reads the main header and tile-part headers of the first frame's codestream only, and does not check this there",
       "rules": [],
       "spec": "ST 2067-21",
       "status": "Not covered",
@@ -24031,14 +24064,21 @@
       "clause": "5.5.1",
       "document": "https://pub.smpte.org/doc/st2067-21/20221124-pub/",
       "edition": "2023",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
-      "rules": [],
+      "reason": "checked on the codestream of the first frame of each Image Track File a CPL plays; the other frames are not read",
+      "rules": [
+        "ST2067-21:2023:5.5.1/FrameNotOneCodestream"
+      ],
       "spec": "ST 2067-21",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Each frame (progressive) or field (interlaced) is one codestream",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:a_codestream_without_a_tile_part_is_not_one_codestream",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:a_frame_is_one_codestream"
+      ]
     },
     {
       "clause": "5.5.2",
@@ -24046,7 +24086,7 @@
       "edition": "2023",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the Picture Essence Coding label and the frame size of the descriptor are checked against the table; the profile, level and sublevel of the codestream need the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "the Picture Essence Coding label and the frame size of the descriptor are checked against the table; the profile, level and sublevel the codestream's Rsiz gives, and the codestream constraints of the ISO/IEC 15444-1 profiles, need the text of ISO/IEC 15444-1, which is not at hand",
       "rules": [
         "ST2067-21:2023:5.5.2/J2KBcpResolution",
         "ST2067-21:2023:5.5.2/J2K2KResolution",
@@ -24067,7 +24107,7 @@
       "document": "https://pub.smpte.org/doc/st2067-21/20221124-pub/",
       "edition": "2023",
       "n": 1,
-      "reason": "needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "not checked: imferno reads the main header and tile-part headers of the first frame's codestream only, and does not check this there",
       "rules": [],
       "spec": "ST 2067-21",
       "status": "Not covered",
@@ -24108,16 +24148,19 @@
       "edition": "2023",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the Picture Essence Coding is checked to be JPEG 2000; the essence container and the wrapping of the codestreams are not checked against ST 422",
+      "reason": "the Picture Essence Coding is checked to be JPEG 2000, and the JPEG 2000 sub-descriptor of the Track File against the main header of its first frame's codestream; the essence container and the wrapping of the codestreams are not checked against ST 422, and the other frames are not read",
       "rules": [
-        "ST2067-21:2023:6.2.5/J2KRequired"
+        "ST2067-21:2023:6.2.5/J2KRequired",
+        "ST2067-21:2023:6.1.1/CodestreamSubDescriptorMismatch"
       ],
       "spec": "ST 2067-21",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Image Track Files conform to ST 422",
       "testedInEdition": false,
-      "tests": []
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_descriptors_carry_the_codestream_values"
+      ]
     },
     {
       "clause": "6.1.1",
@@ -24151,7 +24194,7 @@
       "edition": "2023",
       "editionExplicit": false,
       "n": 4,
-      "reason": "the required ST 377-1 items of the descriptor are checked; whether its kind matches the colour components of the codestream needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "the required ST 377-1 items of the descriptor are checked; whether its kind matches the colour components of the codestream is not checked (the main header does not name them)",
       "rules": [
         "ST2067-21:2023:6.1.1/RequiredStoredWidth",
         "ST2067-21:2023:6.1.1/RequiredStoredHeight",
@@ -24482,7 +24525,7 @@
       "edition": "2023",
       "editionExplicit": false,
       "n": 1,
-      "reason": "checked on the values the JPEG 2000 sub-descriptor copies from the codestream; the codestream itself needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "checked on the values the CPL's JPEG 2000 sub-descriptor copies from the codestream; the codestream itself is not compared",
       "rules": [
         "ST2067-21:2023:6.2.1.1/StoredSize"
       ],
@@ -24598,7 +24641,7 @@
       "edition": "2023",
       "editionExplicit": false,
       "n": 1,
-      "reason": "a JPEG 2000 label that names no profile or level is reported; whether the label matches the codestream needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "a JPEG 2000 label that names no profile or level is reported; whether the label matches the codestream's Rsiz needs the profile and level values of ISO/IEC 15444-1, whose text is not at hand",
       "rules": [
         "ST2067-21:2023:6.2.5/PictureEssenceCoding"
       ],
@@ -24845,10 +24888,11 @@
       "edition": "2023",
       "editionExplicit": false,
       "n": 1,
-      "reason": "presence is checked; the pixel bit depth used needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "presence is checked, and the value of the Track File's descriptor against the bit depth of its first frame's codestream; the other frames are not read",
       "rules": [
         "ST2067-21:2023:6.4.1/ComponentDepth",
-        "ST2067-21:2023:6.4.1/RequiredComponentDepth"
+        "ST2067-21:2023:6.4.1/RequiredComponentDepth",
+        "ST2067-21:2023:6.4.1/ComponentDepthValue"
       ],
       "spec": "ST 2067-21",
       "status": "Not covered",
@@ -24856,6 +24900,7 @@
       "summary": "CDCI table: ComponentDepth is present and equals the pixel bit depth",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_descriptors_carry_the_codestream_values",
         "crates/imferno-core/src/validation/mod.rs:app2e_flags_cdci_component_depth_invalid",
         "crates/imferno-core/src/validation/mod.rs:app2e_flags_cdci_component_depth_missing",
         "crates/imferno-core/src/validation/mod.rs:app2e_flags_invalid_bit_depth",
@@ -25418,9 +25463,9 @@
       "clause": "I",
       "document": "https://pub.smpte.org/doc/st2067-21/20221124-pub/",
       "edition": "2023",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 1,
-      "reason": "the Rsiz of the sub-descriptor is checked; the codestream itself needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "the Rsiz bit 14 of the CPL's sub-descriptor and of the first frame's codestream is checked; that the codestream conforms to ISO/IEC 15444-15 needs its packets decoded, and the other frames are not read",
       "rules": [
         "ST2067-21:2023:I/HtCodestreamConstraints"
       ],
@@ -25434,16 +25479,18 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
-        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only"
+        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:findings_of_one_rule_on_a_track_file_are_all_kept",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
     {
       "clause": "I",
       "document": "https://pub.smpte.org/doc/st2067-21/20221124-pub/",
       "edition": "2023",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 2,
-      "reason": "checked on the values the JPEG 2000 sub-descriptor copies from the codestream; the codestream itself needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2023:I/HtCodestreamConstraints"
       ],
@@ -25457,16 +25504,18 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
-        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only"
+        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:findings_of_one_rule_on_a_track_file_are_all_kept",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
     {
       "clause": "I",
       "document": "https://pub.smpte.org/doc/st2067-21/20221124-pub/",
       "edition": "2023",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 3,
-      "reason": "checked on the values the JPEG 2000 sub-descriptor copies from the codestream; the codestream itself needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2023:I/HtCodestreamConstraints"
       ],
@@ -25480,16 +25529,18 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
-        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only"
+        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:findings_of_one_rule_on_a_track_file_are_all_kept",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
     {
       "clause": "I",
       "document": "https://pub.smpte.org/doc/st2067-21/20221124-pub/",
       "edition": "2023",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 4,
-      "reason": "checked on the values the JPEG 2000 sub-descriptor copies from the codestream; the codestream itself needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2023:I/HtCodestreamConstraints"
       ],
@@ -25503,16 +25554,18 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
-        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only"
+        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:findings_of_one_rule_on_a_track_file_are_all_kept",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
     {
       "clause": "I",
       "document": "https://pub.smpte.org/doc/st2067-21/20221124-pub/",
       "edition": "2023",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 5,
-      "reason": "checked on the values the JPEG 2000 sub-descriptor copies from the codestream; the codestream itself needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2023:I/HtCodestreamConstraints"
       ],
@@ -25526,16 +25579,18 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
-        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only"
+        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:findings_of_one_rule_on_a_track_file_are_all_kept",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
     {
       "clause": "I",
       "document": "https://pub.smpte.org/doc/st2067-21/20221124-pub/",
       "edition": "2023",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 6,
-      "reason": "checked on the values the JPEG 2000 sub-descriptor copies from the codestream; the codestream itself needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2023:I/HtCodestreamConstraints"
       ],
@@ -25549,16 +25604,18 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
-        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only"
+        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:findings_of_one_rule_on_a_track_file_are_all_kept",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
     {
       "clause": "I",
       "document": "https://pub.smpte.org/doc/st2067-21/20221124-pub/",
       "edition": "2023",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 7,
-      "reason": "checked on the values the JPEG 2000 sub-descriptor copies from the codestream; the codestream itself needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2023:I/HtCodestreamConstraints"
       ],
@@ -25572,29 +25629,37 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
-        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only"
+        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:findings_of_one_rule_on_a_track_file_are_all_kept",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
     {
       "clause": "I",
       "document": "https://pub.smpte.org/doc/st2067-21/20221124-pub/",
       "edition": "2023",
+      "editionExplicit": true,
       "n": 8,
-      "reason": "needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
-      "rules": [],
+      "reason": "checked on the codestream of the first frame of each Image Track File a CPL plays; the other frames are not read",
+      "rules": [
+        "ST2067-21:2023:I/HtPpmPresent"
+      ],
       "spec": "ST 2067-21",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "HT-J2K table: no PPM marker",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:markers_of_the_ht_table_are_checked"
+      ]
     },
     {
       "clause": "I",
       "document": "https://pub.smpte.org/doc/st2067-21/20221124-pub/",
       "edition": "2023",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 9,
-      "reason": "checked on the values the JPEG 2000 sub-descriptor copies from the codestream; the codestream itself needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2023:I/HtCodestreamConstraints"
       ],
@@ -25608,16 +25673,18 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
-        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only"
+        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:findings_of_one_rule_on_a_track_file_are_all_kept",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
     {
       "clause": "I",
       "document": "https://pub.smpte.org/doc/st2067-21/20221124-pub/",
       "edition": "2023",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 10,
-      "reason": "checked on the values the JPEG 2000 sub-descriptor copies from the codestream; the codestream itself needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2023:I/HtCodestreamConstraints"
       ],
@@ -25631,16 +25698,18 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
-        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only"
+        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:findings_of_one_rule_on_a_track_file_are_all_kept",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
     {
       "clause": "I",
       "document": "https://pub.smpte.org/doc/st2067-21/20221124-pub/",
       "edition": "2023",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 11,
-      "reason": "checked on the values the JPEG 2000 sub-descriptor copies from the codestream; the codestream itself needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2023:I/HtCodestreamConstraints"
       ],
@@ -25654,16 +25723,18 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
-        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only"
+        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:findings_of_one_rule_on_a_track_file_are_all_kept",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
     {
       "clause": "I",
       "document": "https://pub.smpte.org/doc/st2067-21/20221124-pub/",
       "edition": "2023",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 12,
-      "reason": "checked on the values the JPEG 2000 sub-descriptor copies from the codestream; the codestream itself needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2023:I/HtCodestreamConstraints"
       ],
@@ -25677,16 +25748,18 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
-        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only"
+        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:findings_of_one_rule_on_a_track_file_are_all_kept",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
     {
       "clause": "I",
       "document": "https://pub.smpte.org/doc/st2067-21/20221124-pub/",
       "edition": "2023",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 13,
-      "reason": "checked on the values the JPEG 2000 sub-descriptor copies from the codestream; the codestream itself needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2023:I/HtCodestreamConstraints"
       ],
@@ -25700,16 +25773,18 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
-        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only"
+        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:findings_of_one_rule_on_a_track_file_are_all_kept",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
     {
       "clause": "I",
       "document": "https://pub.smpte.org/doc/st2067-21/20221124-pub/",
       "edition": "2023",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 14,
-      "reason": "checked on the values the JPEG 2000 sub-descriptor copies from the codestream; the codestream itself needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2023:I/HtCodestreamConstraints"
       ],
@@ -25723,16 +25798,18 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
-        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only"
+        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:findings_of_one_rule_on_a_track_file_are_all_kept",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
     {
       "clause": "I",
       "document": "https://pub.smpte.org/doc/st2067-21/20221124-pub/",
       "edition": "2023",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 15,
-      "reason": "checked on the values the JPEG 2000 sub-descriptor copies from the codestream; the codestream itself needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2023:I/HtCodestreamConstraints"
       ],
@@ -25746,55 +25823,75 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
-        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only"
+        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:findings_of_one_rule_on_a_track_file_are_all_kept",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
     {
       "clause": "I",
       "document": "https://pub.smpte.org/doc/st2067-21/20221124-pub/",
       "edition": "2023",
+      "editionExplicit": true,
       "n": 16,
-      "reason": "needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
-      "rules": [],
+      "reason": "the tile-parts of the first frame's codestream are counted; whether each holds one resolution or component needs the packets, PCRL (2023) is not checked, and the other frames are not read",
+      "rules": [
+        "ST2067-21:2023:I/HtTileParts"
+      ],
       "spec": "ST 2067-21",
       "status": "Not covered",
       "strength": "shall",
       "summary": "HT-J2K table: tile-parts as the progression order requires",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:tile_parts_follow_the_progression_order"
+      ]
     },
     {
       "clause": "I",
       "document": "https://pub.smpte.org/doc/st2067-21/20221124-pub/",
       "edition": "2023",
+      "editionExplicit": true,
       "n": 17,
-      "reason": "needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
-      "rules": [],
+      "reason": "checked on the codestream of the first frame of each Image Track File a CPL plays; the other frames are not read",
+      "rules": [
+        "ST2067-21:2023:I/HtTlmMissing"
+      ],
       "spec": "ST 2067-21",
       "status": "Not covered",
       "strength": "shall",
       "summary": "HT-J2K table: a TLM marker is present",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:markers_of_the_ht_table_are_checked"
+      ]
     },
     {
       "clause": "I",
       "document": "https://pub.smpte.org/doc/st2067-21/20221124-pub/",
       "edition": "2023",
+      "editionExplicit": true,
       "n": 18,
-      "reason": "needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
-      "rules": [],
+      "reason": "checked on the codestream of the first frame of each Image Track File a CPL plays; the other frames are not read",
+      "rules": [
+        "ST2067-21:2023:I/HtPocPresent"
+      ],
       "spec": "ST 2067-21",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "HT-J2K table: no POC marker",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:markers_of_the_ht_table_are_checked"
+      ]
     },
     {
       "clause": "I",
       "document": "https://pub.smpte.org/doc/st2067-21/20221124-pub/",
       "edition": "2023",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 19,
-      "reason": "checked on the values the JPEG 2000 sub-descriptor copies from the codestream; the codestream itself needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2023:I/HtCodestreamConstraints"
       ],
@@ -25808,21 +25905,30 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
-        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only"
+        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:findings_of_one_rule_on_a_track_file_are_all_kept",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
     {
       "clause": "I",
       "document": "https://pub.smpte.org/doc/st2067-21/20221124-pub/",
       "edition": "2023",
+      "editionExplicit": true,
       "n": 20,
-      "reason": "parameter B is not compared with the value the tables give; needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
-      "rules": [],
+      "reason": "the MAGB_P of the first frame's codestream is compared with the table: above it is an error, below it a warning (an open interpretation question asks for the table values as maxima); an Ssiz with no table row is not checked, and the other frames are not read",
+      "rules": [
+        "ST2067-21:2023:I/HtParameterBAboveTable",
+        "ST2067-21:2023:I/HtParameterBBelowTable"
+      ],
       "spec": "ST 2067-21",
       "status": "Not covered",
       "strength": "shall",
       "summary": "HT-J2K table: MAGB_P set for parameter B as calculated per Table I.2 (REV) or I.3 (IRV)",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:parameter_b_is_compared_with_the_table"
+      ]
     },
     {
       "clause": "5.1",
@@ -25923,7 +26029,7 @@
       "document": "https://pub.smpte.org/doc/st2067-21/20260723-pub/",
       "edition": "2026",
       "n": 1,
-      "reason": "needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "not checked: imferno reads the main header and tile-part headers of the first frame's codestream only, and does not check this there",
       "rules": [],
       "spec": "ST 2067-21",
       "status": "Not covered",
@@ -26052,7 +26158,7 @@
       "document": "https://pub.smpte.org/doc/st2067-21/20260723-pub/",
       "edition": "2026",
       "n": 2,
-      "reason": "needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "not checked: imferno reads the main header and tile-part headers of the first frame's codestream only, and does not check this there",
       "rules": [],
       "spec": "ST 2067-21",
       "status": "Not covered",
@@ -26104,7 +26210,7 @@
       "document": "https://pub.smpte.org/doc/st2067-21/20260723-pub/",
       "edition": "2026",
       "n": 1,
-      "reason": "needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "not checked: imferno reads the main header and tile-part headers of the first frame's codestream only, and does not check this there",
       "rules": [],
       "spec": "ST 2067-21",
       "status": "Not covered",
@@ -26117,7 +26223,7 @@
       "document": "https://pub.smpte.org/doc/st2067-21/20260723-pub/",
       "edition": "2026",
       "n": 2,
-      "reason": "needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "not checked: imferno reads the main header and tile-part headers of the first frame's codestream only, and does not check this there",
       "rules": [],
       "spec": "ST 2067-21",
       "status": "Not covered",
@@ -26168,14 +26274,20 @@
       "clause": "6.5.1",
       "document": "https://pub.smpte.org/doc/st2067-21/20260723-pub/",
       "edition": "2026",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
-      "rules": [],
+      "reason": "checked on the codestream of the first frame of each Image Track File a CPL plays; the other frames are not read",
+      "rules": [
+        "ST2067-21:2026:6.5.1/FrameNotOneCodestream"
+      ],
       "spec": "ST 2067-21",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Each frame (progressive) or field (interlaced) is one codestream",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:a_frame_is_one_codestream"
+      ]
     },
     {
       "clause": "6.5.2",
@@ -26183,7 +26295,7 @@
       "edition": "2026",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the Picture Essence Coding label and the frame size of the descriptor are checked against the table; the profile, level and sublevel of the codestream need the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "the Picture Essence Coding label and the frame size of the descriptor are checked against the table; the profile, level and sublevel the codestream's Rsiz gives, and the codestream constraints of the ISO/IEC 15444-1 profiles, need the text of ISO/IEC 15444-1, which is not at hand",
       "rules": [
         "ST2067-21:2026:6.5.2/J2KBcpResolution",
         "ST2067-21:2026:6.5.2/J2K2KResolution",
@@ -26204,7 +26316,7 @@
       "document": "https://pub.smpte.org/doc/st2067-21/20260723-pub/",
       "edition": "2026",
       "n": 1,
-      "reason": "needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "not checked: imferno reads the main header and tile-part headers of the first frame's codestream only, and does not check this there",
       "rules": [],
       "spec": "ST 2067-21",
       "status": "Not covered",
@@ -26245,16 +26357,19 @@
       "edition": "2026",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the Picture Essence Coding is checked to be JPEG 2000; the essence container and the wrapping of the codestreams are not checked against ST 422",
+      "reason": "the Picture Essence Coding is checked to be JPEG 2000, and the JPEG 2000 sub-descriptor of the Track File against the main header of its first frame's codestream; the essence container and the wrapping of the codestreams are not checked against ST 422, and the other frames are not read",
       "rules": [
-        "ST2067-21:2026:7.2.5/J2KRequired"
+        "ST2067-21:2026:7.2.5/J2KRequired",
+        "ST2067-21:2026:7.1.2/CodestreamSubDescriptorMismatch"
       ],
       "spec": "ST 2067-21",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Image Track Files conform to ST 422",
       "testedInEdition": false,
-      "tests": []
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_descriptors_carry_the_codestream_values"
+      ]
     },
     {
       "clause": "7.1.2",
@@ -26288,7 +26403,7 @@
       "edition": "2026",
       "editionExplicit": false,
       "n": 4,
-      "reason": "the required ST 377-1 items of the descriptor are checked; whether its kind matches the colour components of the codestream needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "the required ST 377-1 items of the descriptor are checked; whether its kind matches the colour components of the codestream is not checked (the main header does not name them)",
       "rules": [
         "ST2067-21:2026:7.1.2/RequiredStoredWidth",
         "ST2067-21:2026:7.1.2/RequiredStoredHeight",
@@ -26601,7 +26716,7 @@
       "edition": "2026",
       "editionExplicit": false,
       "n": 1,
-      "reason": "checked on the values the JPEG 2000 sub-descriptor copies from the codestream; the codestream itself needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "checked on the values the CPL's JPEG 2000 sub-descriptor copies from the codestream; the codestream itself is not compared",
       "rules": [
         "ST2067-21:2026:7.2.1.2/StoredSize"
       ],
@@ -26717,7 +26832,7 @@
       "edition": "2026",
       "editionExplicit": false,
       "n": 1,
-      "reason": "a JPEG 2000 label that names no profile or level is reported; whether the label matches the codestream needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "a JPEG 2000 label that names no profile or level is reported; whether the label matches the codestream's Rsiz needs the profile and level values of ISO/IEC 15444-1, whose text is not at hand",
       "rules": [
         "ST2067-21:2026:7.2.5/PictureEssenceCoding"
       ],
@@ -26964,10 +27079,11 @@
       "edition": "2026",
       "editionExplicit": false,
       "n": 1,
-      "reason": "presence is checked; the pixel bit depth used needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "presence is checked, and the value of the Track File's descriptor against the bit depth of its first frame's codestream; the other frames are not read",
       "rules": [
         "ST2067-21:2026:7.4.1/ComponentDepth",
-        "ST2067-21:2026:7.4.1/RequiredComponentDepth"
+        "ST2067-21:2026:7.4.1/RequiredComponentDepth",
+        "ST2067-21:2026:7.4.1/ComponentDepthValue"
       ],
       "spec": "ST 2067-21",
       "status": "Not covered",
@@ -26975,6 +27091,7 @@
       "summary": "CDCI table: ComponentDepth is present and equals the pixel bit depth",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_descriptors_carry_the_codestream_values",
         "crates/imferno-core/src/validation/mod.rs:app2e_flags_cdci_component_depth_invalid",
         "crates/imferno-core/src/validation/mod.rs:app2e_flags_cdci_component_depth_missing",
         "crates/imferno-core/src/validation/mod.rs:app2e_flags_invalid_bit_depth",
@@ -27538,9 +27655,9 @@
       "clause": "H",
       "document": "https://pub.smpte.org/doc/st2067-21/20260723-pub/",
       "edition": "2026",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 1,
-      "reason": "the Rsiz of the sub-descriptor is checked; the codestream itself needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "the Rsiz bit 14 of the CPL's sub-descriptor and of the first frame's codestream is checked; that the codestream conforms to ISO/IEC 15444-15 needs its packets decoded, and the other frames are not read",
       "rules": [
         "ST2067-21:2026:H/HtCodestreamConstraints"
       ],
@@ -27554,16 +27671,18 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
-        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only"
+        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:ccap15_bit_5_picks_the_parameter_b_table",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
     {
       "clause": "H",
       "document": "https://pub.smpte.org/doc/st2067-21/20260723-pub/",
       "edition": "2026",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 2,
-      "reason": "checked on the values the JPEG 2000 sub-descriptor copies from the codestream; the codestream itself needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2026:H/HtCodestreamConstraints"
       ],
@@ -27577,16 +27696,18 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
-        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only"
+        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:ccap15_bit_5_picks_the_parameter_b_table",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
     {
       "clause": "H",
       "document": "https://pub.smpte.org/doc/st2067-21/20260723-pub/",
       "edition": "2026",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 3,
-      "reason": "checked on the values the JPEG 2000 sub-descriptor copies from the codestream; the codestream itself needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2026:H/HtCodestreamConstraints"
       ],
@@ -27600,16 +27721,18 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
-        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only"
+        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:ccap15_bit_5_picks_the_parameter_b_table",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
     {
       "clause": "H",
       "document": "https://pub.smpte.org/doc/st2067-21/20260723-pub/",
       "edition": "2026",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 4,
-      "reason": "checked on the values the JPEG 2000 sub-descriptor copies from the codestream; the codestream itself needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2026:H/HtCodestreamConstraints"
       ],
@@ -27623,16 +27746,18 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
-        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only"
+        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:ccap15_bit_5_picks_the_parameter_b_table",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
     {
       "clause": "H",
       "document": "https://pub.smpte.org/doc/st2067-21/20260723-pub/",
       "edition": "2026",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 5,
-      "reason": "checked on the values the JPEG 2000 sub-descriptor copies from the codestream; the codestream itself needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2026:H/HtCodestreamConstraints"
       ],
@@ -27646,16 +27771,18 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
-        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only"
+        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:ccap15_bit_5_picks_the_parameter_b_table",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
     {
       "clause": "H",
       "document": "https://pub.smpte.org/doc/st2067-21/20260723-pub/",
       "edition": "2026",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 6,
-      "reason": "checked on the values the JPEG 2000 sub-descriptor copies from the codestream; the codestream itself needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2026:H/HtCodestreamConstraints"
       ],
@@ -27669,16 +27796,18 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
-        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only"
+        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:ccap15_bit_5_picks_the_parameter_b_table",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
     {
       "clause": "H",
       "document": "https://pub.smpte.org/doc/st2067-21/20260723-pub/",
       "edition": "2026",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 7,
-      "reason": "checked on the values the JPEG 2000 sub-descriptor copies from the codestream; the codestream itself needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2026:H/HtCodestreamConstraints"
       ],
@@ -27692,29 +27821,37 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
-        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only"
+        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:ccap15_bit_5_picks_the_parameter_b_table",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
     {
       "clause": "H",
       "document": "https://pub.smpte.org/doc/st2067-21/20260723-pub/",
       "edition": "2026",
+      "editionExplicit": true,
       "n": 8,
-      "reason": "needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
-      "rules": [],
+      "reason": "checked on the codestream of the first frame of each Image Track File a CPL plays; the other frames are not read",
+      "rules": [
+        "ST2067-21:2026:H/HtPpmPresent"
+      ],
       "spec": "ST 2067-21",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "HT-J2K table: no PPM marker",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:markers_of_the_ht_table_are_checked"
+      ]
     },
     {
       "clause": "H",
       "document": "https://pub.smpte.org/doc/st2067-21/20260723-pub/",
       "edition": "2026",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 9,
-      "reason": "checked on the values the JPEG 2000 sub-descriptor copies from the codestream; the codestream itself needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2026:H/HtCodestreamConstraints"
       ],
@@ -27728,16 +27865,18 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
-        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only"
+        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:ccap15_bit_5_picks_the_parameter_b_table",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
     {
       "clause": "H",
       "document": "https://pub.smpte.org/doc/st2067-21/20260723-pub/",
       "edition": "2026",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 10,
-      "reason": "checked on the values the JPEG 2000 sub-descriptor copies from the codestream; the codestream itself needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2026:H/HtCodestreamConstraints"
       ],
@@ -27751,16 +27890,18 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
-        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only"
+        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:ccap15_bit_5_picks_the_parameter_b_table",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
     {
       "clause": "H",
       "document": "https://pub.smpte.org/doc/st2067-21/20260723-pub/",
       "edition": "2026",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 11,
-      "reason": "checked on the values the JPEG 2000 sub-descriptor copies from the codestream; the codestream itself needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2026:H/HtCodestreamConstraints"
       ],
@@ -27774,16 +27915,18 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
-        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only"
+        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:ccap15_bit_5_picks_the_parameter_b_table",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
     {
       "clause": "H",
       "document": "https://pub.smpte.org/doc/st2067-21/20260723-pub/",
       "edition": "2026",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 12,
-      "reason": "checked on the values the JPEG 2000 sub-descriptor copies from the codestream; the codestream itself needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2026:H/HtCodestreamConstraints"
       ],
@@ -27797,16 +27940,18 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
-        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only"
+        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:ccap15_bit_5_picks_the_parameter_b_table",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
     {
       "clause": "H",
       "document": "https://pub.smpte.org/doc/st2067-21/20260723-pub/",
       "edition": "2026",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 13,
-      "reason": "checked on the values the JPEG 2000 sub-descriptor copies from the codestream; the codestream itself needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2026:H/HtCodestreamConstraints"
       ],
@@ -27820,16 +27965,18 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
-        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only"
+        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:ccap15_bit_5_picks_the_parameter_b_table",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
     {
       "clause": "H",
       "document": "https://pub.smpte.org/doc/st2067-21/20260723-pub/",
       "edition": "2026",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 14,
-      "reason": "checked on the values the JPEG 2000 sub-descriptor copies from the codestream; the codestream itself needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2026:H/HtCodestreamConstraints"
       ],
@@ -27843,16 +27990,18 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
-        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only"
+        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:ccap15_bit_5_picks_the_parameter_b_table",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
     {
       "clause": "H",
       "document": "https://pub.smpte.org/doc/st2067-21/20260723-pub/",
       "edition": "2026",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 15,
-      "reason": "checked on the values the JPEG 2000 sub-descriptor copies from the codestream; the codestream itself needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2026:H/HtCodestreamConstraints"
       ],
@@ -27866,55 +28015,75 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
-        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only"
+        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:ccap15_bit_5_picks_the_parameter_b_table",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
     {
       "clause": "H",
       "document": "https://pub.smpte.org/doc/st2067-21/20260723-pub/",
       "edition": "2026",
+      "editionExplicit": true,
       "n": 16,
-      "reason": "needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
-      "rules": [],
+      "reason": "the tile-parts of the first frame's codestream are counted; whether each holds one resolution or component needs the packets, PCRL (2023) is not checked, and the other frames are not read",
+      "rules": [
+        "ST2067-21:2026:H/HtTileParts"
+      ],
       "spec": "ST 2067-21",
       "status": "Not covered",
       "strength": "shall",
       "summary": "HT-J2K table: tile-parts as the progression order requires",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:tile_parts_follow_the_progression_order"
+      ]
     },
     {
       "clause": "H",
       "document": "https://pub.smpte.org/doc/st2067-21/20260723-pub/",
       "edition": "2026",
+      "editionExplicit": true,
       "n": 17,
-      "reason": "needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
-      "rules": [],
+      "reason": "checked on the codestream of the first frame of each Image Track File a CPL plays; the other frames are not read",
+      "rules": [
+        "ST2067-21:2026:H/HtTlmMissing"
+      ],
       "spec": "ST 2067-21",
       "status": "Not covered",
       "strength": "shall",
       "summary": "HT-J2K table: a TLM marker is present",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:markers_of_the_ht_table_are_checked"
+      ]
     },
     {
       "clause": "H",
       "document": "https://pub.smpte.org/doc/st2067-21/20260723-pub/",
       "edition": "2026",
+      "editionExplicit": true,
       "n": 18,
-      "reason": "needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
-      "rules": [],
+      "reason": "checked on the codestream of the first frame of each Image Track File a CPL plays; the other frames are not read",
+      "rules": [
+        "ST2067-21:2026:H/HtPocPresent"
+      ],
       "spec": "ST 2067-21",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "HT-J2K table: no POC marker",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:markers_of_the_ht_table_are_checked"
+      ]
     },
     {
       "clause": "H",
       "document": "https://pub.smpte.org/doc/st2067-21/20260723-pub/",
       "edition": "2026",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 19,
-      "reason": "checked on the values the JPEG 2000 sub-descriptor copies from the codestream; the codestream itself needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2026:H/HtCodestreamConstraints"
       ],
@@ -27928,7 +28097,9 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
-        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only"
+        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:ccap15_bit_5_picks_the_parameter_b_table",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
     {
@@ -27937,9 +28108,11 @@
       "edition": "2026",
       "editionExplicit": true,
       "n": 20,
-      "reason": "the IRV limit is checked on the sub-descriptor's Ccap15; the REV value of Table H.2 is not compared, and the codestream itself needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "the IRV limit is checked on the CPL's sub-descriptor and the first frame's codestream; the REV MAGB_P of the first frame's codestream is compared with Table H.2: above it is an error, below it a warning (an open interpretation question asks for the table values as maxima); an Ssiz with no table row is not checked, and the other frames are not read",
       "rules": [
-        "ST2067-21:2026:H/HtIrvParameterBMax"
+        "ST2067-21:2026:H/HtIrvParameterBMax",
+        "ST2067-21:2026:H/HtParameterBAboveTable",
+        "ST2067-21:2026:H/HtParameterBBelowTable"
       ],
       "spec": "ST 2067-21",
       "status": "Not covered",
@@ -27947,7 +28120,9 @@
       "summary": "HT-J2K table: MAGB_P set for parameter B as Table H.2 gives (REV), at most 31 (IRV)",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/validation/app2e.rs:b_31_is_allowed_but_above_is_an_error"
+        "crates/imferno-core/src/validation/app2e.rs:b_31_is_allowed_but_above_is_an_error",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:ccap15_bit_5_picks_the_parameter_b_table",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:parameter_b_is_compared_with_the_table"
       ]
     },
     {
@@ -27956,7 +28131,7 @@
       "edition": "2026",
       "editionExplicit": true,
       "n": 21,
-      "reason": "checked on the values the JPEG 2000 sub-descriptor copies from the codestream; the codestream itself needs the JPEG 2000 codestream in the Track File, which imferno does not read yet",
+      "reason": "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2026:H/HtIrvParameterBRecommended"
       ],
@@ -40475,6 +40650,27 @@
       ]
     },
     {
+      "id": "ST2067-20/FrameNotOneCodestream",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_descriptors_carry_the_codestream_values"
+      ]
+    },
+    {
+      "id": "ST2067-20/CodestreamSubDescriptorMismatch",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_descriptors_carry_the_codestream_values"
+      ]
+    },
+    {
+      "id": "ST2067-20/ComponentDepthValue",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_descriptors_carry_the_codestream_values"
+      ]
+    },
+    {
       "id": "ST2067-21/ColorSystem",
       "negativeTests": [
         "crates/imferno-core/src/validation/mod.rs:app2e_2016_colorimetry_items",
@@ -41046,7 +41242,10 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_label_requires_rsiz_bit_14_and_extended_capabilities",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling",
         "crates/imferno-core/src/validation/app2e.rs:ht_sub_sampling_accepts_both_component_numberings",
-        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only"
+        "crates/imferno-core/src/validation/app2e.rs:progression_order_is_rpcl_in_2026_only",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:ccap15_bit_5_picks_the_parameter_b_table",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:findings_of_one_rule_on_a_track_file_are_all_kept",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_gets_the_ht_constraints_table"
       ]
     },
     {
@@ -41056,6 +41255,71 @@
       ],
       "tests": [
         "crates/imferno-core/src/validation/app2e.rs:stored_size_is_the_jpeg_2000_image_size"
+      ]
+    },
+    {
+      "id": "ST2067-21/FrameNotOneCodestream",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:a_codestream_without_a_tile_part_is_not_one_codestream",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:a_frame_is_one_codestream"
+      ]
+    },
+    {
+      "id": "ST2067-21/CodestreamSubDescriptorMismatch",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_descriptors_carry_the_codestream_values"
+      ]
+    },
+    {
+      "id": "ST2067-21/ComponentDepthValue",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_descriptors_carry_the_codestream_values"
+      ]
+    },
+    {
+      "id": "ST2067-21/HtTlmMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:markers_of_the_ht_table_are_checked"
+      ]
+    },
+    {
+      "id": "ST2067-21/HtPocPresent",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:markers_of_the_ht_table_are_checked"
+      ]
+    },
+    {
+      "id": "ST2067-21/HtPpmPresent",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:markers_of_the_ht_table_are_checked"
+      ]
+    },
+    {
+      "id": "ST2067-21/HtTileParts",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:tile_parts_follow_the_progression_order"
+      ]
+    },
+    {
+      "id": "ST2067-21/HtParameterBAboveTable",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:ccap15_bit_5_picks_the_parameter_b_table",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:parameter_b_is_compared_with_the_table"
+      ]
+    },
+    {
+      "id": "ST2067-21/HtParameterBBelowTable",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:parameter_b_is_compared_with_the_table"
       ]
     },
     {
@@ -42758,6 +43022,14 @@
       "tests": [
         "crates/corpus-tests/tests/built_packages.rs:encrypted_presets_validate_without_errors_and_not_fully",
         "crates/imferno-core/src/package/mod.rs:encrypted_essence_notice_names_the_track_files"
+      ]
+    },
+    {
+      "id": "IMFERNO/CodestreamNotChecked",
+      "negativeTests": [],
+      "tests": [
+        "crates/corpus-tests/tests/built_packages.rs:a_codestream_imferno_does_not_read_is_named",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:a_first_frame_not_read_is_a_notice"
       ]
     },
     {

@@ -7,7 +7,7 @@
     "rulesNegativeOnly": 0,
     "rulesWithTests": 670,
     "rulesWithoutTests": 50,
-    "testFunctions": 1979
+    "testFunctions": 1980
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -15705,7 +15705,7 @@
       "edition": "2013",
       "editionExplicit": true,
       "n": 1,
-      "reason": "the number of labels is checked, and that the label corresponds to the essence elements: a Generic Container label over Generic Container elements, and for the JPEG 2000, ACES, PCM, timed text and ST 436 mappings elements of the kind the mapping holds; the other details of a mapping are not compared",
+      "reason": "the number of labels is checked, and that the label corresponds to the essence elements: a Generic Container label over Generic Container elements, and for the JPEG 2000, ACES, PCM, timed text and ST 436 mappings elements of the kind the mapping holds, for JPEG 2000 also clip-wrapped or not as the label says; the other details of a mapping are not compared",
       "rules": [
         "ST2067-5:2013:5.2.2/EssenceContainerLabelNotSingle",
         "ST2067-5:2013:5.2.2/EssenceContainerLabelMismatch",
@@ -17412,7 +17412,7 @@
       "edition": "2020",
       "editionExplicit": true,
       "n": 1,
-      "reason": "the number of labels is checked, and that the label corresponds to the essence elements: a Generic Container label over Generic Container elements, and for the JPEG 2000, ACES, PCM, timed text and ST 436 mappings elements of the kind the mapping holds; the other details of a mapping are not compared",
+      "reason": "the number of labels is checked, and that the label corresponds to the essence elements: a Generic Container label over Generic Container elements, and for the JPEG 2000, ACES, PCM, timed text and ST 436 mappings elements of the kind the mapping holds, for JPEG 2000 also clip-wrapped or not as the label says; the other details of a mapping are not compared",
       "rules": [
         "ST2067-5:2020:5.2.2/EssenceContainerLabelNotSingle",
         "ST2067-5:2020:5.2.2/EssenceContainerLabelMismatch",
@@ -17430,6 +17430,7 @@
         "crates/imferno-core/src/mxf/essence.rs:partition_batch_of_an_encrypted_file",
         "crates/imferno-core/src/mxf/essence_component.rs:the_preface_lists_one_essence_container_label",
         "crates/imferno-core/src/mxf/partitions.rs:st2067_5_a_partition_without_a_label_is_reported",
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_j2k_labels_correspond_to_the_wrapping_of_the_elements",
         "crates/imferno-core/src/mxf/partitions.rs:st2067_5_mixed_element_types_are_reported",
         "crates/imferno-core/src/mxf/partitions.rs:st2067_5_st436_labels_correspond_to_the_element_type_byte",
         "crates/imferno-core/src/mxf/partitions.rs:st2067_5_the_label_corresponds_to_the_elements",
@@ -39954,6 +39955,7 @@
       "id": "ST2067-5/EssenceContainerLabelMismatch",
       "negativeTests": [],
       "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_j2k_labels_correspond_to_the_wrapping_of_the_elements",
         "crates/imferno-core/src/mxf/partitions.rs:st2067_5_mixed_element_types_are_reported",
         "crates/imferno-core/src/mxf/partitions.rs:st2067_5_st436_labels_correspond_to_the_element_type_byte",
         "crates/imferno-core/src/mxf/partitions.rs:st2067_5_the_label_corresponds_to_the_elements"

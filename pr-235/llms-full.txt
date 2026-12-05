@@ -1476,7 +1476,7 @@ Where a standard is unclear, or two clauses contradict each other, the rule
 records an interpretation: what imferno does and why. It is shown as
 "Interpretation" under the rule in the Rules section of the standard's page,
 for example [ST 2067-2](/imferno/pr-235/reference/requirements/st2067-2.md#rules).
-872 rule codes carry one. 0 clauses known or suspected to be
+876 rule codes carry one. 0 clauses known or suspected to be
 wrong are marked `†` until they are corrected.
 
 ## Reproduce
@@ -11569,7 +11569,7 @@ shall |  | Covered | Tests: [4 tests](#tests-per-rule) |
 | 5.2.1 #2
 shall |  | Covered | Tests: [2 tests](#tests-per-rule) |
 | 5.2.2 #1
-shall |  | Not covered | Tests: [14 tests](#tests-per-rule) |
+shall |  | Not covered | Tests: [15 tests](#tests-per-rule) |
 | 5.2.3 #1
 should not |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 5.2.3 #2
@@ -12024,8 +12024,9 @@ edition a test names is in [traceability.json](../../traceability.json).
 
 `crates/imferno-core/src/mxf/essence_component.rs:body_and_index_sids_are_present_and_differ`
 
-[`ST2067-5/EssenceContainerLabelMismatch`](#ST2067-5/EssenceContainerLabelMismatch): 3 tests
+[`ST2067-5/EssenceContainerLabelMismatch`](#ST2067-5/EssenceContainerLabelMismatch): 4 tests
 
+`crates/imferno-core/src/mxf/partitions.rs:st2067_5_j2k_labels_correspond_to_the_wrapping_of_the_elements`
 `crates/imferno-core/src/mxf/partitions.rs:st2067_5_mixed_element_types_are_reported`
 `crates/imferno-core/src/mxf/partitions.rs:st2067_5_st436_labels_correspond_to_the_element_type_byte`
 `crates/imferno-core/src/mxf/partitions.rs:st2067_5_the_label_corresponds_to_the_elements`
@@ -12815,9 +12816,9 @@ Test packages: 30 of 62 rules have a test package (counted per edition).
 
 | Rule | Severity | Reports | Requirements | Test package |
 | --- | --- | --- | --- | --- |
-| `ST377-1:2019:6.1.1/NotMxf` ✓ | error |  |  | — |
+| `ST377-1:2019:6.1.1/NotMxf` ✓ | error | Interpretation: |  | — |
 | `ST377-1:2019:7.1/NoEssenceContainers` ✓ | warning |  |  | — |
-| `ST377-1:2019:6.2.5/NonHeaderFirstPartition` ✓ | error |  |  | — |
+| `ST377-1:2019:6.2.5/NonHeaderFirstPartition` ✓ | error | Interpretation: |  | — |
 | `ST377-1:2019:6.2.4/HeaderPartitionOpen` ✓ | warning | Interpretation: |  | — |
 | `ST377-1:2019:6.1.1/MissingHeaderMetadata` ✓ | error |  |  | — |
 | `ST377-1:2019:B.8/StructuralComponentDurationMissing` ✓ | error | Interpretation: |  | — |
@@ -12851,9 +12852,9 @@ Test packages: 30 of 62 rules have a test package (counted per edition).
 
 | Rule | Severity | Reports | Requirements | Test package |
 | --- | --- | --- | --- | --- |
-| `ST377-1:2011:6.1.1/NotMxf` ✓ | error |  |  | [`mutations/st377-1-2011/not-mxf`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st377-1-2011/not-mxf.toml) |
+| `ST377-1:2011:6.1.1/NotMxf` ✓ | error | Interpretation: |  | [`mutations/st377-1-2011/not-mxf`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st377-1-2011/not-mxf.toml) |
 | `ST377-1:2011:7.1/NoEssenceContainers` ✓ | warning |  |  | — |
-| `ST377-1:2011:6.2.5/NonHeaderFirstPartition` ✓ | error |  |  | [`mutations/st377-1-2011/non-header-first-partition`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st377-1-2011/non-header-first-partition.toml) |
+| `ST377-1:2011:6.2.5/NonHeaderFirstPartition` ✓ | error | Interpretation: |  | [`mutations/st377-1-2011/non-header-first-partition`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st377-1-2011/non-header-first-partition.toml) |
 | `ST377-1:2011:6.2.4/HeaderPartitionOpen` ✓ | warning | Interpretation: |  | [`mutations/st377-1-2011/header-partition-open`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st377-1-2011/header-partition-open.toml) |
 | `ST377-1:2011:6.1.1/MissingHeaderMetadata` ✓ | error |  |  | [`mutations/st377-1-2011/missing-header-metadata`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st377-1-2011/missing-header-metadata.toml) |
 | `ST377-1:2011:B.8/StructuralComponentDurationMissing` ✓ | error | Interpretation: |  | [`mutations/st377-1-2011/structural-component-duration-missing`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st377-1-2011/structural-component-duration-missing.toml) |
@@ -13925,7 +13926,7 @@ give the number of tests per requirement and list the tests once per rule.
 
 What is measured, and what is not:
 
-- **Tests** are the test functions of the workspace (1979 found). The
+- **Tests** are the test functions of the workspace (1980 found). The
   scan in `xtask/src/test_scan.rs` reads their source; it does not run
   them. A test refers to a rule by its id or code in a string, by its
   name in a string passed to an assertion or filter call, by a path to

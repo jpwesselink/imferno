@@ -7,7 +7,7 @@
     "rulesNegativeOnly": 0,
     "rulesWithTests": 653,
     "rulesWithoutTests": 50,
-    "testFunctions": 1924
+    "testFunctions": 1932
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -42633,6 +42633,7 @@
         "crates/corpus-tests/tests/built_packages.rs:other_seeds_other_ids_still_no_errors",
         "crates/corpus-tests/tests/built_packages.rs:plugin_presets_validate_without_errors",
         "crates/corpus-tests/tests/built_packages.rs:presets_validate_without_errors",
+        "crates/corpus-tests/tests/built_packages.rs:showcase_presets_validate_without_errors",
         "crates/corpus-tests/tests/built_packages.rs:track_files_built_one_by_one",
         "crates/corpus-tests/tests/built_packages.rs:two_cpls_of_two_editions_share_a_track_file",
         "crates/corpus-tests/tests/built_packages.rs:unplayed_presets_validate_without_errors",
@@ -42746,6 +42747,7 @@
         "crates/corpus-tests/tests/built_packages.rs:other_seeds_other_ids_still_no_errors",
         "crates/corpus-tests/tests/built_packages.rs:plugin_presets_validate_without_errors",
         "crates/corpus-tests/tests/built_packages.rs:presets_validate_without_errors",
+        "crates/corpus-tests/tests/built_packages.rs:showcase_presets_validate_without_errors",
         "crates/corpus-tests/tests/built_packages.rs:track_files_built_one_by_one",
         "crates/corpus-tests/tests/built_packages.rs:two_cpls_of_two_editions_share_a_track_file",
         "crates/corpus-tests/tests/built_packages.rs:unplayed_presets_validate_without_errors"

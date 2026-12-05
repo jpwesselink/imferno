@@ -6,12 +6,12 @@
 <script src="/imferno/beta/version-switcher.js" defer>
   <script>{;const saved = localStorage.getItem('rspress-theme-appearance');const preferDark = window.matchMedia('(prefers-color-scheme: dark)').matches;const defaultTheme = 'auto';const theme = saved === 'light' || saved === 'dark' || saved === 'auto' ? saved : defaultTheme;const isDark = theme === 'auto' ? preferDark : theme === 'dark';document.documentElement.classList.toggle('dark', isDark);document.documentElement.classList.toggle('rp-dark', isDark);document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';}</script>
 <link href="/imferno/beta/static/css/styles.b3762f93ee.css" rel="stylesheet">
-<link rel="preload" href="/imferno/beta/static/js/async/route-c64bdb77f414.7a74bdffd7.js" as="script">
+<link rel="preload" href="/imferno/beta/static/js/async/route-c64bdb77f414.191cf36b46.js" as="script">
 <script defer src="/imferno/beta/static/js/styles.05058a09da.js"></script>
 <script defer src="/imferno/beta/static/js/lib-react.eed87ac8be.js"></script>
 <script defer src="/imferno/beta/static/js/lib-router.2de5cde730.js"></script>
 <script defer src="/imferno/beta/static/js/fx.9ca4ef94ae.js"></script>
-<script defer src="/imferno/beta/static/js/index.0e06d2dea5.js"></script>
+<script defer src="/imferno/beta/static/js/index.047ad089d1.js"></script>
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="generator" content="Rspress v2.1.6">
 <link rel="alternate" type="text/markdown" href="/imferno/beta/guide/testing.md">
@@ -66,7 +66,7 @@ under <code>test-data/generated/</code>; the last part of the name is enough whe
 other case ends the same way. The package&#x27;s README and CPL Annotation carry the
 case name, the recipe hash and the builder format, so they say which recipe
 made the bytes. The same recipe and builder format give the same bytes: the
-<!-- -->631<!-- --> recipes are committed with the SHA-256 of each
+<!-- -->635<!-- --> recipes are committed with the SHA-256 of each
 package&#x27;s files, and a test fails when those bytes change while the recipe
 and the builder format did not.</p>
 <p>Each package carries a <code>README.md</code>, listed in its Packing List as an asset

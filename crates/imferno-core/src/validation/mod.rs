@@ -11597,6 +11597,37 @@ mod tests {
         );
     }
 
+    /// A JPEG 2000 label the codec table does not know (the 2k Digital
+    /// Cinema profile, 04010202.03010103) is JPEG 2000: not J2KRequired in
+    /// 2014 and 2016, whose profile tables are not checked (ISO/IEC
+    /// 15444-1:2004/Amd 3 and Amd 7). Another coding still is.
+    #[test]
+    fn app2e_2016_jpeg2000_label_is_jpeg2000() {
+        for (validator, uri) in [
+            (
+                &App2E2014 as &dyn ConstraintsValidator,
+                "http://www.smpte-ra.org/schemas/2067-21/2014",
+            ),
+            (&App2E2016, "http://www.smpte-ra.org/schemas/2067-21/2016"),
+        ] {
+            let mut cpl = with_app_id_uri(cdci_frame(1920, 1080, false, (24, 1), C3, 10, 2), uri);
+            cdci_mut(&mut cpl).picture_compression = Some(VideoCodec::Unknown(
+                "urn:smpte:ul:060e2b34.0401010d.04010202.03010103".into(),
+            ));
+            let codes = codes_of(validator.validate_cpl(&cpl));
+            assert!(
+                !codes.iter().any(|c| c.ends_with("/J2KRequired")),
+                "{uri}: {codes:?}"
+            );
+            cdci_mut(&mut cpl).picture_compression = Some(VideoCodec::Mpeg2);
+            let codes = codes_of(validator.validate_cpl(&cpl));
+            assert!(
+                codes.iter().any(|c| c.ends_with("/J2KRequired")),
+                "{uri}: {codes:?}"
+            );
+        }
+    }
+
     /// ST 2067-21:2016 §6.1.1–6.1.3 (p8–9): COLOR.5 and COLOR.7 use the
     /// BT.2020 NCL coding equations; COLOR.6 uses P3D65 primaries with the
     /// ST 2084 transfer characteristic. §6.3 Table 7 (p10): COLOR.5/7 at

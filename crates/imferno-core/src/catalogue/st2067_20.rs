@@ -104,7 +104,7 @@ pub static ColorPrimaries: Rule<E> = Rule {
 pub static J2KRequired: Rule<E> = Rule {
     name: "J2KRequired",
     category: Category::Encoding,
-    description: "Picture Essence Coding is not JPEG 2000; Image Track Files shall conform to SMPTE ST 422 (JPEG 2000 in MXF).",
+    description: "Picture Essence Coding is not JPEG 2000; Image Track Files shall conform to SMPTE ST 422 (JPEG 2000 in MXF). A label of the JPEG 2000 picture coding node (04010202.0301xxxx) is JPEG 2000 and not reported here, whatever profile it names: the profile table (clause 5.1.4.1; ST 2067-21:2016 clause 5.3) is not checked, because its profiles are those of ISO/IEC 15444-1:2004/Amd 3 (for ST 2067-21:2016, Amd 7), which imferno does not have.",
     example: Some("<PictureCompression>urn:smpte:ul:060e2b34.0401010a.04010202.01020500</PictureCompression>  <!-- not a JPEG 2000 UL -->"),
     editions: both!("6.1.2"),
 };

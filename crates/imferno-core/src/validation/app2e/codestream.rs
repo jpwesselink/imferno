@@ -23,7 +23,7 @@
 
 use std::path::PathBuf;
 
-use super::profile::{self, Coding, LabelCoding, Profile, Table};
+use super::profile::{self, Coding, LabelCoding, Table};
 use super::{parse_hex_bytes, App2E, App2EEdition, MaybeIssue};
 use crate::catalogue::imferno::{self, ImfernoEdition};
 use crate::catalogue::st2067_21;
@@ -506,20 +506,10 @@ impl App2E {
     ) {
         let s = &cs.siz;
         let rsiz = s.rsiz;
-        let t800 = match table {
-            Table::V2020 => "ITU-T T.800 (11/2015) | ISO/IEC 15444-1:2016",
-            _ => "ITU-T T.800 (06/2019) | ISO/IEC 15444-1:2019",
-        };
-        let coding = if rsiz & 0xc000 == 0x4000 {
-            Some(Coding::Ht)
-        } else {
-            Profile::from_rsiz(rsiz).map(Coding::Part1)
-        };
-        let named = |c: Option<Coding>| match c {
-            Some(Coding::Part1(p)) => p.name(),
-            Some(Coding::Ht) => "HT-J2K".to_string(),
-            None => "no Broadcast Contribution or IMF profile".to_string(),
-        };
+        let t800 = table.t800();
+        let pcap = cs.capabilities().map(|(pcap, _)| pcap);
+        let coding = table.coding(rsiz, pcap);
+        let named = table.describe(rsiz, pcap);
         // The image of the codestream: the frame, or for interlaced essence
         // the field (one per codestream), whose frame is twice as high.
         // The field is held to the column as it is: the frame layout is
@@ -527,13 +517,17 @@ impl App2E {
         let width = s.xsiz.saturating_sub(s.xosiz);
         let height = s.ysiz.saturating_sub(s.yosiz);
         if !coding.is_some_and(|c| table.lists(c, width, height)) {
+            let short = match coding {
+                Some(Coding::Part1(p)) => p.name(),
+                Some(Coding::Ht) => "HT-J2K".to_string(),
+                None => format!("Rsiz {rsiz:04X}h"),
+            };
             issues.extend(
                 self.issue(
                     &st2067_21::CodestreamProfileNotListed,
                     format!(
-                        "The codestream's JPEG 2000 coding ({}) at {width}x{height} is not a \
-                         combination of {}.",
-                        named(coding),
+                        "The codestream's JPEG 2000 coding ({short}) at {width}x{height} is not \
+                         a combination of {}.",
                         table.name()
                     ),
                 )
@@ -541,7 +535,7 @@ impl App2E {
                     "The first codestream has Rsiz {rsiz:04X}h: {} ({t800} Table A.10), and an \
                      image of {width}x{height}. {} of {} lists no such combination of JPEG 2000 \
                      profile, operating level, sublevel and image frame size.",
-                    named(coding),
+                    named,
                     table.name(),
                     self.edition.name()
                 ))
@@ -575,11 +569,24 @@ impl App2E {
             return;
         };
         let differs = match profile::from_label(label) {
-            Some(LabelCoding::Ht) => (rsiz & 0x4000 == 0).then(|| {
+            // 2020 cites no ISO/IEC 15444-15: the HT-J2K label names no
+            // profile of its ISO/IEC 15444-1 text, and is compared only with
+            // a codestream whose Rsiz is not a value that text reserves for
+            // bit 14. 2023 and 2026: an HT-J2K codestream has Rsiz bit 14
+            // and Pcap15 in the CAP marker (ITU-T T.814 A.2, A.3.1).
+            Some(LabelCoding::Ht) if table == Table::V2020 => (rsiz & 0x4000 == 0).then(|| {
                 format!(
-                    "Picture Essence Coding {label} names HT-J2K (ISO/IEC 15444-15); the \
-                     codestream's Rsiz {rsiz:04X}h does not have bit 14 set: {}",
-                    named(coding)
+                    "Picture Essence Coding {label} names HT-J2K (ISO/IEC 15444-15, which {} \
+                     does not cite), not a profile of {t800}; the codestream's Rsiz is \
+                     {rsiz:04X}h: {named}",
+                    self.edition.name()
+                )
+            }),
+            Some(LabelCoding::Ht) => (coding != Some(Coding::Ht)).then(|| {
+                format!(
+                    "Picture Essence Coding {label} names HT-J2K (ISO/IEC 15444-15: Rsiz bit 14 \
+                     and Pcap15 in the CAP marker segment, ITU-T T.814 A.2 and A.3.1); the \
+                     codestream's Rsiz is {rsiz:04X}h: {named}"
                 )
             }),
             Some(LabelCoding::Part1(p)) => (rsiz != p.rsiz()).then(|| {
@@ -588,7 +595,7 @@ impl App2E {
                      Rsiz is {rsiz:04X}h: {}",
                     p.name(),
                     p.rsiz(),
-                    named(coding)
+                    named
                 )
             }),
             None => None,
@@ -629,6 +636,17 @@ impl App2E {
         // holds all components to the same values.
         let wide = cs.siz.components.len() > 256;
         let mut rows: Vec<String> = Vec::new();
+        // The Capabilities row (Pcap15 = 1) and the HTJ2K codestream of the
+        // Codestream row: ISO/IEC 15444-15 A.3.1 "The CAP marker segment
+        // shall be present." A CAP without Pcap15 is a row of the
+        // sub-descriptor's checks.
+        if !cs.in_main(j2k::CAP) {
+            rows.push(
+                "Capabilities: the main header has no CAP marker segment (the table has Pcap15 \
+                 = 1, and ISO/IEC 15444-15 A.3.1 requires the CAP marker segment)"
+                    .into(),
+            );
+        }
         for coc in cs.main_segments(j2k::COC) {
             let (comp, rest) = if wide {
                 (
@@ -1161,8 +1179,10 @@ mod tests {
         )
     }
 
-    /// The codes `edition` reports, but CodestreamProfileNotListed (the
-    /// HT-J2K fixture in 2020, whose table has no HT-J2K).
+    /// The codes `edition` reports; for a codestream of Rsiz bit 14 (the
+    /// HT-J2K fixture) in 2020, whose Table A.10 reserves that bit and
+    /// whose table lists no HT-J2K, but CodestreamProfileNotListed, which
+    /// `a_frame_is_one_codestream` shows.
     fn codes_with(edition: App2EEdition, descriptor: Node, c: &[u8]) -> Vec<String> {
         let e = ImageEssence {
             path: "picture.mxf".into(),
@@ -1170,11 +1190,13 @@ mod tests {
             descriptor: Some(descriptor),
             codestream: FirstFrame::parse(c),
         };
+        // SOC, SIZ, Lsiz, then Rsiz.
+        let ht_in_2020 = edition == App2EEdition::V2020 && c.get(6).is_some_and(|b| b & 0x40 != 0);
         App2E::new(edition)
             .check_codestream(&e)
             .into_iter()
             .map(|i| i.code)
-            .filter(|c| !c.ends_with("/CodestreamProfileNotListed"))
+            .filter(|c| !(ht_in_2020 && c.ends_with("/CodestreamProfileNotListed")))
             .collect()
     }
 
@@ -1442,5 +1464,140 @@ mod tests {
         assert!(codes_with(App2EEdition::V2014, label.clone(), &c).is_empty());
         assert!(app2(App2Edition::V2013, label.clone(), &c).is_empty());
         assert!(app2(App2Edition::V2016, label, &c).is_empty());
+    }
+
+    /// The HT-J2K fixture with its CAP marker segment replaced by one of
+    /// Pcap `pcap` (and one Ccap of 0023h), or left out for `None`.
+    fn ht_cap(pcap: Option<u32>) -> Vec<u8> {
+        let mut c = ht(2, 2, 3, IRV_11, &[tlm()]);
+        let at = c.windows(2).position(|w| w == [0xff, 0x50]).unwrap();
+        let len = usize::from(u16::from_be_bytes([c[at + 2], c[at + 3]]));
+        let cap: Vec<u8> = match pcap {
+            None => Vec::new(),
+            Some(p) => {
+                let mut s = vec![0xff, 0x50, 0x00, 0x08];
+                s.extend(p.to_be_bytes());
+                s.extend(IRV_11.to_be_bytes());
+                s
+            }
+        };
+        c.splice(at..at + 2 + len, cap);
+        c
+    }
+
+    fn details(edition: App2EEdition, descriptor: Option<Node>, c: &[u8]) -> Vec<String> {
+        let e = ImageEssence {
+            path: "picture.mxf".into(),
+            frame_at: None,
+            descriptor,
+            codestream: FirstFrame::parse(c),
+        };
+        App2E::new(edition)
+            .check_codestream(&e)
+            .into_iter()
+            .filter_map(|i| i.detail)
+            .collect()
+    }
+
+    /// ST 2067-21:2020 cites ITU-T T.800 (11/2015), whose Table A.10
+    /// reserves Rsiz bit 14, and no ISO/IEC 15444-15.
+    #[test]
+    fn rsiz_bit_14_is_a_reserved_value_in_2020() {
+        let c = ht(2, 2, 3, IRV_11, &[tlm()]);
+        let d = details(App2EEdition::V2020, None, &c);
+        assert_eq!(d.len(), 1, "{d:?}");
+        assert!(
+            d[0].contains(
+                "Rsiz 4000h: a value that ITU-T T.800 (11/2015) | ISO/IEC 15444-1:2016 \
+                 Table A.10 reserves"
+            ),
+            "{d:?}"
+        );
+        assert!(!d[0].contains("HT-J2K"), "{d:?}");
+        // A profile label for it: the label names a profile the Rsiz does
+        // not, said without HT-J2K.
+        let d = details(
+            App2EEdition::V2020,
+            Some(labelled("03010212", "FullFrame")),
+            &c,
+        );
+        let label = d
+            .iter()
+            .find(|d| d.starts_with("Picture Essence Coding"))
+            .unwrap();
+        assert!(label.contains("Table A.10 reserves"), "{label}");
+        assert!(!label.contains("HT-J2K"), "{label}");
+        // The HT-J2K label: not compared with a reserved Rsiz, compared
+        // with a profile.
+        assert_eq!(
+            codes_with(App2EEdition::V2020, labelled("03010801", "FullFrame"), &c),
+            Vec::<String>::new()
+        );
+        let d = details(
+            App2EEdition::V2020,
+            Some(labelled("03010801", "FullFrame")),
+            &part1(M6S3, 1920, 1080, &[]),
+        );
+        assert_eq!(d.len(), 1, "{d:?}");
+        assert!(
+            d[0].contains("names HT-J2K (ISO/IEC 15444-15, which ST 2067-21:2020"),
+            "{d:?}"
+        );
+    }
+
+    /// From 2023 on, Rsiz bit 14 is HT-J2K only with Pcap15 in the CAP
+    /// marker segment (ITU-T T.800 (06/2019) Table A.10 NOTE 1, ITU-T
+    /// T.814 A.2 and A.3.1).
+    #[test]
+    fn rsiz_bit_14_is_ht_j2k_with_pcap15() {
+        let ht_label = || labelled("03010801", "FullFrame");
+        // Pcap15: listed, and the HT-J2K label names it.
+        let c = ht_cap(Some(1 << 17));
+        for ed in [App2EEdition::V2023, App2EEdition::V2026] {
+            assert!(codes_with(ed, ht_label(), &c).is_empty(), "{ed:?}");
+        }
+
+        // Another extended capability (Pcap16): not in the table, the
+        // HT-J2K label does not name it, and the HT table has its Pcap row.
+        let c = ht_cap(Some(1 << 16));
+        assert_eq!(
+            codes_with(App2EEdition::V2023, ht_label(), &c),
+            [
+                "ST2067-21:2023:5.5.2/CodestreamProfileNotListed",
+                "ST2067-21:2023:6.2.5/PictureEssenceCodingRsiz",
+                "ST2067-21:2023:I/HtCodestreamConstraints",
+            ]
+        );
+        let d = details(App2EEdition::V2026, Some(ht_label()), &c);
+        assert!(
+            d.iter().any(|d| d.contains(
+                "extended capabilities (Rsiz bit 14) that the CAP marker segment does not \
+                 identify as ISO/IEC 15444-15 (Pcap 00010000h, Pcap15 not set)"
+            )),
+            "{d:?}"
+        );
+
+        // No CAP marker segment: not in the table, and the HT table's
+        // Capabilities row.
+        let c = ht_cap(None);
+        assert_eq!(
+            codes_with(App2EEdition::V2026, ht_label(), &c),
+            [
+                "ST2067-21:2026:6.5.2/CodestreamProfileNotListed",
+                "ST2067-21:2026:7.2.5/PictureEssenceCodingRsiz",
+                "ST2067-21:2026:H/HtCodestreamConstraints",
+            ]
+        );
+        let d = details(App2EEdition::V2023, None, &c);
+        assert!(
+            d.iter()
+                .any(|d| d.contains("with no CAP marker segment to identify them")),
+            "{d:?}"
+        );
+        assert!(
+            d.iter()
+                .any(|d| d.contains("no CAP marker segment (the table has Pcap15")),
+            "{d:?}"
+        );
     }
 }

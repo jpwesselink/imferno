@@ -9,9 +9,13 @@
 //! ST 2067-21:2020 cites ISO/IEC 15444-1:2016 (ITU-T T.800 (11/2015)),
 //! 2023 and 2026 cite ISO/IEC 15444-1:2019 (ITU-T T.800 (06/2019)). Both
 //! texts give these profiles the same Rsiz values and the same tables
-//! A.48 to A.54; the 2019 text adds the meaning of Rsiz bits 14 and 15
-//! (extended capabilities, ISO/IEC 15444-2) and Rsiz 0FFFh (a profile in
-//! the PRF marker), none of which is one of these profiles. ST 2067-21:2016
+//! A.48 to A.54. In the 2015 text every other Rsiz, among them any with
+//! bit 14 or 15 set, is reserved; the 2019 text gives bit 15 to ISO/IEC
+//! 15444-2 and bit 14 to extended capabilities identified by a CAP marker
+//! segment (Table A.10 NOTE 1), and Rsiz 0FFFh to a profile in the PRF
+//! marker, none of which is one of these profiles. Only 2023 and 2026 cite
+//! ISO/IEC 15444-15, whose codestreams have Rsiz bit 14 and Pcap15 set in
+//! the CAP marker (ITU-T T.814 A.2, A.3.1). ST 2067-21:2016
 //! cites ISO/IEC 15444-1:2004/Amd 7 and ST 2067-20 cites ISO/IEC
 //! 15444-1:2004/Amd 3, whose texts imferno does not have: nothing here
 //! runs for those editions.
@@ -217,9 +221,14 @@ pub fn is_j2k_label(ul: &str) -> bool {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Coding {
     Part1(Profile),
-    /// HT-J2K: an Rsiz with bit 14 set, or the HT-J2K label.
+    /// HT-J2K: from 2023 on, an Rsiz with bit 14 (and not bit 15) set and
+    /// a CAP marker segment with Pcap15 set, or the HT-J2K label.
     Ht,
 }
+
+/// Pcap15, the bit of ISO/IEC 15444-15 in Pcap (ITU-T T.814 A.3.1: "the
+/// 15th most significant bit of the Pcap field").
+const PCAP15: u32 = 1 << 17;
 
 /// One column of a JPEG 2000 table: its image frame widths and heights.
 struct Column {
@@ -297,6 +306,67 @@ impl Table {
         }
     }
 
+    /// The ITU-T T.800 | ISO/IEC 15444-1 text the edition cites.
+    pub fn t800(self) -> &'static str {
+        match self {
+            Table::V2020 => "ITU-T T.800 (11/2015) | ISO/IEC 15444-1:2016",
+            Table::V2023 | Table::V2026 => "ITU-T T.800 (06/2019) | ISO/IEC 15444-1:2019",
+        }
+    }
+
+    /// The coding a codestream of Rsiz `rsiz` and CAP Pcap `pcap` (`None`
+    /// without a CAP marker segment) has, as the edition's texts give it:
+    /// a Broadcast Contribution or IMF profile (Table A.10), or, from 2023
+    /// on, HT-J2K: Rsiz bits 15 and 14 01 (extended capabilities identified
+    /// by the CAP marker segment, T.800 (06/2019) Table A.10 NOTE 1) with
+    /// Pcap15 set (ITU-T T.814 A.2, A.3.1). 2020 cites neither the 2019
+    /// text nor ISO/IEC 15444-15: an Rsiz with bit 14 set is a value its
+    /// Table A.10 reserves.
+    pub fn coding(self, rsiz: u16, pcap: Option<u32>) -> Option<Coding> {
+        let ht = rsiz & 0xc000 == 0x4000 && pcap.is_some_and(|p| p & PCAP15 != 0);
+        if ht && self != Table::V2020 {
+            Some(Coding::Ht)
+        } else {
+            Profile::from_rsiz(rsiz).map(Coding::Part1)
+        }
+    }
+
+    /// What Rsiz `rsiz`, with CAP Pcap `pcap`, says of the coding, as the
+    /// edition's ITU-T T.800 text gives it.
+    pub fn describe(self, rsiz: u16, pcap: Option<u32>) -> String {
+        match self.coding(rsiz, pcap) {
+            Some(Coding::Part1(p)) => return p.name(),
+            Some(Coding::Ht) => {
+                return "HT-J2K (Rsiz bit 14, and Pcap15 in the CAP marker segment)".into()
+            }
+            None => {}
+        }
+        if rsiz == 0 {
+            return "no profile (the capabilities of ISO/IEC 15444-1 without restriction)".into();
+        }
+        if rsiz <= 7 {
+            return "a profile other than the Broadcast Contribution and IMF profiles".into();
+        }
+        let reserved = format!("a value that {} Table A.10 reserves", self.t800());
+        if self == Table::V2020 {
+            return reserved;
+        }
+        match rsiz >> 14 {
+            0b10 | 0b11 => "ISO/IEC 15444-2 capabilities (Rsiz bit 15)".into(),
+            0b01 => match pcap {
+                None => "extended capabilities (Rsiz bit 14) with no CAP marker segment to \
+                         identify them"
+                    .into(),
+                Some(p) => format!(
+                    "extended capabilities (Rsiz bit 14) that the CAP marker segment does not \
+                     identify as ISO/IEC 15444-15 (Pcap {p:08X}h, Pcap15 not set)"
+                ),
+            },
+            _ if rsiz == 0x0fff => "a profile signalled in the PRF marker segment".into(),
+            _ => reserved,
+        }
+    }
+
     /// Whether the table lists `coding` for an image frame of `width` by
     /// `height`.
     pub fn lists(self, coding: Coding, width: u32, height: u32) -> bool {
@@ -351,25 +421,22 @@ fn transform_name(t: u8) -> &'static str {
 /// Whether the sub-sampling (XRsiz, YRsiz per component) is one the
 /// profile allows: XRsiz 1 for all components, or XRsiz 1 for the first
 /// component (and, Broadcast Contribution, the fourth) and 2 for the
-/// others, with YRsiz 1 throughout. The tables number the components
-/// "XRsiz1", "XRsiz4" while T.800 A.5.1 numbers them from zero; both
-/// readings are accepted.
+/// others, with YRsiz 1 throughout. The tables' "XRsiz1", "XRsiz4" count
+/// the components from one: XRsiz1 is the first component (Y' or R',
+/// component 0 of the ST 2067-21 component ordering table, which numbers
+/// from zero). Counted from zero, XRsiz1 would be C'B and Y' would be
+/// sub-sampled: no usable layout.
 fn sub_sampling_ok(components: &[(u8, u8, u8)], bcp: bool) -> bool {
     if components.iter().any(|c| c.2 != 1) {
         return false;
     }
     let xr: Vec<u8> = components.iter().map(|c| c.1).collect();
-    if xr.iter().all(|&x| x == 1) {
-        return true;
-    }
-    let reading = |base: usize| {
-        xr.iter().enumerate().all(|(i, &x)| {
-            let n = i + base;
+    xr.iter().all(|&x| x == 1)
+        || xr.iter().enumerate().all(|(i, &x)| {
+            let n = i + 1;
             let full = n == 1 || (bcp && n == 4);
             x == if full { 1 } else { 2 }
         })
-    };
-    reading(1) || reading(0)
 }
 
 /// The constraints of `p` (T.800 Tables A.48 to A.54) that the main header
@@ -954,14 +1021,25 @@ mod tests {
         one(rows(0x0436, siz(|b| b[36] = 16)), "Bit depth");
         assert!(rows(0x0436, siz(|b| b[36] = 15)).is_empty());
         one(rows(0x0103, siz(|b| b[36] = 12)), "Bit depth");
-        // XRsiz at bytes 37, 40, 43: 4:2:2 numbered from zero, (2, 1, 2),
-        // passes; a YRsiz of 2 does not.
+        // XRsiz at bytes 37, 40, 43: the components count from one, so
+        // (2, 1, 2), 4:2:2 read from zero, sub-samples Y'; all 1 passes; a
+        // YRsiz of 2 does not.
+        one(
+            rows(
+                0x0436,
+                siz(|b| {
+                    b[37] = 2;
+                    b[40] = 1;
+                    b[43] = 2;
+                }),
+            ),
+            "Sub-sampling",
+        );
         assert!(rows(
             0x0436,
             siz(|b| {
-                b[37] = 2;
                 b[40] = 1;
-                b[43] = 2;
+                b[43] = 1;
             })
         )
         .is_empty());

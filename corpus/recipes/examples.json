@@ -3529,7 +3529,7 @@
       },
       "kind": "mutation",
       "name": "mutations/st2067-20-2016/j2k-required",
-      "rule": "Picture Essence Coding is not JPEG 2000; Image Track Files shall conform to SMPTE ST 422 (JPEG 2000 in MXF).",
+      "rule": "Picture Essence Coding is not JPEG 2000; Image Track Files shall conform to SMPTE ST 422 (JPEG 2000 in MXF). A label of the JPEG 2000 picture coding node (04010202.0301xxxx) is JPEG 2000 and not reported here, whatever profile it names: the profile table (clause 5.1.4.1; ST 2067-21:2016 clause 5.3) is not checked, because its profiles are those of ISO/IEC 15444-1:2004/Amd 3 (for ST 2067-21:2016, Amd 7), which imferno does not have.",
       "standard": "ST 2067-20:2016",
       "title": "J2K required"
     },
@@ -4217,7 +4217,7 @@
       },
       "kind": "mutation",
       "name": "mutations/st2067-21-2020/picture-essence-coding-rsiz",
-      "rule": "The Picture Essence Coding of the Track File's image descriptor names a JPEG 2000 profile, operating level or sublevel other than the one the Rsiz of its codestream gives, or names HT-J2K for a codestream without Rsiz bit 14 (or the reverse). Not checked for ST 2067-21:2016, whose profiles are those of ISO/IEC 15444-1:2004/Amd 7, a text imferno does not have.",
+      "rule": "The Picture Essence Coding of the Track File's image descriptor names a JPEG 2000 profile, operating level or sublevel other than the one the Rsiz of its codestream gives, or names HT-J2K for a codestream that is not HT-J2K (2023, 2026: Rsiz bit 14 with Pcap15 in the CAP marker segment; 2020, which cites no ISO/IEC 15444-15: an Rsiz without bit 14). Not checked for ST 2067-21:2016, whose profiles are those of ISO/IEC 15444-1:2004/Amd 7, a text imferno does not have.",
       "standard": "ST 2067-21:2020",
       "title": "Picture essence coding rsiz"
     },

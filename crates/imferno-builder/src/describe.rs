@@ -741,6 +741,51 @@ fn track_change(role: &str, field: &str, value: &str) -> Said {
             None => format!("essence element {} is set to {}", k + 1, item_value(v)),
         });
     }
+    if let Some(op) = field.strip_prefix("codestream/") {
+        let bytes = |h: &str| {
+            h.as_bytes()
+                .chunks(2)
+                .map(|c| std::str::from_utf8(c).unwrap_or("??").to_ascii_uppercase())
+                .collect::<Vec<_>>()
+                .join(" ")
+        };
+        return track(match (op, v) {
+            ("tile_parts", "one") => {
+                "each JPEG 2000 codestream holds all its tile data in one tile-part".into()
+            }
+            ("tile_parts", n) => {
+                format!("each JPEG 2000 codestream holds its tile data in {n} tile-parts")
+            }
+            ("trailing", _) => format!(
+                "each JPEG 2000 codestream is followed by the bytes {} in its picture element",
+                bytes(v.trim_start_matches("hex:"))
+            ),
+            (m, _) if m.starts_with("patch/") => {
+                let p = v.trim_start_matches("patch:");
+                let (at, h) = p.split_once(':').unwrap_or((p, ""));
+                let at: usize = at.parse().unwrap_or(0);
+                let n = h.len() / 2;
+                format!(
+                    "{} of the {} marker segment of each JPEG 2000 codestream {} set to {}",
+                    if n == 1 {
+                        format!("byte {} of the body", at + 1)
+                    } else {
+                        format!("bytes {} to {} of the body", at + 1, at + n)
+                    },
+                    &m["patch/".len()..],
+                    if n == 1 { "is" } else { "are" },
+                    bytes(h)
+                )
+            }
+            (m, "remove") => {
+                format!("the {m} marker segment is left out of each JPEG 2000 codestream")
+            }
+            (m, _) => format!(
+                "each JPEG 2000 codestream has a {m} marker segment in its main header, of the body {}",
+                bytes(v.trim_start_matches("add:hex:"))
+            ),
+        });
+    }
     if let Some(k) = field.strip_prefix("essence_key#") {
         let k: usize = k.parse().unwrap_or(0);
         return track(format!(

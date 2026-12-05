@@ -9,7 +9,7 @@
 //! and makes ST 2067-2 apply.
 
 use super::st2067_20::{
-    DESCRIPTOR_KIND, GC, INTEGER, J2K, J2K_COPY, SCAN, SHIM, STEREO_TIME, WRAP,
+    DESCRIPTOR_KIND, FIRST_FRAME, GC, INTEGER, J2K, J2K_COPY, SCAN, SHIM, STEREO_TIME, WRAP,
 };
 use super::ReqStrength::{Shall, ShallNot, Should, ShouldNot};
 use super::{c, inc, na, nc, nm, part, sum, x, Entry, Uncounted};
@@ -22,10 +22,12 @@ const MAX_CLL: &str = "needs the decoded image essence, which imferno does not d
 const UNKNOWN: &str = "whether the value is known is not recorded in the files";
 const ONE_EACH: &str = "a repeated MaxCLL or MaxFALL stops the CPL from being read; it is not reported under this clause";
 const CPL_COPY_21: &str = "checked on the CPL copy of the image descriptor, which often leaves the JPEG 2000 sub-descriptor out; the Track File header is not checked";
-const PEC: &str = "a JPEG 2000 label that names no profile or level is reported; whether the label matches the codestream needs the JPEG 2000 codestream in the Track File, which imferno does not read yet";
-const PROFILES: &str = "the Picture Essence Coding label and the frame size of the descriptor are checked against the table; the profile, level and sublevel of the codestream need the JPEG 2000 codestream in the Track File, which imferno does not read yet";
-const DEPTH: &str = "presence is checked; the pixel bit depth used needs the JPEG 2000 codestream in the Track File, which imferno does not read yet";
-const ST422: &str = "the Picture Essence Coding is checked to be JPEG 2000; the essence container and the wrapping of the codestreams are not checked against ST 422";
+const PEC: &str = "a JPEG 2000 label that names no profile or level is reported; whether the label matches the codestream's Rsiz needs the profile and level values of ISO/IEC 15444-1, whose text is not at hand";
+const PROFILES: &str = "the Picture Essence Coding label and the frame size of the descriptor are checked against the table; the profile, level and sublevel the codestream's Rsiz gives, and the codestream constraints of the ISO/IEC 15444-1 profiles, need the text of ISO/IEC 15444-1, which is not at hand";
+const DEPTH: &str = "presence is checked, and the value of the Track File's descriptor against the bit depth of its first frame's codestream; the other frames are not read";
+const ST422: &str = "the Picture Essence Coding is checked to be JPEG 2000, and the JPEG 2000 sub-descriptor of the Track File against the main header of its first frame's codestream; the essence container and the wrapping of the codestreams are not checked against ST 422, and the other frames are not read";
+/// HT-J2K table rows checked on the CPL's sub-descriptor and the first frame.
+const HT_FIRST: &str = "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read";
 const SCHEMA_DOC: &str = "concerns the schema document itself";
 
 pub(crate) static ENTRIES: &[Entry] = &[
@@ -60,7 +62,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     nm(&["", "", "5.2.2.9", "5.2.2.9", "6.2.3.9"], Shall, "The two images of a stereoscopic pair are coincident in time", STEREO_TIME),
     na(&["", "", "5.3", "5.3", "6.3"], Shall, "Implementations support the colorimetry systems of the table", READERS),
     na(&["", "", "5.4", "5.4", "6.4"], Shall, "Implementations support the quantization systems of the table", READERS),
-    nc(&["", "", "5.5.1", "5.5.1", "6.5.1"], Shall, "Each frame (progressive) or field (interlaced) is one codestream", J2K),
+    part(&["", "", "5.5.1", "5.5.1", "6.5.1"], Shall, "Each frame (progressive) or field (interlaced) is one codestream", FIRST_FRAME, &["FrameNotOneCodestream"]),
     part(&["", "", "5.5.2", "", ""], Shall, "The JPEG 2000 profile and the frame size are a combination of Table 6", PROFILES, &["J2KBcpResolution", "J2K2KResolution", "J2K4KResolution", "J2KProfileNotAllowed", "J2KHtNotAllowed"]),
     part(&["", "", "", "5.5.2", ""], Shall, "The JPEG 2000 profile or HT-J2K constraints and the frame size are a combination of Table 6", PROFILES, &["J2KBcpResolution", "J2K2KResolution", "J2K4KResolution", "J2KProfileNotAllowed"]),
     part(&["", "", "", "", "6.5.2"], Shall, "The JPEG 2000 profile or HT-J2K constraints and the frame size are a combination of Table 5", PROFILES, &["J2KBcpResolution", "J2K2KResolution", "J2K4KResolution", "J2K8KResolution"]),
@@ -68,7 +70,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     // Image Track Files from 2020 on.
     sum(&["", "", "6.1", "6.1", ""], Shall, "Image Track Files contain image essence that conforms to Clause 5", &["5"]),
     sum(&["", "", "", "", "7.1.1"], Shall, "Image Track Files contain image essence that conforms to Clause 6", &["6"]),
-    part(&["", "", "6.1.1", "6.1.1", "7.1.2"], Shall, "Image Track Files conform to ST 422", ST422, &["J2KRequired"]),
+    part(&["", "", "6.1.1", "6.1.1", "7.1.2"], Shall, "Image Track Files conform to ST 422", ST422, &["J2KRequired", "CodestreamSubDescriptorMismatch"]),
     nc(&["", "", "6.1.1", "6.1.1", "7.1.2"], Shall, "Progressive essence is wrapped in ST 422 mode P1 (frame wrapping)", WRAP),
     nc(&["", "", "6.1.1", "6.1.1", "7.1.2"], Shall, "Interlaced essence is wrapped in ST 422 mode I1 (one field per KLV element)", WRAP),
     part(&["", "", "6.1.1", "6.1.1", "7.1.2"], Shall, "The Top-Level File Package references a CDCI descriptor (Y'C'BC'R) or an RGBA descriptor (R'G'B')", DESCRIPTOR_KIND, &["RequiredStoredWidth", "RequiredStoredHeight", "RequiredSampleRate", "RequiredFrameLayout"]),
@@ -118,7 +120,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     c(&["", "", "6.3.1", "6.3.1", "7.3.1"], ShallNot, "RGBA table: PaletteLayout is not present", &["PaletteLayout"]),
     c(&["", "6.2", "6.3.2", "6.3.2", "7.3.2"], Shall, "ComponentMaxRef and ComponentMinRef follow the table for the pixel bit depth and quantization", &["ComponentRefValues"]),
     // CDCI descriptor
-    part(&["", "", "6.4.1", "6.4.1", "7.4.1"], Shall, "CDCI table: ComponentDepth is present and equals the pixel bit depth", DEPTH, &["ComponentDepth", "RequiredComponentDepth"]),
+    part(&["", "", "6.4.1", "6.4.1", "7.4.1"], Shall, "CDCI table: ComponentDepth is present and equals the pixel bit depth", DEPTH, &["ComponentDepth", "RequiredComponentDepth", "ComponentDepthValue"]),
     c(&["", "", "6.4.1", "6.4.1", "7.4.1"], Shall, "CDCI table: VerticalSubsampling is 01h", &["VerticalSubsampling"]),
     c(&["", "", "6.4.1", "6.4.1", "7.4.1"], Shall, "CDCI table: ColorSiting is present and 00h", &["ColorSiting"]),
     c(&["", "", "6.4.1", "6.4.1", "7.4.1"], ShallNot, "CDCI table: ReversedByteOrder is not present", &["ReversedByteOrder"]),
@@ -158,28 +160,28 @@ pub(crate) static ENTRIES: &[Entry] = &[
     na(&["", "C.5", "B.5", "B.5", "B.5"], Shall, "Mastering Display Minimum Luminance is in units of 0.0001 cd/m²", DEF),
     na(&["", "D.1", "", "", ""], Shall, "P3D65 component signals are RGB tristimulus values with the primaries of Table D.1", DEF),
     // HT-J2K codestream constraints (2023 Annex I, 2026 Annex H)
-    part(&["", "", "", "I", "H"], Shall, "HT-J2K table: the codestream is an HT-J2K codestream (ISO/IEC 15444-15)", "the Rsiz of the sub-descriptor is checked; the codestream itself needs the JPEG 2000 codestream in the Track File, which imferno does not read yet", &["HtCodestreamConstraints"]),
-    part(&["", "", "", "I", "H"], Shall, "HT-J2K table: capabilities are those of Parts 1 and 15 only, with the Ccap15 bits of the table", J2K_COPY, &["HtCodestreamConstraints"]),
-    part(&["", "", "", "I", "H"], Shall, "HT-J2K table: one tile covers the whole image", J2K_COPY, &["HtCodestreamConstraints"]),
-    part(&["", "", "", "I", "H"], Shall, "HT-J2K table: image and tile origins are 0", J2K_COPY, &["HtCodestreamConstraints"]),
-    part(&["", "", "", "I", "H"], Shall, "HT-J2K table: sub-sampling is none, or horizontal by 2 for the colour difference components", J2K_COPY, &["HtCodestreamConstraints"]),
-    part(&["", "", "", "I", "H"], Shall, "HT-J2K table: at most four components", J2K_COPY, &["HtCodestreamConstraints"]),
-    part(&["", "", "", "I", "H"], Shall, "HT-J2K table: bit depth 7 to 15 bits, the same for all components", J2K_COPY, &["HtCodestreamConstraints"]),
-    nc(&["", "", "", "I", "H"], ShallNot, "HT-J2K table: no PPM marker", J2K),
-    part(&["", "", "", "I", "H"], Shall, "HT-J2K table: exactly one quality layer", J2K_COPY, &["HtCodestreamConstraints"]),
-    part(&["", "", "", "I", "H"], Shall, "HT-J2K table: decomposition levels within the limit for the image size, the same for all components", J2K_COPY, &["HtCodestreamConstraints"]),
-    part(&["", "", "", "I", "H"], Shall, "HT-J2K table: code-block size within the limits, the same for all components", J2K_COPY, &["HtCodestreamConstraints"]),
-    part(&["", "", "", "I", "H"], Shall, "HT-J2K table: code-block style 0100 0000", J2K_COPY, &["HtCodestreamConstraints"]),
-    part(&["", "", "", "I", "H"], Shall, "HT-J2K table: 5-3 reversible (APP2.HT.REV) or 9-7 irreversible (APP2.HT.IRV) transform", J2K_COPY, &["HtCodestreamConstraints"]),
-    part(&["", "", "", "I", "H"], Shall, "HT-J2K table: precinct size 7 for the NLLL band, else 8", J2K_COPY, &["HtCodestreamConstraints"]),
-    part(&["", "", "", "I", "H"], Shall, "HT-J2K table: a progression order the table allows", J2K_COPY, &["HtCodestreamConstraints"]),
-    nc(&["", "", "", "I", "H"], Shall, "HT-J2K table: tile-parts as the progression order requires", J2K),
-    nc(&["", "", "", "I", "H"], Shall, "HT-J2K table: a TLM marker is present", J2K),
-    nc(&["", "", "", "I", "H"], ShallNot, "HT-J2K table: no POC marker", J2K),
-    part(&["", "", "", "I", "H"], Shall, "HT-J2K table: the codestream belongs to the constrained codestream sets of the table", J2K_COPY, &["HtCodestreamConstraints"]),
-    nc(&["", "", "", "I", ""], Shall, "HT-J2K table: MAGB_P set for parameter B as calculated per Table I.2 (REV) or I.3 (IRV)", "parameter B is not compared with the value the tables give; needs the JPEG 2000 codestream in the Track File, which imferno does not read yet"),
-    part(&["", "", "", "", "H"], Shall, "HT-J2K table: MAGB_P set for parameter B as Table H.2 gives (REV), at most 31 (IRV)", "the IRV limit is checked on the sub-descriptor's Ccap15; the REV value of Table H.2 is not compared, and the codestream itself needs the JPEG 2000 codestream in the Track File, which imferno does not read yet", &["HtIrvParameterBMax"]),
-    part(&["", "", "", "", "H"], Should, "HT-J2K table: IRV parameter B at most the Table H.3 value", J2K_COPY, &["HtIrvParameterBRecommended"]),
+    part(&["", "", "", "I", "H"], Shall, "HT-J2K table: the codestream is an HT-J2K codestream (ISO/IEC 15444-15)", "the Rsiz bit 14 of the CPL's sub-descriptor and of the first frame's codestream is checked; that the codestream conforms to ISO/IEC 15444-15 needs its packets decoded, and the other frames are not read", &["HtCodestreamConstraints"]),
+    part(&["", "", "", "I", "H"], Shall, "HT-J2K table: capabilities are those of Parts 1 and 15 only, with the Ccap15 bits of the table", HT_FIRST, &["HtCodestreamConstraints"]),
+    part(&["", "", "", "I", "H"], Shall, "HT-J2K table: one tile covers the whole image", HT_FIRST, &["HtCodestreamConstraints"]),
+    part(&["", "", "", "I", "H"], Shall, "HT-J2K table: image and tile origins are 0", HT_FIRST, &["HtCodestreamConstraints"]),
+    part(&["", "", "", "I", "H"], Shall, "HT-J2K table: sub-sampling is none, or horizontal by 2 for the colour difference components", HT_FIRST, &["HtCodestreamConstraints"]),
+    part(&["", "", "", "I", "H"], Shall, "HT-J2K table: at most four components", HT_FIRST, &["HtCodestreamConstraints"]),
+    part(&["", "", "", "I", "H"], Shall, "HT-J2K table: bit depth 7 to 15 bits, the same for all components", HT_FIRST, &["HtCodestreamConstraints"]),
+    part(&["", "", "", "I", "H"], ShallNot, "HT-J2K table: no PPM marker", FIRST_FRAME, &["HtPpmPresent"]),
+    part(&["", "", "", "I", "H"], Shall, "HT-J2K table: exactly one quality layer", HT_FIRST, &["HtCodestreamConstraints"]),
+    part(&["", "", "", "I", "H"], Shall, "HT-J2K table: decomposition levels within the limit for the image size, the same for all components", HT_FIRST, &["HtCodestreamConstraints"]),
+    part(&["", "", "", "I", "H"], Shall, "HT-J2K table: code-block size within the limits, the same for all components", HT_FIRST, &["HtCodestreamConstraints"]),
+    part(&["", "", "", "I", "H"], Shall, "HT-J2K table: code-block style 0100 0000", HT_FIRST, &["HtCodestreamConstraints"]),
+    part(&["", "", "", "I", "H"], Shall, "HT-J2K table: 5-3 reversible (APP2.HT.REV) or 9-7 irreversible (APP2.HT.IRV) transform", HT_FIRST, &["HtCodestreamConstraints"]),
+    part(&["", "", "", "I", "H"], Shall, "HT-J2K table: precinct size 7 for the NLLL band, else 8", HT_FIRST, &["HtCodestreamConstraints"]),
+    part(&["", "", "", "I", "H"], Shall, "HT-J2K table: a progression order the table allows", HT_FIRST, &["HtCodestreamConstraints"]),
+    part(&["", "", "", "I", "H"], Shall, "HT-J2K table: tile-parts as the progression order requires", "the tile-parts of the first frame's codestream are counted; whether each holds one resolution or component needs the packets, PCRL (2023) is not checked, and the other frames are not read", &["HtTileParts"]),
+    part(&["", "", "", "I", "H"], Shall, "HT-J2K table: a TLM marker is present", FIRST_FRAME, &["HtTlmMissing"]),
+    part(&["", "", "", "I", "H"], ShallNot, "HT-J2K table: no POC marker", FIRST_FRAME, &["HtPocPresent"]),
+    part(&["", "", "", "I", "H"], Shall, "HT-J2K table: the codestream belongs to the constrained codestream sets of the table", HT_FIRST, &["HtCodestreamConstraints"]),
+    part(&["", "", "", "I", ""], Shall, "HT-J2K table: MAGB_P set for parameter B as calculated per Table I.2 (REV) or I.3 (IRV)", "the MAGB_P of the first frame's codestream is compared with the table: above it is an error, below it a warning (an open interpretation question asks for the table values as maxima); an Ssiz with no table row is not checked, and the other frames are not read", &["HtParameterBAboveTable", "HtParameterBBelowTable"]),
+    part(&["", "", "", "", "H"], Shall, "HT-J2K table: MAGB_P set for parameter B as Table H.2 gives (REV), at most 31 (IRV)", "the IRV limit is checked on the CPL's sub-descriptor and the first frame's codestream; the REV MAGB_P of the first frame's codestream is compared with Table H.2: above it is an error, below it a warning (an open interpretation question asks for the table values as maxima); an Ssiz with no table row is not checked, and the other frames are not read", &["HtIrvParameterBMax", "HtParameterBAboveTable", "HtParameterBBelowTable"]),
+    part(&["", "", "", "", "H"], Should, "HT-J2K table: IRV parameter B at most the Table H.3 value", HT_FIRST, &["HtIrvParameterBRecommended"]),
 ];
 
 pub(crate) static UNCOUNTED: &[Uncounted] = &[];

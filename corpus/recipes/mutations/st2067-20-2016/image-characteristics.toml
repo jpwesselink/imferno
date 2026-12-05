@@ -1,8 +1,8 @@
-format = 4
+format = 5
 name = "image-characteristics"
 case = "mutations/st2067-20-2016/image-characteristics"
 seed = 2
-description = "The App #2 2016 base package with these changes: in the picture Track File, the StoredWidth, StoredHeight, SampledWidth, SampledHeight, DisplayWidth and DisplayHeight of the File Descriptor are set to 3840, 2160, 3840, 2160, 3840 and 2160; the Xsiz, Ysiz, XTsiz and YTsiz of the JPEG2000SubDescriptor are set to 3840, 2160, 3840 and 2160. This breaks ST 2067-20:2016 §5.1.2 (image characteristics), reported as an error."
+description = "The App #2 2016 base package with these changes: in the picture Track File, the StoredWidth, StoredHeight, SampledWidth, SampledHeight, DisplayWidth and DisplayHeight of the File Descriptor are set to 3840, 2160, 3840, 2160, 3840 and 2160; the Xsiz, Ysiz, XTsiz and YTsiz of the JPEG2000SubDescriptor are set to 3840, 2160, 3840 and 2160; bytes 3 to 10 of the body of the SIZ marker segment of each JPEG 2000 codestream are set to 00 00 0F 00 00 00 08 70; bytes 19 to 26 of the body of the SIZ marker segment of each JPEG 2000 codestream are set to 00 00 0F 00 00 00 08 70. This breaks ST 2067-20:2016 §5.1.2 (image characteristics), reported as an error."
 expect = "ST2067-20:2016:5.1.2/ImageCharacteristics Error"
 
 [[track_file]]
@@ -60,3 +60,11 @@ value = "u32:3840"
 [[mutation]]
 target = "trackfile/picture/item/JPEG2000SubDescriptor/YTsiz"
 value = "u32:2160"
+
+[[mutation]]
+target = "trackfile/picture/codestream/patch/SIZ"
+value = "patch:2:00000f0000000870"
+
+[[mutation]]
+target = "trackfile/picture/codestream/patch/SIZ"
+value = "patch:18:00000f0000000870"

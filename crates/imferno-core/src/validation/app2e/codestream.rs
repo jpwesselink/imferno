@@ -1,0 +1,1106 @@
+//! The checks that read the JPEG 2000 codestream of an Image Track File:
+//! the first frame's main header and tile-part headers
+//! ([`crate::mxf::j2k`]), against the edition's text and against the
+//! Track File's own descriptors.
+//!
+//! - each frame is one codestream (ST 2067-20 §5.1.4.1, ST 2067-21:2020
+//!   and 2023 §5.5.1, 2026 §6.5.1);
+//! - the JPEG 2000 Picture Sub Descriptor holds the main header's values
+//!   (Image Track Files conform to ST 422: ST 2067-20 §6.1.2, ST
+//!   2067-21:2020 and 2023 §6.1.1, 2026 §7.1.2);
+//! - ComponentDepth is the pixel bit depth used (ST 2067-20 §6.1.2.3.1,
+//!   ST 2067-21:2020 and 2023 §6.4.1, 2026 §7.4.1);
+//! - the HT-J2K constraints table (2023 Annex I, 2026 Annex H) on the
+//!   codestream: the rows the sub-descriptor also carries
+//!   (`HtCodestreamConstraints`, with COC and RGN), the TLM, POC and PPM
+//!   markers, the tile-parts and the MAGB_P of Ccap15 against Tables
+//!   I.2 / I.3 / H.2.
+
+use std::path::PathBuf;
+
+use super::{parse_hex_bytes, App2E, App2EEdition, MaybeIssue};
+use crate::catalogue::imferno::{self, ImfernoEdition};
+use crate::catalogue::st2067_21;
+use crate::cpl::{
+    J2KCcapi, J2KComponentSizing, J2KExtendedCapabilities, JPEG2000SubDescriptor,
+    PictureComponentSizing,
+};
+use crate::diagnostics::{Location, ValidationIssue};
+use crate::mxf::j2k::{self, Codestream};
+use crate::mxf::sadm_track_file::Node;
+
+/// What the package read of an Image Track File for the codestream checks.
+#[derive(Debug, Clone)]
+pub struct ImageEssence {
+    pub path: PathBuf,
+    /// The byte offset of the first picture element (or encrypted
+    /// triplet) in the file.
+    pub frame_at: Option<u64>,
+    /// The File Descriptor of the Track File header (CDCI or RGBA).
+    pub descriptor: Option<Node>,
+    /// The first frame's codestream, or why it was not read.
+    pub codestream: FirstFrame,
+}
+
+/// What the package read of the first frame of an Image Track File.
+#[derive(Debug, Clone)]
+pub enum FirstFrame {
+    /// Its codestream.
+    Read(Codestream),
+    /// Why its picture element is not one codestream
+    /// (FrameNotOneCodestream).
+    NotOneCodestream(String),
+    /// Why imferno did not read it: the codestream rules did not run
+    /// (IMFERNO CodestreamNotChecked).
+    NotRead(String),
+}
+
+impl FirstFrame {
+    /// What [`j2k::parse`] gives for the picture element `frame`.
+    pub fn parse(frame: &[u8]) -> Self {
+        match j2k::parse(frame) {
+            Ok(cs) => Self::Read(cs),
+            Err(j2k::ParseError::Broken(why)) => Self::NotOneCodestream(why),
+            Err(j2k::ParseError::Limit(why)) => {
+                Self::NotRead(format!("its codestream is past what imferno reads: {why}"))
+            }
+        }
+    }
+}
+
+impl ImageEssence {
+    /// Where a finding about the codestream points: the first picture
+    /// element.
+    fn frame_location(&self) -> Location {
+        match self.frame_at {
+            Some(at) => Location::at_offset(self.path.clone(), at),
+            None => Location::new().with_file(self.path.clone()),
+        }
+    }
+
+    /// The JPEG 2000 Picture Sub Descriptor of the header.
+    fn sub(&self) -> Option<&Node> {
+        self.descriptor
+            .as_ref()?
+            .subs_named("JPEG2000SubDescriptor")
+            .next()
+    }
+}
+
+/// The table B of APP2.HT.REV (2023 Table I.2, 2026 Table H.2) or
+/// APP2.HT.IRV (2023 Table I.3) for Ssiz `ssiz`, SGcod.C `mct` and `levels`
+/// decomposition levels; `None` for an Ssiz with no row, or IRV in 2026
+/// (which limits B by rules of its own).
+fn table_b(edition: App2EEdition, reversible: bool, ssiz: u8, mct: u8, levels: u8) -> Option<u16> {
+    if reversible {
+        let row: [u16; 3] = match ssiz {
+            7 => [11, 12, 13],
+            9 => [13, 14, 15],
+            11 => [15, 16, 17],
+            15 => [19, 20, 21],
+            _ => return None,
+        };
+        // Columns: SGcod.C = 0 and NL <= 5; SGcod.C = 0 and NL > 5 or
+        // SGcod.C = 1 and NL <= 5; SGcod.C = 1 and NL > 5.
+        let col = match (mct != 0, levels > 5) {
+            (false, false) => 0,
+            (true, true) => 2,
+            _ => 1,
+        };
+        return Some(row[col]);
+    }
+    if edition != App2EEdition::V2023 {
+        return None;
+    }
+    let row: [u16; 2] = match ssiz {
+        7 => [9, 9],
+        9 => [11, 11],
+        11 => [13, 14],
+        15 => [17, 18],
+        _ => return None,
+    };
+    Some(row[usize::from(mct != 0)])
+}
+
+fn hex(b: &[u8]) -> String {
+    b.iter().map(|x| format!("{x:02x}")).collect()
+}
+
+/// The sub-descriptor model of the main header of `cs`, for the checks
+/// the CPL copy of the sub-descriptor also gets.
+fn as_sub_descriptor(cs: &Codestream) -> JPEG2000SubDescriptor {
+    let s = &cs.siz;
+    JPEG2000SubDescriptor {
+        instance_id: None,
+        rsiz: Some(u32::from(s.rsiz)),
+        xsiz: Some(s.xsiz),
+        ysiz: Some(s.ysiz),
+        xo_siz: Some(s.xosiz),
+        yo_siz: Some(s.yosiz),
+        xt_siz: Some(s.xtsiz),
+        yt_siz: Some(s.ytsiz),
+        xto_siz: Some(s.xtosiz),
+        yto_siz: Some(s.ytosiz),
+        csiz: Some(s.components.len() as u32),
+        coding_style_default: cs.main_segment(j2k::COD).map(hex),
+        quantization_default: cs.main_segment(j2k::QCD).map(hex),
+        j2c_layout: None,
+        j2k_extended_capabilities: cs
+            .capabilities()
+            .map(|(pcap, ccap)| J2KExtendedCapabilities {
+                pcap: Some(u64::from(pcap)),
+                ccapi: Some(J2KCcapi { values: ccap }),
+            }),
+        picture_component_sizing: Some(PictureComponentSizing {
+            components: s
+                .components
+                .iter()
+                .map(|&(ssiz, xr, yr)| J2KComponentSizing {
+                    ssiz: Some(u32::from(ssiz)),
+                    xr_siz: Some(u32::from(xr)),
+                    yr_siz: Some(u32::from(yr)),
+                })
+                .collect(),
+        }),
+    }
+}
+
+/// The items of the header's JPEG 2000 sub-descriptor `sub` that differ
+/// from the main header of `cs`, as "Item: descriptor x, codestream y".
+fn sub_descriptor_differences(sub: &Node, cs: &Codestream) -> Vec<String> {
+    let mut out = Vec::new();
+    let s = &cs.siz;
+    let number = |name: &str| -> Option<u64> { sub.value(name)?.parse().ok() };
+    for (name, value) in [
+        ("Rsiz", u64::from(s.rsiz)),
+        ("Xsiz", u64::from(s.xsiz)),
+        ("Ysiz", u64::from(s.ysiz)),
+        ("XOsiz", u64::from(s.xosiz)),
+        ("YOsiz", u64::from(s.yosiz)),
+        ("XTsiz", u64::from(s.xtsiz)),
+        ("YTsiz", u64::from(s.ytsiz)),
+        ("XTOsiz", u64::from(s.xtosiz)),
+        ("YTOsiz", u64::from(s.ytosiz)),
+        ("Csiz", s.components.len() as u64),
+    ] {
+        match (sub.value(name), number(name)) {
+            (None, _) => {}
+            (Some(_), Some(v)) if v == value => {}
+            (Some(text), _) => out.push(format!("{name}: descriptor {text}, codestream {value}")),
+        }
+    }
+    if let Some(pcs) = sub.child("PictureComponentSizing") {
+        let field = |c: &Node, n: &str| c.value(n).and_then(|v| v.parse::<u32>().ok());
+        let described: Vec<(Option<u32>, Option<u32>, Option<u32>)> = pcs
+            .children
+            .iter()
+            .map(|c| (field(c, "Ssiz"), field(c, "XRSiz"), field(c, "YRSiz")))
+            .collect();
+        let coded: Vec<(Option<u32>, Option<u32>, Option<u32>)> = s
+            .components
+            .iter()
+            .map(|&(a, b, c)| (Some(a.into()), Some(b.into()), Some(c.into())))
+            .collect();
+        if described != coded {
+            let show = |v: &[(Option<u32>, Option<u32>, Option<u32>)]| {
+                v.iter()
+                    .map(|(a, b, c)| {
+                        let f = |x: &Option<u32>| x.map_or("?".into(), |x| x.to_string());
+                        format!("({}, {}, {})", f(a), f(b), f(c))
+                    })
+                    .collect::<Vec<_>>()
+                    .join(" ")
+            };
+            out.push(format!(
+                "PictureComponentSizing (Ssiz, XRsiz, YRsiz): descriptor {}, codestream {}",
+                show(&described),
+                show(&coded)
+            ));
+        }
+    }
+    for (name, marker) in [
+        ("CodingStyleDefault", j2k::COD),
+        ("QuantizationDefault", j2k::QCD),
+    ] {
+        let Some(text) = sub.value(name) else {
+            continue;
+        };
+        let coded = cs.main_segment(marker).map(hex);
+        let described = parse_hex_bytes(text).map(|b| hex(&b));
+        if described.is_none() || described != coded {
+            out.push(format!(
+                "{name}: descriptor {text}, codestream {} {}",
+                j2k::marker_name(marker),
+                coded.as_deref().unwrap_or("absent")
+            ));
+        }
+    }
+    if let Some(caps) = sub.child("J2KExtendedCapabilities") {
+        let pcap = caps.value("Pcap").and_then(|v| v.parse::<u64>().ok());
+        let ccap: Vec<Option<u16>> = caps
+            .child("Ccapi")
+            .map(|c| {
+                c.children
+                    .iter()
+                    .map(|v| v.text.trim().parse().ok())
+                    .collect()
+            })
+            .unwrap_or_default();
+        let coded = cs.capabilities();
+        let same = match &coded {
+            Some((p, c)) => {
+                pcap == Some(u64::from(*p))
+                    && ccap.len() == c.len()
+                    && ccap.iter().zip(c).all(|(a, b)| *a == Some(*b))
+            }
+            None => false,
+        };
+        if !same {
+            out.push(format!(
+                "J2KExtendedCapabilities: descriptor Pcap {}, Ccap {:?}, codestream {}",
+                caps.value("Pcap").unwrap_or("absent"),
+                ccap.iter()
+                    .map(|c| c.map_or(-1, i32::from))
+                    .collect::<Vec<_>>(),
+                match coded {
+                    Some((p, c)) => format!("Pcap {p}, Ccap {c:?}"),
+                    None => "no CAP marker".into(),
+                }
+            ));
+        }
+    }
+    out
+}
+
+/// The codestream checks of the Application #2 and #2E editions each CPL
+/// names in its ApplicationIdentification, on the Image Track Files
+/// `files` (by Track File Id) its Main Image Virtual Track plays: once per
+/// rule and Track File however many CPLs play it. An App #2E 2014 or 2016
+/// CPL gets the ST 2067-20 rules of the edition it incorporates.
+pub fn codestream_issues<'a>(
+    cpls: impl Iterator<Item = &'a crate::cpl::CompositionPlaylist>,
+    files: &std::collections::HashMap<crate::assetmap::ImfUuid, ImageEssence>,
+) -> Vec<ValidationIssue> {
+    use crate::validation::App2Edition;
+    if files.is_empty() {
+        return Vec::new();
+    }
+    let mut cpls: Vec<_> = cpls.collect();
+    cpls.sort_by_key(|c| c.id.to_string());
+    let mut out: Vec<ValidationIssue> = Vec::new();
+    // Findings already reported for a Track File (the rule code, and the
+    // message and detail that tell two findings of one rule apart), so a
+    // second CPL that plays it adds none.
+    let mut seen = std::collections::HashSet::new();
+    let mut not_read = std::collections::HashSet::new();
+    for cpl in cpls {
+        let uris: Vec<&str> = cpl
+            .extension_properties
+            .as_ref()
+            .and_then(|ext| ext.application_identification.as_deref())
+            .map(|ids| ids.split_whitespace().collect())
+            .unwrap_or_default();
+        let mut checkers: Vec<App2E> = Vec::new();
+        for uri in uris {
+            if let Some(ed) = App2EEdition::from_application_identification(uri) {
+                checkers.push(App2E::new(ed));
+                if let Some(app2) = ed.st2067_20() {
+                    checkers.push(App2E::applying_st2067_20(app2, false));
+                }
+            } else if let Some(ed) = App2Edition::from_application_identification(uri) {
+                checkers.push(App2E::applying_st2067_20(ed, true));
+            }
+        }
+        for id in crate::validation::app5::main_image_track_files(cpl) {
+            let Some(e) = files.get(&id) else {
+                continue;
+            };
+            if let FirstFrame::NotRead(why) = &e.codestream {
+                if !checkers.is_empty() && not_read.insert(id) {
+                    out.push(not_read_notice(e, why).with_context("asset_uuid", id.to_string()));
+                }
+                continue;
+            }
+            for checker in &checkers {
+                for issue in checker.check_codestream(e) {
+                    let key = (
+                        issue.code.clone(),
+                        issue.message.clone(),
+                        issue.detail.clone(),
+                        id,
+                    );
+                    if seen.insert(key) {
+                        out.push(issue.with_context("asset_uuid", id.to_string()));
+                    }
+                }
+            }
+        }
+    }
+    out
+}
+
+/// The CodestreamNotChecked notice for the Image Track File `e`, whose
+/// first frame was not read for the reason `why`.
+fn not_read_notice(e: &ImageEssence, why: &str) -> ValidationIssue {
+    let name = e.path.file_name().map_or_else(
+        || e.path.display().to_string(),
+        |n| n.to_string_lossy().into_owned(),
+    );
+    ValidationIssue::from_rule(
+        &imferno::CodestreamNotChecked,
+        ImfernoEdition::Current,
+        format!(
+            "Skipped the JPEG 2000 codestream checks of '{name}': its first frame was not read."
+        ),
+    )
+    .with_detail(format!(
+        "The first frame of the Track File was not read: {why}. The codestream rules of the \
+         Application #2 and #2E CPLs that play it did not run on it, so the report is not \
+         fully validated."
+    ))
+    .with_location(e.frame_location())
+}
+
+impl App2E {
+    /// The codestream checks of this edition on the Image Track File `e`,
+    /// whose findings are located at `loc`.
+    pub fn check_codestream(&self, e: &ImageEssence) -> Vec<ValidationIssue> {
+        let mut issues = Vec::new();
+        let frame = e.frame_location();
+        let loc = &frame;
+        let cs = match &e.codestream {
+            FirstFrame::Read(cs) => cs,
+            // Reported once per Track File by codestream_issues.
+            FirstFrame::NotRead(_) => return issues,
+            FirstFrame::NotOneCodestream(why) => {
+                issues.extend(
+                    self.issue(
+                        &st2067_21::FrameNotOneCodestream,
+                        "The first picture element is not a JPEG 2000 codestream.",
+                    )
+                    .with_detail(format!("The first picture element of the Track File is not one JPEG 2000 codestream: {why}."))
+                    .with_location(loc.clone()),
+                );
+                return issues;
+            }
+        };
+        if cs.trailing > 0 {
+            issues.extend(
+                self.issue(
+                    &st2067_21::FrameNotOneCodestream,
+                    format!(
+                        "The first picture element holds {} bytes after the end of its codestream.",
+                        cs.trailing
+                    ),
+                )
+                .with_detail(
+                    "Each frame (or field) is one codestream; bytes follow the EOC marker of the \
+                     first picture element's codestream.",
+                )
+                .with_location(loc.clone()),
+            );
+        }
+
+        if let Some(sub) = e.sub() {
+            let diffs = sub_descriptor_differences(sub, cs);
+            if !diffs.is_empty() {
+                issues.extend(
+                    self.issue(
+                        &st2067_21::CodestreamSubDescriptorMismatch,
+                        format!(
+                            "The JPEG 2000 sub-descriptor does not match the codestream ({}).",
+                            diffs
+                                .iter()
+                                .map(|d| d.split(':').next().unwrap_or(d))
+                                .collect::<Vec<_>>()
+                                .join(", ")
+                        ),
+                    )
+                    .with_detail(format!(
+                        "The Track File's JPEG 2000 Picture Sub Descriptor and the main header of \
+                         its first codestream differ: {}.",
+                        diffs.join("; ")
+                    ))
+                    .with_location(Location::mxf_set(e.path.clone(), "JPEG2000SubDescriptor")),
+                );
+            }
+        }
+
+        if let Some(d) = e.descriptor.as_ref().filter(|d| d.name == "CDCIDescriptor") {
+            if let Some(text) = d.value("ComponentDepth") {
+                let depths: Vec<u32> = (0..cs.siz.components.len())
+                    .filter_map(|i| cs.siz.bit_depth(i))
+                    .collect();
+                let depth = text.parse::<u32>().ok();
+                if depth.is_none() || depths.iter().any(|&b| Some(b) != depth) {
+                    issues.extend(
+                        self.issue(
+                            &st2067_21::ComponentDepthValue,
+                            format!(
+                                "ComponentDepth {text} is not the bit depth of the codestream ({}).",
+                                depths
+                                    .iter()
+                                    .map(u32::to_string)
+                                    .collect::<Vec<_>>()
+                                    .join(", ")
+                            ),
+                        )
+                        .with_detail(format!(
+                            "The CDCI descriptor of the Track File gives ComponentDepth {text}; \
+                             the components of its first codestream have {} bits (Ssiz + 1).",
+                            depths
+                                .iter()
+                                .map(u32::to_string)
+                                .collect::<Vec<_>>()
+                                .join(", ")
+                        ))
+                        .with_location(loc.clone()),
+                    );
+                }
+            }
+        }
+
+        if cs.siz.rsiz & 0x4000 != 0 && self.edition.allows_ht() && !self.applies_st2067_20() {
+            self.check_ht_codestream(cs, loc, &mut issues);
+        }
+        issues
+    }
+
+    /// The HT-J2K constraints table (2023 Table I.1, 2026 Table H.1) on the
+    /// codestream `cs`.
+    fn check_ht_codestream(
+        &self,
+        cs: &Codestream,
+        loc: &Location,
+        issues: &mut Vec<ValidationIssue>,
+    ) {
+        let table = match self.edition {
+            App2EEdition::V2026 => "Table H.1",
+            _ => "Table I.1",
+        };
+        // The rows the sub-descriptor also carries, on the main header.
+        let sub = as_sub_descriptor(cs);
+        self.check_ht_constraints(&sub, loc, issues);
+        self.check_ht_irv_parameter_b(&sub, loc, issues);
+
+        let cod = cs.main_segment(j2k::COD).unwrap_or_default();
+        // COC: the component's SPcoc against SPcod (decomposition levels,
+        // code-block size and style, transform, precincts): every row
+        // holds all components to the same values.
+        let wide = cs.siz.components.len() > 256;
+        let mut rows: Vec<String> = Vec::new();
+        for coc in cs.main_segments(j2k::COC) {
+            let (comp, rest) = if wide {
+                (
+                    coc.get(..2).map(|b| u16::from_be_bytes([b[0], b[1]])),
+                    coc.get(2..),
+                )
+            } else {
+                (coc.first().map(|&b| u16::from(b)), coc.get(1..))
+            };
+            let (Some(comp), Some(rest)) = (comp, rest) else {
+                continue;
+            };
+            let same = rest.first().map(|s| s & 1) == cod.first().map(|s| s & 1)
+                && rest.get(1..) == cod.get(5..);
+            if !same {
+                rows.push(format!(
+                    "Component coding: the COC of component {comp} (Scoc and SPcoc {}) differs from \
+                     COD (Scod {:02x}, SPcod {}): all components have the same decomposition \
+                     levels, code-block size and style, transform and precincts",
+                    hex(rest),
+                    cod.first().copied().unwrap_or(0),
+                    hex(cod.get(5..).unwrap_or_default())
+                ));
+            }
+        }
+        if cs.in_main(j2k::RGN) || cs.in_tile_parts(j2k::RGN) {
+            rows.push(
+                "Constrained codestream sets: an RGN marker segment is present (the RGNFREE set \
+                 has none)"
+                    .into(),
+            );
+        }
+        for row in rows {
+            issues.extend(
+                self.issue(
+                    &st2067_21::HtCodestreamConstraints,
+                    format!("The HT-J2K codestream breaks a constraint of {table}."),
+                )
+                .with_detail(format!("HT-J2K codestream breaks {table}: {row}"))
+                .with_location(loc.clone()),
+            );
+        }
+
+        if !cs.in_main(j2k::TLM) {
+            issues.extend(
+                self.issue(
+                    &st2067_21::HtTlmMissing,
+                    "The HT-J2K codestream has no TLM marker.",
+                )
+                .with_detail(format!(
+                    "{table} requires a TLM marker segment; the main header of the first \
+                     codestream has {}.",
+                    cs.main
+                        .iter()
+                        .map(|(m, _)| j2k::marker_name(*m))
+                        .collect::<Vec<_>>()
+                        .join(" ")
+                ))
+                .with_location(loc.clone()),
+            );
+        }
+        if cs.in_main(j2k::POC) || cs.in_tile_parts(j2k::POC) {
+            issues.extend(
+                self.issue(
+                    &st2067_21::HtPocPresent,
+                    "The HT-J2K codestream has a POC marker.",
+                )
+                .with_detail(format!(
+                    "{table} does not allow a POC marker segment; the first codestream has one \
+                         in its {}.",
+                    if cs.in_main(j2k::POC) {
+                        "main header"
+                    } else {
+                        "tile-part headers"
+                    }
+                ))
+                .with_location(loc.clone()),
+            );
+        }
+        if cs.in_main(j2k::PPM) {
+            issues.extend(
+                self.issue(
+                    &st2067_21::HtPpmPresent,
+                    "The HT-J2K codestream has a PPM marker.",
+                )
+                .with_detail(format!(
+                    "{table} does not allow a PPM marker segment; the main header of the \
+                         first codestream has one."
+                ))
+                .with_location(loc.clone()),
+            );
+        }
+
+        // Tile-parts: per resolution (NL + 1) or, in 2023 with CPRL, per
+        // component; PCRL (2023) is not checked.
+        if let (Some(levels), Some(progression)) = (cs.levels(), cs.progression()) {
+            let resolutions = usize::from(levels) + 1;
+            let expected = match (self.edition, progression) {
+                (App2EEdition::V2026, _) | (_, 0..=2) => Some((resolutions, "one per resolution")),
+                (_, 4) => Some((cs.siz.components.len(), "one per component")),
+                _ => None,
+            };
+            let found = cs.tile_parts.iter().filter(|t| t.isot == 0).count();
+            if let Some((n, what)) = expected.filter(|(n, _)| *n != found) {
+                issues.extend(
+                    self.issue(
+                        &st2067_21::HtTileParts,
+                        format!(
+                            "The HT-J2K codestream has {found} tile-part{}, not {n}.",
+                            if found == 1 { "" } else { "s" }
+                        ),
+                    )
+                    .with_detail(format!(
+                        "{table}: with progression order {} and {levels} decomposition levels \
+                         the tile is divided into tile-parts {what} ({n}); the first codestream \
+                         has {found}.",
+                        super::progression_name(progression)
+                    ))
+                    .with_location(loc.clone()),
+                );
+            }
+        }
+
+        self.check_ht_parameter_b_table(cs, loc, issues);
+    }
+
+    /// MAGB_P of Ccap15 against the table value of parameter B (2023
+    /// Tables I.2 and I.3, 2026 Table H.2).
+    fn check_ht_parameter_b_table(
+        &self,
+        cs: &Codestream,
+        loc: &Location,
+        issues: &mut Vec<ValidationIssue>,
+    ) {
+        let Some(ccap15) = cs.ccap15() else {
+            return;
+        };
+        let cod = cs.main_segment(j2k::COD).unwrap_or_default();
+        let (Some(&mct), Some(&levels)) = (cod.get(4), cod.get(5)) else {
+            return;
+        };
+        let Some(&(ssiz, _, _)) = cs.siz.components.first() else {
+            return;
+        };
+        if cs.siz.components.iter().any(|c| c.0 != ssiz) {
+            return;
+        }
+        // Ccap15 bit 5 picks the table: zero APP2.HT.REV, one APP2.HT.IRV.
+        // A COD transform that does not match it (5-3 for REV, 9-7 for
+        // IRV) is an HtCodestreamConstraints finding of its own.
+        let reversible = ccap15 & (1 << 5) == 0;
+        let Some(b) = table_b(self.edition, reversible, ssiz, mct, levels) else {
+            return;
+        };
+        let magb_p = ccap15 & 0x1f;
+        let signalled = super::parameter_b(magb_p);
+        let (rule, relation) = match signalled.cmp(&b) {
+            std::cmp::Ordering::Equal => return,
+            std::cmp::Ordering::Greater => (&st2067_21::HtParameterBAboveTable, "above"),
+            std::cmp::Ordering::Less => (&st2067_21::HtParameterBBelowTable, "below"),
+        };
+        let tables = match (self.edition, reversible) {
+            (App2EEdition::V2026, _) => "Table H.2",
+            (_, true) => "Table I.2",
+            _ => "Table I.3",
+        };
+        issues.extend(
+            self.issue(
+                rule,
+                format!(
+                    "The HT-J2K codestream signals parameter B {signalled}, {relation} the {b} of {tables}."
+                ),
+            )
+            .with_detail(format!(
+                "Ccap15 {ccap15:#06x}: MAGB_P {magb_p}, parameter B {signalled}; {} with Ssiz \
+                 {ssiz}, SGcod.C {mct} and {levels} decomposition levels, {tables} gives B {b} \
+                 (MAGB_P {}).",
+                if reversible {
+                    "APP2.HT.REV"
+                } else {
+                    "APP2.HT.IRV"
+                },
+                super::magb_p_for_parameter_b(b)
+            ))
+            .with_location(loc.clone()),
+        );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::mxf::j2k::{CAP, COC, POC, PPM, QCD, RGN, SIZ, TLM};
+
+    /// An HT-J2K codestream: 16x16, three 10-bit components, `prog`
+    /// progression, `levels` levels, 9/7 with colour transform, `parts`
+    /// tile-parts, Ccap15 `ccap15`, and `extra` main header segments.
+    fn ht(prog: u8, levels: u8, parts: u8, ccap15: u16, extra: &[(u16, Vec<u8>)]) -> Vec<u8> {
+        let mut c = vec![0xff, 0x4f];
+        let mut siz = vec![0x40, 0x00];
+        for v in [16u32, 16, 0, 0, 16, 16, 0, 0] {
+            siz.extend(v.to_be_bytes());
+        }
+        siz.extend([0x00, 0x03, 9, 1, 1, 9, 1, 1, 9, 1, 1]);
+        let mut cap = (1u32 << 17).to_be_bytes().to_vec();
+        cap.extend(ccap15.to_be_bytes());
+        let mut cod = vec![0x01, prog, 0x00, 0x01, 0x01, levels, 3, 3, 0x40, 0x00, 0x77];
+        cod.extend(std::iter::repeat_n(0x88, levels as usize));
+        let segs: Vec<(u16, Vec<u8>)> = vec![
+            (SIZ, siz),
+            (CAP, cap),
+            (j2k::COD, cod),
+            (QCD, vec![0x22, 0x48, 0x00]),
+        ];
+        for (m, body) in segs.iter().chain(extra) {
+            c.extend(m.to_be_bytes());
+            c.extend((body.len() as u16 + 2).to_be_bytes());
+            c.extend(body);
+        }
+        for i in 0..parts {
+            c.extend([0xff, 0x90, 0x00, 0x0a, 0x00, 0x00]);
+            c.extend(18u32.to_be_bytes());
+            c.extend([i, parts, 0xff, 0x93, 1, 2, 3, 4]);
+        }
+        c.extend([0xff, 0xd9]);
+        c
+    }
+
+    fn tlm() -> (u16, Vec<u8>) {
+        (TLM, vec![0x00, 0x50])
+    }
+
+    fn codes(edition: App2EEdition, c: &[u8]) -> Vec<String> {
+        let e = ImageEssence {
+            path: "picture.mxf".into(),
+            frame_at: None,
+            descriptor: None,
+            codestream: FirstFrame::parse(c),
+        };
+        App2E::new(edition)
+            .check_codestream(&e)
+            .into_iter()
+            .map(|i| i.code)
+            .collect()
+    }
+
+    /// Ssiz 9, SGcod.C 1, 9/7: Table I.3 gives B 11, MAGB_P 3.
+    const IRV_11: u16 = 0x0023;
+
+    #[test]
+    fn a_conforming_ht_codestream_passes() {
+        for ed in [App2EEdition::V2023, App2EEdition::V2026] {
+            assert_eq!(
+                codes(ed, &ht(2, 2, 3, IRV_11, &[tlm()])),
+                Vec::<String>::new()
+            );
+        }
+    }
+
+    #[test]
+    fn markers_of_the_ht_table_are_checked() {
+        let c = ht(2, 2, 3, IRV_11, &[]);
+        assert_eq!(
+            codes(App2EEdition::V2023, &c),
+            ["ST2067-21:2023:I/HtTlmMissing"]
+        );
+        assert_eq!(
+            codes(App2EEdition::V2026, &c),
+            ["ST2067-21:2026:H/HtTlmMissing"]
+        );
+        let c = ht(2, 2, 3, IRV_11, &[tlm(), (POC, vec![0, 0, 0, 1, 3, 2])]);
+        assert_eq!(
+            codes(App2EEdition::V2023, &c),
+            ["ST2067-21:2023:I/HtPocPresent"]
+        );
+        assert_eq!(
+            codes(App2EEdition::V2026, &c),
+            ["ST2067-21:2026:H/HtPocPresent"]
+        );
+        let c = ht(2, 2, 3, IRV_11, &[tlm(), (PPM, vec![0, 0, 0, 0, 0])]);
+        assert_eq!(
+            codes(App2EEdition::V2023, &c),
+            ["ST2067-21:2023:I/HtPpmPresent"]
+        );
+        assert_eq!(
+            codes(App2EEdition::V2026, &c),
+            ["ST2067-21:2026:H/HtPpmPresent"]
+        );
+        // Not in 2020, which has no HT-J2K table.
+        assert!(codes(App2EEdition::V2020, &ht(2, 2, 3, IRV_11, &[])).is_empty());
+    }
+
+    #[test]
+    fn tile_parts_follow_the_progression_order() {
+        // RPCL, 2 levels: 3 tile-parts.
+        let c = ht(2, 2, 1, IRV_11, &[tlm()]);
+        assert_eq!(
+            codes(App2EEdition::V2023, &c),
+            ["ST2067-21:2023:I/HtTileParts"]
+        );
+        assert_eq!(
+            codes(App2EEdition::V2026, &c),
+            ["ST2067-21:2026:H/HtTileParts"]
+        );
+        // CPRL (2023): one per component, 3; 2026 allows RPCL only and
+        // wants one per resolution.
+        let c = ht(4, 1, 3, IRV_11, &[tlm()]);
+        assert!(codes(App2EEdition::V2023, &c).is_empty());
+        let c = ht(4, 4, 3, IRV_11, &[tlm()]);
+        assert!(codes(App2EEdition::V2023, &c).is_empty());
+        assert!(
+            codes(App2EEdition::V2026, &c).contains(&"ST2067-21:2026:H/HtTileParts".to_string())
+        );
+        // PCRL is not checked.
+        assert!(codes(App2EEdition::V2023, &ht(3, 2, 1, IRV_11, &[tlm()])).is_empty());
+    }
+
+    #[test]
+    fn parameter_b_is_compared_with_the_table() {
+        // IRV 2023: MAGB_P 4 (B 12) above 11; MAGB_P 0 (B 8) below.
+        let c = ht(2, 2, 3, 0x0024, &[tlm()]);
+        assert_eq!(
+            codes(App2EEdition::V2023, &c),
+            ["ST2067-21:2023:I/HtParameterBAboveTable"]
+        );
+        let c = ht(2, 2, 3, 0x0020, &[tlm()]);
+        assert_eq!(
+            codes(App2EEdition::V2023, &c),
+            ["ST2067-21:2023:I/HtParameterBBelowTable"]
+        );
+        // 2026 has no table value for IRV.
+        assert!(codes(App2EEdition::V2026, &c).is_empty());
+        // REV (5-3, bit 5 zero), Ssiz 9, SGcod.C 1, NL 2: B 14, MAGB_P 6.
+        let rev = |ccap15: u16| {
+            let mut c = ht(2, 2, 3, ccap15, &[tlm()]);
+            let cod = c.windows(2).position(|w| w == [0xff, 0x52]).unwrap();
+            c[cod + 4 + 9] = 0x01;
+            c
+        };
+        for ed in [App2EEdition::V2023, App2EEdition::V2026] {
+            assert!(codes(ed, &rev(0x0006)).is_empty());
+        }
+        assert_eq!(
+            codes(App2EEdition::V2026, &rev(0x0007)),
+            ["ST2067-21:2026:H/HtParameterBAboveTable"]
+        );
+        assert_eq!(
+            codes(App2EEdition::V2026, &rev(0x0005)),
+            ["ST2067-21:2026:H/HtParameterBBelowTable"]
+        );
+        assert_eq!(
+            codes(App2EEdition::V2023, &rev(0x0005)),
+            ["ST2067-21:2023:I/HtParameterBBelowTable"]
+        );
+    }
+
+    #[test]
+    fn the_codestream_gets_the_ht_constraints_table() {
+        // COC with other code-block sizes, and an RGN marker.
+        let coc = (COC, vec![1u8, 0x01, 2, 4, 4, 0x40, 0x00, 0x77, 0x88, 0x88]);
+        let c = ht(2, 2, 3, IRV_11, &[tlm(), coc]);
+        assert_eq!(
+            codes(App2EEdition::V2023, &c),
+            ["ST2067-21:2023:I/HtCodestreamConstraints"]
+        );
+        let c = ht(2, 2, 3, IRV_11, &[tlm(), (RGN, vec![0, 0, 3])]);
+        assert_eq!(
+            codes(App2EEdition::V2026, &c),
+            ["ST2067-21:2026:H/HtCodestreamConstraints"]
+        );
+        // A main header value: 5 layers.
+        let mut c = ht(2, 2, 3, IRV_11, &[tlm()]);
+        let cod = c.windows(2).position(|w| w == [0xff, 0x52]).unwrap();
+        c[cod + 4 + 3] = 5;
+        assert_eq!(
+            codes(App2EEdition::V2023, &c),
+            ["ST2067-21:2023:I/HtCodestreamConstraints"]
+        );
+    }
+
+    #[test]
+    fn a_frame_is_one_codestream() {
+        let mut c = ht(2, 2, 3, IRV_11, &[tlm()]);
+        c.extend([0, 0]);
+        assert_eq!(
+            codes(App2EEdition::V2020, &c),
+            ["ST2067-21:2020:5.5.1/FrameNotOneCodestream"]
+        );
+        assert_eq!(
+            codes(App2EEdition::V2023, &c),
+            ["ST2067-21:2023:5.5.1/FrameNotOneCodestream"]
+        );
+        assert_eq!(
+            codes(App2EEdition::V2026, &c),
+            ["ST2067-21:2026:6.5.1/FrameNotOneCodestream"]
+        );
+        assert_eq!(
+            codes(App2EEdition::V2023, b"not a codestream"),
+            ["ST2067-21:2023:5.5.1/FrameNotOneCodestream"]
+        );
+    }
+
+    #[test]
+    fn ccap15_bit_5_picks_the_parameter_b_table() {
+        // Bit 5 zero (APP2.HT.REV) with the 9-7 transform: B is held to
+        // Table H.2 (Ssiz 9, SGcod.C 1, NL 2: B 14, MAGB_P 6), and the
+        // transform that does not match is HtCodestreamConstraints.
+        assert_eq!(
+            codes(App2EEdition::V2026, &ht(2, 2, 3, 0x0006, &[tlm()])),
+            ["ST2067-21:2026:H/HtCodestreamConstraints"]
+        );
+        assert_eq!(
+            codes(App2EEdition::V2026, &ht(2, 2, 3, 0x0007, &[tlm()])),
+            [
+                "ST2067-21:2026:H/HtCodestreamConstraints",
+                "ST2067-21:2026:H/HtParameterBAboveTable"
+            ]
+        );
+    }
+
+    /// The HT fixture CPL, as App #2E 2023, and the Track File its Main
+    /// Image Virtual Track plays.
+    fn ht_cpl() -> (crate::cpl::CompositionPlaylist, crate::assetmap::ImfUuid) {
+        let xml = include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../test-data/HT/IMP/CPL_67be5fc8-87f1-4172-8d52-819ca14c7a20.xml"
+        ))
+        .replace(
+            "http://www.smpte-ra.org/ns/2067-21/2021",
+            App2EEdition::V2023.application_identification_uri(),
+        );
+        let cpl = crate::cpl::parse_cpl(&xml).expect("HT fixture parses");
+        let id = crate::validation::app5::main_image_track_files(&cpl)[0];
+        (cpl, id)
+    }
+
+    #[test]
+    fn findings_of_one_rule_on_a_track_file_are_all_kept() {
+        let (cpl, id) = ht_cpl();
+        // A COC that differs from COD, and an RGN marker: two rows.
+        let coc = (COC, vec![1u8, 0x01, 2, 4, 4, 0x40, 0x00, 0x77, 0x88, 0x88]);
+        let c = ht(2, 2, 3, IRV_11, &[tlm(), coc, (RGN, vec![0, 0, 3])]);
+        let e = ImageEssence {
+            path: "picture.mxf".into(),
+            frame_at: None,
+            descriptor: None,
+            codestream: FirstFrame::parse(&c),
+        };
+        let files = std::collections::HashMap::from([(id, e)]);
+        // The same CPL twice: its findings once.
+        let found = codestream_issues([&cpl, &cpl].into_iter(), &files);
+        let rows: Vec<_> = found
+            .iter()
+            .filter(|i| i.code == "ST2067-21:2023:I/HtCodestreamConstraints")
+            .collect();
+        assert_eq!(rows.len(), 2, "{found:#?}");
+    }
+
+    #[test]
+    fn a_first_frame_not_read_is_a_notice() {
+        let (cpl, id) = ht_cpl();
+        let e = ImageEssence {
+            path: "picture.mxf".into(),
+            frame_at: None,
+            descriptor: None,
+            codestream: FirstFrame::NotRead("it was not found".into()),
+        };
+        let files = std::collections::HashMap::from([(id, e)]);
+        let found = codestream_issues([&cpl, &cpl].into_iter(), &files);
+        let codes: Vec<_> = found.iter().map(|i| i.code.as_str()).collect();
+        assert_eq!(codes, ["IMFERNO:Mxf/CodestreamNotChecked"]);
+        assert!(crate::diagnostics::marks_not_validated(&found[0]));
+        // A limit of imferno's reader is not a fault of the codestream.
+        let mut many = ht(2, 2, 0, IRV_11, &[tlm()]);
+        many.truncate(many.len() - 2);
+        for i in 0..=j2k::MAX_TILE_PARTS {
+            many.extend([0xff, 0x90, 0x00, 0x0a]);
+            many.extend(((i / 255) as u16).to_be_bytes());
+            many.extend(14u32.to_be_bytes());
+            many.extend([(i % 255) as u8, 0, 0xff, 0x93]);
+        }
+        many.extend([0xff, 0xd9]);
+        assert!(matches!(FirstFrame::parse(&many), FirstFrame::NotRead(_)));
+    }
+
+    #[test]
+    fn a_codestream_without_a_tile_part_is_not_one_codestream() {
+        assert_eq!(
+            codes(App2EEdition::V2023, &ht(2, 2, 0, IRV_11, &[tlm()])),
+            ["ST2067-21:2023:5.5.1/FrameNotOneCodestream"]
+        );
+    }
+
+    fn node(name: &str, children: Vec<Node>) -> Node {
+        Node {
+            name: name.into(),
+            text: String::new(),
+            children,
+        }
+    }
+
+    fn leaf(name: &str, text: &str) -> Node {
+        Node {
+            name: name.into(),
+            text: text.into(),
+            children: Vec::new(),
+        }
+    }
+
+    /// A CDCI descriptor of ComponentDepth `depth` whose sub-descriptor
+    /// says Rsiz `rsiz` and Csiz 3.
+    fn cdci(depth: &str, rsiz: &str) -> Node {
+        let sub = node(
+            "JPEG2000SubDescriptor",
+            vec![leaf("Rsiz", rsiz), leaf("Xsiz", "16"), leaf("Csiz", "3")],
+        );
+        node(
+            "CDCIDescriptor",
+            vec![
+                leaf("ComponentDepth", depth),
+                node("SubDescriptors", vec![sub]),
+            ],
+        )
+    }
+
+    fn codes_with(edition: App2EEdition, descriptor: Node, c: &[u8]) -> Vec<String> {
+        let e = ImageEssence {
+            path: "picture.mxf".into(),
+            frame_at: None,
+            descriptor: Some(descriptor),
+            codestream: FirstFrame::parse(c),
+        };
+        App2E::new(edition)
+            .check_codestream(&e)
+            .into_iter()
+            .map(|i| i.code)
+            .collect()
+    }
+
+    fn app2(edition: crate::validation::App2Edition, descriptor: Node, c: &[u8]) -> Vec<String> {
+        let e = ImageEssence {
+            path: "picture.mxf".into(),
+            frame_at: None,
+            descriptor: Some(descriptor),
+            codestream: FirstFrame::parse(c),
+        };
+        App2E::applying_st2067_20(edition, true)
+            .check_codestream(&e)
+            .into_iter()
+            .map(|i| i.code)
+            .collect()
+    }
+
+    #[test]
+    fn the_descriptors_carry_the_codestream_values() {
+        use crate::validation::App2Edition;
+        let c = ht(2, 2, 3, IRV_11, &[tlm()]);
+        assert!(codes_with(App2EEdition::V2023, cdci("10", "16384"), &c).is_empty());
+        // Rsiz differs.
+        let rsiz = cdci("10", "16385");
+        assert_eq!(
+            codes_with(App2EEdition::V2020, rsiz.clone(), &c),
+            ["ST2067-21:2020:6.1.1/CodestreamSubDescriptorMismatch"]
+        );
+        assert_eq!(
+            codes_with(App2EEdition::V2023, rsiz.clone(), &c),
+            ["ST2067-21:2023:6.1.1/CodestreamSubDescriptorMismatch"]
+        );
+        assert_eq!(
+            codes_with(App2EEdition::V2026, rsiz.clone(), &c),
+            ["ST2067-21:2026:7.1.2/CodestreamSubDescriptorMismatch"]
+        );
+        assert_eq!(
+            app2(App2Edition::V2013, rsiz.clone(), &c),
+            ["ST2067-20:2013:6.1.2/CodestreamSubDescriptorMismatch"]
+        );
+        assert_eq!(
+            app2(App2Edition::V2016, rsiz, &c),
+            ["ST2067-20:2016:6.1.2/CodestreamSubDescriptorMismatch"]
+        );
+        // ComponentDepth 12 for 10-bit components.
+        let depth = cdci("12", "16384");
+        assert_eq!(
+            codes_with(App2EEdition::V2020, depth.clone(), &c),
+            ["ST2067-21:2020:6.4.1/ComponentDepthValue"]
+        );
+        assert_eq!(
+            codes_with(App2EEdition::V2023, depth.clone(), &c),
+            ["ST2067-21:2023:6.4.1/ComponentDepthValue"]
+        );
+        assert_eq!(
+            codes_with(App2EEdition::V2026, depth.clone(), &c),
+            ["ST2067-21:2026:7.4.1/ComponentDepthValue"]
+        );
+        assert_eq!(
+            app2(App2Edition::V2013, depth.clone(), &c),
+            ["ST2067-20:2013:6.1.2.3.1/ComponentDepthValue"]
+        );
+        assert_eq!(
+            app2(App2Edition::V2016, depth, &c),
+            ["ST2067-20:2016:6.1.2.3.1/ComponentDepthValue"]
+        );
+        // ST 2067-20 has no HT-J2K table: the HT checks do not run.
+        let mut bare = c.clone();
+        bare.extend([0]);
+        assert_eq!(
+            app2(App2Edition::V2016, cdci("10", "16384"), &bare),
+            ["ST2067-20:2016:5.1.4.1/FrameNotOneCodestream"]
+        );
+        assert_eq!(
+            app2(App2Edition::V2013, cdci("10", "16384"), &bare),
+            ["ST2067-20:2013:5.1.4.1/FrameNotOneCodestream"]
+        );
+    }
+}

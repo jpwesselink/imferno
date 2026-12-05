@@ -1,4 +1,4 @@
-format = 4
+format = 5
 name = "j2k-required"
 case = "mutations/st2067-20-2016/j2k-required"
 seed = 2

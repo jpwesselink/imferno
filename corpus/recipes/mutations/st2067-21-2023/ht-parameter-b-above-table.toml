@@ -1,0 +1,33 @@
+format = 5
+name = "ht-parameter-b-above-table"
+case = "mutations/st2067-21-2023/ht-parameter-b-above-table"
+seed = 9
+description = 'The App #2E 2023 "app2e2023-uhd-ht" package with these changes: in the picture Track File, bytes 5 to 6 of the body of the CAP marker segment of each JPEG 2000 codestream are set to 00 24; the J2KExtendedCapabilities of the JPEG2000SubDescriptor is set to the bytes 0002000000000001000000020024. This breaks ST 2067-21:2023 Annex I (ht parameter b above table), reported as an error.'
+expect = "ST2067-21:2023:I/HtParameterBAboveTable Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+width = 3840
+height = 2160
+ht = true
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2023"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/codestream/patch/CAP"
+value = "patch:4:0024"
+
+[[mutation]]
+target = "trackfile/picture/item/JPEG2000SubDescriptor/J2KExtendedCapabilities"
+value = "hex:0002000000000001000000020024"

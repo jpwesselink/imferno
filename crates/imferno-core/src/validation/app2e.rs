@@ -24,7 +24,10 @@
 //! share their numbering) unless stated otherwise; the 2026 edition numbers
 //! the same tables one lower from Table 3 on (e.g. Table 8 → Table 7).
 
+mod codestream;
 mod descriptor_extras;
+
+pub use codestream::{codestream_issues, FirstFrame, ImageEssence};
 
 use super::app2::App2Edition;
 use super::{

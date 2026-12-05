@@ -1,4 +1,4 @@
-format = 4
+format = 5
 name = "app2e2020-integrity"
 case = "presets/app2e2020-integrity"
 seed = 28

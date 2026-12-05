@@ -1,4 +1,4 @@
-format = 4
+format = 5
 name = "duplicate-output-channel-handle"
 case = "mutations/st2067-103-2021/duplicate-output-channel-handle"
 seed = 12

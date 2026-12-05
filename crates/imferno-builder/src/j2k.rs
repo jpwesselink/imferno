@@ -1,9 +1,10 @@
 //! JPEG 2000 coding parameters (ISO/IEC 15444-1 Annex A) for the
 //! JPEG2000SubDescriptor and a tiny codestream that carries them.
 //!
-//! The codestream is a main header (SOC, SIZ, COD, QCD), one tile-part of a
-//! few bytes of dummy data and EOC: enough for a reader of the markers, not
-//! a decodable picture. The showcase presets use real codestreams instead
+//! The codestream is a main header (SOC, SIZ, CAP for HTJ2K, COD, QCD, TLM
+//! and COM), a few bytes of dummy data in the tile-parts the progression
+//! order asks for ([`J2kParams::tile_parts`]) and EOC: enough for a reader
+//! of the markers, not a decodable picture. The showcase presets use real codestreams instead
 //! ([`crate::showcase`]), whose main header [`parse_main_header`] reads.
 
 /// The coding parameters a picture Track File declares.
@@ -119,9 +120,25 @@ impl J2kParams {
         v
     }
 
-    /// A codestream of one tile with `payload` bytes of dummy tile data and,
-    /// when `comment` is not empty, a COM marker segment of Latin text
-    /// (Rcom 1, ISO/IEC 15444-1 A.9.2) last in the main header.
+    /// The number of tile-parts the codestream's one tile is divided into:
+    /// one per resolution (decomposition levels plus one) for LRCP, RLCP
+    /// and RPCL, one per component for CPRL, else one: as ST 2067-21:2023
+    /// Table I.1 asks of HT-J2K codestreams and as the IMF profiles' tile-
+    /// parts are usually made.
+    pub fn tile_parts(&self) -> usize {
+        let levels = usize::from(self.coding_style_default.get(5).copied().unwrap_or(0));
+        match self.coding_style_default.get(1) {
+            Some(0..=2) => levels + 1,
+            Some(4) => self.components.len().max(1),
+            _ => 1,
+        }
+    }
+
+    /// A codestream of one tile with `payload` bytes of dummy tile data in
+    /// [`Self::tile_parts`] tile-parts, a TLM marker segment that gives
+    /// their lengths and, when `comment` is not empty, a COM marker segment
+    /// of Latin text (Rcom 1, ISO/IEC 15444-1 A.9.2) last in the main
+    /// header.
     pub fn codestream(&self, payload: usize, seed: u8, comment: &str) -> Vec<u8> {
         let mut c = vec![0xff, 0x4f];
         // SIZ
@@ -154,17 +171,54 @@ impl J2kParams {
             c.extend_from_slice(&(2 + body.len() as u16).to_be_bytes());
             c.extend_from_slice(body);
         }
+        // The tile data, cut into the tile-parts.
+        let data: Vec<u8> = (0..payload)
+            .map(|i| (i as u8).wrapping_mul(31).wrapping_add(seed) & 0x7f)
+            .collect();
+        let parts = self.tile_parts().min(payload.max(1));
+        let size = data.len().div_ceil(parts).max(1);
+        let chunks: Vec<&[u8]> = if data.is_empty() {
+            vec![&[]]
+        } else {
+            data.chunks(size).collect()
+        };
+        c.extend(tlm_segment(chunks.iter().map(|d| (14 + d.len()) as u32)));
         c.extend(com_segment(comment));
         // SOT, SOD, tile data
-        let psot = (12 + 2 + payload) as u32;
-        c.extend_from_slice(&[0xff, 0x90, 0x00, 0x0a, 0x00, 0x00]);
-        c.extend_from_slice(&psot.to_be_bytes());
-        c.extend_from_slice(&[0x00, 0x01]);
-        c.extend_from_slice(&[0xff, 0x93]);
-        c.extend((0..payload).map(|i| (i as u8).wrapping_mul(31).wrapping_add(seed) & 0x7f));
+        for (i, d) in chunks.iter().enumerate() {
+            c.extend(sot_segment(
+                (14 + d.len()) as u32,
+                i as u8,
+                chunks.len() as u8,
+            ));
+            c.extend_from_slice(&[0xff, 0x93]);
+            c.extend_from_slice(d);
+        }
         c.extend_from_slice(&[0xff, 0xd9]);
         c
     }
+}
+
+/// A TLM marker segment (Ztlm 0, Stlm 50h: 8-bit Ttlm, 32-bit Ptlm) of
+/// tile-parts of tile 0 of the lengths `psot`.
+fn tlm_segment(psot: impl Iterator<Item = u32>) -> Vec<u8> {
+    let mut body = vec![0x00, 0x50];
+    for p in psot {
+        body.push(0);
+        body.extend_from_slice(&p.to_be_bytes());
+    }
+    let mut c = vec![0xff, 0x55];
+    c.extend_from_slice(&(2 + body.len() as u16).to_be_bytes());
+    c.extend(body);
+    c
+}
+
+/// An SOT marker segment of tile 0.
+fn sot_segment(psot: u32, tpsot: u8, tnsot: u8) -> Vec<u8> {
+    let mut c = vec![0xff, 0x90, 0x00, 0x0a, 0x00, 0x00];
+    c.extend_from_slice(&psot.to_be_bytes());
+    c.extend_from_slice(&[tpsot, tnsot]);
+    c
 }
 
 /// A COM marker segment of Latin text (Rcom 1, ISO/IEC 15444-1 A.9.2);
@@ -263,6 +317,147 @@ pub fn with_comment(codestream: &[u8], comment: &str) -> Option<Vec<u8>> {
     }
     c.extend(com_segment(comment));
     c.extend_from_slice(&codestream[end..]);
+    Some(c)
+}
+
+/// A change made to every codestream of a picture Track File, for a
+/// mutation (`trackfile/<role>/codestream/...`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CodestreamEdit {
+    /// Leave the main header segments of the marker out.
+    Remove(u16),
+    /// A marker segment of the marker and body, last in the main header
+    /// before any COM.
+    Add(u16, Vec<u8>),
+    /// Bytes written over the body of the first main header segment of
+    /// the marker, from the offset.
+    Patch(u16, usize, Vec<u8>),
+    /// The tile data cut into this many tile-parts, the last ones empty
+    /// when there is less data than tile-parts (a TLM marker segment then
+    /// gives their lengths). Past 255 tile-parts (TPsot is one byte) the
+    /// next ones go to the next tile index, with TNsot 0.
+    TileParts(usize),
+    /// Bytes after the EOC marker.
+    Trailing(Vec<u8>),
+}
+
+/// The marker of a main header segment by name: SIZ, CAP, COD, COC, TLM,
+/// QCD, QCC, RGN, POC, PPM or COM.
+pub fn marker_by_name(name: &str) -> Option<u16> {
+    Some(match name {
+        "SIZ" => 0xff51,
+        "CAP" => 0xff50,
+        "COD" => 0xff52,
+        "COC" => 0xff53,
+        "TLM" => 0xff55,
+        "QCD" => 0xff5c,
+        "QCC" => 0xff5d,
+        "RGN" => 0xff5e,
+        "POC" => 0xff5f,
+        "PPM" => 0xff60,
+        "COM" => 0xff64,
+        _ => return None,
+    })
+}
+
+/// The tile data of each tile-part of `codestream` from `at` (the first
+/// SOT), and the offset of the EOC that follows them.
+fn tile_data(codestream: &[u8], mut at: usize) -> Option<(Vec<&[u8]>, usize)> {
+    let mut out = Vec::new();
+    loop {
+        match u16::from_be_bytes(codestream.get(at..at + 2)?.try_into().ok()?) {
+            0xffd9 => return Some((out, at)),
+            0xff90 => {}
+            _ => return None,
+        }
+        let psot = u32::from_be_bytes(codestream.get(at + 6..at + 10)?.try_into().ok()?) as usize;
+        let end = if psot == 0 {
+            codestream.len().checked_sub(2)?
+        } else {
+            at + psot
+        };
+        let mut sod = at + 12;
+        while codestream.get(sod..sod + 2)? != [0xff, 0x93] {
+            let len = usize::from(u16::from_be_bytes(
+                codestream.get(sod + 2..sod + 4)?.try_into().ok()?,
+            ));
+            sod += 2 + len;
+        }
+        out.push(codestream.get(sod + 2..end)?);
+        at = end;
+    }
+}
+
+/// `codestream` with `edit` made; `None` when it has no main header the
+/// edit applies to.
+pub fn edit(codestream: &[u8], edit: &CodestreamEdit) -> Option<Vec<u8>> {
+    let (segments, end) = main_header(codestream)?;
+    let mut segments: Vec<(u16, Vec<u8>)> =
+        segments.into_iter().map(|(m, b)| (m, b.to_vec())).collect();
+    let mut tail = codestream[end..].to_vec();
+    match edit {
+        CodestreamEdit::Remove(m) => {
+            if !segments.iter().any(|(x, _)| x == m) {
+                return None;
+            }
+            segments.retain(|(x, _)| x != m);
+        }
+        CodestreamEdit::Add(m, body) => {
+            let at = segments
+                .iter()
+                .position(|(x, _)| *x == 0xff64)
+                .unwrap_or(segments.len());
+            segments.insert(at, (*m, body.clone()));
+        }
+        CodestreamEdit::Patch(m, off, bytes) => {
+            let body = &mut segments.iter_mut().find(|(x, _)| x == m)?.1;
+            body.get_mut(*off..off + bytes.len())?
+                .copy_from_slice(bytes);
+        }
+        CodestreamEdit::TileParts(n) => {
+            let n = (*n).max(1);
+            let (data, _) = tile_data(codestream, end)?;
+            let data = data.concat();
+            let size = data.len().div_ceil(n).max(1);
+            let mut chunks: Vec<&[u8]> = data.chunks(size).collect();
+            chunks.resize(n, &[]);
+            if let Some(tlm) = segments.iter_mut().find(|(x, _)| *x == 0xff55) {
+                // Ttlm is one byte: Ztlm 0, Stlm 50h holds tile 0 only.
+                if n > 255 {
+                    tlm.1 = vec![0x00, 0x60];
+                    for (i, d) in chunks.iter().enumerate() {
+                        tlm.1.extend_from_slice(&((i / 255) as u16).to_be_bytes());
+                        tlm.1
+                            .extend_from_slice(&((14 + d.len()) as u32).to_be_bytes());
+                    }
+                } else {
+                    tlm.1 = tlm_segment(chunks.iter().map(|d| (14 + d.len()) as u32))[4..].to_vec();
+                }
+            }
+            tail = Vec::new();
+            for (i, d) in chunks.iter().enumerate() {
+                let (isot, tpsot, tnsot) = if n > 255 {
+                    ((i / 255) as u16, (i % 255) as u8, 0)
+                } else {
+                    (0, i as u8, n as u8)
+                };
+                let mut sot = sot_segment((14 + d.len()) as u32, tpsot, tnsot);
+                sot[4..6].copy_from_slice(&isot.to_be_bytes());
+                tail.extend(sot);
+                tail.extend_from_slice(&[0xff, 0x93]);
+                tail.extend_from_slice(d);
+            }
+            tail.extend_from_slice(&[0xff, 0xd9]);
+        }
+        CodestreamEdit::Trailing(bytes) => tail.extend_from_slice(bytes),
+    }
+    let mut c = vec![0xff, 0x4f];
+    for (marker, body) in &segments {
+        c.extend_from_slice(&marker.to_be_bytes());
+        c.extend_from_slice(&(2 + body.len() as u16).to_be_bytes());
+        c.extend_from_slice(body);
+    }
+    c.extend(tail);
     Some(c)
 }
 

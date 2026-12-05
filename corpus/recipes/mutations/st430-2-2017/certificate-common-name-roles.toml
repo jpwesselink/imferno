@@ -1,4 +1,4 @@
-format = 4
+format = 5
 name = "certificate-common-name-roles"
 case = "mutations/st430-2-2017/certificate-common-name-roles"
 seed = 24

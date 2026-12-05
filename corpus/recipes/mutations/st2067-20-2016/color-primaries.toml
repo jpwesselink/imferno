@@ -1,4 +1,4 @@
-format = 4
+format = 5
 name = "color-primaries"
 case = "mutations/st2067-20-2016/color-primaries"
 seed = 2

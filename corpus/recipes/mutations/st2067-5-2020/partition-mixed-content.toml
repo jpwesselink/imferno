@@ -1,4 +1,4 @@
-format = 4
+format = 5
 name = "partition-mixed-content"
 case = "mutations/st2067-5-2020/partition-mixed-content"
 seed = 5

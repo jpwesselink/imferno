@@ -1,4 +1,4 @@
-format = 4
+format = 5
 name = "soundfield-group-selector-duplicate"
 case = "mutations/st2067-203-2023/soundfield-group-selector-duplicate"
 seed = 18

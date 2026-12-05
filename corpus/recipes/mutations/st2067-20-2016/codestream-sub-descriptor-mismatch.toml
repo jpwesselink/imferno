@@ -1,0 +1,26 @@
+format = 5
+name = "codestream-sub-descriptor-mismatch"
+case = "mutations/st2067-20-2016/codestream-sub-descriptor-mismatch"
+seed = 2
+description = "The App #2 2016 base package with one change: in the picture Track File, the bytes 2 to 3 of the QuantizationDefault of the JPEG2000SubDescriptor is set to 0000. This breaks ST 2067-20:2016 §6.1.2 (codestream sub descriptor mismatch), reported as an error."
+expect = "ST2067-20:2016:6.1.2/CodestreamSubDescriptorMismatch Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2016"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/item/JPEG2000SubDescriptor/QuantizationDefault"
+value = "patch:1:0000"

@@ -1083,14 +1083,159 @@ pub static PictureEssenceCoding: Rule<E> = Rule {
 pub static HtCodestreamConstraints: Rule<E> = Rule {
     name: "HtCodestreamConstraints",
     category: Category::Encoding,
-    description: "HT-J2K codestream parameters carried by the JPEG 2000 sub-descriptor (Rsiz, CAP, SIZ, COD) break the HT-J2K constraints table (2023 Table I.1, 2026 Table H.1).",
+    description: "HT-J2K codestream parameters (Rsiz, CAP, SIZ, COD, COC), as the JPEG 2000 sub-descriptor of the CPL carries them or as the main header of the codestream has them, break the HT-J2K constraints table (2023 Table I.1, 2026 Table H.1).",
     example: Some("<Csiz>5</Csiz>  <!-- Csiz <= 4 -->"),
     editions: &[
         absent(E::V2014).verified(),
         absent(E::V2016).verified(),
         absent(E::V2020).verified(),
-        checked(E::V2023, "I", Shall).interpret("Only the items the CPL JPEG 2000 sub-descriptor carries are checked; items that need the codestream itself (PPM, TLM and POC markers, tile-parts) are not. Sub-sampling \"XRsiz = 2 for i = {2,3}\": the text does not say whether i counts from one (C'B, C'R) or from zero as in ITU-T T.800; until the IMF User Group rules, both readings are accepted and only what both reject is reported. Precinct size PPx = PPy = 7 for the NLLL band is required as written: the table also requires the LOCAL codestream set, which ITU-T T.814 8.6 defines with PPx + PPy <= 14 at the lowest resolution level (Annex I NOTE 4).", None),
-        checked(E::V2026, "H", Shall).interpret("Only the items the CPL JPEG 2000 sub-descriptor carries are checked; items that need the codestream itself (PPM, TLM and POC markers, tile-parts) are not. Sub-sampling \"XRsiz = 2 for i = {2,3}\": the text does not say whether i counts from one (C'B, C'R) or from zero as in ITU-T T.800; until the IMF User Group rules, both readings are accepted and only what both reject is reported. Precinct size PPx = PPy = 7 for the NLLL band is required as written: the table also requires the LOCAL codestream set, which ITU-T T.814 8.6 defines with PPx + PPy <= 14 at the lowest resolution level (Annex H NOTE 4).", None),
+        checked(E::V2023, "I", Shall).interpret("Checked on the JPEG 2000 sub-descriptor of the CPL, and on the main header of the codestream of the first frame of each Image Track File the CPL's Main Image Virtual Track plays (the other frames are not read; an encrypted Track File is read only when its frame is plaintext: every Plaintext Offset equal to its Source Length, or a CipherAlgorithm of all zeros; a first frame not read is named in IMFERNO:Mxf/CodestreamNotChecked or IMFERNO:Package/EncryptedEssenceNotChecked). In the codestream the COC marker segments are held to the same table rows as COD (the same decomposition levels and code-block size for all components, code-block style, transform and precincts), and an RGN marker breaks the RGNFREE set. The PPM, TLM and POC markers and the tile-parts have rules of their own. Sub-sampling \"XRsiz = 2 for i = {2,3}\": the text does not say whether i counts from one (C'B, C'R) or from zero as in ITU-T T.800; until the reading is settled, both readings are accepted and only what both reject is reported. Precinct size PPx = PPy = 7 for the NLLL band is required as written: the table also requires the LOCAL codestream set, which ITU-T T.814 8.6 defines with PPx + PPy <= 14 at the lowest resolution level (Annex I NOTE 4).", None),
+        checked(E::V2026, "H", Shall).interpret("Checked on the JPEG 2000 sub-descriptor of the CPL, and on the main header of the codestream of the first frame of each Image Track File the CPL's Main Image Virtual Track plays (the other frames are not read; an encrypted Track File is read only when its frame is plaintext: every Plaintext Offset equal to its Source Length, or a CipherAlgorithm of all zeros; a first frame not read is named in IMFERNO:Mxf/CodestreamNotChecked or IMFERNO:Package/EncryptedEssenceNotChecked). In the codestream the COC marker segments are held to the same table rows as COD (the same decomposition levels and code-block size for all components, code-block style, transform and precincts), and an RGN marker breaks the RGNFREE set. The PPM, TLM and POC markers and the tile-parts have rules of their own. Sub-sampling \"XRsiz = 2 for i = {2,3}\": the text does not say whether i counts from one (C'B, C'R) or from zero as in ITU-T T.800; until the reading is settled, both readings are accepted and only what both reject is reported. Precinct size PPx = PPy = 7 for the NLLL band is required as written: the table also requires the LOCAL codestream set, which ITU-T T.814 8.6 defines with PPx + PPy <= 14 at the lowest resolution level (Annex H NOTE 4).", None),
+    ],
+};
+
+/// How the codestream rules read the essence: said in each of them.
+macro_rules! first_frame {
+    ($text:literal) => {
+        concat!(
+            $text,
+            " Read from the codestream of the first frame of each Image Track File the CPL's Main Image Virtual Track plays; the other frames are not read. A first frame imferno does not read (its picture element not found or longer than 64 MiB, a main header or tile-part header over 1 MiB, more than 4096 tile-parts) is named in IMFERNO:Mxf/CodestreamNotChecked. An encrypted Track File (ST 429-6) is read only when its frame is plaintext: every Plaintext Offset equal to its Source Length, or a CipherAlgorithm of all zeros (no cipher); another is named in IMFERNO:Package/EncryptedEssenceNotChecked."
+        )
+    };
+}
+
+/// The value of a frame-wrapped picture element is not one JPEG 2000 codestream.
+pub static FrameNotOneCodestream: Rule<E> = Rule {
+    name: "FrameNotOneCodestream",
+    category: Category::Encoding,
+    description: "The first picture element of an Image Track File is not one JPEG 2000 codestream: it does not start with SOC, its main header or tile-parts cannot be followed to an EOC marker, it has no tile-part, or bytes follow that EOC.",
+    example: Some("picture element: SOC … EOC, then 3 more bytes"),
+    editions: &[
+        absent(E::V2014).verified(),
+        absent(E::V2016).verified(),
+        checked(E::V2020, "5.5.1", Shall).verified().interpret(first_frame!("Each frame (progressive) or field (interlaced) is one codestream, which the ST 422 wrapping these editions require (P1, or I1: one field per element) puts in one picture element: the element value is read as one codestream from SOC to EOC, following the tile-parts by their Psot."), None),
+        checked(E::V2023, "5.5.1", Shall).verified().interpret(first_frame!("Each frame (progressive) or field (interlaced) is one codestream, which the ST 422 wrapping these editions require (P1, or I1: one field per element) puts in one picture element: the element value is read as one codestream from SOC to EOC, following the tile-parts by their Psot."), None),
+        checked(E::V2026, "6.5.1", Shall).verified().interpret(first_frame!("Each frame (progressive) or field (interlaced) is one codestream, which the ST 422 wrapping these editions require (P1, or I1: one field per element) puts in one picture element: the element value is read as one codestream from SOC to EOC, following the tile-parts by their Psot."), None),
+    ],
+};
+
+/// The JPEG 2000 sub-descriptor of the Track File does not carry the codestream's values.
+pub static CodestreamSubDescriptorMismatch: Rule<E> = Rule {
+    name: "CodestreamSubDescriptorMismatch",
+    category: Category::Encoding,
+    description: "An item of the JPEG 2000 Picture Sub Descriptor in the Track File header (Rsiz, Xsiz to YTOsiz, Csiz, PictureComponentSizing, CodingStyleDefault, QuantizationDefault, J2KExtendedCapabilities) differs from the value in the main header of the codestream.",
+    example: Some("<Rsiz>1283</Rsiz>  <!-- the codestream's SIZ has Rsiz 0507h (1287) -->"),
+    editions: &[
+        absent(E::V2014).verified(),
+        absent(E::V2016).verified(),
+        checked(E::V2020, "6.1.1", Shall).verified().interpret(first_frame!("Image Track Files conform to ST 422, whose sub-descriptor (ST 422:2014 8.2) holds the values of the codestream's main header: each item present is compared with the SIZ, COD, QCD and CAP marker segments. An item that is absent is not compared."), None),
+        checked(E::V2023, "6.1.1", Shall).verified().interpret(first_frame!("Image Track Files conform to ST 422, whose sub-descriptor (ST 422:2014 8.2) holds the values of the codestream's main header: each item present is compared with the SIZ, COD, QCD and CAP marker segments. An item that is absent is not compared."), None),
+        checked(E::V2026, "7.1.2", Shall).verified().interpret(first_frame!("Image Track Files conform to ST 422:2019, whose sub-descriptor (8.2) holds the values of the codestream's main header: each item present is compared with the SIZ, COD, QCD and CAP marker segments. An item that is absent is not compared."), None),
+    ],
+};
+
+/// ComponentDepth is not the pixel bit depth of the codestream.
+pub static ComponentDepthValue: Rule<E> = Rule {
+    name: "ComponentDepthValue",
+    category: Category::Video,
+    description: "The ComponentDepth of the CDCI descriptor in the Track File header is not the bit depth of the codestream's components (Ssiz + 1).",
+    example: Some("<ComponentDepth>10</ComponentDepth>  <!-- the codestream's SIZ has Ssiz 11: 12 bits -->"),
+    editions: &[
+        absent(E::V2014).verified(),
+        absent(E::V2016).verified(),
+        checked(E::V2020, "6.4.1", Shall).verified().interpret(first_frame!("The pixel bit depth used is that of the codestream's components (low 7 bits of Ssiz, plus one); each component is compared."), None),
+        checked(E::V2023, "6.4.1", Shall).verified().interpret(first_frame!("The pixel bit depth used is that of the codestream's components (low 7 bits of Ssiz, plus one); each component is compared."), None),
+        checked(E::V2026, "7.4.1", Shall).verified().interpret(first_frame!("The pixel bit depth used is that of the codestream's components (low 7 bits of Ssiz, plus one); each component is compared."), None),
+    ],
+};
+
+/// HT-J2K codestream without a TLM marker.
+pub static HtTlmMissing: Rule<E> = Rule {
+    name: "HtTlmMissing",
+    category: Category::Encoding,
+    description: "The HT-J2K codestream has no TLM marker segment in its main header (2023 Table I.1, 2026 Table H.1).",
+    example: Some("main header: SIZ CAP COD QCD  <!-- no TLM -->"),
+    editions: &[
+        absent(E::V2014).verified(),
+        absent(E::V2016).verified(),
+        absent(E::V2020).verified(),
+        checked(E::V2023, "I", Shall).verified().interpret(first_frame!("Applies to an HT-J2K codestream: Rsiz bit 14 set."), None),
+        checked(E::V2026, "H", Shall).verified().interpret(first_frame!("Applies to an HT-J2K codestream: Rsiz bit 14 set."), None),
+    ],
+};
+
+/// HT-J2K codestream with a POC marker.
+pub static HtPocPresent: Rule<E> = Rule {
+    name: "HtPocPresent",
+    category: Category::Encoding,
+    description: "The HT-J2K codestream has a POC marker segment, in its main header or a tile-part header (2023 Table I.1, 2026 Table H.1).",
+    example: Some("main header: SIZ CAP COD QCD POC TLM"),
+    editions: &[
+        absent(E::V2014).verified(),
+        absent(E::V2016).verified(),
+        absent(E::V2020).verified(),
+        checked(E::V2023, "I", Shall).verified().interpret(first_frame!("Applies to an HT-J2K codestream: Rsiz bit 14 set."), None),
+        checked(E::V2026, "H", Shall).verified().interpret(first_frame!("Applies to an HT-J2K codestream: Rsiz bit 14 set."), None),
+    ],
+};
+
+/// HT-J2K codestream with a PPM marker.
+pub static HtPpmPresent: Rule<E> = Rule {
+    name: "HtPpmPresent",
+    category: Category::Encoding,
+    description: "The HT-J2K codestream has a PPM marker segment in its main header (2023 Table I.1, 2026 Table H.1).",
+    example: Some("main header: SIZ CAP COD QCD TLM PPM"),
+    editions: &[
+        absent(E::V2014).verified(),
+        absent(E::V2016).verified(),
+        absent(E::V2020).verified(),
+        checked(E::V2023, "I", Shall).verified().interpret(first_frame!("Applies to an HT-J2K codestream: Rsiz bit 14 set."), None),
+        checked(E::V2026, "H", Shall).verified().interpret(first_frame!("Applies to an HT-J2K codestream: Rsiz bit 14 set."), None),
+    ],
+};
+
+/// HT-J2K codestream divided into the wrong number of tile-parts.
+pub static HtTileParts: Rule<E> = Rule {
+    name: "HtTileParts",
+    category: Category::Encoding,
+    description: "The HT-J2K codestream does not have the tile-parts its progression order requires: one per resolution (number of decomposition levels plus one) for LRCP, RLCP and RPCL, one per component for CPRL (2023 Table I.1); one per resolution (2026 Table H.1).",
+    example: Some("RPCL, 6 decomposition levels, 1 tile-part  <!-- 7 required -->"),
+    editions: &[
+        absent(E::V2014).verified(),
+        absent(E::V2016).verified(),
+        absent(E::V2020).verified(),
+        checked(E::V2023, "I", Shall).verified().interpret(first_frame!("Applies to an HT-J2K codestream: Rsiz bit 14 set. The tile-parts of the one tile are counted; the number of decomposition levels is that of COD. Whether each tile-part holds exactly one resolution or component is not checked (that needs the packets). PCRL (one tile-part per position, at the precinct rows of the top resolution) is not checked."), None),
+        checked(E::V2026, "H", Shall).verified().interpret(first_frame!("Applies to an HT-J2K codestream: Rsiz bit 14 set. The tile-parts of the one tile are counted; the number of decomposition levels is that of COD. Whether each tile-part holds exactly one resolution is not checked (that needs the packets)."), None),
+    ],
+};
+
+/// The MAGB_P of Ccap15 signals a parameter B above the value of the table.
+pub static HtParameterBAboveTable: Rule<E> = Rule {
+    name: "HtParameterBAboveTable",
+    category: Category::Encoding,
+    description: "The MAGB_P set of the HT-J2K codestream's Ccap15 gives a parameter B above the value the table gives for its bit depth, multiple component transform and (reversible) number of decomposition levels: 2023 Tables I.2 (APP2.HT.REV) and I.3 (APP2.HT.IRV), 2026 Table H.2 (APP2.HT.REV).",
+    example: Some("APP2.HT.IRV, Ssiz 9, SGcod.C 1, Ccap15 0024h: MAGB_P 4, B = 12  <!-- Table I.3 gives 11 -->"),
+    editions: &[
+        absent(E::V2014).verified(),
+        absent(E::V2016).verified(),
+        absent(E::V2020).verified(),
+        checked(E::V2023, "I", Shall).verified().interpret(first_frame!("Ccap15 bit 5 picks the table: zero Table I.2 (APP2.HT.REV), one Table I.3 (APP2.HT.IRV); a COD transform that does not match it (5-3 for REV, 9-7 for IRV) is reported as HtCodestreamConstraints. The table row of Ssiz (7, 9, 11 or 15, the same for all components) gives B; MAGB_P (bits 0-4 of Ccap15) gives B as ITU-T T.814 A.3.7 says. A B above the table value is reported: that breaks both readings of \"MAGB_P per parameter B calculated according to\" the table, the exact value the text gives and the maximum an open interpretation question asks for. Another Ssiz has no row and is not checked."), None),
+        checked(E::V2026, "H", Shall).verified().interpret(first_frame!("APP2.HT.REV only, as Ccap15 bit 5 zero says (a COD transform other than 5-3 with it is reported as HtCodestreamConstraints): the Table H.2 row of Ssiz (7, 9, 11 or 15, the same for all components) and the column of SGcod.C and the number of decomposition levels give B; MAGB_P (bits 0-4 of Ccap15) gives B as ITU-T T.814 A.3.7 says. The header of Table H.2 is malformed (four column headings over three columns of values, the SGcod.C = 1 headings in the other order); the column order of 2023 Table I.2 is assumed: SGcod.C = 0 and NL <= 5; SGcod.C = 0 and NL > 5 or SGcod.C = 1 and NL <= 5; SGcod.C = 1 and NL > 5. A B above the table value is reported: that breaks both the exact value the text gives and the maximum an open interpretation question asks for. APP2.HT.IRV has its own rules (HtIrvParameterBMax, HtIrvParameterBRecommended). Another Ssiz has no row and is not checked."), None),
+    ],
+};
+
+/// The MAGB_P of Ccap15 signals a parameter B below the value of the table.
+pub static HtParameterBBelowTable: Rule<E> = Rule {
+    name: "HtParameterBBelowTable",
+    category: Category::Encoding,
+    description: "The MAGB_P set of the HT-J2K codestream's Ccap15 gives a parameter B below the value the table gives for its bit depth, multiple component transform and (reversible) number of decomposition levels: 2023 Tables I.2 (APP2.HT.REV) and I.3 (APP2.HT.IRV), 2026 Table H.2 (APP2.HT.REV).",
+    example: Some("APP2.HT.IRV, Ssiz 9, SGcod.C 1, Ccap15 0020h: MAGB_P 0, B = 8  <!-- Table I.3 gives 11 -->"),
+    editions: &[
+        absent(E::V2014).verified(),
+        absent(E::V2016).verified(),
+        absent(E::V2020).verified(),
+        checked(E::V2023, "I", Shall).verified().severity(Severity::Warning).reason("The text gives B as a value \"calculated according to\" the table; an open interpretation question asks that the table values be maxima, which a smaller B meets. Until the reading is settled for this edition a smaller B is not an Error.").interpret(first_frame!("Ccap15 bit 5 picks the table: zero Table I.2 (APP2.HT.REV), one Table I.3 (APP2.HT.IRV); a COD transform that does not match it (5-3 for REV, 9-7 for IRV) is reported as HtCodestreamConstraints. The table row of Ssiz (7, 9, 11 or 15, the same for all components) gives B; MAGB_P (bits 0-4 of Ccap15) gives B as ITU-T T.814 A.3.7 says. Another Ssiz has no row and is not checked."), None),
+        checked(E::V2026, "H", Shall).verified().severity(Severity::Warning).reason("The text gives the APP2.HT.REV B as a value \"calculated according to\" Table H.2; an open interpretation question asks that the table values be maxima, which a smaller B meets, and this edition made that change for APP2.HT.IRV only. Until the reading is settled a smaller B is not an Error.").interpret(first_frame!("APP2.HT.REV only, as Ccap15 bit 5 zero says (a COD transform other than 5-3 with it is reported as HtCodestreamConstraints): the Table H.2 row of Ssiz (7, 9, 11 or 15, the same for all components) and the column of SGcod.C and the number of decomposition levels give B; MAGB_P (bits 0-4 of Ccap15) gives B as ITU-T T.814 A.3.7 says. The header of Table H.2 is malformed (four column headings over three columns of values, the SGcod.C = 1 headings in the other order); the column order of 2023 Table I.2 is assumed: SGcod.C = 0 and NL <= 5; SGcod.C = 0 and NL > 5 or SGcod.C = 1 and NL <= 5; SGcod.C = 1 and NL > 5. Another Ssiz has no row and is not checked."), None),
     ],
 };
 
@@ -1273,6 +1418,15 @@ pub static ALL: &[&dyn AnyRule] = &[
     &PictureEssenceCoding,
     &HtCodestreamConstraints,
     &StoredSize,
+    &FrameNotOneCodestream,
+    &CodestreamSubDescriptorMismatch,
+    &ComponentDepthValue,
+    &HtTlmMissing,
+    &HtPocPresent,
+    &HtPpmPresent,
+    &HtTileParts,
+    &HtParameterBAboveTable,
+    &HtParameterBBelowTable,
     &DisplayF2OffsetProgressive,
     &MasteringDisplayAllOrNone,
     &MasteringDisplayNotAllowed,

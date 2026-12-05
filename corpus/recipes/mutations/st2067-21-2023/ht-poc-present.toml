@@ -1,0 +1,29 @@
+format = 5
+name = "ht-poc-present"
+case = "mutations/st2067-21-2023/ht-poc-present"
+seed = 9
+description = 'The App #2E 2023 "app2e2023-uhd-ht" package with one change: in the picture Track File, each JPEG 2000 codestream has a POC marker segment in its main header, of the body 00 00 00 01 03 03 02. This breaks ST 2067-21:2023 Annex I (ht poc present), reported as an error.'
+expect = "ST2067-21:2023:I/HtPocPresent Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+width = 3840
+height = 2160
+ht = true
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2023"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/codestream/POC"
+value = "add:hex:00000001030302"

@@ -1,4 +1,4 @@
-format = 4
+format = 5
 name = "file-not-found"
 case = "mutations/st2067-2-2020/file-not-found"
 seed = 5

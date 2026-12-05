@@ -213,6 +213,35 @@ fn frame_integrity_preset_is_fully_validated() {
     assert!(report.is_fully_validated, "case {case}");
 }
 
+/// A codestream past what imferno reads (more than 4096 tile-parts) is
+/// not checked: only the CodestreamNotChecked notice is added to the base
+/// preset, which clears is_fully_validated, and no codestream rule fires.
+#[test]
+fn a_codestream_imferno_does_not_read_is_named() {
+    use imferno_builder::recipe::MutationSpec;
+    let (name, seed) = imferno_builder::rule_cases::APP2E_2023_HT;
+    let (base, imp) = preset(name, seed);
+    let before = codes(&validate(&imp));
+    let mut recipe = Recipe::preset(name, seed).unwrap();
+    recipe.mutations.push(MutationSpec {
+        target: "trackfile/picture/codestream/tile_parts".into(),
+        value: "4097".into(),
+    });
+    let report = validate(&Imp::from_recipe(&recipe).unwrap());
+    let after = codes(&report);
+    let gained: Vec<_> = after.difference(&before).collect();
+    let lost: Vec<_> = before.difference(&after).collect();
+    assert_eq!(
+        gained,
+        ["IMFERNO:Mxf/CodestreamNotChecked"],
+        "against {base}; findings:\n{}",
+        describe(&report)
+    );
+    assert!(lost.is_empty(), "against {base}: lost {lost:?}");
+    assert!(!report.is_fully_validated);
+    assert!(report.is_compliant);
+}
+
 /// The presets with a Track File no CPL plays: no Error, fully validated,
 /// and beyond [`EXPECTED`] only the notice that it is not used.
 #[test]
@@ -276,7 +305,7 @@ fn other_seeds_other_ids_still_no_errors() {
 
 /// Two CPLs of different App #2E editions sharing one image Track File.
 const TWO_EDITIONS: &str = r#"
-format = 4
+format = 5
 name = "app2e-two-editions"
 seed = 7
 
@@ -357,13 +386,13 @@ fn recipe_to_name_to_identical_bytes() {
     assert_eq!(tree_hash(&a), tree_hash(&b), "case {id}");
     // The bytes are fixed by the recipe and the builder format: when this
     // changes, raise imferno_builder::FORMAT and update it.
-    assert_eq!(imferno_builder::FORMAT, 4);
+    assert_eq!(imferno_builder::FORMAT, 5);
     assert_eq!(
         (id.as_str(), hash.as_str(), tree_hash(&a).as_str()),
         (
             "presets/app2e2020-uhd-b12-pcm51",
-            "920b3741",
-            "61e15ba95e8df67f6ea1e4e3d1727fb190e2f76ef9a5fe166f3372f70a415927"
+            "fa37f583",
+            "f9e77e31585a132608f971b8c1f62eb94e4740f626439559c3b5bffaf53c96c7"
         ),
         "case {id}"
     );
@@ -1184,7 +1213,7 @@ fn mxf_places(
         }
         "system_item" => essence,
         "essence" | "essence_element" | "essence_key" | "encryption" | "element_length"
-        | "elements" | "frames" | "target_frames" => essence,
+        | "elements" | "frames" | "target_frames" | "codestream" => essence,
         _ => Vec::new(),
     }
 }

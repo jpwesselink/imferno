@@ -1,4 +1,4 @@
-format = 4
+format = 5
 name = "path-too-long"
 case = "mutations/st429-9-2014/path-too-long"
 seed = 5

@@ -21,7 +21,7 @@
 //! named recipe constructors.
 //!
 //! ```toml
-//! format = 4
+//! format = 5
 //! name = "app2e-two-editions"
 //! case = "presets/app2e-two-editions"
 //! seed = 7
@@ -87,7 +87,7 @@ pub const MAX_FRAMES: u64 = 20_000;
 /// Version of the mapping from recipes to bytes. Raise it whenever the
 /// same recipe would give different bytes; recipes of another format are
 /// refused rather than silently built differently.
-pub const FORMAT: u32 = 4;
+pub const FORMAT: u32 = 5;
 
 /// The case a package was built from: its name and the hash of its recipe.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1389,6 +1389,8 @@ enum Mutation {
 
 /// What to do to a Track File.
 enum Change {
+    /// A change to every JPEG 2000 codestream of a picture Track File.
+    Codestream(crate::j2k::CodestreamEdit),
     Status(Which, PartitionStatus),
     OperationalPattern(Ul),
     EssenceContainers(Vec<Ul>),
@@ -1784,6 +1786,52 @@ fn parse_mutation(m: &MutationSpec, r: &Recipe) -> Result<Mutation, RecipeError>
             Change::Essence(old.to_string(), new.to_string())
         }
         "essence_key" => Change::EssenceKey(Ul::parse_urn(v).ok_or_else(|| bad("not a UL"))?),
+        f if f.starts_with("codestream/") => {
+            use crate::j2k::{marker_by_name, CodestreamEdit};
+            if r.track_files
+                .iter()
+                .find(|t| t.role == role)
+                .is_none_or(|t| t.kind != "picture")
+            {
+                return Err(bad("codestream/ applies to a picture Track File"));
+            }
+            let marker = |name: &str| {
+                marker_by_name(name).ok_or_else(|| {
+                    bad("a marker: SIZ, CAP, COD, COC, TLM, QCD, QCC, RGN, POC, PPM or COM")
+                })
+            };
+            let op = &f["codestream/".len()..];
+            Change::Codestream(match op {
+                "tile_parts" => CodestreamEdit::TileParts(match v {
+                    "one" => 1,
+                    n => n
+                        .parse()
+                        .ok()
+                        .filter(|n| (1..=65_535).contains(n))
+                        .ok_or_else(|| bad("one, or a number of tile-parts from 1 to 65535"))?,
+                }),
+                "trailing" => CodestreamEdit::Trailing(
+                    v.strip_prefix("hex:")
+                        .and_then(hex)
+                        .ok_or_else(|| bad("hex:<bytes>"))?,
+                ),
+                m if m.starts_with("patch/") => {
+                    let (off, bytes) = v
+                        .strip_prefix("patch:")
+                        .and_then(|t| t.split_once(':'))
+                        .and_then(|(o, b)| Some((o.parse().ok()?, hex(b)?)))
+                        .ok_or_else(|| bad("patch:<offset>:<hex bytes>"))?;
+                    CodestreamEdit::Patch(marker(&m["patch/".len()..])?, off, bytes)
+                }
+                m if v == "remove" => CodestreamEdit::Remove(marker(m)?),
+                m => CodestreamEdit::Add(
+                    marker(m)?,
+                    v.strip_prefix("add:hex:")
+                        .and_then(hex)
+                        .ok_or_else(|| bad("remove or add:hex:<segment body>"))?,
+                ),
+            })
+        }
         "remove_set" => {
             let class = v.trim();
             if !register().has_group(class) {
@@ -2416,6 +2464,15 @@ fn apply(tf: &mut TrackFile, change: Change) -> Result<(), RecipeError> {
             model.essence.elements[k] = text.replacen(&old, &new, 1).into_bytes();
         }
         Change::EssenceKey(key) => model.essence.key = key,
+        Change::Codestream(e) => {
+            for (k, frame) in model.essence.elements.iter_mut().enumerate() {
+                *frame = crate::j2k::edit(frame, &e).ok_or_else(|| {
+                    invalid(format!(
+                        "codestream: essence element {k} has no main header {e:?} applies to"
+                    ))
+                })?;
+            }
+        }
         Change::AddSubDescriptor(class, from) => {
             let e = |s: &str| reg.element(s);
             let mut set = model
@@ -3337,7 +3394,7 @@ mod tests {
     use super::*;
 
     const TWO: &str = r#"
-format = 4
+format = 5
 name = "two-editions"
 seed = 7
 
@@ -3447,7 +3504,7 @@ track_files = ["picture", "audio"]
     fn bad_recipes_say_what_is_wrong() {
         let err = |t: &str| Recipe::from_toml(t).unwrap_err().to_string();
         assert!(err(&TWO.replace("seed = 7", "seed = 7\ncolour = 1")).contains("colour"));
-        assert!(err(&TWO.replace("format = 4", "format = 2")).contains("format 2"));
+        assert!(err(&TWO.replace("format = 5", "format = 2")).contains("format 2"));
         assert!(err(&TWO.replace("\"app2e2026\"", "\"app9\"")).contains("app9"));
         assert!(
             err(&TWO.replace("kind = \"audio\"", "kind = \"audio\"\nwidth = 3"))

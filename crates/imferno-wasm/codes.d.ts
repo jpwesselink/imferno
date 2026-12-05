@@ -444,6 +444,9 @@ export declare const codes: {
     readonly HomogeneousImageEssence: "ST2067-20/HomogeneousImageEssence";
     readonly SegmentDurationMultiple: "ST2067-20/SegmentDurationMultiple";
     readonly StoredSize: "ST2067-20/StoredSize";
+    readonly FrameNotOneCodestream: "ST2067-20/FrameNotOneCodestream";
+    readonly CodestreamSubDescriptorMismatch: "ST2067-20/CodestreamSubDescriptorMismatch";
+    readonly ComponentDepthValue: "ST2067-20/ComponentDepthValue";
   };
   readonly ST2067_21: {
     readonly ColorSystem: "ST2067-21/ColorSystem";
@@ -518,6 +521,15 @@ export declare const codes: {
     readonly PictureEssenceCoding: "ST2067-21/PictureEssenceCoding";
     readonly HtCodestreamConstraints: "ST2067-21/HtCodestreamConstraints";
     readonly StoredSize: "ST2067-21/StoredSize";
+    readonly FrameNotOneCodestream: "ST2067-21/FrameNotOneCodestream";
+    readonly CodestreamSubDescriptorMismatch: "ST2067-21/CodestreamSubDescriptorMismatch";
+    readonly ComponentDepthValue: "ST2067-21/ComponentDepthValue";
+    readonly HtTlmMissing: "ST2067-21/HtTlmMissing";
+    readonly HtPocPresent: "ST2067-21/HtPocPresent";
+    readonly HtPpmPresent: "ST2067-21/HtPpmPresent";
+    readonly HtTileParts: "ST2067-21/HtTileParts";
+    readonly HtParameterBAboveTable: "ST2067-21/HtParameterBAboveTable";
+    readonly HtParameterBBelowTable: "ST2067-21/HtParameterBBelowTable";
     readonly DisplayF2OffsetProgressive: "ST2067-21/DisplayF2OffsetProgressive";
     readonly MasteringDisplayAllOrNone: "ST2067-21/MasteringDisplayAllOrNone";
     readonly MasteringDisplayNotAllowed: "ST2067-21/MasteringDisplayNotAllowed";
@@ -736,6 +748,7 @@ export declare const codes: {
     readonly EssenceContainerNotRecognised: "IMFERNO/EssenceContainerNotRecognised";
     readonly EncryptionNotFullyValidated: "IMFERNO/EncryptionNotFullyValidated";
     readonly EncryptedEssenceNotChecked: "IMFERNO/EncryptedEssenceNotChecked";
+    readonly CodestreamNotChecked: "IMFERNO/CodestreamNotChecked";
     readonly EssenceContainersDetected: "IMFERNO/EssenceContainersDetected";
     readonly IoError: "IMFERNO/IoError";
     readonly UnreferencedAsset: "IMFERNO/UnreferencedAsset";

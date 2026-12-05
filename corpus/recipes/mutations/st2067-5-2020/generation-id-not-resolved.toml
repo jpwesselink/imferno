@@ -1,4 +1,4 @@
-format = 4
+format = 5
 name = "generation-id-not-resolved"
 case = "mutations/st2067-5-2020/generation-id-not-resolved"
 seed = 5

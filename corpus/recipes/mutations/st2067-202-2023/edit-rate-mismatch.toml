@@ -1,4 +1,4 @@
-format = 4
+format = 5
 name = "edit-rate-mismatch"
 case = "mutations/st2067-202-2023/edit-rate-mismatch"
 seed = 15

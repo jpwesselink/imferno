@@ -19,7 +19,7 @@ use crate::catalogue::st429_8::{self, St429_8Edition};
 use crate::catalogue::st429_9::{self, St429_9Edition};
 use crate::cpl::EditRate;
 use crate::diagnostics::Rule;
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 use thiserror::Error;
 
@@ -691,31 +691,31 @@ pub struct Imferno {
     pub asset_map: AssetMap,
 
     /// Parsed Packing Lists mapped by UUID
-    pub packing_lists: HashMap<ImfUuid, PackingList>,
+    pub packing_lists: BTreeMap<ImfUuid, PackingList>,
 
     /// Parsed CPL files mapped by UUID
-    pub composition_playlists: HashMap<ImfUuid, CompositionPlaylist>,
+    pub composition_playlists: BTreeMap<ImfUuid, CompositionPlaylist>,
 
     /// Raw CPL XML content mapped by UUID (retained for future signature verification).
     #[serde(skip)]
     #[allow(dead_code)]
-    pub(crate) cpl_xml_content: HashMap<ImfUuid, String>,
+    pub(crate) cpl_xml_content: BTreeMap<ImfUuid, String>,
 
     /// Raw OPL XML and its file name, mapped by UUID (for the checks of
     /// [`crate::opl`]).
     #[serde(skip)]
-    pub(crate) opl_xml_content: HashMap<ImfUuid, (String, String)>,
+    pub(crate) opl_xml_content: BTreeMap<ImfUuid, (String, String)>,
 
     /// Parsed Output Profile Lists mapped by UUID
-    pub output_profile_lists: HashMap<ImfUuid, crate::assetmap::OutputProfileList>,
+    pub output_profile_lists: BTreeMap<ImfUuid, crate::assetmap::OutputProfileList>,
 
     /// Parsed Sidecar Composition Maps mapped by UUID (ST 2067-9:2018)
-    pub sidecar_composition_maps: HashMap<ImfUuid, crate::scm::SidecarCompositionMap>,
+    pub sidecar_composition_maps: BTreeMap<ImfUuid, crate::scm::SidecarCompositionMap>,
 
     /// Asset UUID to file path mapping
     #[serde(serialize_with = "serialize_path_map")]
-    #[cfg_attr(feature = "jsonschema", schemars(with = "HashMap<ImfUuid, String>"))]
-    pub asset_paths: HashMap<ImfUuid, PathBuf>,
+    #[cfg_attr(feature = "jsonschema", schemars(with = "BTreeMap<ImfUuid, String>"))]
+    pub asset_paths: BTreeMap<ImfUuid, PathBuf>,
 
     /// Packing Lists the Asset Map locates but that could not be read
     /// (missing or unreadable), reported during validation.
@@ -738,7 +738,7 @@ pub struct Imferno {
     /// Assets flagged `<PackingList>true</PackingList>` whose document is
     /// not a Packing List (reported as st429_9::PackingListFlagNotPkl).
     #[serde(skip)]
-    pub(crate) not_pkl_assets: std::collections::HashSet<ImfUuid>,
+    pub(crate) not_pkl_assets: std::collections::BTreeSet<ImfUuid>,
 
     /// The text of every XML document read (Asset Map, Volume Index,
     /// Packing Lists, CPLs, OPLs, SCMs) by its path in the package, to
@@ -746,7 +746,7 @@ pub struct Imferno {
     /// [`Self::enrich_locations`]). A CPL's text is not copied: it is
     /// the one in `cpl_xml_content`.
     #[serde(skip)]
-    pub(crate) xml_texts: HashMap<String, XmlText>,
+    pub(crate) xml_texts: BTreeMap<String, XmlText>,
 
     /// The volumes of a package that spans several (ST 429-9:2007), and
     /// the chunks each asset is read from (see [`volumes`]).
@@ -901,7 +901,7 @@ fn serialize_path<S: serde::Serializer>(path: &Path, s: S) -> std::result::Resul
 }
 
 fn serialize_path_map<S: serde::Serializer>(
-    map: &HashMap<ImfUuid, PathBuf>,
+    map: &BTreeMap<ImfUuid, PathBuf>,
     s: S,
 ) -> std::result::Result<S::Ok, S::Error> {
     use serde::ser::SerializeMap;
@@ -1236,7 +1236,7 @@ fn rooted(p: &Path) -> bool {
 /// ASSETMAP.xml (any case) nearest the top. Without one in the map (an Asset
 /// Map that is not UTF-8 is left out), the deepest folder that holds every
 /// file of the map. Empty when no key is an absolute path.
-fn package_root(files: &HashMap<String, String>) -> PathBuf {
+fn package_root(files: &BTreeMap<String, String>) -> PathBuf {
     let parents: Vec<&Path> = files
         .keys()
         .map(|k| Path::new(k.as_str()))
@@ -1280,9 +1280,9 @@ fn package_root(files: &HashMap<String, String>) -> PathBuf {
 /// every kind of key: absolute paths, `s3://` URIs (an S3 listing is
 /// recursive), relative paths. `None` when there is nothing to leave out.
 fn scope_files(
-    files: &HashMap<String, String>,
+    files: &BTreeMap<String, String>,
     root: Option<&Path>,
-) -> Option<HashMap<String, String>> {
+) -> Option<BTreeMap<String, String>> {
     let named = |k: &str, name: &str| {
         Path::new(k)
             .file_name()
@@ -1628,18 +1628,18 @@ impl Imferno {
                 issuer: None,
                 asset_list: crate::assetmap::AssetList { assets: Vec::new() },
             },
-            packing_lists: HashMap::new(),
-            composition_playlists: HashMap::new(),
-            cpl_xml_content: HashMap::new(),
-            opl_xml_content: HashMap::new(),
-            output_profile_lists: HashMap::new(),
-            sidecar_composition_maps: HashMap::new(),
-            asset_paths: HashMap::new(),
+            packing_lists: BTreeMap::new(),
+            composition_playlists: BTreeMap::new(),
+            cpl_xml_content: BTreeMap::new(),
+            opl_xml_content: BTreeMap::new(),
+            output_profile_lists: BTreeMap::new(),
+            sidecar_composition_maps: BTreeMap::new(),
+            asset_paths: BTreeMap::new(),
             pkl_load_errors: Vec::new(),
             unread_non_imf_cpls: Vec::new(),
             symlinked_assets: Vec::new(),
             not_pkl_assets: Default::default(),
-            xml_texts: HashMap::new(),
+            xml_texts: BTreeMap::new(),
             volumes: Default::default(),
         }
     }
@@ -1649,7 +1649,9 @@ impl Imferno {
     /// This is the parse-only entry point. For parse + validate, use
     /// [`validate()`] instead.
     pub fn parse(files: HashMap<String, String>) -> Result<Self> {
-        Self::from_file_map(&files)
+        // By path, so a lookup that could match more than one file always
+        // finds the same one.
+        Self::from_file_map(&files.into_iter().collect())
     }
 
     /// Parse + validate in one call. Returns a `ValidationReport`.
@@ -1840,7 +1842,8 @@ impl Imferno {
             report.add(disk_checks_not_run_notice(why));
         }
         let report = self.enrich_locations(report);
-        let report = report.apply_rules(&options.rules);
+        let mut report = report.apply_rules(&options.rules);
+        report.sort_findings();
         if options.aggregate_repeats {
             report.aggregate()
         } else {
@@ -2001,7 +2004,7 @@ impl Imferno {
     ///
     /// Lookup is case-insensitive on the file basename, so both
     /// `"ASSETMAP.xml"` and `"assetmap.xml"` resolve correctly.
-    fn from_file_map(all_files: &HashMap<String, String>) -> Result<Self> {
+    fn from_file_map(all_files: &BTreeMap<String, String>) -> Result<Self> {
         // A folder of volumes (vol1/, vol2/): the package is read from the
         // volume of the lowest Index given, its other volumes by their Index.
         let layout = volumes::detect(all_files);
@@ -2032,7 +2035,7 @@ impl Imferno {
 
         // VOLINDEX.xml — optional per ST 429-9; issues collected here, emitted in validation.
         let mut volindex_issues: Vec<ValidationIssue> = Vec::new();
-        let mut xml_texts: HashMap<String, XmlText> = HashMap::new();
+        let mut xml_texts: BTreeMap<String, XmlText> = BTreeMap::new();
         if let Some(xml) = find("VOLINDEX.xml") {
             xml_texts.insert("VOLINDEX.xml".to_string(), XmlText::Own(xml.to_string()));
         }
@@ -2207,7 +2210,7 @@ impl Imferno {
         // Asset UUID → path mapping.
         // When root_path is known (native disk load), build absolute paths
         // with path traversal protection. Otherwise keep relative paths (WASM).
-        let mut asset_paths: HashMap<ImfUuid, PathBuf> = HashMap::new();
+        let mut asset_paths: BTreeMap<ImfUuid, PathBuf> = BTreeMap::new();
         let mut symlinked_assets = Vec::new();
         let mut listings = DirListings::default();
         let mut mapped: Vec<&str> = Vec::new();
@@ -2519,10 +2522,10 @@ impl Imferno {
         // assets it lists, so a Packing List that is not there is reported
         // (FileNotFound), and an asset flagged as one that is not a Packing
         // List breaks ST 429-9 §6.3.
-        let mut packing_lists = HashMap::new();
+        let mut packing_lists = BTreeMap::new();
         let mut pkl_load_errors = Vec::new();
-        let mut flagged_not_pkl: std::collections::HashSet<ImfUuid> =
-            std::collections::HashSet::new();
+        let mut flagged_not_pkl: std::collections::BTreeSet<ImfUuid> =
+            std::collections::BTreeSet::new();
         for asset in &asset_map.asset_list.assets {
             if asset.packing_list != Some(true) {
                 continue;
@@ -2655,11 +2658,11 @@ impl Imferno {
         }
 
         // Parse CPLs, OPLs, and SCMs
-        let mut composition_playlists = HashMap::new();
-        let mut cpl_xml_content = HashMap::new();
-        let mut opl_xml_content = HashMap::new();
-        let mut output_profile_lists = HashMap::new();
-        let mut sidecar_composition_maps = HashMap::new();
+        let mut composition_playlists = BTreeMap::new();
+        let mut cpl_xml_content = BTreeMap::new();
+        let mut opl_xml_content = BTreeMap::new();
+        let mut output_profile_lists = BTreeMap::new();
+        let mut sidecar_composition_maps = BTreeMap::new();
         let mut unread_non_imf_cpls = Vec::new();
         for asset in &asset_map.asset_list.assets {
             if asset.packing_list == Some(true) && !flagged_not_pkl.contains(&asset.id) {
@@ -4893,12 +4896,8 @@ impl Imferno {
         }
 
         Self::st429_9_edition_notice(&mut report, &edition);
-        // A CPL whose format is not the one its Application expects is the
-        // likely cause of findings that follow from the format: it leads its
-        // severity.
-        for list in [&mut report.errors, &mut report.warnings] {
-            list.sort_by_key(|i| !i.is(&st2067_2::ApplicationCplMismatch));
-        }
+        // ApplicationCplMismatch leads its severity: see
+        // `ValidationReport::sort_findings`.
         report
     }
 

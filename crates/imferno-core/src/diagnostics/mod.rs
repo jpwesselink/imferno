@@ -4,7 +4,7 @@
 
 use crate::assetmap::ImfUuid;
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::fmt;
 use std::path::PathBuf;
 
@@ -417,7 +417,7 @@ pub struct ValidationIssue {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub detail: Option<String>,
     /// Additional context
-    pub context: HashMap<String, String>,
+    pub context: BTreeMap<String, String>,
     /// Other `Location`s when this issue represents an aggregation of
     /// multiple identical-code occurrences (see
     /// [`ValidationReport::aggregate`]). Empty for fresh, un-aggregated
@@ -478,7 +478,7 @@ impl ValidationIssue {
             message,
             suggestion: None,
             detail: None,
-            context: HashMap::new(),
+            context: BTreeMap::new(),
             additional_instances: Vec::new(),
         }
     }
@@ -774,6 +774,54 @@ impl ValidationReport {
             }
             Severity::Warning => self.warnings.push(issue),
             Severity::Info => self.info.push(issue),
+        }
+    }
+
+    /// Put the findings of each severity bucket, and the suppressed ones,
+    /// in report order, so the same package always gives the same report
+    /// and a person reads it file by file, top to bottom:
+    ///
+    /// 0. `ST2067-2/ApplicationCplMismatch` first: a CPL whose format is not
+    ///    the one its Application expects is the likely cause of findings
+    ///    that follow from the format, so it leads its severity;
+    /// 1. the file ([`Location::file`]): findings about the package as a
+    ///    whole (no file) first, then by path;
+    /// 2. the place in that file: line and column of the element in an
+    ///    XML file, then the byte offset in an MXF file (a finding without
+    ///    one, about the file as a whole, comes first);
+    /// 3. the element path, then the place in the composition (CPL Id,
+    ///    segment, sequence, resource);
+    /// 4. the rule's display code, then the message and the detail.
+    ///
+    /// The sort is stable: findings equal in all of these keep the order
+    /// they were found in. [`crate::package::Imferno::validate`] calls it
+    /// once, after the locations are filled in and the rule overrides
+    /// applied, and before [`Self::aggregate`], whose first instance of a
+    /// rule is then the first in report order.
+    pub fn sort_findings(&mut self) {
+        fn key(i: &ValidationIssue) -> impl Ord + '_ {
+            let l = &i.location;
+            (
+                !i.is(&crate::catalogue::st2067_2::ApplicationCplMismatch),
+                (l.file.as_deref(), l.line, l.column, l.offset),
+                (
+                    l.path.as_deref(),
+                    l.cpl_id,
+                    l.segment,
+                    l.sequence_id.as_deref(),
+                    l.resource_id.as_deref(),
+                ),
+                (i.code.as_str(), i.message.as_str(), i.detail.as_deref()),
+            )
+        }
+        for bucket in [
+            &mut self.critical,
+            &mut self.errors,
+            &mut self.warnings,
+            &mut self.info,
+            &mut self.suppressed,
+        ] {
+            bucket.sort_by(|a, b| key(a).cmp(&key(b)));
         }
     }
 
@@ -1401,6 +1449,54 @@ mod tests {
         .unwrap();
         ValidationIssue::from_rule(rule, edition, "test")
             .with_location(Location::new().with_cpl(uuid))
+    }
+
+    #[test]
+    fn sort_findings_reads_file_by_file_top_to_bottom() {
+        let at = |file: Option<&str>, line: Option<usize>, offset: Option<u64>| {
+            let mut l = Location::new();
+            l.file = file.map(PathBuf::from);
+            l.line = line;
+            l.offset = offset;
+            ValidationIssue::from_rule(&st2067_2::FileNotFound, St2067_2Edition::V2020, "x")
+                .with_location(l)
+        };
+        let mut report = ValidationReport::new(ValidationProfile::SMPTE);
+        for issue in [
+            at(Some("b.mxf"), None, Some(4096)),
+            at(Some("a.xml"), Some(12), None),
+            at(Some("b.mxf"), None, Some(16)),
+            at(None, None, None),
+            at(Some("a.xml"), Some(3), None),
+            at(Some("a.xml"), None, None),
+        ] {
+            report.add(issue);
+        }
+        report.sort_findings();
+        let order: Vec<_> = report
+            .errors
+            .iter()
+            .map(|i| {
+                let l = &i.location;
+                (
+                    l.file.as_ref().map(|f| f.display().to_string()),
+                    l.line,
+                    l.offset,
+                )
+            })
+            .collect();
+        let s = |f: &str| Some(f.to_string());
+        assert_eq!(
+            order,
+            [
+                (None, None, None),
+                (s("a.xml"), None, None),
+                (s("a.xml"), Some(3), None),
+                (s("a.xml"), Some(12), None),
+                (s("b.mxf"), None, Some(16)),
+                (s("b.mxf"), None, Some(4096)),
+            ]
+        );
     }
 
     #[test]

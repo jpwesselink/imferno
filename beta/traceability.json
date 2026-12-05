@@ -29340,7 +29340,7 @@
       "summary": "The bitstream is one Sound Element with the IAB Essence Element Key",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/iab_track_file.rs:in_2026_each_partition_holds_one_iab_element",
+        "crates/imferno-core/src/mxf/iab_track_file.rs:one_iab_element_in_the_file_in_every_edition",
         "crates/imferno-core/src/mxf/iab_track_file.rs:the_essence_is_one_iab_element"
       ]
     },
@@ -30203,7 +30203,7 @@
       "summary": "The bitstream is one Sound Element with the IAB Essence Element Key",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/iab_track_file.rs:in_2026_each_partition_holds_one_iab_element",
+        "crates/imferno-core/src/mxf/iab_track_file.rs:one_iab_element_in_the_file_in_every_edition",
         "crates/imferno-core/src/mxf/iab_track_file.rs:the_essence_is_one_iab_element"
       ]
     },
@@ -31062,7 +31062,7 @@
       "summary": "The bitstream is one Sound Element with the IAB Essence Element Key",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/iab_track_file.rs:in_2026_each_partition_holds_one_iab_element",
+        "crates/imferno-core/src/mxf/iab_track_file.rs:one_iab_element_in_the_file_in_every_edition",
         "crates/imferno-core/src/mxf/iab_track_file.rs:the_essence_is_one_iab_element"
       ]
     },
@@ -41574,7 +41574,7 @@
       "id": "ST2067-201/EssenceElementInvalid",
       "negativeTests": [],
       "tests": [
-        "crates/imferno-core/src/mxf/iab_track_file.rs:in_2026_each_partition_holds_one_iab_element",
+        "crates/imferno-core/src/mxf/iab_track_file.rs:one_iab_element_in_the_file_in_every_edition",
         "crates/imferno-core/src/mxf/iab_track_file.rs:the_essence_is_one_iab_element"
       ]
     },

@@ -29,6 +29,7 @@ pub const BASE: (&str, u64) = ("app2e2020-base", 5);
 pub const APP2_2013: (&str, u64) = ("app2v2013-base", 1);
 pub const APP2_2016: (&str, u64) = ("app2v2016-base", 2);
 pub const APP2_2016_RGB: (&str, u64) = ("app2v2016-rgb", 2);
+pub const APP2E_2014: (&str, u64) = ("app2e2014-base", 3);
 pub const APP2E_2020_YCC: (&str, u64) = ("app2e2020-ycc-p5994", 7);
 pub const APP2E_2023: (&str, u64) = ("app2e2023-base", 8);
 pub const APP2E_2023_HT: (&str, u64) = ("app2e2023-uhd-ht", 9);
@@ -389,9 +390,19 @@ pub struct RuleMutation {
 /// §7.4); they do not join into one file, so imferno also says that the
 /// asset as a whole was not checked (ChunksNotJoined, not fully validated).
 ///
-/// A Track File that is not MXF (ST 377-1 §6.1.1) has no header partition
-/// pack and no header metadata to read, so imferno also says it could not
-/// read them and skipped checking the file against its IDs.
+/// A Track File that is not MXF (ST 377-1 §6.1.1) has no header metadata
+/// to read the IDs of the file from, so imferno also says it skipped
+/// checking the file against its IDs (TrackFileIdentityNotValidated, not
+/// fully validated).
+///
+/// A picture Track File of ST 2067-5:2020 labelled clip-wrapped
+/// (PictureNotFrameWrapped, §5.1.7) is either labelled so over
+/// frame-wrapped elements, which the label then does not correspond to
+/// (§5.2.2, EssenceContainerLabelMismatch), or clip-wrapped indeed, which
+/// breaks the P1 or I1 wrapping ST 2067-21:2020 and later ask of the
+/// Image Track Files every Application of ST 2067-5:2020 plays (§6.1.1;
+/// imferno reads a clip-wrapped element as one frame then, and reports
+/// FrameNotOneCodestream). The case is the first.
 ///
 /// An Asset Map Path in another case than its file (ST 429-9:2014 A.2,
 /// PathCase) resolves to no file on a file system that keeps case, as the
@@ -425,11 +436,11 @@ pub const COMPANIONS: &[(&str, &[&str])] = &[
     ),
     (
         "ST377-1:2011:6.1.1/NotMxf",
-        &[
-            "IMFERNO:Mxf/PartitionPackParseFailed",
-            "IMFERNO:Mxf/RegXmlConversionFailed",
-            "IMFERNO:Mxf/TrackFileIdentityNotValidated",
-        ],
+        &["IMFERNO:Mxf/TrackFileIdentityNotValidated"],
+    ),
+    (
+        "ST2067-5:2020:5.1.7/PictureNotFrameWrapped",
+        &["ST2067-5:2020:5.2.2/EssenceContainerLabelMismatch"],
     ),
     (
         "ST429-9:2014:A.2/PathCase",
@@ -789,11 +800,13 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
         )],
     ),
     // The KLV Fill after the header metadata declares one byte more than
-    // it has: it runs into the body partition pack.
+    // it has: it runs into the body partition pack. HeaderByteCount
+    // still counts the bytes written, one short of what the fill declares
+    // (see the interpretation of the rule).
     m(
         "ST377-1:2011:6.3.1/KlvLengthOverrun",
         E,
-        &[("trackfile/picture/klv/length/fill", "u64:8173")],
+        &[("trackfile/picture/klv/length/fill", "more:1")],
     ),
     // The entry of the body partition that holds the essence is left out.
     m(
@@ -801,38 +814,39 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
         E,
         &[("trackfile/picture/klv/rip/1", "remove")],
     ),
-    // The batches list the clip-wrapped JPEG 2000 container; the File
-    // Descriptor gives the frame-wrapped one.
-    m(
+    // The batches list the "FU" frame-wrapped JPEG 2000 container (the
+    // same Not Clip-wrapped elements, ST 422); the File Descriptor gives
+    // "P1". Under App #2E 2014: ST 2067-21:2014 asks for no wrapping mode,
+    // the later editions ask for P1 (§6.1.1).
+    on(
+        APP2E_2014,
         "ST377-1:2011:7.1/PartitionEssenceContainersIncomplete",
         E,
         &[(
             "trackfile/picture/essence_containers",
-            "urn:smpte:ul:060e2b34.0401010d.0d010301.020c0200",
+            "urn:smpte:ul:060e2b34.04010107.0d010301.020c0100",
         )],
     ),
     // An Open header partition (a Closed, Complete footer carries the
-    // header metadata) whose batch alone lists the clip-wrapped container.
-    m(
+    // header metadata) whose batch alone lists the "FU" container.
+    on(
+        APP2E_2014,
         "ST377-1:2011:7.1/OpenPartitionEssenceContainersIncomplete",
         W,
         &[
             ("trackfile/picture/header_status", "open-incomplete"),
             (
                 "trackfile/picture/header_essence_containers",
-                "urn:smpte:ul:060e2b34.0401010d.0d010301.020c0200",
+                "urn:smpte:ul:060e2b34.04010107.0d010301.020c0100",
             ),
         ],
     ),
-    // An Event Track of descriptive metadata in the file package, without
-    // its Sequence item.
+    // An Event Track of descriptive metadata in the file package, written
+    // without a Sequence and so without the sets a Sequence would hold.
     m(
         "ST377-1:2011:B.6/TrackSequenceMissing",
         E,
-        &[
-            ("trackfile/picture/dm_track", "event ProductionFramework"),
-            ("trackfile/picture/item/EventTrack/TrackSegment", "remove"),
-        ],
+        &[("trackfile/picture/dm_track", "event none")],
     ),
     // ── ST 2067-2:2020 (Core Constraints), Track Files ──
     m(

@@ -267,7 +267,7 @@ pub(super) fn partitions<R: Read + Seek>(
 ) -> Option<Vec<Pack>> {
     let rip = rip_entries(r, header_at, file_len);
     let mut packs = partitions_with(r, header_at, file_len, rip_packs(rip.as_deref()))?;
-    if rip.is_some() {
+    if rip.is_some() && !walk_stays_in(&packs, header_at) {
         if let Some(walked) = partitions_with(r, header_at, file_len, None) {
             packs.extend(walked);
             packs.sort_by_key(|p| p.at);
@@ -275,6 +275,40 @@ pub(super) fn partitions<R: Read + Seek>(
         }
     }
     Some(packs)
+}
+
+/// Whether the walk back from the footer along PreviousPartition stays
+/// among `packs` (those of the Random Index Pack, in file order), so it
+/// would find no other partition: the footer the header partition pack
+/// names and each PreviousPartition on the way back is one of them. Read
+/// from the packs already read, so a file whose Random Index Pack lists
+/// every partition has its packs read once.
+fn walk_stays_in(packs: &[Pack], header_at: u64) -> bool {
+    let find = |at: u64| {
+        packs
+            .binary_search_by_key(&at, |p| p.at)
+            .ok()
+            .map(|i| &packs[i])
+    };
+    let Some(header) = find(header_at) else {
+        return false;
+    };
+    if header.footer == 0 {
+        // No footer to walk back from: the walk finds nothing.
+        return true;
+    }
+    let mut at = header_at.saturating_add(header.footer);
+    for _ in 0..=packs.len() {
+        let Some(p) = find(at) else {
+            return false;
+        };
+        let this = at - header_at;
+        if this == 0 || p.previous >= this {
+            return true;
+        }
+        at = header_at + p.previous;
+    }
+    false
 }
 
 /// [`partitions`], given the packs of the Random Index Pack when every
@@ -1436,14 +1470,27 @@ fn type_name(t: u8) -> &'static str {
 /// Broadcast Wave and AES3 audio (ST 382, 0206) sound; timed text
 /// (ST 429-5) data; VBI (020d) and ANC (020e) data of ST 436-1, whose
 /// elements are Frame-Wrapped VI Elements (byte 15 01h) and Frame-Wrapped
-/// ANC Elements (02h). `None` for the other labels, among them MPEG PES
-/// (0207, ST 381), which may carry picture or sound.
+/// ANC Elements (02h). For JPEG 2000 the Content Kind of the label (its
+/// byte 15) gives the wrapping, and ST 422 §6.1.1.2 the Essence Element
+/// Type of the elements: Clip-wrapped JPEG 2000 Picture Elements (09h)
+/// under "Cn" (02h), Not Clip-wrapped ones (08h) under the frame and field
+/// wrappings "FU", "I1", "I2", "F1" and "P1" (01h, 03h to 06h). `None` for
+/// the other labels, among them MPEG PES (0207, ST 381), which may carry
+/// picture or sound.
 fn mapping_element_type(u: &[u8; 16]) -> Option<(u8, Option<u8>)> {
     if u[..4] != [0x06, 0x0e, 0x2b, 0x34] || u[8..13] != [0x0d, 0x01, 0x03, 0x01, 0x02] {
         return None;
     }
     match u[13] {
-        0x0c | 0x19 => Some((0x05, None)),
+        0x0c => Some((
+            0x05,
+            match u[14] {
+                0x02 => Some(0x09),
+                0x01 | 0x03..=0x06 => Some(0x08),
+                _ => None,
+            },
+        )),
+        0x19 => Some((0x05, None)),
         0x06 => Some((0x06, None)),
         0x13 => Some((0x07, None)),
         0x0d => Some((0x07, Some(0x01))),
@@ -1452,13 +1499,38 @@ fn mapping_element_type(u: &[u8; 16]) -> Option<(u8, Option<u8>)> {
     }
 }
 
-/// The name of the elements of an ST 436-1 mapping, by the Essence Element
+/// The name of the elements of an ST 436-1 mapping (data, `ty` 07h) or of
+/// the JPEG 2000 mapping of ST 422 (picture, 05h), by the Essence Element
 /// Type of their key (byte 15).
-fn st436_element_name(kind: u8) -> String {
-    match kind {
-        0x01 => "Frame-Wrapped VI".into(),
-        0x02 => "Frame-Wrapped ANC".into(),
-        k => format!("Essence Element Type {k:02x}h"),
+fn element_kind_name(ty: u8, kind: u8) -> String {
+    match (ty, kind) {
+        (0x07, 0x01) => "Frame-Wrapped VI Elements".into(),
+        (0x07, 0x02) => "Frame-Wrapped ANC Elements".into(),
+        (0x05, 0x08) => "Not Clip-wrapped JPEG 2000 Picture Elements".into(),
+        (0x05, 0x09) => "Clip-wrapped JPEG 2000 Picture Elements".into(),
+        (_, k) => format!("elements of Essence Element Type {k:02x}h"),
+    }
+}
+
+/// The mapping of a label whose elements' Essence Element Type
+/// [`mapping_element_type`] fixes: the JPEG 2000 mapping of ST 422 in one
+/// of its wrappings, or the ST 436-1 VBI or ANC mapping.
+fn mapping_name(u: &[u8; 16]) -> String {
+    match (u[13], u[14]) {
+        (0x0c, 0x02) => "the clip-wrapped JPEG 2000 mapping of ST 422 (\"Cn\")".into(),
+        (0x0c, w) => format!(
+            "the {}-wrapped JPEG 2000 mapping of ST 422 (\"{}\")",
+            if w == 0x05 { "field" } else { "frame" },
+            match w {
+                0x01 => "FU",
+                0x03 => "I1",
+                0x04 => "I2",
+                0x05 => "F1",
+                _ => "P1",
+            }
+        ),
+        (0x0d, _) => "the VBI mapping of ST 436-1".into(),
+        _ => "the ANC mapping of ST 436-1".into(),
     }
 }
 
@@ -2120,12 +2192,13 @@ pub fn check_essence_component<R: Read + Seek>(
                             (
                                 e.at,
                                 format!(
-                                    "the label {} names the ST 436-1 mapping of {} Elements \
-                                     (key byte 15 {want_kind:02x}h), while the essence holds {} \
-                                     Elements",
+                                    "the label {} names {}, whose elements are {} (key byte 15 \
+                                     {want_kind:02x}h), while the essence holds {} ({:02x}h)",
                                     hex(label),
-                                    st436_element_name(want_kind),
-                                    st436_element_name(e.kind.unwrap_or(0))
+                                    mapping_name(label),
+                                    element_kind_name(want, want_kind),
+                                    element_kind_name(want, e.kind.unwrap_or(0)),
+                                    e.kind.unwrap_or(0)
                                 ),
                             )
                         })
@@ -4779,6 +4852,39 @@ mod tests {
             assert_eq!(of(ANC_FRAME, 0x01), [code]);
             assert_eq!(of(vbi_frame, 0x02), [code]);
         }
+    }
+
+    /// §5.2.2 with ST 422: the clip-wrapped JPEG 2000 label ("Cn", byte 15
+    /// 02h) holds Clip-wrapped JPEG 2000 Picture Elements (key byte 15 09h),
+    /// the frame and field wrappings Not Clip-wrapped ones (08h).
+    #[test]
+    fn st2067_5_j2k_labels_correspond_to_the_wrapping_of_the_elements() {
+        let label = |content_kind: u8| {
+            let mut u = J2K_FRAME;
+            u[14] = content_kind;
+            u
+        };
+        let with = |byte_15: u8| {
+            let mut key = ESSENCE_KEY;
+            key[14] = byte_15;
+            let mut parts = frame_layout(&[24]);
+            let mut essence = Vec::new();
+            for _ in 0..24 {
+                klv(&mut essence, &key, &[0]);
+            }
+            parts[1].essence = essence;
+            parts
+        };
+        let mismatch = |codes: Vec<String>| {
+            codes.contains(&"ST2067-5:2020:5.2.2/EssenceContainerLabelMismatch".to_string())
+        };
+        for frame in [0x01, 0x03, 0x04, 0x05, 0x06] {
+            assert!(!mismatch(ec_codes(file_with(&with(0x08), label(frame)))));
+            assert!(mismatch(ec_codes(file_with(&with(0x09), label(frame)))));
+        }
+        assert!(mismatch(ec_codes(file_with(&with(0x08), label(0x02)))));
+        assert_eq!(mapping_element_type(&label(0x02)), Some((0x05, Some(0x09))));
+        assert_eq!(mapping_element_type(&label(0x07)), Some((0x05, None)));
     }
 
     /// ST 382 maps Broadcast Wave and AES3 audio under 0206; 0207 is the

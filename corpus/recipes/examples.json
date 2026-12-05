@@ -1130,8 +1130,6 @@
       "description": "The App #2E 2020 base package with one change: in the picture Track File, the file holds the text \"This is not an MXF file.\" in place of the MXF bytes. This breaks ST 377-1:2011 §6.1.1 (not MXF), reported as an error.",
       "expected": {
         "also": [
-          "IMFERNO:Mxf/PartitionPackParseFailed",
-          "IMFERNO:Mxf/RegXmlConversionFailed",
           "IMFERNO:Mxf/TrackFileIdentityNotValidated"
         ],
         "code": "ST377-1:2011:6.1.1/NotMxf",
@@ -1145,7 +1143,7 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with one change: in the picture Track File, the key of the header partition's partition pack is set to the UL 060e2b34.02050101.0d010201.01030400. This breaks ST 377-1:2011 §6.2.5 (non header first partition), reported as an error.",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the header partition's partition pack gets the key of a Closed Complete body partition pack (060e2b34.02050101.0d010201.01030400). This breaks ST 377-1:2011 §6.2.5 (non header first partition), reported as an error.",
       "expected": {
         "code": "ST377-1:2011:6.2.5/NonHeaderFirstPartition",
         "severity": "Error"
@@ -1158,7 +1156,7 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with one change: in the picture Track File, the length field of the first KLV Fill item says 8173 bytes. This breaks ST 377-1:2011 §6.3.1 (klv length overrun), reported as an error.",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the length field of the first KLV Fill item says one byte more than the item holds. This breaks ST 377-1:2011 §6.3.1 (klv length overrun), reported as an error.",
       "expected": {
         "code": "ST377-1:2011:6.3.1/KlvLengthOverrun",
         "severity": "Error"
@@ -1183,8 +1181,8 @@
       "title": "Random index pack incomplete"
     },
     {
-      "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with one change: in the picture Track File, the essence containers are set to the UL 060e2b34.0401010d.0d010301.020c0200. This breaks ST 377-1:2011 §7.1 (partition essence containers incomplete), reported as an error.",
+      "base": "presets/app2e2014-base",
+      "description": "The App #2E 2014 base package with one change: in the picture Track File, the essence containers are set to the UL 060e2b34.04010107.0d010301.020c0100. This breaks ST 377-1:2011 §7.1 (partition essence containers incomplete), reported as an error.",
       "expected": {
         "code": "ST377-1:2011:7.1/PartitionEssenceContainersIncomplete",
         "severity": "Error"
@@ -1196,8 +1194,8 @@
       "title": "Partition essence containers incomplete"
     },
     {
-      "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with these changes: in the picture Track File, the header partition is marked open and incomplete; the essence containers of the header partition are set to the UL 060e2b34.0401010d.0d010301.020c0200. This goes against the recommendation of ST 377-1:2011 §7.1 (open partition essence containers incomplete); imferno reports it as a warning.",
+      "base": "presets/app2e2014-base",
+      "description": "The App #2E 2014 base package with these changes: in the picture Track File, the header partition is marked open and incomplete; the essence containers of the header partition are set to the UL 060e2b34.04010107.0d010301.020c0100. This goes against the recommendation of ST 377-1:2011 §7.1 (open partition essence containers incomplete); imferno reports it as a warning.",
       "expected": {
         "code": "ST377-1:2011:7.1/OpenPartitionEssenceContainersIncomplete",
         "severity": "Warning"
@@ -1210,7 +1208,7 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with these changes: in the picture Track File, an Event Track over the whole file whose DM Segment holds a ProductionFramework is added to the file package; the TrackSegment of the EventTrack is removed. This breaks ST 377-1:2011 Annex B.6 (track sequence missing), reported as an error.",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, an Event Track over the whole file without a Sequence is added to the file package. This breaks ST 377-1:2011 Annex B.6 (track sequence missing), reported as an error.",
       "expected": {
         "code": "ST377-1:2011:B.6/TrackSequenceMissing",
         "severity": "Error"
@@ -3194,6 +3192,9 @@
       "base": "presets/app2e2020-base",
       "description": "The App #2E 2020 base package with these changes: in the picture Track File, the ContainerFormat of the File Descriptor is set to the UL 060e2b34.0401010d.0d010301.020c0200; the essence containers are set to the UL 060e2b34.0401010d.0d010301.020c0200; the EssenceContainers of the Preface is set to a batch of one UL, 060e2b34.0401010d.0d010301.020c0200. This breaks ST 2067-5:2020 §5.1.7 (picture not frame wrapped), reported as an error.",
       "expected": {
+        "also": [
+          "ST2067-5:2020:5.2.2/EssenceContainerLabelMismatch"
+        ],
         "code": "ST2067-5:2020:5.1.7/PictureNotFrameWrapped",
         "severity": "Error"
       },

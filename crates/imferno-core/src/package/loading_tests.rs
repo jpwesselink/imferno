@@ -1661,7 +1661,7 @@ fn partition_pack_without_essence_containers() -> Vec<u8> {
     let mut body = vec![0u8; 88];
     body[1] = 1; // MajorVersion 1
     body[3] = 3; // MinorVersion 3
-    body[83] = 16; // essence container batch: count 0, item length 16
+    body[87] = 16; // essence container batch: count 0, item length 16
     bytes.extend(body);
     bytes
 }

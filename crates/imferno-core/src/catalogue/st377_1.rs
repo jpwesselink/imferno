@@ -25,10 +25,12 @@ pub static NotMxf: Rule<E> = Rule {
     description: "File is not a valid MXF container.",
     example: Some("An asset declared in the PKL with MIME `application/mxf` whose header doesn't carry the MXF run-in / partition pack key."),
     editions: &[
-        checked(E::V2011, "6.1.1", Shall),
-        checked(E::V2019, "6.1.1", Shall),
+        checked(E::V2011, "6.1.1", Shall).interpret(NOT_MXF, None),
+        checked(E::V2019, "6.1.1", Shall).interpret(NOT_MXF, None),
     ],
 };
+
+const NOT_MXF: &str = "Reported when the file does not start with the key of a partition pack, after a Run-In of at most 65535 bytes (§6.5): it has no File Header with a Header Partition Pack at its start. A file that starts with the partition pack of another kind of partition has no File Header at its start either; that is the same fault seen from the order of the partitions, and is reported as NonHeaderFirstPartition (§6.2.5) instead. The partition packs and header metadata of a file that is not MXF are not read, so imferno does not also report that it could not read them; what stays is that the file was not checked against its IDs (TrackFileIdentityNotValidated).";
 
 /// MXF file contains no essence containers.
 pub static NoEssenceContainers: Rule<E> = Rule {
@@ -49,10 +51,12 @@ pub static NonHeaderFirstPartition: Rule<E> = Rule {
     description: "The first partition in an MXF file must be the Header partition.",
     example: Some("An authoring tool wrote a Body partition before the Header partition, violating ST 377-1 ordering."),
     editions: &[
-        checked(E::V2011, "6.2.5", Shall),
-        checked(E::V2019, "6.2.5", Shall),
+        checked(E::V2011, "6.2.5", Shall).interpret(NON_HEADER_FIRST, None),
+        checked(E::V2019, "6.2.5", Shall).interpret(NON_HEADER_FIRST, None),
     ],
 };
+
+const NON_HEADER_FIRST: &str = "Checked on the first partition pack of the file (after any Run-In): reported when it is the pack of a body, Generic Stream or footer partition. Such a file also has no File Header at its start (§6.1.1: the File Header, which includes the Header Partition Pack, shall be present at the start of every MXF file); that is the same fault, reported here alone and not also as NotMxf, which is for a file that does not start with a partition pack at all.";
 
 /// The header partition is Open and no Closed footer partition carries header metadata, so the MXF file is Open.
 pub static HeaderPartitionOpen: Rule<E> = Rule {
@@ -441,7 +445,7 @@ pub static KlvLengthOverrun: Rule<E> = Rule {
     ],
 };
 
-const KLV_OVERRUN: &str = "Checked when the partitions of the file can be found (through the Random Index Pack, else back from the footer along PreviousPartition): the KLV items of each partition are walked by their lengths from the end of the partition pack; an item that ends past the next partition pack (past the end of the file after the last) is reported. The walk of a partition stops at bytes that do not start with an SMPTE key (06.0E.2B.34) and at a length field it cannot read (a BER length over 9 bytes). Items that end short of the next partition, leaving a gap, are not reported.";
+const KLV_OVERRUN: &str = "Checked when the partitions of the file can be found (through the Random Index Pack, else back from the footer along PreviousPartition): the KLV items of each partition are walked by their lengths from the end of the partition pack; an item that ends past the next partition pack (past the end of the file after the last) is reported. The walk of a partition stops at bytes that do not start with an SMPTE key (06.0E.2B.34) and at a length field it cannot read (a BER length over 9 bytes). Items that end short of the next partition, leaving a gap, are not reported. An item of the header metadata or of the index tables that runs into the next partition also leaves the HeaderByteCount or IndexByteCount of its partition pack (§7.1) short of the bytes the items declare, as the counts give the bytes written; imferno does not compare those counts with the items, so that is not reported on its own.";
 
 /// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[

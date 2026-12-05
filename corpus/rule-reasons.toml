@@ -444,4 +444,4 @@ reason = "A segment that holds a fractional number of audio samples cannot end i
 
 ["ST377-1/NoEssenceContainers"]
 kind = "never-alone"
-reason = "An empty EssenceContainers batch in the header partition pack of an IMF Track File also breaks ST 2067-5 §5.2.2 (one essence container label), which imferno reports in its place (EssenceContainerLabelNotSingle); this rule shows only when the essence checks cannot read the partition pack, which they then report too."
+reason = "An empty EssenceContainers batch in the header partition pack of an IMF Track File also breaks ST 2067-5 §5.2.2 (one essence container label), which imferno reports in its place (EssenceContainerLabelNotSingle). Both read the same item count from the pack, so this rule shows only when the essence checks cannot read the header partition pack, which they then report too (PartitionPackParseFailed)."

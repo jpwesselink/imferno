@@ -2,7 +2,7 @@ format = 5
 name = "non-header-first-partition"
 case = "mutations/st377-1-2011/non-header-first-partition"
 seed = 5
-description = "The App #2E 2020 base package with one change: in the picture Track File, the key of the header partition's partition pack is set to the UL 060e2b34.02050101.0d010201.01030400. This breaks ST 377-1:2011 §6.2.5 (non header first partition), reported as an error."
+description = "The App #2E 2020 base package with one change: in the picture Track File, the header partition's partition pack gets the key of a Closed Complete body partition pack (060e2b34.02050101.0d010201.01030400). This breaks ST 377-1:2011 §6.2.5 (non header first partition), reported as an error."
 expect = "ST377-1:2011:6.2.5/NonHeaderFirstPartition Error"
 
 [[track_file]]

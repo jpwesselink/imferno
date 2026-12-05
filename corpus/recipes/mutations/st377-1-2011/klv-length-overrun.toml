@@ -2,7 +2,7 @@ format = 5
 name = "klv-length-overrun"
 case = "mutations/st377-1-2011/klv-length-overrun"
 seed = 5
-description = "The App #2E 2020 base package with one change: in the picture Track File, the length field of the first KLV Fill item says 8173 bytes. This breaks ST 377-1:2011 §6.3.1 (klv length overrun), reported as an error."
+description = "The App #2E 2020 base package with one change: in the picture Track File, the length field of the first KLV Fill item says one byte more than the item holds. This breaks ST 377-1:2011 §6.3.1 (klv length overrun), reported as an error."
 expect = "ST377-1:2011:6.3.1/KlvLengthOverrun Error"
 
 [[track_file]]
@@ -23,4 +23,4 @@ track_files = ["picture", "audio", "timed-text"]
 
 [[mutation]]
 target = "trackfile/picture/klv/length/fill"
-value = "u64:8173"
+value = "more:1"

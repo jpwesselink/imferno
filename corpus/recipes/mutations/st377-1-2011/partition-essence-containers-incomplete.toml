@@ -1,8 +1,8 @@
 format = 5
 name = "partition-essence-containers-incomplete"
 case = "mutations/st377-1-2011/partition-essence-containers-incomplete"
-seed = 5
-description = "The App #2E 2020 base package with one change: in the picture Track File, the essence containers are set to the UL 060e2b34.0401010d.0d010301.020c0200. This breaks ST 377-1:2011 §7.1 (partition essence containers incomplete), reported as an error."
+seed = 3
+description = "The App #2E 2014 base package with one change: in the picture Track File, the essence containers are set to the UL 060e2b34.04010107.0d010301.020c0100. This breaks ST 377-1:2011 §7.1 (partition essence containers incomplete), reported as an error."
 expect = "ST377-1:2011:7.1/PartitionEssenceContainersIncomplete Error"
 
 [[track_file]]
@@ -18,9 +18,9 @@ role = "timed-text"
 kind = "timed-text"
 
 [[cpl]]
-app = "app2e2020"
+app = "app2e2014"
 track_files = ["picture", "audio", "timed-text"]
 
 [[mutation]]
 target = "trackfile/picture/essence_containers"
-value = "urn:smpte:ul:060e2b34.0401010d.0d010301.020c0200"
+value = "urn:smpte:ul:060e2b34.04010107.0d010301.020c0100"

@@ -326,24 +326,26 @@ pub fn parse_mxf_header_info_from_reader<R: Read>(reader: &mut R) -> Result<MxfH
     let operational_pattern = format_ul(&body[64..80]);
 
     // ── Step 5: Parse EssenceContainers batch at offset 80 ───────────────────
-    let mut essence_containers = Vec::new();
-    if body.len() >= 88 {
-        // Batch header: 4-byte count + 4-byte element size
-        let count = u32::from_be_bytes([body[80], body[81], body[82], body[83]]) as usize;
-        let elem_size = u32::from_be_bytes([body[84], body[85], body[86], body[87]]) as usize;
-
-        if elem_size == 16 {
-            let mut offset = 88;
-            for _ in 0..count {
-                if offset + 16 <= body.len() {
-                    essence_containers.push(format_ul(&body[offset..offset + 16]));
-                    offset += 16;
-                } else {
-                    break;
-                }
-            }
-        }
+    // A Batch of UL (ST 377-1 Table 13: 8+16n bytes): a 4-byte count, a
+    // 4-byte item length, then `count` ULs of 16 bytes. Read as the other
+    // partition pack readers read it (the essence checks, `smpte-mxf`, and
+    // `partitions::read_pack`): the ULs are taken as 16 bytes whatever the
+    // item length says, and a count the pack cannot hold makes the pack
+    // unreadable, so this list is empty only when the count is 0.
+    let count = u32::from_be_bytes([body[80], body[81], body[82], body[83]]) as usize;
+    let need = count.saturating_mul(16).saturating_add(88);
+    if need > body.len() {
+        return Err(MxfParseError::PartitionPackTooShort {
+            got: body.len(),
+            need,
+        });
     }
+    let essence_containers = body[88..need]
+        .as_chunks::<16>()
+        .0
+        .iter()
+        .map(|c| format_ul(c))
+        .collect();
 
     Ok(MxfHeaderInfo {
         version: (major_version, minor_version),
@@ -619,24 +621,34 @@ mod tests {
         );
     }
 
-    /// An essence container batch whose element size is not that of a UL
-    /// is read as empty, so the header lists no essence container (ST 377-1
-    /// §7.1, NoEssenceContainers).
+    /// The essence container batch is read as the essence checks read it:
+    /// `count` ULs of 16 bytes, whatever the item length says, so the list
+    /// is empty only when the count is 0 (ST 377-1 §7.1,
+    /// NoEssenceContainers); a count the pack cannot hold makes the pack
+    /// unreadable.
     #[test]
-    fn a_batch_of_another_element_size_lists_no_essence_container() {
-        let batch = |size: u32| {
+    fn the_batch_is_read_by_its_count() {
+        let batch = |count: u32, size: u32| {
             let mut stream = make_minimal_mxf_stream(OP1A);
             stream.truncate(16 + 1 + 80);
             stream[16] = 104;
-            stream.extend_from_slice(&1u32.to_be_bytes());
+            stream.extend_from_slice(&count.to_be_bytes());
             stream.extend_from_slice(&size.to_be_bytes());
             stream.extend_from_slice(&[
                 0x06, 0x0E, 0x2B, 0x34, 4, 1, 1, 0x0D, 0x0D, 1, 3, 1, 2, 0x0C, 1, 0,
             ]);
-            parse_mxf_header_info_from_reader(&mut Cursor::new(stream)).unwrap()
+            parse_mxf_header_info_from_reader(&mut Cursor::new(stream))
         };
-        assert_eq!(batch(16).essence_containers.len(), 1);
-        assert!(batch(15).essence_containers.is_empty());
+        assert_eq!(batch(1, 16).unwrap().essence_containers.len(), 1);
+        assert_eq!(batch(1, 15).unwrap().essence_containers.len(), 1);
+        assert!(batch(0, 16).unwrap().essence_containers.is_empty());
+        assert!(matches!(
+            batch(2, 16),
+            Err(MxfParseError::PartitionPackTooShort {
+                got: 104,
+                need: 120
+            })
+        ));
     }
 
     /// Real MXF files from the test corpus parse without error.

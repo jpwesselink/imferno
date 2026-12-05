@@ -384,6 +384,21 @@ impl ReportMark {
         r.info.truncate(self.lens[3]);
         [r.is_playable, r.is_compliant, r.is_fully_validated] = self.flags;
     }
+
+    /// Drop the findings added since the mark that `drop` picks; those
+    /// before it and the flags are left as they are.
+    fn drop_added(&self, r: &mut ValidationReport, drop: impl Fn(&ValidationIssue) -> bool) {
+        for (v, from) in [&mut r.critical, &mut r.errors, &mut r.warnings, &mut r.info]
+            .into_iter()
+            .zip(self.lens)
+        {
+            let mut i = 0;
+            v.retain(|issue| {
+                i += 1;
+                i <= from || !drop(issue)
+            });
+        }
+    }
 }
 
 /// The file name of `path` (its last component), for a message.
@@ -6457,6 +6472,16 @@ impl Imferno {
                         }
                     }
                     Err(crate::mxf::MxfParseError::NotMxf) => {
+                        // A file that is not MXF has no partition pack and
+                        // no header metadata: that the parsers could not
+                        // read them says the same thing again. What stays
+                        // is that its IDs were not checked
+                        // (TrackFileIdentityNotValidated), so the report
+                        // is not fully validated.
+                        before.drop_added(report, |i| {
+                            i.is(&imferno::PartitionPackParseFailed)
+                                || i.is(&imferno::RegXmlConversionFailed)
+                        });
                         report.add(
                             ValidationIssue::from_rule(
                                 &st377_1::NotMxf,

@@ -533,31 +533,70 @@ pub enum KlvOp {
     PartitionKey(Option<usize>, Ul),
     /// The length field of an item says `length`.
     DeclaredLength(Selector, u64),
+    /// The length field of an item says `n` bytes more than its value
+    /// holds.
+    DeclaredLengthMore(Selector, u64),
 }
 
 impl KlvFile {
-    fn select(&self, s: &Selector) -> usize {
+    fn select(&self, s: &Selector) -> Result<usize, String> {
         match s {
             Selector::Primer => self.find(ItemKind::Primer),
             Selector::Fill => self.find(ItemKind::Fill),
             Selector::Set(k) => self.find_key(k),
         }
-        .unwrap_or_else(|| panic!("KLV edit: no item {s:?}"))
+        .ok_or_else(|| format!("KLV edit: the file has no item {s:?}"))
     }
 
-    /// Apply a recipe's edit.
-    pub fn apply(&mut self, op: &KlvOp) -> &mut Self {
-        match op {
+    /// The item number of partition pack `n` (`None`: the last one).
+    fn partition(&self, n: Option<usize>) -> Result<usize, String> {
+        let parts = self.partitions();
+        let n = match n {
+            Some(n) => n,
+            None => parts
+                .len()
+                .checked_sub(1)
+                .ok_or("KLV edit: the file has no partition")?,
+        };
+        parts.get(n).copied().ok_or_else(|| {
+            format!(
+                "KLV edit: partition {n} of a file of {} partitions",
+                parts.len()
+            )
+        })
+    }
+
+    /// That entry `entry` of the Random Index Pack is there.
+    fn rip_entry(&self, entry: usize) -> Result<(), String> {
+        let rip = self
+            .items
+            .iter()
+            .rfind(|i| i.kind() == ItemKind::RandomIndexPack)
+            .ok_or("KLV edit: the file has no Random Index Pack")?;
+        let entries = rip.value.len().saturating_sub(4) / 12;
+        if entry < entries {
+            Ok(())
+        } else {
+            Err(format!(
+                "KLV edit: entry {entry} of a Random Index Pack of {entries} entries"
+            ))
+        }
+    }
+
+    /// Apply a recipe's edit; an error names an item, partition or Random
+    /// Index Pack entry the file does not have.
+    pub fn apply(&mut self, op: &KlvOp) -> Result<&mut Self, String> {
+        Ok(match op {
             KlvOp::Remove(s) => {
-                let i = self.select(s);
+                let i = self.select(s)?;
                 self.edit(Edit::Remove(i))
             }
             KlvOp::Duplicate(s) => {
-                let i = self.select(s);
+                let i = self.select(s)?;
                 self.edit(Edit::Duplicate(i))
             }
             KlvOp::MoveAfter(a, b) => {
-                let (from, after) = (self.select(a), self.select(b));
+                let (from, after) = (self.select(a)?, self.select(b)?);
                 let to = if from < after { after } else { after + 1 };
                 self.edit(Edit::Move { from, to })
             }
@@ -566,6 +605,7 @@ impl KlvFile {
                 field,
                 value,
             } => {
+                self.partition(*partition)?;
                 let n = partition.unwrap_or(self.partitions().len() - 1);
                 self.edit(Edit::PartitionField {
                     partition: n,
@@ -573,36 +613,56 @@ impl KlvFile {
                     value: *value,
                 })
             }
-            KlvOp::RipOffset { entry, offset } => self.edit(Edit::RipOffset {
-                entry: *entry,
-                offset: *offset,
-            }),
-            KlvOp::RipBodySid { entry, body_sid } => self.edit(Edit::RipBodySid {
-                entry: *entry,
-                body_sid: *body_sid,
-            }),
-            KlvOp::RipRemove(entry) => self.edit(Edit::RipRemove(*entry)),
+            KlvOp::RipOffset { entry, offset } => {
+                self.rip_entry(*entry)?;
+                self.edit(Edit::RipOffset {
+                    entry: *entry,
+                    offset: *offset,
+                })
+            }
+            KlvOp::RipBodySid { entry, body_sid } => {
+                self.rip_entry(*entry)?;
+                self.edit(Edit::RipBodySid {
+                    entry: *entry,
+                    body_sid: *body_sid,
+                })
+            }
+            KlvOp::RipRemove(entry) => {
+                self.rip_entry(*entry)?;
+                self.edit(Edit::RipRemove(*entry))
+            }
             KlvOp::PartitionKey(partition, key) => {
-                let parts = self.partitions();
-                let n = partition.unwrap_or(parts.len() - 1);
-                self.edit(Edit::SetKey(parts[n], *key))
+                let i = self.partition(*partition)?;
+                self.edit(Edit::SetKey(i, *key))
             }
             KlvOp::DeclaredLength(s, length) => {
-                let i = self.select(s);
+                let i = self.select(s)?;
                 self.edit(Edit::DeclaredLength(i, *length))
             }
-        }
+            KlvOp::DeclaredLengthMore(s, n) => {
+                let i = self.select(s)?;
+                let length = (self.items[i].value.len() as u64).saturating_add(*n);
+                self.edit(Edit::DeclaredLength(i, length))
+            }
+        })
     }
 }
 
 /// `bytes` with `ops` applied, lengths and offsets recomputed (then the
-/// partition field lies).
-pub fn apply_ops(bytes: &[u8], ops: &[KlvOp]) -> Vec<u8> {
-    let mut f = KlvFile::parse(bytes).expect("the builder writes whole triplets");
+/// partition field lies); an error when an op names an item, partition or
+/// Random Index Pack entry the file does not have.
+pub fn try_apply_ops(bytes: &[u8], ops: &[KlvOp]) -> Result<Vec<u8>, String> {
+    let mut f = KlvFile::parse(bytes).map_err(|e| format!("KLV edit: {e}"))?;
     for op in ops {
-        f.apply(op);
+        f.apply(op)?;
     }
-    f.write(Consistency::Recompute)
+    Ok(f.write(Consistency::Recompute))
+}
+
+/// [`try_apply_ops`] on bytes the builder wrote, with ops a recipe was
+/// checked with when it was applied (see `recipe::apply`).
+pub fn apply_ops(bytes: &[u8], ops: &[KlvOp]) -> Vec<u8> {
+    try_apply_ops(bytes, ops).unwrap_or_else(|e| panic!("{e}"))
 }
 
 impl PartitionField {

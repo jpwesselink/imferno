@@ -314,6 +314,18 @@ pub mod val {
     pub fn ul_batch(uls: &[Ul]) -> Vec<u8> {
         batch(&uls.iter().map(|u| u.0.to_vec()).collect::<Vec<_>>(), 16)
     }
+    /// `ul_batch` with `ul` added to the ULs of the batch `v` (none when
+    /// `v` is not a batch of ULs), unless it is one of them.
+    pub fn ul_batch_with(v: Option<&[u8]>, ul: Ul) -> Vec<u8> {
+        let mut uls: Vec<Ul> = v
+            .and_then(|v| v.get(8..))
+            .map(|b| b.as_chunks::<16>().0.iter().map(|c| Ul(*c)).collect())
+            .unwrap_or_default();
+        if !uls.contains(&ul) {
+            uls.push(ul);
+        }
+        ul_batch(&uls)
+    }
     pub fn uuid_batch(ids: &[uuid::Uuid]) -> Vec<u8> {
         batch(
             &ids.iter()

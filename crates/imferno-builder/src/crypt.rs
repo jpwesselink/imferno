@@ -458,6 +458,14 @@ pub fn encrypt(
     model.key_id = Some(key_id(seed, mode));
     model.essence.elements = triplets;
     model.essence_containers = vec![encrypted_container];
+    // A batch of the header partition pack of its own: the Encrypted
+    // Essence Container label in place of the plaintext one, any other
+    // label it lists kept.
+    if let Some(header) = &mut model.header_essence_containers {
+        for ul in header.iter_mut().filter(|u| **u == plaintext_container) {
+            *ul = encrypted_container;
+        }
+    }
 
     // The header metadata: Preface labels, and the DM track of the File
     // Package with the framework and context.
@@ -475,10 +483,13 @@ pub fn encrypt(
         e("EssenceContainers"),
         val::ul_batch(&[encrypted_container]),
     );
-    preface.set(
-        e("DescriptiveSchemes"),
-        val::ul_batch(&[reg.label("MXFCryptographicFrameworkLabel")]),
+    // Added to the schemes the Preface lists (a DM track of another scheme
+    // keeps its label).
+    let schemes = val::ul_batch_with(
+        preface.get(&e("DescriptiveSchemes")),
+        reg.label("MXFCryptographicFrameworkLabel"),
     );
+    preface.set(e("DescriptiveSchemes"), schemes);
     let package = model
         .header_metadata
         .iter_mut()

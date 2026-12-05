@@ -595,6 +595,40 @@ enum Said {
 }
 
 /// A Track File change in words, for `the <role> Track File`.
+/// A partition pack key in words (ST 377-1 Table 13: byte 14 the kind of
+/// partition, byte 15 its status), with the UL.
+fn partition_key(v: &str) -> String {
+    let ul = v.trim_start_matches("urn:smpte:ul:");
+    let hex: String = ul.chars().filter(char::is_ascii_hexdigit).collect();
+    let byte = |i: usize| {
+        hex.get(2 * i..2 * i + 2)
+            .and_then(|b| u8::from_str_radix(b, 16).ok())
+    };
+    let kind = match byte(13) {
+        Some(0x02) => Some("header"),
+        Some(0x03) if byte(14) == Some(0x11) => Some("Generic Stream"),
+        Some(0x03) => Some("body"),
+        Some(0x04) => Some("footer"),
+        _ => None,
+    };
+    let status = match byte(14) {
+        Some(0x01) => Some("an Open Incomplete "),
+        Some(0x02) => Some("a Closed Incomplete "),
+        Some(0x03) => Some("an Open Complete "),
+        Some(0x04) => Some("a Closed Complete "),
+        Some(0x11) => Some("a "),
+        _ => None,
+    };
+    match (
+        kind,
+        status,
+        hex.len() == 32 && hex.starts_with("060e2b340205"),
+    ) {
+        (Some(kind), Some(status), true) => format!("{status}{kind} partition pack ({ul})"),
+        _ => format!("the UL {ul}"),
+    }
+}
+
 fn track_change(role: &str, field: &str, value: &str) -> Said {
     let tf = format!("the {}", track_file(role));
     let v = value;
@@ -703,11 +737,15 @@ fn track_change(role: &str, field: &str, value: &str) -> Said {
                 let n = it.next().unwrap_or("?");
                 let f = it.next().unwrap_or("?");
                 let p = partition(n);
-                format!(
-                    "the {} of {p}'s partition pack is set to {}",
-                    partition_field(f),
-                    item_value(v)
-                )
+                if f == "key" {
+                    format!("{p}'s partition pack gets the key of {}", partition_key(v))
+                } else {
+                    format!(
+                        "the {} of {p}'s partition pack is set to {}",
+                        partition_field(f),
+                        item_value(v)
+                    )
+                }
             }
             p if p.starts_with("rip/") && p.ends_with("/body_sid") => {
                 let k: usize = p["rip/".len()..p.len() - "/body_sid".len()]
@@ -718,6 +756,27 @@ fn track_change(role: &str, field: &str, value: &str) -> Said {
                     k + 1,
                     item_value(v)
                 )
+            }
+            p if p.starts_with("rip/") && v == "remove" => {
+                let k: usize = p["rip/".len()..].parse().unwrap_or(0);
+                format!("entry {} of the Random Index Pack is left out", k + 1)
+            }
+            p if p.starts_with("length/") => {
+                let item = match &p["length/".len()..] {
+                    "fill" => "the first KLV Fill item".to_string(),
+                    "primer" => "the Primer Pack".to_string(),
+                    "descriptor" => "the File Descriptor".to_string(),
+                    s => format!("the {s} set"),
+                };
+                match v.strip_prefix("more:").and_then(|n| n.parse::<u64>().ok()) {
+                    Some(1) => {
+                        format!("the length field of {item} says one byte more than the item holds")
+                    }
+                    Some(n) => format!(
+                        "the length field of {item} says {n} bytes more than the item holds"
+                    ),
+                    None => format!("the length field of {item} says {} bytes", item_value(v)),
+                }
             }
             p if p.starts_with("rip/") => {
                 let k: usize = p["rip/".len()..].parse().unwrap_or(0);
@@ -833,22 +892,31 @@ fn track_change(role: &str, field: &str, value: &str) -> Said {
                 "the operational pattern is set to the UL {}",
                 v.trim_start_matches("urn:smpte:ul:")
             ),
-            "essence_containers" => {
+            "essence_containers" | "header_essence_containers" => {
                 let uls: Vec<&str> = v
                     .split(',')
                     .map(|s| s.trim().trim_start_matches("urn:smpte:ul:"))
                     .filter(|s| !s.is_empty())
                     .collect();
+                let (list, which) = if field == "essence_containers" {
+                    ("the list of essence containers", "the essence containers")
+                } else {
+                    (
+                        "the header partition's list of essence containers",
+                        "the essence containers of the header partition",
+                    )
+                };
                 match uls.as_slice() {
-                    [] => "the list of essence containers is emptied".into(),
-                    [one] => format!("the essence containers are set to the UL {one}"),
-                    many => format!(
-                        "the essence containers are set to the ULs {}",
-                        and_list(many)
-                    ),
+                    [] => format!("{list} is emptied"),
+                    [one] => format!("{which} are set to the UL {one}"),
+                    many => format!("{which} are set to the ULs {}", and_list(many)),
                 }
             }
             "file_name" => format!("the file is named {}", q(v)),
+            "content" => format!(
+                "the file holds the text {} in place of the MXF bytes",
+                q(v.strip_prefix("text:").unwrap_or(v))
+            ),
             "run_in" => {
                 let n = v.strip_prefix("hex:").map_or(0, |h| h.len() / 2);
                 format!("a run-in of {n} bytes is written before the header partition")
@@ -936,18 +1004,23 @@ fn track_change(role: &str, field: &str, value: &str) -> Said {
             }
             "dm_track" => {
                 let (kind, framework) = v.split_once(' ').unwrap_or(("event", v));
-                let framework = if framework.starts_with("urn:") {
-                    format!(
-                        "a set of a private scheme (key {})",
-                        framework.trim_start_matches("urn:smpte:ul:")
-                    )
+                let track = if kind == "static" {
+                    "a Static Track"
                 } else {
-                    format!("a {framework}")
+                    "an Event Track over the whole file"
                 };
-                if kind == "static" {
-                    format!("a Static Track whose DM Segment holds {framework} is added to the file package")
+                if framework == "none" {
+                    format!("{track} without a Sequence is added to the file package")
                 } else {
-                    format!("an Event Track over the whole file whose DM Segment holds {framework} is added to the file package")
+                    let framework = if framework.starts_with("urn:") {
+                        format!(
+                            "a set of a private scheme (key {})",
+                            framework.trim_start_matches("urn:smpte:ul:")
+                        )
+                    } else {
+                        format!("a {framework}")
+                    };
+                    format!("{track} whose DM Segment holds {framework} is added to the file package")
                 }
             }
             "material_packages" => {

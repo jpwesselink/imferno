@@ -57,11 +57,16 @@ pub struct TrackFile {
     /// KLV edits applied to the written bytes (recipe mutations the model
     /// cannot express).
     pub klv_ops: Vec<crate::edit::KlvOp>,
+    /// Bytes written in place of the MXF file: a file that is not MXF.
+    pub content: Option<Vec<u8>>,
 }
 
 impl TrackFile {
     /// The MXF bytes.
     pub fn bytes(&self) -> Vec<u8> {
+        if let Some(content) = &self.content {
+            return content.clone();
+        }
         let bytes = self.model.write();
         if self.klv_ops.is_empty() {
             return bytes;
@@ -302,6 +307,7 @@ fn model(
         operational_pattern: register()
             .label("MXFOP1aSingleItemSinglePackageUniTrackStreamInternal"),
         essence_containers: vec![essence_container],
+        header_essence_containers: None,
         header_metadata,
         header_fill: 8192,
         header_status: PartitionStatus::ClosedComplete,
@@ -735,6 +741,7 @@ impl PictureBuilder {
             ),
             file_name: format!("{name}.mxf"),
             klv_ops: Vec::new(),
+            content: None,
         }
     }
 }
@@ -1003,6 +1010,7 @@ impl AudioBuilder {
             ),
             file_name: format!("{name}.mxf"),
             klv_ops: Vec::new(),
+            content: None,
         }
     }
 }
@@ -1219,6 +1227,7 @@ ttp:profile=\"{IMSC1_TEXT}\" ttp:timeBase=\"media\" ttp:frameRate=\"{fr}\" {mult
             model,
             file_name: format!("{name}.mxf"),
             klv_ops: Vec::new(),
+            content: None,
         }
     }
 }
@@ -1343,6 +1352,7 @@ impl AncBuilder {
             ),
             file_name: format!("{name}.mxf"),
             klv_ops: Vec::new(),
+            content: None,
         }
     }
 }
@@ -1661,6 +1671,7 @@ impl IsxdBuilder {
             ),
             file_name: format!("{name}.mxf"),
             klv_ops: Vec::new(),
+            content: None,
         }
     }
 }
@@ -1861,6 +1872,7 @@ impl IabBuilder {
             ),
             file_name: format!("{name}.mxf"),
             klv_ops: Vec::new(),
+            content: None,
         }
     }
 }
@@ -2051,6 +2063,7 @@ impl SadmBuilder {
             ),
             file_name: format!("{name}.mxf"),
             klv_ops: Vec::new(),
+            content: None,
         }
     }
 }
@@ -2354,6 +2367,7 @@ impl AcesBuilder {
             model: m,
             file_name: format!("{name}.mxf"),
             klv_ops: Vec::new(),
+            content: None,
         }
     }
 }

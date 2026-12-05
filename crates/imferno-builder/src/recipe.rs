@@ -394,7 +394,8 @@ pub struct CplRecipe {
 ///   `header_status`, `body_status`, `footer_status` (`open-incomplete`,
 ///   `closed-incomplete`, `open-complete`, `closed-complete`),
 ///   `operational_pattern` (a UL), `essence_containers` (ULs separated by
-///   commas, or empty), `run_in` (`hex:<bytes>`), `element_length` (the
+///   commas, or empty), `header_essence_containers` (the same, for the
+///   header partition pack alone), `run_in` (`hex:<bytes>`), `element_length` (the
 ///   BER length of the essence elements: `shortest` or `<n>` bytes),
 ///   `remove_set` (a set symbol: every set of that class left out of the
 ///   header metadata), `encryption/<field>` (an encrypted Track File's
@@ -447,13 +448,17 @@ pub struct CplRecipe {
 ///   Material Package references), `dm_track` (`static <Set>` or `event <Set>`, `<Set>` a set
 ///   symbol or a UL: a Static Track, or an Event Track over the file, in
 ///   the Top-Level File Package, whose DM Segment holds a set of that
-///   class with only its InstanceID),
+///   class with only its InstanceID; a DMS-1 framework adds the label of
+///   its scheme to the Preface DescriptiveSchemes; `<Set>` `none`: the
+///   track has no Sequence, no TrackSegment item, and no sets below it),
 ///   `elements` (the essence bytes cut into `<n>` elements), `essence`
 ///   (`replace:<old>=><new>`: the first `<old>` in the text of the essence
 ///   elements, such as the timed text document or an ISXD document,
 ///   replaced by `<new>`), `essence_key` (a UL: the key of the essence
 ///   elements), `index_offsets` (`shift:<n>`: `<n>` added to every Stream
 ///   Offset of an index of the edit units of a clip, IAB),
+///   `content` (`text:<s>`: the file holds that text in place of
+///   the MXF bytes, a file that is not MXF),
 ///   `omit` (`true`: the Track File is left out of the package
 ///   and its CPLs; `file`: only its file is not written, it stays listed
 ///   in the Packing List, Asset Map and CPLs), `file_name` (the
@@ -472,8 +477,13 @@ pub struct CplRecipe {
 ///   `descriptor` or `primer`), `move-after` (value `<A> after <B>`), or
 ///   `partition/<n|last>/<field>` (value `u64:<n>`; field `this`,
 ///   `previous`, `footer`, `header_byte_count`, `index_byte_count`,
-///   `index_sid`, `body_offset`, `body_sid`, `kag_size`), `rip/<entry>`
-///   (value `u64:<offset>`) or `rip/<entry>/body_sid` (value `u32:<sid>`),
+///   `index_sid`, `body_offset`, `body_sid`, `kag_size`; field `key`, value
+///   a UL: the key of the partition pack), `rip/<entry>`
+///   (value `u64:<offset>`, or `remove`: the entry left out) or
+///   `rip/<entry>/body_sid` (value `u32:<sid>`), or `length/<item>` (value
+///   `u64:<n>`: the length field of the item says n bytes; `more:<n>`: n
+///   bytes more than the item holds; `<item>` a set
+///   symbol, `descriptor`, `primer` or `fill`, the first KLV Fill item),
 ///   which are written as given;
 /// - `cpl/<n>/cert/…`, `pkl/cert/…` or `scm/<n>/cert/…`: a change to a
 ///   certificate the signed document is signed with, see
@@ -1405,6 +1415,7 @@ enum Change {
     Status(Which, PartitionStatus),
     OperationalPattern(Ul),
     EssenceContainers(Vec<Ul>),
+    HeaderEssenceContainers(Vec<Ul>),
     RunIn(Vec<u8>),
     ElementLength(BerLength),
     Elements(usize),
@@ -1490,13 +1501,15 @@ enum Change {
     /// A descriptive metadata track in the Top-Level File Package: a
     /// Static Track (`.0` true) or an Event Track over the whole file,
     /// whose Sequence holds one DM Segment (DescriptiveMarker) of the
-    /// framework set with key `.1`.
-    DmTrack(bool, Ul),
+    /// framework set with key `.1`; `None`: a track without a Sequence
+    /// (no TrackSegment item), and no sets below it.
+    DmTrack(bool, Option<Ul>),
     Omit,
     /// Listed in the Packing List, Asset Map and CPLs, but its file is not
     /// written.
     OmitFile,
     FileName(String),
+    Content(Vec<u8>),
     Klv(KlvChange),
     Kag(u32),
     Index(Option<IndexPlacement>),
@@ -1571,6 +1584,11 @@ enum KlvChange {
     Partition(Option<usize>, PartitionField, u64),
     Rip(usize, u64),
     RipBodySid(usize, u32),
+    RipRemove(usize),
+    PartitionKey(Option<usize>, Ul),
+    /// The item, the length, and whether it is that many bytes more than
+    /// the item holds.
+    DeclaredLength(String, u64, bool),
 }
 
 pub(crate) fn hex(h: &str) -> Option<Vec<u8>> {
@@ -1809,13 +1827,24 @@ fn parse_mutation(m: &MutationSpec, r: &Recipe) -> Result<Mutation, RecipeError>
         "operational_pattern" => {
             Change::OperationalPattern(Ul::parse_urn(v).ok_or_else(|| bad("not a UL"))?)
         }
-        "essence_containers" => Change::EssenceContainers(
-            v.split(',')
+        "essence_containers" | "header_essence_containers" => {
+            let uls = v
+                .split(',')
                 .filter(|s| !s.trim().is_empty())
                 .map(|s| Ul::parse_urn(s).ok_or_else(|| bad("not a UL")))
-                .collect::<Result<_, _>>()?,
-        ),
+                .collect::<Result<_, _>>()?;
+            if field == "essence_containers" {
+                Change::EssenceContainers(uls)
+            } else {
+                Change::HeaderEssenceContainers(uls)
+            }
+        }
         "file_name" if !v.is_empty() => Change::FileName(v.to_string()),
+        "content" => Change::Content(
+            v.strip_prefix("text:")
+                .map(|t| t.as_bytes().to_vec())
+                .ok_or_else(|| bad("text:<s>"))?,
+        ),
         "run_in" => Change::RunIn(
             v.strip_prefix("hex:")
                 .and_then(hex)
@@ -2066,14 +2095,16 @@ fn parse_mutation(m: &MutationSpec, r: &Recipe) -> Result<Mutation, RecipeError>
                 .split_once(' ')
                 .ok_or_else(|| bad("static <Set> or event <Set>; <Set> may be a UL"))?;
             let framework = framework.trim();
-            let key = if register().has_group(framework) {
-                register().set_key(framework)
+            let key = if framework == "none" {
+                None
+            } else if register().has_group(framework) {
+                Some(register().set_key(framework))
             } else {
-                Ul::parse_urn(framework).ok_or_else(|| {
+                Some(Ul::parse_urn(framework).ok_or_else(|| {
                     bad(&format!(
                         "{framework} is neither a set of the SMPTE Groups register nor a UL"
                     ))
-                })?
+                })?)
             };
             match kind {
                 "static" => Change::DmTrack(true, key),
@@ -2151,11 +2182,11 @@ fn parse_mutation(m: &MutationSpec, r: &Recipe) -> Result<Mutation, RecipeError>
             let op = &f["klv/".len()..];
             let symbol = |s: &str| -> Result<String, RecipeError> {
                 let s = s.trim();
-                if s == "primer" || s == "descriptor" || register().has_group(s) {
+                if s == "primer" || s == "descriptor" || s == "fill" || register().has_group(s) {
                     Ok(s.to_string())
                 } else {
                     Err(bad(&format!(
-                        "{s} is not primer, descriptor or a set symbol"
+                        "{s} is not primer, descriptor, fill or a set symbol"
                     )))
                 }
             };
@@ -2176,13 +2207,17 @@ fn parse_mutation(m: &MutationSpec, r: &Recipe) -> Result<Mutation, RecipeError>
                         "last" => None,
                         n => Some(n.parse().map_err(|_| bad("partition number"))?),
                     };
-                    let field = PartitionField::from_name(field)
-                        .ok_or_else(|| bad("unknown partition field"))?;
-                    let value = v
-                        .strip_prefix("u64:")
-                        .and_then(|x| x.parse().ok())
-                        .ok_or_else(|| bad("u64:<n>"))?;
-                    KlvChange::Partition(n, field, value)
+                    if field == "key" {
+                        KlvChange::PartitionKey(n, Ul::parse_urn(v).ok_or_else(|| bad("not a UL"))?)
+                    } else {
+                        let field = PartitionField::from_name(field)
+                            .ok_or_else(|| bad("unknown partition field"))?;
+                        let value = v
+                            .strip_prefix("u64:")
+                            .and_then(|x| x.parse().ok())
+                            .ok_or_else(|| bad("u64:<n>"))?;
+                        KlvChange::Partition(n, field, value)
+                    }
                 }
                 p if p.starts_with("rip/") && p.ends_with("/body_sid") => {
                     let n = p["rip/".len()..p.len() - "/body_sid".len()]
@@ -2193,6 +2228,20 @@ fn parse_mutation(m: &MutationSpec, r: &Recipe) -> Result<Mutation, RecipeError>
                         .and_then(|x| x.parse().ok())
                         .ok_or_else(|| bad("u32:<n>"))?;
                     KlvChange::RipBodySid(n, value)
+                }
+                p if p.starts_with("rip/") && v == "remove" => {
+                    KlvChange::RipRemove(p["rip/".len()..].parse().map_err(|_| bad("rip/<entry>"))?)
+                }
+                p if p.starts_with("length/") => {
+                    let (more, n) = match v.strip_prefix("more:") {
+                        Some(n) => (true, n),
+                        None => (false, v.strip_prefix("u64:").unwrap_or("")),
+                    };
+                    KlvChange::DeclaredLength(
+                        symbol(&p["length/".len()..])?,
+                        n.parse().map_err(|_| bad("u64:<n> or more:<n>"))?,
+                        more,
+                    )
                 }
                 p if p.starts_with("rip/") => {
                     let n = p["rip/".len()..].parse().map_err(|_| bad("rip/<entry>"))?;
@@ -2495,6 +2544,7 @@ fn apply(tf: &mut TrackFile, change: Change) -> Result<(), RecipeError> {
         Change::Status(Which::Footer, s) => model.footer_status = s,
         Change::OperationalPattern(ul) => model.operational_pattern = ul,
         Change::EssenceContainers(uls) => model.essence_containers = uls,
+        Change::HeaderEssenceContainers(uls) => model.header_essence_containers = Some(uls),
         Change::RunIn(b) => model.run_in = b,
         Change::ElementLength(l) => model.essence.length = l,
         Change::Elements(n) => {
@@ -2892,7 +2942,37 @@ fn apply(tf: &mut TrackFile, change: Change) -> Result<(), RecipeError> {
             track.set(e("InstanceID"), val::uuid(track_id));
             track.set(e("TrackID"), val::u32(3));
             track.set(e("TrackName"), val::utf16("Descriptive Metadata"));
+            let Some(framework_key) = framework_key else {
+                // A track without a Sequence, and so without the sets
+                // below it.
+                if let Some(g) = &generation {
+                    track.set(e("LinkedGenerationID"), g.clone());
+                }
+                model.header_metadata.push(track);
+                return Ok(());
+            };
             track.set(e("TrackSegment"), val::uuid(seq_id));
+            // ST 377-1 Annex A.1: the Preface DM Schemes lists every
+            // Descriptive Metadata Scheme the file uses. The DMS-1
+            // frameworks (ST 380) without an extension are of the standard
+            // scheme of their kind; a scheme of another framework is not
+            // known here (a private scheme is listed by its own case).
+            let dms1 = [
+                ("ProductionFramework", "MXFDMS1ProductionFrameworkStandard"),
+                ("ClipFramework", "MXFDMS1ClipFrameworkStandard"),
+                ("SceneFramework", "MXFDMS1SceneFrameworkStandard"),
+            ];
+            if let Some((_, scheme)) = dms1
+                .iter()
+                .find(|(set, _)| reg.set_key(set) == framework_key)
+            {
+                let preface = model
+                    .set_mut("Preface")
+                    .ok_or_else(|| invalid("dm_track: the Track File has no Preface"))?;
+                let schemes =
+                    val::ul_batch_with(preface.get(&e("DescriptiveSchemes")), reg.label(scheme));
+                preface.set(e("DescriptiveSchemes"), schemes);
+            }
             let mut sequence = crate::klv::LocalSet::new(reg.set_key("Sequence"))
                 .with(e("InstanceID"), val::uuid(seq_id))
                 .with(e("ComponentDataDefinition"), dm.clone())
@@ -2999,9 +3079,11 @@ fn apply(tf: &mut TrackFile, change: Change) -> Result<(), RecipeError> {
         },
         Change::Omit | Change::OmitFile => unreachable!("applied to the package"),
         Change::FileName(n) => tf.file_name = n,
+        Change::Content(b) => tf.content = Some(b),
         Change::Klv(k) => {
             let sel = |s: &str| match s {
                 "primer" => Selector::Primer,
+                "fill" => Selector::Fill,
                 "descriptor" => Selector::Set(reg.set_key(descriptor_symbol(model))),
                 s => Selector::Set(reg.set_key(s)),
             };
@@ -3016,8 +3098,15 @@ fn apply(tf: &mut TrackFile, change: Change) -> Result<(), RecipeError> {
                 },
                 KlvChange::Rip(entry, offset) => KlvOp::RipOffset { entry, offset },
                 KlvChange::RipBodySid(entry, body_sid) => KlvOp::RipBodySid { entry, body_sid },
+                KlvChange::RipRemove(entry) => KlvOp::RipRemove(entry),
+                KlvChange::PartitionKey(n, key) => KlvOp::PartitionKey(n, key),
+                KlvChange::DeclaredLength(s, n, false) => KlvOp::DeclaredLength(sel(&s), n),
+                KlvChange::DeclaredLength(s, n, true) => KlvOp::DeclaredLengthMore(sel(&s), n),
             };
             tf.klv_ops.push(op);
+            // An item, partition or Random Index Pack entry the file does
+            // not have is a recipe error, not a panic when it is written.
+            crate::edit::try_apply_ops(&tf.model.write(), &tf.klv_ops).map_err(invalid)?;
         }
         Change::Kag(k) => model.kag_size = k,
         Change::Index(None) => model.index = None,
@@ -3332,6 +3421,16 @@ impl Imp {
                 .partition_split()
                 .map_err(|e| invalid(format!("trackfile/{}: {e}", tf.role)))?;
         }
+        // The KLV edits on the file as the last mutation leaves it: a
+        // later mutation may take away what an edit names (the Random
+        // Index Pack, a partition), which is an error here, not a panic
+        // when the file is written.
+        for tf in imp.track_files.iter().filter(|t| t.content.is_none()) {
+            if !tf.klv_ops.is_empty() {
+                crate::edit::try_apply_ops(&tf.model.write(), &tf.klv_ops)
+                    .map_err(|e| invalid(format!("trackfile/{}: {e}", tf.role)))?;
+            }
+        }
         for s in &r.signed {
             match s.as_str() {
                 "cpl" => imp.signed.extend((0..imp.cpls.len()).map(Doc::Cpl)),
@@ -3513,6 +3612,25 @@ track_files = ["picture", "audio"]
             m.recipe().unwrap().case_name().unwrap(),
             "mutations/st429-8-2007/type-not-mime"
         );
+    }
+
+    /// A KLV edit is checked on the file the last mutation leaves: an
+    /// entry of the Random Index Pack a later mutation takes away with the
+    /// whole pack is a recipe error, not a panic when the file is written.
+    #[test]
+    fn a_klv_edit_a_later_mutation_undoes_is_an_error() {
+        let mut r = Recipe::preset("app2e2020-base", 5).unwrap();
+        r.mutations.push(MutationSpec {
+            target: "trackfile/picture/klv/rip/1".into(),
+            value: "remove".into(),
+        });
+        assert!(Imp::from_recipe(&r).is_ok());
+        r.mutations.push(MutationSpec {
+            target: "trackfile/picture/random_index_pack".into(),
+            value: "false".into(),
+        });
+        let e = Imp::from_recipe(&r).unwrap_err().to_string();
+        assert!(e.contains("trackfile/picture"), "{e}");
     }
 
     #[test]

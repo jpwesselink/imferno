@@ -25,10 +25,12 @@ pub static NotMxf: Rule<E> = Rule {
     description: "File is not a valid MXF container.",
     example: Some("An asset declared in the PKL with MIME `application/mxf` whose header doesn't carry the MXF run-in / partition pack key."),
     editions: &[
-        checked(E::V2011, "6.1.1", Shall),
-        checked(E::V2019, "6.1.1", Shall),
+        checked(E::V2011, "6.1.1", Shall).interpret(NOT_MXF, None),
+        checked(E::V2019, "6.1.1", Shall).interpret(NOT_MXF, None),
     ],
 };
+
+const NOT_MXF: &str = "Reported when the file does not start with the key of a partition pack, after a Run-In of at most 65535 bytes (§6.5): it has no File Header with a Header Partition Pack at its start. A file that starts with the partition pack of another kind of partition has no File Header at its start either; that is the same fault seen from the order of the partitions, and is reported as NonHeaderFirstPartition (§6.2.5) instead. The partition packs and header metadata of a file that is not MXF are not read, so imferno does not also report that it could not read them; what stays is that the file was not checked against its IDs (TrackFileIdentityNotValidated).";
 
 /// MXF file contains no essence containers.
 pub static NoEssenceContainers: Rule<E> = Rule {
@@ -49,10 +51,12 @@ pub static NonHeaderFirstPartition: Rule<E> = Rule {
     description: "The first partition in an MXF file must be the Header partition.",
     example: Some("An authoring tool wrote a Body partition before the Header partition, violating ST 377-1 ordering."),
     editions: &[
-        checked(E::V2011, "6.2.5", Shall),
-        checked(E::V2019, "6.2.5", Shall),
+        checked(E::V2011, "6.2.5", Shall).interpret(NON_HEADER_FIRST, None),
+        checked(E::V2019, "6.2.5", Shall).interpret(NON_HEADER_FIRST, None),
     ],
 };
+
+const NON_HEADER_FIRST: &str = "Checked on the first partition pack of the file (after any Run-In): reported when it is the pack of a body, Generic Stream or footer partition. Such a file also has no File Header at its start (§6.1.1: the File Header, which includes the Header Partition Pack, shall be present at the start of every MXF file); that is the same fault, reported here alone and not also as NotMxf, which is for a file that does not start with a partition pack at all.";
 
 /// The header partition is Open and no Closed footer partition carries header metadata, so the MXF file is Open.
 pub static HeaderPartitionOpen: Rule<E> = Rule {
@@ -123,10 +127,12 @@ pub static PrefaceEssenceContainersIncomplete: Rule<E> = Rule {
     description: "The Preface EssenceContainers batch shall contain all values that appear in the Essence Container property of the File Descriptors of the Top-Level File Packages (Annex A.2).",
     example: Some("An ISXD Track File whose descriptor carries the Frame Wrapped ISXD Container UL but whose Preface EssenceContainers batch lists only another container UL."),
     editions: &[
-        checked(E::V2011, "A.2", Shall).interpret("Checked on ISXD Track Files against the ContainerFormat of their ISXDDataEssenceDescriptors; ULs are compared ignoring the version byte (byte 8), as §6.3 notes ST 336 allows. A Preface without the batch contains none of the values.", None),
-        checked(E::V2019, "A.2", Shall).interpret("Checked on ISXD Track Files against the ContainerFormat of their ISXDDataEssenceDescriptors; ULs are compared ignoring the version byte (byte 8), as §6.3 notes ST 336 allows. A Preface without the batch contains none of the values.", None),
+        checked(E::V2011, "A.2", Shall).interpret(PREFACE_BATCH, None),
+        checked(E::V2019, "A.2", Shall).interpret(PREFACE_BATCH, None),
     ],
 };
+
+const PREFACE_BATCH: &str = "Checked on every Track File against the ContainerFormat of the File Descriptors of its Essence Description; ULs are compared ignoring the version byte (byte 8), as §6.3 notes ST 336 allows. A Preface without the batch contains none of the values. In a Track File whose essence holds Encrypted Triplets, the Encrypted Essence Container label stands in the batch for the label of the essence (ST 429-6 §4), and the batch is not compared. In an IMF Track File a batch of one label that leaves out the descriptor's also names another container than the one used, which ST 2067-5 §5.2.2 reports (EssenceContainerLabelMismatch).";
 
 /// A Closed Partition Pack's EssenceContainers batch lacks the Essence Container of a File Descriptor (§7.1).
 pub static PartitionEssenceContainersIncomplete: Rule<E> = Rule {
@@ -140,7 +146,7 @@ pub static PartitionEssenceContainersIncomplete: Rule<E> = Rule {
     ],
 };
 
-const PARTITION_BATCH: &str = "Checked on the header partition pack and, when found, the footer partition pack, against the ContainerFormat of the File Descriptors without Locators in the Top-Level File Packages (the Source Packages the Material Package's Source Clips reference). ULs are compared ignoring the version byte (byte 8), as §6.3 notes ST 336 allows. An empty batch is NoEssenceContainers.";
+const PARTITION_BATCH: &str = "Checked on the header partition pack and, when found, the footer partition pack, against the ContainerFormat of the File Descriptors without Locators in the Top-Level File Packages (the Source Packages the Material Package's Source Clips reference). ULs are compared ignoring the version byte (byte 8), as §6.3 notes ST 336 allows. An empty batch is NoEssenceContainers. The batch is read as its item count of 16-byte ULs (Table 5: Batch of UL, 8+16n bytes); the item length in its header (§4.3: the length of each element) is not checked, so a batch that gives another item length is read as ULs all the same and not reported. In an IMF Track File a batch of one label that leaves out the descriptor's also names another container than the one used, which ST 2067-5 §5.2.2 reports (EssenceContainerLabelMismatch).";
 
 /// An Open Partition Pack's EssenceContainers batch lacks the Essence Container of a File Descriptor (§7.1, should).
 pub static OpenPartitionEssenceContainersIncomplete: Rule<E> = Rule {
@@ -441,7 +447,7 @@ pub static KlvLengthOverrun: Rule<E> = Rule {
     ],
 };
 
-const KLV_OVERRUN: &str = "Checked when the partitions of the file can be found (through the Random Index Pack, else back from the footer along PreviousPartition): the KLV items of each partition are walked by their lengths from the end of the partition pack; an item that ends past the next partition pack (past the end of the file after the last) is reported. The walk of a partition stops at bytes that do not start with an SMPTE key (06.0E.2B.34) and at a length field it cannot read (a BER length over 9 bytes). Items that end short of the next partition, leaving a gap, are not reported.";
+const KLV_OVERRUN: &str = "Checked when the partitions of the file can be found (through the Random Index Pack, else back from the footer along PreviousPartition): the KLV items of each partition are walked by their lengths from the end of the partition pack; an item that ends past the next partition pack (past the end of the file after the last) is reported. The walk of a partition stops at bytes that do not start with an SMPTE key (06.0E.2B.34) and at a length field it cannot read (a BER length over 9 bytes). Items that end short of the next partition, leaving a gap, are not reported. An item of the header metadata or of the index tables that runs into the next partition also leaves the HeaderByteCount or IndexByteCount of its partition pack (§7.1) short of the bytes the items declare, as the counts give the bytes written; imferno does not compare those counts with the items, so that is not reported on its own.";
 
 /// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[

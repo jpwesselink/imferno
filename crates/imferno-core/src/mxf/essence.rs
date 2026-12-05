@@ -541,6 +541,74 @@ fn partition_batch_issue(
     )
 }
 
+/// ST 2067-5 §5.2.2: the one essence container label of a partition pack
+/// (the multiple-wrappings label left out) corresponds to the essence
+/// container used in the file, which the File Descriptor's Essence
+/// Container (`descriptor`) names. Reported once, for the first of
+/// `partitions` (the header and footer partition packs) whose one label is
+/// none of the descriptor's ULs (the version byte ignored). A batch of
+/// more or fewer labels is EssenceContainerLabelNotSingle. With Encrypted
+/// Triplets (`holds_triplets`), the Encrypted Essence Container label
+/// stands in the batch for the plaintext container (ST 429-6 §4) and is
+/// not compared.
+fn partition_label_mismatch(
+    path: &Path,
+    partitions: &[(u64, &PartitionPack)],
+    descriptor: &[String],
+    holds_triplets: bool,
+    ed: St2067_5Edition,
+) -> Option<ValidationIssue> {
+    let descriptor: Vec<[u8; 16]> = descriptor
+        .iter()
+        .filter_map(|d| crate::mxf::audio_mca::parse_ul_bytes(d))
+        .filter(|d| !is_multiple_wrappings_label(d))
+        .collect();
+    if descriptor.is_empty() {
+        return None;
+    }
+    partitions.iter().find_map(|(at, pack)| {
+        let [label] = pack
+            .essence_containers
+            .iter()
+            .map(|ul| ul.as_bytes())
+            .filter(|ul| !is_multiple_wrappings_label(ul))
+            .collect::<Vec<_>>()[..]
+        else {
+            return None;
+        };
+        if (holds_triplets && crate::mxf::encryption::is_encrypted_container(label))
+            || descriptor.iter().any(|d| same_label(label, d))
+        {
+            return None;
+        }
+        let which = match pack.kind {
+            PartitionKind::Header => "header",
+            PartitionKind::Footer => "footer",
+            _ => "body",
+        };
+        Some(
+            ValidationIssue::from_rule(
+                &st2067_5::EssenceContainerLabelMismatch,
+                ed,
+                "The essence container label of this track file does not match its essence descriptor.",
+            )
+            .with_detail(format!(
+                "MXF file at {}: the {which} partition pack lists the essence container label {}, \
+                 while the File Descriptor gives the Essence Container {}; ST 2067-5 §5.2.2: the \
+                 essence container label shall correspond to the essence container used",
+                path.display(),
+                format_ul(label),
+                descriptor
+                    .iter()
+                    .map(format_ul)
+                    .collect::<Vec<_>>()
+                    .join(", "),
+            ))
+            .with_location(Location::at_offset(path, *at)),
+        )
+    })
+}
+
 /// Validate an MXF file against the partition-pack-level rules of
 /// ST 2067-2 §5.1.1 and ST 377-1 §6. Returns a catalogue of
 /// `ValidationIssue`s; the caller folds them into the usual
@@ -646,9 +714,9 @@ pub fn validate_mxf_essence_from_reader<R: Read + Seek>(
                 });
                 let holds_triplets =
                     labelled && crate::mxf::partitions::starts_with_encrypted_triplet(&mut reader);
-                for (at, partition) in partitions {
+                for (at, partition) in &partitions {
                     issues.extend(partition_batch_issue(
-                        Location::at_offset(path, at),
+                        Location::at_offset(path, *at),
                         path,
                         partition,
                         descriptor,
@@ -656,6 +724,13 @@ pub fn validate_mxf_essence_from_reader<R: Read + Seek>(
                         holds_triplets,
                     ));
                 }
+                issues.extend(partition_label_mismatch(
+                    path,
+                    &partitions,
+                    descriptor,
+                    holds_triplets,
+                    St2067_5Edition::for_core(spec_ed),
+                ));
             }
         }
         Err(e) => {
@@ -1903,7 +1978,8 @@ mod tests {
             codes(&issues),
             [
                 "ST377-1:2011:7.1/PartitionEssenceContainersIncomplete",
-                "ST377-1:2011:7.1/PartitionEssenceContainersIncomplete"
+                "ST377-1:2011:7.1/PartitionEssenceContainersIncomplete",
+                "ST2067-5:2020:5.2.2/EssenceContainerLabelMismatch"
             ]
         );
         assert!(issues.iter().all(|i| i.severity == Severity::Error));
@@ -1913,7 +1989,8 @@ mod tests {
             codes(&issues),
             [
                 "ST377-1:2011:7.1/OpenPartitionEssenceContainersIncomplete",
-                "ST377-1:2011:7.1/PartitionEssenceContainersIncomplete"
+                "ST377-1:2011:7.1/PartitionEssenceContainersIncomplete",
+                "ST2067-5:2020:5.2.2/EssenceContainerLabelMismatch"
             ]
         );
         assert_eq!(issues[0].severity, Severity::Warning);
@@ -1945,8 +2022,59 @@ mod tests {
             codes(&run(bytes, &[WAV_CLIP])),
             [
                 "ST377-1:2011:7.1/PartitionEssenceContainersIncomplete",
-                "ST377-1:2011:7.1/PartitionEssenceContainersIncomplete"
+                "ST377-1:2011:7.1/PartitionEssenceContainersIncomplete",
+                "ST2067-5:2020:5.2.2/EssenceContainerLabelMismatch"
             ]
+        );
+        // With triplets, the encrypted label corresponds to the container
+        // the descriptor names (ST 2067-5 §5.2.2 with ST 429-6 §4).
+        let packs = [(0, &pack)];
+        let ed = St2067_5Edition::V2020;
+        assert!(
+            partition_label_mismatch(Path::new("t.mxf"), &packs, &descriptor, true, ed).is_none()
+        );
+        assert!(
+            partition_label_mismatch(Path::new("t.mxf"), &packs, &descriptor, false, ed).is_some()
+        );
+    }
+
+    /// ST 2067-5 §5.2.2: the one label of a partition pack is the File
+    /// Descriptor's, the version byte and the multiple-wrappings label
+    /// aside; a batch of two labels is EssenceContainerLabelNotSingle, not
+    /// compared here. Reported once, under the edition of the file.
+    #[test]
+    fn the_one_partition_label_is_the_descriptors() {
+        let multiple = [
+            0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01, 0x03, 0x0d, 0x01, 0x03, 0x01, 0x02, 0x7f,
+            0x01, 0x00,
+        ];
+        let mismatch = |batch: &[[u8; 16]], descriptor: &[[u8; 16]]| {
+            let bytes = track_file(0x04, 1, batch, false);
+            let mut r = std::io::Cursor::new(bytes);
+            let (_, pack) = parse_header_pack(&mut r).unwrap();
+            let descriptor: Vec<String> = descriptor
+                .iter()
+                .map(|ul| format!("urn:smpte:ul:{}", format_ul(ul)))
+                .collect();
+            partition_label_mismatch(
+                Path::new("t.mxf"),
+                &[(0, &pack)],
+                &descriptor,
+                false,
+                St2067_5Edition::V2013,
+            )
+            .map(|i| i.code)
+        };
+        let mut v = J2K_FRAME;
+        v[7] ^= 0x0f;
+        assert_eq!(mismatch(&[J2K_FRAME], &[v]), None);
+        assert_eq!(mismatch(&[multiple, J2K_FRAME], &[J2K_FRAME]), None);
+        assert_eq!(mismatch(&[J2K_FRAME], &[multiple, J2K_FRAME]), None);
+        assert_eq!(mismatch(&[WAV_CLIP, J2K_FRAME], &[J2K_FRAME]), None);
+        assert_eq!(mismatch(&[WAV_CLIP], &[]), None);
+        assert_eq!(
+            mismatch(&[multiple, WAV_CLIP], &[J2K_FRAME]).as_deref(),
+            Some("ST2067-5:2013:5.2.2/EssenceContainerLabelMismatch")
         );
     }
 

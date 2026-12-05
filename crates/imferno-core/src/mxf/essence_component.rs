@@ -505,7 +505,7 @@ fn is_zero_umid(id: &str) -> bool {
 /// The Generic Container multiple-wrappings label
 /// (060e2b34.0401010x.0d010301.027f01xx), which names no essence container
 /// of its own.
-fn is_multiple_wrappings(label: &str) -> bool {
+pub(crate) fn is_multiple_wrappings(label: &str) -> bool {
     crate::mxf::audio_mca::parse_ul_bytes(label).is_some_and(|ul| {
         ul[..4] == [0x06, 0x0e, 0x2b, 0x34] && ul[8..14] == [0x0d, 0x01, 0x03, 0x01, 0x02, 0x7f]
     })

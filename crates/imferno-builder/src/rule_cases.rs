@@ -389,6 +389,27 @@ pub struct RuleMutation {
 /// §7.4); they do not join into one file, so imferno also says that the
 /// asset as a whole was not checked (ChunksNotJoined, not fully validated).
 ///
+/// A Track File that is not MXF (ST 377-1 §6.1.1) has no header metadata
+/// to read the IDs of the file from, so imferno also says it skipped
+/// checking the file against its IDs (TrackFileIdentityNotValidated, not
+/// fully validated).
+///
+/// A picture Track File of ST 2067-5:2020 labelled clip-wrapped
+/// (PictureNotFrameWrapped, §5.1.7) is either labelled so over
+/// frame-wrapped elements, which the label then does not correspond to
+/// (§5.2.2, EssenceContainerLabelMismatch), or clip-wrapped indeed, which
+/// breaks the P1 or I1 wrapping ST 2067-21:2020 and later ask of the
+/// Image Track Files every Application of ST 2067-5:2020 plays (§6.1.1;
+/// imferno reads a clip-wrapped element as one frame then, and reports
+/// FrameNotOneCodestream). The case is the first.
+///
+/// A partition pack or Preface batch of an IMF Track File that leaves the
+/// File Descriptor's Essence Container out (ST 377-1 §7.1, Annex A.2)
+/// lists either one label, which then names another container than the
+/// one used (ST 2067-5 §5.2.2, EssenceContainerLabelMismatch, compared
+/// with the File Descriptor), or more or fewer than one
+/// (EssenceContainerLabelNotSingle). The cases list one.
+///
 /// An Asset Map Path in another case than its file (ST 429-9:2014 A.2,
 /// PathCase) resolves to no file on a file system that keeps case, as the
 /// package files of the playground do: the asset is missing too
@@ -418,6 +439,26 @@ pub const COMPANIONS: &[(&str, &[&str])] = &[
     (
         "ST429-9:2014:6.4/ChunkCountNotOne",
         &["IMFERNO:Package/ChunksNotJoined"],
+    ),
+    (
+        "ST377-1:2011:6.1.1/NotMxf",
+        &["IMFERNO:Mxf/TrackFileIdentityNotValidated"],
+    ),
+    (
+        "ST2067-5:2020:5.1.7/PictureNotFrameWrapped",
+        &["ST2067-5:2020:5.2.2/EssenceContainerLabelMismatch"],
+    ),
+    (
+        "ST377-1:2011:7.1/PartitionEssenceContainersIncomplete",
+        &["ST2067-5:2020:5.2.2/EssenceContainerLabelMismatch"],
+    ),
+    (
+        "ST377-1:2011:7.1/OpenPartitionEssenceContainersIncomplete",
+        &["ST2067-5:2020:5.2.2/EssenceContainerLabelMismatch"],
+    ),
+    (
+        "ST377-1:2011:A.2/PrefaceEssenceContainersIncomplete",
+        &["ST2067-5:2020:5.2.2/EssenceContainerLabelMismatch"],
     ),
     (
         "ST429-9:2014:A.2/PathCase",
@@ -758,6 +799,74 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
         "ST377-1:2011:11.2.3/IndexEditRateNotTrackEditRate",
         W,
         &[("trackfile/picture/index_edit_rate", "25/1")],
+    ),
+    // The picture file holds text: nothing in it can be read, so imferno
+    // also says what it skipped (see COMPANIONS).
+    m(
+        "ST377-1:2011:6.1.1/NotMxf",
+        E,
+        &[("trackfile/picture/content", "text:This is not an MXF file.")],
+    ),
+    // The header partition pack carries the key of a Closed Complete body
+    // partition pack: the file starts with a body partition.
+    m(
+        "ST377-1:2011:6.2.5/NonHeaderFirstPartition",
+        E,
+        &[(
+            "trackfile/picture/klv/partition/0/key",
+            "urn:smpte:ul:060e2b34.02050101.0d010201.01030400",
+        )],
+    ),
+    // The KLV Fill after the header metadata declares one byte more than
+    // it has: it runs into the body partition pack. HeaderByteCount
+    // still counts the bytes written, one short of what the fill declares
+    // (see the interpretation of the rule).
+    m(
+        "ST377-1:2011:6.3.1/KlvLengthOverrun",
+        E,
+        &[("trackfile/picture/klv/length/fill", "more:1")],
+    ),
+    // The entry of the body partition that holds the essence is left out.
+    m(
+        "ST377-1:2011:12.2/RandomIndexPackIncomplete",
+        E,
+        &[("trackfile/picture/klv/rip/1", "remove")],
+    ),
+    // The batches of the picture Track File list the frame-wrapped MPEG-2
+    // video container of ST 381 (060e2b34.04010102.0d010301.02046001),
+    // the File Descriptor the "P1" JPEG 2000 container. Not another
+    // JPEG 2000 wrapping: ST 2067-21:2014 (§4.1, through ST 2067-20:2013
+    // §6.1.2) and the later editions (§6.1.1) ask ST 422 wrapping mode P1
+    // of progressive essence, and ST 422 prohibits "FU" (2013 and 2014
+    // §5.3), neither of which imferno checks. A label of another mapping
+    // over these elements breaks ST 2067-5 §5.2.2 only (see COMPANIONS).
+    m(
+        "ST377-1:2011:7.1/PartitionEssenceContainersIncomplete",
+        E,
+        &[(
+            "trackfile/picture/essence_containers",
+            "urn:smpte:ul:060e2b34.04010102.0d010301.02046001",
+        )],
+    ),
+    // An Open header partition (a Closed, Complete footer carries the
+    // header metadata) whose batch alone lists the MPEG-2 video container.
+    m(
+        "ST377-1:2011:7.1/OpenPartitionEssenceContainersIncomplete",
+        W,
+        &[
+            ("trackfile/picture/header_status", "open-incomplete"),
+            (
+                "trackfile/picture/header_essence_containers",
+                "urn:smpte:ul:060e2b34.04010102.0d010301.02046001",
+            ),
+        ],
+    ),
+    // An Event Track of descriptive metadata in the file package, written
+    // without a Sequence and so without the sets a Sequence would hold.
+    m(
+        "ST377-1:2011:B.6/TrackSequenceMissing",
+        E,
+        &[("trackfile/picture/dm_track", "event none")],
     ),
     // ── ST 2067-2:2020 (Core Constraints), Track Files ──
     m(

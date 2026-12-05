@@ -901,7 +901,11 @@ fn rule_mutations_point_at_their_place() {
         // For a change inside an MXF Track File: the byte ranges of what it
         // changes, from the outline of the mutated file.
         let field = rest.split_once('/').map_or("", |(_, f)| f);
-        let in_mxf = doc == "trackfile" && !target.ends_with("/omit") && field != "file_name";
+        // A file that is not MXF (`content`) has no MXF places.
+        let in_mxf = doc == "trackfile"
+            && !target.ends_with("/omit")
+            && field != "file_name"
+            && field != "content";
         let tmp = tempfile::tempdir().expect("tempdir");
         let dir = package_dir(&tmp, &imp);
         imp.write_to_dir(&dir).expect("write package");
@@ -1151,6 +1155,16 @@ fn mxf_places(
                         .collect()
                 }
                 "rip" => rip,
+                // The item whose length field lies; the first Primer Pack
+                // and KLV Fill are in the header metadata of the header
+                // partition.
+                "length" if matches!(arg, "primer" | "fill") => o
+                    .partitions
+                    .iter()
+                    .filter(|p| p.kind == PartitionKind::Header)
+                    .filter_map(|p| p.header_metadata.map(|r| range(r.offset, r.length)))
+                    .collect(),
+                "length" => of_class(arg),
                 _ => Vec::new(),
             }
         }
@@ -1162,7 +1176,7 @@ fn mxf_places(
         }
         "remove_set" => header_metadata,
         "descriptor_class" | "width" | "height" | "sample_rate" => of_class("descriptor"),
-        "header_status" | "run_in" => {
+        "header_status" | "header_essence_containers" | "run_in" => {
             let mut r = packs(&|k| k == PartitionKind::Header);
             if o.run_in > 0 {
                 r.push(0..o.run_in);

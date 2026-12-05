@@ -94,6 +94,10 @@ pub const APP2_2016_PICTURE2: (&str, u64) = ("app2v2016-picture2", 32);
 /// App #2E 2020 whose Main Image track plays a stereoscopic pair (ST 2067-2
 /// Annex C).
 pub const APP2E_2020_STEREO: (&str, u64) = ("app2e2020-stereo", 33);
+/// App #2E 2020 with a stereoscopic Y'C'BC'R picture at 25 frames per
+/// second: the rate and components of the interlaced column of §5.2
+/// Table 3.
+pub const APP2E_2020_YCC_STEREO: (&str, u64) = ("app2e2020-ycc-p25-stereo", 48);
 /// App #2E 2020 with an Ancillary Data Track File (ST 2067-2 §5.5).
 pub const APP2E_2020_ANC: (&str, u64) = ("app2e2020-anc", 34);
 /// App #2E 2020 with a CDP Virtual Track (ST 2067-2 §6.3.5).
@@ -144,6 +148,7 @@ pub const CLEAN_PRESETS: &[(&str, u64)] = &[
     APP2E_2020_PICTURE2,
     APP2_2016_PICTURE2,
     APP2E_2020_STEREO,
+    APP2E_2020_YCC_STEREO,
     APP2E_2020_AUDIO2,
     APP2E_2020_AUDIOB,
     APP2E_2020_GOSG,
@@ -378,6 +383,14 @@ pub struct RuleMutation {
 /// J2KHtNotAllowed) is that of the codestream too, or the label does not
 /// name the codestream's profile (PictureEssenceCodingRsiz): the codestream
 /// is then outside the table as well (CodestreamProfileNotListed).
+/// So is an image outside the frame size of the 2k IMF or Broadcast
+/// Contribution column of a label of that profile (J2K2KResolution,
+/// J2KBcpResolution): its StoredWidth and StoredHeight are the codestream's
+/// image size (§6.2.1.1, or StoredSize fires). The 2k IMF profiles of ITU-T
+/// T.800 allow no larger Xsiz or Ysiz than the 2k column either (Table
+/// A.51, A.52), so a 2k codestream outside the column also breaks its
+/// profile (CodestreamProfileConstraints); the Broadcast Contribution
+/// profiles set no image size (Table A.48).
 ///
 /// A soundfield group labelled as one with fewer channels than it has
 /// (ST 2067-2 §5.3.6.6, SoundfieldChannelCount) also has channels that are
@@ -426,6 +439,17 @@ pub const COMPANIONS: &[(&str, &[&str])] = &[
     ),
     (
         "ST2067-21:2020:5.5.2/J2KHtNotAllowed",
+        &["ST2067-21:2020:5.5.2/CodestreamProfileNotListed"],
+    ),
+    (
+        "ST2067-21:2020:5.5.2/J2K2KResolution",
+        &[
+            "ST2067-21:2020:5.5.2/CodestreamProfileNotListed",
+            "ST2067-21:2020:5.5.2/CodestreamProfileConstraints",
+        ],
+    ),
+    (
+        "ST2067-21:2020:5.5.2/J2KBcpResolution",
         &["ST2067-21:2020:5.5.2/CodestreamProfileNotListed"],
     ),
     (
@@ -1521,6 +1545,12 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     // column; HT-J2K, which 2020 does not list.
     m("ST2067-21:2020:5.5.2/J2KProfileNotAllowed", W, &[("trackfile/picture/item/descriptor/PictureCompression", "hex:060e2b340401010d0401020203010403"), ("trackfile/picture/codestream/patch/SIZ", "patch:0:0611"), ("trackfile/picture/item/JPEG2000SubDescriptor/Rsiz", "hex:0611")]),
     m("ST2067-21:2020:5.5.2/J2K4KResolution", W, &[("trackfile/picture/item/descriptor/PictureCompression", "hex:060e2b340401010d0401020203010303"), ("trackfile/picture/codestream/patch/SIZ", "patch:0:0511"), ("trackfile/picture/item/JPEG2000SubDescriptor/Rsiz", "hex:0511")]),
+    // A 1920x1600 picture (rebuilt: descriptor and codestream) labelled 2k
+    // IMF Mainlevel 6 Sublevel 3, taller than the 2k column; and a 1920x2200
+    // one labelled Broadcast Contribution Single Tile Level 5, taller than
+    // its column (both in the R'G'B' 1..4096 x 1..3112 image column).
+    m("ST2067-21:2020:5.5.2/J2K2KResolution", W, &[("trackfile/picture/height", "1600"), ("trackfile/picture/item/descriptor/PictureCompression", "hex:060e2b340401010d0401020203010212"), ("trackfile/picture/codestream/patch/SIZ", "patch:0:0436"), ("trackfile/picture/item/JPEG2000SubDescriptor/Rsiz", "hex:0436")]),
+    m("ST2067-21:2020:5.5.2/J2KBcpResolution", W, &[("trackfile/picture/height", "2200"), ("trackfile/picture/item/descriptor/PictureCompression", "hex:060e2b340401010d0401020203010115"), ("trackfile/picture/codestream/patch/SIZ", "patch:0:0105"), ("trackfile/picture/item/JPEG2000SubDescriptor/Rsiz", "hex:0105")]),
     m("ST2067-21:2020:5.5.2/J2KHtNotAllowed", W, &[("trackfile/picture/item/descriptor/PictureCompression", "hex:060e2b340401010d0401020203010801"), ("trackfile/picture/codestream/patch/SIZ", "patch:0:4000"), ("trackfile/picture/item/JPEG2000SubDescriptor/Rsiz", "hex:4000")]),
     m("ST2067-21:2020:6.5.1/CodingStyle", E, &[("trackfile/picture/item/JPEG2000SubDescriptor/CodingStyleDefault", "remove")]),
     m("ST2067-21:2020:6.5.1/J2CLayout", E, &[("trackfile/picture/item/JPEG2000SubDescriptor/J2CLayout", "remove")]),
@@ -1561,6 +1591,15 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     on(APP2E_2023_HT, "ST2067-21:2023:I/HtParameterBAboveTable", E, &[("trackfile/picture/codestream/patch/CAP", "patch:4:0024"), ("trackfile/picture/item/JPEG2000SubDescriptor/J2KExtendedCapabilities", "hex:0002000000000001000000020024")]),
     on(APP2E_2023_HT, "ST2067-21:2023:I/HtParameterBBelowTable", W, &[("trackfile/picture/codestream/patch/CAP", "patch:4:0022"), ("trackfile/picture/item/JPEG2000SubDescriptor/J2KExtendedCapabilities", "hex:0002000000000001000000020022")]),
     // ── ST 2067-21:2020, Y'C'BC'R picture descriptor ──
+    // The image rebuilt 4096x2160 (descriptor and codestream, 4k IMF
+    // profile): wider than the 4:2:2 Y'C'BC'R columns (1..3840); only the
+    // R'G'B' columns reach 4096.
+    on(APP2E_2020_YCC, "ST2067-21:2020:5.2/Resolution", E, &[("trackfile/picture/width", "4096"), ("trackfile/picture/height", "2160")]),
+    // The picture rebuilt at 48 frames per second, a rate no column lists.
+    on(APP2E_2020_PICTURE_ONLY, "ST2067-21:2020:5.2/FrameRate", E, &[("trackfile/picture/rate", "48/1")]),
+    // Both eyes rebuilt interlaced (ST 422 I1, two 1920x540 fields a
+    // frame): the interlaced column but for stereoscopy.
+    on(APP2E_2020_YCC_STEREO, "ST2067-21:2020:5.2/StereoscopicInterlaced", E, &[("trackfile/picture/layout", "interlaced"), ("trackfile/picture2/layout", "interlaced")]),
     on(APP2E_2020_YCC, "ST2067-21:2020:6.2.1/CodingEquationsMissing", E, &[("trackfile/picture/item/descriptor/CodingEquations", "remove")]),
     on(APP2E_2020_YCC, "ST2067-21:2020:6.2.3/CodingEquationsUnknown", E, &[("trackfile/picture/item/descriptor/CodingEquations", "hex:060e2b340401010104010101027f0000")]),
     on(APP2E_2020_YCC, "ST2067-21:2020:6.4.3/BlackRefLevel", E, &[("trackfile/picture/item/descriptor/BlackRefLevel", "u32:0")]),

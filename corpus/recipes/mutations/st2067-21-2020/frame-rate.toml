@@ -1,0 +1,18 @@
+format = 5
+name = "frame-rate"
+case = "mutations/st2067-21-2020/frame-rate"
+seed = 41
+description = 'The App #2E 2020 "app2e2020-noaudio-nott" package with one change: in the picture Track File, the edit rate is set to 48/1. This breaks ST 2067-21:2020 §5.2 (frame rate), reported as an error.'
+expect = "ST2067-21:2020:5.2/FrameRate Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture"]
+
+[[mutation]]
+target = "trackfile/picture/rate"
+value = "48/1"

@@ -274,14 +274,6 @@ reason = "A descriptor without ColorPrimaries also lacks a required item, so Req
 kind = "never-alone"
 reason = "A descriptor without TransferCharacteristic also lacks a required item, so RequiredTransferCharacteristic fires with it."
 
-["ST2067-21/Resolution"]
-kind = "needs-builder:picture-size"
-reason = "Open — needs a codestream larger than the descriptor allows; a larger descriptor alone also fires StoredSize and the J2K resolution rules."
-
-["ST2067-21/FrameRate"]
-kind = "needs-builder:frame-rate"
-reason = "Open — the base package's timed text runs longer than three frames at a rate the table does not list (TimedTextResourceDurationShort)."
-
 # ── ST 2067-3 (second part) ──
 
 ["ST2067-3/SourceEncodingNoEssenceDescriptorList"]

@@ -1,0 +1,32 @@
+format = 5
+name = "app2e2020-ycc-p25-stereo"
+case = "presets/app2e2020-ycc-p25-stereo"
+seed = 48
+description = "A valid App #2E 2020 package with a stereoscopic Y'C'BC'R picture at 25 frames per second: each Resource of the Main Image track plays a left and a right eye Track File (ST 2067-2 Annex C)."
+expect = "valid"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+color = "ycc"
+rate = "25/1"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+rate = "25/1"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+rate = "25/1"
+
+[[track_file]]
+role = "picture2"
+kind = "picture"
+color = "ycc"
+rate = "25/1"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture|picture2", "audio", "timed-text"]

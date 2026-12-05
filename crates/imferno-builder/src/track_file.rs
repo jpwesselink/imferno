@@ -361,6 +361,11 @@ pub struct PictureBuilder {
     /// High-throughput JPEG 2000 (ISO/IEC 15444-15), which ST 2067-21
     /// admits from 2023 on.
     pub ht: bool,
+    /// An interlaced image (ST 2067-21:2020 §5.2.2.3): each frame two
+    /// fields of half its height, each field one codestream (§5.5.1) in an
+    /// essence element of its own, ST 422 "I1" wrapping (§6.1.1).
+    /// `height` stays the frame height.
+    pub interlaced: bool,
     /// Bytes of dummy tile data per frame.
     pub payload: usize,
     /// Every frame the committed title card codestream of these coding
@@ -388,6 +393,7 @@ impl PictureBuilder {
             bit_depth: 10,
             color,
             ht: false,
+            interlaced: false,
             payload: 64,
             showcase: false,
             timestamp: None,
@@ -436,6 +442,20 @@ impl PictureBuilder {
     pub fn ht(mut self, ht: bool) -> Self {
         self.ht = ht;
         self
+    }
+    /// An interlaced image of two fields per frame, ST 422 "I1" wrapping.
+    pub fn interlaced(mut self, interlaced: bool) -> Self {
+        self.interlaced = interlaced;
+        self
+    }
+    /// The height of each codestream: the frame, or for an interlaced
+    /// image the field.
+    fn coded_height(&self) -> u32 {
+        if self.interlaced {
+            self.height / 2
+        } else {
+            self.height
+        }
     }
     /// The frames a title card you can look at ([`crate::showcase`]).
     pub fn showcase(mut self, showcase: bool) -> Self {
@@ -536,7 +556,7 @@ impl PictureBuilder {
         J2kParams {
             rsiz: self.profile().1,
             width: self.width,
-            height: self.height,
+            height: self.coded_height(),
             components,
             // HT: RPCL (ST 2067-21:2026 Table H.1); otherwise CPRL.
             coding_style_default: coding_style(
@@ -590,6 +610,15 @@ impl PictureBuilder {
             }
             a
         };
+        // The first line of each field (ST 377-1 G.2.12): of a 1125-line
+        // system (ST 274) for 1080 lines, of a 625-line one (ITU-R BT.656)
+        // for 576, else the first line of a 1125-line system, field 2
+        // 563 lines on. Progressive: line 42 of a 1125-line system.
+        let line_map = match (self.interlaced, self.height) {
+            (false, _) => (42, 0),
+            (true, 576) => (23, 336),
+            (true, _) => (21, 584),
+        };
         let symbol = match self.color {
             ColorModel::Rgb444 => "RGBADescriptor",
             ColorModel::YCbCr422 => "CDCIDescriptor",
@@ -599,15 +628,17 @@ impl PictureBuilder {
                 e("PictureCompression"),
                 val::ul(reg.label(&self.profile().0)),
             )
-            .with(e("FrameLayout"), val::u8(0))
+            // ST 377-1 G.2.1: FULL_FRAME 00h, SEPARATE_FIELDS 01h, whose
+            // stored, sampled and display rectangles are those of a field.
+            .with(e("FrameLayout"), val::u8(u8::from(self.interlaced)))
             .with(e("StoredWidth"), val::u32(self.width))
-            .with(e("StoredHeight"), val::u32(self.height))
+            .with(e("StoredHeight"), val::u32(self.coded_height()))
             .with(e("SampledWidth"), val::u32(self.width))
-            .with(e("SampledHeight"), val::u32(self.height))
+            .with(e("SampledHeight"), val::u32(self.coded_height()))
             .with(e("SampledXOffset"), val::i32(0))
             .with(e("SampledYOffset"), val::i32(0))
             .with(e("DisplayWidth"), val::u32(self.width))
-            .with(e("DisplayHeight"), val::u32(self.height))
+            .with(e("DisplayHeight"), val::u32(self.coded_height()))
             .with(e("DisplayXOffset"), val::i32(0))
             .with(e("DisplayYOffset"), val::i32(0))
             .with(
@@ -616,7 +647,7 @@ impl PictureBuilder {
             )
             .with(
                 e("VideoLineMap"),
-                val::batch(&[val::i32(42), val::i32(0)], 4),
+                val::batch(&[val::i32(line_map.0), val::i32(line_map.1)], 4),
             )
             .with(
                 e("ColorPrimaries"),
@@ -629,11 +660,17 @@ impl PictureBuilder {
         // ST 2067-20 §6.1.2.1.1 and ST 2067-21:2020 §6.2.1 list
         // DisplayF2Offset among the items of every image descriptor;
         // ST 2067-21:2023 and 2026 ask progressive images not to carry it.
-        if !matches!(
-            self.app,
-            App::App2E(crate::App2E::V2023 | crate::App2E::V2026)
-        ) {
+        if self.interlaced
+            || !matches!(
+                self.app,
+                App::App2E(crate::App2E::V2023 | crate::App2E::V2026)
+            )
+        {
             d.set(e("DisplayF2Offset"), val::i32(0));
+        }
+        if self.interlaced {
+            // ST 377-1 G.2.10: 1, the first field the first in time.
+            d.set(e("FieldDominance"), val::u8(1));
         }
         let j2c_layout = match self.color {
             ColorModel::Rgb444 => {
@@ -666,11 +703,11 @@ impl PictureBuilder {
             .with(e("InstanceID"), val::uuid(skeleton_uuid("j2k-sub")))
             .with(e("Rsiz"), val::u16(j2k.rsiz))
             .with(e("Xsiz"), val::u32(self.width))
-            .with(e("Ysiz"), val::u32(self.height))
+            .with(e("Ysiz"), val::u32(self.coded_height()))
             .with(e("XOsiz"), val::u32(0))
             .with(e("YOsiz"), val::u32(0))
             .with(e("XTsiz"), val::u32(self.width))
-            .with(e("YTsiz"), val::u32(self.height))
+            .with(e("YTsiz"), val::u32(self.coded_height()))
             .with(e("XTOsiz"), val::u32(0))
             .with(e("YTOsiz"), val::u32(0))
             .with(e("Csiz"), val::u16(j2k.components.len() as u16))
@@ -683,9 +720,22 @@ impl PictureBuilder {
             sub.set(e("J2KExtendedCapabilities"), caps);
         }
 
-        // ST 422 frame-wrapped picture element: item 15h, element 08h.
-        let track_number = 0x1501_0801;
-        let container = reg.label("MXFGCP1FrameWrappedPictureElement");
+        // ST 422 picture element: item 15h, element 08h. "I1" (§6.1.1.3):
+        // the two fields are a pair of elements of one number, counted
+        // twice in the Essence Element Count.
+        let (track_number, container, wrapping) = if self.interlaced {
+            (
+                0x1502_0801,
+                reg.label("MXFGCI1InterlacedFrame1FieldKLV"),
+                Wrapping::Interlaced,
+            )
+        } else {
+            (
+                0x1501_0801,
+                reg.label("MXFGCP1FrameWrappedPictureElement"),
+                Wrapping::Frame,
+            )
+        };
         let (sets, _) = Skeleton {
             seed: self.seed,
             id,
@@ -707,6 +757,15 @@ impl PictureBuilder {
                 let frame = crate::j2k::with_comment(card, &comment).expect("a main header");
                 vec![frame; self.frames as usize]
             }
+            // Interlaced: the first, then the second field of each frame.
+            None if self.interlaced => (0..self.frames * 2)
+                .map(|k| {
+                    let (i, f) = (k / 2, k % 2 + 1);
+                    let salt =
+                        derived_uuid(self.seed, &format!("{}/frame/{i}/field/{f}", self.role));
+                    j2k.codestream(self.payload, salt.as_bytes()[0], &comment)
+                })
+                .collect(),
             None => (0..self.frames)
                 .map(|i| {
                     let salt = derived_uuid(self.seed, &format!("{}/frame/{i}", self.role));
@@ -716,7 +775,7 @@ impl PictureBuilder {
         };
         let essence = Essence {
             key: gc_element_key(track_number),
-            wrapping: Wrapping::Frame,
+            wrapping,
             elements: frames,
             length: BerLength::Fixed(4),
         };
@@ -2410,6 +2469,51 @@ mod plugin_tests {
 MIT License.<br/>https://github.com/jpwesselink/imferno</p>"
         ));
         assert!(FONT.starts_with(b"OTTO"));
+    }
+
+    /// An interlaced picture: two field codestreams of half the frame
+    /// height per edit unit, ST 422 I1, the descriptor of a field.
+    #[test]
+    fn an_interlaced_picture_has_two_fields_a_frame() {
+        let reg = register();
+        let tf = TrackFile::picture_j2k(App::App2E(crate::edition::App2E::V2020))
+            .color(ColorModel::YCbCr422)
+            .edit_rate(25, 1)
+            .frames(3)
+            .interlaced(true)
+            .build();
+        assert_eq!(tf.model.essence.wrapping, Wrapping::Interlaced);
+        assert_eq!(tf.model.essence.elements.len(), 6);
+        assert_eq!(tf.model.duration(), 3);
+        assert_eq!(
+            tf.model.essence.key,
+            gc_element_key(0x1502_0801),
+            "two elements of number 1"
+        );
+        let d = tf
+            .model
+            .sets("CDCIDescriptor")
+            .next()
+            .expect("a CDCI descriptor");
+        assert_eq!(d.get(&reg.element("FrameLayout")), Some(&[1u8][..]));
+        assert_eq!(d.get(&reg.element("FieldDominance")), Some(&[1u8][..]));
+        assert_eq!(
+            d.get(&reg.element("StoredHeight")),
+            Some(&540u32.to_be_bytes()[..])
+        );
+        assert_eq!(
+            d.get(&reg.element("ContainerFormat")),
+            Some(&reg.label("MXFGCI1InterlacedFrame1FieldKLV").0[..])
+        );
+        let sub = tf
+            .model
+            .sets("JPEG2000SubDescriptor")
+            .next()
+            .expect("a sub-descriptor");
+        assert_eq!(
+            sub.get(&reg.element("Ysiz")),
+            Some(&540u32.to_be_bytes()[..])
+        );
     }
 
     #[test]

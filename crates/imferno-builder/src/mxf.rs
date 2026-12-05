@@ -74,6 +74,10 @@ pub enum Wrapping {
     Frame,
     /// One essence element holding all edit units.
     Clip,
+    /// Two essence elements per edit unit, the first and the second field
+    /// of an interlaced frame (ST 422 "I1"); the index points at the
+    /// first field of each frame.
+    Interlaced,
 }
 
 /// The essence container of the file: one essence element key and the
@@ -332,14 +336,18 @@ impl TrackFileModel {
     fn essence_bytes(&self) -> (Vec<u8>, Vec<u64>) {
         let mut out = Vec::new();
         let mut offsets = Vec::new();
+        let per_unit = self.elements_per_unit();
         for (i, e) in self.essence.elements.iter().enumerate() {
-            offsets.push(out.len() as u64);
-            if self.system_item {
+            let first = i % per_unit == 0;
+            if first {
+                offsets.push(out.len() as u64);
+            }
+            if self.system_item && first {
                 // A System Metadata Pack of 57 bytes, all zero but its
                 // Continuity Count (bytes 5 and 6), the number of the
                 // content package.
                 let mut pack = vec![0u8; 57];
-                pack[5..7].copy_from_slice(&(i as u16).to_be_bytes());
+                pack[5..7].copy_from_slice(&((i / per_unit) as u16).to_be_bytes());
                 Klv::new(SYSTEM_METADATA_PACK, pack).encode_into(&mut out);
             }
             let key = self
@@ -372,7 +380,17 @@ impl TrackFileModel {
                 bytes as u64 / u64::from((*edit_unit_byte_count).max(1))
             }
             (_, Some(IndexTable::VbrUnits { offsets, .. })) => offsets.len() as u64,
-            _ => self.essence.elements.len() as u64,
+            _ => (self.essence.elements.len() / self.elements_per_unit()) as u64,
+        }
+    }
+
+    /// Essence elements per edit unit: two (the fields) for interlaced
+    /// essence, else one.
+    fn elements_per_unit(&self) -> usize {
+        if self.essence.wrapping == Wrapping::Interlaced {
+            2
+        } else {
+            1
         }
     }
 

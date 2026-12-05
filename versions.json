@@ -105,6 +105,10 @@
     {
       "label": "#223 fix/iab-2026-partitions",
       "path": "/pr-223/"
+    },
+    {
+      "label": "#234 feat/open-rules-st429-9",
+      "path": "/pr-234/"
     }
   ],
   "latest": "/v3.0.1/"

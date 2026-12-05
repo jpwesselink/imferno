@@ -774,13 +774,16 @@ impl Recipe {
                 "audio" | "timed-text" | "isxd" | "iab" | "sadm" | "adm" | "anc" | "cdp" => {
                     if let Some(m) = &t.encryption {
                         // ST 429-6 wraps each element in an Encrypted
-                        // Triplet: the IAB clip, each ISXD frame.
-                        if !matches!(t.kind.as_str(), "iab" | "isxd")
+                        // Triplet, each ISXD frame. Not an IAB clip: its
+                        // index points at each edit unit inside the one
+                        // element, and §10.3 asks each entry to point at a
+                        // triplet.
+                        if t.kind != "isxd"
                             || crate::crypt::Mode::parse(m) != Some(crate::crypt::Mode::Aes)
                         {
                             return Err(invalid(format!(
                                 "Track File {:?}: encryption {m:?}; built for picture (aes, \
-                                 integrity), IAB and ISXD (aes) Track Files",
+                                 integrity) and ISXD (aes) Track Files",
                                 t.role
                             )));
                         }
@@ -1034,8 +1037,8 @@ impl Recipe {
     /// first in its Sequence); `signed-cpl`, `signed-pkl`, `signed-scm`
     /// (the document signed with TEST-ONLY keys, see [`crate::sign`]);
     /// `encrypted`, `integrity` (the picture in Encrypted Triplets, see
-    /// [`crate::crypt`]); `iab-encrypted`, `isxd-encrypted` (an IAB or ISXD
-    /// Track File as `iab`, `isxd`, its elements in Encrypted Triplets).
+    /// [`crate::crypt`]); `isxd-encrypted` (an ISXD Track File as `isxd`, its
+    /// elements in Encrypted Triplets).
     /// The name is the preset; the case is `presets/<preset>` when `seed`
     /// is the seed it is committed with
     /// ([`crate::rule_cases::committed_preset`]), none otherwise.
@@ -1096,8 +1099,7 @@ impl Recipe {
                     Some(
                         t @ ("idx-missing" | "idx-lead" | "idx-footer" | "rip-missing"
                         | "header-open" | "rate-mismatch" | "mcatitle-missing" | "signed-cpl"
-                        | "signed-pkl" | "signed-scm" | "unplayed-anc" | "iab-encrypted"
-                        | "isxd-encrypted"),
+                        | "signed-pkl" | "signed-scm" | "unplayed-anc" | "isxd-encrypted"),
                     ),
                 ) => (t.to_string(), 2),
                 _ => (tokens[i].to_string(), 1),
@@ -1117,9 +1119,8 @@ impl Recipe {
                 "pcm51" => audio.channels = Some(6),
                 "encrypted" => picture.encryption = Some("aes".into()),
                 "integrity" => picture.encryption = Some("integrity".into()),
-                // An IAB or ISXD Track File (as `iab`, `isxd`) encrypted
-                // with AES-128.
-                k @ ("iab-encrypted" | "isxd-encrypted") => {
+                // An ISXD Track File (as `isxd`) encrypted with AES-128.
+                k @ "isxd-encrypted" => {
                     let kind = k.trim_end_matches("-encrypted").to_string();
                     encrypted_extra.push(kind.clone());
                     extra.push(kind);

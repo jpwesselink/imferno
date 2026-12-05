@@ -265,14 +265,6 @@
       "title": "The ISXD Track File encrypted (ST 429-6, AES-128 with a TEST-ONLY key)"
     },
     {
-      "description": "A valid App #2E 2020 package whose IAB immersive audio Track File is encrypted with AES-128 (ST 429-6), checked against ST 2067-201:2026. The key is made up for testing.",
-      "expected": null,
-      "kind": "preset",
-      "name": "presets/app2e2020-iab-encrypted",
-      "standard": "App #2E 2020",
-      "title": "The IAB Track File encrypted (ST 429-6, AES-128 with a TEST-ONLY key)"
-    },
-    {
       "description": "A valid App #2E 2020 package whose Main Image Virtual Track plays two picture Track Files one after the other.",
       "expected": null,
       "kind": "preset",

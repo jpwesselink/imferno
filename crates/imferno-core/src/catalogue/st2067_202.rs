@@ -132,7 +132,7 @@ pub static DataItemNotSingleElement: Rule<E> = Rule {
     description: "Each Data Item of an ISXD Track File shall contain only a single Data Element (§7.4): the element count (byte 14, kk) of an ISXD data key is above 1.",
     example: Some("Key urn:smpte:ul:060e2b34.01020105.0e090502.01020102 (two elements in the item)."),
     editions: &[
-        checked(E::V2023, "7.4", Shall).interpret("Checked on the element count byte (kk) of each ISXD data key: a count above 1 is reported. A count of 0 is not: §8.1 only names the byte (Table 2, NOTE 1).", None),
+        checked(E::V2023, "7.4", Shall).interpret("Checked on the element count byte (kk) of each ISXD data key: a count above 1 is reported. A count of 0 is not: §8.1 only names the byte (Table 2, NOTE 1). An encrypted triplet (ST 429-6) is checked on its Source Key; one whose Source Key cannot be read is not checked.", None),
     ],
 };
 

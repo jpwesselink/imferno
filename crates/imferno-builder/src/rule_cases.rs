@@ -382,6 +382,10 @@ pub struct RuleMutation {
 /// ST 429-9:2014 §6.4 alone (any split of the asset also breaks §7.3 and
 /// §7.4); they do not join into one file, so imferno also says that the
 /// asset as a whole was not checked (ChunksNotJoined, not fully validated).
+///
+/// A Track File that is not MXF (ST 377-1 §6.1.1) has no header partition
+/// pack and no header metadata to read, so imferno also says it could not
+/// read them and skipped checking the file against its IDs.
 pub const COMPANIONS: &[(&str, &[&str])] = &[
     (
         "ST2067-21:2020:5.5.2/J2KProfileNotAllowed",
@@ -406,6 +410,14 @@ pub const COMPANIONS: &[(&str, &[&str])] = &[
     (
         "ST429-9:2014:6.4/ChunkCountNotOne",
         &["IMFERNO:Package/ChunksNotJoined"],
+    ),
+    (
+        "ST377-1:2011:6.1.1/NotMxf",
+        &[
+            "IMFERNO:Mxf/PartitionPackParseFailed",
+            "IMFERNO:Mxf/RegXmlConversionFailed",
+            "IMFERNO:Mxf/TrackFileIdentityNotValidated",
+        ],
     ),
 ];
 
@@ -742,6 +754,69 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
         "ST377-1:2011:11.2.3/IndexEditRateNotTrackEditRate",
         W,
         &[("trackfile/picture/index_edit_rate", "25/1")],
+    ),
+    // The picture file holds text: nothing in it can be read, so imferno
+    // also says what it skipped (see COMPANIONS).
+    m(
+        "ST377-1:2011:6.1.1/NotMxf",
+        E,
+        &[("trackfile/picture/content", "text:This is not an MXF file.")],
+    ),
+    // The header partition pack carries the key of a Closed Complete body
+    // partition pack: the file starts with a body partition.
+    m(
+        "ST377-1:2011:6.2.5/NonHeaderFirstPartition",
+        E,
+        &[(
+            "trackfile/picture/klv/partition/0/key",
+            "urn:smpte:ul:060e2b34.02050101.0d010201.01030400",
+        )],
+    ),
+    // The KLV Fill after the header metadata declares one byte more than
+    // it has: it runs into the body partition pack.
+    m(
+        "ST377-1:2011:6.3.1/KlvLengthOverrun",
+        E,
+        &[("trackfile/picture/klv/length/fill", "u64:8173")],
+    ),
+    // The entry of the body partition that holds the essence is left out.
+    m(
+        "ST377-1:2011:12.2/RandomIndexPackIncomplete",
+        E,
+        &[("trackfile/picture/klv/rip/1", "remove")],
+    ),
+    // The batches list the clip-wrapped JPEG 2000 container; the File
+    // Descriptor gives the frame-wrapped one.
+    m(
+        "ST377-1:2011:7.1/PartitionEssenceContainersIncomplete",
+        E,
+        &[(
+            "trackfile/picture/essence_containers",
+            "urn:smpte:ul:060e2b34.0401010d.0d010301.020c0200",
+        )],
+    ),
+    // An Open header partition (a Closed, Complete footer carries the
+    // header metadata) whose batch alone lists the clip-wrapped container.
+    m(
+        "ST377-1:2011:7.1/OpenPartitionEssenceContainersIncomplete",
+        W,
+        &[
+            ("trackfile/picture/header_status", "open-incomplete"),
+            (
+                "trackfile/picture/header_essence_containers",
+                "urn:smpte:ul:060e2b34.0401010d.0d010301.020c0200",
+            ),
+        ],
+    ),
+    // An Event Track of descriptive metadata in the file package, without
+    // its Sequence item.
+    m(
+        "ST377-1:2011:B.6/TrackSequenceMissing",
+        E,
+        &[
+            ("trackfile/picture/dm_track", "event ProductionFramework"),
+            ("trackfile/picture/item/EventTrack/TrackSegment", "remove"),
+        ],
     ),
     // ── ST 2067-2:2020 (Core Constraints), Track Files ──
     m(

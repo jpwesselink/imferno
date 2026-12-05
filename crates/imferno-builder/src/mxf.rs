@@ -136,6 +136,9 @@ pub struct TrackFileModel {
     pub operational_pattern: Ul,
     /// The EssenceContainers batch of every partition pack.
     pub essence_containers: Vec<Ul>,
+    /// The EssenceContainers batch of the header partition pack, in place
+    /// of `essence_containers`; `None`: the same batch.
+    pub header_essence_containers: Option<Vec<Ul>>,
     /// The header metadata sets, Preface first.
     pub header_metadata: Vec<LocalSet>,
     /// Bytes of KLV fill after the header metadata (ST 2067-5 §5.1.1
@@ -264,7 +267,8 @@ impl TrackFileModel {
             Kind::GenericStream => reg.pack_key("GenericStreamPartition"),
             Kind::Footer => reg.pack_key(&format!("FooterPartition{}", f.status.symbol())),
         };
-        let mut v = Vec::with_capacity(88 + 16 * self.essence_containers.len());
+        let batch = self.batch(f.kind);
+        let mut v = Vec::with_capacity(88 + 16 * batch.len());
         v.extend(val::u16(self.major_version));
         v.extend(val::u16(self.minor_version));
         v.extend(val::u32(self.kag_size));
@@ -277,8 +281,21 @@ impl TrackFileModel {
         v.extend(val::u64(f.body_offset));
         v.extend(val::u32(f.body_sid));
         v.extend(val::ul(self.operational_pattern));
-        v.extend(val::ul_batch(&self.essence_containers));
+        v.extend(val::ul_batch(batch));
         Klv::new(key, v)
+    }
+
+    /// The EssenceContainers batch of a partition pack of this kind.
+    fn batch(&self, kind: Kind) -> &[Ul] {
+        match (kind, &self.header_essence_containers) {
+            (Kind::Header, Some(b)) => b,
+            _ => &self.essence_containers,
+        }
+    }
+
+    /// The bytes of a partition pack of this kind.
+    fn pack_len(&self, kind: Kind) -> u64 {
+        16 + 4 + 88 + 16 * self.batch(kind).len() as u64
     }
 
     /// Fill that brings `pos` to a multiple of the KAG (nothing for KAG 1).
@@ -677,12 +694,11 @@ impl TrackFileModel {
         }
 
         // Pass 1: offsets (pack sizes do not depend on the offsets).
-        let pack_len = 16 + 4 + 88 + 16 * self.essence_containers.len() as u64;
         let mut pos = self.run_in.len() as u64;
         let mut starts = Vec::new();
         for p in &parts {
             starts.push(pos);
-            pos += pack_len;
+            pos += self.pack_len(p.kind);
             for chunk in [&p.header, &p.index, &p.essence] {
                 if !chunk.is_empty() {
                     pos += self.align(pos).len() as u64;
@@ -710,7 +726,7 @@ impl TrackFileModel {
         for (p, start) in parts.iter().zip(&starts) {
             let this = start - base;
             let mut body = Vec::new();
-            let mut cursor = start + pack_len;
+            let mut cursor = start + self.pack_len(p.kind);
             let mut header_count = 0;
             let mut index_count = 0;
             // The header and index byte counts include the KLV Fill that
@@ -769,7 +785,7 @@ impl TrackFileModel {
             }
             layout.index_byte_count += index_count;
             let pack = self.pack(&fields);
-            debug_assert_eq!(pack.encoded_len(), pack_len);
+            debug_assert_eq!(pack.encoded_len(), self.pack_len(p.kind));
             pack.encode_into(&mut out);
             out.extend(body);
             layout.partitions.push((p.body_sid, this));

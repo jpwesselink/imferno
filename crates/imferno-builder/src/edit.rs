@@ -222,6 +222,9 @@ pub enum Edit {
         entry: usize,
         body_sid: u32,
     },
+    /// Entry `entry` of the RIP left out (its length and Overall Length
+    /// follow).
+    RipRemove(usize),
     /// The file cut after `len` bytes.
     Truncate(u64),
     /// The file cut in the middle of the value of item `n`.
@@ -237,6 +240,7 @@ impl Edit {
                 | Edit::PartitionField { .. }
                 | Edit::RipOffset { .. }
                 | Edit::RipBodySid { .. }
+                | Edit::RipRemove(_)
                 | Edit::Truncate(_)
                 | Edit::TruncateInItem(_)
         )
@@ -452,6 +456,19 @@ impl KlvFile {
                     let p = 12 * entry;
                     items[at].value[p..p + 4].copy_from_slice(&body_sid.to_be_bytes());
                 }
+                Edit::RipRemove(entry) => {
+                    let at = items
+                        .iter()
+                        .rposition(|i| i.kind() == ItemKind::RandomIndexPack)
+                        .expect("a Random Index Pack");
+                    let rip = &mut items[at];
+                    let p = 12 * entry;
+                    rip.value.drain(p..p + 12);
+                    rip.recompute_len();
+                    let total = rip.encoded_len() as u32;
+                    let n = rip.value.len();
+                    rip.value[n - 4..].copy_from_slice(&total.to_be_bytes());
+                }
                 Edit::Truncate(n) => cut = Some(cut.map_or(*n, |c| c.min(*n))),
                 Edit::TruncateInItem(i) => {
                     let start = self.run_in.len() as u64
@@ -481,6 +498,8 @@ impl KlvFile {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Selector {
     Primer,
+    /// The first KLV Fill item.
+    Fill,
     /// The first set of this key.
     Set(Ul),
 }
@@ -508,12 +527,19 @@ pub enum KlvOp {
         entry: usize,
         body_sid: u32,
     },
+    /// Entry `entry` of the RIP left out.
+    RipRemove(usize),
+    /// The key of a partition pack; `None`: the last partition.
+    PartitionKey(Option<usize>, Ul),
+    /// The length field of an item says `length`.
+    DeclaredLength(Selector, u64),
 }
 
 impl KlvFile {
     fn select(&self, s: &Selector) -> usize {
         match s {
             Selector::Primer => self.find(ItemKind::Primer),
+            Selector::Fill => self.find(ItemKind::Fill),
             Selector::Set(k) => self.find_key(k),
         }
         .unwrap_or_else(|| panic!("KLV edit: no item {s:?}"))
@@ -555,6 +581,16 @@ impl KlvFile {
                 entry: *entry,
                 body_sid: *body_sid,
             }),
+            KlvOp::RipRemove(entry) => self.edit(Edit::RipRemove(*entry)),
+            KlvOp::PartitionKey(partition, key) => {
+                let parts = self.partitions();
+                let n = partition.unwrap_or(parts.len() - 1);
+                self.edit(Edit::SetKey(parts[n], *key))
+            }
+            KlvOp::DeclaredLength(s, length) => {
+                let i = self.select(s);
+                self.edit(Edit::DeclaredLength(i, *length))
+            }
         }
     }
 }

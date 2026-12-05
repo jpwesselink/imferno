@@ -256,13 +256,25 @@ fn rip_packs(entries: Option<&[RipEntry]>) -> Option<Vec<Pack>> {
 
 /// Every partition pack of the file, in file order; `None` when they cannot
 /// all be found without walking the essence.
+///
+/// The packs of the Random Index Pack, and those found back from the footer
+/// along PreviousPartition: a partition the Random Index Pack leaves out
+/// (RandomIndexPackIncomplete) is still a partition of the file.
 pub(super) fn partitions<R: Read + Seek>(
     r: &mut R,
     header_at: u64,
     file_len: u64,
 ) -> Option<Vec<Pack>> {
     let rip = rip_entries(r, header_at, file_len);
-    partitions_with(r, header_at, file_len, rip_packs(rip.as_deref()))
+    let mut packs = partitions_with(r, header_at, file_len, rip_packs(rip.as_deref()))?;
+    if rip.is_some() {
+        if let Some(walked) = partitions_with(r, header_at, file_len, None) {
+            packs.extend(walked);
+            packs.sort_by_key(|p| p.at);
+            packs.dedup_by_key(|p| p.at);
+        }
+    }
+    Some(packs)
 }
 
 /// [`partitions`], given the packs of the Random Index Pack when every

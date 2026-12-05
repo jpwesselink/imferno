@@ -1,0 +1,30 @@
+format = 5
+name = "track-sequence-missing"
+case = "mutations/st377-1-2011/track-sequence-missing"
+seed = 5
+description = "The App #2E 2020 base package with these changes: in the picture Track File, an Event Track over the whole file whose DM Segment holds a ProductionFramework is added to the file package; the TrackSegment of the EventTrack is removed. This breaks ST 377-1:2011 Annex B.6 (track sequence missing), reported as an error."
+expect = "ST377-1:2011:B.6/TrackSequenceMissing Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/dm_track"
+value = "event ProductionFramework"
+
+[[mutation]]
+target = "trackfile/picture/item/EventTrack/TrackSegment"
+value = "remove"

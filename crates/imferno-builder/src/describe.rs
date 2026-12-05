@@ -719,6 +719,19 @@ fn track_change(role: &str, field: &str, value: &str) -> Said {
                     item_value(v)
                 )
             }
+            p if p.starts_with("rip/") && v == "remove" => {
+                let k: usize = p["rip/".len()..].parse().unwrap_or(0);
+                format!("entry {} of the Random Index Pack is left out", k + 1)
+            }
+            p if p.starts_with("length/") => {
+                let item = match &p["length/".len()..] {
+                    "fill" => "the first KLV Fill item".to_string(),
+                    "primer" => "the Primer Pack".to_string(),
+                    "descriptor" => "the File Descriptor".to_string(),
+                    s => format!("the {s} set"),
+                };
+                format!("the length field of {item} says {} bytes", item_value(v))
+            }
             p if p.starts_with("rip/") => {
                 let k: usize = p["rip/".len()..].parse().unwrap_or(0);
                 format!(
@@ -833,22 +846,31 @@ fn track_change(role: &str, field: &str, value: &str) -> Said {
                 "the operational pattern is set to the UL {}",
                 v.trim_start_matches("urn:smpte:ul:")
             ),
-            "essence_containers" => {
+            "essence_containers" | "header_essence_containers" => {
                 let uls: Vec<&str> = v
                     .split(',')
                     .map(|s| s.trim().trim_start_matches("urn:smpte:ul:"))
                     .filter(|s| !s.is_empty())
                     .collect();
+                let (list, which) = if field == "essence_containers" {
+                    ("the list of essence containers", "the essence containers")
+                } else {
+                    (
+                        "the header partition's list of essence containers",
+                        "the essence containers of the header partition",
+                    )
+                };
                 match uls.as_slice() {
-                    [] => "the list of essence containers is emptied".into(),
-                    [one] => format!("the essence containers are set to the UL {one}"),
-                    many => format!(
-                        "the essence containers are set to the ULs {}",
-                        and_list(many)
-                    ),
+                    [] => format!("{list} is emptied"),
+                    [one] => format!("{which} are set to the UL {one}"),
+                    many => format!("{which} are set to the ULs {}", and_list(many)),
                 }
             }
             "file_name" => format!("the file is named {}", q(v)),
+            "content" => format!(
+                "the file holds the text {} in place of the MXF bytes",
+                q(v.strip_prefix("text:").unwrap_or(v))
+            ),
             "run_in" => {
                 let n = v.strip_prefix("hex:").map_or(0, |h| h.len() / 2);
                 format!("a run-in of {n} bytes is written before the header partition")

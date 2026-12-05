@@ -461,3 +461,9 @@ reason = "A Target Frame of a Media Type other than TIFF or PNG cannot match its
 ["ST2067-50/SegmentDuration"]
 kind = "never-alone"
 reason = "A segment that holds a fractional number of audio samples cannot end its audio track with its picture: ST 2067-3 SegmentDurationIntegerEditUnits fires with it."
+
+# ── ST 377-1 ──
+
+["ST377-1/NoEssenceContainers"]
+kind = "never-alone"
+reason = "An empty EssenceContainers batch in the header partition pack of an IMF Track File also breaks ST 2067-5 §5.2.2 (one essence container label), which imferno reports in its place (EssenceContainerLabelNotSingle); this rule shows only when the essence checks cannot read the partition pack, which they then report too."

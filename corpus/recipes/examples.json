@@ -1127,6 +1127,102 @@
     },
     {
       "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the file holds the text \"This is not an MXF file.\" in place of the MXF bytes. This breaks ST 377-1:2011 §6.1.1 (not MXF), reported as an error.",
+      "expected": {
+        "also": [
+          "IMFERNO:Mxf/PartitionPackParseFailed",
+          "IMFERNO:Mxf/RegXmlConversionFailed",
+          "IMFERNO:Mxf/TrackFileIdentityNotValidated"
+        ],
+        "code": "ST377-1:2011:6.1.1/NotMxf",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/not-mxf",
+      "rule": "File is not a valid MXF container.",
+      "standard": "ST 377-1:2011",
+      "title": "Not MXF"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the key of the header partition's partition pack is set to the UL 060e2b34.02050101.0d010201.01030400. This breaks ST 377-1:2011 §6.2.5 (non header first partition), reported as an error.",
+      "expected": {
+        "code": "ST377-1:2011:6.2.5/NonHeaderFirstPartition",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/non-header-first-partition",
+      "rule": "The first partition in an MXF file must be the Header partition.",
+      "standard": "ST 377-1:2011",
+      "title": "Non header first partition"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the length field of the first KLV Fill item says 8173 bytes. This breaks ST 377-1:2011 §6.3.1 (klv length overrun), reported as an error.",
+      "expected": {
+        "code": "ST377-1:2011:6.3.1/KlvLengthOverrun",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/klv-length-overrun",
+      "rule": "MXF files shall consist of a contiguous sequence of KLV coded data packets; all data within an MXF file (except for the optional Run-In) shall be KLV coded with no gaps (§6.3.1): a KLV item declares a length that runs past the partition pack of the next partition or the end of the file.",
+      "standard": "ST 377-1:2011",
+      "title": "Klv length overrun"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, entry 2 of the Random Index Pack is left out. This breaks ST 377-1:2011 §12.2 (random index pack incomplete), reported as an error.",
+      "expected": {
+        "code": "ST377-1:2011:12.2/RandomIndexPackIncomplete",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/random-index-pack-incomplete",
+      "rule": "If an MXF file contains N Partitions the RIP Table shall contain N pairs, and every Partition shall be indexed if the Random Index Pack exists (§12.2): a partition pack is missing from the Random Index Pack.",
+      "standard": "ST 377-1:2011",
+      "title": "Random index pack incomplete"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the essence containers are set to the UL 060e2b34.0401010d.0d010301.020c0200. This breaks ST 377-1:2011 §7.1 (partition essence containers incomplete), reported as an error.",
+      "expected": {
+        "code": "ST377-1:2011:7.1/PartitionEssenceContainersIncomplete",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/partition-essence-containers-incomplete",
+      "rule": "The EssenceContainers batch of a Closed Partition Pack shall contain all values that appear in the Essence Container property of the File Descriptors of the Top-Level File Packages that describe internal essence (§7.1).",
+      "standard": "ST 377-1:2011",
+      "title": "Partition essence containers incomplete"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with these changes: in the picture Track File, the header partition is marked open and incomplete; the essence containers of the header partition are set to the UL 060e2b34.0401010d.0d010301.020c0200. This goes against the recommendation of ST 377-1:2011 §7.1 (open partition essence containers incomplete); imferno reports it as a warning.",
+      "expected": {
+        "code": "ST377-1:2011:7.1/OpenPartitionEssenceContainersIncomplete",
+        "severity": "Warning"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/open-partition-essence-containers-incomplete",
+      "rule": "The EssenceContainers batch of an Open Partition Pack should be complete and correct; it lacks a value that appears in the Essence Container property of a File Descriptor of a Top-Level File Package (§7.1).",
+      "standard": "ST 377-1:2011",
+      "title": "Open partition essence containers incomplete"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with these changes: in the picture Track File, an Event Track over the whole file whose DM Segment holds a ProductionFramework is added to the file package; the TrackSegment of the EventTrack is removed. This breaks ST 377-1:2011 Annex B.6 (track sequence missing), reported as an error.",
+      "expected": {
+        "code": "ST377-1:2011:B.6/TrackSequenceMissing",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/track-sequence-missing",
+      "rule": "A Track shall carry its Sequence, the strong reference to its Sequence set (Annex B.6, Req).",
+      "standard": "ST 377-1:2011",
+      "title": "Track sequence missing"
+    },
+    {
+      "base": "presets/app2e2020-base",
       "description": "The App #2E 2020 base package with one change: in the picture Track File, the operational pattern is set to the UL 060e2b34.04010101.0d010201.01020100. This breaks ST 2067-2:2020 §5.1.1 (operational pattern not OP1A), reported as an error.",
       "expected": {
         "code": "ST2067-2:2020:5.1.1/OperationalPatternNotOP1A",

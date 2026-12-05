@@ -12,14 +12,6 @@ ST2067-21/J2KBcpResolution
 ST2067-21/Resolution
 ST2067-21/StereoscopicInterlaced
 ST2067-5/MpegDescriptorItemMissing
-ST377-1/KlvLengthOverrun
-ST377-1/NoEssenceContainers
-ST377-1/NonHeaderFirstPartition
-ST377-1/NotMxf
-ST377-1/OpenPartitionEssenceContainersIncomplete
-ST377-1/PartitionEssenceContainersIncomplete
-ST377-1/RandomIndexPackIncomplete
-ST377-1/TrackSequenceMissing
 ST377-4/SoundfieldGroupUnreferenced
 ST429-9/AssetMapFileName
 ST429-9/AssetMapFolderNameTooLong

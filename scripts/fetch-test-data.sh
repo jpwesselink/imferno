@@ -3,6 +3,13 @@ set -euo pipefail
 
 # Fetch MXF test fixtures from GitHub Release assets.
 # These are not stored in git — run this before `cargo test`.
+#
+# The archive is downloaded and unpacked once into a cache shared by every
+# checkout and worktree (IMFERNO_TEST_DATA_CACHE, default
+# ~/.cache/imferno). Each checkout gets hard links to the cached files
+# (copies when the cache is on another file system), so a new worktree
+# costs no download and no disk space. Not symbolic links: a sample
+# package holding one would be reported as such (ST 429-9).
 
 REPO="jpwesselink/imferno"
 TAG="test-data-v1"
@@ -41,15 +48,23 @@ if [ "${1:-}" != "--force" ] && [ -f "$STAMP" ] && [ "$(cat "$STAMP")" = "$LAYOU
     exit 0
 fi
 
-echo "Downloading test data from github.com/$REPO/releases/tag/$TAG ..."
-
-TMPDIR="$(mktemp -d)"
-trap 'rm -rf "$TMPDIR"' EXIT
-
-gh release download "$TAG" -p "$ARCHIVE" -R "$REPO" -D "$TMPDIR"
-EXTRACT="$TMPDIR/extract"
-mkdir -p "$EXTRACT"
-tar xzf "$TMPDIR/$ARCHIVE" -C "$EXTRACT"
+CACHE="${IMFERNO_TEST_DATA_CACHE:-$HOME/.cache/imferno}/$TAG"
+EXTRACT="$CACHE/extract"
+if [ "${1:-}" = "--force" ] || [ ! -f "$CACHE/.complete" ]; then
+    echo "Downloading test data from github.com/$REPO/releases/tag/$TAG ..."
+    rm -rf "$CACHE"
+    mkdir -p "$CACHE"
+    TMPDIR="$(mktemp -d)"
+    trap 'rm -rf "$TMPDIR"' EXIT
+    gh release download "$TAG" -p "$ARCHIVE" -R "$REPO" -D "$TMPDIR"
+    mkdir -p "$EXTRACT"
+    tar xzf "$TMPDIR/$ARCHIVE" -C "$EXTRACT"
+    # macOS AppleDouble files (._*) in the archive are metadata, not fixtures.
+    find "$EXTRACT" -type f -name '._*' -delete
+    touch "$CACHE/.complete"
+else
+    echo "Using cached test data in $CACHE"
+fi
 
 # Some sample package directories were renamed after the archive was made.
 # A file whose archive directory no longer exists goes to the sibling
@@ -65,8 +80,6 @@ is_subsequence() { # $1 within $2
     [ "$i" -eq "${#a}" ]
 }
 
-# macOS AppleDouble files (._*) in the archive are metadata, not fixtures.
-find "$EXTRACT" -type f -name '._*' -delete
 COUNT=$(find "$EXTRACT" -type f | wc -l | tr -d ' ')
 
 # Archive directories missing from the checkout, listed before anything is
@@ -100,8 +113,8 @@ while IFS= read -r -d '' f; do
         fi
     fi
     mkdir -p "$ROOT/$dest"
-    mv "$f" "$ROOT/$dest/$base"
+    ln -f "$f" "$ROOT/$dest/$base" 2> /dev/null || cp -f "$f" "$ROOT/$dest/$base"
 done < <(find "$EXTRACT" -type f -print0)
 
 echo "$LAYOUT" > "$STAMP"
-echo "Placed $COUNT MXF files in test-data/"
+echo "Linked $COUNT MXF files into test-data/"

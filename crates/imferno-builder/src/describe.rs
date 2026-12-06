@@ -641,6 +641,9 @@ fn track_change(role: &str, field: &str, value: &str) -> Said {
         let (set, item) = rest.split_once('/').unwrap_or((rest, ""));
         let item = item.to_string();
         let set = set_words(set);
+        if v == "repeat" {
+            return track(format!("{set} carries its {item} item twice"));
+        }
         let mut item = item;
         let value = if v == "remove" {
             None

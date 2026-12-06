@@ -690,7 +690,15 @@ pub struct RawSets {
     pub material_packages: usize,
     /// Essence Container Data sets.
     pub essence_data_sets: usize,
+    /// The most ConformsToSpecifications items one Preface set carries
+    /// (the RegXML keeps only the first).
+    pub preface_conforms_to: usize,
 }
+
+/// The ConformsToSpecifications item: 060e2b34.0101010x.01020210.02040000.
+const CONFORMS_TO_SPECIFICATIONS: [u8; 16] = [
+    0x06, 0x0e, 0x2b, 0x34, 0x01, 0x01, 0x01, 0x00, 0x01, 0x02, 0x02, 0x10, 0x02, 0x04, 0x00, 0x00,
+];
 
 /// Most local sets read from one header metadata.
 const MAX_SETS: usize = 200_000;
@@ -1321,6 +1329,17 @@ fn raw_sets_of(dict: &MetaDictionary, sets: &[LocalSet]) -> RawSets {
         };
         out.material_packages += usize::from(is_structural(&key, 0x36));
         out.essence_data_sets += usize::from(is_structural(&key, 0x23));
+        if is_structural(&key, 0x2f) {
+            let n = set
+                .items
+                .iter()
+                .filter(|i| {
+                    auid_bytes(&i.key)
+                        .is_some_and(|k| unversioned(&k) == CONFORMS_TO_SPECIFICATIONS)
+                })
+                .count();
+            out.preface_conforms_to = out.preface_conforms_to.max(n);
+        }
         let has_generation = set
             .items
             .iter()

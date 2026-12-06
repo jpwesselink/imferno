@@ -288,7 +288,12 @@ fn is_picture_class(class: &str) -> bool {
 
 /// Whether a descriptor is used by a stereoscopic Resource.
 pub(super) fn is_stereoscopic(stereo: &HashSet<String>, ed: &EssenceDescriptor) -> bool {
-    stereo.contains(&norm_id(&ed.id.to_string()))
+    is_listed(stereo, ed)
+}
+
+/// Whether the Id of `ed` is one of `ids` (as from [`main_image_descriptors`]).
+pub(super) fn is_listed(ids: &HashSet<String>, ed: &EssenceDescriptor) -> bool {
+    ids.contains(&norm_id(&ed.id.to_string()))
 }
 
 impl App2E {

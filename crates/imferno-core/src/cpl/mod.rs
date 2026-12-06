@@ -3987,13 +3987,15 @@ pub(crate) fn count_application_identification(xml: &str) -> usize {
 pub(crate) const ST2067_21_NAMESPACE: &str = "http://www.smpte-ra.org/schemas/2067-21/2016";
 
 /// How many MaxCLL and MaxFALL elements of [`ST2067_21_NAMESPACE`] the
-/// root element's ExtensionProperties holds, as (MaxCLL, MaxFALL).
+/// root element's ExtensionProperties (in the root's own CPL namespace)
+/// holds, as (MaxCLL, MaxFALL).
 pub(crate) fn count_max_cll_max_fall(xml: &str) -> (usize, usize) {
     use quick_xml::events::Event;
     use quick_xml::name::ResolveResult;
     let mut reader = quick_xml::NsReader::from_str(xml);
     let mut depth = 0usize;
     let mut in_ext = false;
+    let mut root_ns: Option<String> = None;
     let (mut cll, mut fall) = (0, 0);
     loop {
         let (ns, event) = match reader.read_resolved_event() {
@@ -4014,7 +4016,17 @@ pub(crate) fn count_max_cll_max_fall(xml: &str) -> (usize, usize) {
             _ => continue,
         };
         let local = e.local_name();
-        if depth == 1 && opens && local.as_ref() == "ExtensionProperties" {
+        if depth == 0 {
+            // The CPL namespace of this document is that of its root.
+            root_ns = match &ns {
+                ResolveResult::Bound(n) => Some(n.as_ref().to_owned()),
+                _ => None,
+            };
+        } else if depth == 1
+            && opens
+            && local.as_ref() == "ExtensionProperties"
+            && matches!(&ns, ResolveResult::Bound(n) if Some(n.as_ref()) == root_ns.as_deref())
+        {
             in_ext = true;
         } else if depth == 2 && in_ext {
             let ours = matches!(&ns, ResolveResult::Bound(n) if n.as_ref() == ST2067_21_NAMESPACE);

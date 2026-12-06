@@ -110,6 +110,14 @@ severity is the default of that edition.
 | [`ST377-4:2021:5.1.2.1/SoundfieldGroupUnreferenced`](/imferno/beta/reference/requirements/st377-4#ST377-4:2021:5.1.2.1/SoundfieldGroupUnreferenced) | error |  |
 | [`ST377-4:2012:6.3.6/RFC5646SpokenLanguageSyntax`](/imferno/beta/reference/requirements/st377-4#ST377-4:2012:6.3.6/RFC5646SpokenLanguageSyntax) | error |  |
 | [`ST377-4:2021:6.3.6/RFC5646SpokenLanguageSyntax`](/imferno/beta/reference/requirements/st377-4#ST377-4:2021:6.3.6/RFC5646SpokenLanguageSyntax) | warning |  |
+| [`ST377-4:2021:6.3.12/MCAPartitionNumberKindUnpaired`](/imferno/beta/reference/requirements/st377-4#ST377-4:2021:6.3.12/MCAPartitionNumberKindUnpaired) | error |  |
+| [`ST377-4:2021:6.3.15/MCAContentWithoutUseClass`](/imferno/beta/reference/requirements/st377-4#ST377-4:2021:6.3.15/MCAContentWithoutUseClass) | error |  |
+| [`ST377-4:2021:6.3.16/MCAUseClassWithoutContent`](/imferno/beta/reference/requirements/st377-4#ST377-4:2021:6.3.16/MCAUseClassWithoutContent) | error |  |
+| [`ST377-4:2021:6.3.19/SpokenLanguageAttributeWithoutLanguage`](/imferno/beta/reference/requirements/st377-4#ST377-4:2021:6.3.19/SpokenLanguageAttributeWithoutLanguage) | error |  |
+| [`ST377-4:2021:6.3.20/AdditionalSpokenLanguagesWithoutLanguage`](/imferno/beta/reference/requirements/st377-4#ST377-4:2021:6.3.20/AdditionalSpokenLanguagesWithoutLanguage) | error |  |
+| [`ST377-4:2021:6.3.20/AdditionalSpokenLanguagesSyntax`](/imferno/beta/reference/requirements/st377-4#ST377-4:2021:6.3.20/AdditionalSpokenLanguagesSyntax) | error |  |
+| [`ST377-4:2021:6.3.21/AdditionalLanguageAttributesWithoutLanguages`](/imferno/beta/reference/requirements/st377-4#ST377-4:2021:6.3.21/AdditionalLanguageAttributesWithoutLanguages) | error |  |
+| [`ST377-4:2021:6.3.21/AdditionalLanguageAttributesCount`](/imferno/beta/reference/requirements/st377-4#ST377-4:2021:6.3.21/AdditionalLanguageAttributesCount) | warning |  |
 
 
 ## SMPTE ST 429-6 — MXF Track File Essence Encryption
@@ -1489,6 +1497,10 @@ severity is the default of that edition.
 | [`ST2067-201:2026:5.10.3/SoundfieldLabelItemMissing`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2026:5.10.3/SoundfieldLabelItemMissing) | warning |  |
 | [`ST2067-201:2026:5.10.3/MCAContentInvalid`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2026:5.10.3/MCAContentInvalid) | error |  |
 | [`ST2067-201:2026:5.10.3/MCAUseClassInvalid`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2026:5.10.3/MCAUseClassInvalid) | error |  |
+| [`ST2067-201:2026:5.10.3/MCAUseClassNotForContent`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2026:5.10.3/MCAUseClassNotForContent) | error |  |
+| [`ST2067-201:2019:B/ConformsToSpecificationsRepeated`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2019:B/ConformsToSpecificationsRepeated) | error |  |
+| [`ST2067-201:2021:B/ConformsToSpecificationsRepeated`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2021:B/ConformsToSpecificationsRepeated) | error |  |
+| [`ST2067-201:2026:B/ConformsToSpecificationsRepeated`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2026:B/ConformsToSpecificationsRepeated) | error |  |
 
 
 ## SMPTE ST 2067-202 — ISXD Plug-in

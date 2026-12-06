@@ -1,13 +1,13 @@
 {
   "counts": {
-    "checkedRequirements": 1041,
-    "checkedRequirementsEditionExplicit": 429,
-    "checkedRequirementsWithTests": 912,
-    "rules": 736,
+    "checkedRequirements": 1047,
+    "checkedRequirementsEditionExplicit": 433,
+    "checkedRequirementsWithTests": 916,
+    "rules": 746,
     "rulesNegativeOnly": 0,
-    "rulesWithTests": 686,
+    "rulesWithTests": 696,
     "rulesWithoutTests": 50,
-    "testFunctions": 2019
+    "testFunctions": 2023
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -30150,20 +30150,35 @@
       "edition": "2019",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the IAB Soundfield Label SubDescriptor and the items this standard sets are checked; the other ST 377-4 constraints on the label (for example MCALinkID) are not",
       "rules": [
         "ST2067-201:2019:5.10.2/SubDescriptorMissing",
-        "ST2067-201:2019:5.10.4/MCALabelDictionaryIDInvalid"
+        "ST2067-201:2019:5.10.2/SubDescriptorDuplicate",
+        "ST2067-201:2019:5.10.4/MCALabelDictionaryIDMissing",
+        "ST2067-201:2019:5.10.4/MCALabelDictionaryIDInvalid",
+        "ST2067-201:2019:5.10.4/MCATagSymbolMissing",
+        "ST2067-201:2019:C.2/MCAChannelIDForbidden",
+        "ST377-4/MCALinkIDMissing",
+        "ST377-4/MCALinkIDNotUnique",
+        "ST377-4/MCATagSymbolSyntax",
+        "ST377-4/RFC5646SpokenLanguageSyntax"
       ],
       "spec": "ST 2067-201",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "An IAB Track File uses the MCA Label framework of ST 377-4 as Annex C extends it",
-      "testedInEdition": true,
+      "testedInEdition": false,
       "tests": [
         "crates/corpus-tests/tests/app2e_iab.rs:iab2021_invalid_missing_subdescriptor",
         "crates/corpus-tests/tests/app2e_iab.rs:iab2021_invalid_wrong_subdescriptor",
         "crates/corpus-tests/tests/app2e_iab.rs:iab2021_invalid_wrong_subdescriptor_values",
+        "crates/imferno-core/src/mxf/audio_mca.rs:flags_duplicate_mca_link_id",
+        "crates/imferno-core/src/mxf/audio_mca.rs:flags_malformed_mca_tag_symbol",
+        "crates/imferno-core/src/mxf/audio_mca.rs:flags_malformed_spoken_language",
+        "crates/imferno-core/src/mxf/audio_mca.rs:flags_missing_mca_link_ids",
+        "crates/imferno-core/src/mxf/audio_mca.rs:gosg_link_id_does_not_hide_a_channel_without_one",
+        "crates/imferno-core/src/mxf/audio_mca.rs:iab_soundfield_label_without_mca_link_id_fires",
+        "crates/imferno-core/src/mxf/audio_mca.rs:st377_4_label_rules_run_on_the_iab_soundfield_label",
+        "crates/imferno-core/src/mxf/iab_labeling.rs:flags_mca_channel_id_in_iab_soundfield_label",
         "crates/imferno-core/src/mxf/iab_labeling.rs:flags_missing_and_duplicate_soundfield_label"
       ]
     },
@@ -30435,14 +30450,19 @@
       "clause": "B",
       "document": "https://pub.smpte.org/doc/st2067-201/20190619-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "imferno does not count the ConformsToSpecifications items of the Preface set",
-      "rules": [],
+      "rules": [
+        "ST2067-201:2019:B/ConformsToSpecificationsRepeated"
+      ],
       "spec": "ST 2067-201",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "The Preface holds at most one ConformsToSpecifications item",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_labeling.rs:a_repeated_conforms_to_specifications_item_fires_in_every_edition"
+      ]
     },
     {
       "clause": "B",
@@ -31006,22 +31026,37 @@
       "clause": "5.10.1",
       "document": "https://pub.smpte.org/doc/st2067-201/20201109-pub/",
       "edition": "2021",
-      "editionExplicit": true,
+      "editionExplicit": false,
       "n": 1,
-      "reason": "the IAB Soundfield Label SubDescriptor and the items this standard sets are checked; the other ST 377-4 constraints on the label (for example MCALinkID) are not",
       "rules": [
         "ST2067-201:2021:5.10.2/SubDescriptorMissing",
-        "ST2067-201:2021:5.10.4/MCALabelDictionaryIDInvalid"
+        "ST2067-201:2021:5.10.2/SubDescriptorDuplicate",
+        "ST2067-201:2021:5.10.4/MCALabelDictionaryIDMissing",
+        "ST2067-201:2021:5.10.4/MCALabelDictionaryIDInvalid",
+        "ST2067-201:2021:5.10.4/MCATagSymbolMissing",
+        "ST2067-201:2021:C.2/MCAChannelIDForbidden",
+        "ST377-4/MCALinkIDMissing",
+        "ST377-4/MCALinkIDNotUnique",
+        "ST377-4/MCATagSymbolSyntax",
+        "ST377-4/RFC5646SpokenLanguageSyntax"
       ],
       "spec": "ST 2067-201",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "An IAB Track File uses the MCA Label framework of ST 377-4 as Annex C extends it",
-      "testedInEdition": true,
+      "testedInEdition": false,
       "tests": [
         "crates/corpus-tests/tests/app2e_iab.rs:iab2021_invalid_missing_subdescriptor",
         "crates/corpus-tests/tests/app2e_iab.rs:iab2021_invalid_wrong_subdescriptor",
         "crates/corpus-tests/tests/app2e_iab.rs:iab2021_invalid_wrong_subdescriptor_values",
+        "crates/imferno-core/src/mxf/audio_mca.rs:flags_duplicate_mca_link_id",
+        "crates/imferno-core/src/mxf/audio_mca.rs:flags_malformed_mca_tag_symbol",
+        "crates/imferno-core/src/mxf/audio_mca.rs:flags_malformed_spoken_language",
+        "crates/imferno-core/src/mxf/audio_mca.rs:flags_missing_mca_link_ids",
+        "crates/imferno-core/src/mxf/audio_mca.rs:gosg_link_id_does_not_hide_a_channel_without_one",
+        "crates/imferno-core/src/mxf/audio_mca.rs:iab_soundfield_label_without_mca_link_id_fires",
+        "crates/imferno-core/src/mxf/audio_mca.rs:st377_4_label_rules_run_on_the_iab_soundfield_label",
+        "crates/imferno-core/src/mxf/iab_labeling.rs:flags_mca_channel_id_in_iab_soundfield_label",
         "crates/imferno-core/src/mxf/iab_labeling.rs:flags_missing_and_duplicate_soundfield_label"
       ]
     },
@@ -31293,14 +31328,19 @@
       "clause": "B",
       "document": "https://pub.smpte.org/doc/st2067-201/20201109-pub/",
       "edition": "2021",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "imferno does not count the ConformsToSpecifications items of the Preface set",
-      "rules": [],
+      "rules": [
+        "ST2067-201:2021:B/ConformsToSpecificationsRepeated"
+      ],
       "spec": "ST 2067-201",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "The Preface holds at most one ConformsToSpecifications item",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_labeling.rs:a_repeated_conforms_to_specifications_item_fires_in_every_edition"
+      ]
     },
     {
       "clause": "B",
@@ -31901,20 +31941,45 @@
       "edition": "2026",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the IAB Soundfield Label SubDescriptor and the items this standard sets are checked; the other ST 377-4 constraints on the label (for example MCALinkID) are not",
+      "reason": "the ST 377-4:2021 item rules run when the edition is pinned or the CPL's IAB descriptor shows ST 2067-201:2026 (IABMaxObjectCount or an IABChannelSubDescriptor); under an assumed :2026 the labels are checked against ST 377-4:2012",
       "rules": [
         "ST2067-201:2026:5.10.2/SubDescriptorMissing",
-        "ST2067-201:2026:5.10.4/MCALabelDictionaryIDInvalid"
+        "ST2067-201:2026:5.10.2/SubDescriptorDuplicate",
+        "ST2067-201:2026:5.10.4/MCALabelDictionaryIDMissing",
+        "ST2067-201:2026:5.10.4/MCALabelDictionaryIDInvalid",
+        "ST2067-201:2026:5.10.4/MCATagSymbolMissing",
+        "ST2067-201:2026:C.2/MCAChannelIDForbidden",
+        "ST377-4/MCALinkIDMissing",
+        "ST377-4/MCALinkIDNotUnique",
+        "ST377-4/MCATagSymbolSyntax",
+        "ST377-4/RFC5646SpokenLanguageSyntax",
+        "ST377-4/MCAPartitionNumberKindUnpaired",
+        "ST377-4/MCAContentWithoutUseClass",
+        "ST377-4/MCAUseClassWithoutContent",
+        "ST377-4/SpokenLanguageAttributeWithoutLanguage",
+        "ST377-4/AdditionalSpokenLanguagesWithoutLanguage",
+        "ST377-4/AdditionalSpokenLanguagesSyntax",
+        "ST377-4/AdditionalLanguageAttributesWithoutLanguages",
+        "ST377-4/AdditionalLanguageAttributesCount"
       ],
       "spec": "ST 2067-201",
       "status": "Not covered",
       "strength": "shall",
       "summary": "An IAB Track File uses the MCA Label framework of ST 377-4 as Annex C extends it",
-      "testedInEdition": true,
+      "testedInEdition": false,
       "tests": [
         "crates/corpus-tests/tests/app2e_iab.rs:iab2021_invalid_missing_subdescriptor",
         "crates/corpus-tests/tests/app2e_iab.rs:iab2021_invalid_wrong_subdescriptor",
         "crates/corpus-tests/tests/app2e_iab.rs:iab2021_invalid_wrong_subdescriptor_values",
+        "crates/imferno-core/src/mxf/audio_mca.rs:flags_duplicate_mca_link_id",
+        "crates/imferno-core/src/mxf/audio_mca.rs:flags_malformed_mca_tag_symbol",
+        "crates/imferno-core/src/mxf/audio_mca.rs:flags_malformed_spoken_language",
+        "crates/imferno-core/src/mxf/audio_mca.rs:flags_missing_mca_link_ids",
+        "crates/imferno-core/src/mxf/audio_mca.rs:gosg_link_id_does_not_hide_a_channel_without_one",
+        "crates/imferno-core/src/mxf/audio_mca.rs:iab_soundfield_label_without_mca_link_id_fires",
+        "crates/imferno-core/src/mxf/audio_mca.rs:st377_4_2021_item_pairs_are_checked_in_2021_only",
+        "crates/imferno-core/src/mxf/audio_mca.rs:st377_4_label_rules_run_on_the_iab_soundfield_label",
+        "crates/imferno-core/src/mxf/iab_labeling.rs:flags_mca_channel_id_in_iab_soundfield_label",
         "crates/imferno-core/src/mxf/iab_labeling.rs:flags_missing_and_duplicate_soundfield_label"
       ]
     },
@@ -32113,19 +32178,20 @@
       "clause": "5.10.3",
       "document": "https://pub.smpte.org/doc/st2067-201/20260325-pub/",
       "edition": "2026",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 9,
-      "reason": "the value is checked against Table 3 of ST 377-41:2023; which use classes go with which MCA Content (its Table 4) is not checked",
       "rules": [
-        "ST2067-201:2026:5.10.3/MCAUseClassInvalid"
+        "ST2067-201:2026:5.10.3/MCAUseClassInvalid",
+        "ST2067-201:2026:5.10.3/MCAUseClassNotForContent"
       ],
       "spec": "ST 2067-201",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "Table 7: MCA Use Class, when present, is set as ST 377-41:2023 §5.5 says",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/iab_track_file.rs:mca_content_and_use_class_values_are_checked_in_2026_only"
+        "crates/imferno-core/src/mxf/iab_track_file.rs:mca_content_and_use_class_values_are_checked_in_2026_only",
+        "crates/imferno-core/src/mxf/iab_track_file.rs:use_class_follows_table_4_of_st_377_41_in_2026_only"
       ]
     },
     {
@@ -32243,14 +32309,19 @@
       "clause": "B",
       "document": "https://pub.smpte.org/doc/st2067-201/20260325-pub/",
       "edition": "2026",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "imferno does not count the ConformsToSpecifications items of the Preface set",
-      "rules": [],
+      "rules": [
+        "ST2067-201:2026:B/ConformsToSpecificationsRepeated"
+      ],
       "spec": "ST 2067-201",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "The Preface holds at most one ConformsToSpecifications item",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_labeling.rs:a_repeated_conforms_to_specifications_item_fires_in_every_edition"
+      ]
     },
     {
       "clause": "B",
@@ -37610,7 +37681,8 @@
       "tests": [
         "crates/imferno-core/src/mxf/audio_mca.rs:flags_missing_mca_link_ids",
         "crates/imferno-core/src/mxf/audio_mca.rs:gosg_link_id_does_not_hide_a_channel_without_one",
-        "crates/imferno-core/src/mxf/audio_mca.rs:iab_soundfield_label_without_mca_link_id_fires"
+        "crates/imferno-core/src/mxf/audio_mca.rs:iab_soundfield_label_without_mca_link_id_fires",
+        "crates/imferno-core/src/mxf/audio_mca.rs:st377_4_label_rules_run_on_the_iab_soundfield_label"
       ]
     },
     {
@@ -37637,7 +37709,8 @@
         "crates/imferno-core/src/mxf/audio_mca.rs:flags_malformed_mca_tag_symbol"
       ],
       "tests": [
-        "crates/imferno-core/src/mxf/audio_mca.rs:flags_malformed_mca_tag_symbol"
+        "crates/imferno-core/src/mxf/audio_mca.rs:flags_malformed_mca_tag_symbol",
+        "crates/imferno-core/src/mxf/audio_mca.rs:st377_4_label_rules_run_on_the_iab_soundfield_label"
       ]
     },
     {
@@ -37653,7 +37726,64 @@
         "crates/imferno-core/src/mxf/audio_mca.rs:flags_malformed_spoken_language"
       ],
       "tests": [
-        "crates/imferno-core/src/mxf/audio_mca.rs:flags_malformed_spoken_language"
+        "crates/imferno-core/src/mxf/audio_mca.rs:flags_malformed_spoken_language",
+        "crates/imferno-core/src/mxf/audio_mca.rs:st377_4_label_rules_run_on_the_iab_soundfield_label"
+      ]
+    },
+    {
+      "id": "ST377-4/MCAPartitionNumberKindUnpaired",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/audio_mca.rs:st377_4_2021_item_pairs_are_checked_in_2021_only"
+      ]
+    },
+    {
+      "id": "ST377-4/MCAContentWithoutUseClass",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/audio_mca.rs:st377_4_2021_item_pairs_are_checked_in_2021_only"
+      ]
+    },
+    {
+      "id": "ST377-4/MCAUseClassWithoutContent",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/audio_mca.rs:st377_4_2021_item_pairs_are_checked_in_2021_only"
+      ]
+    },
+    {
+      "id": "ST377-4/SpokenLanguageAttributeWithoutLanguage",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/audio_mca.rs:st377_4_2021_item_pairs_are_checked_in_2021_only"
+      ]
+    },
+    {
+      "id": "ST377-4/AdditionalSpokenLanguagesWithoutLanguage",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/audio_mca.rs:st377_4_2021_item_pairs_are_checked_in_2021_only"
+      ]
+    },
+    {
+      "id": "ST377-4/AdditionalSpokenLanguagesSyntax",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/audio_mca.rs:st377_4_2021_item_pairs_are_checked_in_2021_only"
+      ]
+    },
+    {
+      "id": "ST377-4/AdditionalLanguageAttributesWithoutLanguages",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/audio_mca.rs:st377_4_2021_item_pairs_are_checked_in_2021_only"
+      ]
+    },
+    {
+      "id": "ST377-4/AdditionalLanguageAttributesCount",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/audio_mca.rs:st377_4_2021_item_pairs_are_checked_in_2021_only"
       ]
     },
     {
@@ -42281,7 +42411,24 @@
       "id": "ST2067-201/MCAUseClassInvalid",
       "negativeTests": [],
       "tests": [
-        "crates/imferno-core/src/mxf/iab_track_file.rs:mca_content_and_use_class_values_are_checked_in_2026_only"
+        "crates/imferno-core/src/mxf/iab_track_file.rs:mca_content_and_use_class_values_are_checked_in_2026_only",
+        "crates/imferno-core/src/mxf/iab_track_file.rs:use_class_follows_table_4_of_st_377_41_in_2026_only"
+      ]
+    },
+    {
+      "id": "ST2067-201/MCAUseClassNotForContent",
+      "negativeTests": [
+        "crates/imferno-core/src/mxf/iab_track_file.rs:use_class_follows_table_4_of_st_377_41_in_2026_only"
+      ],
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_track_file.rs:use_class_follows_table_4_of_st_377_41_in_2026_only"
+      ]
+    },
+    {
+      "id": "ST2067-201/ConformsToSpecificationsRepeated",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_labeling.rs:a_repeated_conforms_to_specifications_item_fires_in_every_edition"
       ]
     },
     {

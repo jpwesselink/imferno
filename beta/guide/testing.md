@@ -19,10 +19,10 @@ one row in a traceability matrix: standard, edition, clause, requirement, the
 rules that check it, and the tests of those rules.
 
 - 2177 requirement rows, for 26 editions of 14 standards.
-- 1041 requirements are checked by rules. For 912 of them, each of
+- 1047 requirements are checked by rules. For 916 of them, each of
   their rules has a test that asserts the rule fires. A test that only shows a
   rule stays silent does not count.
-- 686 of the 736 rules have such a test. The rest are listed in
+- 696 of the 746 rules have such a test. The rest are listed in
   `xtask/known-untested.txt`, which may only shrink.
 
 The counts are per edition: a test that names a rule in another edition does
@@ -53,7 +53,7 @@ under `test-data/generated/`; the last part of the name is enough when no
 other case ends the same way. The package's README and CPL Annotation carry the
 case name, the recipe hash and the builder format, so they say which recipe
 made the bytes. The same recipe and builder format give the same bytes: the
-698 recipes are committed with the SHA-256 of each
+708 recipes are committed with the SHA-256 of each
 package's files, and a test fails when those bytes change while the recipe
 and the builder format did not.
 
@@ -133,10 +133,10 @@ thing and must give exactly the findings expected.
 | `app2e2020-mcatitle-missing` |  | exactly its findings |
 
 
-**One fault, one rule.** 623 rule cases each start from the
+**One fault, one rule.** 633 rule cases each start from the
 `app2e2020-base` preset and change exactly one thing. Each must raise exactly its
-rule, with its severity, and nothing else. 593 of the 736
-checks have such a sample package (612 of the 1572 rule codes,
+rule, with its severity, and nothing else. 603 of the 746
+checks have such a sample package (622 of the 1584 rule codes,
 counting each edition of a check separately). More are added with every
 release: first the checks on CPL, Packing List and Asset Map XML, then the
 MXF header metadata items, then the package kinds the builder cannot make yet.
@@ -146,7 +146,7 @@ The Rules section of each standard's page links the package, for example
 | Standard | Rules (per edition) | With a test package |
 | --- | --- | --- |
 | [SMPTE ST 377-1 — MXF File Format](/imferno/beta/reference/requirements/st377-1#rules) | 62 | 30 |
-| [SMPTE ST 377-4 — MXF Multichannel Audio Labeling](/imferno/beta/reference/requirements/st377-4#rules) | 12 | 6 |
+| [SMPTE ST 377-4 — MXF Multichannel Audio Labeling](/imferno/beta/reference/requirements/st377-4#rules) | 20 | 14 |
 | [SMPTE ST 429-6 — MXF Track File Essence Encryption](/imferno/beta/reference/requirements/st429-6#rules) | 16 | 16 |
 | [SMPTE ST 429-8 — Packing List](/imferno/beta/reference/requirements/st429-8#rules) | 20 | 18 |
 | [SMPTE ST 429-9 — Asset Mapping and File Segmentation](/imferno/beta/reference/requirements/st429-9#rules) | 24 | 18 |
@@ -159,7 +159,7 @@ The Rules section of each standard's page links the package, for example
 | [SMPTE ST 2067-20 — Application #2](/imferno/beta/reference/requirements/st2067-20#rules) | 105 | 50 |
 | [SMPTE ST 2067-21 — Application #2E](/imferno/beta/reference/requirements/st2067-21#rules) | 309 | 90 |
 | [SMPTE ST 2067-50 — Application #5 ACES](/imferno/beta/reference/requirements/st2067-50#rules) | 30 | 26 |
-| [SMPTE ST 2067-201 — IAB Level 0 Plug-in](/imferno/beta/reference/requirements/st2067-201#rules) | 107 | 36 |
+| [SMPTE ST 2067-201 — IAB Level 0 Plug-in](/imferno/beta/reference/requirements/st2067-201#rules) | 111 | 38 |
 | [SMPTE ST 2067-202 — ISXD Plug-in](/imferno/beta/reference/requirements/st2067-202#rules) | 15 | 12 |
 | [SMPTE ST 2067-203 — MGA S-ADM Audio Plug-in](/imferno/beta/reference/requirements/st2067-203#rules) | 38 | 37 |
 | [SMPTE ST 2067-204 — Audio with ADM Metadata Plug-in](/imferno/beta/reference/requirements/st2067-204#rules) | 17 | 14 |
@@ -263,15 +263,15 @@ seed once the crash is fixed, so every such pull request checks it again.
 Rules are edition-exact. Each rule lists, per edition of its standard, the
 clause it comes from, or that the edition does not contain it. A finding's
 code names the edition that was applied, for example
-`ST2067-3:2016:7.2/SegmentDuration`. There are 1572 rule codes, one per
-rule and edition; 1475 of them have been checked against that edition's
+`ST2067-3:2016:7.2/SegmentDuration`. There are 1584 rule codes, one per
+rule and edition; 1487 of them have been checked against that edition's
 text (marked `✓` in the Rules sections).
 
 Where a standard is unclear, or two clauses contradict each other, the rule
 records an interpretation: what imferno does and why. It is shown as
 "Interpretation" under the rule in the Rules section of the standard's page,
 for example [ST 2067-2](/imferno/beta/reference/requirements/st2067-2.md#rules).
-925 rule codes carry one. 0 clauses known or suspected to be
+937 rule codes carry one. 0 clauses known or suspected to be
 wrong are marked `†` until they are corrected.
 
 ## Reproduce

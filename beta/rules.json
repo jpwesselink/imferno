@@ -467,6 +467,54 @@
               "code": "ST377-4:2021:6.3.6/RFC5646SpokenLanguageSyntax",
               "defaultSeverity": "warn",
               "description": "The RFC 5646 Spoken Language item value shall be a hyphen-separated ISO-8 string conforming to RFC 5646 (2012 §6.3.6); it is an ISO7 string conforming to RFC 5646 (2021 §6.3.6): the value of an MCA label sub-descriptor is not a well-formed RFC 5646 language tag."
+            },
+            {
+              "category": "Audio",
+              "code": "ST377-4:2021:6.3.12/MCAPartitionNumberKindUnpaired",
+              "defaultSeverity": "error",
+              "description": "MCA Partition Number shall be present if and only if MCA Partition Kind is present (2021 §6.3.12): a label carries one of the two without the other."
+            },
+            {
+              "category": "Audio",
+              "code": "ST377-4:2021:6.3.15/MCAContentWithoutUseClass",
+              "defaultSeverity": "error",
+              "description": "MCA Content shall only be present when the MCA Use Class item is present (2021 §6.3.15): a label carries MCA Content without MCA Use Class."
+            },
+            {
+              "category": "Audio",
+              "code": "ST377-4:2021:6.3.16/MCAUseClassWithoutContent",
+              "defaultSeverity": "error",
+              "description": "MCA Use Class shall only be present when the MCA Content item is present (2021 §6.3.16): a label carries MCA Use Class without MCA Content."
+            },
+            {
+              "category": "Audio",
+              "code": "ST377-4:2021:6.3.19/SpokenLanguageAttributeWithoutLanguage",
+              "defaultSeverity": "error",
+              "description": "If the RFC 5646 Spoken Language item is absent or null, the MCA Spoken Language Attribute shall not be present (2021 §6.3.19)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST377-4:2021:6.3.20/AdditionalSpokenLanguagesWithoutLanguage",
+              "defaultSeverity": "error",
+              "description": "If the RFC 5646 Spoken Language is absent, the RFC 5646 Additional Spoken Languages shall not be present (2021 §6.3.20)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST377-4:2021:6.3.20/AdditionalSpokenLanguagesSyntax",
+              "defaultSeverity": "error",
+              "description": "The RFC 5646 Additional Spoken Languages item, if present, shall list additional spoken languages with entries conforming to RFC 5646, separated by white space (2021 §6.3.20): an entry is not a well-formed RFC 5646 language tag."
+            },
+            {
+              "category": "Audio",
+              "code": "ST377-4:2021:6.3.21/AdditionalLanguageAttributesWithoutLanguages",
+              "defaultSeverity": "error",
+              "description": "If the RFC 5646 Additional Spoken Languages item is absent, the MCA Additional Spoken Language Attributes shall not be present (2021 §6.3.21)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST377-4:2021:6.3.21/AdditionalLanguageAttributesCount",
+              "defaultSeverity": "warn",
+              "description": "There shall be an attribute entry for each RFC 5646 Additional Spoken Languages language, separated by white space (2021 §6.3.21): the MCA Additional Language Attributes of a label have another number of entries than its additional spoken languages."
             }
           ],
           "title": "2021"
@@ -8026,6 +8074,12 @@
               "code": "ST2067-201:2019:5.10.3/SoundfieldLabelItemMissing",
               "defaultSeverity": "warn",
               "description": "The items Table 4.7 (2026: Table 7) says should be present in the IAB Soundfield Label SubDescriptor (§5.10.3): 2019 and 2021 MCA Audio Content Kind, MCA Audio Element Kind, MCA Title and MCA Title Version; 2026 MCA Title, MCA Title Version, MCA Content and MCA Use Class. One of them is absent."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2019:B/ConformsToSpecificationsRepeated",
+              "defaultSeverity": "error",
+              "description": "The Preface Set shall contain 0 or 1 instances of the ConformsToSpecifications element (Annex B): the Preface of an IAB Track File carries the item more than once."
             }
           ],
           "title": "2019"
@@ -8235,6 +8289,12 @@
               "code": "ST2067-201:2021:5.10.3/SoundfieldLabelItemMissing",
               "defaultSeverity": "warn",
               "description": "The items Table 4.7 (2026: Table 7) says should be present in the IAB Soundfield Label SubDescriptor (§5.10.3): 2019 and 2021 MCA Audio Content Kind, MCA Audio Element Kind, MCA Title and MCA Title Version; 2026 MCA Title, MCA Title Version, MCA Content and MCA Use Class. One of them is absent."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2021:B/ConformsToSpecificationsRepeated",
+              "defaultSeverity": "error",
+              "description": "The Preface Set shall contain 0 or 1 instances of the ConformsToSpecifications element (Annex B): the Preface of an IAB Track File carries the item more than once."
             }
           ],
           "title": "2021"
@@ -8468,6 +8528,18 @@
               "code": "ST2067-201:2026:5.10.3/MCAUseClassInvalid",
               "defaultSeverity": "error",
               "description": "If present, MCA Use Class shall be set according to ST 377-41:2023 §5.5 (§5.10.3 Table 7): one of FCMP, ICMP, SMPL and SING (Table 3)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2026:5.10.3/MCAUseClassNotForContent",
+              "defaultSeverity": "error",
+              "description": "If present, MCA Use Class shall be set according to ST 377-41:2023 §5.5 (§5.10.3 Table 7), whose Table 4 (ST 377-41:2023 §5.5.2) allows only some use classes for each MCA Content: the label pairs an MCA Content with a use class Table 4 does not allow for it."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2026:B/ConformsToSpecificationsRepeated",
+              "defaultSeverity": "error",
+              "description": "The Preface Set shall contain 0 or 1 instances of the ConformsToSpecifications element (Annex B): the Preface of an IAB Track File carries the item more than once."
             }
           ],
           "title": "2026"

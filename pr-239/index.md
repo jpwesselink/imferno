@@ -90,9 +90,9 @@ Per edition: shall and should requirements covered, of those that can be checked
 | [2016](/imferno/pr-239/reference/requirements/st2067-20#2016) | 44 / 63+ ST 2067-2:2016 93 / 117 | — | 6 |
 | [ST 2067-21](/imferno/pr-239/reference/requirements/st2067-21) | Application #2E | [2014](/imferno/pr-239/reference/requirements/st2067-21#2014) | 5 / 6+ ST 2067-20:2013 42 / 62 | — | 0 |
 | [2016](/imferno/pr-239/reference/requirements/st2067-21#2016) | 11 / 17+ ST 2067-20:2016 42 / 60 | 1 / 1 | 6 |
-| [2020](/imferno/pr-239/reference/requirements/st2067-21#2020) | 52 / 70+ ST 2067-2:2020 92 / 115 | 1 / 1 | 12 |
-| [2023](/imferno/pr-239/reference/requirements/st2067-21#2023) | 53 / 91+ ST 2067-2:2020 92 / 115 | 2 / 2 | 12 |
-| [2026](/imferno/pr-239/reference/requirements/st2067-21#2026) | 52 / 90+ ST 2067-2:2020 92 / 115 | 2 / 3 | 12 |
+| [2020](/imferno/pr-239/reference/requirements/st2067-21#2020) | 50 / 70+ ST 2067-2:2020 92 / 115 | 1 / 1 | 12 |
+| [2023](/imferno/pr-239/reference/requirements/st2067-21#2023) | 51 / 91+ ST 2067-2:2020 92 / 115 | 2 / 2 | 12 |
+| [2026](/imferno/pr-239/reference/requirements/st2067-21#2026) | 50 / 90+ ST 2067-2:2020 92 / 115 | 2 / 3 | 12 |
 | [ST 2067-50](/imferno/pr-239/reference/requirements/st2067-50) | Application #5 ACES | [2018](/imferno/pr-239/reference/requirements/st2067-50#2018) | 30 / 47+ ST 2067-2:2016 93 / 117+ ST 2065-5:2016 31 / 45 | — | 7 |
 | [ST 2067-201](/imferno/pr-239/reference/requirements/st2067-201) | Immersive Audio Bitstream Level 0 Plug-in | [2019](/imferno/pr-239/reference/requirements/st2067-201#2019) | 19 / 37 | 6 / 6 | 3 |
 | [2021](/imferno/pr-239/reference/requirements/st2067-201#2021) | 18 / 36 | 6 / 6 | 3 |

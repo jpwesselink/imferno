@@ -29,9 +29,9 @@ check; n/m\* counts those no software can check from the files.
 | [2016](/imferno/pr-239/reference/requirements/st2067-20#2016) | 44 / 63+ ST 2067-2:2016 93 / 117 | — | 6 |
 | [ST 2067-21 Application #2E](/imferno/pr-239/reference/requirements/st2067-21) | [2014](/imferno/pr-239/reference/requirements/st2067-21#2014) | 5 / 6+ ST 2067-20:2013 42 / 62 | — | 0 |
 | [2016](/imferno/pr-239/reference/requirements/st2067-21#2016) | 11 / 17+ ST 2067-20:2016 42 / 60 | 1 / 1 | 6 |
-| [2020](/imferno/pr-239/reference/requirements/st2067-21#2020) | 52 / 70+ ST 2067-2:2020 92 / 115 | 1 / 1 | 12 |
-| [2023](/imferno/pr-239/reference/requirements/st2067-21#2023) | 53 / 91+ ST 2067-2:2020 92 / 115 | 2 / 2 | 12 |
-| [2026](/imferno/pr-239/reference/requirements/st2067-21#2026) | 52 / 90+ ST 2067-2:2020 92 / 115 | 2 / 3 | 12 |
+| [2020](/imferno/pr-239/reference/requirements/st2067-21#2020) | 50 / 70+ ST 2067-2:2020 92 / 115 | 1 / 1 | 12 |
+| [2023](/imferno/pr-239/reference/requirements/st2067-21#2023) | 51 / 91+ ST 2067-2:2020 92 / 115 | 2 / 2 | 12 |
+| [2026](/imferno/pr-239/reference/requirements/st2067-21#2026) | 50 / 90+ ST 2067-2:2020 92 / 115 | 2 / 3 | 12 |
 | [ST 2067-50 Application #5 ACES](/imferno/pr-239/reference/requirements/st2067-50) | [2018](/imferno/pr-239/reference/requirements/st2067-50#2018) | 30 / 47+ ST 2067-2:2016 93 / 117+ ST 2065-5:2016 31 / 45 | — | 7 |
 | [ST 2067-201 IAB](/imferno/pr-239/reference/requirements/st2067-201) | [2019](/imferno/pr-239/reference/requirements/st2067-201#2019) | 19 / 37 | 6 / 6 | 3 |
 | [2021](/imferno/pr-239/reference/requirements/st2067-201#2021) | 18 / 36 | 6 / 6 | 3 |
@@ -154,9 +154,9 @@ How requirements are counted:
 | [ST 2067-20](/imferno/pr-239/reference/requirements/st2067-20) | 2016 | 69 | 44 | 0 | 19 | 6 | 44 of 63 | 0 of 0 |
 | [ST 2067-21](/imferno/pr-239/reference/requirements/st2067-21) | 2014 | 6 | 5 | 0 | 1 | 0 | 5 of 6 | 0 of 0 |
 | [ST 2067-21](/imferno/pr-239/reference/requirements/st2067-21) | 2016 | 22 | 10 | 1 | 6 | 5 | 11 of 17 | 1 of 1 |
-| [ST 2067-21](/imferno/pr-239/reference/requirements/st2067-21) | 2020 | 81 | 51 | 1 | 18 | 11 | 52 of 70 | 1 of 1 |
-| [ST 2067-21](/imferno/pr-239/reference/requirements/st2067-21) | 2023 | 102 | 52 | 1 | 38 | 11 | 53 of 91 | 2 of 2 |
-| [ST 2067-21](/imferno/pr-239/reference/requirements/st2067-21) | 2026 | 101 | 51 | 1 | 38 | 11 | 52 of 90 | 2 of 3 |
+| [ST 2067-21](/imferno/pr-239/reference/requirements/st2067-21) | 2020 | 81 | 49 | 1 | 20 | 11 | 50 of 70 | 1 of 1 |
+| [ST 2067-21](/imferno/pr-239/reference/requirements/st2067-21) | 2023 | 102 | 50 | 1 | 40 | 11 | 51 of 91 | 2 of 2 |
+| [ST 2067-21](/imferno/pr-239/reference/requirements/st2067-21) | 2026 | 101 | 49 | 1 | 40 | 11 | 50 of 90 | 2 of 3 |
 | [ST 429-8](/imferno/pr-239/reference/requirements/st429-8) | 2007 | 30 | 19 | 7 | 0 | 4 | 26 of 26 | 0 of 0 |
 | [ST 429-9](/imferno/pr-239/reference/requirements/st429-9) | 2014 | 21 | 18 | 0 | 3 | 0 | 18 of 21 | 1 of 1 |
 | [ST 2067-201](/imferno/pr-239/reference/requirements/st2067-201) | 2019 | 40 | 19 | 0 | 18 | 3 | 19 of 37 | 6 of 6 |
@@ -200,10 +200,10 @@ What is measured, and what is not:
   have at least one positive test. The other 50 are listed in
   `xtask/known-untested.txt`, which may only shrink. A rule whose tests
   are all negative counts as untested (0 such rules now).
-- **Requirements**: of the 972 requirements checked by rules,
-  846 have a positive test for each of their rules. A test
+- **Requirements**: of the 966 requirements checked by rules,
+  840 have a positive test for each of their rules. A test
   that names a rule without an edition counts for every edition of that
-  rule. In 372 of them each rule's test names the edition:
+  rule. In 366 of them each rule's test names the edition:
   the rule's code in that edition, or its id when the rule exists in one
   edition only.
 

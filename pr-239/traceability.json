@@ -1,8 +1,8 @@
 {
   "counts": {
-    "checkedRequirements": 972,
-    "checkedRequirementsEditionExplicit": 372,
-    "checkedRequirementsWithTests": 846,
+    "checkedRequirements": 966,
+    "checkedRequirementsEditionExplicit": 366,
+    "checkedRequirementsWithTests": 840,
     "rules": 727,
     "rulesNegativeOnly": 0,
     "rulesWithTests": 677,
@@ -22507,11 +22507,12 @@
       "edition": "2020",
       "editionExplicit": true,
       "n": 2,
+      "reason": "the wrapping mode is read from the essence container label of the Track File's descriptor (and, for I1, from the element count in the key of the first picture element); the essence elements themselves are not read",
       "rules": [
         "ST2067-21:2020:6.1.1/WrappingNotP1"
       ],
       "spec": "ST 2067-21",
-      "status": "Covered",
+      "status": "Not covered",
       "strength": "shall",
       "summary": "Progressive essence is wrapped in ST 422 mode P1 (frame wrapping)",
       "testedInEdition": true,
@@ -22525,11 +22526,12 @@
       "edition": "2020",
       "editionExplicit": true,
       "n": 3,
+      "reason": "the wrapping mode is read from the essence container label of the Track File's descriptor (and, for I1, from the element count in the key of the first picture element); the essence elements themselves are not read",
       "rules": [
         "ST2067-21:2020:6.1.1/WrappingNotI1"
       ],
       "spec": "ST 2067-21",
-      "status": "Covered",
+      "status": "Not covered",
       "strength": "shall",
       "summary": "Interlaced essence is wrapped in ST 422 mode I1 (one field per KLV element)",
       "testedInEdition": true,
@@ -24254,11 +24256,12 @@
       "edition": "2023",
       "editionExplicit": true,
       "n": 2,
+      "reason": "the wrapping mode is read from the essence container label of the Track File's descriptor (and, for I1, from the element count in the key of the first picture element); the essence elements themselves are not read",
       "rules": [
         "ST2067-21:2023:6.1.1/WrappingNotP1"
       ],
       "spec": "ST 2067-21",
-      "status": "Covered",
+      "status": "Not covered",
       "strength": "shall",
       "summary": "Progressive essence is wrapped in ST 422 mode P1 (frame wrapping)",
       "testedInEdition": true,
@@ -24272,11 +24275,12 @@
       "edition": "2023",
       "editionExplicit": true,
       "n": 3,
+      "reason": "the wrapping mode is read from the essence container label of the Track File's descriptor (and, for I1, from the element count in the key of the first picture element); the essence elements themselves are not read",
       "rules": [
         "ST2067-21:2023:6.1.1/WrappingNotI1"
       ],
       "spec": "ST 2067-21",
-      "status": "Covered",
+      "status": "Not covered",
       "strength": "shall",
       "summary": "Interlaced essence is wrapped in ST 422 mode I1 (one field per KLV element)",
       "testedInEdition": true,
@@ -26527,11 +26531,12 @@
       "edition": "2026",
       "editionExplicit": true,
       "n": 2,
+      "reason": "the wrapping mode is read from the essence container label of the Track File's descriptor (and, for I1, from the element count in the key of the first picture element); the essence elements themselves are not read",
       "rules": [
         "ST2067-21:2026:7.1.2/WrappingNotP1"
       ],
       "spec": "ST 2067-21",
-      "status": "Covered",
+      "status": "Not covered",
       "strength": "shall",
       "summary": "Progressive essence is wrapped in ST 422 mode P1 (frame wrapping)",
       "testedInEdition": true,
@@ -26545,11 +26550,12 @@
       "edition": "2026",
       "editionExplicit": true,
       "n": 3,
+      "reason": "the wrapping mode is read from the essence container label of the Track File's descriptor (and, for I1, from the element count in the key of the first picture element); the essence elements themselves are not read",
       "rules": [
         "ST2067-21:2026:7.1.2/WrappingNotI1"
       ],
       "spec": "ST 2067-21",
-      "status": "Covered",
+      "status": "Not covered",
       "strength": "shall",
       "summary": "Interlaced essence is wrapped in ST 422 mode I1 (one field per KLV element)",
       "testedInEdition": true,

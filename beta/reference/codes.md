@@ -274,6 +274,9 @@ severity is the default of that edition.
 | [`ST2067-2:2013:6.9/SignatureIssuerName`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2013:6.9/SignatureIssuerName) | error |  |
 | [`ST2067-2:2016:6.9/SignatureIssuerName`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2016:6.9/SignatureIssuerName) | error |  |
 | [`ST2067-2:2020:6.9/SignatureIssuerName`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2020:6.9/SignatureIssuerName) | error |  |
+| [`ST2067-2:2013:6.9/SignatureIssuerNameNotStrict`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2013:6.9/SignatureIssuerNameNotStrict) | warning |  |
+| [`ST2067-2:2016:6.9/SignatureIssuerNameNotStrict`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2016:6.9/SignatureIssuerNameNotStrict) | warning |  |
+| [`ST2067-2:2020:6.9/SignatureIssuerNameNotStrict`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2020:6.9/SignatureIssuerNameNotStrict) | warning |  |
 | [`ST2067-2:2013:6.1/NotImfCompositionPlaylist`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2013:6.1/NotImfCompositionPlaylist) | error |  |
 | [`ST2067-2:2016:6.1/NotImfCompositionPlaylist`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2016:6.1/NotImfCompositionPlaylist) | error |  |
 | [`ST2067-2:2020:6.1/NotImfCompositionPlaylist`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2020:6.1/NotImfCompositionPlaylist) | error |  |
@@ -563,6 +566,12 @@ severity is the default of that edition.
 | [`ST2067-2:2013:5.4.4/TimedTextLanguageNotListed`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2013:5.4.4/TimedTextLanguageNotListed) | error |  |
 | [`ST2067-2:2016:5.4.4/TimedTextLanguageNotListed`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2016:5.4.4/TimedTextLanguageNotListed) | error |  |
 | [`ST2067-2:2020:5.4.4/TimedTextLanguageNotListed`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2020:5.4.4/TimedTextLanguageNotListed) | error |  |
+| [`ST2067-2:2013:5.4.4/TimedTextSpanLanguageNotListed`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2013:5.4.4/TimedTextSpanLanguageNotListed) | warning |  |
+| [`ST2067-2:2016:5.4.4/TimedTextSpanLanguageNotListed`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2016:5.4.4/TimedTextSpanLanguageNotListed) | warning |  |
+| [`ST2067-2:2020:5.4.4/TimedTextSpanLanguageNotListed`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2020:5.4.4/TimedTextSpanLanguageNotListed) | warning |  |
+| [`ST2067-2:2013:5.4.4/TimedTextListedLanguageUnused`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2013:5.4.4/TimedTextListedLanguageUnused) | warning |  |
+| [`ST2067-2:2016:5.4.4/TimedTextListedLanguageUnused`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2016:5.4.4/TimedTextListedLanguageUnused) | warning |  |
+| [`ST2067-2:2020:5.4.4/TimedTextListedLanguageUnused`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2020:5.4.4/TimedTextListedLanguageUnused) | warning |  |
 | [`ST2067-2:2020:5.4.5/TimedTextImageNotSrgb`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2020:5.4.5/TimedTextImageNotSrgb) | error |  |
 | [`ST2067-2:2013:5.4.5/TimedTextImageResourceMissing`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2013:5.4.5/TimedTextImageResourceMissing) | error |  |
 | [`ST2067-2:2016:5.4.5/TimedTextImageResourceMissing`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2016:5.4.5/TimedTextImageResourceMissing) | error |  |
@@ -578,6 +587,9 @@ severity is the default of that edition.
 | [`ST2067-2:2013:6.3.1/StereoscopicTrackFileInMonoscopicResource`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2013:6.3.1/StereoscopicTrackFileInMonoscopicResource) | error |  |
 | [`ST2067-2:2016:6.3.1/StereoscopicTrackFileInMonoscopicResource`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2016:6.3.1/StereoscopicTrackFileInMonoscopicResource) | error |  |
 | [`ST2067-2:2020:6.3.1/StereoscopicTrackFileInMonoscopicResource`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2020:6.3.1/StereoscopicTrackFileInMonoscopicResource) | error |  |
+| [`ST2067-2:2013:6.3.1/MonoscopicResourceInStereoscopicComposition`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2013:6.3.1/MonoscopicResourceInStereoscopicComposition) | warning |  |
+| [`ST2067-2:2016:6.3.1/MonoscopicResourceInStereoscopicComposition`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2016:6.3.1/MonoscopicResourceInStereoscopicComposition) | warning |  |
+| [`ST2067-2:2020:6.3.1/MonoscopicResourceInStereoscopicComposition`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2020:6.3.1/MonoscopicResourceInStereoscopicComposition) | warning |  |
 | [`ST2067-2:2013:D/StereoEyeNotMonoscopic`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2013:D/StereoEyeNotMonoscopic) | error |  |
 | [`ST2067-2:2016:D/StereoEyeNotMonoscopic`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2016:D/StereoEyeNotMonoscopic) | error |  |
 | [`ST2067-2:2020:C/StereoEyeNotMonoscopic`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2020:C/StereoEyeNotMonoscopic) | error |  |

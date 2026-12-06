@@ -1183,6 +1183,12 @@
             },
             {
               "category": "Structure",
+              "code": "ST2067-2:2013:6.9/SignatureIssuerNameNotStrict",
+              "defaultSeverity": "warn",
+              "description": "The Distinguished Name value in all X509IssuerName elements shall be compliant with RFC 2253 as specified in W3C XML Signature Syntax and Processing (§6.9): an X509IssuerName names its certificate's issuer, but not in the form RFC 2253 §2 writes that name (spaces around separators, ';', quotes, an OID for a keyword, an OID followed by a plain string value, a value in another case)."
+            },
+            {
+              "category": "Structure",
               "code": "ST2067-2:2013:6.1/NotImfCompositionPlaylist",
               "defaultSeverity": "error",
               "description": "The CPL is not an IMF Composition Playlist: its namespace is not an ST 2067-3 namespace (e.g. a D-Cinema ST 429-7 CPL). No ST 2067-3, Core Constraints or application rules are applied to it."
@@ -1699,6 +1705,18 @@
             },
             {
               "category": "Subtitle",
+              "code": "ST2067-2:2013:5.4.4/TimedTextSpanLanguageNotListed",
+              "defaultSeverity": "warn",
+              "description": "The value of the RFC 5646 Language Tag List shall indicate the languages associated with the data essence (§5.4.4): a span of the timed text document declares, with xml:lang, a language the list does not name."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2067-2:2013:5.4.4/TimedTextListedLanguageUnused",
+              "defaultSeverity": "warn",
+              "description": "The value of the RFC 5646 Language Tag List shall indicate the languages associated with the data essence (§5.4.4): the list names a language that no text or image of the timed text document is in."
+            },
+            {
+              "category": "Subtitle",
               "code": "ST2067-2:2013:5.4.5/TimedTextImageResourceMissing",
               "defaultSeverity": "error",
               "description": "For each distinct image URI referenced, an image resource shall be carried as an Ancillary Resource in the same Track File, with MIME type image/png and an AncillaryResourceID that is the Type 5 UUID of the URI (NameSpace_URL, SHA-1) (§5.4.5)."
@@ -1726,6 +1744,12 @@
               "code": "ST2067-2:2013:6.3.1/StereoscopicTrackFileInMonoscopicResource",
               "defaultSeverity": "error",
               "description": "Stereoscopic image essence (pairs of left and right eye frames) shall be played by Resources of type StereoImageTrackFileResourceType (§6.3.1)."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-2:2013:6.3.1/MonoscopicResourceInStereoscopicComposition",
+              "defaultSeverity": "warn",
+              "description": "If the underlying image essence consists of pairs of left and right eye frames, each MainImageSequence element shall contain Resources of type StereoImageTrackFileResourceType (§6.3.1): one segment's MainImageSequence plays StereoImageTrackFileResourceType Resources, another's only TrackFileResourceType Resources."
             },
             {
               "category": "Reference",
@@ -1881,6 +1905,12 @@
               "code": "ST2067-2:2016:6.9/SignatureIssuerName",
               "defaultSeverity": "error",
               "description": "An X509IssuerName of the CPL (in the Signer or in KeyInfo) is not a distinguished name in the RFC 2253 string form (§6.9)."
+            },
+            {
+              "category": "Structure",
+              "code": "ST2067-2:2016:6.9/SignatureIssuerNameNotStrict",
+              "defaultSeverity": "warn",
+              "description": "The Distinguished Name value in all X509IssuerName elements shall be compliant with RFC 2253 as specified in W3C XML Signature Syntax and Processing (§6.9): an X509IssuerName names its certificate's issuer, but not in the form RFC 2253 §2 writes that name (spaces around separators, ';', quotes, an OID for a keyword, an OID followed by a plain string value, a value in another case)."
             },
             {
               "category": "Structure",
@@ -2490,6 +2520,18 @@
             },
             {
               "category": "Subtitle",
+              "code": "ST2067-2:2016:5.4.4/TimedTextSpanLanguageNotListed",
+              "defaultSeverity": "warn",
+              "description": "The value of the RFC 5646 Language Tag List shall indicate the languages associated with the data essence (§5.4.4): a span of the timed text document declares, with xml:lang, a language the list does not name."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2067-2:2016:5.4.4/TimedTextListedLanguageUnused",
+              "defaultSeverity": "warn",
+              "description": "The value of the RFC 5646 Language Tag List shall indicate the languages associated with the data essence (§5.4.4): the list names a language that no text or image of the timed text document is in."
+            },
+            {
+              "category": "Subtitle",
               "code": "ST2067-2:2016:5.4.5/TimedTextImageResourceMissing",
               "defaultSeverity": "error",
               "description": "For each distinct image URI referenced, an image resource shall be carried as an Ancillary Resource in the same Track File, with MIME type image/png and an AncillaryResourceID that is the Type 5 UUID of the URI (NameSpace_URL, SHA-1) (§5.4.5)."
@@ -2517,6 +2559,12 @@
               "code": "ST2067-2:2016:6.3.1/StereoscopicTrackFileInMonoscopicResource",
               "defaultSeverity": "error",
               "description": "Stereoscopic image essence (pairs of left and right eye frames) shall be played by Resources of type StereoImageTrackFileResourceType (§6.3.1)."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-2:2016:6.3.1/MonoscopicResourceInStereoscopicComposition",
+              "defaultSeverity": "warn",
+              "description": "If the underlying image essence consists of pairs of left and right eye frames, each MainImageSequence element shall contain Resources of type StereoImageTrackFileResourceType (§6.3.1): one segment's MainImageSequence plays StereoImageTrackFileResourceType Resources, another's only TrackFileResourceType Resources."
             },
             {
               "category": "Reference",
@@ -2714,6 +2762,12 @@
               "code": "ST2067-2:2020:6.9/SignatureIssuerName",
               "defaultSeverity": "error",
               "description": "An X509IssuerName of the CPL (in the Signer or in KeyInfo) is not a distinguished name in the RFC 2253 string form (§6.9)."
+            },
+            {
+              "category": "Structure",
+              "code": "ST2067-2:2020:6.9/SignatureIssuerNameNotStrict",
+              "defaultSeverity": "warn",
+              "description": "The Distinguished Name value in all X509IssuerName elements shall be compliant with RFC 2253 as specified in W3C XML Signature Syntax and Processing (§6.9): an X509IssuerName names its certificate's issuer, but not in the form RFC 2253 §2 writes that name (spaces around separators, ';', quotes, an OID for a keyword, an OID followed by a plain string value, a value in another case)."
             },
             {
               "category": "Structure",
@@ -3329,6 +3383,18 @@
             },
             {
               "category": "Subtitle",
+              "code": "ST2067-2:2020:5.4.4/TimedTextSpanLanguageNotListed",
+              "defaultSeverity": "warn",
+              "description": "The value of the RFC 5646 Language Tag List shall indicate the languages associated with the data essence (§5.4.4): a span of the timed text document declares, with xml:lang, a language the list does not name."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2067-2:2020:5.4.4/TimedTextListedLanguageUnused",
+              "defaultSeverity": "warn",
+              "description": "The value of the RFC 5646 Language Tag List shall indicate the languages associated with the data essence (§5.4.4): the list names a language that no text or image of the timed text document is in."
+            },
+            {
+              "category": "Subtitle",
               "code": "ST2067-2:2020:5.4.5/TimedTextImageNotSrgb",
               "defaultSeverity": "error",
               "description": "The color space of each image resource shall be sRGB (2020 §5.4.5): a PNG image resource whose cHRM or gAMA chunk declares another color space."
@@ -3356,6 +3422,12 @@
               "code": "ST2067-2:2020:6.3.1/StereoscopicTrackFileInMonoscopicResource",
               "defaultSeverity": "error",
               "description": "Stereoscopic image essence (pairs of left and right eye frames) shall be played by Resources of type StereoImageTrackFileResourceType (§6.3.1)."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-2:2020:6.3.1/MonoscopicResourceInStereoscopicComposition",
+              "defaultSeverity": "warn",
+              "description": "If the underlying image essence consists of pairs of left and right eye frames, each MainImageSequence element shall contain Resources of type StereoImageTrackFileResourceType (§6.3.1): one segment's MainImageSequence plays StereoImageTrackFileResourceType Resources, another's only TrackFileResourceType Resources."
             },
             {
               "category": "Reference",

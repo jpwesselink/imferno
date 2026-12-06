@@ -1,13 +1,13 @@
 {
   "counts": {
-    "checkedRequirements": 1038,
+    "checkedRequirements": 1041,
     "checkedRequirementsEditionExplicit": 429,
-    "checkedRequirementsWithTests": 909,
-    "rules": 732,
+    "checkedRequirementsWithTests": 912,
+    "rules": 736,
     "rulesNegativeOnly": 0,
-    "rulesWithTests": 682,
+    "rulesWithTests": 686,
     "rulesWithoutTests": 50,
-    "testFunctions": 2014
+    "testFunctions": 2019
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -321,6 +321,7 @@
       "edition": "2013",
       "n": 1,
       "openClauses": [
+        "5.1.1",
         "5.1.2"
       ],
       "reason": "derived from the clauses or the standard it names: not all of their requirements are checked",
@@ -341,6 +342,7 @@
       "edition": "2013",
       "n": 1,
       "openClauses": [
+        "5.1.1",
         "5.1.2",
         "5.3.2.1",
         "5.3.3",
@@ -863,6 +865,7 @@
       "edition": "2013",
       "n": 1,
       "openClauses": [
+        "5.1.1",
         "5.1.2",
         "5.4.2",
         "5.4.3",
@@ -997,18 +1000,21 @@
       "edition": "2013",
       "editionExplicit": false,
       "n": 1,
-      "reason": "empty tags are reported, and a language the content of the document declares with xml:lang (the root, body, div and p; und, zxx, mul and mis aside) that the list does not name; not checked: a listed language that no element has as its effective language (the root xml:lang is inherited, so the files show it, but whether a list naming more languages than the text uses fails to 'indicate the languages' is a contested reading), a phrase in another language within a paragraph (span), also contested, and xml:lang in the head, which describes the document rather than being its text; whether the text is in the languages it declares is meaning, which software cannot check",
+      "reason": "what the document records is compared with the list: empty tags, a language the content declares with xml:lang that the list does not name (the root, body, div and p; a span is reported as a warning, as whether a phrase makes its language one of the essence is contested), and a listed language that no text or image of the body is in, an image (an element with smpte:backgroundImage) taking its effective xml:lang (a warning, as whether a list may name more languages than the content uses is contested); und, zxx, mul and mis name no particular language, and xml:lang in the head describes the document rather than being its text; left is what the files cannot show: whether the text or image content really is in the language it declares",
       "rules": [
         "ST2067-2:2013:I/TimedTextEmptyLanguageTag",
-        "ST2067-2:2013:5.4.4/TimedTextLanguageNotListed"
+        "ST2067-2:2013:5.4.4/TimedTextLanguageNotListed",
+        "ST2067-2:2013:5.4.4/TimedTextSpanLanguageNotListed",
+        "ST2067-2:2013:5.4.4/TimedTextListedLanguageUnused"
       ],
       "spec": "ST 2067-2",
-      "status": "Not covered",
+      "status": "Not machine-checkable",
       "strength": "shall",
       "summary": "The RFC 5646 Language Tag List names the languages of the essence",
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/mxf/ttml.rs:declared_languages_must_be_listed",
+        "crates/imferno-core/src/mxf/ttml.rs:span_languages_and_unused_listed_languages",
         "crates/imferno-core/src/validation/mod.rs:core_warns_timed_text_empty_language_tag"
       ]
     },
@@ -1183,6 +1189,7 @@
       "edition": "2013",
       "n": 1,
       "openClauses": [
+        "5.1.1",
         "5.1.2",
         "5.5"
       ],
@@ -1241,7 +1248,7 @@
       "document": "https://pub.smpte.org/doc/st2067-2/20130829-pub/",
       "edition": "2013",
       "n": 2,
-      "reason": "checked only for the Applications imferno implements; see their rows",
+      "reason": "it says the Composition conforms to each Application it names, which is what that Application's own specification requires; for the Applications imferno implements that is checked under their own requirement lists, for any other the Application's specification is not known to imferno (reported as IMFERNO/ApplicationProfileNotValidated), so the requirement as a whole is not checked",
       "rules": [],
       "spec": "ST 2067-2",
       "status": "Not covered",
@@ -1324,20 +1331,22 @@
       "edition": "2013",
       "editionExplicit": false,
       "n": 3,
-      "reason": "a Track File whose picture descriptor has a StereoscopicPictureSubDescriptor (both eyes in one file) is reported when a plain Resource plays it, and a MainImageSequence that mixes stereoscopic and plain Resources (ST 2067-3 §6.10, all Resources of a Sequence of one type); not checked: plain Resources in one segment of a Composition whose image is stereoscopic in another, and a Track File that is an eye of a stereoscopic Resource in one segment and played by a plain Resource in another, as the text does not settle whether 'the underlying image essence' is that of the Composition or of each Resource (and Annex D/C calls each eye's Track File monoscopic essence); any other Track File records nowhere whether its pictures are one view of a stereoscopic pair, and software cannot tell that from the pictures",
+      "reason": "reported: a Track File whose picture descriptor has a StereoscopicPictureSubDescriptor (both eyes in one file) played by a plain Resource; a MainImageSequence that mixes stereoscopic and plain Resources (ST 2067-3 §6.10); and, as a warning, a segment that plays only plain Resources in a Composition whose image is stereoscopic in another segment, the detail naming a plain Resource on a Track File that is an eye elsewhere (whether 'the underlying image essence' is the Composition's or each Resource's is contested); any other Track File records nowhere whether its pictures are one view of a stereoscopic pair, and software cannot tell that from the pictures",
       "rules": [
         "ST2067-2:2013:6.3.1/StereoscopicTrackFileInMonoscopicResource",
-        "ST2067-3/ResourceTypeMixed"
+        "ST2067-3/ResourceTypeMixed",
+        "ST2067-2:2013:6.3.1/MonoscopicResourceInStereoscopicComposition"
       ],
       "spec": "ST 2067-2",
-      "status": "Not covered",
+      "status": "Not machine-checkable",
       "strength": "shall",
       "summary": "Stereoscopic images use StereoImageTrackFileResourceType Resources",
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/mxf/core_track_file.rs:a_stereoscopic_track_file_in_a_monoscopic_resource_is_reported",
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:mixed_resource_type_list_is_capped",
-        "crates/imferno-core/src/validation/sequence_coverage_tests.rs:sequence_mixing_resource_types_is_reported"
+        "crates/imferno-core/src/validation/sequence_coverage_tests.rs:sequence_mixing_resource_types_is_reported",
+        "crates/imferno-core/tests/core_constraints.rs:a_plain_segment_of_a_stereoscopic_composition_is_reported"
       ]
     },
     {
@@ -1351,6 +1360,7 @@
       "editionExplicit": false,
       "n": 4,
       "openClauses": [
+        "5.1.1",
         "5.1.2"
       ],
       "reason": "derived from the clauses or the standard it names: not all of their requirements are checked",
@@ -1448,6 +1458,7 @@
       "editionExplicit": false,
       "n": 4,
       "openClauses": [
+        "5.1.1",
         "5.1.2",
         "5.3.2.1",
         "5.3.3",
@@ -1559,6 +1570,7 @@
       "editionExplicit": false,
       "n": 5,
       "openClauses": [
+        "5.1.1",
         "5.1.2",
         "5.4.2",
         "5.4.3",
@@ -1653,6 +1665,7 @@
       "editionExplicit": false,
       "n": 3,
       "openClauses": [
+        "5.1.1",
         "5.1.2",
         "5.5"
       ],
@@ -1958,16 +1971,17 @@
       "edition": "2013",
       "editionExplicit": false,
       "n": 9,
-      "reason": "names are read as RFC 2253 §4 lets readers read them (spaces around separators, '=' unescaped in a value), so a name that strict RFC 2253 output would write differently is not reported",
       "rules": [
-        "ST2067-2:2013:6.9/SignatureIssuerName"
+        "ST2067-2:2013:6.9/SignatureIssuerName",
+        "ST2067-2:2013:6.9/SignatureIssuerNameNotStrict"
       ],
       "spec": "ST 2067-2",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "X509IssuerName values follow RFC 2253",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/cpl/signature.rs:issuer_name_not_in_strict_form",
         "crates/imferno-core/src/cpl/signature.rs:signature_and_signer_faults_are_reported_under_their_rule"
       ]
     },
@@ -2806,6 +2820,7 @@
       "edition": "2016",
       "n": 1,
       "openClauses": [
+        "5.1.1",
         "5.1.2"
       ],
       "reason": "derived from the clauses or the standard it names: not all of their requirements are checked",
@@ -2928,6 +2943,7 @@
       "edition": "2016",
       "n": 1,
       "openClauses": [
+        "5.1.1",
         "5.1.2",
         "5.3.2.1",
         "5.3.3",
@@ -3453,6 +3469,7 @@
       "edition": "2016",
       "n": 1,
       "openClauses": [
+        "5.1.1",
         "5.1.2",
         "5.4.2",
         "5.4.3",
@@ -3591,18 +3608,21 @@
       "edition": "2016",
       "editionExplicit": false,
       "n": 1,
-      "reason": "empty tags are reported, and a language the content of the document declares with xml:lang (the root, body, div and p; und, zxx, mul and mis aside) that the list does not name; not checked: a listed language that no element has as its effective language (the root xml:lang is inherited, so the files show it, but whether a list naming more languages than the text uses fails to 'indicate the languages' is a contested reading), a phrase in another language within a paragraph (span), also contested, and xml:lang in the head, which describes the document rather than being its text; whether the text is in the languages it declares is meaning, which software cannot check",
+      "reason": "what the document records is compared with the list: empty tags, a language the content declares with xml:lang that the list does not name (the root, body, div and p; a span is reported as a warning, as whether a phrase makes its language one of the essence is contested), and a listed language that no text or image of the body is in, an image (an element with smpte:backgroundImage) taking its effective xml:lang (a warning, as whether a list may name more languages than the content uses is contested); und, zxx, mul and mis name no particular language, and xml:lang in the head describes the document rather than being its text; left is what the files cannot show: whether the text or image content really is in the language it declares",
       "rules": [
         "ST2067-2:2016:I/TimedTextEmptyLanguageTag",
-        "ST2067-2:2016:5.4.4/TimedTextLanguageNotListed"
+        "ST2067-2:2016:5.4.4/TimedTextLanguageNotListed",
+        "ST2067-2:2016:5.4.4/TimedTextSpanLanguageNotListed",
+        "ST2067-2:2016:5.4.4/TimedTextListedLanguageUnused"
       ],
       "spec": "ST 2067-2",
-      "status": "Not covered",
+      "status": "Not machine-checkable",
       "strength": "shall",
       "summary": "The RFC 5646 Language Tag List names the languages of the essence",
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/mxf/ttml.rs:declared_languages_must_be_listed",
+        "crates/imferno-core/src/mxf/ttml.rs:span_languages_and_unused_listed_languages",
         "crates/imferno-core/src/validation/mod.rs:core_warns_timed_text_empty_language_tag"
       ]
     },
@@ -3788,6 +3808,7 @@
       "edition": "2016",
       "n": 1,
       "openClauses": [
+        "5.1.1",
         "5.1.2"
       ],
       "reason": "derived from the clauses or the standard it names: not all of their requirements are checked",
@@ -3863,7 +3884,7 @@
       "document": "https://pub.smpte.org/doc/st2067-2/20160518-pub/",
       "edition": "2016",
       "n": 2,
-      "reason": "checked only for the Applications imferno implements; see their rows",
+      "reason": "it says the Composition conforms to each Application it names, which is what that Application's own specification requires; for the Applications imferno implements that is checked under their own requirement lists, for any other the Application's specification is not known to imferno (reported as IMFERNO/ApplicationProfileNotValidated), so the requirement as a whole is not checked",
       "rules": [],
       "spec": "ST 2067-2",
       "status": "Not covered",
@@ -3947,20 +3968,22 @@
       "edition": "2016",
       "editionExplicit": false,
       "n": 3,
-      "reason": "a Track File whose picture descriptor has a StereoscopicPictureSubDescriptor (both eyes in one file) is reported when a plain Resource plays it, and a MainImageSequence that mixes stereoscopic and plain Resources (ST 2067-3 §6.10, all Resources of a Sequence of one type); not checked: plain Resources in one segment of a Composition whose image is stereoscopic in another, and a Track File that is an eye of a stereoscopic Resource in one segment and played by a plain Resource in another, as the text does not settle whether 'the underlying image essence' is that of the Composition or of each Resource (and Annex D/C calls each eye's Track File monoscopic essence); any other Track File records nowhere whether its pictures are one view of a stereoscopic pair, and software cannot tell that from the pictures",
+      "reason": "reported: a Track File whose picture descriptor has a StereoscopicPictureSubDescriptor (both eyes in one file) played by a plain Resource; a MainImageSequence that mixes stereoscopic and plain Resources (ST 2067-3 §6.10); and, as a warning, a segment that plays only plain Resources in a Composition whose image is stereoscopic in another segment, the detail naming a plain Resource on a Track File that is an eye elsewhere (whether 'the underlying image essence' is the Composition's or each Resource's is contested); any other Track File records nowhere whether its pictures are one view of a stereoscopic pair, and software cannot tell that from the pictures",
       "rules": [
         "ST2067-2:2016:6.3.1/StereoscopicTrackFileInMonoscopicResource",
-        "ST2067-3/ResourceTypeMixed"
+        "ST2067-3/ResourceTypeMixed",
+        "ST2067-2:2016:6.3.1/MonoscopicResourceInStereoscopicComposition"
       ],
       "spec": "ST 2067-2",
-      "status": "Not covered",
+      "status": "Not machine-checkable",
       "strength": "shall",
       "summary": "Stereoscopic images use StereoImageTrackFileResourceType Resources",
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/mxf/core_track_file.rs:a_stereoscopic_track_file_in_a_monoscopic_resource_is_reported",
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:mixed_resource_type_list_is_capped",
-        "crates/imferno-core/src/validation/sequence_coverage_tests.rs:sequence_mixing_resource_types_is_reported"
+        "crates/imferno-core/src/validation/sequence_coverage_tests.rs:sequence_mixing_resource_types_is_reported",
+        "crates/imferno-core/tests/core_constraints.rs:a_plain_segment_of_a_stereoscopic_composition_is_reported"
       ]
     },
     {
@@ -3974,6 +3997,7 @@
       "editionExplicit": false,
       "n": 4,
       "openClauses": [
+        "5.1.1",
         "5.1.2"
       ],
       "reason": "derived from the clauses or the standard it names: not all of their requirements are checked",
@@ -4071,6 +4095,7 @@
       "editionExplicit": false,
       "n": 4,
       "openClauses": [
+        "5.1.1",
         "5.1.2",
         "5.3.2.1",
         "5.3.3",
@@ -4182,6 +4207,7 @@
       "editionExplicit": false,
       "n": 5,
       "openClauses": [
+        "5.1.1",
         "5.1.2",
         "5.4.2",
         "5.4.3",
@@ -4276,6 +4302,7 @@
       "editionExplicit": false,
       "n": 3,
       "openClauses": [
+        "5.1.1",
         "5.1.2",
         "5.5"
       ],
@@ -4340,6 +4367,7 @@
       "editionExplicit": false,
       "n": 3,
       "openClauses": [
+        "5.1.1",
         "5.1.2",
         "5.5"
       ],
@@ -4698,16 +4726,17 @@
       "edition": "2016",
       "editionExplicit": false,
       "n": 9,
-      "reason": "names are read as RFC 2253 §4 lets readers read them (spaces around separators, '=' unescaped in a value), so a name that strict RFC 2253 output would write differently is not reported",
       "rules": [
-        "ST2067-2:2016:6.9/SignatureIssuerName"
+        "ST2067-2:2016:6.9/SignatureIssuerName",
+        "ST2067-2:2016:6.9/SignatureIssuerNameNotStrict"
       ],
       "spec": "ST 2067-2",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "X509IssuerName values follow RFC 2253",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/cpl/signature.rs:issuer_name_not_in_strict_form",
         "crates/imferno-core/src/cpl/signature.rs:signature_and_signer_faults_are_reported_under_their_rule"
       ]
     },
@@ -5922,6 +5951,7 @@
       "edition": "2020",
       "n": 1,
       "openClauses": [
+        "5.1.1",
         "5.1.2"
       ],
       "reason": "derived from the clauses or the standard it names: not all of their requirements are checked",
@@ -6044,6 +6074,7 @@
       "edition": "2020",
       "n": 1,
       "openClauses": [
+        "5.1.1",
         "5.1.2",
         "5.3.2.1",
         "5.3.3",
@@ -6592,6 +6623,7 @@
       "edition": "2020",
       "n": 1,
       "openClauses": [
+        "5.1.1",
         "5.1.2",
         "5.4.2",
         "5.4.3",
@@ -6746,18 +6778,21 @@
       "edition": "2020",
       "editionExplicit": true,
       "n": 1,
-      "reason": "empty tags are reported, and a language the content of the document declares with xml:lang (the root, body, div and p; und, zxx, mul and mis aside) that the list does not name; not checked: a listed language that no element has as its effective language (the root xml:lang is inherited, so the files show it, but whether a list naming more languages than the text uses fails to 'indicate the languages' is a contested reading), a phrase in another language within a paragraph (span), also contested, and xml:lang in the head, which describes the document rather than being its text; whether the text is in the languages it declares is meaning, which software cannot check",
+      "reason": "what the document records is compared with the list: empty tags, a language the content declares with xml:lang that the list does not name (the root, body, div and p; a span is reported as a warning, as whether a phrase makes its language one of the essence is contested), and a listed language that no text or image of the body is in, an image (an element with smpte:backgroundImage) taking its effective xml:lang (a warning, as whether a list may name more languages than the content uses is contested); und, zxx, mul and mis name no particular language, and xml:lang in the head describes the document rather than being its text; left is what the files cannot show: whether the text or image content really is in the language it declares",
       "rules": [
         "ST2067-2:2020:H/TimedTextEmptyLanguageTag",
-        "ST2067-2:2020:5.4.4/TimedTextLanguageNotListed"
+        "ST2067-2:2020:5.4.4/TimedTextLanguageNotListed",
+        "ST2067-2:2020:5.4.4/TimedTextSpanLanguageNotListed",
+        "ST2067-2:2020:5.4.4/TimedTextListedLanguageUnused"
       ],
       "spec": "ST 2067-2",
-      "status": "Not covered",
+      "status": "Not machine-checkable",
       "strength": "shall",
       "summary": "The RFC 5646 Language Tag List names the languages of the essence",
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/mxf/ttml.rs:declared_languages_must_be_listed",
+        "crates/imferno-core/src/mxf/ttml.rs:span_languages_and_unused_listed_languages",
         "crates/imferno-core/src/validation/mod.rs:core_reports_timed_text_language_tag_list_syntax",
         "crates/imferno-core/src/validation/mod.rs:core_warns_timed_text_empty_language_tag"
       ]
@@ -6957,6 +6992,7 @@
       "edition": "2020",
       "n": 1,
       "openClauses": [
+        "5.1.1",
         "5.1.2"
       ],
       "reason": "derived from the clauses or the standard it names: not all of their requirements are checked",
@@ -7102,20 +7138,22 @@
       "edition": "2020",
       "editionExplicit": false,
       "n": 3,
-      "reason": "a Track File whose picture descriptor has a StereoscopicPictureSubDescriptor (both eyes in one file) is reported when a plain Resource plays it, and a MainImageSequence that mixes stereoscopic and plain Resources (ST 2067-3 §6.10, all Resources of a Sequence of one type); not checked: plain Resources in one segment of a Composition whose image is stereoscopic in another, and a Track File that is an eye of a stereoscopic Resource in one segment and played by a plain Resource in another, as the text does not settle whether 'the underlying image essence' is that of the Composition or of each Resource (and Annex D/C calls each eye's Track File monoscopic essence); any other Track File records nowhere whether its pictures are one view of a stereoscopic pair, and software cannot tell that from the pictures",
+      "reason": "reported: a Track File whose picture descriptor has a StereoscopicPictureSubDescriptor (both eyes in one file) played by a plain Resource; a MainImageSequence that mixes stereoscopic and plain Resources (ST 2067-3 §6.10); and, as a warning, a segment that plays only plain Resources in a Composition whose image is stereoscopic in another segment, the detail naming a plain Resource on a Track File that is an eye elsewhere (whether 'the underlying image essence' is the Composition's or each Resource's is contested); any other Track File records nowhere whether its pictures are one view of a stereoscopic pair, and software cannot tell that from the pictures",
       "rules": [
         "ST2067-2:2020:6.3.1/StereoscopicTrackFileInMonoscopicResource",
-        "ST2067-3/ResourceTypeMixed"
+        "ST2067-3/ResourceTypeMixed",
+        "ST2067-2:2020:6.3.1/MonoscopicResourceInStereoscopicComposition"
       ],
       "spec": "ST 2067-2",
-      "status": "Not covered",
+      "status": "Not machine-checkable",
       "strength": "shall",
       "summary": "Stereoscopic images use StereoImageTrackFileResourceType Resources",
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/mxf/core_track_file.rs:a_stereoscopic_track_file_in_a_monoscopic_resource_is_reported",
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:mixed_resource_type_list_is_capped",
-        "crates/imferno-core/src/validation/sequence_coverage_tests.rs:sequence_mixing_resource_types_is_reported"
+        "crates/imferno-core/src/validation/sequence_coverage_tests.rs:sequence_mixing_resource_types_is_reported",
+        "crates/imferno-core/tests/core_constraints.rs:a_plain_segment_of_a_stereoscopic_composition_is_reported"
       ]
     },
     {
@@ -7129,6 +7167,7 @@
       "editionExplicit": false,
       "n": 4,
       "openClauses": [
+        "5.1.1",
         "5.1.2"
       ],
       "reason": "derived from the clauses or the standard it names: not all of their requirements are checked",
@@ -7224,6 +7263,7 @@
       "editionExplicit": false,
       "n": 4,
       "openClauses": [
+        "5.1.1",
         "5.1.2",
         "5.3.2.1",
         "5.3.3",
@@ -7322,6 +7362,7 @@
       "editionExplicit": false,
       "n": 4,
       "openClauses": [
+        "5.1.1",
         "5.1.2",
         "5.4.2",
         "5.4.3",
@@ -7417,6 +7458,7 @@
       "editionExplicit": false,
       "n": 3,
       "openClauses": [
+        "5.1.1",
         "5.1.2",
         "5.5"
       ],
@@ -7481,6 +7523,7 @@
       "editionExplicit": false,
       "n": 3,
       "openClauses": [
+        "5.1.1",
         "5.1.2",
         "5.5"
       ],
@@ -7825,16 +7868,17 @@
       "edition": "2020",
       "editionExplicit": false,
       "n": 9,
-      "reason": "names are read as RFC 2253 §4 lets readers read them (spaces around separators, '=' unescaped in a value), so a name that strict RFC 2253 output would write differently is not reported",
       "rules": [
-        "ST2067-2:2020:6.9/SignatureIssuerName"
+        "ST2067-2:2020:6.9/SignatureIssuerName",
+        "ST2067-2:2020:6.9/SignatureIssuerNameNotStrict"
       ],
       "spec": "ST 2067-2",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "X509IssuerName values follow RFC 2253",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/cpl/signature.rs:issuer_name_not_in_strict_form",
         "crates/imferno-core/src/cpl/signature.rs:signature_and_signer_faults_are_reported_under_their_rule"
       ]
     },
@@ -18666,7 +18710,6 @@
         "6.1",
         "6.3.1",
         "6.3.3",
-        "6.9",
         "6.10",
         "7.3",
         "D",
@@ -20022,7 +20065,6 @@
         "6.1",
         "6.3.1",
         "6.3.3",
-        "6.9",
         "6.10",
         "7.3.2",
         "8.3",
@@ -22050,7 +22092,6 @@
         "5.5",
         "6.3.1",
         "6.3.3",
-        "6.9",
         "6.10",
         "7.3.2",
         "8.3",
@@ -23809,7 +23850,6 @@
         "5.5",
         "6.3.1",
         "6.3.3",
-        "6.9",
         "6.10",
         "7.3.2",
         "8.3",
@@ -26077,7 +26117,6 @@
         "5.5",
         "6.3.1",
         "6.3.3",
-        "6.9",
         "6.10",
         "7.3.2",
         "8.3",
@@ -35190,7 +35229,6 @@
         "6.1",
         "6.3.1",
         "6.3.3",
-        "6.9",
         "6.10",
         "7.3.2",
         "8.3",
@@ -38312,6 +38350,13 @@
       ]
     },
     {
+      "id": "ST2067-2/SignatureIssuerNameNotStrict",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/cpl/signature.rs:issuer_name_not_in_strict_form"
+      ]
+    },
+    {
       "id": "ST2067-2/NotImfCompositionPlaylist",
       "negativeTests": [
         "crates/imferno-core/src/validation/mod.rs:non_imf_cpl_namespaces_are_bounced_without_other_rules"
@@ -39286,6 +39331,22 @@
       ]
     },
     {
+      "id": "ST2067-2/TimedTextSpanLanguageNotListed",
+      "negativeTests": [
+        "crates/imferno-core/tests/mxf_structure.rs:conformant_track_files_pass"
+      ],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:span_languages_and_unused_listed_languages"
+      ]
+    },
+    {
+      "id": "ST2067-2/TimedTextListedLanguageUnused",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:span_languages_and_unused_listed_languages"
+      ]
+    },
+    {
       "id": "ST2067-2/TimedTextImageNotSrgb",
       "negativeTests": [],
       "tests": [
@@ -39334,6 +39395,13 @@
       ],
       "tests": [
         "crates/imferno-core/src/mxf/core_track_file.rs:a_stereoscopic_track_file_in_a_monoscopic_resource_is_reported"
+      ]
+    },
+    {
+      "id": "ST2067-2/MonoscopicResourceInStereoscopicComposition",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/core_constraints.rs:a_plain_segment_of_a_stereoscopic_composition_is_reported"
       ]
     },
     {

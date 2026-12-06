@@ -7,7 +7,7 @@
     "rulesNegativeOnly": 0,
     "rulesWithTests": 686,
     "rulesWithoutTests": 50,
-    "testFunctions": 2018
+    "testFunctions": 2019
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -1000,7 +1000,7 @@
       "edition": "2013",
       "editionExplicit": false,
       "n": 1,
-      "reason": "what the document records is compared with the list: empty tags, a language the content declares with xml:lang that the list does not name (the root, body, div and p; a span is reported as a warning, as whether a phrase makes its language one of the essence is contested), and a listed language that no text of the body is in (a warning, as whether a list may name more languages than the text uses is contested); und, zxx, mul and mis name no particular language, and xml:lang in the head describes the document rather than being its text; whether the text is in the languages it declares, and the language of text drawn in images, is meaning, which software cannot check",
+      "reason": "what the document records is compared with the list: empty tags, a language the content declares with xml:lang that the list does not name (the root, body, div and p; a span is reported as a warning, as whether a phrase makes its language one of the essence is contested), and a listed language that no text or image of the body is in, an image (an element with smpte:backgroundImage) taking its effective xml:lang (a warning, as whether a list may name more languages than the content uses is contested); und, zxx, mul and mis name no particular language, and xml:lang in the head describes the document rather than being its text; left is what the files cannot show: whether the text or image content really is in the language it declares",
       "rules": [
         "ST2067-2:2013:I/TimedTextEmptyLanguageTag",
         "ST2067-2:2013:5.4.4/TimedTextLanguageNotListed",
@@ -3608,7 +3608,7 @@
       "edition": "2016",
       "editionExplicit": false,
       "n": 1,
-      "reason": "what the document records is compared with the list: empty tags, a language the content declares with xml:lang that the list does not name (the root, body, div and p; a span is reported as a warning, as whether a phrase makes its language one of the essence is contested), and a listed language that no text of the body is in (a warning, as whether a list may name more languages than the text uses is contested); und, zxx, mul and mis name no particular language, and xml:lang in the head describes the document rather than being its text; whether the text is in the languages it declares, and the language of text drawn in images, is meaning, which software cannot check",
+      "reason": "what the document records is compared with the list: empty tags, a language the content declares with xml:lang that the list does not name (the root, body, div and p; a span is reported as a warning, as whether a phrase makes its language one of the essence is contested), and a listed language that no text or image of the body is in, an image (an element with smpte:backgroundImage) taking its effective xml:lang (a warning, as whether a list may name more languages than the content uses is contested); und, zxx, mul and mis name no particular language, and xml:lang in the head describes the document rather than being its text; left is what the files cannot show: whether the text or image content really is in the language it declares",
       "rules": [
         "ST2067-2:2016:I/TimedTextEmptyLanguageTag",
         "ST2067-2:2016:5.4.4/TimedTextLanguageNotListed",
@@ -6778,7 +6778,7 @@
       "edition": "2020",
       "editionExplicit": true,
       "n": 1,
-      "reason": "what the document records is compared with the list: empty tags, a language the content declares with xml:lang that the list does not name (the root, body, div and p; a span is reported as a warning, as whether a phrase makes its language one of the essence is contested), and a listed language that no text of the body is in (a warning, as whether a list may name more languages than the text uses is contested); und, zxx, mul and mis name no particular language, and xml:lang in the head describes the document rather than being its text; whether the text is in the languages it declares, and the language of text drawn in images, is meaning, which software cannot check",
+      "reason": "what the document records is compared with the list: empty tags, a language the content declares with xml:lang that the list does not name (the root, body, div and p; a span is reported as a warning, as whether a phrase makes its language one of the essence is contested), and a listed language that no text or image of the body is in, an image (an element with smpte:backgroundImage) taking its effective xml:lang (a warning, as whether a list may name more languages than the content uses is contested); und, zxx, mul and mis name no particular language, and xml:lang in the head describes the document rather than being its text; left is what the files cannot show: whether the text or image content really is in the language it declares",
       "rules": [
         "ST2067-2:2020:H/TimedTextEmptyLanguageTag",
         "ST2067-2:2020:5.4.4/TimedTextLanguageNotListed",

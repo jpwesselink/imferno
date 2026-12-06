@@ -1185,7 +1185,7 @@
               "category": "Structure",
               "code": "ST2067-2:2013:6.9/SignatureIssuerNameNotStrict",
               "defaultSeverity": "warn",
-              "description": "The Distinguished Name value in all X509IssuerName elements shall be compliant with RFC 2253 as specified in W3C XML Signature Syntax and Processing (§6.9): an X509IssuerName names its certificate's issuer, but not in the form RFC 2253 §2 writes that name (spaces around separators, ';', quotes, an OID for a keyword, a value in another case)."
+              "description": "The Distinguished Name value in all X509IssuerName elements shall be compliant with RFC 2253 as specified in W3C XML Signature Syntax and Processing (§6.9): an X509IssuerName names its certificate's issuer, but not in the form RFC 2253 §2 writes that name (spaces around separators, ';', quotes, an OID for a keyword, an OID followed by a plain string value, a value in another case)."
             },
             {
               "category": "Structure",
@@ -1713,7 +1713,7 @@
               "category": "Subtitle",
               "code": "ST2067-2:2013:5.4.4/TimedTextListedLanguageUnused",
               "defaultSeverity": "warn",
-              "description": "The value of the RFC 5646 Language Tag List shall indicate the languages associated with the data essence (§5.4.4): the list names a language that no text of the timed text document is in."
+              "description": "The value of the RFC 5646 Language Tag List shall indicate the languages associated with the data essence (§5.4.4): the list names a language that no text or image of the timed text document is in."
             },
             {
               "category": "Subtitle",
@@ -1910,7 +1910,7 @@
               "category": "Structure",
               "code": "ST2067-2:2016:6.9/SignatureIssuerNameNotStrict",
               "defaultSeverity": "warn",
-              "description": "The Distinguished Name value in all X509IssuerName elements shall be compliant with RFC 2253 as specified in W3C XML Signature Syntax and Processing (§6.9): an X509IssuerName names its certificate's issuer, but not in the form RFC 2253 §2 writes that name (spaces around separators, ';', quotes, an OID for a keyword, a value in another case)."
+              "description": "The Distinguished Name value in all X509IssuerName elements shall be compliant with RFC 2253 as specified in W3C XML Signature Syntax and Processing (§6.9): an X509IssuerName names its certificate's issuer, but not in the form RFC 2253 §2 writes that name (spaces around separators, ';', quotes, an OID for a keyword, an OID followed by a plain string value, a value in another case)."
             },
             {
               "category": "Structure",
@@ -2528,7 +2528,7 @@
               "category": "Subtitle",
               "code": "ST2067-2:2016:5.4.4/TimedTextListedLanguageUnused",
               "defaultSeverity": "warn",
-              "description": "The value of the RFC 5646 Language Tag List shall indicate the languages associated with the data essence (§5.4.4): the list names a language that no text of the timed text document is in."
+              "description": "The value of the RFC 5646 Language Tag List shall indicate the languages associated with the data essence (§5.4.4): the list names a language that no text or image of the timed text document is in."
             },
             {
               "category": "Subtitle",
@@ -2767,7 +2767,7 @@
               "category": "Structure",
               "code": "ST2067-2:2020:6.9/SignatureIssuerNameNotStrict",
               "defaultSeverity": "warn",
-              "description": "The Distinguished Name value in all X509IssuerName elements shall be compliant with RFC 2253 as specified in W3C XML Signature Syntax and Processing (§6.9): an X509IssuerName names its certificate's issuer, but not in the form RFC 2253 §2 writes that name (spaces around separators, ';', quotes, an OID for a keyword, a value in another case)."
+              "description": "The Distinguished Name value in all X509IssuerName elements shall be compliant with RFC 2253 as specified in W3C XML Signature Syntax and Processing (§6.9): an X509IssuerName names its certificate's issuer, but not in the form RFC 2253 §2 writes that name (spaces around separators, ';', quotes, an OID for a keyword, an OID followed by a plain string value, a value in another case)."
             },
             {
               "category": "Structure",
@@ -3391,7 +3391,7 @@
               "category": "Subtitle",
               "code": "ST2067-2:2020:5.4.4/TimedTextListedLanguageUnused",
               "defaultSeverity": "warn",
-              "description": "The value of the RFC 5646 Language Tag List shall indicate the languages associated with the data essence (§5.4.4): the list names a language that no text of the timed text document is in."
+              "description": "The value of the RFC 5646 Language Tag List shall indicate the languages associated with the data essence (§5.4.4): the list names a language that no text or image of the timed text document is in."
             },
             {
               "category": "Subtitle",

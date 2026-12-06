@@ -341,6 +341,14 @@ impl ImageEssence {
             .is_some_and(|v| v.trim() == "SeparateFields")
     }
 
+    /// Whether the descriptor states a FrameLayout at all.
+    fn has_frame_layout(&self) -> bool {
+        self.descriptor
+            .as_ref()
+            .and_then(|d| d.value("FrameLayout"))
+            .is_some()
+    }
+
     /// The name of picture element `n` (from 0): "frame 3", or "frame 3,
     /// field 2" for an interlaced picture; frames are numbered from 1.
     pub fn element_name(&self, n: u64) -> String {
@@ -1479,6 +1487,12 @@ impl App2E {
         let Some((max, table)) = p.max_sampling_rate() else {
             return;
         };
+        // Without a FrameLayout the codestreams per frame (one, or two
+        // fields) are not known; the descriptor rules report the missing
+        // item, and the rate is not checked.
+        if !e.has_frame_layout() {
+            return;
+        }
         let s = &cs.siz;
         let width = s.xsiz.saturating_sub(s.xosiz);
         let height = s.ysiz.saturating_sub(s.yosiz);
@@ -3345,11 +3359,22 @@ mod tests {
         // in 2016, whose profiles imferno does not have.
         let e = sized(None, &[(&ycc(0x0400), 100)], (120, 1));
         assert!(codes_of(App2EEdition::V2026, &e, rule).is_empty());
-        let mut e = sized(None, &[(&ycc(0x0411), 100)], (24, 1));
+        let mut e = sized(Some(progressive.clone()), &[(&ycc(0x0411), 100)], (24, 1));
         e.edit_rate = None;
         assert!(codes_of(App2EEdition::V2020, &e, rule).is_empty());
         e.edit_rate = Some((24, 1));
         assert!(codes_of(App2EEdition::V2016, &e, rule).is_empty());
+        // Without a FrameLayout it is not known whether a frame is one
+        // codestream or two, so the rate is not checked (the descriptor
+        // rules report the missing FrameLayout): 99.5 MSamples/s over
+        // Mainlevel 1 if progressive, yet no finding.
+        let no_layout = descriptor("CDCIDescriptor", &[]);
+        for (ed, _) in SAMPLING_RATE {
+            let e = sized(Some(no_layout.clone()), &[(&ycc(0x0411), 100)], (24, 1));
+            assert!(codes_of(ed, &e, rule).is_empty(), "{ed:?}");
+            let e = sized(None, &[(&ycc(0x0411), 100)], (24, 1));
+            assert!(codes_of(ed, &e, rule).is_empty(), "{ed:?}");
+        }
     }
 
     #[test]

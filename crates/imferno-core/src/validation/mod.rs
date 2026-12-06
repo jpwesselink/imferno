@@ -11711,6 +11711,23 @@ mod tests {
         // The unprefixed MaxCLL in the CPL namespace is not ST 2067-21's.
         assert_eq!(crate::cpl::count_max_cll_max_fall(&doc(2, 1)), (2, 1));
         assert_eq!(crate::cpl::count_max_cll_max_fall(&doc(0, 3)), (0, 3));
+        // An ExtensionProperties outside the CPL namespace of the document
+        // is not the CPL's: its MaxCLL and MaxFALL are not counted.
+        let foreign = format!(
+            "<CompositionPlaylist xmlns=\"http://www.smpte-ra.org/schemas/2067-3/2016\">\
+             <x:ExtensionProperties xmlns:x=\"urn:other\">\
+             <MaxCLL xmlns=\"{ns}\">1</MaxCLL><MaxCLL xmlns=\"{ns}\">2</MaxCLL>\
+             <MaxFALL xmlns=\"{ns}\">3</MaxFALL><MaxFALL xmlns=\"{ns}\">4</MaxFALL>\
+             </x:ExtensionProperties></CompositionPlaylist>"
+        );
+        assert_eq!(crate::cpl::count_max_cll_max_fall(&foreign), (0, 0));
+        // Nor is one in a CPL namespace other than the document's.
+        let other_cpl_ns =
+            foreign.replace("urn:other", "http://www.smpte-ra.org/schemas/2067-3/2013");
+        assert_eq!(crate::cpl::count_max_cll_max_fall(&other_cpl_ns), (0, 0));
+        // The same elements in the document's own namespace are counted.
+        let own = foreign.replace("urn:other", "http://www.smpte-ra.org/schemas/2067-3/2016");
+        assert_eq!(crate::cpl::count_max_cll_max_fall(&own), (2, 2));
         let ext: ExtensionProperties = quick_xml::de::from_str(
             "<ExtensionProperties><MaxCLL>9</MaxCLL><MaxCLL>8</MaxCLL><MaxFALL>7</MaxFALL></ExtensionProperties>",
         )
@@ -11792,6 +11809,35 @@ mod tests {
         // 2014 has no such clause.
         let c6_2014 = c6("http://www.smpte-ra.org/schemas/2067-21/2014", 2, 2);
         assert!(repeated(&App2E2014, &c6_2014).is_empty());
+
+        // The Main Image's descriptor decides, not the first in the list: a
+        // COLOR.6 descriptor no Main Image Resource uses does not count.
+        let mut not_main = c6(uri, 2, 2);
+        let edl = not_main.essence_descriptor_list.as_mut().unwrap();
+        let mut c3 = edl.essence_descriptors[0].clone();
+        c3.id = uuid(77);
+        let r = c3.rgba_descriptor.as_mut().unwrap();
+        r.color_primaries = Some(ColorPrimaries::Bt709);
+        r.transfer_characteristic = Some(TransferCharacteristic::Bt709);
+        edl.essence_descriptors.push(c3);
+        not_main.segment_list.segments[0]
+            .sequence_list
+            .main_image_sequences[0]
+            .resource_list
+            .resources[0]
+            .source_encoding = Some(uuid(77));
+        assert!(repeated(&App2E2020, &not_main).is_empty());
+        // ...and the same CPL with the Main Image on the COLOR.6 one is.
+        not_main.segment_list.segments[0]
+            .sequence_list
+            .main_image_sequences[0]
+            .resource_list
+            .resources[0]
+            .source_encoding = Some(uuid(10));
+        assert_eq!(
+            repeated(&App2E2020, &not_main),
+            ["ST2067-21:2020:7.5/MaxCLLMaxFALLRepeated"]
+        );
     }
 
     /// ST 2067-21:2016 §6.2 Table 6 (p10): 12-bit R'G'B' is 256/3760 (QE.1)

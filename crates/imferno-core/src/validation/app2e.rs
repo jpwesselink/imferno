@@ -1096,10 +1096,13 @@ impl App2E {
         let Some(xml) = cpl.source_xml.as_deref() else {
             return;
         };
+        // The Main Image's descriptor: the one a Main Image Resource uses.
+        let main = descriptor_extras::main_image_descriptors(cpl);
         let Some(system) = cpl
             .essence_descriptor_list
             .iter()
             .flat_map(|edl| &edl.essence_descriptors)
+            .filter(|ed| descriptor_extras::is_listed(&main, ed))
             .find_map(|ed| {
                 let (cp, tc, ce) = if let Some(rgba) = &ed.rgba_descriptor {
                     (

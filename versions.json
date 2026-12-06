@@ -105,6 +105,10 @@
     {
       "label": "#223 fix/iab-2026-partitions",
       "path": "/pr-223/"
+    },
+    {
+      "label": "#245 feat/st2067-2-document-warnings",
+      "path": "/pr-245/"
     }
   ],
   "latest": "/v3.0.1/"

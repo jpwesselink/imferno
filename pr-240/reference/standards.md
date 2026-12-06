@@ -1,0 +1,230 @@
+> For AI agents: the complete documentation index is available at /imferno/pr-240/llms.txt, the full documentation bundle is available at /imferno/pr-240/llms-full.txt.
+
+# Standards
+
+The SMPTE standards imferno checks and the editions it validates against.
+Every requirement of every edition is listed on the standard's page.[^lists]
+Shall requirements are errors when broken, should requirements are warnings.
+Covered counts the requirements imferno checks, out of those software can
+check; n/m\* counts those no software can check from the files.
+
+-  Covered
+-  Not covered
+-  Not machine-checkable (n/m*)
+
+
+
+| Standard | Editions | Shall (covered / checkable) | Should (covered / checkable) | Not checkable (n/m*) |
+| --- | --- | --- | --- | --- |
+| [ST 2067-2 Core Constraints](/imferno/pr-240/reference/requirements/st2067-2) | [2013](/imferno/pr-240/reference/requirements/st2067-2#2013) | 68 / 89+ ST 2067-5:2013 42 / 65 | 1 / 2 | 17 |
+| [2016](/imferno/pr-240/reference/requirements/st2067-2#2016) | 93 / 117+ ST 2067-5:2013 42 / 65 | 4 / 5 | 18 |
+| [2020](/imferno/pr-240/reference/requirements/st2067-2#2020) | 92 / 115+ ST 2067-5:2020 46 / 68 | 5 / 6 | 17 |
+| [ST 2067-3 Composition Playlist](/imferno/pr-240/reference/requirements/st2067-3) | [2013](/imferno/pr-240/reference/requirements/st2067-3#2013) | 38 / 49 | 0 / 1 | 21 |
+| [2016](/imferno/pr-240/reference/requirements/st2067-3#2016) | 40 / 50 | 0 / 1 | 21 |
+| [2020](/imferno/pr-240/reference/requirements/st2067-3#2020) | 42 / 51 | 0 / 1 | 22 |
+| [ST 2067-5 Essence Component](/imferno/pr-240/reference/requirements/st2067-5) | [2013](/imferno/pr-240/reference/requirements/st2067-5#2013) | 42 / 65 | 5 / 5 | 3 |
+| [2020](/imferno/pr-240/reference/requirements/st2067-5#2020) | 46 / 68 | 5 / 5 | 3 |
+| [ST 2067-9 Sidecar Composition Map](/imferno/pr-240/reference/requirements/st2067-9) | [2018](/imferno/pr-240/reference/requirements/st2067-9#2018) | 13 / 14 | — | 7 |
+| [ST 2067-20 Application #2](/imferno/pr-240/reference/requirements/st2067-20) | [2013](/imferno/pr-240/reference/requirements/st2067-20#2013) | 43 / 63+ ST 2067-2:2013 68 / 89 | — | 6 |
+| [2016](/imferno/pr-240/reference/requirements/st2067-20#2016) | 44 / 63+ ST 2067-2:2016 93 / 117 | — | 6 |
+| [ST 2067-21 Application #2E](/imferno/pr-240/reference/requirements/st2067-21) | [2014](/imferno/pr-240/reference/requirements/st2067-21#2014) | 5 / 6+ ST 2067-20:2013 42 / 62 | — | 0 |
+| [2016](/imferno/pr-240/reference/requirements/st2067-21#2016) | 11 / 17+ ST 2067-20:2016 42 / 60 | 1 / 1 | 6 |
+| [2020](/imferno/pr-240/reference/requirements/st2067-21#2020) | 50 / 70+ ST 2067-2:2020 92 / 115 | 1 / 1 | 12 |
+| [2023](/imferno/pr-240/reference/requirements/st2067-21#2023) | 51 / 91+ ST 2067-2:2020 92 / 115 | 2 / 2 | 12 |
+| [2026](/imferno/pr-240/reference/requirements/st2067-21#2026) | 50 / 90+ ST 2067-2:2020 92 / 115 | 2 / 3 | 12 |
+| [ST 2067-50 Application #5 ACES](/imferno/pr-240/reference/requirements/st2067-50) | [2018](/imferno/pr-240/reference/requirements/st2067-50#2018) | 30 / 47+ ST 2067-2:2016 93 / 117+ ST 2065-5:2016 31 / 45 | — | 7 |
+| [ST 2067-201 IAB](/imferno/pr-240/reference/requirements/st2067-201) | [2019](/imferno/pr-240/reference/requirements/st2067-201#2019) | 19 / 37 | 6 / 6 | 3 |
+| [2021](/imferno/pr-240/reference/requirements/st2067-201#2021) | 18 / 36 | 6 / 6 | 3 |
+| [2026](/imferno/pr-240/reference/requirements/st2067-201#2026) | 19 / 41 | 6 / 8 | 3 |
+| [ST 2067-202 ISXD](/imferno/pr-240/reference/requirements/st2067-202) | [2023](/imferno/pr-240/reference/requirements/st2067-202#2023) | 14 / 31 | — | 0 |
+| [ST 2067-203 S-ADM](/imferno/pr-240/reference/requirements/st2067-203) | [2023](/imferno/pr-240/reference/requirements/st2067-203#2023) | 31 / 54 | 6 / 8 | 2 |
+| [ST 2067-204 ADM](/imferno/pr-240/reference/requirements/st2067-204) | [2026-05](/imferno/pr-240/reference/requirements/st2067-204#2026-05) | 16 / 39 | 0 / 6 | 2 |
+| [ST 2067-100 Output Profile List](/imferno/pr-240/reference/requirements/st2067-100) | 2014 | Partial |
+| [ST 2067-101 OPL Image Macros](/imferno/pr-240/reference/requirements/st2067-101) | 2014, 2018 | Partial |
+| [ST 2067-102 Pixel Color Schemes](/imferno/pr-240/reference/requirements/st2067-102) | 2014, 2017, 2022 | Partial |
+| [ST 2067-103 OPL Audio Macros](/imferno/pr-240/reference/requirements/st2067-103) | 2014, 2021 | Partial |
+| [ST 429-9 Asset Map](/imferno/pr-240/reference/requirements/st429-9) | [2014](/imferno/pr-240/reference/requirements/st429-9#2014) | 18 / 21 | 1 / 1 | 0 |
+| [ST 429-8 Packing List](/imferno/pr-240/reference/requirements/st429-8) | [2007](/imferno/pr-240/reference/requirements/st429-8#2007) | 26 / 26 | — | 4 |
+| [ST 430-2 Digital Certificate](/imferno/pr-240/reference/requirements/st430-2) | 2006, 2017 | Partial |
+| [ST 429-6 Track File Encryption](/imferno/pr-240/reference/requirements/st429-6) | 2006 | Partial |
+| [ST 382 AES3 and BWF in MXF](/imferno/pr-240/reference/requirements/st382) | 2007 | Partial |
+| [ST 2067-8 Common Audio Labels](/imferno/pr-240/reference/requirements/st2067-8) | 2013 | Partial |
+| [W3C IMSC1](/imferno/pr-240/reference/requirements/w3c-imsc1) | — | Partial |
+| [ST 377-1 MXF File Format](/imferno/pr-240/reference/requirements/st377-1) | 2011, 2019 | Partial |
+| [ST 377-4 MXF Audio Labeling](/imferno/pr-240/reference/requirements/st377-4) | 2012, 2021 | Partial |
+| [ST 377-41 MXF Audio Label Vocabulary](/imferno/pr-240/reference/requirements/st377-41) | — | Not checked |
+| [ST 379-2 Constrained Generic Container](/imferno/pr-240/reference/requirements/st379-2) | — | Not checked |
+| [ST 422 JPEG 2000 in MXF](/imferno/pr-240/reference/requirements/st422) | — | Not checked |
+| [ST 2065-5 ACES in MXF](/imferno/pr-240/reference/requirements/st2065-5) | [2016](/imferno/pr-240/reference/requirements/st2065-5#2016) | 31 / 45 | — | 0 |
+
+
+A standard not in this table is not checked. A CPL of an Application
+without a validator in imferno (for example Application #3, ST 2067-30,
+or Application #4, ST 2067-40) is checked against the core constraints
+only, and the report says that its Application was not validated.
+
+[^lists]: For the standards with a requirement list. A requirement is one
+    "shall" or "should" sentence in the standard's text. **Covered** means
+    imferno checks it, by a rule or by the XML schema it validates against;
+    **Not covered** means software could check it from the delivered files,
+    but imferno does not yet; **not machine-checkable** (n/m\*) means it
+    cannot be decided from the files at all, so it is not counted as
+    checkable. A standard shown as Partial or Not checked instead of numbers
+    has no requirement list yet; its page says what is checked. No standard is checked completely. How requirements are
+    counted is under [Requirement coverage](#requirement-coverage); the rules
+    themselves, per edition, are on each standard's page, and
+    [Rule codes](/imferno/pr-240/reference/codes.md) finds a code. The traceability matrix
+    behind the numbers can be downloaded as
+    [JSON](../traceability.json) or
+    [CSV](../traceability.csv) (see [How to verify](#how-to-verify)).
+
+## Requirement coverage
+
+For ST 2067-2, ST 2067-3, ST 2067-5, ST 2067-9, ST 2067-20, ST 2067-21, ST 429-8, ST 429-9, ST 2067-201, ST 2067-202, ST 2067-203, ST 2067-204, ST 2067-50 and ST 2065-5 every requirement of every
+edition is listed, so the table gives numbers per edition: the
+"shall" requirements covered (by a rule, or by the XML schema imferno
+validates against) of all the checkable ones, the same for the "should"
+requirements, and how many cannot be checked by software at all (not
+machine-checkable). The homepage shows the same numbers per edition.
+
+Each requirement has one of these statuses:
+
+- **Covered**: a rule reports it when it is not met. **Covered (schema)**:
+  the XML schema imferno validates against enforces it.
+- **Not covered**: software could check it from the delivered files (if
+  need be by decoding the essence or verifying a signature), but imferno
+  does not yet, or only in part. A requirement covered only in part counts
+  here.
+- **Not machine-checkable (n/m\*)**: no validator can check it from the delivered
+  files: what free text means, intent or the intended audience, or keys
+  that are not delivered with the package. A requirement whose
+  checkable part is checked and whose rest is of this kind counts here.
+- **Not applicable**: sentences that define a term or a value, or that are
+  requirements on software, processes or other specifications: nothing in
+  the files to check. They are not listed on the requirement pages and not
+  counted.
+
+_Checkable_ requirements are the covered and the not covered ones. A
+requirement that only says something conforms to other clauses ("an Image
+Track File conforms to 5.1 and 5.2") is covered only when every requirement
+of those clauses is; its status is worked out from theirs, and it still
+counts once. In the same way, a requirement that makes another standard
+apply ("the normative provisions of SMPTE ST 2067-20 shall apply", "all
+provisions of SMPTE ST 2067-2 shall apply") is covered only when every
+requirement of that standard's edition is, leaving out the clauses the
+edition replaces; it counts once, and the requirements it brings in are
+counted under their own standard. The Status column shows their score next
+to the edition's own, as in "2014: 5 of 6 checkable covered (+ ST
+2067-20:2013 via §4.1: 42 of 61)": for ST 2067-21:2014 and :2016 nearly all
+requirements come from ST 2067-20 that way. The two numbers are not added:
+the edition's own count holds the requirement that makes ST 2067-20 apply
+once, and the second number is what stands behind it: the score of that
+ST 2067-20 edition without the clauses the edition specifies otherwise
+(§7.1 for 2014), so with no exceptions it is that standard's own score.
+The tables show it on a line starting with +.
+
+How requirements are counted:
+
+- One requirement is one normative sentence with "shall" or "shall not" in
+  a normative clause (Clause 4 onwards) or a normative annex. Notes,
+  footnotes, examples and informative annexes do not count.
+- A list whose items each carry their own "shall" counts one per item; a
+  sentence that only introduces the list does not count.
+- A table whose rows each state a constraint ("Shall be present") counts one
+  per row, and its "shall be ignored" entries once; a sentence that only
+  says the table applies does not count. A table of values that one
+  sentence refers to counts once, with that sentence.
+- "Shall conform to" another standard counts once.
+- "Should" and "should not" are counted separately.
+- A requirement that is covered only in part counts as not covered (or not
+  machine-checkable, as above).
+
+| Standard | Edition | Shall | Covered | Covered (schema) | Not covered | Not machine-checkable (n/m*) | Covered of checkable | Should: covered of checkable |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ST 2067-2](/imferno/pr-240/reference/requirements/st2067-2) | 2013 | 104 | 67 | 1 | 21 | 15 | 68 of 89 | 1 of 2 |
+| [ST 2067-2](/imferno/pr-240/reference/requirements/st2067-2) | 2016 | 132 | 91 | 2 | 24 | 15 | 93 of 117 | 4 of 5 |
+| [ST 2067-2](/imferno/pr-240/reference/requirements/st2067-2) | 2020 | 130 | 90 | 2 | 23 | 15 | 92 of 115 | 5 of 6 |
+| [ST 2067-3](/imferno/pr-240/reference/requirements/st2067-3) | 2013 | 70 | 33 | 5 | 11 | 21 | 38 of 49 | 0 of 1 |
+| [ST 2067-3](/imferno/pr-240/reference/requirements/st2067-3) | 2016 | 71 | 35 | 5 | 10 | 21 | 40 of 50 | 0 of 1 |
+| [ST 2067-3](/imferno/pr-240/reference/requirements/st2067-3) | 2020 | 73 | 37 | 5 | 9 | 22 | 42 of 51 | 0 of 1 |
+| [ST 2067-5](/imferno/pr-240/reference/requirements/st2067-5) | 2013 | 67 | 42 | 0 | 23 | 2 | 42 of 65 | 5 of 5 |
+| [ST 2067-5](/imferno/pr-240/reference/requirements/st2067-5) | 2020 | 70 | 46 | 0 | 22 | 2 | 46 of 68 | 5 of 5 |
+| [ST 2067-9](/imferno/pr-240/reference/requirements/st2067-9) | 2018 | 19 | 11 | 2 | 1 | 5 | 13 of 14 | 0 of 0 |
+| [ST 2067-20](/imferno/pr-240/reference/requirements/st2067-20) | 2013 | 69 | 43 | 0 | 20 | 6 | 43 of 63 | 0 of 0 |
+| [ST 2067-20](/imferno/pr-240/reference/requirements/st2067-20) | 2016 | 69 | 44 | 0 | 19 | 6 | 44 of 63 | 0 of 0 |
+| [ST 2067-21](/imferno/pr-240/reference/requirements/st2067-21) | 2014 | 6 | 5 | 0 | 1 | 0 | 5 of 6 | 0 of 0 |
+| [ST 2067-21](/imferno/pr-240/reference/requirements/st2067-21) | 2016 | 22 | 10 | 1 | 6 | 5 | 11 of 17 | 1 of 1 |
+| [ST 2067-21](/imferno/pr-240/reference/requirements/st2067-21) | 2020 | 81 | 49 | 1 | 20 | 11 | 50 of 70 | 1 of 1 |
+| [ST 2067-21](/imferno/pr-240/reference/requirements/st2067-21) | 2023 | 102 | 50 | 1 | 40 | 11 | 51 of 91 | 2 of 2 |
+| [ST 2067-21](/imferno/pr-240/reference/requirements/st2067-21) | 2026 | 101 | 49 | 1 | 40 | 11 | 50 of 90 | 2 of 3 |
+| [ST 429-8](/imferno/pr-240/reference/requirements/st429-8) | 2007 | 30 | 19 | 7 | 0 | 4 | 26 of 26 | 0 of 0 |
+| [ST 429-9](/imferno/pr-240/reference/requirements/st429-9) | 2014 | 21 | 18 | 0 | 3 | 0 | 18 of 21 | 1 of 1 |
+| [ST 2067-201](/imferno/pr-240/reference/requirements/st2067-201) | 2019 | 40 | 19 | 0 | 18 | 3 | 19 of 37 | 6 of 6 |
+| [ST 2067-201](/imferno/pr-240/reference/requirements/st2067-201) | 2021 | 39 | 18 | 0 | 18 | 3 | 18 of 36 | 6 of 6 |
+| [ST 2067-201](/imferno/pr-240/reference/requirements/st2067-201) | 2026 | 44 | 19 | 0 | 22 | 3 | 19 of 41 | 6 of 8 |
+| [ST 2067-202](/imferno/pr-240/reference/requirements/st2067-202) | 2023 | 31 | 14 | 0 | 17 | 0 | 14 of 31 | 0 of 0 |
+| [ST 2067-203](/imferno/pr-240/reference/requirements/st2067-203) | 2023 | 56 | 31 | 0 | 23 | 2 | 31 of 54 | 6 of 8 |
+| [ST 2067-204](/imferno/pr-240/reference/requirements/st2067-204) | 2026-05 | 41 | 16 | 0 | 23 | 2 | 16 of 39 | 0 of 6 |
+| [ST 2067-50](/imferno/pr-240/reference/requirements/st2067-50) | 2018 | 54 | 30 | 0 | 17 | 7 | 30 of 47 | 0 of 0 |
+| [ST 2065-5](/imferno/pr-240/reference/requirements/st2065-5) | 2016 | 45 | 31 | 0 | 14 | 0 | 31 of 45 | 0 of 0 |
+
+
+## How to verify
+
+Each number on these pages can be traced and rerun. The traceability matrix
+lists, for every requirement of every edition (the not-applicable ones
+included), the chain standard → edition → clause → requirement → rules →
+tests, with a link to the edition on pub.smpte.org:
+[traceability.json](../traceability.json) and
+[traceability.csv](../traceability.csv). The requirement pages
+give the number of tests per requirement and list the tests once per rule.
+
+What is measured, and what is not:
+
+- **Tests** are the test functions of the workspace (1994 found). The
+  scan in `xtask/src/test_scan.rs` reads their source; it does not run
+  them. A test refers to a rule by its id or code in a string, by its
+  name in a string passed to an assertion or filter call, by a path to
+  the rule in the catalogue, or in a `covers:` comment. A `covers:`
+  comment only counts in a test that contains an assertion.
+- **Positive or negative.** The scan reads the statement around each
+  reference. A test that asserts the rule is reported is a positive
+  test; one that asserts it is not reported (`!has(..)`, `.is_empty()`,
+  `== 0`, a list of codes that must not occur) is a negative test. A
+  reference that switches a rule off or builds a finding from it counts
+  as neither. Only a positive test makes a rule tested.
+- **Helpers.** A reference inside a helper function counts for the tests
+  that call that helper, and takes the sense of the call: a helper
+  called inside `assert!(!..)` gives a negative test.
+- **Rules** are the checks in the rule catalogue: 727 in all. 677
+  have at least one positive test. The other 50 are listed in
+  `xtask/known-untested.txt`, which may only shrink. A rule whose tests
+  are all negative counts as untested (0 such rules now).
+- **Requirements**: of the 966 requirements checked by rules,
+  840 have a positive test for each of their rules. A test
+  that names a rule without an edition counts for every edition of that
+  rule. In 366 of them each rule's test names the edition:
+  the rule's code in that edition, or its id when the rule exists in one
+  edition only.
+
+To reproduce:
+
+```sh
+cargo xtask generate-docs   # regenerates the data of these pages and the matrix
+cargo test                  # runs the tests the matrix names
+cargo test -p xtask         # fails if a test names a rule that does not
+                            # exist, or a rule without a test is not listed
+```
+
+## Test corpus
+
+Tests run against a vendored IMF corpus covering: Application #2,
+Application #2E (2020 and 2023 namespaces), Application #5 (ACES), IAB,
+ISXD, JPEG 2000 High Throughput, timed text, OPL, SCM and the MERIDIAN
+sample.
+
+The ST 2067-203 (S-ADM) and ST 2067-204 (ADM) Track File rules are also
+run against the Fraunhofer SMPTE working-group test corpus (10 MXF files,
+CC BY-NC-ND 4.0, not vendored). Fetch it with
+`scripts/fetch-fraunhofer-corpus.sh` and run the checks with
+`cargo run --example fraunhofer_corpus_check -- test-data/Fraunhofer-SMPTE-ST2067-203-204`.

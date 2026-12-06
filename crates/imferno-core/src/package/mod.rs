@@ -6255,9 +6255,12 @@ impl Imferno {
                             // ST 2067-201 §5.10.2 / Annex C.2 IAB labeling
                             // rules (AUDIT-18) — no-op unless the file
                             // carries an IABEssenceDescriptor.
-                            for issue in
-                                crate::mxf::iab_labeling::check_iab_labeling(&regxml, path, iab_ed)
-                            {
+                            for issue in crate::mxf::iab_labeling::check_iab_labeling(
+                                &regxml,
+                                raw.as_ref().map(|r| r.preface_conforms_to),
+                                path,
+                                iab_ed,
+                            ) {
                                 let issue = issue.with_context("asset_uuid", asset.id.to_string());
                                 report.add(issue);
                             }

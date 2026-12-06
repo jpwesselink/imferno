@@ -481,7 +481,9 @@ pub struct CplRecipe {
 ///   `u64:`, `i64:<n>`, `rational:<n>/<d>`, `hex:<bytes>`,
 ///   `patch:<offset>:<hex>` (bytes written over the value) or
 ///   `refs:<Set>#<k>,...` (a batch of those sets' InstanceIDs) or
-///   `item-of:<Set>#<k>/<Element>` (the value of that item) (`<Set>`
+///   `item-of:<Set>#<k>/<Element>` (the value of that item) or
+///   `repeat` (the set holds the item a second time, same tag and
+///   value, after its other items) (`<Set>`
 ///   `descriptor` is the File Descriptor, whatever its class; other names
 ///   are SMPTE register symbols; `<Set>#<k>` changes only the k-th set of
 ///   that class, from 0, in header metadata order);
@@ -1628,6 +1630,9 @@ enum ItemValue {
     Refs(Vec<(String, usize)>),
     /// The value of item `.2` of the `.1`-th set of class `.0`.
     CopyOf(String, usize, String),
+    /// A second item with the same local tag and value, after the set's
+    /// other items (a set that holds the item twice).
+    Repeat,
 }
 
 #[derive(Clone, Copy)]
@@ -2399,6 +2404,8 @@ fn parse_mutation(m: &MutationSpec, r: &Recipe) -> Result<Mutation, RecipeError>
                     k.parse().map_err(|_| bad("#<k>"))?,
                     el.to_string(),
                 )
+            } else if v == "repeat" {
+                ItemValue::Repeat
             } else if let Some(list) = v.strip_prefix("refs:") {
                 ItemValue::Refs(
                     list.split(',')
@@ -3292,6 +3299,13 @@ fn apply(tf: &mut TrackFile, change: Change) -> Result<(), RecipeError> {
                     }
                     ItemValue::Refs(_) | ItemValue::CopyOf(..) => {
                         s.set(ul, refs.clone().expect("refs resolved"));
+                    }
+                    ItemValue::Repeat => {
+                        let value = s
+                            .get(&ul)
+                            .ok_or_else(|| invalid(format!("the {set} set has no {element}")))?
+                            .to_vec();
+                        s.items.push(crate::klv::Item { ul, value });
                     }
                     ItemValue::Patch(at, bytes) => {
                         let mut v = s

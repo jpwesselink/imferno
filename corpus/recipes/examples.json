@@ -5939,7 +5939,7 @@
     },
     {
       "base": "presets/app2e2020-iab",
-      "description": "The App #2E 2020 \"app2e2020-iab\" package with one change: in the IAB Track File, the MCAContent of the IABSoundfieldLabelSubDescriptor is removed. This goes against the recommendation of ST 2067-201:2026 §5.10.3 (soundfield label item missing); imferno reports it as a warning.",
+      "description": "The App #2E 2020 \"app2e2020-iab\" package with one change: in the IAB Track File, the MCATitle of the IABSoundfieldLabelSubDescriptor is removed. This goes against the recommendation of ST 2067-201:2026 §5.10.3 (soundfield label item missing); imferno reports it as a warning.",
       "expected": {
         "code": "ST2067-201:2026:5.10.3/SoundfieldLabelItemMissing",
         "severity": "Warning"
@@ -5975,6 +5975,142 @@
       "rule": "If present, MCA Use Class shall be set according to ST 377-41:2023 §5.5 (§5.10.3 Table 7): one of FCMP, ICMP, SMPL and SING (Table 3).",
       "standard": "ST 2067-201:2026",
       "title": "MCA use class invalid"
+    },
+    {
+      "base": "presets/app2e2020-iab",
+      "description": "The App #2E 2020 \"app2e2020-iab\" package with one change: in the IAB Track File, the MCAUseClass of the IABSoundfieldLabelSubDescriptor is set to \"ICMP\". This breaks ST 2067-201:2026 §5.10.3 (MCA use class not for content), reported as an error.",
+      "expected": {
+        "code": "ST2067-201:2026:5.10.3/MCAUseClassNotForContent",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-201-2026/mca-use-class-not-for-content",
+      "rule": "If present, MCA Use Class shall be set according to ST 377-41:2023 §5.5 (§5.10.3 Table 7), whose Table 4 (ST 377-41:2023 §5.5.2) allows only some use classes for each MCA Content: the label pairs an MCA Content with a use class Table 4 does not allow for it.",
+      "standard": "ST 2067-201:2026",
+      "title": "MCA use class not for content"
+    },
+    {
+      "base": "presets/app2e2020-iab",
+      "description": "The App #2E 2020 \"app2e2020-iab\" package with one change: in the IAB Track File, the Preface carries its ConformsToSpecifications item twice. This breaks ST 2067-201:2026 Annex B (conforms to specifications repeated), reported as an error.",
+      "expected": {
+        "code": "ST2067-201:2026:B/ConformsToSpecificationsRepeated",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-201-2026/conforms-to-specifications-repeated",
+      "rule": "The Preface Set shall contain 0 or 1 instances of the ConformsToSpecifications element (Annex B): the Preface of an IAB Track File carries the item more than once.",
+      "standard": "ST 2067-201:2026",
+      "title": "Conforms to specifications repeated"
+    },
+    {
+      "base": "presets/app2e2020-iab",
+      "description": "The App #2E 2020 \"app2e2020-iab\" package with these changes: in the IAB Track File, the MCAPartitionKind of the IABSoundfieldLabelSubDescriptor is set to \"REEL\"; the ReferenceAudioAlignmentLevel of the IABEssenceDescriptor of EssenceDescriptor 4 in the CPL gets an IABMaxObjectCount element with the text \"0\" after it. This breaks ST 377-4:2021 §6.3.12 (MCA partition number kind unpaired), reported as an error.",
+      "expected": {
+        "code": "ST377-4:2021:6.3.12/MCAPartitionNumberKindUnpaired",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-4-2021/mca-partition-number-kind-unpaired",
+      "rule": "MCA Partition Number shall be present if and only if MCA Partition Kind is present (2021 §6.3.12): a label carries one of the two without the other.",
+      "standard": "ST 377-4:2021",
+      "title": "MCA partition number kind unpaired"
+    },
+    {
+      "base": "presets/app2e2020-iab",
+      "description": "The App #2E 2020 \"app2e2020-iab\" package with these changes: in the IAB Track File, the MCAUseClass of the IABSoundfieldLabelSubDescriptor is removed; the ReferenceAudioAlignmentLevel of the IABEssenceDescriptor of EssenceDescriptor 4 in the CPL gets an IABMaxObjectCount element with the text \"0\" after it. This breaks ST 377-4:2021 §6.3.15 (MCA content without use class), reported as an error.",
+      "expected": {
+        "also": [
+          "ST2067-201:2026:5.10.3/SoundfieldLabelItemMissing"
+        ],
+        "code": "ST377-4:2021:6.3.15/MCAContentWithoutUseClass",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-4-2021/mca-content-without-use-class",
+      "rule": "MCA Content shall only be present when the MCA Use Class item is present (2021 §6.3.15): a label carries MCA Content without MCA Use Class.",
+      "standard": "ST 377-4:2021",
+      "title": "MCA content without use class"
+    },
+    {
+      "base": "presets/app2e2020-iab",
+      "description": "The App #2E 2020 \"app2e2020-iab\" package with these changes: in the IAB Track File, the MCAContent of the IABSoundfieldLabelSubDescriptor is removed; the ReferenceAudioAlignmentLevel of the IABEssenceDescriptor of EssenceDescriptor 4 in the CPL gets an IABMaxObjectCount element with the text \"0\" after it. This breaks ST 377-4:2021 §6.3.16 (MCA use class without content), reported as an error.",
+      "expected": {
+        "also": [
+          "ST2067-201:2026:5.10.3/SoundfieldLabelItemMissing"
+        ],
+        "code": "ST377-4:2021:6.3.16/MCAUseClassWithoutContent",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-4-2021/mca-use-class-without-content",
+      "rule": "MCA Use Class shall only be present when the MCA Content item is present (2021 §6.3.16): a label carries MCA Use Class without MCA Content.",
+      "standard": "ST 377-4:2021",
+      "title": "MCA use class without content"
+    },
+    {
+      "base": "presets/app2e2020-iab",
+      "description": "The App #2E 2020 \"app2e2020-iab\" package with these changes: in the IAB Track File, the MCASpokenLanguageAttribute of the IABSoundfieldLabelSubDescriptor is set to \"ORIGINAL\"; the RFC5646SpokenLanguage of the IABSoundfieldLabelSubDescriptor is removed; the ReferenceAudioAlignmentLevel of the IABEssenceDescriptor of EssenceDescriptor 4 in the CPL gets an IABMaxObjectCount element with the text \"0\" after it. This breaks ST 377-4:2021 §6.3.19 (spoken language attribute without language), reported as an error.",
+      "expected": {
+        "code": "ST377-4:2021:6.3.19/SpokenLanguageAttributeWithoutLanguage",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-4-2021/spoken-language-attribute-without-language",
+      "rule": "If the RFC 5646 Spoken Language item is absent or null, the MCA Spoken Language Attribute shall not be present (2021 §6.3.19).",
+      "standard": "ST 377-4:2021",
+      "title": "Spoken language attribute without language"
+    },
+    {
+      "base": "presets/app2e2020-iab",
+      "description": "The App #2E 2020 \"app2e2020-iab\" package with these changes: in the IAB Track File, the RFC5646AdditionalSpokenLanguages of the IABSoundfieldLabelSubDescriptor is set to the bytes 6672; the RFC5646SpokenLanguage of the IABSoundfieldLabelSubDescriptor is removed; the ReferenceAudioAlignmentLevel of the IABEssenceDescriptor of EssenceDescriptor 4 in the CPL gets an IABMaxObjectCount element with the text \"0\" after it. This breaks ST 377-4:2021 §6.3.20 (additional spoken languages without language), reported as an error.",
+      "expected": {
+        "code": "ST377-4:2021:6.3.20/AdditionalSpokenLanguagesWithoutLanguage",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-4-2021/additional-spoken-languages-without-language",
+      "rule": "If the RFC 5646 Spoken Language is absent, the RFC 5646 Additional Spoken Languages shall not be present (2021 §6.3.20).",
+      "standard": "ST 377-4:2021",
+      "title": "Additional spoken languages without language"
+    },
+    {
+      "base": "presets/app2e2020-iab",
+      "description": "The App #2E 2020 \"app2e2020-iab\" package with these changes: in the IAB Track File, the RFC5646AdditionalSpokenLanguages of the IABSoundfieldLabelSubDescriptor is set to \"fr en_US\"; the ReferenceAudioAlignmentLevel of the IABEssenceDescriptor of EssenceDescriptor 4 in the CPL gets an IABMaxObjectCount element with the text \"0\" after it. This breaks ST 377-4:2021 §6.3.20 (additional spoken languages syntax), reported as an error.",
+      "expected": {
+        "code": "ST377-4:2021:6.3.20/AdditionalSpokenLanguagesSyntax",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-4-2021/additional-spoken-languages-syntax",
+      "rule": "The RFC 5646 Additional Spoken Languages item, if present, shall list additional spoken languages with entries conforming to RFC 5646, separated by white space (2021 §6.3.20): an entry is not a well-formed RFC 5646 language tag.",
+      "standard": "ST 377-4:2021",
+      "title": "Additional spoken languages syntax"
+    },
+    {
+      "base": "presets/app2e2020-iab",
+      "description": "The App #2E 2020 \"app2e2020-iab\" package with these changes: in the IAB Track File, the MCAAdditionalLanguageAttributes of the IABSoundfieldLabelSubDescriptor is set to \"ORIGINAL\"; the ReferenceAudioAlignmentLevel of the IABEssenceDescriptor of EssenceDescriptor 4 in the CPL gets an IABMaxObjectCount element with the text \"0\" after it. This breaks ST 377-4:2021 §6.3.21 (additional language attributes without languages), reported as an error.",
+      "expected": {
+        "code": "ST377-4:2021:6.3.21/AdditionalLanguageAttributesWithoutLanguages",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-4-2021/additional-language-attributes-without-languages",
+      "rule": "If the RFC 5646 Additional Spoken Languages item is absent, the MCA Additional Spoken Language Attributes shall not be present (2021 §6.3.21).",
+      "standard": "ST 377-4:2021",
+      "title": "Additional language attributes without languages"
+    },
+    {
+      "base": "presets/app2e2020-iab",
+      "description": "The App #2E 2020 \"app2e2020-iab\" package with these changes: in the IAB Track File, the RFC5646AdditionalSpokenLanguages and MCAAdditionalLanguageAttributes of the IABSoundfieldLabelSubDescriptor are set to \"fr de\" and \"ORIGINAL\"; the ReferenceAudioAlignmentLevel of the IABEssenceDescriptor of EssenceDescriptor 4 in the CPL gets an IABMaxObjectCount element with the text \"0\" after it. This goes against the recommendation of ST 377-4:2021 §6.3.21 (additional language attributes count); imferno reports it as a warning.",
+      "expected": {
+        "code": "ST377-4:2021:6.3.21/AdditionalLanguageAttributesCount",
+        "severity": "Warning"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-4-2021/additional-language-attributes-count",
+      "rule": "There shall be an attribute entry for each RFC 5646 Additional Spoken Languages language, separated by white space (2021 §6.3.21): the MCA Additional Language Attributes of a label have another number of entries than its additional spoken languages.",
+      "standard": "ST 377-4:2021",
+      "title": "Additional language attributes count"
     },
     {
       "base": "presets/app2e2020-iab",

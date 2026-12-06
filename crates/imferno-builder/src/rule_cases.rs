@@ -49,6 +49,16 @@ pub const APP2E_2020_IAB: (&str, u64) = ("app2e2020-iab", 16);
 /// (the edition citing ST 2067-2:2016).
 pub const APP2E_2016_IAB: (&str, u64) = ("app2e2016-iab", 17);
 
+/// A CPL edit of an `APP2E_2020_IAB` package that makes its IAB edition
+/// ST 2067-201:2026 rather than assumed: the CPL copy of the IAB Essence
+/// Descriptor carries a Max Object Count, an item only 2026 defines (§5.8.2;
+/// 0, the most Object Definitions in the builder's frames). Only then does
+/// the IAB Track File follow ST 377-4:2021, which 2026 cites.
+pub const IAB_2026: (&str, &str) = (
+    "cpl/0/ReferenceAudioAlignmentLevel#1",
+    "insert-after:<ns2:IABMaxObjectCount xmlns:ns2=\"http://www.smpte-ra.org/reg/335/2012\">0</ns2:IABMaxObjectCount>",
+);
+
 /// App #2E 2020 with an MGA S-ADM Track File (ST 2067-203:2023).
 pub const APP2E_2020_SADM: (&str, u64) = ("app2e2020-sadm", 18);
 /// App #2E 2020 whose S-ADM Virtual Track plays two Track Files.
@@ -478,6 +488,16 @@ pub struct RuleMutation {
 /// Descriptor in a Multiple Descriptor, which ST 2067-5 §5.3 allows only
 /// for VBI and ANC data (MultipleDescriptorNotAllowed).
 pub const COMPANIONS: &[(&str, &[&str])] = &[
+    // ST 2067-201:2026 §5.10.3 recommends both MCA Content and MCA Use
+    // Class, so a label with only one of them also misses the other.
+    (
+        "ST377-4:2021:6.3.15/MCAContentWithoutUseClass",
+        &["ST2067-201:2026:5.10.3/SoundfieldLabelItemMissing"],
+    ),
+    (
+        "ST377-4:2021:6.3.16/MCAUseClassWithoutContent",
+        &["ST2067-201:2026:5.10.3/SoundfieldLabelItemMissing"],
+    ),
     (
         "ST2067-21:2020:5.5.2/J2KProfileNotAllowed",
         &["ST2067-21:2020:5.5.2/CodestreamProfileNotListed"],
@@ -1883,9 +1903,37 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     on(APP2E_2020_IAB, "ST2067-201:2026:5.7.1/IndexEditRateMismatch", E, &[("trackfile/iab/index_edit_rate", "25/1")]),
     on(APP2E_2020_IAB, "ST2067-201:2026:5.7.2/IndexStreamOffsetWithoutKL", E, &[("trackfile/iab/index_offsets", "shift:-24")]),
     on(APP2E_2020_IAB, "ST2067-201:2026:5.9/ReferenceItemMissing", W, &[("trackfile/iab/item/descriptor/ReferenceImageEditRate", "remove")]),
-    on(APP2E_2020_IAB, "ST2067-201:2026:5.10.3/SoundfieldLabelItemMissing", W, &[("trackfile/iab/item/IABSoundfieldLabelSubDescriptor/MCAContent", "remove")]),
+    on(APP2E_2020_IAB, "ST2067-201:2026:5.10.3/SoundfieldLabelItemMissing", W, &[("trackfile/iab/item/IABSoundfieldLabelSubDescriptor/MCATitle", "remove")]),
     on(APP2E_2020_IAB, "ST2067-201:2026:5.10.3/MCAContentInvalid", E, &[("trackfile/iab/item/IABSoundfieldLabelSubDescriptor/MCAContent", "hex:005100510051")]),
     on(APP2E_2020_IAB, "ST2067-201:2026:5.10.3/MCAUseClassInvalid", E, &[("trackfile/iab/item/IABSoundfieldLabelSubDescriptor/MCAUseClass", "hex:0051005100510051")]),
+    // PRM with ICMP: ST 377-41:2023 Table 4 allows FCMP or SMPL.
+    on(APP2E_2020_IAB, "ST2067-201:2026:5.10.3/MCAUseClassNotForContent", E, &[("trackfile/iab/item/IABSoundfieldLabelSubDescriptor/MCAUseClass", "hex:00490043004d0050")]),
+    on(APP2E_2020_IAB, "ST2067-201:2026:B/ConformsToSpecificationsRepeated", E, &[("trackfile/iab/item/Preface/ConformsToSpecifications", "repeat")]),
+    // ST 377-4:2021 (cited by ST 2067-201:2026 §5.10.1) on the IAB
+    // Soundfield Label, with the CPL's descriptor naming ST 2067-201:2026
+    // (IAB_2026). "REEL" and "ORIGINAL" are ST 377-41:2023 symbols.
+    on(APP2E_2020_IAB, "ST377-4:2021:6.3.12/MCAPartitionNumberKindUnpaired", E, &[("trackfile/iab/item/IABSoundfieldLabelSubDescriptor/MCAPartitionKind", "hex:005200450045004c"), IAB_2026]),
+    on(APP2E_2020_IAB, "ST377-4:2021:6.3.15/MCAContentWithoutUseClass", E, &[("trackfile/iab/item/IABSoundfieldLabelSubDescriptor/MCAUseClass", "remove"), IAB_2026]),
+    on(APP2E_2020_IAB, "ST377-4:2021:6.3.16/MCAUseClassWithoutContent", E, &[("trackfile/iab/item/IABSoundfieldLabelSubDescriptor/MCAContent", "remove"), IAB_2026]),
+    on(APP2E_2020_IAB, "ST377-4:2021:6.3.19/SpokenLanguageAttributeWithoutLanguage", E, &[
+        ("trackfile/iab/item/IABSoundfieldLabelSubDescriptor/RFC5646SpokenLanguage", "remove"),
+        ("trackfile/iab/item/IABSoundfieldLabelSubDescriptor/MCASpokenLanguageAttribute", "hex:4f524947494e414c"),
+        IAB_2026,
+    ]),
+    on(APP2E_2020_IAB, "ST377-4:2021:6.3.20/AdditionalSpokenLanguagesWithoutLanguage", E, &[
+        ("trackfile/iab/item/IABSoundfieldLabelSubDescriptor/RFC5646SpokenLanguage", "remove"),
+        ("trackfile/iab/item/IABSoundfieldLabelSubDescriptor/RFC5646AdditionalSpokenLanguages", "hex:6672"),
+        IAB_2026,
+    ]),
+    // "fr en_US": the second entry is not an RFC 5646 tag.
+    on(APP2E_2020_IAB, "ST377-4:2021:6.3.20/AdditionalSpokenLanguagesSyntax", E, &[("trackfile/iab/item/IABSoundfieldLabelSubDescriptor/RFC5646AdditionalSpokenLanguages", "hex:667220656e5f5553"), IAB_2026]),
+    on(APP2E_2020_IAB, "ST377-4:2021:6.3.21/AdditionalLanguageAttributesWithoutLanguages", E, &[("trackfile/iab/item/IABSoundfieldLabelSubDescriptor/MCAAdditionalLanguageAttributes", "hex:4f524947494e414c"), IAB_2026]),
+    // "fr de" with one attribute.
+    on(APP2E_2020_IAB, "ST377-4:2021:6.3.21/AdditionalLanguageAttributesCount", W, &[
+        ("trackfile/iab/item/IABSoundfieldLabelSubDescriptor/RFC5646AdditionalSpokenLanguages", "hex:6672206465"),
+        ("trackfile/iab/item/IABSoundfieldLabelSubDescriptor/MCAAdditionalLanguageAttributes", "hex:4f524947494e414c"),
+        IAB_2026,
+    ]),
     on(APP2E_2020_IAB, "ST2067-201:2026:6.2.1/ResourceEditRateNotSampleRate", E, &[
         ("cpl/0/EditRate#4", "text:48 1"),
         ("cpl/0/IntrinsicDuration#3", "text:6"),

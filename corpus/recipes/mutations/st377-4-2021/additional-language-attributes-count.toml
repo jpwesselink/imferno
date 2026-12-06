@@ -1,0 +1,38 @@
+format = 5
+name = "additional-language-attributes-count"
+case = "mutations/st377-4-2021/additional-language-attributes-count"
+seed = 16
+description = 'The App #2E 2020 "app2e2020-iab" package with these changes: in the IAB Track File, the RFC5646AdditionalSpokenLanguages and MCAAdditionalLanguageAttributes of the IABSoundfieldLabelSubDescriptor are set to "fr de" and "ORIGINAL"; the ReferenceAudioAlignmentLevel of the IABEssenceDescriptor of EssenceDescriptor 4 in the CPL gets an IABMaxObjectCount element with the text "0" after it. This goes against the recommendation of ST 377-4:2021 §6.3.21 (additional language attributes count); imferno reports it as a warning.'
+expect = "ST377-4:2021:6.3.21/AdditionalLanguageAttributesCount Warning"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[track_file]]
+role = "iab"
+kind = "iab"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text", "iab"]
+
+[[mutation]]
+target = "trackfile/iab/item/IABSoundfieldLabelSubDescriptor/RFC5646AdditionalSpokenLanguages"
+value = "hex:6672206465"
+
+[[mutation]]
+target = "trackfile/iab/item/IABSoundfieldLabelSubDescriptor/MCAAdditionalLanguageAttributes"
+value = "hex:4f524947494e414c"
+
+[[mutation]]
+target = "cpl/0/ReferenceAudioAlignmentLevel#1"
+value = 'insert-after:<ns2:IABMaxObjectCount xmlns:ns2="http://www.smpte-ra.org/reg/335/2012">0</ns2:IABMaxObjectCount>'

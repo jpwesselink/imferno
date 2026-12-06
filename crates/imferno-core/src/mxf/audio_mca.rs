@@ -938,6 +938,9 @@ fn check_st377_4_label_items(
                 );
             }
         }
+        if st377_4 == St377_4Edition::V2021 {
+            check_st377_4_2021_items(label, path, issues);
+        }
         if let Some(sym) = label.field("MCATagSymbol") {
             if !is_well_formed_tag_symbol(&sym) {
                 issues.push(
@@ -954,6 +957,153 @@ fn check_st377_4_label_items(
                         ))
                     .with_location(loc(label)),
                 );
+            }
+        }
+    }
+}
+
+/// ST 377-4:2021 §6.3.12 to §6.3.21: the items of one label that only
+/// make sense together.
+fn check_st377_4_2021_items(label: &McaLabel, path: &Path, issues: &mut Vec<ValidationIssue>) {
+    let ed = St377_4Edition::V2021;
+    let what = label.describe();
+    let file = path.display();
+    let mut push = |rule: &'static crate::diagnostics::rule::Rule<St377_4Edition>,
+                    message: String,
+                    detail: String| {
+        issues.push(
+            ValidationIssue::from_rule(rule, ed, message)
+                .with_detail(detail)
+                .with_location(Location::mxf_set(path, label.set())),
+        );
+    };
+    let has = |item: &str| label.field(item).is_some();
+    // White-space separated entries (space, tab, CR, LF).
+    let entries = |v: &str| -> usize {
+        v.split([' ', '\t', '\r', '\n'])
+            .filter(|e| !e.is_empty())
+            .count()
+    };
+
+    // §6.3.12: Partition Number if and only if Partition Kind.
+    let (kind, number) = (has("MCAPartitionKind"), has("MCAPartitionNumber"));
+    if kind != number {
+        let (with, without) = if kind {
+            ("MCAPartitionKind", "MCAPartitionNumber")
+        } else {
+            ("MCAPartitionNumber", "MCAPartitionKind")
+        };
+        push(
+            &st377_4::MCAPartitionNumberKindUnpaired,
+            format!("An audio label of this track file has {with} but no {without}."),
+            format!(
+                "MXF {file} carries {what} with {with} and without {without}; ST 377-4:2021 \
+                 §6.3.12: MCA Partition Number shall be present if and only if MCA Partition \
+                 Kind is present."
+            ),
+        );
+    }
+    // §6.3.15 / §6.3.16: MCA Content and MCA Use Class come together.
+    match (has("MCAContent"), has("MCAUseClass")) {
+        (true, false) => push(
+            &st377_4::MCAContentWithoutUseClass,
+            "An audio label of this track file has MCAContent but no MCAUseClass.".into(),
+            format!(
+                "MXF {file} carries {what} with MCAContent and without MCAUseClass; ST 377-4:2021 \
+                 §6.3.15: MCA Content shall only be present when the MCA Use Class item is present."
+            ),
+        ),
+        (false, true) => push(
+            &st377_4::MCAUseClassWithoutContent,
+            "An audio label of this track file has MCAUseClass but no MCAContent.".into(),
+            format!(
+                "MXF {file} carries {what} with MCAUseClass and without MCAContent; ST 377-4:2021 \
+                 §6.3.16: MCA Use Class shall only be present when the MCA Content item is present."
+            ),
+        ),
+        _ => {}
+    }
+    let language = label.field("RFC5646SpokenLanguage");
+    // §6.3.19: no Spoken Language Attribute without a spoken language
+    // (absent or null).
+    if language.as_deref().is_none_or(str::is_empty) && has("MCASpokenLanguageAttribute") {
+        push(
+            &st377_4::SpokenLanguageAttributeWithoutLanguage,
+            "An audio label of this track file has a spoken language attribute but no spoken language."
+                .into(),
+            format!(
+                "MXF {file} carries {what} with MCASpokenLanguageAttribute and an absent or empty \
+                 RFC5646SpokenLanguage; ST 377-4:2021 §6.3.19: the attribute shall not be present \
+                 then."
+            ),
+        );
+    }
+    // §6.3.20: Additional Spoken Languages only with a spoken language,
+    // each entry an RFC 5646 tag.
+    let additional = label.field("RFC5646AdditionalSpokenLanguages");
+    if let Some(list) = additional.as_deref() {
+        if language.is_none() {
+            push(
+                &st377_4::AdditionalSpokenLanguagesWithoutLanguage,
+                "An audio label of this track file lists additional spoken languages but no spoken language."
+                    .into(),
+                format!(
+                    "MXF {file} carries {what} with RFC5646AdditionalSpokenLanguages '{list}' and \
+                     without RFC5646SpokenLanguage; ST 377-4:2021 §6.3.20: the additional languages \
+                     shall not be present then."
+                ),
+            );
+        }
+        let bad: Vec<&str> = list
+            .split([' ', '\t', '\r', '\n'])
+            .filter(|e| !e.is_empty() && !crate::cpl::validate::is_well_formed_language_tag(e))
+            .collect();
+        if !bad.is_empty() {
+            push(
+                &st377_4::AdditionalSpokenLanguagesSyntax,
+                format!(
+                    "The additional spoken languages of an audio label in this track file include '{}', which is not a language tag.",
+                    bad.join("', '")
+                ),
+                format!(
+                    "MXF {file} carries {what} with RFC5646AdditionalSpokenLanguages '{list}'; \
+                     ST 377-4:2021 §6.3.20: each entry, separated by white space, shall conform \
+                     to RFC 5646."
+                ),
+            );
+        }
+    }
+    // §6.3.21: Additional Language Attributes only with additional
+    // languages, and (read as) one entry per additional language.
+    if let Some(attrs) = label.field("MCAAdditionalLanguageAttributes") {
+        match additional.as_deref() {
+            None => push(
+                &st377_4::AdditionalLanguageAttributesWithoutLanguages,
+                "An audio label of this track file has additional language attributes but no additional spoken languages."
+                    .into(),
+                format!(
+                    "MXF {file} carries {what} with MCAAdditionalLanguageAttributes '{attrs}' and \
+                     without RFC5646AdditionalSpokenLanguages; ST 377-4:2021 §6.3.21: the \
+                     attributes shall not be present then."
+                ),
+            ),
+            Some(list) => {
+                let (n_lang, n_attr) = (entries(list), entries(&attrs));
+                if n_lang != n_attr {
+                    push(
+                        &st377_4::AdditionalLanguageAttributesCount,
+                        format!(
+                            "An audio label of this track file lists {n_lang} additional spoken languages but {n_attr} attributes for them."
+                        ),
+                        format!(
+                            "MXF {file} carries {what} with RFC5646AdditionalSpokenLanguages \
+                             '{list}' and MCAAdditionalLanguageAttributes '{attrs}'; ST 377-4:2021 \
+                             §6.3.21 asks for an entry for each additional spoken language. The \
+                             sentence names the MCA Spoken Language Attribute; it is read as the \
+                             additional attributes the subclause is about."
+                        ),
+                    );
+                }
             }
         }
     }
@@ -2515,6 +2665,152 @@ mod tests {
             "IAB RegXML should produce no §5.3 audio diagnostics (WAVE PCM rules don't apply), got: {:#?}",
             issues
         );
+    }
+
+    /// An IAB Preface whose soundfield label carries `items`.
+    fn iab_label(items: &str) -> String {
+        format!(
+            r#"<ns1:Preface><ns1:IABEssenceDescriptor><ns2:SubDescriptors>
+            <ns1:IABSoundfieldLabelSubDescriptor>{items}</ns1:IABSoundfieldLabelSubDescriptor>
+            </ns2:SubDescriptors></ns1:IABEssenceDescriptor></ns1:Preface>"#
+        )
+    }
+
+    fn iab_codes(items: &str, four: St377_4Edition) -> Vec<String> {
+        super::check_audio_mca(
+            &iab_label(items),
+            std::path::Path::new("/iab.mxf"),
+            St2067_2Edition::V2020,
+            four,
+        )
+        .into_iter()
+        .map(|i| i.code)
+        .collect()
+    }
+
+    const IAB_ITEMS: &str =
+        "<ns2:MCALinkID>urn:uuid:f3ebd314-3d98-43da-8b01-92de6efb31fc</ns2:MCALinkID>\
+        <ns2:MCATagSymbol>IAB</ns2:MCATagSymbol>\
+        <ns2:RFC5646SpokenLanguage>en</ns2:RFC5646SpokenLanguage>\
+        <ns2:MCAContent>PRM</ns2:MCAContent><ns2:MCAUseClass>FCMP</ns2:MCAUseClass>";
+
+    /// ST 2067-201 §5.10.1: the ST 377-4 label rules run on the IAB
+    /// Soundfield Label (2019 and 2021 cite ST 377-4:2012, 2026 ST 377-4:2021).
+    #[test]
+    fn st377_4_label_rules_run_on_the_iab_soundfield_label() {
+        assert!(iab_codes(IAB_ITEMS, St377_4Edition::V2012).is_empty());
+        assert!(iab_codes(IAB_ITEMS, St377_4Edition::V2021).is_empty());
+        let bad = "<ns2:MCATagSymbol>5.1</ns2:MCATagSymbol>\
+            <ns2:RFC5646SpokenLanguage>en_US</ns2:RFC5646SpokenLanguage>";
+        assert_eq!(
+            iab_codes(bad, St377_4Edition::V2012),
+            [
+                "ST377-4:2012:6.3/MCALinkIDMissing",
+                "ST377-4:2012:6.3.6/RFC5646SpokenLanguageSyntax",
+                "ST377-4:2012:6.3.3/MCATagSymbolSyntax",
+            ]
+        );
+        assert_eq!(
+            iab_codes(bad, St377_4Edition::V2021),
+            [
+                "ST377-4:2021:6.3/MCALinkIDMissing",
+                "ST377-4:2021:6.3.6/RFC5646SpokenLanguageSyntax",
+                "ST377-4:2021:6.3.3/MCATagSymbolSyntax",
+            ]
+        );
+    }
+
+    /// ST 377-4:2021 §6.3.12 to §6.3.21: items that go together. None of
+    /// them is in ST 377-4:2012.
+    #[test]
+    fn st377_4_2021_item_pairs_are_checked_in_2021_only() {
+        let without = |item: &str| {
+            IAB_ITEMS
+                .split("<ns2:")
+                .filter(|s| !s.is_empty() && !s.starts_with(item))
+                .map(|s| format!("<ns2:{s}"))
+                .collect::<String>()
+        };
+        // A null (empty) spoken language counts as absent for §6.3.19.
+        let null = format!(
+            "{}<ns2:RFC5646SpokenLanguage></ns2:RFC5646SpokenLanguage>\
+             <ns2:MCASpokenLanguageAttribute>ORIGINAL</ns2:MCASpokenLanguageAttribute>",
+            without("RFC5646SpokenLanguage")
+        );
+        assert!(iab_codes(&null, St377_4Edition::V2021)
+            .contains(&"ST377-4:2021:6.3.19/SpokenLanguageAttributeWithoutLanguage".to_string()));
+        let cases: [(String, &str); 8] = [
+            (
+                format!("{IAB_ITEMS}<ns2:MCAPartitionKind>REEL</ns2:MCAPartitionKind>"),
+                "ST377-4:2021:6.3.12/MCAPartitionNumberKindUnpaired",
+            ),
+            (
+                format!("{IAB_ITEMS}<ns2:MCAPartitionNumber>3</ns2:MCAPartitionNumber>"),
+                "ST377-4:2021:6.3.12/MCAPartitionNumberKindUnpaired",
+            ),
+            (
+                without("MCAUseClass"),
+                "ST377-4:2021:6.3.15/MCAContentWithoutUseClass",
+            ),
+            (
+                without("MCAContent"),
+                "ST377-4:2021:6.3.16/MCAUseClassWithoutContent",
+            ),
+            (
+                format!(
+                    "{}<ns2:MCASpokenLanguageAttribute>ORIGINAL</ns2:MCASpokenLanguageAttribute>",
+                    without("RFC5646SpokenLanguage")
+                ),
+                "ST377-4:2021:6.3.19/SpokenLanguageAttributeWithoutLanguage",
+            ),
+            (
+                format!(
+                    "{}<ns2:RFC5646AdditionalSpokenLanguages>fr</ns2:RFC5646AdditionalSpokenLanguages>",
+                    without("RFC5646SpokenLanguage")
+                ),
+                "ST377-4:2021:6.3.20/AdditionalSpokenLanguagesWithoutLanguage",
+            ),
+            (
+                format!("{IAB_ITEMS}<ns2:RFC5646AdditionalSpokenLanguages>fr en_US</ns2:RFC5646AdditionalSpokenLanguages>"),
+                "ST377-4:2021:6.3.20/AdditionalSpokenLanguagesSyntax",
+            ),
+            (
+                format!("{IAB_ITEMS}<ns2:MCAAdditionalLanguageAttributes>ORIGINAL</ns2:MCAAdditionalLanguageAttributes>"),
+                "ST377-4:2021:6.3.21/AdditionalLanguageAttributesWithoutLanguages",
+            ),
+        ];
+        for (items, code) in &cases {
+            assert_eq!(iab_codes(items, St377_4Edition::V2021), [*code], "{items}");
+            assert!(
+                iab_codes(items, St377_4Edition::V2012).is_empty(),
+                "{items}"
+            );
+        }
+        // Read as one attribute per additional language: a warning.
+        let counted = format!(
+            "{IAB_ITEMS}<ns2:RFC5646AdditionalSpokenLanguages>fr\tde</ns2:RFC5646AdditionalSpokenLanguages>\
+             <ns2:MCAAdditionalLanguageAttributes>ORIGINAL</ns2:MCAAdditionalLanguageAttributes>"
+        );
+        let issues = super::check_audio_mca(
+            &iab_label(&counted),
+            std::path::Path::new("/iab.mxf"),
+            St2067_2Edition::V2020,
+            St377_4Edition::V2021,
+        );
+        assert_eq!(issues.len(), 1);
+        assert_eq!(
+            issues[0].code,
+            "ST377-4:2021:6.3.21/AdditionalLanguageAttributesCount"
+        );
+        assert_eq!(issues[0].severity, crate::diagnostics::Severity::Warning);
+        let paired = format!(
+            "{IAB_ITEMS}<ns2:MCAPartitionKind>REEL</ns2:MCAPartitionKind>\
+             <ns2:MCAPartitionNumber>3</ns2:MCAPartitionNumber>\
+             <ns2:MCASpokenLanguageAttribute>ORIGINAL</ns2:MCASpokenLanguageAttribute>\
+             <ns2:RFC5646AdditionalSpokenLanguages> fr de-AT </ns2:RFC5646AdditionalSpokenLanguages>\
+             <ns2:MCAAdditionalLanguageAttributes>DUBBED ORIGINAL</ns2:MCAAdditionalLanguageAttributes>"
+        );
+        assert!(iab_codes(&paired, St377_4Edition::V2021).is_empty());
     }
 
     #[test]

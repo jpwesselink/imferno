@@ -529,9 +529,37 @@ pub static MCAUseClassInvalid: Rule<E> = Rule {
     editions: &[
         absent(E::V2019).verified(),
         absent(E::V2021).verified(),
-        checked(E::V2026, "5.10.3", Shall).interpret("Checked on the IAB Soundfield Label SubDescriptor of the Track File, against the symbols of ST 377-41:2023 Table 3. Which use classes go with which MCA Content (§5.5.2 Table 4) is not checked.", None),
+        checked(E::V2026, "5.10.3", Shall).interpret("Checked on the IAB Soundfield Label SubDescriptor of the Track File, against the symbols of ST 377-41:2023 Table 3. Which use classes go with which MCA Content (§5.5.2 Table 4) is MCAUseClassNotForContent.", None),
     ],
 };
+
+/// If present, MCA Use Class shall be one that Table 4 of ST 377-41:2023 allows for the MCA Content (§5.10.3 Table 7).
+pub static MCAUseClassNotForContent: Rule<E> = Rule {
+    name: "MCAUseClassNotForContent",
+    category: Category::Audio,
+    description: "If present, MCA Use Class shall be set according to ST 377-41:2023 §5.5 (§5.10.3 Table 7), whose Table 4 (ST 377-41:2023 §5.5.2) allows only some use classes for each MCA Content: the label pairs an MCA Content with a use class Table 4 does not allow for it.",
+    example: Some("<MCAContent>PRM</MCAContent> <MCAUseClass>ICMP</MCAUseClass>  <!-- PRM goes with FCMP or SMPL -->"),
+    editions: &[
+        absent(E::V2019).verified(),
+        absent(E::V2021).verified(),
+        checked(E::V2026, "5.10.3", Shall).interpret("Checked on the IAB Soundfield Label SubDescriptor of the Track File when it carries both items and both are symbols of ST 377-41:2023 (a value outside Table 2 or Table 3 is MCAContentInvalid or MCAUseClassInvalid). A private MCA Content (x-) has no row in Table 4, so no pairing is defined for it; it is not checked.", None),
+    ],
+};
+
+/// The Preface shall contain 0 or 1 instances of the ConformsToSpecifications element (Annex B).
+pub static ConformsToSpecificationsRepeated: Rule<E> = Rule {
+    name: "ConformsToSpecificationsRepeated",
+    category: Category::Audio,
+    description: "The Preface Set shall contain 0 or 1 instances of the ConformsToSpecifications element (Annex B): the Preface of an IAB Track File carries the item more than once.",
+    example: Some("A Preface local set with two items of local tag for ConformsToSpecifications (060E2B34.0101010E.01020210.02040000)."),
+    editions: &[
+        checked(E::V2019, "B", Shall).interpret(PREFACE_ITEMS, None),
+        checked(E::V2021, "B", Shall).interpret(PREFACE_ITEMS, None),
+        checked(E::V2026, "B", Shall).interpret(PREFACE_ITEMS, None),
+    ],
+};
+
+const PREFACE_ITEMS: &str = "Checked on the local set of the Preface in the header metadata of an IAB Track File (the footer partition's copy when it has one, as the rest of the header metadata checks): the items whose local tag the Primer Pack maps to the ConformsToSpecifications UL are counted, ignoring the version byte. Not checked when the header metadata cannot be read set by set.";
 
 const ESSENCE_TRACK: &str = "Checked on the Track File: the Timeline Track of the top-level File Package that the IAB Essence Descriptor's LinkedTrackID names (the only Timeline Track when there is no LinkedTrackID). The label is compared ignoring its version byte.";
 const ELEMENT_KEY: &str = "Checked on the keys of the KLV packets in the essence partitions of the Track File (fill items aside): each is the IAB element key, compared ignoring the version byte and the cc and nn bytes, and there is one element, the single KLV of clip wrapping (ST 379-2 §8.4.2). An encrypted triplet (ST 429-6) counts as the element its Source Key names; when the Source Key of one cannot be read, the elements are not checked. Not checked when the partitions cannot be read.";
@@ -580,4 +608,6 @@ pub static ALL: &[&dyn AnyRule] = &[
     &SoundfieldLabelItemMissing,
     &MCAContentInvalid,
     &MCAUseClassInvalid,
+    &MCAUseClassNotForContent,
+    &ConformsToSpecificationsRepeated,
 ];

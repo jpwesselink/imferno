@@ -12,6 +12,44 @@ const PRIMARY_LANGUAGE: &str =
 const ANY_NUMBER: &str = "allows any number, including none; nothing to check";
 const INTRO: &str = "only introduces the subclauses that follow; counted through them";
 
+/// §5.10.1 under ST 377-4:2012 (2019, 2021): the IAB Soundfield Label as
+/// an MCA label sub-descriptor (Annex C), and the ST 377-4 §6.3 item rules
+/// that can be checked on it.
+const LABEL_FRAMEWORK_2012: &[&str] = &[
+    "SubDescriptorMissing",
+    "SubDescriptorDuplicate",
+    "MCALabelDictionaryIDMissing",
+    "MCALabelDictionaryIDInvalid",
+    "MCATagSymbolMissing",
+    "MCAChannelIDForbidden",
+    "ST377-4/MCALinkIDMissing",
+    "ST377-4/MCALinkIDNotUnique",
+    "ST377-4/MCATagSymbolSyntax",
+    "ST377-4/RFC5646SpokenLanguageSyntax",
+];
+/// §5.10.1 under ST 377-4:2021 (2026): as for 2012, and the items of
+/// §6.3.12 to §6.3.21 that go together.
+const LABEL_FRAMEWORK_2021: &[&str] = &[
+    "SubDescriptorMissing",
+    "SubDescriptorDuplicate",
+    "MCALabelDictionaryIDMissing",
+    "MCALabelDictionaryIDInvalid",
+    "MCATagSymbolMissing",
+    "MCAChannelIDForbidden",
+    "ST377-4/MCALinkIDMissing",
+    "ST377-4/MCALinkIDNotUnique",
+    "ST377-4/MCATagSymbolSyntax",
+    "ST377-4/RFC5646SpokenLanguageSyntax",
+    "ST377-4/MCAPartitionNumberKindUnpaired",
+    "ST377-4/MCAContentWithoutUseClass",
+    "ST377-4/MCAUseClassWithoutContent",
+    "ST377-4/SpokenLanguageAttributeWithoutLanguage",
+    "ST377-4/AdditionalSpokenLanguagesWithoutLanguage",
+    "ST377-4/AdditionalSpokenLanguagesSyntax",
+    "ST377-4/AdditionalLanguageAttributesWithoutLanguages",
+    "ST377-4/AdditionalLanguageAttributesCount",
+];
+
 pub(crate) static ENTRIES: &[Entry] = &[
     // 5 IAB Track File
     c(&["5.2", "5.2", "5.2"], Shall, "ConformsToSpecifications is present and holds the IMF IAB Track File Level 0 label once", &["ConformsToSpecificationsMissing", "ConformsToSpecificationsInvalid"]),
@@ -50,7 +88,8 @@ pub(crate) static ENTRIES: &[Entry] = &[
     na(&["5.9", "5.9", "5.9"], Shall, "Dial Norm is ignored", READERS),
     c(&["5.9", "5.9", "5.9"], Should, "Reference Image Edit Rate is present", &["ReferenceItemMissing"]),
     c(&["5.9", "5.9", "5.9"], Should, "Reference Audio Alignment Level is present", &["ReferenceItemMissing"]),
-    part(&["5.10.1", "5.10.1", "5.10.1"], Shall, "An IAB Track File uses the MCA Label framework of ST 377-4 as Annex C extends it", "the IAB Soundfield Label SubDescriptor and the items this standard sets are checked; the other ST 377-4 constraints on the label (for example MCALinkID) are not", &["SubDescriptorMissing", "MCALabelDictionaryIDInvalid"]),
+    c(&["5.10.1", "5.10.1", ""], Shall, "An IAB Track File uses the MCA Label framework of ST 377-4 as Annex C extends it", LABEL_FRAMEWORK_2012),
+    part(&["", "", "5.10.1"], Shall, "An IAB Track File uses the MCA Label framework of ST 377-4 as Annex C extends it", "the ST 377-4:2021 item rules run when the edition is pinned or the CPL's IAB descriptor shows ST 2067-201:2026 (IABMaxObjectCount or an IABChannelSubDescriptor); under an assumed :2026 the labels are checked against ST 377-4:2012", LABEL_FRAMEWORK_2021),
     c(&["5.10.2", "5.10.2", "5.10.2"], Shall, "An IAB Track File has exactly one IAB Soundfield Label SubDescriptor", &["SubDescriptorMissing", "SubDescriptorDuplicate"]),
     part(&["", "", "5.10.2"], Should, "An IAB Track File has an IAB Channel SubDescriptor for each channel of each BedDefinition", "whether there are IAB Channel SubDescriptors is reported; which channels the BedDefinitions have needs the bitstream to be decoded, which imferno does not do", &["IabChannelSubDescriptorRecommended"]),
     c(&["5.10.2", "5.10.2", "5.10.2"], ShallNot, "No AudioChannel, SoundfieldGroup or GroupOfSoundfieldGroups label SubDescriptors", &["ForbiddenMCASubDescriptor"]),
@@ -64,7 +103,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     c(&["", "", "5.10.3"], Should, "Table 7: MCA Content is present", &["SoundfieldLabelItemMissing"]),
     c(&["", "", "5.10.3"], Shall, "Table 7: MCA Content, when present, is a value of ST 377-41:2023 §5.4", &["MCAContentInvalid"]),
     c(&["", "", "5.10.3"], Should, "Table 7: MCA Use Class is present", &["SoundfieldLabelItemMissing"]),
-    part(&["", "", "5.10.3"], Shall, "Table 7: MCA Use Class, when present, is set as ST 377-41:2023 §5.5 says", "the value is checked against Table 3 of ST 377-41:2023; which use classes go with which MCA Content (its Table 4) is not checked", &["MCAUseClassInvalid"]),
+    c(&["", "", "5.10.3"], Shall, "Table 7: MCA Use Class, when present, is set as ST 377-41:2023 §5.5 says", &["MCAUseClassInvalid", "MCAUseClassNotForContent"]),
     c(&["5.10.4", "5.10.4", "5.10.4"], Shall, "MCA Label Dictionary ID, MCA Tag Symbol and MCA Tag Name have the IAB values", &["MCALabelDictionaryIDMissing", "MCALabelDictionaryIDInvalid", "MCATagSymbolMissing", "MCATagSymbolInvalid", "MCATagNameInvalid"]),
     // 6 Composition
     na(&["6.1", "6.1", "6.1"], Shall, "A Composition has zero or more IAB Virtual Tracks", ANY_NUMBER),
@@ -73,7 +112,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     c(&["6.2", "6.2", "6.2.1"], Shall, "A Resource's EditRate equals the Edit Rate of the Essence Track of its Track File", &["ResourceEditRateNotSampleRate"]),
     part(&["6.2.1", "6.2.1", "6.2.2"], Shall, "BitDepth, FrameRate and SampleRate stay constant across the IAB Track Files of a Virtual Track", "compared on the IAB Essence Descriptors of the CPL; the bitstreams themselves need to be decoded, which imferno does not do", &["EssenceNotHomogeneous"]),
     // Annexes
-    nc(&["B", "B", "B"], Shall, "The Preface holds at most one ConformsToSpecifications item", "imferno does not count the ConformsToSpecifications items of the Preface set"),
+    c(&["B", "B", "B"], Shall, "The Preface holds at most one ConformsToSpecifications item", &["ConformsToSpecificationsRepeated"]),
     nm(&["B", "B", "B"], Shall, "Each UL of ConformsToSpecifications names a specification the file conforms to in its entirety", MEANING),
     c(&["C.2", "C.2", "C.2"], ShallNot, "MCA Channel ID is not present in the IAB Soundfield Label SubDescriptor", &["MCAChannelIDForbidden"]),
     na(&["D.2", "D.2", "D.2"], Shall, "The MXF-GC Immersive Audio label is defined as Table D.1 gives it", DEF),

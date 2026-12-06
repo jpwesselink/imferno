@@ -40,6 +40,22 @@ const MCA_CONTENT: &[&str] = &[
 /// ST 377-41:2023 Table 3: the MCA Use Class symbols.
 const MCA_USE_CLASS: &[&str] = &["FCMP", "ICMP", "SMPL", "SING"];
 
+/// ST 377-41:2023 §5.5.2 Table 4: the MCA Use Class values allowed for an
+/// MCA Content value. Every Table 2 symbol has a row.
+fn use_classes_for(content: &str) -> Option<&'static [&'static str]> {
+    Some(match content {
+        "PRM" | "SAP" | "MOS" => &["FCMP", "SMPL"],
+        "HI" | "DV" => &["FCMP"],
+        "CM" => &["FCMP", "SING"],
+        "DX" | "MX" | "FX" | "ME" | "OP" | "MESP" | "DME" | "NDME" | "FFX" | "VOC" => {
+            &["ICMP", "SMPL"]
+        }
+        "PNAR" | "ONAR" | "LCM" | "VO" | "VI" => &["SING"],
+        "ADR" | "GRP" | "CRD" | "WLA" | "FOL" | "BG" => &["ICMP"],
+        _ => return None,
+    })
+}
+
 /// UL equality ignoring byte 8, the version byte (ST 377-1 §6.3).
 fn same_ul(a: &str, b: &str) -> bool {
     match (parse_ul_bytes(a), parse_ul_bytes(b)) {
@@ -233,6 +249,30 @@ pub fn check_iab_track_file(
                      (FCMP, ICMP, SMPL, SING)."
                 ),
             );
+        }
+        // ST 377-41:2023 §5.5.2: the use class goes with the content as
+        // Table 4 says. A private (x-) content has no row: not checked.
+        if let (Some(content), Some(class)) =
+            (label.value("MCAContent"), label.value("MCAUseClass"))
+        {
+            if let Some(allowed) = use_classes_for(content) {
+                if MCA_USE_CLASS.contains(&class) && !allowed.contains(&class) {
+                    push(
+                        label.set(),
+                        &st2067_201::MCAUseClassNotForContent,
+                        format!(
+                            "The IAB soundfield label pairs MCAContent \"{content}\" with MCAUseClass \"{class}\", which ST 377-41 does not allow."
+                        ),
+                        format!(
+                            "MXF {file}: IABSoundfieldLabelSubDescriptor MCAContent = \"{content}\", \
+                             MCAUseClass = \"{class}\"; ST 2067-201:2026 §5.10.3 requires MCA Use \
+                             Class to be set according to ST 377-41:2023 §5.5, whose Table 4 allows \
+                             only {} for {content}.",
+                            allowed.join(" or ")
+                        ),
+                    );
+                }
+            }
         }
     }
     out
@@ -530,6 +570,56 @@ mod tests {
         let label19 = format!("{LABEL_2019}<r2:MCAContent>Main</r2:MCAContent>");
         let x = regxml("IABEssenceDescriptor", ITEMS, &label19, SOUND_ESSENCE_TRACK);
         assert!(check(&x, E19).is_empty());
+    }
+
+    /// ST 377-41:2023 Table 4: the use class goes with the content.
+    #[test]
+    fn use_class_follows_table_4_of_st_377_41_in_2026_only() {
+        let with = |content: &str, class: &str| {
+            let label = LABEL_2026
+                .replace(">PRM<", &format!(">{content}<"))
+                .replace(">FCMP<", &format!(">{class}<"));
+            regxml("IABEssenceDescriptor", ITEMS, &label, SOUND_ESSENCE_TRACK)
+        };
+        let codes =
+            |x: &str, ed| -> Vec<String> { check(x, ed).into_iter().map(|i| i.code).collect() };
+        for (content, class) in [
+            ("PRM", "ICMP"),
+            ("DX", "FCMP"),
+            ("PNAR", "SMPL"),
+            ("BG", "SMPL"),
+            ("HI", "SMPL"),
+        ] {
+            assert_eq!(
+                codes(&with(content, class), E26),
+                ["ST2067-201:2026:5.10.3/MCAUseClassNotForContent"],
+                "{content} {class}"
+            );
+        }
+        for (content, class) in [
+            ("PRM", "SMPL"),
+            ("DX", "ICMP"),
+            ("CM", "SING"),
+            ("MOS", "SMPL"),
+            ("FOL", "ICMP"),
+        ] {
+            assert!(
+                codes(&with(content, class), E26).is_empty(),
+                "{content} {class}"
+            );
+        }
+        // No Table 4 row for a private content; an unknown use class is
+        // MCAUseClassInvalid only.
+        assert!(codes(&with("x-ab", "ICMP"), E26).is_empty());
+        assert_eq!(
+            codes(&with("PRM", "FULL"), E26),
+            ["ST2067-201:2026:5.10.3/MCAUseClassInvalid"]
+        );
+        for ed in [E19, St2067_201Edition::V2021] {
+            assert!(codes(&with("PRM", "ICMP"), ed)
+                .iter()
+                .all(|c| !c.ends_with("/MCAUseClassNotForContent")));
+        }
     }
 
     #[test]

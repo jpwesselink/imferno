@@ -1,13 +1,13 @@
 {
   "counts": {
-    "checkedRequirements": 963,
+    "checkedRequirements": 966,
     "checkedRequirementsEditionExplicit": 366,
-    "checkedRequirementsWithTests": 837,
-    "rules": 720,
+    "checkedRequirementsWithTests": 840,
+    "rules": 727,
     "rulesNegativeOnly": 0,
-    "rulesWithTests": 670,
+    "rulesWithTests": 677,
     "rulesWithoutTests": 50,
-    "testFunctions": 1988
+    "testFunctions": 1994
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -22305,27 +22305,40 @@
       "clause": "5.2.2.8",
       "document": "https://pub.smpte.org/doc/st2067-21/20200407-pub/",
       "edition": "2020",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "not checked: imferno reads the main header and tile-part headers of the first frame's codestream only, and does not check this there",
-      "rules": [],
+      "reason": "checked on the codestream of the first frame of each Image Track File a CPL plays; the other frames are not read",
+      "rules": [
+        "ST2067-21:2020:5.2.2.8/Sampling444",
+        "ST2067-21:2020:6.1.1/RgbaDescriptorSubsampled"
+      ],
       "spec": "ST 2067-21",
       "status": "Not covered",
       "strength": "shall",
       "summary": "In 4:4:4 sampling each component is sampled at every pixel",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_is_sampled_as_the_descriptor_says"
+      ]
     },
     {
       "clause": "5.2.2.8",
       "document": "https://pub.smpte.org/doc/st2067-21/20200407-pub/",
       "edition": "2020",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "not checked: imferno reads the main header and tile-part headers of the first frame's codestream only, and does not check this there",
-      "rules": [],
+      "reason": "checked on the codestream of the first frame of each Image Track File a CPL plays; the other frames are not read",
+      "rules": [
+        "ST2067-21:2020:5.2.2.8/Sampling422"
+      ],
       "spec": "ST 2067-21",
       "status": "Not covered",
       "strength": "shall",
       "summary": "In 4:2:2 sampling C'B and C'R are halved horizontally, co-sited with even Y' samples",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_is_sampled_as_the_descriptor_says"
+      ]
     },
     {
       "clause": "5.2.2.9",
@@ -22422,14 +22435,20 @@
       "clause": "5.5.3",
       "document": "https://pub.smpte.org/doc/st2067-21/20200407-pub/",
       "edition": "2020",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "not checked: imferno reads the main header and tile-part headers of the first frame's codestream only, and does not check this there",
-      "rules": [],
+      "reason": "for a codestream whose components are sampled differently, component 0 is checked to be the one sampled at every pixel (Y'), on the codestream of the first frame of each Image Track File a CPL plays; the other frames are not read. Which component holds which colour when all are sampled alike (R'G'B', Y'C'BC'R 4:4:4), and whether C'B comes before C'R, cannot be told from the files: SIZ gives only bit depth and sub-sampling per component, and an MXF picture element has no JP2 channel definition box",
+      "rules": [
+        "ST2067-21:2020:5.5.3/ComponentOrder"
+      ],
       "spec": "ST 2067-21",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Codestream components are ordered as the component ordering table gives",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:y_prime_is_the_first_component"
+      ]
     },
     {
       "clause": "6.1",
@@ -22464,10 +22483,12 @@
       "edition": "2020",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the Picture Essence Coding is checked to be JPEG 2000, and the JPEG 2000 sub-descriptor of the Track File against the main header of its first frame's codestream; the essence container and the wrapping of the codestreams are not checked against ST 422, and the other frames are not read",
+      "reason": "the Picture Essence Coding is checked to be JPEG 2000, the wrapping mode the essence container label names against the frame structure, and the JPEG 2000 sub-descriptor of the Track File against the main header of its first frame's codestream; the essence elements are not checked against ST 422 (but for the element count in the key of the first one of an I1 container), and the other frames are not read",
       "rules": [
         "ST2067-21:2020:6.2.5/J2KRequired",
-        "ST2067-21:2020:6.1.1/CodestreamSubDescriptorMismatch"
+        "ST2067-21:2020:6.1.1/CodestreamSubDescriptorMismatch",
+        "ST2067-21:2020:6.1.1/WrappingNotP1",
+        "ST2067-21:2020:6.1.1/WrappingNotI1"
       ],
       "spec": "ST 2067-21",
       "status": "Not covered",
@@ -22475,6 +22496,8 @@
       "summary": "Image Track Files conform to ST 422",
       "testedInEdition": false,
       "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:interlaced_essence_is_wrapped_i1",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:progressive_essence_is_labelled_p1",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_descriptors_carry_the_codestream_values"
       ]
     },
@@ -22482,27 +22505,39 @@
       "clause": "6.1.1",
       "document": "https://pub.smpte.org/doc/st2067-21/20200407-pub/",
       "edition": "2020",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "needs the ST 422 wrapping modes of the essence container labels, which imferno does not check yet",
-      "rules": [],
+      "reason": "the wrapping mode is read from the essence container label of the Track File's descriptor (and, for I1, from the element count in the key of the first picture element); the essence elements themselves are not read",
+      "rules": [
+        "ST2067-21:2020:6.1.1/WrappingNotP1"
+      ],
       "spec": "ST 2067-21",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Progressive essence is wrapped in ST 422 mode P1 (frame wrapping)",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:progressive_essence_is_labelled_p1"
+      ]
     },
     {
       "clause": "6.1.1",
       "document": "https://pub.smpte.org/doc/st2067-21/20200407-pub/",
       "edition": "2020",
+      "editionExplicit": true,
       "n": 3,
-      "reason": "needs the ST 422 wrapping modes of the essence container labels, which imferno does not check yet",
-      "rules": [],
+      "reason": "the wrapping mode is read from the essence container label of the Track File's descriptor (and, for I1, from the element count in the key of the first picture element); the essence elements themselves are not read",
+      "rules": [
+        "ST2067-21:2020:6.1.1/WrappingNotI1"
+      ],
       "spec": "ST 2067-21",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Interlaced essence is wrapped in ST 422 mode I1 (one field per KLV element)",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:interlaced_essence_is_wrapped_i1"
+      ]
     },
     {
       "clause": "6.1.1",
@@ -22510,12 +22545,14 @@
       "edition": "2020",
       "editionExplicit": false,
       "n": 4,
-      "reason": "the required ST 377-1 items of the descriptor are checked; whether its kind matches the colour components of the codestream is not checked (the main header does not name them)",
+      "reason": "the required items of the descriptor are checked, its J2CLayout codes against its class (J2CLayoutValue), and an RGBA descriptor over sub-sampled components on the codestream of the first frame of each Image Track File a CPL plays; the other frames are not read. Whether the pixel values of a 4:4:4 image are R'G'B' or Y'C'BC'R is not recorded in the files",
       "rules": [
         "ST2067-21:2020:6.1.1/RequiredStoredWidth",
         "ST2067-21:2020:6.1.1/RequiredStoredHeight",
         "ST2067-21:2020:6.1.1/RequiredSampleRate",
-        "ST2067-21:2020:6.1.1/RequiredFrameLayout"
+        "ST2067-21:2020:6.1.1/RequiredFrameLayout",
+        "ST2067-21:2020:6.5.2/J2CLayoutValue",
+        "ST2067-21:2020:6.1.1/RgbaDescriptorSubsampled"
       ],
       "spec": "ST 2067-21",
       "status": "Not covered",
@@ -22523,7 +22560,10 @@
       "summary": "The Top-Level File Package references a CDCI descriptor (Y'C'BC'R) or an RGBA descriptor (R'G'B')",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/validation/app2e.rs:j2c_layout_codes_must_match_the_sampling",
+        "crates/imferno-core/src/validation/app2e.rs:j2c_layout_size_must_be_the_pixel_bit_depth",
         "crates/imferno-core/src/validation/app2e.rs:required_item_rules_cite_the_descriptor_clause",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_is_sampled_as_the_descriptor_says",
         "crates/imferno-core/src/validation/mod.rs:app2e_flags_cdci_missing_sample_rate"
       ]
     },
@@ -22821,9 +22861,9 @@
       "clause": "6.2.1.1",
       "document": "https://pub.smpte.org/doc/st2067-21/20200407-pub/",
       "edition": "2020",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 1,
-      "reason": "checked on the values the CPL's JPEG 2000 sub-descriptor copies from the codestream; the codestream itself is not compared",
+      "reason": "compared on the CPL's descriptor with its JPEG 2000 sub-descriptor, and on the Track File's descriptor with the codestream of its first frame; the other frames are not read",
       "rules": [
         "ST2067-21:2020:6.2.1.1/StoredSize"
       ],
@@ -22833,7 +22873,8 @@
       "summary": "StoredWidth and StoredHeight follow the frame structure table (the field height for interlaced images)",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/validation/app2e.rs:stored_size_is_the_jpeg_2000_image_size"
+        "crates/imferno-core/src/validation/app2e.rs:stored_size_is_the_jpeg_2000_image_size",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_stored_size_is_the_codestream_size"
       ]
     },
     {
@@ -23398,16 +23439,17 @@
       "edition": "2020",
       "editionExplicit": false,
       "n": 1,
-      "reason": "checked on the CPL copy of the image descriptor, which often leaves the JPEG 2000 sub-descriptor out; the Track File header is not checked",
       "rules": [
+        "ST2067-21:2020:6.5.1/Jpeg2000SubDescriptorMissing",
         "ST2067-21:2020:6.5.1/Jpeg2000SubDescriptor"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "The Top-Level File Package references a JPEG 2000 Picture Sub Descriptor",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_track_file_has_a_jpeg2000_sub_descriptor",
         "crates/imferno-core/src/validation/mod.rs:app2e_warns_j2k_sub_descriptor_missing"
       ]
     },
@@ -23519,8 +23561,7 @@
         "6.2.1.2",
         "6.2.5",
         "6.2.7",
-        "6.4.1",
-        "6.5.1"
+        "6.4.1"
       ],
       "reason": "derived from the clauses or the standard it names: not all of their requirements are checked",
       "rules": [],
@@ -24018,27 +24059,38 @@
       "clause": "5.2.2.8",
       "document": "https://pub.smpte.org/doc/st2067-21/20221124-pub/",
       "edition": "2023",
+      "editionExplicit": false,
       "n": 1,
-      "reason": "not checked: imferno reads the main header and tile-part headers of the first frame's codestream only, and does not check this there",
-      "rules": [],
+      "reason": "checked on the codestream of the first frame of each Image Track File a CPL plays; the other frames are not read",
+      "rules": [
+        "ST2067-21:2023:5.2.2.8/Sampling444",
+        "ST2067-21:2023:6.1.1/RgbaDescriptorSubsampled"
+      ],
       "spec": "ST 2067-21",
       "status": "Not covered",
       "strength": "shall",
       "summary": "In 4:4:4 sampling each component is sampled at every pixel",
+      "testedInEdition": false,
       "tests": []
     },
     {
       "clause": "5.2.2.8",
       "document": "https://pub.smpte.org/doc/st2067-21/20221124-pub/",
       "edition": "2023",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "not checked: imferno reads the main header and tile-part headers of the first frame's codestream only, and does not check this there",
-      "rules": [],
+      "reason": "checked on the codestream of the first frame of each Image Track File a CPL plays; the other frames are not read",
+      "rules": [
+        "ST2067-21:2023:5.2.2.8/Sampling422"
+      ],
       "spec": "ST 2067-21",
       "status": "Not covered",
       "strength": "shall",
       "summary": "In 4:2:2 sampling C'B and C'R are halved horizontally, co-sited with even Y' samples",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_is_sampled_as_the_descriptor_says"
+      ]
     },
     {
       "clause": "5.2.2.9",
@@ -24132,14 +24184,20 @@
       "clause": "5.5.3",
       "document": "https://pub.smpte.org/doc/st2067-21/20221124-pub/",
       "edition": "2023",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "not checked: imferno reads the main header and tile-part headers of the first frame's codestream only, and does not check this there",
-      "rules": [],
+      "reason": "for a codestream whose components are sampled differently, component 0 is checked to be the one sampled at every pixel (Y'), on the codestream of the first frame of each Image Track File a CPL plays; the other frames are not read. Which component holds which colour when all are sampled alike (R'G'B', Y'C'BC'R 4:4:4), and whether C'B comes before C'R, cannot be told from the files: SIZ gives only bit depth and sub-sampling per component, and an MXF picture element has no JP2 channel definition box",
+      "rules": [
+        "ST2067-21:2023:5.5.3/ComponentOrder"
+      ],
       "spec": "ST 2067-21",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Codestream components are ordered as the component ordering table gives",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:y_prime_is_the_first_component"
+      ]
     },
     {
       "clause": "6.1",
@@ -24174,10 +24232,12 @@
       "edition": "2023",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the Picture Essence Coding is checked to be JPEG 2000, and the JPEG 2000 sub-descriptor of the Track File against the main header of its first frame's codestream; the essence container and the wrapping of the codestreams are not checked against ST 422, and the other frames are not read",
+      "reason": "the Picture Essence Coding is checked to be JPEG 2000, the wrapping mode the essence container label names against the frame structure, and the JPEG 2000 sub-descriptor of the Track File against the main header of its first frame's codestream; the essence elements are not checked against ST 422 (but for the element count in the key of the first one of an I1 container), and the other frames are not read",
       "rules": [
         "ST2067-21:2023:6.2.5/J2KRequired",
-        "ST2067-21:2023:6.1.1/CodestreamSubDescriptorMismatch"
+        "ST2067-21:2023:6.1.1/CodestreamSubDescriptorMismatch",
+        "ST2067-21:2023:6.1.1/WrappingNotP1",
+        "ST2067-21:2023:6.1.1/WrappingNotI1"
       ],
       "spec": "ST 2067-21",
       "status": "Not covered",
@@ -24185,6 +24245,8 @@
       "summary": "Image Track Files conform to ST 422",
       "testedInEdition": false,
       "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:interlaced_essence_is_wrapped_i1",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:progressive_essence_is_labelled_p1",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_descriptors_carry_the_codestream_values"
       ]
     },
@@ -24192,27 +24254,39 @@
       "clause": "6.1.1",
       "document": "https://pub.smpte.org/doc/st2067-21/20221124-pub/",
       "edition": "2023",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "needs the ST 422 wrapping modes of the essence container labels, which imferno does not check yet",
-      "rules": [],
+      "reason": "the wrapping mode is read from the essence container label of the Track File's descriptor (and, for I1, from the element count in the key of the first picture element); the essence elements themselves are not read",
+      "rules": [
+        "ST2067-21:2023:6.1.1/WrappingNotP1"
+      ],
       "spec": "ST 2067-21",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Progressive essence is wrapped in ST 422 mode P1 (frame wrapping)",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:progressive_essence_is_labelled_p1"
+      ]
     },
     {
       "clause": "6.1.1",
       "document": "https://pub.smpte.org/doc/st2067-21/20221124-pub/",
       "edition": "2023",
+      "editionExplicit": true,
       "n": 3,
-      "reason": "needs the ST 422 wrapping modes of the essence container labels, which imferno does not check yet",
-      "rules": [],
+      "reason": "the wrapping mode is read from the essence container label of the Track File's descriptor (and, for I1, from the element count in the key of the first picture element); the essence elements themselves are not read",
+      "rules": [
+        "ST2067-21:2023:6.1.1/WrappingNotI1"
+      ],
       "spec": "ST 2067-21",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Interlaced essence is wrapped in ST 422 mode I1 (one field per KLV element)",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:interlaced_essence_is_wrapped_i1"
+      ]
     },
     {
       "clause": "6.1.1",
@@ -24220,19 +24294,23 @@
       "edition": "2023",
       "editionExplicit": false,
       "n": 4,
-      "reason": "the required ST 377-1 items of the descriptor are checked; whether its kind matches the colour components of the codestream is not checked (the main header does not name them)",
+      "reason": "the required items of the descriptor are checked, its J2CLayout codes against its class (J2CLayoutValue), and an RGBA descriptor over sub-sampled components on the codestream of the first frame of each Image Track File a CPL plays; the other frames are not read. Whether the pixel values of a 4:4:4 image are R'G'B' or Y'C'BC'R is not recorded in the files",
       "rules": [
         "ST2067-21:2023:6.1.1/RequiredStoredWidth",
         "ST2067-21:2023:6.1.1/RequiredStoredHeight",
         "ST2067-21:2023:6.1.1/RequiredSampleRate",
-        "ST2067-21:2023:6.1.1/RequiredFrameLayout"
+        "ST2067-21:2023:6.1.1/RequiredFrameLayout",
+        "ST2067-21:2023:6.5.2/J2CLayoutValue",
+        "ST2067-21:2023:6.1.1/RgbaDescriptorSubsampled"
       ],
       "spec": "ST 2067-21",
       "status": "Not covered",
       "strength": "shall",
       "summary": "The Top-Level File Package references a CDCI descriptor (Y'C'BC'R) or an RGBA descriptor (R'G'B')",
-      "testedInEdition": true,
+      "testedInEdition": false,
       "tests": [
+        "crates/imferno-core/src/validation/app2e.rs:j2c_layout_codes_must_match_the_sampling",
+        "crates/imferno-core/src/validation/app2e.rs:j2c_layout_size_must_be_the_pixel_bit_depth",
         "crates/imferno-core/src/validation/app2e.rs:required_item_rules_cite_the_descriptor_clause",
         "crates/imferno-core/src/validation/mod.rs:app2e_flags_cdci_missing_sample_rate"
       ]
@@ -24549,9 +24627,9 @@
       "clause": "6.2.1.1",
       "document": "https://pub.smpte.org/doc/st2067-21/20221124-pub/",
       "edition": "2023",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 1,
-      "reason": "checked on the values the CPL's JPEG 2000 sub-descriptor copies from the codestream; the codestream itself is not compared",
+      "reason": "compared on the CPL's descriptor with its JPEG 2000 sub-descriptor, and on the Track File's descriptor with the codestream of its first frame; the other frames are not read",
       "rules": [
         "ST2067-21:2023:6.2.1.1/StoredSize"
       ],
@@ -24561,7 +24639,8 @@
       "summary": "StoredWidth and StoredHeight follow the frame structure table (the field height for interlaced images)",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/validation/app2e.rs:stored_size_is_the_jpeg_2000_image_size"
+        "crates/imferno-core/src/validation/app2e.rs:stored_size_is_the_jpeg_2000_image_size",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_stored_size_is_the_codestream_size"
       ]
     },
     {
@@ -25127,16 +25206,17 @@
       "edition": "2023",
       "editionExplicit": false,
       "n": 1,
-      "reason": "checked on the CPL copy of the image descriptor, which often leaves the JPEG 2000 sub-descriptor out; the Track File header is not checked",
       "rules": [
+        "ST2067-21:2023:6.5.1/Jpeg2000SubDescriptorMissing",
         "ST2067-21:2023:6.5.1/Jpeg2000SubDescriptor"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "The Top-Level File Package references a JPEG 2000 Picture Sub Descriptor",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_track_file_has_a_jpeg2000_sub_descriptor",
         "crates/imferno-core/src/validation/mod.rs:app2e_warns_j2k_sub_descriptor_missing"
       ]
     },
@@ -25267,8 +25347,7 @@
         "6.2.1.2",
         "6.2.5",
         "6.2.7",
-        "6.4.1",
-        "6.5.1"
+        "6.4.1"
       ],
       "reason": "derived from the clauses or the standard it names: not all of their requirements are checked",
       "rules": [],
@@ -26253,27 +26332,40 @@
       "clause": "6.2.3.8",
       "document": "https://pub.smpte.org/doc/st2067-21/20260723-pub/",
       "edition": "2026",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "not checked: imferno reads the main header and tile-part headers of the first frame's codestream only, and does not check this there",
-      "rules": [],
+      "reason": "checked on the codestream of the first frame of each Image Track File a CPL plays; the other frames are not read",
+      "rules": [
+        "ST2067-21:2026:6.2.3.8/Sampling444",
+        "ST2067-21:2026:7.1.2/RgbaDescriptorSubsampled"
+      ],
       "spec": "ST 2067-21",
       "status": "Not covered",
       "strength": "shall",
       "summary": "In 4:4:4 sampling each component is sampled at every pixel",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_is_sampled_as_the_descriptor_says"
+      ]
     },
     {
       "clause": "6.2.3.8",
       "document": "https://pub.smpte.org/doc/st2067-21/20260723-pub/",
       "edition": "2026",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "not checked: imferno reads the main header and tile-part headers of the first frame's codestream only, and does not check this there",
-      "rules": [],
+      "reason": "checked on the codestream of the first frame of each Image Track File a CPL plays; the other frames are not read",
+      "rules": [
+        "ST2067-21:2026:6.2.3.8/Sampling422"
+      ],
       "spec": "ST 2067-21",
       "status": "Not covered",
       "strength": "shall",
       "summary": "In 4:2:2 sampling C'B and C'R are halved horizontally, co-sited with even Y' samples",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_is_sampled_as_the_descriptor_says"
+      ]
     },
     {
       "clause": "6.2.3.9",
@@ -26367,14 +26459,20 @@
       "clause": "6.5.3",
       "document": "https://pub.smpte.org/doc/st2067-21/20260723-pub/",
       "edition": "2026",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "not checked: imferno reads the main header and tile-part headers of the first frame's codestream only, and does not check this there",
-      "rules": [],
+      "reason": "for a codestream whose components are sampled differently, component 0 is checked to be the one sampled at every pixel (Y'), on the codestream of the first frame of each Image Track File a CPL plays; the other frames are not read. Which component holds which colour when all are sampled alike (R'G'B', Y'C'BC'R 4:4:4), and whether C'B comes before C'R, cannot be told from the files: SIZ gives only bit depth and sub-sampling per component, and an MXF picture element has no JP2 channel definition box",
+      "rules": [
+        "ST2067-21:2026:6.5.3/ComponentOrder"
+      ],
       "spec": "ST 2067-21",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Codestream components are ordered as the component ordering table gives",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:y_prime_is_the_first_component"
+      ]
     },
     {
       "clause": "7.1.1",
@@ -26409,10 +26507,12 @@
       "edition": "2026",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the Picture Essence Coding is checked to be JPEG 2000, and the JPEG 2000 sub-descriptor of the Track File against the main header of its first frame's codestream; the essence container and the wrapping of the codestreams are not checked against ST 422, and the other frames are not read",
+      "reason": "the Picture Essence Coding is checked to be JPEG 2000, the wrapping mode the essence container label names against the frame structure, and the JPEG 2000 sub-descriptor of the Track File against the main header of its first frame's codestream; the essence elements are not checked against ST 422 (but for the element count in the key of the first one of an I1 container), and the other frames are not read",
       "rules": [
         "ST2067-21:2026:7.2.5/J2KRequired",
-        "ST2067-21:2026:7.1.2/CodestreamSubDescriptorMismatch"
+        "ST2067-21:2026:7.1.2/CodestreamSubDescriptorMismatch",
+        "ST2067-21:2026:7.1.2/WrappingNotP1",
+        "ST2067-21:2026:7.1.2/WrappingNotI1"
       ],
       "spec": "ST 2067-21",
       "status": "Not covered",
@@ -26420,6 +26520,8 @@
       "summary": "Image Track Files conform to ST 422",
       "testedInEdition": false,
       "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:interlaced_essence_is_wrapped_i1",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:progressive_essence_is_labelled_p1",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_descriptors_carry_the_codestream_values"
       ]
     },
@@ -26427,27 +26529,39 @@
       "clause": "7.1.2",
       "document": "https://pub.smpte.org/doc/st2067-21/20260723-pub/",
       "edition": "2026",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "needs the ST 422 wrapping modes of the essence container labels, which imferno does not check yet",
-      "rules": [],
+      "reason": "the wrapping mode is read from the essence container label of the Track File's descriptor (and, for I1, from the element count in the key of the first picture element); the essence elements themselves are not read",
+      "rules": [
+        "ST2067-21:2026:7.1.2/WrappingNotP1"
+      ],
       "spec": "ST 2067-21",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Progressive essence is wrapped in ST 422 mode P1 (frame wrapping)",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:progressive_essence_is_labelled_p1"
+      ]
     },
     {
       "clause": "7.1.2",
       "document": "https://pub.smpte.org/doc/st2067-21/20260723-pub/",
       "edition": "2026",
+      "editionExplicit": true,
       "n": 3,
-      "reason": "needs the ST 422 wrapping modes of the essence container labels, which imferno does not check yet",
-      "rules": [],
+      "reason": "the wrapping mode is read from the essence container label of the Track File's descriptor (and, for I1, from the element count in the key of the first picture element); the essence elements themselves are not read",
+      "rules": [
+        "ST2067-21:2026:7.1.2/WrappingNotI1"
+      ],
       "spec": "ST 2067-21",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Interlaced essence is wrapped in ST 422 mode I1 (one field per KLV element)",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:interlaced_essence_is_wrapped_i1"
+      ]
     },
     {
       "clause": "7.1.2",
@@ -26455,12 +26569,14 @@
       "edition": "2026",
       "editionExplicit": false,
       "n": 4,
-      "reason": "the required ST 377-1 items of the descriptor are checked; whether its kind matches the colour components of the codestream is not checked (the main header does not name them)",
+      "reason": "the required items of the descriptor are checked, its J2CLayout codes against its class (J2CLayoutValue), and an RGBA descriptor over sub-sampled components on the codestream of the first frame of each Image Track File a CPL plays; the other frames are not read. Whether the pixel values of a 4:4:4 image are R'G'B' or Y'C'BC'R is not recorded in the files",
       "rules": [
         "ST2067-21:2026:7.1.2/RequiredStoredWidth",
         "ST2067-21:2026:7.1.2/RequiredStoredHeight",
         "ST2067-21:2026:7.1.2/RequiredSampleRate",
-        "ST2067-21:2026:7.1.2/RequiredFrameLayout"
+        "ST2067-21:2026:7.1.2/RequiredFrameLayout",
+        "ST2067-21:2026:7.5.2/J2CLayoutValue",
+        "ST2067-21:2026:7.1.2/RgbaDescriptorSubsampled"
       ],
       "spec": "ST 2067-21",
       "status": "Not covered",
@@ -26468,7 +26584,10 @@
       "summary": "The Top-Level File Package references a CDCI descriptor (Y'C'BC'R) or an RGBA descriptor (R'G'B')",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/validation/app2e.rs:j2c_layout_codes_must_match_the_sampling",
+        "crates/imferno-core/src/validation/app2e.rs:j2c_layout_size_must_be_the_pixel_bit_depth",
         "crates/imferno-core/src/validation/app2e.rs:required_item_rules_cite_the_descriptor_clause",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_is_sampled_as_the_descriptor_says",
         "crates/imferno-core/src/validation/mod.rs:app2e_flags_cdci_missing_sample_rate"
       ]
     },
@@ -26766,9 +26885,9 @@
       "clause": "7.2.1.2",
       "document": "https://pub.smpte.org/doc/st2067-21/20260723-pub/",
       "edition": "2026",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 1,
-      "reason": "checked on the values the CPL's JPEG 2000 sub-descriptor copies from the codestream; the codestream itself is not compared",
+      "reason": "compared on the CPL's descriptor with its JPEG 2000 sub-descriptor, and on the Track File's descriptor with the codestream of its first frame; the other frames are not read",
       "rules": [
         "ST2067-21:2026:7.2.1.2/StoredSize"
       ],
@@ -26778,7 +26897,8 @@
       "summary": "StoredWidth and StoredHeight follow the frame structure table (the field height for interlaced images)",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/validation/app2e.rs:stored_size_is_the_jpeg_2000_image_size"
+        "crates/imferno-core/src/validation/app2e.rs:stored_size_is_the_jpeg_2000_image_size",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_stored_size_is_the_codestream_size"
       ]
     },
     {
@@ -27344,16 +27464,17 @@
       "edition": "2026",
       "editionExplicit": false,
       "n": 1,
-      "reason": "checked on the CPL copy of the image descriptor, which often leaves the JPEG 2000 sub-descriptor out; the Track File header is not checked",
       "rules": [
+        "ST2067-21:2026:7.5.1/Jpeg2000SubDescriptorMissing",
         "ST2067-21:2026:7.5.1/Jpeg2000SubDescriptor"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "The Top-Level File Package references a JPEG 2000 Picture Sub Descriptor",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_track_file_has_a_jpeg2000_sub_descriptor",
         "crates/imferno-core/src/validation/mod.rs:app2e_warns_j2k_sub_descriptor_missing"
       ]
     },
@@ -27485,8 +27606,7 @@
         "7.2.1.3",
         "7.2.5",
         "7.2.7",
-        "7.4.1",
-        "7.5.1"
+        "7.4.1"
       ],
       "reason": "derived from the clauses or the standard it names: not all of their requirements are checked",
       "rules": [],
@@ -41337,7 +41457,8 @@
         "crates/imferno-core/src/validation/app2e.rs:stored_size_is_the_jpeg_2000_image_size"
       ],
       "tests": [
-        "crates/imferno-core/src/validation/app2e.rs:stored_size_is_the_jpeg_2000_image_size"
+        "crates/imferno-core/src/validation/app2e.rs:stored_size_is_the_jpeg_2000_image_size",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_stored_size_is_the_codestream_size"
       ]
     },
     {
@@ -41360,6 +41481,55 @@
       "negativeTests": [],
       "tests": [
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_descriptors_carry_the_codestream_values"
+      ]
+    },
+    {
+      "id": "ST2067-21/WrappingNotP1",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:progressive_essence_is_labelled_p1"
+      ]
+    },
+    {
+      "id": "ST2067-21/WrappingNotI1",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:interlaced_essence_is_wrapped_i1"
+      ]
+    },
+    {
+      "id": "ST2067-21/Jpeg2000SubDescriptorMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_track_file_has_a_jpeg2000_sub_descriptor"
+      ]
+    },
+    {
+      "id": "ST2067-21/Sampling444",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_is_sampled_as_the_descriptor_says"
+      ]
+    },
+    {
+      "id": "ST2067-21/Sampling422",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_is_sampled_as_the_descriptor_says"
+      ]
+    },
+    {
+      "id": "ST2067-21/ComponentOrder",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:y_prime_is_the_first_component"
+      ]
+    },
+    {
+      "id": "ST2067-21/RgbaDescriptorSubsampled",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_is_sampled_as_the_descriptor_says"
       ]
     },
     {

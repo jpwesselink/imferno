@@ -19,10 +19,10 @@ one row in a traceability matrix: standard, edition, clause, requirement, the
 rules that check it, and the tests of those rules.
 
 - 2177 requirement rows, for 26 editions of 14 standards.
-- 963 requirements are checked by rules. For 837 of them, each of
+- 966 requirements are checked by rules. For 840 of them, each of
   their rules has a test that asserts the rule fires. A test that only shows a
   rule stays silent does not count.
-- 670 of the 720 rules have such a test. The rest are listed in
+- 677 of the 727 rules have such a test. The rest are listed in
   `xtask/known-untested.txt`, which may only shrink.
 
 The counts are per edition: a test that names a rule in another edition does
@@ -53,7 +53,7 @@ under `test-data/generated/`; the last part of the name is enough when no
 other case ends the same way. The package's README and CPL Annotation carry the
 case name, the recipe hash and the builder format, so they say which recipe
 made the bytes. The same recipe and builder format give the same bytes: the
-673 recipes are committed with the SHA-256 of each
+681 recipes are committed with the SHA-256 of each
 package's files, and a test fails when those bytes change while the recipe
 and the builder format did not.
 
@@ -66,7 +66,7 @@ gives the case name, the recipe hash, the Core Constraints and Application
 editions, the expected result, the command that rebuilds the package, and
 where the recipe and the license are.
 
-**Presets.** 47 presets, one or more per application edition,
+**Presets.** 48 presets, one or more per application edition,
 must validate without errors. 9 variants of them each change one
 thing and must give exactly the findings expected.
 
@@ -109,6 +109,7 @@ thing and must give exactly the findings expected.
 | `app2v2016-picture2` |  | no errors |
 | `app2e2020-stereo` |  | no errors |
 | `app2e2020-ycc-p25-stereo` |  | no errors |
+| `app2e2020-ycc-i25` |  | no errors |
 | `app2e2020-anc` |  | no errors |
 | `app2e2020-cdp` |  | no errors |
 | `app2e2020-audio2` |  | no errors |
@@ -130,10 +131,10 @@ thing and must give exactly the findings expected.
 | `app2e2020-mcatitle-missing` |  | exactly its findings |
 
 
-**One fault, one rule.** 601 rule cases each start from the
+**One fault, one rule.** 608 rule cases each start from the
 `app2e2020-base` preset and change exactly one thing. Each must raise exactly its
-rule, with its severity, and nothing else. 576 of the 720
-checks have such a sample package (594 of the 1523 rule codes,
+rule, with its severity, and nothing else. 583 of the 727
+checks have such a sample package (601 of the 1544 rule codes,
 counting each edition of a check separately). More are added with every
 release: first the checks on CPL, Packing List and Asset Map XML, then the
 MXF header metadata items, then the package kinds the builder cannot make yet.
@@ -154,7 +155,7 @@ The Rules section of each standard's page links the package, for example
 | [SMPTE ST 2067-5 — Essence Component](/imferno/beta/reference/requirements/st2067-5#rules) | 92 | 46 |
 | [SMPTE ST 2067-9 — Sidecar Composition Map](/imferno/beta/reference/requirements/st2067-9#rules) | 11 | 10 |
 | [SMPTE ST 2067-20 — Application #2](/imferno/beta/reference/requirements/st2067-20#rules) | 105 | 50 |
-| [SMPTE ST 2067-21 — Application #2E](/imferno/beta/reference/requirements/st2067-21#rules) | 272 | 78 |
+| [SMPTE ST 2067-21 — Application #2E](/imferno/beta/reference/requirements/st2067-21#rules) | 293 | 85 |
 | [SMPTE ST 2067-50 — Application #5 ACES](/imferno/beta/reference/requirements/st2067-50#rules) | 30 | 26 |
 | [SMPTE ST 2067-201 — IAB Level 0 Plug-in](/imferno/beta/reference/requirements/st2067-201#rules) | 107 | 36 |
 | [SMPTE ST 2067-202 — ISXD Plug-in](/imferno/beta/reference/requirements/st2067-202#rules) | 15 | 12 |
@@ -260,15 +261,15 @@ seed once the crash is fixed, so every such pull request checks it again.
 Rules are edition-exact. Each rule lists, per edition of its standard, the
 clause it comes from, or that the edition does not contain it. A finding's
 code names the edition that was applied, for example
-`ST2067-3:2016:7.2/SegmentDuration`. There are 1523 rule codes, one per
-rule and edition; 1426 of them have been checked against that edition's
+`ST2067-3:2016:7.2/SegmentDuration`. There are 1544 rule codes, one per
+rule and edition; 1447 of them have been checked against that edition's
 text (marked `✓` in the Rules sections).
 
 Where a standard is unclear, or two clauses contradict each other, the rule
 records an interpretation: what imferno does and why. It is shown as
 "Interpretation" under the rule in the Rules section of the standard's page,
 for example [ST 2067-2](/imferno/beta/reference/requirements/st2067-2.md#rules).
-876 rule codes carry one. 0 clauses known or suspected to be
+897 rule codes carry one. 0 clauses known or suspected to be
 wrong are marked `†` until they are corrected.
 
 ## Reproduce

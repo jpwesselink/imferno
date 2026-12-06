@@ -6201,7 +6201,7 @@
               "category": "Video",
               "code": "ST2067-21:2020:6.2.1.1/StoredSize",
               "defaultSeverity": "error",
-              "description": "StoredWidth or StoredHeight is not the image size the JPEG 2000 sub-descriptor gives (Xsiz - XOsiz, Ysiz - YOsiz): the frame size for progressive images, the field size for interlaced ones."
+              "description": "StoredWidth or StoredHeight is not the image size of the JPEG 2000 codestream (Xsiz - XOsiz, Ysiz - YOsiz): the frame size for progressive images, the field size for interlaced ones. Checked on the CPL's descriptor against its JPEG 2000 sub-descriptor, and on the Track File's descriptor against the codestream of its first frame."
             },
             {
               "category": "Encoding",
@@ -6220,6 +6220,48 @@
               "code": "ST2067-21:2020:6.4.1/ComponentDepthValue",
               "defaultSeverity": "error",
               "description": "The ComponentDepth of the CDCI descriptor in the Track File header is not the bit depth of the codestream's components (Ssiz + 1)."
+            },
+            {
+              "category": "Encoding",
+              "code": "ST2067-21:2020:6.1.1/WrappingNotP1",
+              "defaultSeverity": "error",
+              "description": "The picture is progressive (FrameLayout FullFrame), but the essence container label of the Image Track File does not name ST 422 wrapping mode P1 (frame-wrapped): it names FU, Cn, I1, I2 or F1."
+            },
+            {
+              "category": "Encoding",
+              "code": "ST2067-21:2020:6.1.1/WrappingNotI1",
+              "defaultSeverity": "error",
+              "description": "The picture is interlaced (FrameLayout SeparateFields), but the essence container label of the Image Track File does not name ST 422 wrapping mode I1 (one field per KLV element), or the key of its first picture element counts its elements one per picture element, not two."
+            },
+            {
+              "category": "Encoding",
+              "code": "ST2067-21:2020:6.5.1/Jpeg2000SubDescriptorMissing",
+              "defaultSeverity": "error",
+              "description": "The File Descriptor of the Image Track File's Top-Level File Package has no JPEG 2000 Picture Sub Descriptor among its SubDescriptors. (Jpeg2000SubDescriptor checks the CPL's copy of the descriptor.)"
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-21:2020:5.2.2.8/Sampling444",
+              "defaultSeverity": "error",
+              "description": "The CDCI descriptor of the Image Track File gives 4:4:4 sampling (HorizontalSubsampling 1), but a component of the codestream is sub-sampled: its XRsiz or YRsiz is not 1."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-21:2020:5.2.2.8/Sampling422",
+              "defaultSeverity": "error",
+              "description": "The CDCI descriptor of the Image Track File gives 4:2:2 sampling (HorizontalSubsampling 2), but the codestream does not have one component at every pixel and the others halved horizontally (XRsiz 2, YRsiz 1), or its XOsiz is odd, which puts the colour difference samples on odd-numbered Y' samples."
+            },
+            {
+              "category": "Encoding",
+              "code": "ST2067-21:2020:5.5.3/ComponentOrder",
+              "defaultSeverity": "error",
+              "description": "The codestream's components are sampled differently (Y'C'BC'R 4:2:2), but component 0 is not the one sampled at every pixel: the component ordering table puts Y' at index 0, before C'B and C'R."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-21:2020:6.1.1/RgbaDescriptorSubsampled",
+              "defaultSeverity": "error",
+              "description": "The Image Track File has an RGBA descriptor (R'G'B'), but a component of its codestream is sub-sampled (XRsiz or YRsiz not 1). Only Y'C'BC'R is sub-sampled (4:2:2), and Y'C'BC'R images have a CDCI descriptor."
             },
             {
               "category": "Encoding",
@@ -6680,7 +6722,7 @@
               "category": "Video",
               "code": "ST2067-21:2023:6.2.1.1/StoredSize",
               "defaultSeverity": "error",
-              "description": "StoredWidth or StoredHeight is not the image size the JPEG 2000 sub-descriptor gives (Xsiz - XOsiz, Ysiz - YOsiz): the frame size for progressive images, the field size for interlaced ones."
+              "description": "StoredWidth or StoredHeight is not the image size of the JPEG 2000 codestream (Xsiz - XOsiz, Ysiz - YOsiz): the frame size for progressive images, the field size for interlaced ones. Checked on the CPL's descriptor against its JPEG 2000 sub-descriptor, and on the Track File's descriptor against the codestream of its first frame."
             },
             {
               "category": "Encoding",
@@ -6699,6 +6741,48 @@
               "code": "ST2067-21:2023:6.4.1/ComponentDepthValue",
               "defaultSeverity": "error",
               "description": "The ComponentDepth of the CDCI descriptor in the Track File header is not the bit depth of the codestream's components (Ssiz + 1)."
+            },
+            {
+              "category": "Encoding",
+              "code": "ST2067-21:2023:6.1.1/WrappingNotP1",
+              "defaultSeverity": "error",
+              "description": "The picture is progressive (FrameLayout FullFrame), but the essence container label of the Image Track File does not name ST 422 wrapping mode P1 (frame-wrapped): it names FU, Cn, I1, I2 or F1."
+            },
+            {
+              "category": "Encoding",
+              "code": "ST2067-21:2023:6.1.1/WrappingNotI1",
+              "defaultSeverity": "error",
+              "description": "The picture is interlaced (FrameLayout SeparateFields), but the essence container label of the Image Track File does not name ST 422 wrapping mode I1 (one field per KLV element), or the key of its first picture element counts its elements one per picture element, not two."
+            },
+            {
+              "category": "Encoding",
+              "code": "ST2067-21:2023:6.5.1/Jpeg2000SubDescriptorMissing",
+              "defaultSeverity": "error",
+              "description": "The File Descriptor of the Image Track File's Top-Level File Package has no JPEG 2000 Picture Sub Descriptor among its SubDescriptors. (Jpeg2000SubDescriptor checks the CPL's copy of the descriptor.)"
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-21:2023:5.2.2.8/Sampling444",
+              "defaultSeverity": "error",
+              "description": "The CDCI descriptor of the Image Track File gives 4:4:4 sampling (HorizontalSubsampling 1), but a component of the codestream is sub-sampled: its XRsiz or YRsiz is not 1."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-21:2023:5.2.2.8/Sampling422",
+              "defaultSeverity": "error",
+              "description": "The CDCI descriptor of the Image Track File gives 4:2:2 sampling (HorizontalSubsampling 2), but the codestream does not have one component at every pixel and the others halved horizontally (XRsiz 2, YRsiz 1), or its XOsiz is odd, which puts the colour difference samples on odd-numbered Y' samples."
+            },
+            {
+              "category": "Encoding",
+              "code": "ST2067-21:2023:5.5.3/ComponentOrder",
+              "defaultSeverity": "error",
+              "description": "The codestream's components are sampled differently (Y'C'BC'R 4:2:2), but component 0 is not the one sampled at every pixel: the component ordering table puts Y' at index 0, before C'B and C'R."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-21:2023:6.1.1/RgbaDescriptorSubsampled",
+              "defaultSeverity": "error",
+              "description": "The Image Track File has an RGBA descriptor (R'G'B'), but a component of its codestream is sub-sampled (XRsiz or YRsiz not 1). Only Y'C'BC'R is sub-sampled (4:2:2), and Y'C'BC'R images have a CDCI descriptor."
             },
             {
               "category": "Encoding",
@@ -7213,7 +7297,7 @@
               "category": "Video",
               "code": "ST2067-21:2026:7.2.1.2/StoredSize",
               "defaultSeverity": "error",
-              "description": "StoredWidth or StoredHeight is not the image size the JPEG 2000 sub-descriptor gives (Xsiz - XOsiz, Ysiz - YOsiz): the frame size for progressive images, the field size for interlaced ones."
+              "description": "StoredWidth or StoredHeight is not the image size of the JPEG 2000 codestream (Xsiz - XOsiz, Ysiz - YOsiz): the frame size for progressive images, the field size for interlaced ones. Checked on the CPL's descriptor against its JPEG 2000 sub-descriptor, and on the Track File's descriptor against the codestream of its first frame."
             },
             {
               "category": "Encoding",
@@ -7232,6 +7316,48 @@
               "code": "ST2067-21:2026:7.4.1/ComponentDepthValue",
               "defaultSeverity": "error",
               "description": "The ComponentDepth of the CDCI descriptor in the Track File header is not the bit depth of the codestream's components (Ssiz + 1)."
+            },
+            {
+              "category": "Encoding",
+              "code": "ST2067-21:2026:7.1.2/WrappingNotP1",
+              "defaultSeverity": "error",
+              "description": "The picture is progressive (FrameLayout FullFrame), but the essence container label of the Image Track File does not name ST 422 wrapping mode P1 (frame-wrapped): it names FU, Cn, I1, I2 or F1."
+            },
+            {
+              "category": "Encoding",
+              "code": "ST2067-21:2026:7.1.2/WrappingNotI1",
+              "defaultSeverity": "error",
+              "description": "The picture is interlaced (FrameLayout SeparateFields), but the essence container label of the Image Track File does not name ST 422 wrapping mode I1 (one field per KLV element), or the key of its first picture element counts its elements one per picture element, not two."
+            },
+            {
+              "category": "Encoding",
+              "code": "ST2067-21:2026:7.5.1/Jpeg2000SubDescriptorMissing",
+              "defaultSeverity": "error",
+              "description": "The File Descriptor of the Image Track File's Top-Level File Package has no JPEG 2000 Picture Sub Descriptor among its SubDescriptors. (Jpeg2000SubDescriptor checks the CPL's copy of the descriptor.)"
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-21:2026:6.2.3.8/Sampling444",
+              "defaultSeverity": "error",
+              "description": "The CDCI descriptor of the Image Track File gives 4:4:4 sampling (HorizontalSubsampling 1), but a component of the codestream is sub-sampled: its XRsiz or YRsiz is not 1."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-21:2026:6.2.3.8/Sampling422",
+              "defaultSeverity": "error",
+              "description": "The CDCI descriptor of the Image Track File gives 4:2:2 sampling (HorizontalSubsampling 2), but the codestream does not have one component at every pixel and the others halved horizontally (XRsiz 2, YRsiz 1), or its XOsiz is odd, which puts the colour difference samples on odd-numbered Y' samples."
+            },
+            {
+              "category": "Encoding",
+              "code": "ST2067-21:2026:6.5.3/ComponentOrder",
+              "defaultSeverity": "error",
+              "description": "The codestream's components are sampled differently (Y'C'BC'R 4:2:2), but component 0 is not the one sampled at every pixel: the component ordering table puts Y' at index 0, before C'B and C'R."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-21:2026:7.1.2/RgbaDescriptorSubsampled",
+              "defaultSeverity": "error",
+              "description": "The Image Track File has an RGBA descriptor (R'G'B'), but a component of its codestream is sub-sampled (XRsiz or YRsiz not 1). Only Y'C'BC'R is sub-sampled (4:2:2), and Y'C'BC'R images have a CDCI descriptor."
             },
             {
               "category": "Encoding",

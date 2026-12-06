@@ -10,6 +10,7 @@ use crate::catalogue::st2067_3::{self, St2067_3Edition};
 use crate::diagnostics::{Location, ValidationIssue};
 use crate::dsig::profile::Scope;
 use crate::dsig::verify::{self, Finding, SHA256};
+use crate::dsig::x509::NameForm;
 use crate::dsig::FormKind;
 
 /// The signature findings of `cpl`: under ST 2067-2 edition `spec_ed`
@@ -65,7 +66,13 @@ pub(crate) fn issues(
         out.push(issue);
     }
     let mut not_verified = Vec::new();
-    let outcome = verify::verify_all(xml, &form);
+    // XML Signature 1.0 (2013, 2016) points X509IssuerName to RFC 2253,
+    // XML Signature 1.1 (2020) to RFC 4514.
+    let names = match spec_ed {
+        St2067_2Edition::V2013 | St2067_2Edition::V2016 => NameForm::Rfc2253,
+        St2067_2Edition::V2020 => NameForm::Rfc4514,
+    };
+    let outcome = verify::verify_all(xml, &form, names);
     // The ST 430-2 profile of the signing certificate (§6.10).
     match crate::dsig::profile::issues(&outcome, Scope::SigningCertificate, spec_ed, "CPL") {
         Ok(issues) => out.extend(issues.into_iter().map(|i| {
@@ -112,6 +119,12 @@ pub(crate) fn issues(
                 &st2067_2::SignatureIssuerName,
                 spec_ed,
                 "An X509IssuerName of the CPL is not an RFC 2253 name.",
+            )
+            .with_detail(d),
+            Finding::IssuerNameNotStrict(d, _) => ValidationIssue::from_rule(
+                &st2067_2::SignatureIssuerNameNotStrict,
+                spec_ed,
+                "An X509IssuerName of the CPL names the right issuer but is not written the way RFC 2253 writes names.",
             )
             .with_detail(d),
             Finding::NotVerified(d) => {
@@ -225,6 +238,46 @@ mod tests {
                 "ST2067-2:2013:6.9/SignatureChainIncomplete",
                 "ST2067-2:2016:6.9/SignatureChainIncomplete",
                 "ST2067-2:2020:6.9/SignatureChainIncomplete"
+            ]
+        );
+    }
+
+    /// An X509IssuerName that names the right issuer, with spaces after
+    /// its commas: a Warning in each edition, and nothing else.
+    #[test]
+    fn issuer_name_not_in_strict_form() {
+        let loose = format!(
+            "<Signer>{}</Signer>{}",
+            x509_data(&root_dn().replace(',', ", "), SIGNER_SERIAL, None),
+            signature(SHA256, RSA_SHA256, &key_info())
+        );
+        let c = cpl(&loose);
+        let found: Vec<(String, crate::diagnostics::Severity)> = [
+            &CoreConstraints2013 as &dyn ConstraintsValidator,
+            &CoreConstraints2016,
+            &CoreConstraints2020,
+        ]
+        .iter()
+        .flat_map(|v| v.validate_cpl(&c))
+        .filter(|i| i.code.contains("Signature") || i.code.contains("Signer"))
+        .map(|i| (i.code, i.severity))
+        .collect();
+        let w = crate::diagnostics::Severity::Warning;
+        assert_eq!(
+            found,
+            [
+                (
+                    "ST2067-2:2013:6.9/SignatureIssuerNameNotStrict".to_string(),
+                    w
+                ),
+                (
+                    "ST2067-2:2016:6.9/SignatureIssuerNameNotStrict".to_string(),
+                    w
+                ),
+                (
+                    "ST2067-2:2020:6.9/SignatureIssuerNameNotStrict".to_string(),
+                    w
+                ),
             ]
         );
     }

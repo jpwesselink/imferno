@@ -561,6 +561,226 @@ pub(crate) fn dn_matches(dn: &[Vec<DnAttr>], name: &Name) -> Option<bool> {
     }))
 }
 
+/// The attribute types of the RFC 2253 §2.3 table, which a converter
+/// writes by keyword (RFC 4514 §3 has the same nine).
+const RFC2253_KEYWORDS: &[(&str, &str)] = &[
+    ("CN", "2.5.4.3"),
+    ("L", "2.5.4.7"),
+    ("ST", "2.5.4.8"),
+    ("O", "2.5.4.10"),
+    ("OU", "2.5.4.11"),
+    ("C", "2.5.4.6"),
+    ("STREET", "2.5.4.9"),
+    ("DC", "0.9.2342.19200300.100.1.25"),
+    ("UID", "0.9.2342.19200300.100.1.1"),
+];
+
+/// The text a strict-form check compares a name with: what the XML
+/// Signature version an edition cites points to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum NameForm {
+    /// XML Signature 1.0 (ST 2067-2:2013, 2016): RFC 2253 §2, and control
+    /// characters escaped as XML Signature 1.0 §4.4.4 adds.
+    Rfc2253,
+    /// XML Signature 1.1 (ST 2067-2:2020): RFC 4514 §3, as its §4.5.4
+    /// points; only NUL needs an escape (RFC 4514 §2.4).
+    Rfc4514,
+}
+
+/// How the RFC 2253 string `s`, which [`dn_matches`] found to name
+/// `name`, is written otherwise than a converter writes `name` under
+/// `form`; empty when it is written that way, or when a part cannot be
+/// compared.
+///
+/// Reported are only the points the readings agree on: spaces around
+/// `,`, `+` and `=`; `;` between RDNs; quoted values; an `OID.` prefix; a
+/// type of the §2.3 table written as an OID; a type written as an OID
+/// whose value is not `#` and hex BER (RFC 2253 §2.4, RFC 4514 §2.4); a
+/// value that differs from the certificate's in case or spaces; and a
+/// control character left unescaped (under [`NameForm::Rfc2253`] any
+/// ASCII control character, as XML Signature 1.0 escapes them; under
+/// [`NameForm::Rfc4514`] only NUL). Not reported: the case of a keyword,
+/// how a type outside the §2.3 table is written (keyword or OID), `=` in
+/// a value with or without `\`, a trailing space escaped as `\ ` or
+/// `\20`, other characters escaped that need not be, and a `#` value
+/// after a keyword.
+pub(crate) fn strict_form_problems(s: &str, name: &Name, form: NameForm) -> Vec<String> {
+    let (rfc, table, oid_value) = match form {
+        NameForm::Rfc2253 => ("RFC 2253 §2", "RFC 2253 §2.3", "RFC 2253 §2.4"),
+        NameForm::Rfc4514 => ("RFC 4514 §3", "RFC 4514 §3", "RFC 4514 §2.4"),
+    };
+    let mut problems: Vec<String> = Vec::new();
+    let mut note = |p: String| {
+        if !problems.contains(&p) {
+            problems.push(p);
+        }
+    };
+    // Split at the separators, escapes kept.
+    let chars: Vec<char> = s.chars().collect();
+    let mut rdns: Vec<Vec<Vec<char>>> = Vec::new();
+    let mut rdn: Vec<Vec<char>> = Vec::new();
+    let mut cur: Vec<char> = Vec::new();
+    let mut i = 0;
+    while i < chars.len() {
+        match chars[i] {
+            '\\' => {
+                cur.extend(chars.get(i..(i + 2).min(chars.len())).unwrap_or(&[]));
+                i += 2;
+                continue;
+            }
+            '"' => {
+                note(format!("a value is in quotes, which {rfc} does not write"));
+                return problems;
+            }
+            ';' => {
+                note(format!("';' separates two RDNs where {rfc} writes ','"));
+                rdn.push(std::mem::take(&mut cur));
+                rdns.push(std::mem::take(&mut rdn));
+            }
+            ',' => {
+                rdn.push(std::mem::take(&mut cur));
+                rdns.push(std::mem::take(&mut rdn));
+            }
+            '+' => rdn.push(std::mem::take(&mut cur)),
+            c => cur.push(c),
+        }
+        i += 1;
+    }
+    rdn.push(cur);
+    rdns.push(rdn);
+    rdns.reverse();
+    let spaces = format!("a space next to ',', '+' or '=', which {rfc} does not write");
+
+    // Each attribute: its OID and, for a string value, the value.
+    let mut parsed: Vec<Vec<(String, Option<String>)>> = Vec::new();
+    for rdn in &rdns {
+        let mut attrs = Vec::new();
+        for ava in rdn {
+            let mut k = 0;
+            while k < ava.len() && ava[k] != '=' {
+                k += if ava[k] == '\\' { 2 } else { 1 };
+            }
+            if k >= ava.len() {
+                return Vec::new();
+            }
+            let ty_raw: String = ava[..k].iter().collect();
+            let val_raw = &ava[k + 1..];
+            if ty_raw.trim() != ty_raw || val_raw.first() == Some(&' ') {
+                note(spaces.clone());
+            }
+            let mut ty = ty_raw.trim();
+            if let Some(t) = ty.strip_prefix("OID.").or_else(|| ty.strip_prefix("oid.")) {
+                note(format!(
+                    "the attribute type {ty} has an 'OID.' prefix, which {table} does not write"
+                ));
+                ty = t;
+            }
+            let by_oid = ty.chars().all(|c| c.is_ascii_digit() || c == '.');
+            let oid = if by_oid {
+                if let Some((kw, _)) = RFC2253_KEYWORDS.iter().find(|(_, o)| *o == ty) {
+                    note(format!(
+                        "the attribute type {ty} is written as an OID where {table} writes {kw}"
+                    ));
+                }
+                ty.to_string()
+            } else {
+                match keyword_oid(ty) {
+                    Some(o) => o.to_string(),
+                    None => return Vec::new(),
+                }
+            };
+            // The value, unescaped; leading and trailing spaces that are not
+            // escaped are not part of it.
+            let mut start = 0;
+            while val_raw.get(start) == Some(&' ') {
+                start += 1;
+            }
+            let mut end = val_raw.len();
+            while end > start && val_raw[end - 1] == ' ' && !escaped_at(val_raw, end - 1) {
+                end -= 1;
+            }
+            if end < val_raw.len() {
+                note(spaces.clone());
+            }
+            let v = &val_raw[start..end];
+            if v.first() == Some(&'#') {
+                attrs.push((oid, None));
+                continue;
+            }
+            if by_oid {
+                note(format!(
+                    "the attribute type {ty} is written as an OID with a value that is not '#' and hex BER, as {oid_value} writes it"
+                ));
+            }
+            let mut bytes = Vec::new();
+            let mut j = 0;
+            while j < v.len() {
+                if v[j] == '\\' {
+                    j += 1;
+                    if escaped(v, &mut j, &mut bytes).is_err() {
+                        return Vec::new();
+                    }
+                } else {
+                    let must_escape = match form {
+                        NameForm::Rfc2253 => v[j].is_ascii_control(),
+                        NameForm::Rfc4514 => v[j] == '\0',
+                    };
+                    if must_escape {
+                        let by = match form {
+                            NameForm::Rfc2253 => "as XML Signature escapes it",
+                            NameForm::Rfc4514 => "as RFC 4514 §2.4 escapes it",
+                        };
+                        note(format!(
+                            "the control character U+{:04X} is not escaped {by} (\\{:02X})",
+                            v[j] as u32, v[j] as u32
+                        ));
+                    }
+                    push_char(v[j], &mut bytes);
+                    j += 1;
+                }
+            }
+            let Ok(text) = String::from_utf8(bytes) else {
+                return Vec::new();
+            };
+            attrs.push((oid, Some(text)));
+        }
+        parsed.push(attrs);
+    }
+
+    let cert_rdns: Vec<_> = name.iter_rdn().collect();
+    if cert_rdns.len() != parsed.len() {
+        return Vec::new();
+    }
+    for (rdn, attrs) in cert_rdns.iter().zip(&parsed) {
+        for (oid, text) in attrs {
+            let Some(text) = text else { continue };
+            let same_type: Vec<_> = rdn.iter().filter(|a| a.oid.to_string() == *oid).collect();
+            if same_type
+                .iter()
+                .any(|a| value_text(&a.value).as_deref() == Some(text.as_str()))
+            {
+                continue;
+            }
+            if let Some(cert) = same_type
+                .iter()
+                .filter_map(|a| value_text(&a.value))
+                .find(|v| same_text(v, text))
+            {
+                note(format!(
+                    "the value '{text}' is written otherwise than the certificate's '{cert}'"
+                ));
+            }
+        }
+    }
+    problems
+}
+
+/// Whether the character at `k` of a value is escaped: preceded by an odd
+/// number of `\`.
+fn escaped_at(v: &[char], k: usize) -> bool {
+    v[..k].iter().rev().take_while(|c| **c == '\\').count() % 2 == 1
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -613,6 +833,130 @@ mod tests {
             "CN", "CN=a<b", "=a", "CN=a,", "CN=#abc", "CN=a\\", "1..2=a", "C N=a",
         ] {
             assert!(parse_rfc2253(bad).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn strict_rfc2253_form() {
+        use std::str::FromStr;
+        let name = Name::from_str("dnQualifier=ab/c=,CN=.Root,O=a\\, b+OU=x,C=NL").unwrap();
+        let problems = |s: &str| {
+            let dn = parse_rfc2253(s).unwrap();
+            assert_eq!(dn_matches(&dn, &name), Some(true), "{s}");
+            strict_form_problems(s, &name, NameForm::Rfc2253)
+        };
+        // As a converter writes it, with what the readings leave open: the
+        // case of a keyword, '=' escaped or not, other characters escaped,
+        // the members of a multi-valued RDN in either order.
+        for ok in [
+            "dnQualifier=ab/c=,CN=.Root,O=a\\, b+OU=x,C=NL",
+            "dnqualifier=ab/c\\=,cn=.Root,OU=x+O=a\\2C b,C=NL",
+        ] {
+            assert_eq!(problems(ok), Vec::<String>::new(), "{ok}");
+        }
+        // A type outside the §2.3 table as an OID, its value as '#' and
+        // hex BER (RFC 2253 §2.4); with a plain string, not strict.
+        assert_eq!(
+            strict_form_problems(
+                "2.5.4.46=#130561622f633d,CN=.Root,O=a\\, b+OU=x,C=NL",
+                &name,
+                NameForm::Rfc2253
+            ),
+            Vec::<String>::new()
+        );
+        for (loose, why) in [
+            (
+                "dnQualifier=ab/c=, CN=.Root,O=a\\, b+OU=x,C=NL",
+                "a space next to",
+            ),
+            (
+                "dnQualifier = ab/c=,CN=.Root,O=a\\, b+OU=x,C=NL",
+                "a space next to",
+            ),
+            (
+                "dnQualifier=ab/c=,CN=.Root,O=a\\, b + OU=x,C=NL",
+                "a space next to",
+            ),
+            (
+                "dnQualifier=ab/c=;CN=.Root,O=a\\, b+OU=x,C=NL",
+                "';' separates",
+            ),
+            (
+                "dnQualifier=ab/c=,CN=.Root,O=\"a, b\"+OU=x,C=NL",
+                "in quotes",
+            ),
+            (
+                "dnQualifier=ab/c=,OID.CN=.Root,O=a\\, b+OU=x,C=NL",
+                "'OID.' prefix",
+            ),
+            (
+                "2.5.4.46=ab/c=,CN=.Root,O=a\\, b+OU=x,C=NL",
+                "not '#' and hex BER, as RFC 2253 §2.4",
+            ),
+            (
+                "dnQualifier=ab/c=,CN=.ROOT,O=a\\, b+OU=x,C=NL",
+                "the value '.ROOT'",
+            ),
+            (
+                "dnQualifier=ab/c=,CN=.Root,O=a\\,  b+OU=x,C=NL",
+                "the value 'a,  b'",
+            ),
+        ] {
+            let found = problems(loose);
+            assert!(
+                found.len() == 1 && found[0].contains(why),
+                "{loose}: {found:?}"
+            );
+        }
+        // A §2.3 type as an OID with a string value: both.
+        let found = problems("dnQualifier=ab/c=,2.5.4.3=.Root,O=a\\, b+OU=x,C=NL");
+        assert!(
+            found.len() == 2
+                && found[0].contains("where RFC 2253 §2.3 writes CN")
+                && found[1].contains("not '#' and hex BER"),
+            "{found:?}"
+        );
+        // A control character, unescaped.
+        let tab = Name::from_str("CN=a\\09b").unwrap();
+        let found = strict_form_problems("CN=a\tb", &tab, NameForm::Rfc2253);
+        assert!(found.len() == 1 && found[0].contains("U+0009"), "{found:?}");
+        assert_eq!(
+            strict_form_problems("CN=a\\09b", &tab, NameForm::Rfc2253),
+            Vec::<String>::new()
+        );
+    }
+
+    #[test]
+    fn strict_rfc4514_form() {
+        use std::str::FromStr;
+        // XML Signature 1.1 points to RFC 4514, which needs an escape only
+        // for NUL among the control characters (§2.4).
+        let tab = Name::from_str("CN=a\\09b").unwrap();
+        assert_eq!(
+            strict_form_problems("CN=a\tb", &tab, NameForm::Rfc4514),
+            Vec::<String>::new()
+        );
+        let nul = Name::from_str("CN=a\\00b").unwrap();
+        let found = strict_form_problems("CN=a\0b", &nul, NameForm::Rfc4514);
+        assert!(
+            found.len() == 1 && found[0].contains("U+0000") && found[0].contains("RFC 4514 §2.4"),
+            "{found:?}"
+        );
+        assert_eq!(
+            strict_form_problems("CN=a\\00b", &nul, NameForm::Rfc4514),
+            Vec::<String>::new()
+        );
+        // The other points as under RFC 2253, cited from RFC 4514.
+        let name = Name::from_str("CN=.Root,C=NL").unwrap();
+        for (loose, why) in [
+            ("CN=.Root, C=NL", "which RFC 4514 §3 does not write"),
+            ("CN=.Root;C=NL", "where RFC 4514 §3 writes ','"),
+            ("CN=\".Root\",C=NL", "which RFC 4514 §3 does not write"),
+            ("2.5.4.3=.Root,C=NL", "where RFC 4514 §3 writes CN"),
+            ("2.5.4.3=.Root,C=NL", "as RFC 4514 §2.4 writes it"),
+        ] {
+            let found = strict_form_problems(loose, &name, NameForm::Rfc4514);
+            assert!(found.iter().any(|p| p.contains(why)), "{loose}: {found:?}");
         }
     }
 }

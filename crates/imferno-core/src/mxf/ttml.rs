@@ -192,6 +192,14 @@ struct Document {
     /// a phrase in another language within a paragraph is not read as a
     /// language of the essence.
     langs: BTreeSet<String>,
+    /// The non-empty xml:lang values of span elements in the body (at
+    /// most [`MAX_LANGS`] distinct ones).
+    span_langs: BTreeSet<String>,
+    /// The effective language (the nearest xml:lang, inherited from the
+    /// root; empty when none is given) of each piece of text, and of each
+    /// element with `smpte:backgroundImage`, in the body (at most
+    /// [`MAX_LANGS`] distinct ones).
+    text_langs: BTreeSet<String>,
     resource_ids: Vec<String>,
     images: BTreeSet<String>,
     fonts: BTreeSet<String>,
@@ -216,6 +224,8 @@ fn read_document(doc: &str, spec_ed: St2067_2Edition) -> Option<Document> {
     let mut reader = quick_xml::NsReader::from_str(doc);
     let mut out = Document::default();
     let mut path: Vec<String> = Vec::new();
+    // The effective xml:lang of each element of `path`.
+    let mut lang_stack: Vec<String> = Vec::new();
     let mut in_resource_id = false;
     let mut text = String::new();
     loop {
@@ -233,6 +243,10 @@ fn read_document(doc: &str, spec_ed: St2067_2Edition) -> Option<Document> {
                     out.text_elements += 1;
                 }
                 let root = path.is_empty();
+                let in_body = path.get(1).map(String::as_str) == Some("body")
+                    || (path.len() == 1 && local == "body");
+                let mut own_lang: Option<String> = None;
+                let mut background_image = false;
                 for a in e.attributes().flatten() {
                     let (ns, alocal) = reader.resolver().resolve_attribute(a.key);
                     let ns = match ns {
@@ -243,6 +257,9 @@ fn read_document(doc: &str, spec_ed: St2067_2Edition) -> Option<Document> {
                     let Ok(value) = a.normalized_value(quick_xml::XmlVersion::Implicit1_0) else {
                         continue;
                     };
+                    if ns == XML_NS && alocal == "lang" {
+                        own_lang = Some(value.trim().to_string());
+                    }
                     match (ns.as_str(), alocal.as_str()) {
                         (TTP_NS, name) if IMSC_PROHIBITED_PARAMETERS.contains(&name) => {
                             out.prohibited
@@ -272,7 +289,14 @@ fn read_document(doc: &str, spec_ed: St2067_2Edition) -> Option<Document> {
                                 out.langs.insert(v.to_string());
                             }
                         }
+                        (XML_NS, "lang") if in_tt && local == "span" && in_body => {
+                            let v = value.trim();
+                            if !v.is_empty() && out.span_langs.len() < MAX_LANGS {
+                                out.span_langs.insert(v.to_string());
+                            }
+                        }
                         (SMPTE_TT_NS, "backgroundImage") => {
+                            background_image = true;
                             let v = value.trim();
                             // A fragment names an image embedded in the document.
                             if !v.is_empty() && !v.starts_with('#') {
@@ -293,6 +317,11 @@ fn read_document(doc: &str, spec_ed: St2067_2Edition) -> Option<Document> {
                         _ => {}
                     }
                 }
+                // An image in the body is content in its effective language.
+                if background_image && in_body && out.text_langs.len() < MAX_LANGS {
+                    let inherited = lang_stack.last().cloned().unwrap_or_default();
+                    out.text_langs.insert(own_lang.clone().unwrap_or(inherited));
+                }
                 let is_start = matches!(event, Event::Start(_));
                 if is_start {
                     in_resource_id = local == "TimedTextResourceID"
@@ -301,11 +330,20 @@ fn read_document(doc: &str, spec_ed: St2067_2Edition) -> Option<Document> {
                         && path[2] == "metadata";
                     text.clear();
                     path.push(local);
+                    let inherited = lang_stack.last().cloned().unwrap_or_default();
+                    lang_stack.push(own_lang.unwrap_or(inherited));
                 }
             }
             Event::Text(t) => {
                 if in_resource_id {
                     text.push_str(&quick_xml::escape::unescape(&t).ok()?);
+                }
+                if path.get(1).map(String::as_str) == Some("body")
+                    && !AsRef::<str>::as_ref(&t).trim().is_empty()
+                    && out.text_langs.len() < MAX_LANGS
+                {
+                    out.text_langs
+                        .insert(lang_stack.last().cloned().unwrap_or_default());
                 }
             }
             Event::End(_) => {
@@ -314,6 +352,7 @@ fn read_document(doc: &str, spec_ed: St2067_2Edition) -> Option<Document> {
                     in_resource_id = false;
                 }
                 path.pop();
+                lang_stack.pop();
             }
             Event::Eof => return Some(out),
             _ => {}
@@ -494,6 +533,81 @@ pub fn check_timed_text_document(
                     tags.join(" ")
                 )),
             ));
+        }
+
+        // §5.4.4, contested readings (Warnings): a phrase in another
+        // language (span) that the list does not name ...
+        let span_missing: Vec<&String> = d
+            .span_langs
+            .iter()
+            .filter(|l| !no_particular_language(l))
+            .filter(|l| !tags.iter().any(|t| same_primary_language(l, t)))
+            .collect();
+        if let Some(first) = span_missing.first() {
+            issues.push(on_file(
+                ValidationIssue::from_rule(
+                    &st2067_2::TimedTextSpanLanguageNotListed,
+                    spec_ed,
+                    format!(
+                        "A phrase of the timed text document is in the language \"{first}\", which its descriptor's language list does not name."
+                    ),
+                )
+                .with_detail(format!(
+                    "MXF {file}: span xml:lang {}; RFC5646LanguageTagList {}",
+                    span_missing
+                        .iter()
+                        .map(|l| format!("\"{l}\""))
+                        .collect::<Vec<_>>()
+                        .join(", "),
+                    tags.join(" ")
+                )),
+            ));
+        }
+
+        // ... and a listed language no text or image of the body is in.
+        // Only when the language of every text and image is known and
+        // particular, and the
+        // document names no language the list lacks (the list and the
+        // document then disagree already, as reported above).
+        let root_differs = matches!((tags.as_slice(), d.root_lang.as_deref()),
+            ([tag], Some(lang)) if !same_primary_language(lang, tag));
+        let known = !d.text_langs.is_empty()
+            && d.text_langs
+                .iter()
+                .all(|l| !l.is_empty() && !no_particular_language(l));
+        if known && missing.is_empty() && !root_differs {
+            let unused: Vec<&String> = tags
+                .iter()
+                .filter(|t| !no_particular_language(t))
+                .filter(|t| !d.text_langs.iter().any(|l| same_primary_language(l, t)))
+                .collect();
+            if let Some(first) = unused.first() {
+                issues.push(
+                    ValidationIssue::from_rule(
+                        &st2067_2::TimedTextListedLanguageUnused,
+                        spec_ed,
+                        format!(
+                            "The descriptor's language list names \"{first}\", but no text or image of the timed text document is in that language."
+                        ),
+                    )
+                    .with_detail(format!(
+                        "MXF {file}: RFC5646LanguageTagList {}; not used: {}; languages of the text and images: {}",
+                        tags.join(" "),
+                        unused
+                            .iter()
+                            .map(|l| format!("\"{l}\""))
+                            .collect::<Vec<_>>()
+                            .join(", "),
+                        d.text_langs
+                            .iter()
+                            .map(|l| format!("\"{l}\""))
+                            .collect::<Vec<_>>()
+                            .join(", ")
+                    ))
+                    // At the descriptor whose list it is.
+                    .with_location(Location::mxf_set(path, "DCTimedTextDescriptor")),
+                );
+            }
         }
     }
 
@@ -1160,8 +1274,15 @@ mod tests {
             ),
         ] {
             assert_eq!(codes(&fr_part, &regxml("en", &[]), ed), [code]);
-            // Listed, or the same primary language: accepted.
-            assert!(codes(&fr_part, &regxml("en fr-CA", &[]), ed).is_empty());
+            // Listed, or the same primary language: accepted (English,
+            // listed but used by no text, is TimedTextListedLanguageUnused).
+            assert_eq!(
+                codes(&fr_part, &regxml("en fr-CA", &[]), ed),
+                [format!(
+                    "ST2067-2:{}:5.4.4/TimedTextListedLanguageUnused",
+                    ed.label()
+                )]
+            );
             assert!(codes(&region, &regxml("en", &[]), ed).is_empty());
             // No list: nothing to compare (absence is a definition).
             assert!(codes(&fr_part, &regxml("", &[]), ed).is_empty());
@@ -1178,6 +1299,96 @@ mod tests {
             );
             // An empty root xml:lang (several languages) is no language.
             assert!(codes(&doc("", Some(RID), ""), &regxml("en fr", &[]), ed).is_empty());
+        }
+    }
+
+    /// §5.4.4, contested readings: a span in a language the list does not
+    /// name, and a listed language no text is in. Warnings.
+    #[test]
+    fn span_languages_and_unused_listed_languages() {
+        use crate::diagnostics::Severity;
+        let check = |d: &str, tags: &str, ed| -> Vec<(String, Severity)> {
+            check_timed_text_document(d.as_bytes(), &regxml(tags, &[]), Path::new("/tt.mxf"), ed)
+                .into_iter()
+                .map(|i| (i.code, i.severity))
+                .collect()
+        };
+        let w = Severity::Warning;
+        for (ed, span, unused) in [
+            (
+                St2067_2Edition::V2013,
+                "ST2067-2:2013:5.4.4/TimedTextSpanLanguageNotListed",
+                "ST2067-2:2013:5.4.4/TimedTextListedLanguageUnused",
+            ),
+            (
+                St2067_2Edition::V2016,
+                "ST2067-2:2016:5.4.4/TimedTextSpanLanguageNotListed",
+                "ST2067-2:2016:5.4.4/TimedTextListedLanguageUnused",
+            ),
+            (
+                St2067_2Edition::V2020,
+                "ST2067-2:2020:5.4.4/TimedTextSpanLanguageNotListed",
+                "ST2067-2:2020:5.4.4/TimedTextListedLanguageUnused",
+            ),
+        ] {
+            let phrase = doc(
+                "en",
+                Some(RID),
+                r#"<p>Hi <span xml:lang="fr-CA">salut</span></p>"#,
+            );
+            assert_eq!(check(&phrase, "en", ed), [(span.to_string(), w)]);
+            // Listed: nothing; French is then used by the span's text.
+            assert!(check(&phrase, "en,fr", ed).is_empty());
+            // A span of a particular language only.
+            let und = phrase.replace("fr-CA", "und");
+            assert!(check(&und, "en", ed).is_empty());
+
+            // English text only, English and French listed.
+            let english = doc("en", Some(RID), "<p>x</p>");
+            assert_eq!(check(&english, "en,fr", ed), [(unused.to_string(), w)]);
+            assert!(check(&english, "en-GB", ed).is_empty());
+            assert!(check(&english, "en,und", ed).is_empty());
+            // The root language is inherited; one inner text in French
+            // uses French.
+            let both = doc(
+                "en",
+                Some(RID),
+                r#"<div><p>x</p><p xml:lang="fr">y</p></div>"#,
+            );
+            assert!(check(&both, "en,fr", ed).is_empty());
+            // An image div is content in its effective language: English
+            // text and a French image use both.
+            let image = doc(
+                "en",
+                Some(RID),
+                r##"<div><p>x</p></div><div xml:lang="fr" smpte:backgroundImage="#i"/>"##,
+            );
+            assert!(check(&image, "en,fr", ed).is_empty());
+            // A document with only images is checked too.
+            let images = doc("en", Some(RID), r##"<div smpte:backgroundImage="#i"/>"##);
+            assert_eq!(check(&images, "en,fr", ed), [(unused.to_string(), w)]);
+            let french = doc("fr", Some(RID), r##"<div smpte:backgroundImage="#i"/>"##);
+            assert!(check(&french, "fr", ed).is_empty(), "{french}");
+            // Text or images of unknown or no particular language could be
+            // in any listed language; a document without text is not
+            // checked.
+            for d in [
+                doc("", Some(RID), "<p>x</p>"),
+                doc("en", Some(RID), r#"<p xml:lang="mul">x</p>"#),
+                doc("", Some(RID), r##"<div smpte:backgroundImage="#i"/>"##),
+                doc("en", Some(RID), "<p> </p>"),
+            ] {
+                assert!(check(&d, "en,fr", ed).is_empty(), "{d}");
+            }
+            // A language the list lacks is reported, not the unused one.
+            let german = doc("en", Some(RID), r#"<p xml:lang="de">x</p>"#);
+            assert_eq!(
+                check(&german, "en,fr", ed),
+                [(
+                    format!("ST2067-2:{}:5.4.4/TimedTextLanguageNotListed", ed.label()),
+                    Severity::Error
+                )]
+            );
         }
     }
 
@@ -1232,13 +1443,20 @@ mod tests {
                 assert!(codes(&doc(tag, Some(RID), ""), &regxml("en fr", &[]), ed).is_empty());
             }
             // A phrase in another language within a paragraph is not read
-            // as a language of the essence.
+            // as a language of the essence here; the span is reported for
+            // review under its own rule, the br (no text) not at all.
             let phrase = doc(
                 "en",
                 Some(RID),
                 r#"<p>He said <span xml:lang="fr">bonjour</span>.<br xml:lang="de"/></p>"#,
             );
-            assert!(codes(&phrase, &en, ed).is_empty());
+            assert_eq!(
+                codes(&phrase, &en, ed),
+                [format!(
+                    "ST2067-2:{}:5.4.4/TimedTextSpanLanguageNotListed",
+                    ed.label()
+                )]
+            );
             // The body, a div and a p in another language are.
             let code = format!("ST2067-2:{}:5.4.4/TimedTextLanguageNotListed", ed.label());
             for body in [

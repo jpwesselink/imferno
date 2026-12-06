@@ -72,6 +72,22 @@ ST377-4/SoundfieldGroupUnreferenced | 2012 | ST377-4:2012:5.1.2/SoundfieldGroupU
 ST377-4/SoundfieldGroupUnreferenced | 2021 | ST377-4:2021:5.1.2.1/SoundfieldGroupUnreferenced | Error | shall | verified
 ST377-4/RFC5646SpokenLanguageSyntax | 2012 | ST377-4:2012:6.3.6/RFC5646SpokenLanguageSyntax | Error | shall | verified
 ST377-4/RFC5646SpokenLanguageSyntax | 2021 | ST377-4:2021:6.3.6/RFC5646SpokenLanguageSyntax | Warning | may | verified
+ST377-4/MCAPartitionNumberKindUnpaired | 2012 | absent
+ST377-4/MCAPartitionNumberKindUnpaired | 2021 | ST377-4:2021:6.3.12/MCAPartitionNumberKindUnpaired | Error | shall | verified
+ST377-4/MCAContentWithoutUseClass | 2012 | absent
+ST377-4/MCAContentWithoutUseClass | 2021 | ST377-4:2021:6.3.15/MCAContentWithoutUseClass | Error | shall | verified
+ST377-4/MCAUseClassWithoutContent | 2012 | absent
+ST377-4/MCAUseClassWithoutContent | 2021 | ST377-4:2021:6.3.16/MCAUseClassWithoutContent | Error | shall | verified
+ST377-4/SpokenLanguageAttributeWithoutLanguage | 2012 | absent
+ST377-4/SpokenLanguageAttributeWithoutLanguage | 2021 | ST377-4:2021:6.3.19/SpokenLanguageAttributeWithoutLanguage | Error | shall | verified
+ST377-4/AdditionalSpokenLanguagesWithoutLanguage | 2012 | absent
+ST377-4/AdditionalSpokenLanguagesWithoutLanguage | 2021 | ST377-4:2021:6.3.20/AdditionalSpokenLanguagesWithoutLanguage | Error | shall | verified
+ST377-4/AdditionalSpokenLanguagesSyntax | 2012 | absent
+ST377-4/AdditionalSpokenLanguagesSyntax | 2021 | ST377-4:2021:6.3.20/AdditionalSpokenLanguagesSyntax | Error | shall | verified
+ST377-4/AdditionalLanguageAttributesWithoutLanguages | 2012 | absent
+ST377-4/AdditionalLanguageAttributesWithoutLanguages | 2021 | ST377-4:2021:6.3.21/AdditionalLanguageAttributesWithoutLanguages | Error | shall | verified
+ST377-4/AdditionalLanguageAttributesCount | 2012 | absent
+ST377-4/AdditionalLanguageAttributesCount | 2021 | ST377-4:2021:6.3.21/AdditionalLanguageAttributesCount | Warning | shall | verified
 ST429-6/EncryptedContainerLabelMissing | 2006 | ST429-6:2006:4/EncryptedContainerLabelMissing | Error | shall | verified
 ST429-6/FileDescriptorContainerEncrypted | 2006 | ST429-6:2006:4/FileDescriptorContainerEncrypted | Error | shall | verified
 ST429-6/CryptographicFrameworkLabelMissing | 2006 | ST429-6:2006:5/CryptographicFrameworkLabelMissing | Error | shall | verified
@@ -200,6 +216,9 @@ ST2067-2/SignatureIssuerSerialMismatch | 2020 | ST2067-2:2020:6.9/SignatureIssue
 ST2067-2/SignatureIssuerName | 2013 | ST2067-2:2013:6.9/SignatureIssuerName | Error | shall | verified
 ST2067-2/SignatureIssuerName | 2016 | ST2067-2:2016:6.9/SignatureIssuerName | Error | shall | verified
 ST2067-2/SignatureIssuerName | 2020 | ST2067-2:2020:6.9/SignatureIssuerName | Error | shall | verified
+ST2067-2/SignatureIssuerNameNotStrict | 2013 | ST2067-2:2013:6.9/SignatureIssuerNameNotStrict | Warning | shall | verified
+ST2067-2/SignatureIssuerNameNotStrict | 2016 | ST2067-2:2016:6.9/SignatureIssuerNameNotStrict | Warning | shall | verified
+ST2067-2/SignatureIssuerNameNotStrict | 2020 | ST2067-2:2020:6.9/SignatureIssuerNameNotStrict | Warning | shall | verified
 ST2067-2/NotImfCompositionPlaylist | 2013 | ST2067-2:2013:6.1/NotImfCompositionPlaylist | Error | shall | verified
 ST2067-2/NotImfCompositionPlaylist | 2016 | ST2067-2:2016:6.1/NotImfCompositionPlaylist | Error | shall | verified
 ST2067-2/NotImfCompositionPlaylist | 2020 | ST2067-2:2020:6.1/NotImfCompositionPlaylist | Error | shall | verified
@@ -521,6 +540,12 @@ ST2067-2/TimedTextRootLanguage | 2020 | ST2067-2:2020:5.4.3/TimedTextRootLanguag
 ST2067-2/TimedTextLanguageNotListed | 2013 | ST2067-2:2013:5.4.4/TimedTextLanguageNotListed | Error | shall | verified
 ST2067-2/TimedTextLanguageNotListed | 2016 | ST2067-2:2016:5.4.4/TimedTextLanguageNotListed | Error | shall | verified
 ST2067-2/TimedTextLanguageNotListed | 2020 | ST2067-2:2020:5.4.4/TimedTextLanguageNotListed | Error | shall | verified
+ST2067-2/TimedTextSpanLanguageNotListed | 2013 | ST2067-2:2013:5.4.4/TimedTextSpanLanguageNotListed | Warning | shall | verified
+ST2067-2/TimedTextSpanLanguageNotListed | 2016 | ST2067-2:2016:5.4.4/TimedTextSpanLanguageNotListed | Warning | shall | verified
+ST2067-2/TimedTextSpanLanguageNotListed | 2020 | ST2067-2:2020:5.4.4/TimedTextSpanLanguageNotListed | Warning | shall | verified
+ST2067-2/TimedTextListedLanguageUnused | 2013 | ST2067-2:2013:5.4.4/TimedTextListedLanguageUnused | Warning | shall | verified
+ST2067-2/TimedTextListedLanguageUnused | 2016 | ST2067-2:2016:5.4.4/TimedTextListedLanguageUnused | Warning | shall | verified
+ST2067-2/TimedTextListedLanguageUnused | 2020 | ST2067-2:2020:5.4.4/TimedTextListedLanguageUnused | Warning | shall | verified
 ST2067-2/TimedTextImageNotSrgb | 2013 | absent
 ST2067-2/TimedTextImageNotSrgb | 2016 | absent
 ST2067-2/TimedTextImageNotSrgb | 2020 | ST2067-2:2020:5.4.5/TimedTextImageNotSrgb | Error | shall | verified
@@ -542,6 +567,9 @@ ST2067-2/TimedTextFontNotOpenType | 2020 | ST2067-2:2020:5.4.6/TimedTextFontNotO
 ST2067-2/StereoscopicTrackFileInMonoscopicResource | 2013 | ST2067-2:2013:6.3.1/StereoscopicTrackFileInMonoscopicResource | Error | shall | verified
 ST2067-2/StereoscopicTrackFileInMonoscopicResource | 2016 | ST2067-2:2016:6.3.1/StereoscopicTrackFileInMonoscopicResource | Error | shall | verified
 ST2067-2/StereoscopicTrackFileInMonoscopicResource | 2020 | ST2067-2:2020:6.3.1/StereoscopicTrackFileInMonoscopicResource | Error | shall | verified
+ST2067-2/MonoscopicResourceInStereoscopicComposition | 2013 | ST2067-2:2013:6.3.1/MonoscopicResourceInStereoscopicComposition | Warning | shall | verified
+ST2067-2/MonoscopicResourceInStereoscopicComposition | 2016 | ST2067-2:2016:6.3.1/MonoscopicResourceInStereoscopicComposition | Warning | shall | verified
+ST2067-2/MonoscopicResourceInStereoscopicComposition | 2020 | ST2067-2:2020:6.3.1/MonoscopicResourceInStereoscopicComposition | Warning | shall | verified
 ST2067-2/StereoEyeNotMonoscopic | 2013 | ST2067-2:2013:D/StereoEyeNotMonoscopic | Error | shall | verified
 ST2067-2/StereoEyeNotMonoscopic | 2016 | ST2067-2:2016:D/StereoEyeNotMonoscopic | Error | shall | verified
 ST2067-2/StereoEyeNotMonoscopic | 2020 | ST2067-2:2020:C/StereoEyeNotMonoscopic | Error | shall | verified
@@ -1639,6 +1667,12 @@ ST2067-201/MCAContentInvalid | 2026 | ST2067-201:2026:5.10.3/MCAContentInvalid |
 ST2067-201/MCAUseClassInvalid | 2019 | absent
 ST2067-201/MCAUseClassInvalid | 2021 | absent
 ST2067-201/MCAUseClassInvalid | 2026 | ST2067-201:2026:5.10.3/MCAUseClassInvalid | Error | shall | verified
+ST2067-201/MCAUseClassNotForContent | 2019 | absent
+ST2067-201/MCAUseClassNotForContent | 2021 | absent
+ST2067-201/MCAUseClassNotForContent | 2026 | ST2067-201:2026:5.10.3/MCAUseClassNotForContent | Error | shall | verified
+ST2067-201/ConformsToSpecificationsRepeated | 2019 | ST2067-201:2019:B/ConformsToSpecificationsRepeated | Error | shall | verified
+ST2067-201/ConformsToSpecificationsRepeated | 2021 | ST2067-201:2021:B/ConformsToSpecificationsRepeated | Error | shall | verified
+ST2067-201/ConformsToSpecificationsRepeated | 2026 | ST2067-201:2026:B/ConformsToSpecificationsRepeated | Error | shall | verified
 ST2067-202/NamespaceUriMissing | 2023 | ST2067-202:2023:9.2/NamespaceUriMissing | Error | shall | verified
 ST2067-202/ISXDSequenceNoResources | 2023 | ST2067-202:2023:6/ISXDSequenceNoResources | Error | shall | verified
 ST2067-202/ISXDSequenceSourceEncodingInvalid | 2023 | ST2067-202:2023:6/ISXDSequenceSourceEncodingInvalid | Error | shall | verified

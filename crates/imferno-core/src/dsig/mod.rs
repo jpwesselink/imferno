@@ -338,7 +338,7 @@ pub fn fuzz(data: &[u8]) {
     }
     let form = read(text);
     let _ = form_findings(&form, "the document", verify::SHA256, "SHA-256");
-    let outcome = verify::verify_all(text, &form);
+    let outcome = verify::verify_all(text, &form, x509::NameForm::Rfc4514);
     for scope in [profile::Scope::SigningCertificate, profile::Scope::Chain] {
         let _ = profile::check(&outcome, scope, profile::Edition::V2017);
     }
@@ -676,7 +676,7 @@ mod tests {
             .as_deref()
             .is_some_and(|w| w.contains("'y:Ext'")));
         assert!(form_findings(&f, "it", verify::SHA256, "SHA-256").is_empty());
-        let o = verify::verify_all(&xml, &f);
+        let o = verify::verify_all(&xml, &f, x509::NameForm::Rfc2253);
         assert!(
             matches!(o.findings.as_slice(), [verify::Finding::NotVerified(w)] if w.contains("not declared")),
             "{:?}",

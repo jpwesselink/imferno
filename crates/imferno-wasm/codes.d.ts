@@ -41,6 +41,14 @@ export declare const codes: {
     readonly MCATagSymbolSyntax: "ST377-4/MCATagSymbolSyntax";
     readonly SoundfieldGroupUnreferenced: "ST377-4/SoundfieldGroupUnreferenced";
     readonly RFC5646SpokenLanguageSyntax: "ST377-4/RFC5646SpokenLanguageSyntax";
+    readonly MCAPartitionNumberKindUnpaired: "ST377-4/MCAPartitionNumberKindUnpaired";
+    readonly MCAContentWithoutUseClass: "ST377-4/MCAContentWithoutUseClass";
+    readonly MCAUseClassWithoutContent: "ST377-4/MCAUseClassWithoutContent";
+    readonly SpokenLanguageAttributeWithoutLanguage: "ST377-4/SpokenLanguageAttributeWithoutLanguage";
+    readonly AdditionalSpokenLanguagesWithoutLanguage: "ST377-4/AdditionalSpokenLanguagesWithoutLanguage";
+    readonly AdditionalSpokenLanguagesSyntax: "ST377-4/AdditionalSpokenLanguagesSyntax";
+    readonly AdditionalLanguageAttributesWithoutLanguages: "ST377-4/AdditionalLanguageAttributesWithoutLanguages";
+    readonly AdditionalLanguageAttributesCount: "ST377-4/AdditionalLanguageAttributesCount";
   };
   readonly ST429_6: {
     readonly EncryptedContainerLabelMissing: "ST429-6/EncryptedContainerLabelMissing";
@@ -143,6 +151,7 @@ export declare const codes: {
     readonly SignatureChainIncomplete: "ST2067-2/SignatureChainIncomplete";
     readonly SignatureIssuerSerialMismatch: "ST2067-2/SignatureIssuerSerialMismatch";
     readonly SignatureIssuerName: "ST2067-2/SignatureIssuerName";
+    readonly SignatureIssuerNameNotStrict: "ST2067-2/SignatureIssuerNameNotStrict";
     readonly NotImfCompositionPlaylist: "ST2067-2/NotImfCompositionPlaylist";
     readonly ApplicationCplMismatch: "ST2067-2/ApplicationCplMismatch";
     readonly ApplicationIdentificationMissing: "ST2067-2/ApplicationIdentificationMissing";
@@ -250,6 +259,8 @@ export declare const codes: {
     readonly TimedTextResourceIdMismatch: "ST2067-2/TimedTextResourceIdMismatch";
     readonly TimedTextRootLanguage: "ST2067-2/TimedTextRootLanguage";
     readonly TimedTextLanguageNotListed: "ST2067-2/TimedTextLanguageNotListed";
+    readonly TimedTextSpanLanguageNotListed: "ST2067-2/TimedTextSpanLanguageNotListed";
+    readonly TimedTextListedLanguageUnused: "ST2067-2/TimedTextListedLanguageUnused";
     readonly TimedTextImageNotSrgb: "ST2067-2/TimedTextImageNotSrgb";
     readonly TimedTextImageResourceMissing: "ST2067-2/TimedTextImageResourceMissing";
     readonly TimedTextFontResourceMissing: "ST2067-2/TimedTextFontResourceMissing";
@@ -257,6 +268,7 @@ export declare const codes: {
     readonly TimedTextImageNotPng: "ST2067-2/TimedTextImageNotPng";
     readonly TimedTextFontNotOpenType: "ST2067-2/TimedTextFontNotOpenType";
     readonly StereoscopicTrackFileInMonoscopicResource: "ST2067-2/StereoscopicTrackFileInMonoscopicResource";
+    readonly MonoscopicResourceInStereoscopicComposition: "ST2067-2/MonoscopicResourceInStereoscopicComposition";
     readonly StereoEyeNotMonoscopic: "ST2067-2/StereoEyeNotMonoscopic";
     readonly AssetIdDocumentIdMismatch: "ST2067-2/AssetIdDocumentIdMismatch";
     readonly MainImageResourceNotImageTrackFile: "ST2067-2/MainImageResourceNotImageTrackFile";
@@ -629,6 +641,8 @@ export declare const codes: {
     readonly SoundfieldLabelItemMissing: "ST2067-201/SoundfieldLabelItemMissing";
     readonly MCAContentInvalid: "ST2067-201/MCAContentInvalid";
     readonly MCAUseClassInvalid: "ST2067-201/MCAUseClassInvalid";
+    readonly MCAUseClassNotForContent: "ST2067-201/MCAUseClassNotForContent";
+    readonly ConformsToSpecificationsRepeated: "ST2067-201/ConformsToSpecificationsRepeated";
   };
   readonly ST2067_202: {
     readonly NamespaceUriMissing: "ST2067-202/NamespaceUriMissing";

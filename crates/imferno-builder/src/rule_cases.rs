@@ -49,6 +49,16 @@ pub const APP2E_2020_IAB: (&str, u64) = ("app2e2020-iab", 16);
 /// (the edition citing ST 2067-2:2016).
 pub const APP2E_2016_IAB: (&str, u64) = ("app2e2016-iab", 17);
 
+/// A CPL edit of an `APP2E_2020_IAB` package that makes its IAB edition
+/// ST 2067-201:2026 rather than assumed: the CPL copy of the IAB Essence
+/// Descriptor carries a Max Object Count, an item only 2026 defines (§5.8.2;
+/// 0, the most Object Definitions in the builder's frames). Only then does
+/// the IAB Track File follow ST 377-4:2021, which 2026 cites.
+pub const IAB_2026: (&str, &str) = (
+    "cpl/0/ReferenceAudioAlignmentLevel#1",
+    "insert-after:<ns2:IABMaxObjectCount xmlns:ns2=\"http://www.smpte-ra.org/reg/335/2012\">0</ns2:IABMaxObjectCount>",
+);
+
 /// App #2E 2020 with an MGA S-ADM Track File (ST 2067-203:2023).
 pub const APP2E_2020_SADM: (&str, u64) = ("app2e2020-sadm", 18);
 /// App #2E 2020 whose S-ADM Virtual Track plays two Track Files.
@@ -489,6 +499,16 @@ pub struct RuleMutation {
 /// rate than its descriptor's Sample Rate (§5.9,
 /// SampleRateNotBitstreamFrameRate).
 pub const COMPANIONS: &[(&str, &[&str])] = &[
+    // ST 2067-201:2026 §5.10.3 recommends both MCA Content and MCA Use
+    // Class, so a label with only one of them also misses the other.
+    (
+        "ST377-4:2021:6.3.15/MCAContentWithoutUseClass",
+        &["ST2067-201:2026:5.10.3/SoundfieldLabelItemMissing"],
+    ),
+    (
+        "ST377-4:2021:6.3.16/MCAUseClassWithoutContent",
+        &["ST2067-201:2026:5.10.3/SoundfieldLabelItemMissing"],
+    ),
     (
         "ST2067-201:2026:5.9/QuantizationBitsNotBitstream",
         &["ST2067-201:2026:5.6.2/BitstreamBitDepthNot24"],
@@ -1596,6 +1616,11 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     m("ST2067-2:2020:5.4.3/TimedTextRootLanguage", E, &[("trackfile/timed-text/essence", "replace:xml:lang=\"=>xml:lang=\"fr-")]),
     // A paragraph in French; the descriptor lists English only.
     m("ST2067-2:2020:5.4.4/TimedTextLanguageNotListed", E, &[("trackfile/timed-text/essence", "replace:<p begin==><p xml:lang=\"fr\" begin=")]),
+    // The first phrase of the paragraph in French; the descriptor lists
+    // English only.
+    m("ST2067-2:2020:5.4.4/TimedTextSpanLanguageNotListed", W, &[("trackfile/timed-text/essence", "replace:<span tts:color==><span xml:lang=\"fr\" tts:color=")]),
+    // The descriptor lists en,fr (UTF-16); all text is English.
+    m("ST2067-2:2020:5.4.4/TimedTextListedLanguageUnused", W, &[("trackfile/timed-text/item/descriptor/RFC5646LanguageTagList", "hex:0065006e002c00660072")]),
     m("ST2067-2:2020:5.4.2/TimedTextImscProhibitedParameter", E, &[("trackfile/timed-text/essence", "replace:ttp:timeBase=\"media\"=>ttp:timeBase=\"media\" ttp:dropMode=\"dropNTSC\"")]),
     // Frames used, the frame rate gone.
     m("ST2067-2:2020:5.4.2/TimedTextImscParameterMissing", E, &[("trackfile/timed-text/essence", "replace:ttp:frameRate=>ttp:tickRate")]),
@@ -1910,9 +1935,37 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     on(APP2E_2020_IAB, "ST2067-201:2026:5.7.1/IndexEditRateMismatch", E, &[("trackfile/iab/index_edit_rate", "25/1")]),
     on(APP2E_2020_IAB, "ST2067-201:2026:5.7.2/IndexStreamOffsetWithoutKL", E, &[("trackfile/iab/index_offsets", "shift:-24")]),
     on(APP2E_2020_IAB, "ST2067-201:2026:5.9/ReferenceItemMissing", W, &[("trackfile/iab/item/descriptor/ReferenceImageEditRate", "remove")]),
-    on(APP2E_2020_IAB, "ST2067-201:2026:5.10.3/SoundfieldLabelItemMissing", W, &[("trackfile/iab/item/IABSoundfieldLabelSubDescriptor/MCAContent", "remove")]),
+    on(APP2E_2020_IAB, "ST2067-201:2026:5.10.3/SoundfieldLabelItemMissing", W, &[("trackfile/iab/item/IABSoundfieldLabelSubDescriptor/MCATitle", "remove")]),
     on(APP2E_2020_IAB, "ST2067-201:2026:5.10.3/MCAContentInvalid", E, &[("trackfile/iab/item/IABSoundfieldLabelSubDescriptor/MCAContent", "hex:005100510051")]),
     on(APP2E_2020_IAB, "ST2067-201:2026:5.10.3/MCAUseClassInvalid", E, &[("trackfile/iab/item/IABSoundfieldLabelSubDescriptor/MCAUseClass", "hex:0051005100510051")]),
+    // PRM with ICMP: ST 377-41:2023 Table 4 allows FCMP or SMPL.
+    on(APP2E_2020_IAB, "ST2067-201:2026:5.10.3/MCAUseClassNotForContent", E, &[("trackfile/iab/item/IABSoundfieldLabelSubDescriptor/MCAUseClass", "hex:00490043004d0050")]),
+    on(APP2E_2020_IAB, "ST2067-201:2026:B/ConformsToSpecificationsRepeated", E, &[("trackfile/iab/item/Preface/ConformsToSpecifications", "repeat")]),
+    // ST 377-4:2021 (cited by ST 2067-201:2026 §5.10.1) on the IAB
+    // Soundfield Label, with the CPL's descriptor naming ST 2067-201:2026
+    // (IAB_2026). "REEL" and "ORIGINAL" are ST 377-41:2023 symbols.
+    on(APP2E_2020_IAB, "ST377-4:2021:6.3.12/MCAPartitionNumberKindUnpaired", E, &[("trackfile/iab/item/IABSoundfieldLabelSubDescriptor/MCAPartitionKind", "hex:005200450045004c"), IAB_2026]),
+    on(APP2E_2020_IAB, "ST377-4:2021:6.3.15/MCAContentWithoutUseClass", E, &[("trackfile/iab/item/IABSoundfieldLabelSubDescriptor/MCAUseClass", "remove"), IAB_2026]),
+    on(APP2E_2020_IAB, "ST377-4:2021:6.3.16/MCAUseClassWithoutContent", E, &[("trackfile/iab/item/IABSoundfieldLabelSubDescriptor/MCAContent", "remove"), IAB_2026]),
+    on(APP2E_2020_IAB, "ST377-4:2021:6.3.19/SpokenLanguageAttributeWithoutLanguage", E, &[
+        ("trackfile/iab/item/IABSoundfieldLabelSubDescriptor/RFC5646SpokenLanguage", "remove"),
+        ("trackfile/iab/item/IABSoundfieldLabelSubDescriptor/MCASpokenLanguageAttribute", "hex:4f524947494e414c"),
+        IAB_2026,
+    ]),
+    on(APP2E_2020_IAB, "ST377-4:2021:6.3.20/AdditionalSpokenLanguagesWithoutLanguage", E, &[
+        ("trackfile/iab/item/IABSoundfieldLabelSubDescriptor/RFC5646SpokenLanguage", "remove"),
+        ("trackfile/iab/item/IABSoundfieldLabelSubDescriptor/RFC5646AdditionalSpokenLanguages", "hex:6672"),
+        IAB_2026,
+    ]),
+    // "fr en_US": the second entry is not an RFC 5646 tag.
+    on(APP2E_2020_IAB, "ST377-4:2021:6.3.20/AdditionalSpokenLanguagesSyntax", E, &[("trackfile/iab/item/IABSoundfieldLabelSubDescriptor/RFC5646AdditionalSpokenLanguages", "hex:667220656e5f5553"), IAB_2026]),
+    on(APP2E_2020_IAB, "ST377-4:2021:6.3.21/AdditionalLanguageAttributesWithoutLanguages", E, &[("trackfile/iab/item/IABSoundfieldLabelSubDescriptor/MCAAdditionalLanguageAttributes", "hex:4f524947494e414c"), IAB_2026]),
+    // "fr de" with one attribute.
+    on(APP2E_2020_IAB, "ST377-4:2021:6.3.21/AdditionalLanguageAttributesCount", W, &[
+        ("trackfile/iab/item/IABSoundfieldLabelSubDescriptor/RFC5646AdditionalSpokenLanguages", "hex:6672206465"),
+        ("trackfile/iab/item/IABSoundfieldLabelSubDescriptor/MCAAdditionalLanguageAttributes", "hex:4f524947494e414c"),
+        IAB_2026,
+    ]),
     on(APP2E_2020_IAB, "ST2067-201:2026:6.2.1/ResourceEditRateNotSampleRate", E, &[
         ("cpl/0/EditRate#4", "text:48 1"),
         ("cpl/0/IntrinsicDuration#3", "text:6"),
@@ -2095,6 +2148,9 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     on(APP2E_2020_SIGNED_CPL, "ST2067-2:2020:6.9/SignatureChainIncomplete", E, &[("cpl/0/X509Data#2", "remove")]),
     on(APP2E_2020_SIGNED_CPL, "ST2067-2:2020:6.9/SignatureIssuerSerialMismatch", E, &[("cpl/0/X509SerialNumber#2", "text:12345")]),
     on(APP2E_2020_SIGNED_CPL, "ST2067-2:2020:6.9/SignatureIssuerName", E, &[("cpl/0/X509IssuerName#0", "text:not a name")]),
+    // The Signer's issuer name as the builder writes it, with a space
+    // after each comma: it still names the root certificate.
+    on(APP2E_2020_SIGNED_CPL, "ST2067-2:2020:6.9/SignatureIssuerNameNotStrict", W, &[("cpl/0/X509IssuerName#0", "text:dnQualifier=Uyn/OYHrliKkkluimm/9Lc8G3Zc=, CN=.test-only-root, OU=test-only.imferno, O=test-only.imferno")]),
     // The DigestValue signed as written: the signature verifies, the digest does not.
     on(APP2E_2020_SIGNED_CPL, "ST2067-3:2020:6.1.18/SignatureDigestMismatch", E, &[("cpl/0/DigestValue", "text:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")]),
     on(APP2E_2020_SIGNED_CPL, "ST2067-3:2020:6.1.18/SignatureValueInvalid", E, &[("cpl/0/SignatureValue", "text:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")]),
@@ -2407,6 +2463,25 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
         ("cpl/0/SourceEncoding#2", "text-of:SourceEncoding#1"),
         ("cpl/0/TrackFileId#3", "text-of:TrackFileId#0"),
         ("cpl/0/SourceEncoding#3", "text-of:SourceEncoding#0"),
+    ]),
+    // A second segment whose Main Image Resource is a plain
+    // TrackFileResourceType on the left eye's Track File (its eyes
+    // removed, its other Ids made new).
+    on(APP2E_2020_STEREO, "ST2067-2:2020:6.3.1/MonoscopicResourceInStereoscopicComposition", W, &[
+        ("cpl/0/Segment", "duplicate"),
+        ("cpl/0/Id#15", "text:urn:uuid:11111111-1111-4111-8111-111111111111"),
+        ("cpl/0/Id#16", "text:urn:uuid:22222222-2222-4222-8222-222222222222"),
+        ("cpl/0/Id#17", "text:urn:uuid:33333333-3333-4333-8333-333333333333"),
+        ("cpl/0/Id#20", "text:urn:uuid:44444444-4444-4444-8444-444444444444"),
+        ("cpl/0/Id#21", "text:urn:uuid:55555555-5555-4555-8555-555555555555"),
+        ("cpl/0/Id#22", "text:urn:uuid:66666666-6666-4666-8666-666666666666"),
+        ("cpl/0/Id#23", "text:urn:uuid:77777777-7777-4777-8777-777777777777"),
+        ("cpl/0/LeftEye#1", "remove"),
+        ("cpl/0/RightEye#1", "remove"),
+        ("cpl/0/Resource#3", "attr:xsi:type=TrackFileResourceType"),
+        ("cpl/0/SourceDuration#5", "insert-after:<SourceEncoding/><TrackFileId/>"),
+        ("cpl/0/SourceEncoding#4", "text-of:SourceEncoding#0"),
+        ("cpl/0/TrackFileId#4", "text-of:TrackFileId#0"),
     ]),
     // The right eye plays 2 of the Resource's 3 frames.
     on(APP2E_2020_STEREO, "ST2067-2:2020:C/StereoResourceTiming", E, &[("cpl/0/SourceDuration#2", "text:2")]),

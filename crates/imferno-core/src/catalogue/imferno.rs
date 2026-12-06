@@ -341,7 +341,7 @@ pub static TrackFileIdentityNotValidated: Rule<E> = Rule {
     name: "TrackFileIdentityNotValidated",
     category: Category::Reference,
     description: "The Top-level File Package UID of an MXF Track File could not be read (its header metadata did not convert, or no single File Package is referenced by the Material Package), so its Packing List Asset Id and the CPL TrackFileIds that resolve to it were not compared with it (ST 2067-2 §6.5, 2013 §7.2 / 2016, 2020 §7.3.1). The report is not fully validated (is_fully_validated = false).",
-    example: Some("Skipped checking track file 'audio.mxf' against its IDs in the Packing List and CPL: its Material Package references 2 File Packages."),
+    example: Some("Skipped the ID check of 'audio.mxf': its Material Package references 2 File Packages."),
     editions: &[row(E::Current, "Mxf", Severity::Warning).reason(
         "A requirement went unchecked, so a clean report must not read as fully validated; it is not an Error because no requirement is known to be violated.",
     )],

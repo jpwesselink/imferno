@@ -562,18 +562,23 @@ pub(crate) fn not_joined(
     last: Option<&str>,
 ) -> ValidationIssue {
     let name = crate::diagnostics::short_name(path);
-    let message = match last {
-        None => format!(
-            "The {chunks} chunks of '{name}' do not join into one file, so it was not checked."
+    let (message, detail) = match last {
+        None => (
+            format!(
+                "The {chunks} chunks of '{name}' do not join into one file, so it was not checked."
+            ),
+            format!("Asset Id {id}: {why}"),
         ),
-        Some(last) => format!(
-            "The {chunks} chunks of '{name}' do not join into one file; only the file of the \
-             last chunk, '{}', was checked.",
-            crate::diagnostics::short_name(last)
+        Some(last) => (
+            format!(
+                "The {chunks} chunks of '{name}' do not join into one file; only the last was \
+                 checked."
+            ),
+            format!("Asset Id {id}: {why}; only the file of the last chunk, '{last}', was checked"),
         ),
     };
     ValidationIssue::from_rule(&imferno::ChunksNotJoined, ImfernoEdition::Current, message)
-        .with_detail(format!("Asset Id {id}: {why}"))
+        .with_detail(detail)
         .with_location(crate::diagnostics::Location::xml_element(
             "ASSETMAP.xml",
             format!("AssetMap/AssetList/Asset[Id={id}]/ChunkList"),

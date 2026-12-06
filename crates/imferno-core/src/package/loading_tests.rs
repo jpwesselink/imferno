@@ -2664,7 +2664,7 @@ fn chunks_of_one_volume_that_do_not_join() {
         .collect();
     assert_eq!(notes.len(), 1, "{:#?}", all(&report));
     assert!(
-        notes[0].message.contains("only the file of the last chunk"),
+        notes[0].message.contains("only the last was checked"),
         "{}",
         notes[0].message
     );

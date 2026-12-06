@@ -1257,6 +1257,9 @@ severity is the default of that edition.
 | [`ST2067-21:2020:6.5.1/Jpeg2000SubDescriptorMissing`](/imferno/pr-241/reference/requirements/st2067-21#ST2067-21:2020:6.5.1/Jpeg2000SubDescriptorMissing) | error |  |
 | [`ST2067-21:2023:6.5.1/Jpeg2000SubDescriptorMissing`](/imferno/pr-241/reference/requirements/st2067-21#ST2067-21:2023:6.5.1/Jpeg2000SubDescriptorMissing) | error |  |
 | [`ST2067-21:2026:7.5.1/Jpeg2000SubDescriptorMissing`](/imferno/pr-241/reference/requirements/st2067-21#ST2067-21:2026:7.5.1/Jpeg2000SubDescriptorMissing) | error |  |
+| [`ST2067-21:2020:6.1.1/DescriptorNotCdciOrRgba`](/imferno/pr-241/reference/requirements/st2067-21#ST2067-21:2020:6.1.1/DescriptorNotCdciOrRgba) | error |  |
+| [`ST2067-21:2023:6.1.1/DescriptorNotCdciOrRgba`](/imferno/pr-241/reference/requirements/st2067-21#ST2067-21:2023:6.1.1/DescriptorNotCdciOrRgba) | error |  |
+| [`ST2067-21:2026:7.1.2/DescriptorNotCdciOrRgba`](/imferno/pr-241/reference/requirements/st2067-21#ST2067-21:2026:7.1.2/DescriptorNotCdciOrRgba) | error |  |
 | [`ST2067-21:2020:5.2.2.8/Sampling444`](/imferno/pr-241/reference/requirements/st2067-21#ST2067-21:2020:5.2.2.8/Sampling444) | error |  |
 | [`ST2067-21:2023:5.2.2.8/Sampling444`](/imferno/pr-241/reference/requirements/st2067-21#ST2067-21:2023:5.2.2.8/Sampling444) | error |  |
 | [`ST2067-21:2026:6.2.3.8/Sampling444`](/imferno/pr-241/reference/requirements/st2067-21#ST2067-21:2026:6.2.3.8/Sampling444) | error |  |

@@ -3,11 +3,11 @@
     "checkedRequirements": 1028,
     "checkedRequirementsEditionExplicit": 422,
     "checkedRequirementsWithTests": 902,
-    "rules": 727,
+    "rules": 728,
     "rulesNegativeOnly": 0,
-    "rulesWithTests": 677,
+    "rulesWithTests": 678,
     "rulesWithoutTests": 50,
-    "testFunctions": 1999
+    "testFunctions": 2008
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -22545,6 +22545,7 @@
       "n": 4,
       "reason": "whether the pixel values of a 4:4:4 image are R'G'B' or Y'C'BC'R is not recorded in the files",
       "rules": [
+        "ST2067-21:2020:6.1.1/DescriptorNotCdciOrRgba",
         "ST2067-21:2020:6.1.1/RequiredStoredWidth",
         "ST2067-21:2020:6.1.1/RequiredStoredHeight",
         "ST2067-21:2020:6.1.1/RequiredSampleRate",
@@ -22560,8 +22561,10 @@
       "tests": [
         "crates/imferno-core/src/validation/app2e.rs:j2c_layout_codes_must_match_the_sampling",
         "crates/imferno-core/src/validation/app2e.rs:j2c_layout_size_must_be_the_pixel_bit_depth",
+        "crates/imferno-core/src/validation/app2e.rs:main_image_descriptor_is_cdci_or_rgba",
         "crates/imferno-core/src/validation/app2e.rs:required_item_rules_cite_the_descriptor_clause",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_is_sampled_as_the_descriptor_says",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_track_file_descriptor_is_cdci_or_rgba",
         "crates/imferno-core/src/validation/mod.rs:app2e_flags_cdci_missing_sample_rate"
       ]
     },
@@ -23884,7 +23887,8 @@
       "tests": [
         "crates/imferno-core/src/validation/app2e/codestream.rs:a_codestream_without_a_tile_part_is_not_one_codestream",
         "crates/imferno-core/src/validation/app2e/codestream.rs:a_frame_is_one_codestream",
-        "crates/imferno-core/src/validation/app2e/codestream.rs:a_rule_broken_in_later_frames_is_reported_once_with_a_count"
+        "crates/imferno-core/src/validation/app2e/codestream.rs:a_rule_broken_in_later_frames_is_reported_once_with_a_count",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:frames_differing_only_in_trailing_bytes_form_one_group"
       ]
     },
     {
@@ -24147,7 +24151,8 @@
       "tests": [
         "crates/imferno-core/src/validation/app2e/codestream.rs:a_codestream_without_a_tile_part_is_not_one_codestream",
         "crates/imferno-core/src/validation/app2e/codestream.rs:a_frame_is_one_codestream",
-        "crates/imferno-core/src/validation/app2e/codestream.rs:a_rule_broken_in_later_frames_is_reported_once_with_a_count"
+        "crates/imferno-core/src/validation/app2e/codestream.rs:a_rule_broken_in_later_frames_is_reported_once_with_a_count",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:frames_differing_only_in_trailing_bytes_form_one_group"
       ]
     },
     {
@@ -24292,6 +24297,7 @@
       "n": 4,
       "reason": "whether the pixel values of a 4:4:4 image are R'G'B' or Y'C'BC'R is not recorded in the files",
       "rules": [
+        "ST2067-21:2023:6.1.1/DescriptorNotCdciOrRgba",
         "ST2067-21:2023:6.1.1/RequiredStoredWidth",
         "ST2067-21:2023:6.1.1/RequiredStoredHeight",
         "ST2067-21:2023:6.1.1/RequiredSampleRate",
@@ -24307,8 +24313,10 @@
       "tests": [
         "crates/imferno-core/src/validation/app2e.rs:j2c_layout_codes_must_match_the_sampling",
         "crates/imferno-core/src/validation/app2e.rs:j2c_layout_size_must_be_the_pixel_bit_depth",
+        "crates/imferno-core/src/validation/app2e.rs:main_image_descriptor_is_cdci_or_rgba",
         "crates/imferno-core/src/validation/app2e.rs:required_item_rules_cite_the_descriptor_clause",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_is_sampled_as_the_descriptor_says",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_track_file_descriptor_is_cdci_or_rgba",
         "crates/imferno-core/src/validation/mod.rs:app2e_flags_cdci_missing_sample_rate"
       ]
     },
@@ -26545,6 +26553,7 @@
       "n": 4,
       "reason": "whether the pixel values of a 4:4:4 image are R'G'B' or Y'C'BC'R is not recorded in the files",
       "rules": [
+        "ST2067-21:2026:7.1.2/DescriptorNotCdciOrRgba",
         "ST2067-21:2026:7.1.2/RequiredStoredWidth",
         "ST2067-21:2026:7.1.2/RequiredStoredHeight",
         "ST2067-21:2026:7.1.2/RequiredSampleRate",
@@ -26560,8 +26569,10 @@
       "tests": [
         "crates/imferno-core/src/validation/app2e.rs:j2c_layout_codes_must_match_the_sampling",
         "crates/imferno-core/src/validation/app2e.rs:j2c_layout_size_must_be_the_pixel_bit_depth",
+        "crates/imferno-core/src/validation/app2e.rs:main_image_descriptor_is_cdci_or_rgba",
         "crates/imferno-core/src/validation/app2e.rs:required_item_rules_cite_the_descriptor_clause",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_is_sampled_as_the_descriptor_says",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_track_file_descriptor_is_cdci_or_rgba",
         "crates/imferno-core/src/validation/mod.rs:app2e_flags_cdci_missing_sample_rate"
       ]
     },
@@ -41418,7 +41429,8 @@
       "tests": [
         "crates/imferno-core/src/validation/app2e/codestream.rs:a_codestream_without_a_tile_part_is_not_one_codestream",
         "crates/imferno-core/src/validation/app2e/codestream.rs:a_frame_is_one_codestream",
-        "crates/imferno-core/src/validation/app2e/codestream.rs:a_rule_broken_in_later_frames_is_reported_once_with_a_count"
+        "crates/imferno-core/src/validation/app2e/codestream.rs:a_rule_broken_in_later_frames_is_reported_once_with_a_count",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:frames_differing_only_in_trailing_bytes_form_one_group"
       ]
     },
     {
@@ -41454,6 +41466,16 @@
       "negativeTests": [],
       "tests": [
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_track_file_has_a_jpeg2000_sub_descriptor"
+      ]
+    },
+    {
+      "id": "ST2067-21/DescriptorNotCdciOrRgba",
+      "negativeTests": [
+        "crates/imferno-core/src/validation/app2e.rs:main_image_descriptor_is_cdci_or_rgba"
+      ],
+      "tests": [
+        "crates/imferno-core/src/validation/app2e.rs:main_image_descriptor_is_cdci_or_rgba",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_track_file_descriptor_is_cdci_or_rgba"
       ]
     },
     {
@@ -43271,7 +43293,8 @@
         "crates/corpus-tests/tests/built_packages.rs:a_codestream_imferno_does_not_read_is_named",
         "crates/corpus-tests/tests/random_access.rs:large_image_track_files_have_their_first_frame_read",
         "crates/imferno-core/src/validation/app2e/codestream.rs:a_first_frame_not_read_is_a_notice",
-        "crates/imferno-core/src/validation/app2e/codestream.rs:frames_not_read_are_a_notice"
+        "crates/imferno-core/src/validation/app2e/codestream.rs:frames_not_read_are_a_notice",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_headers_kept_are_bounded"
       ]
     },
     {

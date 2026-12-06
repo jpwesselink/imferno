@@ -105,10 +105,6 @@
     {
       "label": "#223 fix/iab-2026-partitions",
       "path": "/pr-223/"
-    },
-    {
-      "label": "#244 feat/builder-mpeg",
-      "path": "/pr-244/"
     }
   ],
   "latest": "/v3.0.1/"

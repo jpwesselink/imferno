@@ -105,6 +105,10 @@
     {
       "label": "#223 fix/iab-2026-partitions",
       "path": "/pr-223/"
+    },
+    {
+      "label": "#240 fix/short-messages-playground-text",
+      "path": "/pr-240/"
     }
   ],
   "latest": "/v3.0.1/"

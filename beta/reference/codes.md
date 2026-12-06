@@ -1057,6 +1057,10 @@ severity is the default of that edition.
 | [`ST2067-21:2020:7.5/MaxCLLMaxFALL`](/imferno/beta/reference/requirements/st2067-21#ST2067-21:2020:7.5/MaxCLLMaxFALL) | info |  |
 | [`ST2067-21:2023:7.5/MaxCLLMaxFALL`](/imferno/beta/reference/requirements/st2067-21#ST2067-21:2023:7.5/MaxCLLMaxFALL) | info |  |
 | [`ST2067-21:2026:8.3.3/MaxCLLMaxFALL`](/imferno/beta/reference/requirements/st2067-21#ST2067-21:2026:8.3.3/MaxCLLMaxFALL) | info |  |
+| [`ST2067-21:2016:7.2/MaxCLLMaxFALLRepeated`](/imferno/beta/reference/requirements/st2067-21#ST2067-21:2016:7.2/MaxCLLMaxFALLRepeated) | error |  |
+| [`ST2067-21:2020:7.5/MaxCLLMaxFALLRepeated`](/imferno/beta/reference/requirements/st2067-21#ST2067-21:2020:7.5/MaxCLLMaxFALLRepeated) | error |  |
+| [`ST2067-21:2023:7.5/MaxCLLMaxFALLRepeated`](/imferno/beta/reference/requirements/st2067-21#ST2067-21:2023:7.5/MaxCLLMaxFALLRepeated) | error |  |
+| [`ST2067-21:2026:8.3.3/MaxCLLMaxFALLRepeated`](/imferno/beta/reference/requirements/st2067-21#ST2067-21:2026:8.3.3/MaxCLLMaxFALLRepeated) | error |  |
 | [`ST2067-21:2020:5.2/FrameRate`](/imferno/beta/reference/requirements/st2067-21#ST2067-21:2020:5.2/FrameRate) | error |  |
 | [`ST2067-21:2023:5.2/FrameRate`](/imferno/beta/reference/requirements/st2067-21#ST2067-21:2023:5.2/FrameRate) | error |  |
 | [`ST2067-21:2026:6.2.1/FrameRate`](/imferno/beta/reference/requirements/st2067-21#ST2067-21:2026:6.2.1/FrameRate) | error |  |
@@ -1290,6 +1294,15 @@ severity is the default of that edition.
 | [`ST2067-21:2020:5.5.2/CodestreamProfileConstraints`](/imferno/beta/reference/requirements/st2067-21#ST2067-21:2020:5.5.2/CodestreamProfileConstraints) | error |  |
 | [`ST2067-21:2023:5.5.2/CodestreamProfileConstraints`](/imferno/beta/reference/requirements/st2067-21#ST2067-21:2023:5.5.2/CodestreamProfileConstraints) | error |  |
 | [`ST2067-21:2026:6.5.2/CodestreamProfileConstraints`](/imferno/beta/reference/requirements/st2067-21#ST2067-21:2026:6.5.2/CodestreamProfileConstraints) | error |  |
+| [`ST2067-21:2020:5.5.2/OperatingLevelSamplingRate`](/imferno/beta/reference/requirements/st2067-21#ST2067-21:2020:5.5.2/OperatingLevelSamplingRate) | error |  |
+| [`ST2067-21:2023:5.5.2/OperatingLevelSamplingRate`](/imferno/beta/reference/requirements/st2067-21#ST2067-21:2023:5.5.2/OperatingLevelSamplingRate) | error |  |
+| [`ST2067-21:2026:6.5.2/OperatingLevelSamplingRate`](/imferno/beta/reference/requirements/st2067-21#ST2067-21:2026:6.5.2/OperatingLevelSamplingRate) | error |  |
+| [`ST2067-21:2020:5.5.2/OperatingLevelBitRate`](/imferno/beta/reference/requirements/st2067-21#ST2067-21:2020:5.5.2/OperatingLevelBitRate) | error |  |
+| [`ST2067-21:2023:5.5.2/OperatingLevelBitRate`](/imferno/beta/reference/requirements/st2067-21#ST2067-21:2023:5.5.2/OperatingLevelBitRate) | error |  |
+| [`ST2067-21:2026:6.5.2/OperatingLevelBitRate`](/imferno/beta/reference/requirements/st2067-21#ST2067-21:2026:6.5.2/OperatingLevelBitRate) | error |  |
+| [`ST2067-21:2020:5.2.2.4/InterlacedLinesOdd`](/imferno/beta/reference/requirements/st2067-21#ST2067-21:2020:5.2.2.4/InterlacedLinesOdd) | error |  |
+| [`ST2067-21:2023:5.2.2.4/InterlacedLinesOdd`](/imferno/beta/reference/requirements/st2067-21#ST2067-21:2023:5.2.2.4/InterlacedLinesOdd) | error |  |
+| [`ST2067-21:2026:6.2.3.4/InterlacedLinesOdd`](/imferno/beta/reference/requirements/st2067-21#ST2067-21:2026:6.2.3.4/InterlacedLinesOdd) | error |  |
 | [`ST2067-21:2020:6.2.5/PictureEssenceCodingRsiz`](/imferno/beta/reference/requirements/st2067-21#ST2067-21:2020:6.2.5/PictureEssenceCodingRsiz) | error |  |
 | [`ST2067-21:2023:6.2.5/PictureEssenceCodingRsiz`](/imferno/beta/reference/requirements/st2067-21#ST2067-21:2023:6.2.5/PictureEssenceCodingRsiz) | error |  |
 | [`ST2067-21:2026:7.2.5/PictureEssenceCodingRsiz`](/imferno/beta/reference/requirements/st2067-21#ST2067-21:2026:7.2.5/PictureEssenceCodingRsiz) | error |  |

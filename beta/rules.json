@@ -5761,6 +5761,12 @@
               "description": "MaxCLL / MaxFALL HDR metadata is absent; recommended for HDR content."
             },
             {
+              "category": "Video",
+              "code": "ST2067-21:2016:7.2/MaxCLLMaxFALLRepeated",
+              "defaultSeverity": "error",
+              "description": "The Main Image is COLOR.6 or COLOR.7, and the CPL's ExtensionProperties holds MaxCLL or MaxFALL more than once: zero or one of each is allowed."
+            },
+            {
               "category": "Encoding",
               "code": "ST2067-21:2016:6.1.4/PictureEssenceCoding",
               "defaultSeverity": "error",
@@ -5848,6 +5854,12 @@
               "code": "ST2067-21:2020:7.5/MaxCLLMaxFALL",
               "defaultSeverity": "info",
               "description": "MaxCLL / MaxFALL HDR metadata is absent; recommended for HDR content."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-21:2020:7.5/MaxCLLMaxFALLRepeated",
+              "defaultSeverity": "error",
+              "description": "The Main Image is COLOR.6 or COLOR.7, and the CPL's ExtensionProperties holds MaxCLL or MaxFALL more than once: zero or one of each is allowed."
             },
             {
               "category": "Video",
@@ -6279,7 +6291,25 @@
               "category": "Encoding",
               "code": "ST2067-21:2020:5.5.2/CodestreamProfileConstraints",
               "defaultSeverity": "error",
-              "description": "The main header or a tile-part header of the codestream breaks a codestream restriction of the Broadcast Contribution or IMF profile its Rsiz names (ITU-T T.800 Tables A.48 to A.54): the operating level or sublevel, image size, tiles, image and tile origin, sub-sampling, number of components, bit depth, RGN, PPM and PPT markers, COD, COC, QCD and QCC outside the main header, decomposition levels, layers, code-block size and style, transform, precincts, progression order, POC marker, tile-parts or TLM marker. The maximum components sampling rate and compressed bit rate of the level are not checked: they need the frame rate and the size of every frame. Not checked for ST 2067-21:2016, whose profiles are those of ISO/IEC 15444-1:2004/Amd 7, a text imferno does not have."
+              "description": "The main header or a tile-part header of the codestream breaks a codestream restriction of the Broadcast Contribution or IMF profile its Rsiz names (ITU-T T.800 Tables A.48 to A.54): the operating level or sublevel, image size, tiles, image and tile origin, sub-sampling, number of components, bit depth, RGN, PPM and PPT markers, COD, COC, QCD and QCC outside the main header, decomposition levels, layers, code-block size and style, transform, precincts, progression order, POC marker, tile-parts or TLM marker. The maximum components sampling rate and compressed bit rate of the level are OperatingLevelSamplingRate and OperatingLevelBitRate. Not checked for ST 2067-21:2016, whose profiles are those of ISO/IEC 15444-1:2004/Amd 7, a text imferno does not have."
+            },
+            {
+              "category": "Encoding",
+              "code": "ST2067-21:2020:5.5.2/OperatingLevelSamplingRate",
+              "defaultSeverity": "error",
+              "description": "The components sampling rate of the codestream, its samples times the codestreams per second, is above the maximum of the operating level its Rsiz names (ITU-T T.800 Tables A.49, A.50, A.53). Not checked for ST 2067-21:2016, whose profiles are those of ISO/IEC 15444-1:2004/Amd 7, a text imferno does not have."
+            },
+            {
+              "category": "Encoding",
+              "code": "ST2067-21:2020:5.5.2/OperatingLevelBitRate",
+              "defaultSeverity": "error",
+              "description": "A frame is larger than the operating level of its JPEG 2000 profile allows: the size of its codestream (both codestreams of an interlaced frame) times the frame rate is above the maximum compressed bit rate of the level or sublevel its Rsiz names (ITU-T T.800 Tables A.49, A.50, A.54). Not checked for ST 2067-21:2016, whose profiles are those of ISO/IEC 15444-1:2004/Amd 7, a text imferno does not have."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-21:2020:5.2.2.4/InterlacedLinesOdd",
+              "defaultSeverity": "error",
+              "description": "An interlaced frame has an odd number of lines: the image heights (Ysiz - YOsiz) of the codestreams of its two fields add up to an odd number."
             },
             {
               "category": "Encoding",
@@ -6369,6 +6399,12 @@
               "code": "ST2067-21:2023:7.5/MaxCLLMaxFALL",
               "defaultSeverity": "info",
               "description": "MaxCLL / MaxFALL HDR metadata is absent; recommended for HDR content."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-21:2023:7.5/MaxCLLMaxFALLRepeated",
+              "defaultSeverity": "error",
+              "description": "The Main Image is COLOR.6 or COLOR.7, and the CPL's ExtensionProperties holds MaxCLL or MaxFALL more than once: zero or one of each is allowed."
             },
             {
               "category": "Video",
@@ -6842,7 +6878,25 @@
               "category": "Encoding",
               "code": "ST2067-21:2023:5.5.2/CodestreamProfileConstraints",
               "defaultSeverity": "error",
-              "description": "The main header or a tile-part header of the codestream breaks a codestream restriction of the Broadcast Contribution or IMF profile its Rsiz names (ITU-T T.800 Tables A.48 to A.54): the operating level or sublevel, image size, tiles, image and tile origin, sub-sampling, number of components, bit depth, RGN, PPM and PPT markers, COD, COC, QCD and QCC outside the main header, decomposition levels, layers, code-block size and style, transform, precincts, progression order, POC marker, tile-parts or TLM marker. The maximum components sampling rate and compressed bit rate of the level are not checked: they need the frame rate and the size of every frame. Not checked for ST 2067-21:2016, whose profiles are those of ISO/IEC 15444-1:2004/Amd 7, a text imferno does not have."
+              "description": "The main header or a tile-part header of the codestream breaks a codestream restriction of the Broadcast Contribution or IMF profile its Rsiz names (ITU-T T.800 Tables A.48 to A.54): the operating level or sublevel, image size, tiles, image and tile origin, sub-sampling, number of components, bit depth, RGN, PPM and PPT markers, COD, COC, QCD and QCC outside the main header, decomposition levels, layers, code-block size and style, transform, precincts, progression order, POC marker, tile-parts or TLM marker. The maximum components sampling rate and compressed bit rate of the level are OperatingLevelSamplingRate and OperatingLevelBitRate. Not checked for ST 2067-21:2016, whose profiles are those of ISO/IEC 15444-1:2004/Amd 7, a text imferno does not have."
+            },
+            {
+              "category": "Encoding",
+              "code": "ST2067-21:2023:5.5.2/OperatingLevelSamplingRate",
+              "defaultSeverity": "error",
+              "description": "The components sampling rate of the codestream, its samples times the codestreams per second, is above the maximum of the operating level its Rsiz names (ITU-T T.800 Tables A.49, A.50, A.53). Not checked for ST 2067-21:2016, whose profiles are those of ISO/IEC 15444-1:2004/Amd 7, a text imferno does not have."
+            },
+            {
+              "category": "Encoding",
+              "code": "ST2067-21:2023:5.5.2/OperatingLevelBitRate",
+              "defaultSeverity": "error",
+              "description": "A frame is larger than the operating level of its JPEG 2000 profile allows: the size of its codestream (both codestreams of an interlaced frame) times the frame rate is above the maximum compressed bit rate of the level or sublevel its Rsiz names (ITU-T T.800 Tables A.49, A.50, A.54). Not checked for ST 2067-21:2016, whose profiles are those of ISO/IEC 15444-1:2004/Amd 7, a text imferno does not have."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-21:2023:5.2.2.4/InterlacedLinesOdd",
+              "defaultSeverity": "error",
+              "description": "An interlaced frame has an odd number of lines: the image heights (Ysiz - YOsiz) of the codestreams of its two fields add up to an odd number."
             },
             {
               "category": "Encoding",
@@ -6938,6 +6992,12 @@
               "code": "ST2067-21:2026:8.3.3/MaxCLLMaxFALL",
               "defaultSeverity": "info",
               "description": "MaxCLL / MaxFALL HDR metadata is absent; recommended for HDR content."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-21:2026:8.3.3/MaxCLLMaxFALLRepeated",
+              "defaultSeverity": "error",
+              "description": "The Main Image is COLOR.6 or COLOR.7, and the CPL's ExtensionProperties holds MaxCLL or MaxFALL more than once: zero or one of each is allowed."
             },
             {
               "category": "Video",
@@ -7423,7 +7483,25 @@
               "category": "Encoding",
               "code": "ST2067-21:2026:6.5.2/CodestreamProfileConstraints",
               "defaultSeverity": "error",
-              "description": "The main header or a tile-part header of the codestream breaks a codestream restriction of the Broadcast Contribution or IMF profile its Rsiz names (ITU-T T.800 Tables A.48 to A.54): the operating level or sublevel, image size, tiles, image and tile origin, sub-sampling, number of components, bit depth, RGN, PPM and PPT markers, COD, COC, QCD and QCC outside the main header, decomposition levels, layers, code-block size and style, transform, precincts, progression order, POC marker, tile-parts or TLM marker. The maximum components sampling rate and compressed bit rate of the level are not checked: they need the frame rate and the size of every frame. Not checked for ST 2067-21:2016, whose profiles are those of ISO/IEC 15444-1:2004/Amd 7, a text imferno does not have."
+              "description": "The main header or a tile-part header of the codestream breaks a codestream restriction of the Broadcast Contribution or IMF profile its Rsiz names (ITU-T T.800 Tables A.48 to A.54): the operating level or sublevel, image size, tiles, image and tile origin, sub-sampling, number of components, bit depth, RGN, PPM and PPT markers, COD, COC, QCD and QCC outside the main header, decomposition levels, layers, code-block size and style, transform, precincts, progression order, POC marker, tile-parts or TLM marker. The maximum components sampling rate and compressed bit rate of the level are OperatingLevelSamplingRate and OperatingLevelBitRate. Not checked for ST 2067-21:2016, whose profiles are those of ISO/IEC 15444-1:2004/Amd 7, a text imferno does not have."
+            },
+            {
+              "category": "Encoding",
+              "code": "ST2067-21:2026:6.5.2/OperatingLevelSamplingRate",
+              "defaultSeverity": "error",
+              "description": "The components sampling rate of the codestream, its samples times the codestreams per second, is above the maximum of the operating level its Rsiz names (ITU-T T.800 Tables A.49, A.50, A.53). Not checked for ST 2067-21:2016, whose profiles are those of ISO/IEC 15444-1:2004/Amd 7, a text imferno does not have."
+            },
+            {
+              "category": "Encoding",
+              "code": "ST2067-21:2026:6.5.2/OperatingLevelBitRate",
+              "defaultSeverity": "error",
+              "description": "A frame is larger than the operating level of its JPEG 2000 profile allows: the size of its codestream (both codestreams of an interlaced frame) times the frame rate is above the maximum compressed bit rate of the level or sublevel its Rsiz names (ITU-T T.800 Tables A.49, A.50, A.54). Not checked for ST 2067-21:2016, whose profiles are those of ISO/IEC 15444-1:2004/Amd 7, a text imferno does not have."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-21:2026:6.2.3.4/InterlacedLinesOdd",
+              "defaultSeverity": "error",
+              "description": "An interlaced frame has an odd number of lines: the image heights (Ysiz - YOsiz) of the codestreams of its two fields add up to an odd number."
             },
             {
               "category": "Encoding",

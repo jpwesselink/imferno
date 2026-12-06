@@ -1,13 +1,13 @@
 {
   "counts": {
-    "checkedRequirements": 1028,
-    "checkedRequirementsEditionExplicit": 422,
-    "checkedRequirementsWithTests": 902,
-    "rules": 728,
+    "checkedRequirements": 1038,
+    "checkedRequirementsEditionExplicit": 429,
+    "checkedRequirementsWithTests": 909,
+    "rules": 732,
     "rulesNegativeOnly": 0,
-    "rulesWithTests": 678,
+    "rulesWithTests": 682,
     "rulesWithoutTests": 50,
-    "testFunctions": 2008
+    "testFunctions": 2014
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -21815,17 +21815,18 @@
       "edition": "2016",
       "editionExplicit": true,
       "n": 1,
-      "reason": "a repeated MaxCLL or MaxFALL stops the CPL from being read; it is not reported under this clause",
       "rules": [
+        "ST2067-21:2016:7.2/MaxCLLMaxFALLRepeated",
         "ST2067-21:2016:7.2/MaxCLLMaxFALL"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "With COLOR.6 or COLOR.7, ExtensionProperties holds at most one MaxCLL and one MaxFALL",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/validation/mod.rs:app2e_2016_colorimetry_items"
+        "crates/imferno-core/src/validation/mod.rs:app2e_2016_colorimetry_items",
+        "crates/imferno-core/src/validation/mod.rs:max_cll_and_max_fall_are_not_repeated"
       ]
     },
     {
@@ -22257,14 +22258,19 @@
       "clause": "5.2.2.4",
       "document": "https://pub.smpte.org/doc/st2067-21/20200407-pub/",
       "edition": "2020",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "not checked: imferno reads the main header and tile-part headers of the codestream of each frame only, and does not check this there",
-      "rules": [],
+      "rules": [
+        "ST2067-21:2020:5.2.2.4/InterlacedLinesOdd"
+      ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "Interlaced frames have an even number of lines",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:an_interlaced_frame_has_an_even_number_of_lines"
+      ]
     },
     {
       "clause": "5.2.2.5",
@@ -22405,7 +22411,6 @@
       "edition": "2020",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the Picture Essence Coding label and frame size of the CPL's descriptor, and the profile, level, sublevel and frame size the codestream of each frame gives, are checked against the table, and that codestream against the restrictions of its ISO/IEC 15444-1 profile that its main header and tile-part headers show; not checked: the maximum sampling rate and bit rate of the operating levels (they need the frame rate and the size of every frame)",
       "rules": [
         "ST2067-21:2020:5.5.2/J2KBcpResolution",
         "ST2067-21:2020:5.5.2/J2K2KResolution",
@@ -22413,10 +22418,12 @@
         "ST2067-21:2020:5.5.2/J2KProfileNotAllowed",
         "ST2067-21:2020:5.5.2/J2KHtNotAllowed",
         "ST2067-21:2020:5.5.2/CodestreamProfileNotListed",
-        "ST2067-21:2020:5.5.2/CodestreamProfileConstraints"
+        "ST2067-21:2020:5.5.2/CodestreamProfileConstraints",
+        "ST2067-21:2020:5.5.2/OperatingLevelSamplingRate",
+        "ST2067-21:2020:5.5.2/OperatingLevelBitRate"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "The JPEG 2000 profile and the frame size are a combination of Table 6",
       "testedInEdition": false,
@@ -22424,11 +22431,14 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_node_label_is_not_the_ht_label",
         "crates/imferno-core/src/validation/app2e/codestream.rs:a_frame_is_one_codestream",
         "crates/imferno-core/src/validation/app2e/codestream.rs:a_profile_outside_the_table_is_a_warning",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:each_frame_is_held_to_the_bit_rate_of_the_level",
         "crates/imferno-core/src/validation/app2e/codestream.rs:markers_of_the_ht_table_are_checked",
         "crates/imferno-core/src/validation/app2e/codestream.rs:rsiz_bit_14_is_ht_j2k_with_pcap15",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_descriptors_carry_the_codestream_values",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_picture_essence_coding_names_the_codestream_profile",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_profile_constraints_are_errors",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_sampling_rate_is_held_to_the_level",
+        "crates/imferno-core/src/validation/mod.rs:app2e_8k_imf_profiles_are_2026_only",
         "crates/imferno-core/src/validation/mod.rs:j2k_ht_not_allowed_only_fires_for_app2e_2020"
       ]
     },
@@ -22462,15 +22472,13 @@
       "openClauses": [
         "5.2.2.2",
         "5.2.2.3",
-        "5.2.2.4",
         "5.2.2.9",
-        "5.5.2",
         "5.5.3"
       ],
-      "reason": "derived from the clauses or the standard it names: not all of their requirements are checked",
+      "reason": "derived from the clauses or the standard it names: those of their requirements that are not checked cannot be checked by software",
       "rules": [],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Not machine-checkable",
       "strength": "shall",
       "summary": "Image Track Files contain image essence that conforms to Clause 5",
       "tests": []
@@ -23591,18 +23599,20 @@
       "clause": "7.5",
       "document": "https://pub.smpte.org/doc/st2067-21/20200407-pub/",
       "edition": "2020",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 1,
-      "reason": "a repeated MaxCLL or MaxFALL stops the CPL from being read; it is not reported under this clause",
       "rules": [
+        "ST2067-21:2020:7.5/MaxCLLMaxFALLRepeated",
         "ST2067-21:2020:7.5/MaxCLLMaxFALL"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "With COLOR.6 or COLOR.7, ExtensionProperties holds at most one MaxCLL and one MaxFALL",
-      "testedInEdition": false,
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/validation/mod.rs:max_cll_and_max_fall_are_not_repeated"
+      ]
     },
     {
       "clause": "7.5",
@@ -24010,14 +24020,19 @@
       "clause": "5.2.2.4",
       "document": "https://pub.smpte.org/doc/st2067-21/20221124-pub/",
       "edition": "2023",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "not checked: imferno reads the main header and tile-part headers of the codestream of each frame only, and does not check this there",
-      "rules": [],
+      "rules": [
+        "ST2067-21:2023:5.2.2.4/InterlacedLinesOdd"
+      ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "Interlaced frames have an even number of lines",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:an_interlaced_frame_has_an_even_number_of_lines"
+      ]
     },
     {
       "clause": "5.2.2.5",
@@ -24161,26 +24176,29 @@
       "edition": "2023",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the Picture Essence Coding label and frame size of the CPL's descriptor, and the profile, level, sublevel and frame size the codestream of each frame gives, are checked against the table, and that codestream against the restrictions of its ISO/IEC 15444-1 profile that its main header and tile-part headers show; not checked: the maximum sampling rate and bit rate of the operating levels (they need the frame rate and the size of every frame)",
       "rules": [
         "ST2067-21:2023:5.5.2/J2KBcpResolution",
         "ST2067-21:2023:5.5.2/J2K2KResolution",
         "ST2067-21:2023:5.5.2/J2K4KResolution",
         "ST2067-21:2023:5.5.2/J2KProfileNotAllowed",
         "ST2067-21:2023:5.5.2/CodestreamProfileNotListed",
-        "ST2067-21:2023:5.5.2/CodestreamProfileConstraints"
+        "ST2067-21:2023:5.5.2/CodestreamProfileConstraints",
+        "ST2067-21:2023:5.5.2/OperatingLevelSamplingRate",
+        "ST2067-21:2023:5.5.2/OperatingLevelBitRate"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "The JPEG 2000 profile or HT-J2K constraints and the frame size are a combination of Table 6",
       "testedInEdition": false,
       "tests": [
         "crates/imferno-core/src/validation/app2e/codestream.rs:a_profile_outside_the_table_is_a_warning",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:each_frame_is_held_to_the_bit_rate_of_the_level",
         "crates/imferno-core/src/validation/app2e/codestream.rs:rsiz_bit_14_is_ht_j2k_with_pcap15",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_descriptors_carry_the_codestream_values",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_picture_essence_coding_names_the_codestream_profile",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_profile_constraints_are_errors",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_sampling_rate_is_held_to_the_level",
         "crates/imferno-core/src/validation/mod.rs:app2e_8k_imf_profiles_are_2026_only"
       ]
     },
@@ -24214,15 +24232,13 @@
       "openClauses": [
         "5.2.2.2",
         "5.2.2.3",
-        "5.2.2.4",
         "5.2.2.9",
-        "5.5.2",
         "5.5.3"
       ],
-      "reason": "derived from the clauses or the standard it names: not all of their requirements are checked",
+      "reason": "derived from the clauses or the standard it names: those of their requirements that are not checked cannot be checked by software",
       "rules": [],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Not machine-checkable",
       "strength": "shall",
       "summary": "Image Track Files contain image essence that conforms to Clause 5",
       "tests": []
@@ -25381,18 +25397,20 @@
       "clause": "7.5",
       "document": "https://pub.smpte.org/doc/st2067-21/20221124-pub/",
       "edition": "2023",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 1,
-      "reason": "a repeated MaxCLL or MaxFALL stops the CPL from being read; it is not reported under this clause",
       "rules": [
+        "ST2067-21:2023:7.5/MaxCLLMaxFALLRepeated",
         "ST2067-21:2023:7.5/MaxCLLMaxFALL"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "With COLOR.6 or COLOR.7, ExtensionProperties holds at most one MaxCLL and one MaxFALL",
-      "testedInEdition": false,
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/validation/mod.rs:max_cll_and_max_fall_are_not_repeated"
+      ]
     },
     {
       "clause": "7.5",
@@ -26268,14 +26286,19 @@
       "clause": "6.2.3.4",
       "document": "https://pub.smpte.org/doc/st2067-21/20260723-pub/",
       "edition": "2026",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "not checked: imferno reads the main header and tile-part headers of the codestream of each frame only, and does not check this there",
-      "rules": [],
+      "rules": [
+        "ST2067-21:2026:6.2.3.4/InterlacedLinesOdd"
+      ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "Interlaced frames have an even number of lines",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:an_interlaced_frame_has_an_even_number_of_lines"
+      ]
     },
     {
       "clause": "6.2.3.5",
@@ -26416,7 +26439,6 @@
       "edition": "2026",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the Picture Essence Coding label and frame size of the CPL's descriptor, and the profile, level, sublevel and frame size the codestream of each frame gives, are checked against the table, and that codestream against the restrictions of its ISO/IEC 15444-1 profile that its main header and tile-part headers show; not checked: the maximum sampling rate and bit rate of the operating levels (they need the frame rate and the size of every frame)",
       "rules": [
         "ST2067-21:2026:6.5.2/J2KBcpResolution",
         "ST2067-21:2026:6.5.2/J2K2KResolution",
@@ -26424,19 +26446,23 @@
         "ST2067-21:2026:6.5.2/J2K8KResolution",
         "ST2067-21:2026:6.5.2/J2KProfileNotAllowed",
         "ST2067-21:2026:6.5.2/CodestreamProfileNotListed",
-        "ST2067-21:2026:6.5.2/CodestreamProfileConstraints"
+        "ST2067-21:2026:6.5.2/CodestreamProfileConstraints",
+        "ST2067-21:2026:6.5.2/OperatingLevelSamplingRate",
+        "ST2067-21:2026:6.5.2/OperatingLevelBitRate"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "The JPEG 2000 profile or HT-J2K constraints and the frame size are a combination of Table 5",
       "testedInEdition": false,
       "tests": [
         "crates/imferno-core/src/validation/app2e/codestream.rs:a_profile_outside_the_table_is_a_warning",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:each_frame_is_held_to_the_bit_rate_of_the_level",
         "crates/imferno-core/src/validation/app2e/codestream.rs:rsiz_bit_14_is_ht_j2k_with_pcap15",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_descriptors_carry_the_codestream_values",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_picture_essence_coding_names_the_codestream_profile",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_profile_constraints_are_errors",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_sampling_rate_is_held_to_the_level",
         "crates/imferno-core/src/validation/mod.rs:app2e_8k_imf_profiles_are_2026_only"
       ]
     },
@@ -26470,15 +26496,13 @@
       "openClauses": [
         "6.2.3.2",
         "6.2.3.3",
-        "6.2.3.4",
         "6.2.3.9",
-        "6.5.2",
         "6.5.3"
       ],
-      "reason": "derived from the clauses or the standard it names: not all of their requirements are checked",
+      "reason": "derived from the clauses or the standard it names: those of their requirements that are not checked cannot be checked by software",
       "rules": [],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Not machine-checkable",
       "strength": "shall",
       "summary": "Image Track Files contain image essence that conforms to Clause 6",
       "tests": []
@@ -27620,18 +27644,20 @@
       "clause": "8.3.3",
       "document": "https://pub.smpte.org/doc/st2067-21/20260723-pub/",
       "edition": "2026",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 1,
-      "reason": "a repeated MaxCLL or MaxFALL stops the CPL from being read; it is not reported under this clause",
       "rules": [
+        "ST2067-21:2026:8.3.3/MaxCLLMaxFALLRepeated",
         "ST2067-21:2026:8.3.3/MaxCLLMaxFALL"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "With COLOR.6 or COLOR.7, ExtensionProperties holds at most one MaxCLL and one MaxFALL",
-      "testedInEdition": false,
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/validation/mod.rs:max_cll_and_max_fall_are_not_repeated"
+      ]
     },
     {
       "clause": "8.3.3",
@@ -40897,7 +40923,15 @@
       "id": "ST2067-21/MaxCLLMaxFALL",
       "negativeTests": [],
       "tests": [
-        "crates/imferno-core/src/validation/mod.rs:app2e_2016_colorimetry_items"
+        "crates/imferno-core/src/validation/mod.rs:app2e_2016_colorimetry_items",
+        "crates/imferno-core/src/validation/mod.rs:max_cll_and_max_fall_are_not_repeated"
+      ]
+    },
+    {
+      "id": "ST2067-21/MaxCLLMaxFALLRepeated",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/validation/mod.rs:max_cll_and_max_fall_are_not_repeated"
       ]
     },
     {
@@ -41572,6 +41606,27 @@
       "negativeTests": [],
       "tests": [
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_profile_constraints_are_errors"
+      ]
+    },
+    {
+      "id": "ST2067-21/OperatingLevelSamplingRate",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_sampling_rate_is_held_to_the_level"
+      ]
+    },
+    {
+      "id": "ST2067-21/OperatingLevelBitRate",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:each_frame_is_held_to_the_bit_rate_of_the_level"
+      ]
+    },
+    {
+      "id": "ST2067-21/InterlacedLinesOdd",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:an_interlaced_frame_has_an_even_number_of_lines"
       ]
     },
     {

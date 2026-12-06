@@ -470,6 +470,10 @@ pub struct CplRecipe {
 ///   replaced by `<new>`), `essence_key` (a UL: the key of the essence
 ///   elements), `index_offsets` (`shift:<n>`: `<n>` added to every Stream
 ///   Offset of an index of the edit units of a clip, IAB),
+///   `iab_frame/<field>` or `iab_frame#<n>/<field>` (`u8:<code>`: the
+///   SampleRate, BitDepth or FrameRate code, `<field>` `sample_rate`,
+///   `bit_depth` or `frame_rate`, of every IA frame of an IAB Track File,
+///   or of frame n, from 0),
 ///   `content` (`text:<s>`: the file holds that text in place of
 ///   the MXF bytes, a file that is not MXF),
 ///   `omit` (`true`: the Track File is left out of the package
@@ -1480,6 +1484,9 @@ enum Change {
     Essence(String, String),
     EssenceKey(Ul),
     IndexShift(i64),
+    /// A header code of every IA frame of an IAB Track File, or of frame
+    /// `.0` only: SampleRate, BitDepth or FrameRate set to `.2`.
+    IabFrame(Option<usize>, crate::track_file::IabField, u8),
     /// A new sub-descriptor of class `.0` with the items of the first
     /// `.1` set, its own InstanceID (and MCALinkID), added to the File
     /// Descriptor's SubDescriptors.
@@ -1930,6 +1937,42 @@ fn parse_mutation(m: &MutationSpec, r: &Recipe) -> Result<Mutation, RecipeError>
             Change::Essence(old.to_string(), new.to_string())
         }
         "essence_key" => Change::EssenceKey(Ul::parse_urn(v).ok_or_else(|| bad("not a UL"))?),
+        f if f.starts_with("iab_frame/") || f.starts_with("iab_frame#") => {
+            use crate::track_file::IabField;
+            if r.track_files
+                .iter()
+                .find(|t| t.role == role)
+                .is_none_or(|t| t.kind != "iab")
+            {
+                return Err(bad(
+                    "iab_frame/ and iab_frame#<n>/ apply to an IAB Track File",
+                ));
+            }
+            // `iab_frame/<field>` changes every frame, `iab_frame#<n>/<field>`
+            // frame n only.
+            let (only, field) = match f.strip_prefix("iab_frame#") {
+                Some(rest) => {
+                    let (n, field) = rest
+                        .split_once('/')
+                        .and_then(|(n, op)| Some((n.parse::<usize>().ok()?, op)))
+                        .ok_or_else(|| bad("iab_frame#<n>/<field>"))?;
+                    (Some(n), field)
+                }
+                None => (None, &f["iab_frame/".len()..]),
+            };
+            let field = match field {
+                "sample_rate" => IabField::SampleRate,
+                "bit_depth" => IabField::BitDepth,
+                "frame_rate" => IabField::FrameRate,
+                _ => return Err(bad("sample_rate, bit_depth or frame_rate")),
+            };
+            let code = v
+                .strip_prefix("u8:")
+                .and_then(|n| n.parse::<u8>().ok())
+                .filter(|n| *n <= field.max())
+                .ok_or_else(|| bad("u8:<code> that fits the field"))?;
+            Change::IabFrame(only, field, code)
+        }
         f if f.starts_with("codestream/") || f.starts_with("codestream#") => {
             use crate::j2k::{marker_by_name, CodestreamEdit};
             if r.track_files
@@ -2666,6 +2709,18 @@ fn apply(tf: &mut TrackFile, change: Change) -> Result<(), RecipeError> {
             model.essence.elements[k] = text.replacen(&old, &new, 1).into_bytes();
         }
         Change::EssenceKey(key) => model.essence.key = key,
+        Change::IabFrame(only, field, code) => {
+            let bytes = model.essence.elements.first_mut().ok_or_else(|| {
+                invalid("iab_frame: the Track File has no essence element".to_string())
+            })?;
+            let n = crate::track_file::set_iab_frame_code(bytes, only, field, code);
+            if n == 0 || only.is_some_and(|k| n <= k) {
+                return Err(invalid(format!(
+                    "iab_frame: the IAB element has no frame {}",
+                    only.unwrap_or_default()
+                )));
+            }
+        }
         Change::Codestream(only, e) => {
             if only.is_some_and(|n| n >= model.essence.elements.len()) {
                 return Err(invalid(format!(

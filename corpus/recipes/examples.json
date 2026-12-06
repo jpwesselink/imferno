@@ -5635,6 +5635,90 @@
       "title": "Sound compression invalid"
     },
     {
+      "base": "presets/app2e2020-iab",
+      "description": "The App #2E 2020 \"app2e2020-iab\" package with one change: in the IAB Track File, the FrameRate code of every IA frame of the bitstream is set to 1 (25 fps). This breaks ST 2067-201:2026 §5.9 (sample rate not bitstream frame rate), reported as an error.",
+      "expected": {
+        "code": "ST2067-201:2026:5.9/SampleRateNotBitstreamFrameRate",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-201-2026/sample-rate-not-bitstream-frame-rate",
+      "rule": "The Sample Rate item of the IAB Essence Descriptor shall be the frame rate of the code value of the first FrameRate in the Immersive Audio Bitstream (§5.9): the first IA frame is coded another frame rate, or a reserved code.",
+      "standard": "ST 2067-201:2026",
+      "title": "Sample rate not bitstream frame rate"
+    },
+    {
+      "base": "presets/app2e2016-iab",
+      "description": "The App #2E 2016 \"app2e2016-iab\" package with one change: in the IAB Track File, the FrameRate code of every IA frame of the bitstream is set to 1 (25 fps). This goes against the recommendation of ST 2067-201:2019 §5.9 (sample rate not bitstream frame rate); imferno reports it as a warning.",
+      "expected": {
+        "code": "ST2067-201:2019:5.9/SampleRateNotBitstreamFrameRate",
+        "severity": "Warning"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-201-2019/sample-rate-not-bitstream-frame-rate",
+      "rule": "The Sample Rate item of the IAB Essence Descriptor shall be the frame rate of the code value of the first FrameRate in the Immersive Audio Bitstream (§5.9): the first IA frame is coded another frame rate, or a reserved code.",
+      "standard": "ST 2067-201:2019",
+      "title": "Sample rate not bitstream frame rate"
+    },
+    {
+      "base": "presets/app2e2020-iab",
+      "description": "The App #2E 2020 \"app2e2020-iab\" package with one change: in the IAB Track File, the SampleRate code of every IA frame of the bitstream is set to 1 (96 kHz). This breaks ST 2067-201:2026 §5.9 (audio sampling rate not bitstream), reported as an error.",
+      "expected": {
+        "code": "ST2067-201:2026:5.9/AudioSamplingRateNotBitstream",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-201-2026/audio-sampling-rate-not-bitstream",
+      "rule": "The Audio Sampling Rate item of the IAB Essence Descriptor shall be the sampling frequency of the code value of the first SampleRate in the Immersive Audio Bitstream (§5.9): the first IA frame is coded another sampling frequency, or a reserved code.",
+      "standard": "ST 2067-201:2026",
+      "title": "Audio sampling rate not bitstream"
+    },
+    {
+      "base": "presets/app2e2020-iab",
+      "description": "The App #2E 2020 \"app2e2020-iab\" package with one change: in the IAB Track File, the BitDepth code of every IA frame of the bitstream is set to 2 (reserved). This breaks ST 2067-201:2026 §5.9 (quantization bits not bitstream), reported as an error.",
+      "expected": {
+        "also": [
+          "ST2067-201:2026:5.6.2/BitstreamBitDepthNot24"
+        ],
+        "code": "ST2067-201:2026:5.9/QuantizationBitsNotBitstream",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-201-2026/quantization-bits-not-bitstream",
+      "rule": "The Quantization Bits item of the IAB Essence Descriptor shall be the bit depth of the code value of the first BitDepth in the Immersive Audio Bitstream (§5.9): the first IA frame is coded another bit depth, or a reserved code.",
+      "standard": "ST 2067-201:2026",
+      "title": "Quantization bits not bitstream"
+    },
+    {
+      "base": "presets/app2e2020-iab",
+      "description": "The App #2E 2020 \"app2e2020-iab\" package with one change: in the IAB Track File, the FrameRate code of IA frame 3 of the bitstream is set to 1 (25 fps). This breaks ST 2067-201:2026 §5.6.1 (bitstream characteristics change), reported as an error.",
+      "expected": {
+        "code": "ST2067-201:2026:5.6.1/BitstreamCharacteristicsChange",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-201-2026/bitstream-characteristics-change",
+      "rule": "BitDepth, FrameRate and SampleRate of the Immersive Audio Bitstream shall remain constant in the Essence Container (§5.6; 2026: §5.6.1): an IA frame is coded another value of one of them than the first frame.",
+      "standard": "ST 2067-201:2026",
+      "title": "Bitstream characteristics change"
+    },
+    {
+      "base": "presets/app2e2020-iab",
+      "description": "The App #2E 2020 \"app2e2020-iab\" package with one change: in the IAB Track File, the BitDepth code of every IA frame of the bitstream is set to 0 (16 bits). This breaks ST 2067-201:2026 §5.6.2 (bitstream bit depth not 24), reported as an error.",
+      "expected": {
+        "also": [
+          "ST2067-201:2026:5.9/QuantizationBitsNotBitstream"
+        ],
+        "code": "ST2067-201:2026:5.6.2/BitstreamBitDepthNot24",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-201-2026/bitstream-bit-depth-not24",
+      "rule": "The Bit Depth of the Immersive Audio Bitstream shall be 24 bits (§5.6.1; 2026: §5.6.2): an IA frame has a BitDepth code other than 1 (24 bits per audio sample, ST 2098-2 §10.2.3 Table 16).",
+      "standard": "ST 2067-201:2026",
+      "title": "Bitstream bit depth not24"
+    },
+    {
       "base": "presets/app2e2016-iab",
       "description": "The App #2E 2016 \"app2e2016-iab\" package with one change: in the IAB Track File, the ChannelCount of the File Descriptor is set to 2. This breaks ST 2067-201:2019 §5.9 (channel count not zero), reported as an error.",
       "expected": {
@@ -5785,6 +5869,9 @@
       "base": "presets/app2e2020-iab",
       "description": "The App #2E 2020 \"app2e2020-iab\" package with these changes: the EditRate of the Resource of the IABSequence in the CPL is set to \"16 1\"; the SourceDuration of the Resource of the IABSequence in the CPL is set to \"2\"; in the IAB Track File, the EditRate of the TimelineTrack is set to 16/1; the SampleRate of the File Descriptor is set to 16/1; the index table's IndexEditRate is set to 16/1. This breaks ST 2067-201:2026 §6.2.1 (edit rate not integer multiple), reported as an error.",
       "expected": {
+        "also": [
+          "ST2067-201:2026:5.9/SampleRateNotBitstreamFrameRate"
+        ],
         "code": "ST2067-201:2026:6.2.1/EditRateNotIntegerMultiple",
         "severity": "Error"
       },
@@ -7603,7 +7690,7 @@
     },
     {
       "base": "presets/app2e2020-iab-iab2",
-      "description": "The App #2E 2020 \"app2e2020-iab-iab2\" package with one change: in the second IAB Track File, the AudioSampleRate of the File Descriptor is set to 96000/1. This breaks ST 2067-201:2026 §6.2.2 (essence not homogeneous), reported as an error.",
+      "description": "The App #2E 2020 \"app2e2020-iab-iab2\" package with these changes: in the second IAB Track File, the AudioSampleRate of the File Descriptor is set to 96000/1; the SampleRate code of every IA frame of the bitstream is set to 1 (96 kHz). This breaks ST 2067-201:2026 §6.2.2 (essence not homogeneous), reported as an error.",
       "expected": {
         "code": "ST2067-201:2026:6.2.2/EssenceNotHomogeneous",
         "severity": "Error"

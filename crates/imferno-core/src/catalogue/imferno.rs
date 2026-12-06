@@ -413,6 +413,17 @@ pub static CodestreamNotChecked: Rule<E> = Rule {
     editions: &[row(E::Current, "Mxf", Severity::Info)],
 };
 
+/// The IA frame headers of one or more frames of an IAB Track File were
+/// not read, so the ST 2067-201 rules on them did not run on those frames.
+/// A coverage notice: it clears `ValidationReport::is_fully_validated`.
+pub static IabFramesNotChecked: Rule<E> = Rule {
+    name: "IabFramesNotChecked",
+    category: Category::Asset,
+    description: "The header of one or more IA frames of an IAB Track File (ST 2067-201) was not read, so the rules on the frame headers (ST 2067-201 §5.6: BitDepth, FrameRate and SampleRate constant and 24 bits; §5.9: the IAB Essence Descriptor against the first frame) did not run on those frames. imferno reads the Preamble and IAFrame tags and lengths and the IAFrame header of every frame, one after another by their lengths, without decoding the audio. A frame is not read when no IAB element can be found, or the frame cannot be read: its Preamble tag is not 01h, its IAFrame tag not 02h, a length runs past the IAB element, or its IAFrame segment holds no IAFrame element (the frames after it are not read either). The browser reads only the first frame of a Track File over 64 MiB, and of a smaller one the frames up to a quarter of what it reads of one file; the frames it does not read are named here. One notice per Track File: when its first frame was not read, the message says so; else the detail says how many frames were read. A Track File whose IAB element is encrypted is named in EncryptedEssenceNotChecked instead. The detail says why; the report is not fully validated (is_fully_validated = false), and is_compliant is unaffected because nothing is known to be wrong.",
+    example: Some("Skipped the IAB frame checks of some frames of 'iab.mxf'."),
+    editions: &[row(E::Current, "Mxf", Severity::Info)],
+};
+
 /// An Application validator ran, but part of the Application's requirements
 /// were not checked: what the Track Files' essence shows, or the Track
 /// Files themselves when they were not read. A coverage notice: it clears
@@ -551,6 +562,7 @@ pub static NOT_VALIDATED: &[&dyn AnyRule] = &[
     &EncryptionNotFullyValidated,
     &EncryptedEssenceNotChecked,
     &CodestreamNotChecked,
+    &IabFramesNotChecked,
     &ParseError,
     &PklParseError,
     &XmlAssetParseError,
@@ -585,6 +597,7 @@ pub static ALL: &[&dyn AnyRule] = &[
     &EncryptionNotFullyValidated,
     &EncryptedEssenceNotChecked,
     &CodestreamNotChecked,
+    &IabFramesNotChecked,
     &EssenceContainersDetected,
     &IoError,
     &UnreferencedAsset,

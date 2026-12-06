@@ -457,6 +457,7 @@ export declare const codes: {
     readonly AppIdMismatch: "ST2067-21/AppIdMismatch";
     readonly ComponentRefValues: "ST2067-21/ComponentRefValues";
     readonly MaxCLLMaxFALL: "ST2067-21/MaxCLLMaxFALL";
+    readonly MaxCLLMaxFALLRepeated: "ST2067-21/MaxCLLMaxFALLRepeated";
     readonly FrameRate: "ST2067-21/FrameRate";
     readonly Resolution: "ST2067-21/Resolution";
     readonly RequiredStoredWidth: "ST2067-21/RequiredStoredWidth";
@@ -524,6 +525,14 @@ export declare const codes: {
     readonly FrameNotOneCodestream: "ST2067-21/FrameNotOneCodestream";
     readonly CodestreamSubDescriptorMismatch: "ST2067-21/CodestreamSubDescriptorMismatch";
     readonly ComponentDepthValue: "ST2067-21/ComponentDepthValue";
+    readonly WrappingNotP1: "ST2067-21/WrappingNotP1";
+    readonly WrappingNotI1: "ST2067-21/WrappingNotI1";
+    readonly Jpeg2000SubDescriptorMissing: "ST2067-21/Jpeg2000SubDescriptorMissing";
+    readonly DescriptorNotCdciOrRgba: "ST2067-21/DescriptorNotCdciOrRgba";
+    readonly Sampling444: "ST2067-21/Sampling444";
+    readonly Sampling422: "ST2067-21/Sampling422";
+    readonly ComponentOrder: "ST2067-21/ComponentOrder";
+    readonly RgbaDescriptorSubsampled: "ST2067-21/RgbaDescriptorSubsampled";
     readonly HtTlmMissing: "ST2067-21/HtTlmMissing";
     readonly HtPocPresent: "ST2067-21/HtPocPresent";
     readonly HtPpmPresent: "ST2067-21/HtPpmPresent";
@@ -532,6 +541,9 @@ export declare const codes: {
     readonly HtParameterBBelowTable: "ST2067-21/HtParameterBBelowTable";
     readonly CodestreamProfileNotListed: "ST2067-21/CodestreamProfileNotListed";
     readonly CodestreamProfileConstraints: "ST2067-21/CodestreamProfileConstraints";
+    readonly OperatingLevelSamplingRate: "ST2067-21/OperatingLevelSamplingRate";
+    readonly OperatingLevelBitRate: "ST2067-21/OperatingLevelBitRate";
+    readonly InterlacedLinesOdd: "ST2067-21/InterlacedLinesOdd";
     readonly PictureEssenceCodingRsiz: "ST2067-21/PictureEssenceCodingRsiz";
     readonly DisplayF2OffsetProgressive: "ST2067-21/DisplayF2OffsetProgressive";
     readonly MasteringDisplayAllOrNone: "ST2067-21/MasteringDisplayAllOrNone";
@@ -608,6 +620,11 @@ export declare const codes: {
     readonly IndexEditRateMismatch: "ST2067-201/IndexEditRateMismatch";
     readonly IndexStreamOffsetWithoutKL: "ST2067-201/IndexStreamOffsetWithoutKL";
     readonly DescriptorNotSingle: "ST2067-201/DescriptorNotSingle";
+    readonly SampleRateNotBitstreamFrameRate: "ST2067-201/SampleRateNotBitstreamFrameRate";
+    readonly AudioSamplingRateNotBitstream: "ST2067-201/AudioSamplingRateNotBitstream";
+    readonly QuantizationBitsNotBitstream: "ST2067-201/QuantizationBitsNotBitstream";
+    readonly BitstreamCharacteristicsChange: "ST2067-201/BitstreamCharacteristicsChange";
+    readonly BitstreamBitDepthNot24: "ST2067-201/BitstreamBitDepthNot24";
     readonly ReferenceItemMissing: "ST2067-201/ReferenceItemMissing";
     readonly SoundfieldLabelItemMissing: "ST2067-201/SoundfieldLabelItemMissing";
     readonly MCAContentInvalid: "ST2067-201/MCAContentInvalid";
@@ -752,6 +769,7 @@ export declare const codes: {
     readonly EncryptionNotFullyValidated: "IMFERNO/EncryptionNotFullyValidated";
     readonly EncryptedEssenceNotChecked: "IMFERNO/EncryptedEssenceNotChecked";
     readonly CodestreamNotChecked: "IMFERNO/CodestreamNotChecked";
+    readonly IabFramesNotChecked: "IMFERNO/IabFramesNotChecked";
     readonly EssenceContainersDetected: "IMFERNO/EssenceContainersDetected";
     readonly IoError: "IMFERNO/IoError";
     readonly UnreferencedAsset: "IMFERNO/UnreferencedAsset";

@@ -6287,6 +6287,35 @@ impl Imferno {
                                         path,
                                         iab_ed,
                                     ));
+                                // §5.6, §5.9: the IA frame headers of every
+                                // frame (the browser stops as for the
+                                // JPEG 2000 frames above). An encrypted
+                                // element is read only when it is
+                                // plaintext; else EncryptedEssenceNotChecked
+                                // names it.
+                                let no_cipher = encrypted
+                                    && crate::mxf::encryption::plaintext_readable(&regxml, &[]);
+                                let frames = reader().ok().and_then(|mut r| {
+                                    crate::mxf::iab_bitstream::read_iab_frames(
+                                        &mut r, no_cipher, stop,
+                                    )
+                                });
+                                let found: Vec<ValidationIssue> = found
+                                    .chain(frames.iter().flat_map(|f| {
+                                        header
+                                            .as_ref()
+                                            .map(|h| {
+                                                crate::mxf::iab_bitstream::check_iab_frames(
+                                                    h, f, path, iab_ed,
+                                                )
+                                            })
+                                            .unwrap_or_default()
+                                            .into_iter()
+                                            .chain(crate::mxf::iab_bitstream::not_read_notice(
+                                                f, path,
+                                            ))
+                                    }))
+                                    .collect();
                                 for issue in found {
                                     let issue =
                                         issue.with_context("asset_uuid", asset.id.to_string());

@@ -481,6 +481,71 @@ pub static DescriptorNotSingle: Rule<E> = Rule {
     ],
 };
 
+/// The Sample Rate of the IAB Essence Descriptor is not the frame rate of the first FrameRate of the bitstream (§5.9).
+pub static SampleRateNotBitstreamFrameRate: Rule<E> = Rule {
+    name: "SampleRateNotBitstreamFrameRate",
+    category: Category::Audio,
+    description: "The Sample Rate item of the IAB Essence Descriptor shall be the frame rate of the code value of the first FrameRate in the Immersive Audio Bitstream (§5.9): the first IA frame is coded another frame rate, or a reserved code.",
+    example: Some("An IABEssenceDescriptor with SampleRate 24/1 over a bitstream whose first IAFrame has FrameRate code 1 (25 fps)."),
+    editions: &[
+        checked(E::V2019, "5.9", Shall).severity(Severity::Warning).reason(CITATION_2019).interpret(FIRST_FRAME, None),
+        checked(E::V2021, "5.9", Shall).interpret(FIRST_FRAME, None),
+        checked(E::V2026, "5.9", Shall).interpret(FIRST_FRAME, None),
+    ],
+};
+
+/// The Audio Sampling Rate of the IAB Essence Descriptor is not the sampling frequency of the first SampleRate of the bitstream (§5.9).
+pub static AudioSamplingRateNotBitstream: Rule<E> = Rule {
+    name: "AudioSamplingRateNotBitstream",
+    category: Category::Audio,
+    description: "The Audio Sampling Rate item of the IAB Essence Descriptor shall be the sampling frequency of the code value of the first SampleRate in the Immersive Audio Bitstream (§5.9): the first IA frame is coded another sampling frequency, or a reserved code.",
+    example: Some("An IABEssenceDescriptor with AudioSampleRate 48000/1 over a bitstream whose first IAFrame has SampleRate code 1 (96 kHz)."),
+    editions: &[
+        checked(E::V2019, "5.9", Shall).severity(Severity::Warning).reason(CITATION_2019).interpret(FIRST_FRAME_HZ, None),
+        checked(E::V2021, "5.9", Shall).interpret(FIRST_FRAME_HZ, None),
+        checked(E::V2026, "5.9", Shall).interpret(FIRST_FRAME_HZ, None),
+    ],
+};
+
+/// The Quantization Bits of the IAB Essence Descriptor are not the bit depth of the first BitDepth of the bitstream (§5.9).
+pub static QuantizationBitsNotBitstream: Rule<E> = Rule {
+    name: "QuantizationBitsNotBitstream",
+    category: Category::Audio,
+    description: "The Quantization Bits item of the IAB Essence Descriptor shall be the bit depth of the code value of the first BitDepth in the Immersive Audio Bitstream (§5.9): the first IA frame is coded another bit depth, or a reserved code.",
+    example: Some("An IABEssenceDescriptor with QuantizationBits 24 over a bitstream whose first IAFrame has BitDepth code 0 (16 bits)."),
+    editions: &[
+        checked(E::V2019, "5.9", Shall).severity(Severity::Warning).reason(CITATION_2019).interpret(FIRST_FRAME_BITS, None),
+        checked(E::V2021, "5.9", Shall).interpret(FIRST_FRAME_BITS, None),
+        checked(E::V2026, "5.9", Shall).interpret(FIRST_FRAME_BITS, None),
+    ],
+};
+
+/// BitDepth, FrameRate or SampleRate of the bitstream change within the Essence Container (§5.6; 2026 §5.6.1).
+pub static BitstreamCharacteristicsChange: Rule<E> = Rule {
+    name: "BitstreamCharacteristicsChange",
+    category: Category::Audio,
+    description: "BitDepth, FrameRate and SampleRate of the Immersive Audio Bitstream shall remain constant in the Essence Container (§5.6; 2026: §5.6.1): an IA frame is coded another value of one of them than the first frame.",
+    example: Some("A bitstream whose third IAFrame has FrameRate code 1 (25 fps) after two frames coded 0 (24 fps)."),
+    editions: &[
+        checked(E::V2019, "5.6", Shall).interpret(EVERY_FRAME, None),
+        checked(E::V2021, "5.6", Shall).interpret(EVERY_FRAME, None),
+        checked(E::V2026, "5.6.1", Shall).interpret(EVERY_FRAME, None),
+    ],
+};
+
+/// The bit depth of the bitstream is not 24 bits (§5.6.1; 2026 §5.6.2).
+pub static BitstreamBitDepthNot24: Rule<E> = Rule {
+    name: "BitstreamBitDepthNot24",
+    category: Category::Audio,
+    description: "The Bit Depth of the Immersive Audio Bitstream shall be 24 bits (§5.6.1; 2026: §5.6.2): an IA frame has a BitDepth code other than 1 (24 bits per audio sample, ST 2098-2 §10.2.3 Table 16).",
+    example: Some("A bitstream whose IAFrames have BitDepth code 0 (16 bits)."),
+    editions: &[
+        checked(E::V2019, "5.6.1", Shall).interpret(EVERY_FRAME, None),
+        checked(E::V2021, "5.6.1", Shall).interpret(EVERY_FRAME, None),
+        checked(E::V2026, "5.6.2", Shall).interpret(EVERY_FRAME, None),
+    ],
+};
+
 /// The IAB Essence Descriptor of a Track File has no Reference Image Edit Rate or no Reference Audio Alignment Level (§5.9).
 pub static ReferenceItemMissing: Rule<E> = Rule {
     name: "ReferenceItemMissing",
@@ -533,6 +598,11 @@ pub static MCAUseClassInvalid: Rule<E> = Rule {
     ],
 };
 
+const FIRST_FRAME: &str = "Read from the IA frame headers of the IAB element of the Track File (ST 2098-2 §7, §9.1, §10.2: the Preamble and IAFrame tags and lengths, the IAFrame ElementID and ElementSize, Version, SampleRate, BitDepth and FrameRate), walking the frames by their lengths; the audio is not decoded. The code tables are those of ST 2098-2:2019 and :2022, which agree. An encrypted Track File (ST 429-6) is read where the IAB element is plaintext: no cipher, or a Plaintext Offset equal to the Source Length; another is named in IMFERNO:Package/EncryptedEssenceNotChecked. The walk ends at a frame that cannot be read (a wrong tag, a length past the element, no IAFrame element); the frames not read, and those the browser does not read (of a Track File over 64 MiB only the first frame, of a smaller one the frames up to a quarter of what it reads of one file), are named in IMFERNO:Mxf/IabFramesNotChecked. Compared with the FrameRate code of the first IA frame (ST 2098-2 §10.2.4 Table 17); a reserved code is the frame rate of no Sample Rate. Not compared when the item is absent or not a rational.";
+const FIRST_FRAME_HZ: &str = "Read from the IA frame headers of the IAB element of the Track File (ST 2098-2 §7, §9.1, §10.2: the Preamble and IAFrame tags and lengths, the IAFrame ElementID and ElementSize, Version, SampleRate, BitDepth and FrameRate), walking the frames by their lengths; the audio is not decoded. The code tables are those of ST 2098-2:2019 and :2022, which agree. An encrypted Track File (ST 429-6) is read where the IAB element is plaintext: no cipher, or a Plaintext Offset equal to the Source Length; another is named in IMFERNO:Package/EncryptedEssenceNotChecked. The walk ends at a frame that cannot be read (a wrong tag, a length past the element, no IAFrame element); the frames not read, and those the browser does not read (of a Track File over 64 MiB only the first frame, of a smaller one the frames up to a quarter of what it reads of one file), are named in IMFERNO:Mxf/IabFramesNotChecked. Compared with the SampleRate code of the first IA frame (ST 2098-2 §10.2.2 Table 15: 0 is 48 kHz, 1 is 96 kHz); a reserved code is the frequency of no Audio Sampling Rate. Not compared when the item is absent or not 48 or 96 kHz, which AudioSamplingRateMissing and AudioSamplingRateInvalid report.";
+const FIRST_FRAME_BITS: &str = "Read from the IA frame headers of the IAB element of the Track File (ST 2098-2 §7, §9.1, §10.2: the Preamble and IAFrame tags and lengths, the IAFrame ElementID and ElementSize, Version, SampleRate, BitDepth and FrameRate), walking the frames by their lengths; the audio is not decoded. The code tables are those of ST 2098-2:2019 and :2022, which agree. An encrypted Track File (ST 429-6) is read where the IAB element is plaintext: no cipher, or a Plaintext Offset equal to the Source Length; another is named in IMFERNO:Package/EncryptedEssenceNotChecked. The walk ends at a frame that cannot be read (a wrong tag, a length past the element, no IAFrame element); the frames not read, and those the browser does not read (of a Track File over 64 MiB only the first frame, of a smaller one the frames up to a quarter of what it reads of one file), are named in IMFERNO:Mxf/IabFramesNotChecked. Compared with the BitDepth code of the first IA frame (ST 2098-2 §10.2.3 Table 16: 0 is 16 bits, 1 is 24 bits); a reserved code is the depth of no Quantization Bits. Not compared when the item is absent or not 24, which QuantizationBitsMissing and QuantizationBitsInvalid report. Since §5.6.1 requires the bitstream to be 24 bits, a first frame that breaks this rule breaks BitstreamBitDepthNot24 too.";
+const EVERY_FRAME: &str = "Read from the IA frame headers of the IAB element of the Track File (ST 2098-2 §7, §9.1, §10.2: the Preamble and IAFrame tags and lengths, the IAFrame ElementID and ElementSize, Version, SampleRate, BitDepth and FrameRate), walking the frames by their lengths; the audio is not decoded. The code tables are those of ST 2098-2:2019 and :2022, which agree. An encrypted Track File (ST 429-6) is read where the IAB element is plaintext: no cipher, or a Plaintext Offset equal to the Source Length; another is named in IMFERNO:Package/EncryptedEssenceNotChecked. The walk ends at a frame that cannot be read (a wrong tag, a length past the element, no IAFrame element); the frames not read, and those the browser does not read (of a Track File over 64 MiB only the first frame, of a smaller one the frames up to a quarter of what it reads of one file), are named in IMFERNO:Mxf/IabFramesNotChecked. Checked on the header of every IA frame of the Track File, reported once per Track File, at the first frame that breaks it (frames are numbered from 1). For constancy each frame is compared with the first.";
+const CITATION_2019: &str = "ST 2067-201:2019 cites the codes as \"Section 9.3.2\", \"9.3.3\" and \"9.3.4\" of ST 2098-2, and the frame as its \"Section 8\", but the edition it references, ST 2098-2:2019, has no such subclauses: its 9.3 is BedRemap Syntax and its 8 the IABitstream fields; SampleRate, BitDepth and FrameRate are its 10.2.2 to 10.2.4 (as ST 2067-201:2021 cites them). The fields are named, so the check reads them, but the requirement as cited does not resolve: reported for review, not as an Error.";
 const ESSENCE_TRACK: &str = "Checked on the Track File: the Timeline Track of the top-level File Package that the IAB Essence Descriptor's LinkedTrackID names (the only Timeline Track when there is no LinkedTrackID). The label is compared ignoring its version byte.";
 const ELEMENT_KEY: &str = "Checked on the keys of the KLV packets in the essence partitions of the Track File (fill items aside): each is the IAB element key, compared ignoring the version byte and the cc and nn bytes, and there is one element, the single KLV of clip wrapping (ST 379-2 §8.4.2). An encrypted triplet (ST 429-6) counts as the element its Source Key names; when the Source Key of one cannot be read, the elements are not checked. Not checked when the partitions cannot be read.";
 const INDEX: &str = "Checked against the Edit Rate of the Timeline Track of the top-level File Package that the IAB Essence Descriptor's LinkedTrackID names; every index table segment of the Track File is compared. Not checked when the partitions or the index tables cannot be read.";
@@ -576,6 +646,11 @@ pub static ALL: &[&dyn AnyRule] = &[
     &IndexEditRateMismatch,
     &IndexStreamOffsetWithoutKL,
     &DescriptorNotSingle,
+    &SampleRateNotBitstreamFrameRate,
+    &AudioSamplingRateNotBitstream,
+    &QuantizationBitsNotBitstream,
+    &BitstreamCharacteristicsChange,
+    &BitstreamBitDepthNot24,
     &ReferenceItemMissing,
     &SoundfieldLabelItemMissing,
     &MCAContentInvalid,

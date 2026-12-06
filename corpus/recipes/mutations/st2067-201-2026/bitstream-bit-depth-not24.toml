@@ -1,0 +1,30 @@
+format = 5
+name = "bitstream-bit-depth-not24"
+case = "mutations/st2067-201-2026/bitstream-bit-depth-not24"
+seed = 16
+description = 'The App #2E 2020 "app2e2020-iab" package with one change: in the IAB Track File, the BitDepth code of every IA frame of the bitstream is set to 0 (16 bits). This breaks ST 2067-201:2026 §5.6.2 (bitstream bit depth not 24), reported as an error.'
+expect = "ST2067-201:2026:5.6.2/BitstreamBitDepthNot24 Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[track_file]]
+role = "iab"
+kind = "iab"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text", "iab"]
+
+[[mutation]]
+target = "trackfile/iab/iab_frame/bit_depth"
+value = "u8:0"

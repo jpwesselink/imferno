@@ -39,6 +39,9 @@ pub mod essence_component;
 /// ST 377-1 Annex F.2 and A.2: the File Descriptor's Essence Container and
 /// the Preface batch of every Track File, against RegXML.
 pub mod essence_container_items;
+/// ST 2067-201 rules on the IA frame headers of the Immersive Audio
+/// Bitstream (§5.6, §5.9), read without decoding the audio.
+pub mod iab_bitstream;
 pub mod iab_labeling;
 /// ST 2067-201 IAB Track File rules on the header metadata, index and
 /// essence keys (§5.4, §5.5, §5.7, §5.9, §5.10.3).

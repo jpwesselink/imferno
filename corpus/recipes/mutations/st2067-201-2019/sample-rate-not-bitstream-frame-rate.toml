@@ -1,0 +1,30 @@
+format = 5
+name = "sample-rate-not-bitstream-frame-rate"
+case = "mutations/st2067-201-2019/sample-rate-not-bitstream-frame-rate"
+seed = 17
+description = 'The App #2E 2016 "app2e2016-iab" package with one change: in the IAB Track File, the FrameRate code of every IA frame of the bitstream is set to 1 (25 fps). This goes against the recommendation of ST 2067-201:2019 §5.9 (sample rate not bitstream frame rate); imferno reports it as a warning.'
+expect = "ST2067-201:2019:5.9/SampleRateNotBitstreamFrameRate Warning"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[track_file]]
+role = "iab"
+kind = "iab"
+
+[[cpl]]
+app = "app2e2016"
+track_files = ["picture", "audio", "timed-text", "iab"]
+
+[[mutation]]
+target = "trackfile/iab/iab_frame/frame_rate"
+value = "u8:1"

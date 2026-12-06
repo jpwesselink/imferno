@@ -477,7 +477,30 @@ pub struct RuleMutation {
 /// (IABSequenceSourceEncodingInvalid). The case puts the IAB Essence
 /// Descriptor in a Multiple Descriptor, which ST 2067-5 §5.3 allows only
 /// for VBI and ANC data (MultipleDescriptorNotAllowed).
+///
+/// The bitstream of an IAB Track File is 24 bits (ST 2067-201 §5.6.1),
+/// and the Quantization Bits of its descriptor, which shall be 24, are
+/// the bit depth of its first frame (§5.9): a first frame of another bit
+/// depth breaks both rules (BitstreamBitDepthNot24,
+/// QuantizationBitsNotBitstream), whichever the case is for.
+///
+/// No IA frame codes 16 fps (ST 2098-2 Table 17), so an IAB Track File at
+/// 16 fps (EditRateNotIntegerMultiple) has frames coded another frame
+/// rate than its descriptor's Sample Rate (§5.9,
+/// SampleRateNotBitstreamFrameRate).
 pub const COMPANIONS: &[(&str, &[&str])] = &[
+    (
+        "ST2067-201:2026:5.9/QuantizationBitsNotBitstream",
+        &["ST2067-201:2026:5.6.2/BitstreamBitDepthNot24"],
+    ),
+    (
+        "ST2067-201:2026:5.6.2/BitstreamBitDepthNot24",
+        &["ST2067-201:2026:5.9/QuantizationBitsNotBitstream"],
+    ),
+    (
+        "ST2067-201:2026:6.2.1/EditRateNotIntegerMultiple",
+        &["ST2067-201:2026:5.9/SampleRateNotBitstreamFrameRate"],
+    ),
     (
         "ST2067-21:2020:5.5.2/J2KProfileNotAllowed",
         &["ST2067-21:2020:5.5.2/CodestreamProfileNotListed"],
@@ -1838,6 +1861,15 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     on(APP2E_2020_IAB, "ST2067-201:2026:5.9/AudioSamplingRateInvalid", E, &[("trackfile/iab/item/descriptor/AudioSampleRate", "rational:44100/1")]),
     on(APP2E_2020_IAB, "ST2067-201:2026:5.9/SoundCompressionMissing", E, &[("trackfile/iab/item/descriptor/SoundCompression", "remove")]),
     on(APP2E_2020_IAB, "ST2067-201:2026:5.9/SoundCompressionInvalid", E, &[("trackfile/iab/item/descriptor/SoundCompression", "hex:060e2b340401010d0403030100000000")]),
+    // The IA frame headers: the descriptor says 24 fps, 48 kHz and 24 bits.
+    on(APP2E_2020_IAB, "ST2067-201:2026:5.9/SampleRateNotBitstreamFrameRate", E, &[("trackfile/iab/iab_frame/frame_rate", "u8:1")]),
+    on(APP2E_2016_IAB, "ST2067-201:2019:5.9/SampleRateNotBitstreamFrameRate", W, &[("trackfile/iab/iab_frame/frame_rate", "u8:1")]),
+    on(APP2E_2020_IAB, "ST2067-201:2026:5.9/AudioSamplingRateNotBitstream", E, &[("trackfile/iab/iab_frame/sample_rate", "u8:1")]),
+    // A first frame of another bit depth than 24 is not 24 bits either
+    // (see COMPANIONS).
+    on(APP2E_2020_IAB, "ST2067-201:2026:5.9/QuantizationBitsNotBitstream", E, &[("trackfile/iab/iab_frame/bit_depth", "u8:2")]),
+    on(APP2E_2020_IAB, "ST2067-201:2026:5.6.1/BitstreamCharacteristicsChange", E, &[("trackfile/iab/iab_frame#2/frame_rate", "u8:1")]),
+    on(APP2E_2020_IAB, "ST2067-201:2026:5.6.2/BitstreamBitDepthNot24", E, &[("trackfile/iab/iab_frame/bit_depth", "u8:0")]),
     on(APP2E_2016_IAB, "ST2067-201:2019:5.9/ChannelCountNotZero", E, &[("trackfile/iab/item/descriptor/ChannelCount", "u32:2")]),
     // The IAB Essence Descriptor inside a Multiple Descriptor (see
     // COMPANIONS). Under 2019, where the 2026 notice on IAB Channel
@@ -2183,7 +2215,11 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
         ("trackfile/isxd2/item/descriptor/060e2b34.01010105.0e090400.00000000", "hex:75726e3a696d6665726e6f3a6973786432"),
         ("trackfile/isxd2/essence", "replace:urn:imferno:isxd\"=>urn:imferno:isxd2\""),
     ]),
-    on(APP2E_2020_IAB2, "ST2067-201:2026:6.2.2/EssenceNotHomogeneous", E, &[("trackfile/iab2/item/descriptor/AudioSampleRate", "rational:96000/1")]),
+    // The second IAB Track File at 96 kHz, its frames coded so.
+    on(APP2E_2020_IAB2, "ST2067-201:2026:6.2.2/EssenceNotHomogeneous", E, &[
+        ("trackfile/iab2/item/descriptor/AudioSampleRate", "rational:96000/1"),
+        ("trackfile/iab2/iab_frame/sample_rate", "u8:1"),
+    ]),
     // The second picture Track File 1280x720.
     on(APP2E_2020_PICTURE2, "ST2067-21:2020:7.2/HomogeneousImageEssence", E, &[
         ("trackfile/picture2/width", "1280"),

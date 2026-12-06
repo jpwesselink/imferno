@@ -154,7 +154,8 @@ fn random_access_without_hashes_reads_part_of_the_files() {
 /// read their partitions, header metadata and index tables, a small part
 /// of each file, and give the findings of disk, less those of the scans
 /// of the essence item by item, which the `EssenceChecksNotRun` notice
-/// names.
+/// names, and of the IA frames after the first, which the
+/// `IabFramesNotChecked` notice names.
 #[test]
 fn large_track_files_are_read_in_part() {
     let dir = corpus_tests::corpus_dir().join("IAB/CompleteIMP");
@@ -204,7 +205,7 @@ fn large_track_files_are_read_in_part() {
     assert!(
         only_random
             .iter()
-            .all(|i| i.contains("EssenceChecksNotRun")),
+            .all(|i| i.contains("EssenceChecksNotRun") || i.contains("IabFramesNotChecked")),
         "{only_random:#?}"
     );
     let only_disk: Vec<&String> = a.iter().filter(|i| !b.contains(i)).collect();

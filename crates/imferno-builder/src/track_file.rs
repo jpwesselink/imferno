@@ -1946,8 +1946,8 @@ impl IsxdBuilder {
 /// per edit unit (§5.4), indexed frame by frame.
 ///
 /// The frames are minimal: an empty Preamble and an IAFrame element with no
-/// sub-elements, coded 48 kHz, 24 bits and the edit rate (ST 2098-2 §8,
-/// §9.3); imferno does not decode the bitstream.
+/// sub-elements, coded 48 kHz, 24 bits and the edit rate (ST 2098-2:2019
+/// and :2022 §7, §9.1, §10.2); imferno reads only the frame headers.
 #[derive(Debug, Clone)]
 pub struct IabBuilder {
     pub seed: u64,
@@ -1961,6 +1961,74 @@ pub struct IabBuilder {
     /// `None`: derived from the seed.
     pub timestamp: Option<Timestamp>,
     pub role: String,
+}
+
+/// A header code of an IAFrame (ST 2098-2 §10.2).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum IabField {
+    /// SampleRate, 2 bits.
+    SampleRate,
+    /// BitDepth, 2 bits.
+    BitDepth,
+    /// FrameRate, 4 bits.
+    FrameRate,
+}
+
+impl IabField {
+    /// The largest code the field holds.
+    pub fn max(self) -> u8 {
+        match self {
+            IabField::SampleRate | IabField::BitDepth => 3,
+            IabField::FrameRate => 15,
+        }
+    }
+
+    /// Where the field sits in the byte after Version: its shift and mask.
+    fn bits(self) -> (u8, u8) {
+        match self {
+            IabField::SampleRate => (6, 0xc0),
+            IabField::BitDepth => (4, 0x30),
+            IabField::FrameRate => (0, 0x0f),
+        }
+    }
+}
+
+/// Sets `field` to `code` in each IA frame of the bitstream `bytes` (only
+/// frame `only` when given), walking the frames by their Preamble and
+/// IAFrame lengths. The IAFrame ElementID and ElementSize are taken to be
+/// one byte each, as [`IabBuilder`] writes them. Returns how many frames
+/// were walked; the walk ends at a frame that does not fit.
+pub fn set_iab_frame_code(
+    bytes: &mut [u8],
+    only: Option<usize>,
+    field: IabField,
+    code: u8,
+) -> usize {
+    let (shift, mask) = field.bits();
+    let len = |b: &[u8], at: usize| -> Option<usize> {
+        Some(u32::from_be_bytes(b.get(at..at + 4)?.try_into().ok()?) as usize)
+    };
+    let mut pos = 0usize;
+    let mut n = 0usize;
+    while pos < bytes.len() {
+        let Some(frame) = len(bytes, pos + 1).map(|p| pos + 5 + p) else {
+            break;
+        };
+        let Some(next) = len(bytes, frame + 1).map(|f| frame + 5 + f) else {
+            break;
+        };
+        // Tag 02h, length, ElementID, ElementSize, Version, the codes.
+        let codes = frame + 5 + 3;
+        if next > bytes.len() || codes >= next {
+            break;
+        }
+        if only.is_none_or(|k| k == n) {
+            bytes[codes] = (bytes[codes] & !mask) | (code << shift);
+        }
+        n += 1;
+        pos = next;
+    }
+    n
 }
 
 /// The BER length form of the IAB essence element.

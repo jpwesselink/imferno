@@ -76,7 +76,7 @@ pub fn marker_name(marker: u16) -> String {
 }
 
 /// The SIZ marker segment (T.800 A.5.1).
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Siz {
     pub rsiz: u16,
     pub xsiz: u32,
@@ -101,7 +101,7 @@ impl Siz {
 }
 
 /// One tile-part: its SOT values and the markers of its header.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct TilePart {
     /// Offset of its SOT marker in the codestream.
     pub at: usize,
@@ -115,7 +115,7 @@ pub struct TilePart {
 }
 
 /// What [`parse`] read of a codestream.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Codestream {
     pub siz: Siz,
     /// The body (after the length) of each marker segment of the main
@@ -128,6 +128,36 @@ pub struct Codestream {
 }
 
 impl Codestream {
+    /// What the checks see of the codestream, without what changes from
+    /// frame to frame of the same coding: where each tile-part starts and
+    /// its length (only whether Psot is 0 stays), and the bodies of the
+    /// marker segments that carry lengths or data of the frame (TLM, PLM,
+    /// PPM, COM), of which the checks read only whether they are there.
+    /// Two frames of the same shape get the same findings.
+    pub fn shape(&self) -> Codestream {
+        Codestream {
+            siz: self.siz.clone(),
+            main: self
+                .main
+                .iter()
+                .map(|(m, b)| match *m {
+                    TLM | PLM | PPM | COM => (*m, Vec::new()),
+                    _ => (*m, b.clone()),
+                })
+                .collect(),
+            tile_parts: self
+                .tile_parts
+                .iter()
+                .map(|t| TilePart {
+                    at: 0,
+                    psot: t.psot.min(1),
+                    ..t.clone()
+                })
+                .collect(),
+            trailing: self.trailing,
+        }
+    }
+
     /// The body of the first main header segment of `marker`.
     pub fn main_segment(&self, marker: u16) -> Option<&[u8]> {
         self.main
@@ -212,11 +242,108 @@ fn limit<T>(why: impl Into<String>) -> Result<T, ParseError> {
     Err(ParseError::Limit(why.into()))
 }
 
-fn u16_at(b: &[u8], i: usize) -> Option<u16> {
+/// The bytes of one codestream, as [`parse_with`] reads them: a slice in
+/// memory, or a range of a file read a little at a time ([`parse_at`]),
+/// so that only the headers of a frame are read, not its tile data.
+trait Bytes {
+    /// The length of the codestream.
+    fn size(&self) -> usize;
+    /// Bytes `from..to`; `None` when they are not all in the codestream
+    /// (or, for a file, could not be read).
+    fn get(&mut self, from: usize, to: usize) -> Option<&[u8]>;
+    /// The offset of the first `pattern` at or after `from`.
+    fn find(&mut self, from: usize, pattern: [u8; 2]) -> Option<usize>;
+}
+
+impl Bytes for &[u8] {
+    fn size(&self) -> usize {
+        self.len()
+    }
+
+    fn get(&mut self, from: usize, to: usize) -> Option<&[u8]> {
+        <[u8]>::get(self, from..to)
+    }
+
+    fn find(&mut self, from: usize, pattern: [u8; 2]) -> Option<usize> {
+        <[u8]>::get(self, from..)?
+            .windows(2)
+            .position(|w| w == pattern)
+            .map(|i| from + i)
+    }
+}
+
+/// How many bytes a codestream in a file reads at a time: the main header
+/// and a tile-part header usually take one read each.
+const PAGE: usize = 4096;
+/// How many bytes are read at a time while looking for the EOC after a
+/// tile-part of Psot 0.
+const SCAN: usize = 1 << 20;
+
+/// A codestream of `len` bytes at `at` in the file `r` reads, read a page
+/// at a time where it is asked for.
+struct InFile<'r, R> {
+    r: &'r mut R,
+    at: u64,
+    len: usize,
+    /// The bytes read last, and their offset in the codestream.
+    buf: Vec<u8>,
+    buf_at: usize,
+    /// Why a read failed: the codestream was then not read, which says
+    /// nothing about the codestream.
+    failed: Option<String>,
+}
+
+impl<R: std::io::Read + std::io::Seek> Bytes for InFile<'_, R> {
+    fn size(&self) -> usize {
+        self.len
+    }
+
+    fn get(&mut self, from: usize, to: usize) -> Option<&[u8]> {
+        if from > to || to > self.len || self.failed.is_some() {
+            return None;
+        }
+        if from < self.buf_at || to > self.buf_at + self.buf.len() {
+            let end = from.saturating_add((to - from).max(PAGE)).min(self.len);
+            self.buf.resize(end - from, 0);
+            self.buf_at = from;
+            let read = self
+                .r
+                .seek(std::io::SeekFrom::Start(self.at + from as u64))
+                .and_then(|_| self.r.read_exact(&mut self.buf));
+            if let Err(e) = read {
+                self.buf.clear();
+                self.failed = Some(format!("the file could not be read: {e}"));
+                return None;
+            }
+        }
+        let start = from - self.buf_at;
+        self.buf.get(start..start + (to - from))
+    }
+
+    fn find(&mut self, from: usize, pattern: [u8; 2]) -> Option<usize> {
+        let mut at = from;
+        while at + 1 < self.len {
+            let to = at.saturating_add(SCAN).min(self.len);
+            if let Some(i) = self.get(at, to)?.windows(2).position(|w| w == pattern) {
+                return Some(at + i);
+            }
+            // One byte of overlap, for a pattern across two reads.
+            at = to - 1;
+        }
+        None
+    }
+}
+
+fn u16_at<B: Bytes + ?Sized>(b: &mut B, i: usize) -> Option<u16> {
+    let v = b.get(i, i.checked_add(2)?)?;
+    Some(u16::from_be_bytes([v[0], v[1]]))
+}
+
+fn u16_in(b: &[u8], i: usize) -> Option<u16> {
     Some(u16::from_be_bytes(b.get(i..i + 2)?.try_into().ok()?))
 }
 
-fn u32_at(b: &[u8], i: usize) -> Option<u32> {
+fn u32_in(b: &[u8], i: usize) -> Option<u32> {
     Some(u32::from_be_bytes(b.get(i..i + 4)?.try_into().ok()?))
 }
 
@@ -227,8 +354,8 @@ type Segment = (u16, Vec<u8>);
 /// in `stop`, and that marker's offset. Every marker in between has a
 /// length (T.800 A.1.4), except FF30h to FF3Fh, which have no marker
 /// segment parameters (T.800 A.1) and are skipped.
-fn segments(
-    c: &[u8],
+fn segments<B: Bytes + ?Sized>(
+    c: &mut B,
     mut at: usize,
     stop: &[u16],
     limit: usize,
@@ -260,7 +387,7 @@ fn segments(
                 marker_name(marker)
             ));
         };
-        let Some(body) = (len >= 2).then(|| c.get(at + 4..at + 2 + len)).flatten() else {
+        let Some(body) = (len >= 2).then(|| c.get(at + 4, at + 2 + len)).flatten() else {
             return err(format!(
                 "the {} marker segment at byte {at} runs past the end",
                 marker_name(marker)
@@ -275,7 +402,7 @@ fn segments(
 }
 
 fn read_siz(body: &[u8]) -> Option<Siz> {
-    let csiz = usize::from(u16_at(body, 34)?);
+    let csiz = usize::from(u16_in(body, 34)?);
     let components = (0..csiz)
         .map(|i| {
             let c = body.get(36 + 3 * i..39 + 3 * i)?;
@@ -283,15 +410,15 @@ fn read_siz(body: &[u8]) -> Option<Siz> {
         })
         .collect::<Option<Vec<_>>>()?;
     Some(Siz {
-        rsiz: u16_at(body, 0)?,
-        xsiz: u32_at(body, 2)?,
-        ysiz: u32_at(body, 6)?,
-        xosiz: u32_at(body, 10)?,
-        yosiz: u32_at(body, 14)?,
-        xtsiz: u32_at(body, 18)?,
-        ytsiz: u32_at(body, 22)?,
-        xtosiz: u32_at(body, 26)?,
-        ytosiz: u32_at(body, 30)?,
+        rsiz: u16_in(body, 0)?,
+        xsiz: u32_in(body, 2)?,
+        ysiz: u32_in(body, 6)?,
+        xosiz: u32_in(body, 10)?,
+        yosiz: u32_in(body, 14)?,
+        xtsiz: u32_in(body, 18)?,
+        ytsiz: u32_in(body, 22)?,
+        xtosiz: u32_in(body, 26)?,
+        ytosiz: u32_in(body, 30)?,
         components,
     })
 }
@@ -304,6 +431,39 @@ fn read_siz(body: &[u8]) -> Option<Siz> {
 /// marker of FF90h and above (T.800 A.1), so bytes after that EOC are
 /// counted in `trailing`.
 pub fn parse(c: &[u8]) -> Result<Codestream, ParseError> {
+    let mut c = c;
+    parse_with(&mut c)
+}
+
+/// [`parse`] on the `len` bytes at `at` in the file `r` reads. Only the
+/// headers are read, a page at a time: the tile data is skipped by the
+/// tile-part lengths, but for a tile-part of Psot 0, whose data is
+/// searched for its EOC. A read that fails is imferno's
+/// [`ParseError::Limit`], not a fault of the codestream.
+pub fn parse_at<R: std::io::Read + std::io::Seek>(
+    r: &mut R,
+    at: u64,
+    len: u64,
+) -> Result<Codestream, ParseError> {
+    let Ok(len) = usize::try_from(len) else {
+        return limit("it is longer than imferno reads");
+    };
+    let mut c = InFile {
+        r,
+        at,
+        len,
+        buf: Vec::new(),
+        buf_at: 0,
+        failed: None,
+    };
+    let parsed = parse_with(&mut c);
+    match c.failed {
+        Some(why) => Err(ParseError::Limit(why)),
+        None => parsed,
+    }
+}
+
+fn parse_with<B: Bytes + ?Sized>(c: &mut B) -> Result<Codestream, ParseError> {
     if u16_at(c, 0) != Some(SOC) {
         return err("it does not start with the SOC marker");
     }
@@ -328,7 +488,7 @@ pub fn parse(c: &[u8]) -> Result<Codestream, ParseError> {
                     siz,
                     main,
                     tile_parts,
-                    trailing: c.len() - (at + 2),
+                    trailing: c.size() - (at + 2),
                 })
             }
             Some(m) => {
@@ -342,9 +502,11 @@ pub fn parse(c: &[u8]) -> Result<Codestream, ParseError> {
         if tile_parts.len() >= MAX_TILE_PARTS {
             return limit(format!("it has more than {MAX_TILE_PARTS} tile-parts"));
         }
-        let sot = c
-            .get(at + 4..at + 12)
-            .filter(|_| u16_at(c, at + 2) == Some(10))
+        let lsot = u16_at(c, at + 2);
+        let sot: [u8; 8] = c
+            .get(at + 4, at + 12)
+            .and_then(|s| s.try_into().ok())
+            .filter(|_| lsot == Some(10))
             .ok_or_else(|| {
                 ParseError::Broken(format!(
                     "the SOT marker segment at byte {at} is not 10 bytes"
@@ -363,11 +525,8 @@ pub fn parse(c: &[u8]) -> Result<Codestream, ParseError> {
         });
         let next = if psot == 0 {
             // The first EOC after SOD.
-            match c
-                .get(sod + 2..)
-                .and_then(|data| data.windows(2).position(|w| w == EOC.to_be_bytes()))
-            {
-                Some(i) => sod + 2 + i,
+            match c.find(sod + 2, EOC.to_be_bytes()) {
+                Some(i) => i,
                 None => {
                     return err(format!(
                         "the tile-part at byte {at} has Psot 0, and no EOC marker follows it"
@@ -377,7 +536,7 @@ pub fn parse(c: &[u8]) -> Result<Codestream, ParseError> {
         } else {
             at.saturating_add(psot as usize)
         };
-        if next <= sod || next > c.len() {
+        if next <= sod || next > c.size() {
             return err(format!(
                 "the tile-part at byte {at} has Psot {psot}, which does not end inside the codestream"
             ));
@@ -394,30 +553,6 @@ pub fn is_j2k_descriptor(d: &crate::mxf::sadm_track_file::Node) -> bool {
     d.subs_named("JPEG2000SubDescriptor").next().is_some()
         || d.value("PictureCompression")
             .is_some_and(|ul| ul.to_ascii_lowercase().contains(".04010202.0301"))
-}
-
-/// Most bytes of a frame read.
-pub const MAX_FRAME_BYTES: u64 = 64 * 1024 * 1024;
-
-/// The plaintext of the first of `triplets` (ST 429-6 §7.7: after the IV
-/// and the Check Value, its Source Length bytes), read from `r`; `None`
-/// when there is no triplet, its Encrypted Source Value is too short for
-/// that, or the frame is longer than [`MAX_FRAME_BYTES`]. Only for a Track
-/// File whose triplets carry no enciphered byte
-/// ([`crate::mxf::encryption::plaintext_readable`]).
-pub fn plaintext_frame<R: std::io::Read + std::io::Seek>(
-    r: &mut R,
-    triplets: &[crate::mxf::partitions::EncryptedTriplet],
-) -> Option<Vec<u8>> {
-    let t = triplets.first()?;
-    if t.source_length > MAX_FRAME_BYTES || t.source_value_len < 32 + t.source_length {
-        return None;
-    }
-    r.seek(std::io::SeekFrom::Start(t.source_value_at.checked_add(32)?))
-        .ok()?;
-    let mut v = vec![0u8; t.source_length as usize];
-    r.read_exact(&mut v).ok()?;
-    Some(v)
 }
 
 #[cfg(test)]
@@ -468,6 +603,31 @@ mod tests {
         assert_eq!(cs.tile_parts.len(), 3);
         assert_eq!(cs.tile_parts[2].tpsot, 2);
         assert_eq!(cs.trailing, 0);
+    }
+
+    #[test]
+    fn a_codestream_in_a_file_reads_as_in_memory() {
+        // Tile data larger than a page, and a last tile-part of Psot 0
+        // whose EOC is past the first scan's page.
+        let mut c = sample(2, 2, 2, &[(TLM, &[0, 0x50])]);
+        let sot = c.windows(2).rposition(|w| w == [0xff, 0x90]).unwrap();
+        c.truncate(c.len() - 2 - 4);
+        c[sot + 6..sot + 10].copy_from_slice(&[0, 0, 0, 0]);
+        c.extend(std::iter::repeat_n(0x11, 3 * PAGE));
+        c.extend([0xff, 0xd9, 7, 7]);
+        let mut file = vec![0xaa; 100];
+        file.extend(&c);
+        file.extend([0xbb; 50]);
+        let mut r = std::io::Cursor::new(file);
+        let in_file = parse_at(&mut r, 100, c.len() as u64).unwrap();
+        assert_eq!(in_file, parse(&c).unwrap());
+        assert_eq!(in_file.trailing, 2);
+        // A length past the end of the file is a read that fails: imferno's
+        // limit, not a broken codestream.
+        assert!(matches!(
+            parse_at(&mut r, 100, c.len() as u64 + 1000),
+            Err(ParseError::Limit(_))
+        ));
     }
 
     #[test]

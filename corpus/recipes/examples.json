@@ -2569,7 +2569,7 @@
       },
       "kind": "mutation",
       "name": "mutations/st2067-21-2020/stored-size",
-      "rule": "StoredWidth or StoredHeight is not the image size of the JPEG 2000 codestream (Xsiz - XOsiz, Ysiz - YOsiz): the frame size for progressive images, the field size for interlaced ones. Checked on the CPL's descriptor against its JPEG 2000 sub-descriptor, and on the Track File's descriptor against the codestream of its first frame.",
+      "rule": "StoredWidth or StoredHeight is not the image size of the JPEG 2000 codestream (Xsiz - XOsiz, Ysiz - YOsiz): the frame size for progressive images, the field size for interlaced ones. Checked on the CPL's descriptor against its JPEG 2000 sub-descriptor, and on the Track File's descriptor against the codestream of each of its frames.",
       "standard": "ST 2067-21:2020",
       "title": "Stored size"
     },
@@ -4382,9 +4382,9 @@
       },
       "kind": "mutation",
       "name": "mutations/st2067-21-2020/frame-not-one-codestream",
-      "rule": "The first picture element of an Image Track File is not one JPEG 2000 codestream: it does not start with SOC, its main header or tile-parts cannot be followed to an EOC marker, it has no tile-part, or bytes follow that EOC.",
+      "rule": "A picture element of an Image Track File is not one JPEG 2000 codestream: it does not start with SOC, its main header or tile-parts cannot be followed to an EOC marker, it has no tile-part, or bytes follow that EOC.",
       "standard": "ST 2067-21:2020",
-      "title": "Frame not one codestream"
+      "title": "Frame not one codestream (changed: trailing)"
     },
     {
       "base": "presets/app2v2013-base",
@@ -4395,9 +4395,61 @@
       },
       "kind": "mutation",
       "name": "mutations/st2067-20-2013/frame-not-one-codestream",
-      "rule": "The first picture element of an Image Track File is not one JPEG 2000 codestream: it does not start with SOC, its main header or tile-parts cannot be followed to an EOC marker, it has no tile-part, or bytes follow that EOC.",
+      "rule": "A picture element of an Image Track File is not one JPEG 2000 codestream: it does not start with SOC, its main header or tile-parts cannot be followed to an EOC marker, it has no tile-part, or bytes follow that EOC.",
       "standard": "ST 2067-20:2013",
-      "title": "Frame not one codestream"
+      "title": "Frame not one codestream (changed: trailing, preset app2v2013-base)"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the JPEG 2000 codestream of essence element 3 is followed by the bytes FF 4F FF D9 in its picture element. This breaks ST 2067-21:2020 §5.5.1 (frame not one codestream), reported as an error.",
+      "expected": {
+        "code": "ST2067-21:2020:5.5.1/FrameNotOneCodestream",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-21-2020/frame-not-one-codestream-third-frame",
+      "rule": "A picture element of an Image Track File is not one JPEG 2000 codestream: it does not start with SOC, its main header or tile-parts cannot be followed to an EOC marker, it has no tile-part, or bytes follow that EOC.",
+      "standard": "ST 2067-21:2020",
+      "title": "Frame not one codestream (changed: third frame)"
+    },
+    {
+      "base": "presets/app2v2013-base",
+      "description": "The App #2 2013 base package with one change: in the picture Track File, the JPEG 2000 codestream of essence element 3 is followed by the bytes FF 4F FF D9 in its picture element. This breaks ST 2067-20:2013 §5.1.4.1 (frame not one codestream), reported as an error.",
+      "expected": {
+        "code": "ST2067-20:2013:5.1.4.1/FrameNotOneCodestream",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-20-2013/frame-not-one-codestream-third-frame",
+      "rule": "A picture element of an Image Track File is not one JPEG 2000 codestream: it does not start with SOC, its main header or tile-parts cannot be followed to an EOC marker, it has no tile-part, or bytes follow that EOC.",
+      "standard": "ST 2067-20:2013",
+      "title": "Frame not one codestream (changed: third frame)"
+    },
+    {
+      "base": "presets/app2e2023-uhd-ht",
+      "description": "The App #2E 2023 \"app2e2023-uhd-ht\" package with one change: in the picture Track File, the TLM marker segment is left out of the JPEG 2000 codestream of essence element 3. This breaks ST 2067-21:2023 Annex I (ht tlm missing), reported as an error.",
+      "expected": {
+        "code": "ST2067-21:2023:I/HtTlmMissing",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-21-2023/ht-tlm-missing-third-frame",
+      "rule": "The HT-J2K codestream has no TLM marker segment in its main header (2023 Table I.1, 2026 Table H.1).",
+      "standard": "ST 2067-21:2023",
+      "title": "HT tlm missing (changed: third frame)"
+    },
+    {
+      "base": "presets/app2e2026-b12-ht-nott",
+      "description": "The App #2E 2026 \"app2e2026-b12-ht-nott\" package with one change: in the picture Track File, the JPEG 2000 codestream of essence element 2 has a PPM marker segment in its main header, of the body 00 00 00 00 00. This breaks ST 2067-21:2026 Annex H (ht ppm present), reported as an error.",
+      "expected": {
+        "code": "ST2067-21:2026:H/HtPpmPresent",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-21-2026/ht-ppm-present-second-frame",
+      "rule": "The HT-J2K codestream has a PPM marker segment in its main header (2023 Table I.1, 2026 Table H.1).",
+      "standard": "ST 2067-21:2026",
+      "title": "HT ppm present (changed: second frame)"
     },
     {
       "base": "presets/app2e2020-base",
@@ -4462,7 +4514,7 @@
       "name": "mutations/st2067-21-2023/ht-tlm-missing",
       "rule": "The HT-J2K codestream has no TLM marker segment in its main header (2023 Table I.1, 2026 Table H.1).",
       "standard": "ST 2067-21:2023",
-      "title": "HT tlm missing"
+      "title": "HT tlm missing (changed: TLM, preset app2e2023-uhd-ht)"
     },
     {
       "base": "presets/app2e2020-base",
@@ -4514,7 +4566,7 @@
       "name": "mutations/st2067-21-2026/ht-ppm-present",
       "rule": "The HT-J2K codestream has a PPM marker segment in its main header (2023 Table I.1, 2026 Table H.1).",
       "standard": "ST 2067-21:2026",
-      "title": "HT ppm present"
+      "title": "HT ppm present (changed: PPM, preset app2e2026-b12-ht-nott)"
     },
     {
       "base": "presets/app2e2026-b12-ht-nott",

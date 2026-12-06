@@ -606,6 +606,23 @@ impl PackageFile {
         }
     }
 
+    /// Whether the checks have fetched at least `1 / share` of the bytes or
+    /// of the fetches the read limits of this file allow (never for a file
+    /// on disk): for a scan that may stop early, to leave the rest of the
+    /// limits to the other checks.
+    pub(crate) fn reads_past(&self, share: u64) -> bool {
+        match self {
+            PackageFile::Disk(_) => false,
+            PackageFile::Virtual(v) => {
+                let c = v.entry.cache.borrow();
+                let l = v.entry.limits;
+                c.stats.bytes.saturating_mul(share) >= l.bytes
+                    || c.stats.reads.saturating_mul(share) >= l.reads
+            }
+            PackageFile::Joined(j) => j.handles.borrow().values().any(|h| h.reads_past(share)),
+        }
+    }
+
     /// For reading the whole file once (hashing): a package file in scope
     /// is then read in large chunks, outside the limits of the checks.
     /// Another handle on the same file that reads, of a file read by random

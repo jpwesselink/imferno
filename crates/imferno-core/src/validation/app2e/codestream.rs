@@ -35,25 +35,47 @@ use crate::diagnostics::{Location, ValidationIssue};
 use crate::mxf::j2k::{self, Codestream};
 use crate::mxf::sadm_track_file::Node;
 
-/// What the package read of an Image Track File for the codestream checks.
+/// What the package read of an Image Track File for the codestream checks:
+/// the header's descriptor, and the codestream of every picture element
+/// (each frame, or each field of an interlaced picture), grouped by what
+/// the checks see of them.
 #[derive(Debug, Clone)]
 pub struct ImageEssence {
     pub path: PathBuf,
-    /// The byte offset of the first picture element (or encrypted
-    /// triplet) in the file.
-    pub frame_at: Option<u64>,
-    /// The key of the first picture element; `None` for encrypted essence,
-    /// whose element is an encrypted triplet.
-    pub frame_key: Option<[u8; 16]>,
     /// The File Descriptor of the Track File header (CDCI or RGBA).
     pub descriptor: Option<Node>,
-    /// The first frame's codestream, or why it was not read.
-    pub codestream: FirstFrame,
+    /// The picture elements read, in groups that get the same findings,
+    /// in the order of their first element. The first group holds the
+    /// first picture element; it is the only one when no element was
+    /// found (a count of 0).
+    pub frames: Vec<Frames>,
+    /// How many picture elements were read.
+    pub elements: u64,
+    /// Why the picture elements after those read were not read; `None`
+    /// when every one was.
+    pub rest: Option<String>,
 }
 
-/// What the package read of the first frame of an Image Track File.
+/// Picture elements of an Image Track File whose codestreams get the same
+/// findings: one shape ([`Codestream::shape`]), or all not one codestream,
+/// or all not read.
 #[derive(Debug, Clone)]
-pub enum FirstFrame {
+pub struct Frames {
+    /// The number of the first of them, counted from 0 in file order.
+    pub first: u64,
+    /// The byte offset of its picture element (or encrypted triplet).
+    pub at: Option<u64>,
+    /// The key of its picture element; `None` for an encrypted triplet.
+    pub key: Option<[u8; 16]>,
+    /// How many picture elements the group holds.
+    pub count: u64,
+    /// The codestream of the first of them, or why it was not read.
+    pub codestream: Frame,
+}
+
+/// What the package read of one picture element of an Image Track File.
+#[derive(Debug, Clone)]
+pub enum Frame {
     /// Its codestream.
     Read(Codestream),
     /// Why its picture element is not one codestream
@@ -68,10 +90,14 @@ pub enum FirstFrame {
     Encrypted,
 }
 
-impl FirstFrame {
+impl Frame {
     /// What [`j2k::parse`] gives for the picture element `frame`.
     pub fn parse(frame: &[u8]) -> Self {
-        match j2k::parse(frame) {
+        Self::from_parsed(j2k::parse(frame))
+    }
+
+    fn from_parsed(parsed: Result<Codestream, j2k::ParseError>) -> Self {
+        match parsed {
             Ok(cs) => Self::Read(cs),
             Err(j2k::ParseError::Broken(why)) => Self::NotOneCodestream(why),
             Err(j2k::ParseError::Limit(why)) => {
@@ -81,13 +107,192 @@ impl FirstFrame {
     }
 }
 
+/// Most groups of picture elements of different shapes kept for one Track
+/// File. Frames of one coding have one shape; past this many the rest of
+/// the file is not read (CodestreamNotChecked says so).
+pub const MAX_SHAPES: usize = 1024;
+
+/// How the codestreams of an Image Track File are stored.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Wrapped {
+    /// In plain essence elements.
+    Plain,
+    /// In encrypted triplets whose plaintext is readable (frame
+    /// integrity, ST 2067-2 §5.2.4): every triplet when the Cryptographic
+    /// Context names no cipher (`no_cipher`), else each whose Plaintext
+    /// Offset is its Source Length.
+    Plaintext { no_cipher: bool },
+}
+
+/// The codestream groups of the picture elements of the Track File `r`
+/// reads: only the main header and tile-part headers of each are read
+/// ([`j2k::parse_at`]), one element at a time. Before each element after
+/// the first, `stop` may give a reason to stop reading (a browser's read
+/// limits): the walk then ends there, with that reason in
+/// [`ImageEssence::rest`].
+pub fn read_image_essence<R: std::io::Read + std::io::Seek>(
+    r: &mut R,
+    path: PathBuf,
+    descriptor: Node,
+    wrapped: Wrapped,
+    mut stop: impl FnMut() -> Option<String>,
+) -> ImageEssence {
+    #[derive(PartialEq, Eq, Hash)]
+    enum Shape {
+        Read(Codestream),
+        Broken,
+        NotRead,
+    }
+    let mut e = ImageEssence {
+        path,
+        descriptor: Some(descriptor),
+        frames: Vec::new(),
+        elements: 0,
+        rest: None,
+    };
+    let mut shapes: std::collections::HashMap<Shape, usize> = std::collections::HashMap::new();
+    let walked = crate::mxf::partitions::essence_elements_each(r, |r, item| {
+        if let Some(why) = (e.elements > 0).then(&mut stop).flatten() {
+            e.rest = Some(why);
+            return false;
+        }
+        use crate::mxf::partitions::EssenceItem;
+        let (at, key, frame) = match item {
+            EssenceItem::Element {
+                at,
+                key,
+                value_at,
+                len,
+            } => (
+                at,
+                Some(key),
+                Frame::from_parsed(j2k::parse_at(r, value_at, len)),
+            ),
+            EssenceItem::Triplet(t) => {
+                let plain = matches!(wrapped, Wrapped::Plaintext { no_cipher: true })
+                    || t.plaintext_offset == t.source_length;
+                let frame = if !plain {
+                    Frame::NotRead("its encrypted triplet holds enciphered bytes".into())
+                } else if t.source_value_len < t.source_length.saturating_add(32) {
+                    Frame::NotRead(
+                        "its encrypted triplet's Encrypted Source Value is shorter than its \
+                         Source Length"
+                            .into(),
+                    )
+                } else {
+                    Frame::from_parsed(j2k::parse_at(r, t.source_value_at + 32, t.source_length))
+                };
+                (t.at, None, frame)
+            }
+        };
+        let shape = match &frame {
+            Frame::Read(cs) => Shape::Read(cs.shape()),
+            Frame::NotOneCodestream(_) => Shape::Broken,
+            Frame::NotRead(_) | Frame::Encrypted => Shape::NotRead,
+        };
+        if let Some(&g) = shapes.get(&shape) {
+            e.frames[g].count += 1;
+        } else {
+            if shapes.len() >= MAX_SHAPES {
+                e.rest = Some(format!(
+                    "the codestreams of the frames read before it have more than {MAX_SHAPES} \
+                     different headers, which is more than imferno keeps"
+                ));
+                return false;
+            }
+            shapes.insert(shape, e.frames.len());
+            e.frames.push(Frames {
+                first: e.elements,
+                at: Some(at),
+                key,
+                count: 1,
+                codestream: frame,
+            });
+        }
+        e.elements += 1;
+        true
+    });
+    if let Err(why) = walked {
+        e.rest.get_or_insert(why);
+    }
+    if e.frames.is_empty() {
+        e.frames.push(Frames {
+            first: 0,
+            at: None,
+            key: None,
+            count: 0,
+            codestream: Frame::NotRead(match e.rest.take() {
+                Some(why) => format!("no picture element was found: {why}"),
+                None => "the file has no picture element".into(),
+            }),
+        });
+    }
+    e
+}
+
 impl ImageEssence {
-    /// Where a finding about the codestream points: the first picture
-    /// element.
-    fn frame_location(&self) -> Location {
-        match self.frame_at {
+    /// An Image Track File of which one picture element was read: at
+    /// `at`, with the key `key`.
+    pub fn single(
+        path: PathBuf,
+        descriptor: Option<Node>,
+        at: Option<u64>,
+        key: Option<[u8; 16]>,
+        codestream: Frame,
+    ) -> Self {
+        ImageEssence {
+            path,
+            descriptor,
+            frames: vec![Frames {
+                first: 0,
+                at,
+                key,
+                count: 1,
+                codestream,
+            }],
+            elements: 1,
+            rest: None,
+        }
+    }
+
+    /// The group of the first picture element.
+    fn first(&self) -> &Frames {
+        &self.frames[0]
+    }
+
+    /// Where a finding about the picture elements `g` points: the first
+    /// of them.
+    fn location(&self, g: &Frames) -> Location {
+        match g.at {
             Some(at) => Location::at_offset(self.path.clone(), at),
             None => Location::new().with_file(self.path.clone()),
+        }
+    }
+
+    /// Whether each frame is two picture elements, one per field.
+    fn fields(&self) -> bool {
+        self.descriptor
+            .as_ref()
+            .and_then(|d| d.value("FrameLayout"))
+            .is_some_and(|v| v.trim() == "SeparateFields")
+    }
+
+    /// The name of picture element `n` (from 0): "frame 3", or "frame 3,
+    /// field 2" for an interlaced picture; frames are numbered from 1.
+    pub fn element_name(&self, n: u64) -> String {
+        if self.fields() {
+            format!("frame {}, field {}", n / 2 + 1, n % 2 + 1)
+        } else {
+            format!("frame {}", n + 1)
+        }
+    }
+
+    /// What a picture element is called, in the plural.
+    fn elements_name(&self) -> &'static str {
+        if self.fields() {
+            "fields"
+        } else {
+            "frames"
         }
     }
 
@@ -330,9 +535,9 @@ pub fn codestream_issues<'a>(
             };
             // A frame not read still gets the checks of the header
             // metadata.
-            if let FirstFrame::NotRead(why) = &e.codestream {
-                if !checkers.is_empty() && not_read.insert(id) {
-                    out.push(not_read_notice(e, why).with_context("asset_uuid", id.to_string()));
+            if !checkers.is_empty() && not_read.insert(id) {
+                if let Some(notice) = not_read_notice(e) {
+                    out.push(notice.with_context("asset_uuid", id.to_string()));
                 }
             }
             for checker in &checkers {
@@ -353,31 +558,81 @@ pub fn codestream_issues<'a>(
     out
 }
 
-/// The CodestreamNotChecked notice for the Image Track File `e`, whose
-/// first frame was not read for the reason `why`.
-fn not_read_notice(e: &ImageEssence, why: &str) -> ValidationIssue {
+/// The CodestreamNotChecked notice for the Image Track File `e`, when a
+/// picture element of it was not read: its first, one after it, or the
+/// ones after those read ([`ImageEssence::rest`]).
+fn not_read_notice(e: &ImageEssence) -> Option<ValidationIssue> {
     let name = e.path.file_name().map_or_else(
         || e.path.display().to_string(),
         |n| n.to_string_lossy().into_owned(),
     );
-    ValidationIssue::from_rule(
-        &imferno::CodestreamNotChecked,
-        ImfernoEdition::Current,
-        format!(
-            "Skipped the JPEG 2000 codestream checks of '{name}': its first frame was not read."
-        ),
+    let first = e.first();
+    if let Frame::NotRead(why) = &first.codestream {
+        return Some(
+            ValidationIssue::from_rule(
+                &imferno::CodestreamNotChecked,
+                ImfernoEdition::Current,
+                format!(
+                    "Skipped the JPEG 2000 codestream checks of '{name}': its first frame was \
+                     not read."
+                ),
+            )
+            .with_detail(format!(
+                "The first frame of the Track File was not read: {why}. The codestream rules of \
+                 the Application #2 and #2E CPLs that play it did not run on it, so the report \
+                 is not fully validated."
+            ))
+            .with_location(e.location(first)),
+        );
+    }
+    let mut parts = Vec::new();
+    let unit = e.elements_name();
+    if let Some(g) = e.frames[1..]
+        .iter()
+        .find(|g| matches!(g.codestream, Frame::NotRead(_)))
+    {
+        let Frame::NotRead(why) = &g.codestream else {
+            unreachable!("matched above");
+        };
+        parts.push(format!(
+            "{} of the {} {unit} read could not be read, the first {}: {why}",
+            g.count,
+            e.elements,
+            e.element_name(g.first)
+        ));
+    }
+    if let Some(why) = &e.rest {
+        parts.push(format!(
+            "the {unit} after the first {} were not read: {why}",
+            e.elements
+        ));
+    }
+    if parts.is_empty() {
+        return None;
+    }
+    Some(
+        ValidationIssue::from_rule(
+            &imferno::CodestreamNotChecked,
+            ImfernoEdition::Current,
+            format!("Skipped the JPEG 2000 codestream checks of some frames of '{name}'."),
+        )
+        .with_detail(format!(
+            "In the Track File, {}. The codestream rules of the Application #2 and #2E CPLs \
+             that play it did not run on those {unit}, so the report is not fully validated.",
+            parts.join("; ")
+        ))
+        .with_suggestion(
+            "Validate a local copy of the package with the imferno CLI, which reads every frame.",
+        )
+        .with_location(e.location(first)),
     )
-    .with_detail(format!(
-        "The first frame of the Track File was not read: {why}. The codestream rules of the \
-         Application #2 and #2E CPLs that play it did not run on it, so the report is not \
-         fully validated."
-    ))
-    .with_location(e.frame_location())
 }
 
 impl App2E {
-    /// The codestream checks of this edition on the Image Track File `e`,
-    /// whose findings are located at `loc`.
+    /// The codestream checks of this edition on the Image Track File `e`:
+    /// the header checks once, and the codestream checks on each group of
+    /// its picture elements. A rule broken in several picture elements is
+    /// reported once, at the first of them, saying in how many.
     pub fn check_codestream(&self, e: &ImageEssence) -> Vec<ValidationIssue> {
         let mut issues = Vec::new();
         // The header checks of ST 2067-21 2020 and later, which ST 2067-20
@@ -385,19 +640,68 @@ impl App2E {
         if !self.applies_st2067_20() {
             self.check_header(e, &mut issues);
         }
-        let frame = e.frame_location();
+        // Per rule: the findings of the first group that breaks it, the
+        // number of its first picture element, and how many break it.
+        let mut by_rule: Vec<(String, Vec<ValidationIssue>, u64, u64)> = Vec::new();
+        for g in &e.frames {
+            let found = self.check_frame(e, g);
+            let mut codes: Vec<String> = Vec::new();
+            for i in &found {
+                if !codes.contains(&i.code) {
+                    codes.push(i.code.clone());
+                }
+            }
+            for code in codes {
+                match by_rule.iter_mut().find(|(c, ..)| *c == code) {
+                    Some((_, _, _, count)) => *count += g.count,
+                    None => {
+                        let of: Vec<ValidationIssue> =
+                            found.iter().filter(|i| i.code == code).cloned().collect();
+                        by_rule.push((code, of, g.first, g.count));
+                    }
+                }
+            }
+        }
+        for (_, found, first, count) in by_rule {
+            for mut issue in found {
+                if e.elements > 1 {
+                    let seen = format!(
+                        "Found in {count} of the {} {} read, first in {}.",
+                        e.elements,
+                        e.elements_name(),
+                        e.element_name(first)
+                    );
+                    issue.detail = Some(match issue.detail.take() {
+                        Some(d) => format!("{d} {seen}"),
+                        None => seen,
+                    });
+                }
+                issues.push(issue);
+            }
+        }
+        issues
+    }
+
+    /// The codestream checks of this edition on the picture elements `g`
+    /// of the Image Track File `e`.
+    fn check_frame(&self, e: &ImageEssence, g: &Frames) -> Vec<ValidationIssue> {
+        let mut issues = Vec::new();
+        let frame = e.location(g);
         let loc = &frame;
-        let cs = match &e.codestream {
-            FirstFrame::Read(cs) => cs,
+        let which = e.element_name(g.first);
+        let cs = match &g.codestream {
+            Frame::Read(cs) => cs,
             // Reported once per Track File by codestream_issues.
-            FirstFrame::NotRead(_) | FirstFrame::Encrypted => return issues,
-            FirstFrame::NotOneCodestream(why) => {
+            Frame::NotRead(_) | Frame::Encrypted => return issues,
+            Frame::NotOneCodestream(why) => {
                 issues.extend(
                     self.issue(
                         &st2067_21::FrameNotOneCodestream,
-                        "The first picture element is not a JPEG 2000 codestream.",
+                        "A picture element is not a JPEG 2000 codestream.",
                     )
-                    .with_detail(format!("The first picture element of the Track File is not one JPEG 2000 codestream: {why}."))
+                    .with_detail(format!(
+                        "The picture element of {which} is not one JPEG 2000 codestream: {why}."
+                    ))
                     .with_location(loc.clone()),
                 );
                 return issues;
@@ -408,14 +712,14 @@ impl App2E {
                 self.issue(
                     &st2067_21::FrameNotOneCodestream,
                     format!(
-                        "The first picture element holds {} bytes after the end of its codestream.",
+                        "A picture element holds {} bytes after the end of its codestream.",
                         cs.trailing
                     ),
                 )
-                .with_detail(
+                .with_detail(format!(
                     "Each frame (or field) is one codestream; bytes follow the EOC marker of the \
-                     first picture element's codestream.",
-                )
+                     codestream of {which}."
+                ))
                 .with_location(loc.clone()),
             );
         }
@@ -437,7 +741,7 @@ impl App2E {
                     )
                     .with_detail(format!(
                         "The Track File's JPEG 2000 Picture Sub Descriptor and the main header of \
-                         its first codestream differ: {}.",
+                         the codestream of {which} differ: {}.",
                         diffs.join("; ")
                     ))
                     .with_location(Location::mxf_set(e.path.clone(), "JPEG2000SubDescriptor")),
@@ -466,7 +770,7 @@ impl App2E {
                         )
                         .with_detail(format!(
                             "The CDCI descriptor of the Track File gives ComponentDepth {text}; \
-                             the components of its first codestream have {} bits (Ssiz + 1).",
+                             the components of the codestream of {which} have {} bits (Ssiz + 1).",
                             depths
                                 .iter()
                                 .map(u32::to_string)
@@ -599,7 +903,7 @@ impl App2E {
         }
         // I1: two KLV elements, one per field, for each picture element
         // (ST 422:2014 §6.1.3, ST 422:2019 §6.1.1.3).
-        if let Some(key) = e.frame_key.filter(|_| interlaced) {
+        if let Some(key) = e.first().key.filter(|_| interlaced) {
             let count = key[13];
             if !count.is_multiple_of(2) {
                 issues.extend(
@@ -614,7 +918,7 @@ impl App2E {
                          element ({st422}).",
                         hex(&key)
                     ))
-                    .with_location(e.frame_location()),
+                    .with_location(e.location(e.first())),
                 );
             }
         }
@@ -663,7 +967,7 @@ impl App2E {
                 ),
             )
             .with_detail(format!(
-                "The {} of the Track File gives {}. The first codestream is {width}x{height} \
+                "The {} of the Track File gives {}. The codestream is {width}x{height} \
                  (Xsiz - XOsiz by Ysiz - YOsiz); each {image} is one codestream, so StoredWidth \
                  and StoredHeight are its size.",
                 d.name,
@@ -709,7 +1013,7 @@ impl App2E {
                     )
                     .with_detail(format!(
                         "The CDCI descriptor of the Track File has HorizontalSubsampling 1 \
-                         (4:4:4); the first codestream's SIZ gives (XRsiz, YRsiz) {show}. In \
+                         (4:4:4); the codestream's SIZ gives (XRsiz, YRsiz) {show}. In \
                          4:4:4 sampling every component is sampled once at each pixel: XRsiz \
                          and YRsiz 1."
                     ))
@@ -720,13 +1024,13 @@ impl App2E {
                     let halved = comps.iter().filter(|&&c| c == (2, 1)).count();
                     let why = if comps.len() < 3 || full != 1 || halved != comps.len() - 1 {
                         Some(format!(
-                            "the first codestream's SIZ gives (XRsiz, YRsiz) {show}. In 4:2:2 \
+                            "the codestream's SIZ gives (XRsiz, YRsiz) {show}. In 4:2:2 \
                              sampling Y' is sampled at each pixel (1, 1) and C'B and C'R are \
                              halved horizontally (2, 1)"
                         ))
                     } else if !s.xosiz.is_multiple_of(2) {
                         Some(format!(
-                            "the first codestream's XOsiz is {}. The C'B and C'R samples (XRsiz \
+                            "the codestream's XOsiz is {}. The C'B and C'R samples (XRsiz \
                              2) fall on the even columns of the reference grid, the Y' samples \
                              are numbered from XOsiz: with an odd XOsiz the colour difference \
                              samples are co-sited with odd-numbered Y' samples, not even ones",
@@ -758,7 +1062,7 @@ impl App2E {
                     )
                     .with_detail(format!(
                         "The Track File's File Descriptor is an RGBA descriptor (R'G'B'); the \
-                         first codestream's SIZ gives (XRsiz, YRsiz) {show}. R'G'B' is sampled \
+                         codestream's SIZ gives (XRsiz, YRsiz) {show}. R'G'B' is sampled \
                          4:4:4, every component at each pixel; sub-sampled colour difference \
                          components are Y'C'BC'R, which has a CDCI descriptor."
                     ))
@@ -784,7 +1088,7 @@ impl App2E {
                     "The codestream's first component is not the one sampled at every pixel.",
                 )
                 .with_detail(format!(
-                    "The first codestream's SIZ gives (XRsiz, YRsiz) {show}: {full}component 0 \
+                    "The codestream's SIZ gives (XRsiz, YRsiz) {show}: {full}component 0 \
                      is sub-sampled. Y' comes first (component index 0), and Y' is the \
                      component sampled at each pixel."
                 ))
@@ -850,7 +1154,7 @@ impl App2E {
                     ),
                 )
                 .with_detail(format!(
-                    "The first codestream has Rsiz {rsiz:04X}h: {} ({t800} Table A.10), and an \
+                    "The codestream has Rsiz {rsiz:04X}h: {} ({t800} Table A.10), and an \
                      image of {width}x{height}. {} of {} lists no such combination of JPEG 2000 \
                      profile, operating level, sublevel and image frame size.",
                     named,
@@ -1015,7 +1319,7 @@ impl App2E {
                     "The HT-J2K codestream has no TLM marker.",
                 )
                 .with_detail(format!(
-                    "{table} requires a TLM marker segment; the main header of the first \
+                    "{table} requires a TLM marker segment; the main header of the \
                      codestream has {}.",
                     cs.main
                         .iter()
@@ -1033,7 +1337,7 @@ impl App2E {
                     "The HT-J2K codestream has a POC marker.",
                 )
                 .with_detail(format!(
-                    "{table} does not allow a POC marker segment; the first codestream has one \
+                    "{table} does not allow a POC marker segment; the codestream has one \
                          in its {}.",
                     if cs.in_main(j2k::POC) {
                         "main header"
@@ -1052,7 +1356,7 @@ impl App2E {
                 )
                 .with_detail(format!(
                     "{table} does not allow a PPM marker segment; the main header of the \
-                         first codestream has one."
+                         codestream has one."
                 ))
                 .with_location(loc.clone()),
             );
@@ -1079,7 +1383,7 @@ impl App2E {
                     )
                     .with_detail(format!(
                         "{table}: with progression order {} and {levels} decomposition levels \
-                         the tile is divided into tile-parts {what} ({n}); the first codestream \
+                         the tile is divided into tile-parts {what} ({n}); the codestream \
                          has {found}.",
                         super::progression_name(progression)
                     ))
@@ -1198,13 +1502,7 @@ mod tests {
     }
 
     fn codes(edition: App2EEdition, c: &[u8]) -> Vec<String> {
-        let e = ImageEssence {
-            path: "picture.mxf".into(),
-            frame_at: None,
-            frame_key: None,
-            descriptor: None,
-            codestream: FirstFrame::parse(c),
-        };
+        let e = ImageEssence::single("picture.mxf".into(), None, None, None, Frame::parse(c));
         App2E::new(edition)
             .check_codestream(&e)
             .into_iter()
@@ -1415,13 +1713,7 @@ mod tests {
         // A COC that differs from COD, and an RGN marker: two rows.
         let coc = (COC, vec![1u8, 0x01, 2, 4, 4, 0x40, 0x00, 0x77, 0x88, 0x88]);
         let c = ht(2, 2, 3, IRV_11, &[tlm(), coc, (RGN, vec![0, 0, 3])]);
-        let e = ImageEssence {
-            path: "picture.mxf".into(),
-            frame_at: None,
-            frame_key: None,
-            descriptor: None,
-            codestream: FirstFrame::parse(&c),
-        };
+        let e = ImageEssence::single("picture.mxf".into(), None, None, None, Frame::parse(&c));
         let files = std::collections::HashMap::from([(id, e)]);
         // The same CPL twice: its findings once.
         let found = codestream_issues([&cpl, &cpl].into_iter(), &files);
@@ -1432,16 +1724,113 @@ mod tests {
         assert_eq!(rows.len(), 2, "{found:#?}");
     }
 
+    /// Picture elements of `ht` codestreams: `(count, codestream)` per
+    /// group, in file order.
+    fn frames(groups: Vec<(u64, Frame)>, rest: Option<&str>) -> ImageEssence {
+        let mut e = ImageEssence::single("picture.mxf".into(), None, None, None, Frame::Encrypted);
+        e.frames.clear();
+        e.elements = 0;
+        for (count, codestream) in groups {
+            e.frames.push(Frames {
+                first: e.elements,
+                at: Some(1000 + e.elements),
+                key: None,
+                count,
+                codestream,
+            });
+            e.elements += count;
+        }
+        e.rest = rest.map(str::to_string);
+        e
+    }
+
+    #[test]
+    fn a_rule_broken_in_later_frames_is_reported_once_with_a_count() {
+        let good = Frame::parse(&ht(2, 2, 3, IRV_11, &[tlm()]));
+        let no_tlm = Frame::parse(&ht(2, 2, 3, IRV_11, &[]));
+        let broken = Frame::parse(&ht(2, 2, 0, IRV_11, &[tlm()]));
+        // Frames 1-4 good, 5-6 without TLM, 7 broken, 8-10 without TLM
+        // (a second group of the same shape would merge; another shape
+        // breaks the same rule here).
+        let no_tlm_poc = Frame::parse(&ht(2, 2, 3, IRV_11, &[(POC, vec![0, 0, 0, 1, 3, 3, 2])]));
+        let e = frames(
+            vec![(4, good), (2, no_tlm), (1, broken), (3, no_tlm_poc)],
+            None,
+        );
+        let found = App2E::new(App2EEdition::V2023).check_codestream(&e);
+        let tlm: Vec<_> = found
+            .iter()
+            .filter(|i| i.code == "ST2067-21:2023:I/HtTlmMissing")
+            .collect();
+        assert_eq!(tlm.len(), 1, "{found:#?}");
+        let detail = tlm[0].detail.as_deref().unwrap_or_default();
+        assert!(
+            detail.ends_with("Found in 5 of the 10 frames read, first in frame 5."),
+            "{detail}"
+        );
+        assert_eq!(tlm[0].location.offset, Some(1004));
+        let one: Vec<_> = found
+            .iter()
+            .filter(|i| i.code == "ST2067-21:2023:5.5.1/FrameNotOneCodestream")
+            .collect();
+        assert_eq!(one.len(), 1);
+        assert!(one[0]
+            .detail
+            .as_deref()
+            .unwrap_or_default()
+            .contains("frame 7 is not one JPEG 2000 codestream"));
+    }
+
+    #[test]
+    fn frames_not_read_are_a_notice() {
+        let (cpl, id) = ht_cpl();
+        let good = || Frame::parse(&ht(2, 2, 3, IRV_11, &[tlm()]));
+        // The browser: the first frame only.
+        let e = frames(
+            vec![(1, good())],
+            Some("the browser reads only the first frame"),
+        );
+        let files = std::collections::HashMap::from([(id, e)]);
+        let found = codestream_issues([&cpl].into_iter(), &files);
+        assert_eq!(found.len(), 1, "{found:#?}");
+        assert_eq!(found[0].code, "IMFERNO:Mxf/CodestreamNotChecked");
+        assert!(crate::diagnostics::marks_not_validated(&found[0]));
+        assert!(found[0]
+            .detail
+            .as_deref()
+            .unwrap_or_default()
+            .contains("the frames after the first 1 were not read: the browser"));
+        // A later frame not read.
+        let e = frames(
+            vec![
+                (2, good()),
+                (1, Frame::NotRead("a read failed".into())),
+                (3, good()),
+            ],
+            None,
+        );
+        let files = std::collections::HashMap::from([(id, e)]);
+        let found = codestream_issues([&cpl].into_iter(), &files);
+        let codes: Vec<_> = found.iter().map(|i| i.code.as_str()).collect();
+        assert_eq!(codes, ["IMFERNO:Mxf/CodestreamNotChecked"]);
+        assert!(found[0].detail.as_deref().unwrap_or_default().contains(
+            "1 of the 6 frames read could not be read, the first frame 3: a read failed"
+        ));
+        // Every frame read: no notice.
+        let files = std::collections::HashMap::from([(id, frames(vec![(6, good())], None))]);
+        assert!(codestream_issues([&cpl].into_iter(), &files).is_empty());
+    }
+
     #[test]
     fn a_first_frame_not_read_is_a_notice() {
         let (cpl, id) = ht_cpl();
-        let e = ImageEssence {
-            path: "picture.mxf".into(),
-            frame_at: None,
-            frame_key: None,
-            descriptor: None,
-            codestream: FirstFrame::NotRead("it was not found".into()),
-        };
+        let e = ImageEssence::single(
+            "picture.mxf".into(),
+            None,
+            None,
+            None,
+            Frame::NotRead("it was not found".into()),
+        );
         let files = std::collections::HashMap::from([(id, e)]);
         let found = codestream_issues([&cpl, &cpl].into_iter(), &files);
         let codes: Vec<_> = found.iter().map(|i| i.code.as_str()).collect();
@@ -1457,7 +1846,7 @@ mod tests {
             many.extend([(i % 255) as u8, 0, 0xff, 0x93]);
         }
         many.extend([0xff, 0xd9]);
-        assert!(matches!(FirstFrame::parse(&many), FirstFrame::NotRead(_)));
+        assert!(matches!(Frame::parse(&many), Frame::NotRead(_)));
     }
 
     #[test]
@@ -1505,13 +1894,13 @@ mod tests {
     /// whose table lists no HT-J2K, but CodestreamProfileNotListed, which
     /// `a_frame_is_one_codestream` shows.
     fn codes_with(edition: App2EEdition, descriptor: Node, c: &[u8]) -> Vec<String> {
-        let e = ImageEssence {
-            path: "picture.mxf".into(),
-            frame_at: None,
-            frame_key: None,
-            descriptor: Some(descriptor),
-            codestream: FirstFrame::parse(c),
-        };
+        let e = ImageEssence::single(
+            "picture.mxf".into(),
+            Some(descriptor),
+            None,
+            None,
+            Frame::parse(c),
+        );
         // SOC, SIZ, Lsiz, then Rsiz.
         let ht_in_2020 = edition == App2EEdition::V2020 && c.get(6).is_some_and(|b| b & 0x40 != 0);
         App2E::new(edition)
@@ -1523,13 +1912,13 @@ mod tests {
     }
 
     fn app2(edition: crate::validation::App2Edition, descriptor: Node, c: &[u8]) -> Vec<String> {
-        let e = ImageEssence {
-            path: "picture.mxf".into(),
-            frame_at: None,
-            frame_key: None,
-            descriptor: Some(descriptor),
-            codestream: FirstFrame::parse(c),
-        };
+        let e = ImageEssence::single(
+            "picture.mxf".into(),
+            Some(descriptor),
+            None,
+            None,
+            Frame::parse(c),
+        );
         App2E::applying_st2067_20(edition, true)
             .check_codestream(&e)
             .into_iter()
@@ -1693,13 +2082,7 @@ mod tests {
             ["ST2067-21:2023:5.5.2/CodestreamProfileNotListed"]
         );
         assert!(codes(App2EEdition::V2026, &c).is_empty());
-        let e = ImageEssence {
-            path: "picture.mxf".into(),
-            frame_at: None,
-            frame_key: None,
-            descriptor: None,
-            codestream: FirstFrame::parse(&c),
-        };
+        let e = ImageEssence::single("picture.mxf".into(), None, None, None, Frame::parse(&c));
         let found = App2E::new(App2EEdition::V2023).check_codestream(&e);
         assert_eq!(found[0].severity, crate::diagnostics::Severity::Warning);
         // A lossy profile at Sublevel 0, a 4k profile at HD.
@@ -1814,13 +2197,13 @@ mod tests {
     }
 
     fn details(edition: App2EEdition, descriptor: Option<Node>, c: &[u8]) -> Vec<String> {
-        let e = ImageEssence {
-            path: "picture.mxf".into(),
-            frame_at: None,
-            frame_key: None,
+        let e = ImageEssence::single(
+            "picture.mxf".into(),
             descriptor,
-            codestream: FirstFrame::parse(c),
-        };
+            None,
+            None,
+            Frame::parse(c),
+        );
         App2E::new(edition)
             .check_codestream(&e)
             .into_iter()
@@ -1967,13 +2350,7 @@ mod tests {
         c: &[u8],
         skip: &[&str],
     ) -> Vec<String> {
-        let e = ImageEssence {
-            path: "picture.mxf".into(),
-            frame_at: None,
-            frame_key: key,
-            descriptor: Some(d),
-            codestream: FirstFrame::parse(c),
-        };
+        let e = ImageEssence::single("picture.mxf".into(), Some(d), None, key, Frame::parse(c));
         App2E::new(edition)
             .check_codestream(&e)
             .into_iter()
@@ -2132,13 +2509,13 @@ mod tests {
         )
         .is_empty());
         // Header metadata, read when the first frame is not.
-        let e = ImageEssence {
-            path: "picture.mxf".into(),
-            frame_at: None,
-            frame_key: None,
-            descriptor: Some(bare),
-            codestream: FirstFrame::NotRead("past what imferno reads".into()),
-        };
+        let e = ImageEssence::single(
+            "picture.mxf".into(),
+            Some(bare),
+            None,
+            None,
+            Frame::NotRead("past what imferno reads".into()),
+        );
         let codes: Vec<String> = App2E::new(App2EEdition::V2020)
             .check_codestream(&e)
             .into_iter()
@@ -2231,6 +2608,10 @@ mod tests {
             found(App2EEdition::V2026, cdci("1"), None, &sampled(Y422, 0), &[]),
             ["ST2067-21:2026:6.2.3.8/Sampling444"]
         );
+        assert_eq!(
+            found(App2EEdition::V2023, cdci("1"), None, &sampled(Y422, 0), &[]),
+            ["ST2067-21:2023:5.2.2.8/Sampling444"]
+        );
         // 4:2:2 described, 4:4:4 coded; or the chroma on odd Y' samples.
         assert_eq!(
             found(
@@ -2291,6 +2672,16 @@ mod tests {
                 &[]
             ),
             ["ST2067-21:2026:7.1.2/RgbaDescriptorSubsampled"]
+        );
+        assert_eq!(
+            found(
+                App2EEdition::V2023,
+                rgba.clone(),
+                None,
+                &sampled(Y422, 0),
+                &[]
+            ),
+            ["ST2067-21:2023:6.1.1/RgbaDescriptorSubsampled"]
         );
         // None of them in 2016 or ST 2067-20.
         assert!(found(

@@ -273,6 +273,57 @@ fn large_track_file_essence_scans_are_reported_not_run() {
     assert!(!report.is_fully_validated);
 }
 
+/// Over 64 MiB, the browser reads only the first frame of an Image Track
+/// File, and the CodestreamNotChecked notice names the frames it did not
+/// read; on disk every frame is read and there is no notice.
+#[test]
+fn large_image_track_files_have_their_first_frame_read() {
+    let (name, recipe) = recipes()
+        .into_iter()
+        .find(|(n, _)| n.starts_with("presets/app2e2020-base"))
+        .expect("a preset");
+    let imp = Imp::from_recipe(&recipe).unwrap_or_else(|e| panic!("{name}: {e}"));
+    let tmp = tempfile::tempdir().expect("tempdir");
+    imp.write_to_dir(tmp.path().join(&name)).expect("write");
+    let dir = tmp.path().join(&name).canonicalize().unwrap();
+    let options = ValidationOptions {
+        skip_hashes: true,
+        ..Default::default()
+    };
+    let notice = "IMFERNO:Mxf/CodestreamNotChecked";
+    let native = Imferno::parse(read_dir(&dir).unwrap())
+        .unwrap()
+        .validate(&options);
+    assert!(native.info.iter().all(|i| i.code != notice));
+    let mut files = corpus_tests::random_access::package_files(&dir);
+    for mxf in std::fs::read_dir(&dir)
+        .unwrap()
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| p.extension().is_some_and(|x| x == "mxf"))
+    {
+        files.insert(
+            mxf.clone(),
+            Box::new(Padded {
+                bytes: std::fs::read(&mxf).unwrap(),
+                len: 80 * 1024 * 1024,
+            }),
+        );
+    }
+    let (report, _) = corpus_tests::random_access::validate_with_files(&dir, files, &options);
+    let report = report.expect("parses");
+    let notices: Vec<_> = report.info.iter().filter(|i| i.code == notice).collect();
+    assert_eq!(notices.len(), 1, "{:#?}", findings(&report));
+    let detail = notices[0].detail.as_deref().unwrap_or_default();
+    assert!(
+        detail.contains(
+            "the frames after the first 1 were not read: the browser reads only the first frame"
+        ),
+        "{detail}"
+    );
+    assert!(!report.is_fully_validated);
+}
+
 /// A file read past its read limits gives no findings from the incomplete
 /// read (a Critical PartitionPackParseFailed, an Error RandomIndexPackMissing,
 /// ...): only the `EssenceChecksNotRun` notice, and the report is not fully

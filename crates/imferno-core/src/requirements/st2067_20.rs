@@ -13,9 +13,7 @@ use crate::diagnostics::rule::Spec;
 
 /// The codestream itself.
 pub(crate) const J2K: &str =
-    "not checked: imferno reads the main header and tile-part headers of the first frame's codestream only, and does not check this there";
-/// Checked on the first frame's codestream only.
-pub(crate) const FIRST_FRAME: &str = "checked on the codestream of the first frame of each Image Track File a CPL plays; the other frames are not read";
+    "not checked: imferno reads the main header and tile-part headers of the codestream of each frame only, and does not check this there";
 /// Checked on the sub-descriptor's copy of the codestream values.
 pub(crate) const J2K_COPY: &str = "checked on the values the CPL's JPEG 2000 sub-descriptor copies from the codestream; the codestream itself is not compared";
 /// How the picture was scanned or captured.
@@ -46,7 +44,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     nc(&["4.2", "4.2"], Shall, "Track Files conform to ST 379-1 (Generic Container)", GC),
     na(&["4.3", "4.3"], Shall, "Track Files use the shim parameter values of Table 1", SHIM),
     // 5.1 Image essence
-    nc(&["5.1.1", "5.1.1"], Shall, "Image essence consists of image frames, each a rectangular pixel array", J2K),
+    c(&["5.1.1", "5.1.1"], Shall, "Image essence consists of image frames, each a rectangular pixel array", &["FrameNotOneCodestream"]),
     c(&["5.1.2", "5.1.2"], Shall, "Image frames fit a combination of characteristics of Table 2", &["ImageCharacteristics"]),
     na(&["5.1.3.2.1", "5.1.3.2.1"], Shall, "Implementations support progressive and interlaced frames", READERS),
     nm(&["5.1.3.2.2", "5.1.3.2.2"], Shall, "A progressive frame is one complete frame, scanned left to right and top to bottom", SCAN),
@@ -63,12 +61,12 @@ pub(crate) static ENTRIES: &[Entry] = &[
     nc(&["5.1.3.9", "5.1.3.9"], Shall, "In 4:4:4 sampling each component is sampled at every pixel", J2K),
     nc(&["5.1.3.9", "5.1.3.9"], Shall, "In 4:2:2 sampling C'B and C'R are halved horizontally, co-sited with even Y' samples", J2K),
     nm(&["5.1.3.10", "5.1.3.10"], Shall, "The two images of a stereoscopic pair are coincident in time", STEREO_TIME),
-    part(&["5.1.4.1", "5.1.4.1"], Shall, "Each frame (progressive) or field (interlaced) is one codestream", FIRST_FRAME, &["FrameNotOneCodestream"]),
+    c(&["5.1.4.1", "5.1.4.1"], Shall, "Each frame (progressive) or field (interlaced) is one codestream", &["FrameNotOneCodestream"]),
     nc(&["5.1.4.1", "5.1.4.1"], Shall, "The JPEG 2000 profile and level are one of Table 5", "needs ISO/IEC 15444-1 Amd 3 text: which profile and level a codestream's Rsiz names, and the codestream constraints of the Broadcast Contribution profiles, are those of ISO/IEC 15444-1:2004/Amd 3, which this edition cites and imferno does not have; the table is read as the profiles a file is expected to use, as the ST 2067-21 tables from 2020 on"),
     nc(&["5.1.4.2", "5.1.4.2"], Shall, "Codestream components are ordered as Table 6 gives", J2K),
     // 6.1 Image Track Files
     sum(&["6.1.1", "6.1.1"], Shall, "Image Track Files contain image essence that conforms to Clause 5", &["5"]),
-    part(&["6.1.2", "6.1.2"], Shall, "Image Track Files conform to ST 422", "the Picture Essence Coding is checked to be JPEG 2000, and the JPEG 2000 sub-descriptor of the Track File against the main header of its first frame's codestream; the essence container and the wrapping of the codestreams are not checked against ST 422, and the other frames are not read", &["J2KRequired", "CodestreamSubDescriptorMismatch"]),
+    part(&["6.1.2", "6.1.2"], Shall, "Image Track Files conform to ST 422", "the Picture Essence Coding is checked to be JPEG 2000, and the JPEG 2000 sub-descriptor of the Track File against the main header of the codestream of each frame; the essence container and the wrapping of the codestreams are not checked against ST 422", &["J2KRequired", "CodestreamSubDescriptorMismatch"]),
     nc(&["6.1.2", "6.1.2"], Shall, "Progressive essence is wrapped in ST 422 mode P1 (frame wrapping)", WRAP),
     nc(&["6.1.2", "6.1.2"], Shall, "Interlaced essence is wrapped in ST 422 mode I1 (one field per KLV element)", WRAP),
     nc(&["6.1.2", "6.1.2"], Shall, "The Top-Level File Package references a CDCI descriptor (Y'C'BC'R) or an RGBA descriptor (R'G'B')", DESCRIPTOR_KIND),
@@ -108,7 +106,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     c(&["6.1.2.2.1", "6.1.2.2.1"], ShallNot, "Table 9: PaletteLayout is not present", &["PaletteLayout"]),
     c(&["6.1.2.2.2", "6.1.2.2.2"], Shall, "ComponentMaxRef and ComponentMinRef follow Table 10", &["ComponentRefValues"]),
     // Table 11
-    part(&["6.1.2.3.1", "6.1.2.3.1"], Shall, "Table 11: ComponentDepth is present and equals the pixel bit depth", "presence is checked, and the value of the Track File's descriptor against the bit depth of its first frame's codestream; the other frames are not read", &["ComponentDepth", "ComponentDepthValue"]),
+    c(&["6.1.2.3.1", "6.1.2.3.1"], Shall, "Table 11: ComponentDepth is present and equals the pixel bit depth", &["ComponentDepth", "ComponentDepthValue"]),
     c(&["6.1.2.3.1", "6.1.2.3.1"], Shall, "Table 11: VerticalSubsampling is 01h", &["VerticalSubsampling"]),
     c(&["6.1.2.3.1", "6.1.2.3.1"], Shall, "Table 11: ColorSiting is present and 00h", &["ColorSiting"]),
     c(&["6.1.2.3.1", "6.1.2.3.1"], ShallNot, "Table 11: ReversedByteOrder is not present", &["ReversedByteOrder"]),

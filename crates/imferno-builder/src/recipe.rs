@@ -1447,8 +1447,9 @@ enum Mutation {
 
 /// What to do to a Track File.
 enum Change {
-    /// A change to every JPEG 2000 codestream of a picture Track File.
-    Codestream(crate::j2k::CodestreamEdit),
+    /// A change to every JPEG 2000 codestream of a picture Track File, or
+    /// to that of one essence element.
+    Codestream(Option<usize>, crate::j2k::CodestreamEdit),
     Status(Which, PartitionStatus),
     OperationalPattern(Ul),
     EssenceContainers(Vec<Ul>),
@@ -1910,51 +1911,67 @@ fn parse_mutation(m: &MutationSpec, r: &Recipe) -> Result<Mutation, RecipeError>
             Change::Essence(old.to_string(), new.to_string())
         }
         "essence_key" => Change::EssenceKey(Ul::parse_urn(v).ok_or_else(|| bad("not a UL"))?),
-        f if f.starts_with("codestream/") => {
+        f if f.starts_with("codestream/") || f.starts_with("codestream#") => {
             use crate::j2k::{marker_by_name, CodestreamEdit};
             if r.track_files
                 .iter()
                 .find(|t| t.role == role)
                 .is_none_or(|t| t.kind != "picture")
             {
-                return Err(bad("codestream/ applies to a picture Track File"));
+                return Err(bad(
+                    "codestream/ and codestream#<n>/ apply to a picture Track File",
+                ));
             }
             let marker = |name: &str| {
                 marker_by_name(name).ok_or_else(|| {
                     bad("a marker: SIZ, CAP, COD, COC, TLM, QCD, QCC, RGN, POC, PPM or COM")
                 })
             };
-            let op = &f["codestream/".len()..];
-            Change::Codestream(match op {
-                "tile_parts" => CodestreamEdit::TileParts(match v {
-                    "one" => 1,
-                    n => n
-                        .parse()
-                        .ok()
-                        .filter(|n| (1..=65_535).contains(n))
-                        .ok_or_else(|| bad("one, or a number of tile-parts from 1 to 65535"))?,
-                }),
-                "trailing" => CodestreamEdit::Trailing(
-                    v.strip_prefix("hex:")
-                        .and_then(hex)
-                        .ok_or_else(|| bad("hex:<bytes>"))?,
-                ),
-                m if m.starts_with("patch/") => {
-                    let (off, bytes) = v
-                        .strip_prefix("patch:")
-                        .and_then(|t| t.split_once(':'))
-                        .and_then(|(o, b)| Some((o.parse().ok()?, hex(b)?)))
-                        .ok_or_else(|| bad("patch:<offset>:<hex bytes>"))?;
-                    CodestreamEdit::Patch(marker(&m["patch/".len()..])?, off, bytes)
+            // `codestream/<op>` changes every codestream,
+            // `codestream#<n>/<op>` that of essence element n only.
+            let (only, op) = match f.strip_prefix("codestream#") {
+                Some(rest) => {
+                    let (n, op) = rest
+                        .split_once('/')
+                        .and_then(|(n, op)| Some((n.parse::<usize>().ok()?, op)))
+                        .ok_or_else(|| bad("codestream#<n>/<op>"))?;
+                    (Some(n), op)
                 }
-                m if v == "remove" => CodestreamEdit::Remove(marker(m)?),
-                m => CodestreamEdit::Add(
-                    marker(m)?,
-                    v.strip_prefix("add:hex:")
-                        .and_then(hex)
-                        .ok_or_else(|| bad("remove or add:hex:<segment body>"))?,
-                ),
-            })
+                None => (None, &f["codestream/".len()..]),
+            };
+            Change::Codestream(
+                only,
+                match op {
+                    "tile_parts" => CodestreamEdit::TileParts(match v {
+                        "one" => 1,
+                        n => n
+                            .parse()
+                            .ok()
+                            .filter(|n| (1..=65_535).contains(n))
+                            .ok_or_else(|| bad("one, or a number of tile-parts from 1 to 65535"))?,
+                    }),
+                    "trailing" => CodestreamEdit::Trailing(
+                        v.strip_prefix("hex:")
+                            .and_then(hex)
+                            .ok_or_else(|| bad("hex:<bytes>"))?,
+                    ),
+                    m if m.starts_with("patch/") => {
+                        let (off, bytes) = v
+                            .strip_prefix("patch:")
+                            .and_then(|t| t.split_once(':'))
+                            .and_then(|(o, b)| Some((o.parse().ok()?, hex(b)?)))
+                            .ok_or_else(|| bad("patch:<offset>:<hex bytes>"))?;
+                        CodestreamEdit::Patch(marker(&m["patch/".len()..])?, off, bytes)
+                    }
+                    m if v == "remove" => CodestreamEdit::Remove(marker(m)?),
+                    m => CodestreamEdit::Add(
+                        marker(m)?,
+                        v.strip_prefix("add:hex:")
+                            .and_then(hex)
+                            .ok_or_else(|| bad("remove or add:hex:<segment body>"))?,
+                    ),
+                },
+            )
         }
         "remove_set" => {
             let class = v.trim();
@@ -2623,8 +2640,17 @@ fn apply(tf: &mut TrackFile, change: Change) -> Result<(), RecipeError> {
             model.essence.elements[k] = text.replacen(&old, &new, 1).into_bytes();
         }
         Change::EssenceKey(key) => model.essence.key = key,
-        Change::Codestream(e) => {
+        Change::Codestream(only, e) => {
+            if only.is_some_and(|n| n >= model.essence.elements.len()) {
+                return Err(invalid(format!(
+                    "codestream#{}: the Track File has no such element",
+                    only.unwrap_or_default()
+                )));
+            }
             for (k, frame) in model.essence.elements.iter_mut().enumerate() {
+                if only.is_some_and(|n| n != k) {
+                    continue;
+                }
                 *frame = crate::j2k::edit(frame, &e).ok_or_else(|| {
                     invalid(format!(
                         "codestream: essence element {k} has no main header {e:?} applies to"

@@ -1,0 +1,24 @@
+format = 5
+name = "ht-ppm-present-second-frame"
+case = "mutations/st2067-21-2026/ht-ppm-present-second-frame"
+seed = 11
+description = 'The App #2E 2026 "app2e2026-b12-ht-nott" package with one change: in the picture Track File, the JPEG 2000 codestream of essence element 2 has a PPM marker segment in its main header, of the body 00 00 00 00 00. This breaks ST 2067-21:2026 Annex H (ht ppm present), reported as an error.'
+expect = "ST2067-21:2026:H/HtPpmPresent Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+bits = 12
+ht = true
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[cpl]]
+app = "app2e2026"
+track_files = ["picture", "audio"]
+
+[[mutation]]
+target = "trackfile/picture/codestream#1/PPM"
+value = "add:hex:0000000000"

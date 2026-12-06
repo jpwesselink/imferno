@@ -2705,6 +2705,19 @@
     },
     {
       "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with these changes: the ApplicationIdentification of the ExtensionProperties in the CPL gets MaxCLL, MaxCLL and MaxFALL elements after it; in the picture Track File, the ColorPrimaries and TransferCharacteristic of the File Descriptor are set to the UL 060e2b34.0401010d.04010101.03060000 and the UL 060e2b34.0401010d.04010101.010a0000. This breaks ST 2067-21:2020 §7.5 (max CLL max FALL repeated), reported as an error.",
+      "expected": {
+        "code": "ST2067-21:2020:7.5/MaxCLLMaxFALLRepeated",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-21-2020/max-cll-max-fall-repeated",
+      "rule": "The Main Image is COLOR.6 or COLOR.7, and the CPL's ExtensionProperties holds MaxCLL or MaxFALL more than once: zero or one of each is allowed.",
+      "standard": "ST 2067-21:2020",
+      "title": "Max CLL max FALL repeated"
+    },
+    {
+      "base": "presets/app2e2020-base",
       "description": "The App #2E 2020 base package with these changes: in the picture Track File, the ColorPrimaries and TransferCharacteristic of the File Descriptor are set to the UL 060e2b34.0401010d.04010101.03060000 and the UL 060e2b34.0401010d.04010101.010a0000. This goes against the recommendation of ST 2067-21:2020 §7.5 (max CLL max FALL); imferno reports it as a notice.",
       "expected": {
         "code": "ST2067-21:2020:7.5/MaxCLLMaxFALL",
@@ -4171,7 +4184,7 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with these changes: in the picture Track File, the PictureCompression of the File Descriptor is set to the UL 060e2b34.0401010d.04010202.03010403; bytes 1 to 2 of the body of the SIZ marker segment of each JPEG 2000 codestream are set to 06 11; the Rsiz of the JPEG2000SubDescriptor is set to the bytes 0611. This goes against the recommendation of ST 2067-21:2020 §5.5.2 (J2K profile not allowed); imferno reports it as a warning.",
+      "description": "The App #2E 2020 base package with these changes: in the picture Track File, the PictureCompression of the File Descriptor is set to the UL 060e2b34.0401010d.04010202.03010407; bytes 1 to 2 of the body of the SIZ marker segment of each JPEG 2000 codestream are set to 06 13; the Rsiz of the JPEG2000SubDescriptor is set to the bytes 0613. This goes against the recommendation of ST 2067-21:2020 §5.5.2 (J2K profile not allowed); imferno reports it as a warning.",
       "expected": {
         "also": [
           "ST2067-21:2020:5.5.2/CodestreamProfileNotListed"
@@ -4187,7 +4200,7 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with these changes: in the picture Track File, the PictureCompression of the File Descriptor is set to the UL 060e2b34.0401010d.04010202.03010303; bytes 1 to 2 of the body of the SIZ marker segment of each JPEG 2000 codestream are set to 05 11; the Rsiz of the JPEG2000SubDescriptor is set to the bytes 0511. This goes against the recommendation of ST 2067-21:2020 §5.5.2 (J2K4K resolution); imferno reports it as a warning.",
+      "description": "The App #2E 2020 base package with these changes: in the picture Track File, the PictureCompression of the File Descriptor is set to the UL 060e2b34.0401010d.04010202.03010307; bytes 1 to 2 of the body of the SIZ marker segment of each JPEG 2000 codestream are set to 05 13; the Rsiz of the JPEG2000SubDescriptor is set to the bytes 0513. This goes against the recommendation of ST 2067-21:2020 §5.5.2 (J2K4K resolution); imferno reports it as a warning.",
       "expected": {
         "also": [
           "ST2067-21:2020:5.5.2/CodestreamProfileNotListed"
@@ -4333,7 +4346,7 @@
     },
     {
       "base": "presets/app2e2026-base",
-      "description": "The App #2E 2026 base package with these changes: in the picture Track File, the PictureCompression of the File Descriptor is set to the UL 060e2b34.0401010d.04010202.03010403; bytes 1 to 2 of the body of the SIZ marker segment of each JPEG 2000 codestream are set to 06 11; the Rsiz of the JPEG2000SubDescriptor is set to the bytes 0611. This goes against the recommendation of ST 2067-21:2026 §6.5.2 (J2K8K resolution); imferno reports it as a warning.",
+      "description": "The App #2E 2026 base package with these changes: in the picture Track File, the PictureCompression of the File Descriptor is set to the UL 060e2b34.0401010d.04010202.03010407; bytes 1 to 2 of the body of the SIZ marker segment of each JPEG 2000 codestream are set to 06 13; the Rsiz of the JPEG2000SubDescriptor is set to the bytes 0613. This goes against the recommendation of ST 2067-21:2026 §6.5.2 (J2K8K resolution); imferno reports it as a warning.",
       "expected": {
         "also": [
           "ST2067-21:2026:6.5.2/CodestreamProfileNotListed"
@@ -4525,9 +4538,52 @@
       },
       "kind": "mutation",
       "name": "mutations/st2067-21-2020/codestream-profile-constraints",
-      "rule": "The main header or a tile-part header of the codestream breaks a codestream restriction of the Broadcast Contribution or IMF profile its Rsiz names (ITU-T T.800 Tables A.48 to A.54): the operating level or sublevel, image size, tiles, image and tile origin, sub-sampling, number of components, bit depth, RGN, PPM and PPT markers, COD, COC, QCD and QCC outside the main header, decomposition levels, layers, code-block size and style, transform, precincts, progression order, POC marker, tile-parts or TLM marker. The maximum components sampling rate and compressed bit rate of the level are not checked: they need the frame rate and the size of every frame. Not checked for ST 2067-21:2016, whose profiles are those of ISO/IEC 15444-1:2004/Amd 7, a text imferno does not have.",
+      "rule": "The main header or a tile-part header of the codestream breaks a codestream restriction of the Broadcast Contribution or IMF profile its Rsiz names (ITU-T T.800 Tables A.48 to A.54): the operating level or sublevel, image size, tiles, image and tile origin, sub-sampling, number of components, bit depth, RGN, PPM and PPT markers, COD, COC, QCD and QCC outside the main header, decomposition levels, layers, code-block size and style, transform, precincts, progression order, POC marker, tile-parts or TLM marker. The maximum components sampling rate and compressed bit rate of the level are OperatingLevelSamplingRate and OperatingLevelBitRate. Not checked for ST 2067-21:2016, whose profiles are those of ISO/IEC 15444-1:2004/Amd 7, a text imferno does not have.",
       "standard": "ST 2067-21:2020",
       "title": "Codestream profile constraints"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with these changes: in the picture Track File, the PictureCompression of the File Descriptor is set to the UL 060e2b34.0401010d.04010202.03010203; bytes 1 to 2 of the body of the SIZ marker segment of each JPEG 2000 codestream are set to 04 11; the Rsiz of the JPEG2000SubDescriptor is set to the bytes 0411. This breaks ST 2067-21:2020 §5.5.2 (operating level sampling rate), reported as an error.",
+      "expected": {
+        "code": "ST2067-21:2020:5.5.2/OperatingLevelSamplingRate",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-21-2020/operating-level-sampling-rate",
+      "rule": "The components sampling rate of the codestream, its samples times the codestreams per second, is above the maximum of the operating level its Rsiz names (ITU-T T.800 Tables A.49, A.50, A.53). Not checked for ST 2067-21:2016, whose profiles are those of ISO/IEC 15444-1:2004/Amd 7, a text imferno does not have.",
+      "standard": "ST 2067-21:2020",
+      "title": "Operating level sampling rate"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with these changes: in the picture Track File, the PictureCompression of the File Descriptor is set to the UL 060e2b34.0401010d.04010202.03010207; bytes 1 to 2 of the body of the SIZ marker segment of each JPEG 2000 codestream are set to 04 13; the Rsiz of the JPEG2000SubDescriptor is set to the bytes 0413; the JPEG 2000 codestream of essence element 2 holds 1100000 bytes of tile data. This breaks ST 2067-21:2020 §5.5.2 (operating level bit rate), reported as an error.",
+      "expected": {
+        "code": "ST2067-21:2020:5.5.2/OperatingLevelBitRate",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-21-2020/operating-level-bit-rate",
+      "rule": "A frame is larger than the operating level of its JPEG 2000 profile allows: the size of its codestream (both codestreams of an interlaced frame) times the frame rate is above the maximum compressed bit rate of the level or sublevel its Rsiz names (ITU-T T.800 Tables A.49, A.50, A.54). Not checked for ST 2067-21:2016, whose profiles are those of ISO/IEC 15444-1:2004/Amd 7, a text imferno does not have.",
+      "standard": "ST 2067-21:2020",
+      "title": "Operating level bit rate"
+    },
+    {
+      "base": "presets/app2e2020-ycc-i25",
+      "description": "The App #2E 2020 \"app2e2020-ycc-i25\" package with one change: in the picture Track File, bytes 7 to 10 of the body of the SIZ marker segment of the JPEG 2000 codestream of essence element 2 are set to 00 00 02 1B. This breaks ST 2067-21:2020 §5.2.2.4 (interlaced lines odd), reported as an error.",
+      "expected": {
+        "also": [
+          "ST2067-21:2020:6.2.1.1/StoredSize",
+          "ST2067-21:2020:6.1.1/CodestreamSubDescriptorMismatch"
+        ],
+        "code": "ST2067-21:2020:5.2.2.4/InterlacedLinesOdd",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-21-2020/interlaced-lines-odd",
+      "rule": "An interlaced frame has an odd number of lines: the image heights (Ysiz - YOsiz) of the codestreams of its two fields add up to an odd number.",
+      "standard": "ST 2067-21:2020",
+      "title": "Interlaced lines odd"
     },
     {
       "base": "presets/app2e2020-base",

@@ -1950,6 +1950,12 @@ fn parse_mutation(m: &MutationSpec, r: &Recipe) -> Result<Mutation, RecipeError>
                             .filter(|n| (1..=65_535).contains(n))
                             .ok_or_else(|| bad("one, or a number of tile-parts from 1 to 65535"))?,
                     }),
+                    "tile_data" => CodestreamEdit::TileData(
+                        v.parse()
+                            .ok()
+                            .filter(|n| *n <= 1 << 26)
+                            .ok_or_else(|| bad("a number of bytes of tile data, at most 64 MiB"))?,
+                    ),
                     "trailing" => CodestreamEdit::Trailing(
                         v.strip_prefix("hex:")
                             .and_then(hex)

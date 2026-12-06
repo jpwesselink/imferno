@@ -1,0 +1,31 @@
+format = 5
+name = "interlaced-lines-odd"
+case = "mutations/st2067-21-2020/interlaced-lines-odd"
+seed = 49
+description = 'The App #2E 2020 "app2e2020-ycc-i25" package with one change: in the picture Track File, bytes 7 to 10 of the body of the SIZ marker segment of the JPEG 2000 codestream of essence element 2 are set to 00 00 02 1B. This breaks ST 2067-21:2020 §5.2.2.4 (interlaced lines odd), reported as an error.'
+expect = "ST2067-21:2020:5.2.2.4/InterlacedLinesOdd Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+color = "ycc"
+layout = "interlaced"
+rate = "25/1"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+rate = "25/1"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+rate = "25/1"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/codestream#1/patch/SIZ"
+value = "patch:6:0000021b"

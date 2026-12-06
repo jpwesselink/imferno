@@ -989,6 +989,7 @@ impl App2E {
                     self.check_picture_essence_coding_2016(cpl, &mut issues);
                     // 2016 §7.2: MaxCLL / MaxFALL for COLOR.6 / COLOR.7.
                     self.check_hdr_metadata_all(cpl, &mut issues);
+                    self.check_max_cll_max_fall_instances(cpl, &mut issues);
                     // 2016 §6.2: Component Max/Min Ref per Table 6 and
                     // ST 2067-20 Table 10.
                     self.check_component_ref_values_all(cpl, &mut issues);
@@ -1005,6 +1006,7 @@ impl App2E {
                 self.validate_homogeneous_image_essence(cpl, &mut issues);
                 self.validate_segment_duration(cpl, &mut issues);
                 self.validate_descriptor_completeness(cpl, &mut issues);
+                self.check_max_cll_max_fall_instances(cpl, &mut issues);
             }
         }
         issues
@@ -1081,6 +1083,77 @@ impl App2E {
                 );
             }
         }
+    }
+
+    /// At most one MaxCLL and one MaxFALL in ExtensionProperties when the
+    /// Main Image is COLOR.6 or COLOR.7 (2016 §7.2, 2020 and 2023 §7.5,
+    /// 2026 §8.3.3), counted in the CPL document.
+    fn check_max_cll_max_fall_instances(
+        &self,
+        cpl: &CompositionPlaylist,
+        issues: &mut Vec<ValidationIssue>,
+    ) {
+        let Some(xml) = cpl.source_xml.as_deref() else {
+            return;
+        };
+        let Some(system) = cpl
+            .essence_descriptor_list
+            .iter()
+            .flat_map(|edl| &edl.essence_descriptors)
+            .find_map(|ed| {
+                let (cp, tc, ce) = if let Some(rgba) = &ed.rgba_descriptor {
+                    (
+                        rgba.color_primaries.as_ref()?,
+                        rgba.transfer_characteristic.as_ref()?,
+                        None,
+                    )
+                } else {
+                    let cdci = ed.cdci_descriptor.as_ref()?;
+                    (
+                        cdci.color_primaries.as_ref()?,
+                        cdci.transfer_characteristic.as_ref()?,
+                        cdci.coding_equations.as_ref(),
+                    )
+                };
+                ColorSystem::from_components(cp, tc, ce)
+                    .filter(|s| matches!(s, ColorSystem::Color6 | ColorSystem::Color7))
+            })
+        else {
+            return;
+        };
+        let (cll, fall) = crate::cpl::count_max_cll_max_fall(xml);
+        let repeated: Vec<String> = [("MaxCLL", cll), ("MaxFALL", fall)]
+            .into_iter()
+            .filter(|(_, n)| *n > 1)
+            .map(|(name, n)| format!("{n} {name}"))
+            .collect();
+        if repeated.is_empty() {
+            return;
+        }
+        issues.extend(
+            self.issue(
+                &st2067_21::MaxCLLMaxFALLRepeated,
+                format!(
+                    "The CPL has {} elements; with a {} image it may have at most one of each.",
+                    repeated.join(" and "),
+                    system.designator()
+                ),
+            )
+            .with_detail(format!(
+                "The ExtensionProperties of the CPL holds {}. The Main Image is {}, and then \
+                 ExtensionProperties holds zero or one MaxCLL and zero or one MaxFALL.",
+                repeated.join(" and "),
+                system.designator()
+            ))
+            .with_location(Location::cpl_element(
+                cpl.id,
+                if cll > 1 {
+                    "ExtensionProperties/MaxCLL[2]"
+                } else {
+                    "ExtensionProperties/MaxFALL[2]"
+                },
+            )),
+        );
     }
 
     /// MaxCLL / MaxFALL note for every image descriptor.

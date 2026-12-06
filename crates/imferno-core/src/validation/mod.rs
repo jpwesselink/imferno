@@ -11693,6 +11693,107 @@ mod tests {
             .any(|i| i.code == "ST2067-21:2016:7.2/MaxCLLMaxFALL" && i.severity == Severity::Info));
     }
 
+    /// 2016 §7.2, 2020 and 2023 §7.5, 2026 §8.3.3: with COLOR.6 or COLOR.7,
+    /// zero or one MaxCLL and zero or one MaxFALL, counted in the CPL
+    /// document; a repeat no longer stops the CPL from being read.
+    #[test]
+    fn max_cll_and_max_fall_are_not_repeated() {
+        let ns = crate::cpl::ST2067_21_NAMESPACE;
+        let doc = |cll: usize, fall: usize| {
+            format!(
+                "<CompositionPlaylist xmlns=\"http://www.smpte-ra.org/schemas/2067-3/2016\">\
+                 <ExtensionProperties>{}{}<MaxCLL>5</MaxCLL></ExtensionProperties>\
+                 </CompositionPlaylist>",
+                format!("<MaxCLL xmlns=\"{ns}\">1000</MaxCLL>").repeat(cll),
+                format!("<n:MaxFALL xmlns:n=\"{ns}\">400</n:MaxFALL>").repeat(fall),
+            )
+        };
+        // The unprefixed MaxCLL in the CPL namespace is not ST 2067-21's.
+        assert_eq!(crate::cpl::count_max_cll_max_fall(&doc(2, 1)), (2, 1));
+        assert_eq!(crate::cpl::count_max_cll_max_fall(&doc(0, 3)), (0, 3));
+        let ext: ExtensionProperties = quick_xml::de::from_str(
+            "<ExtensionProperties><MaxCLL>9</MaxCLL><MaxCLL>8</MaxCLL><MaxFALL>7</MaxFALL></ExtensionProperties>",
+        )
+        .expect("a repeat is read");
+        assert_eq!((ext.max_cll, ext.max_fall), (Some(9), Some(7)));
+
+        let uri = "http://www.smpte-ra.org/schemas/2067-21/2016";
+        let c6 = |uri: &str, cll: usize, fall: usize| {
+            let mut cpl = with_app_id_uri(
+                rgba_frame(
+                    4096,
+                    2160,
+                    (24, 1),
+                    (ColorPrimaries::P3D65, TransferCharacteristic::PqSt2084),
+                    (0, 4095),
+                ),
+                uri,
+            );
+            cpl.source_xml = Some(doc(cll, fall));
+            cpl
+        };
+        let repeated = |v: &dyn ConstraintsValidator, cpl: &CompositionPlaylist| -> Vec<String> {
+            v.validate_cpl(cpl)
+                .into_iter()
+                .map(|i| i.code)
+                .filter(|c| c.ends_with("/MaxCLLMaxFALLRepeated"))
+                .collect()
+        };
+        let cases: [(&dyn ConstraintsValidator, &str); 4] = [
+            (&App2E2016, "ST2067-21:2016:7.2/MaxCLLMaxFALLRepeated"),
+            (&App2E2020, "ST2067-21:2020:7.5/MaxCLLMaxFALLRepeated"),
+            (&App2E2023, "ST2067-21:2023:7.5/MaxCLLMaxFALLRepeated"),
+            (&App2E2026, "ST2067-21:2026:8.3.3/MaxCLLMaxFALLRepeated"),
+        ];
+        // None at all is the MaxCLLMaxFALL notice (0..1: optional).
+        let mut none = c6(uri, 0, 0);
+        none.source_xml = None;
+        for (v, code) in [
+            (
+                &App2E2020 as &dyn ConstraintsValidator,
+                "ST2067-21:2020:7.5/MaxCLLMaxFALL",
+            ),
+            (&App2E2023, "ST2067-21:2023:7.5/MaxCLLMaxFALL"),
+            (&App2E2026, "ST2067-21:2026:8.3.3/MaxCLLMaxFALL"),
+        ] {
+            assert!(v
+                .validate_cpl(&none)
+                .iter()
+                .any(|i| i.code == code && i.severity == Severity::Info));
+        }
+        for (v, code) in cases {
+            assert_eq!(repeated(v, &c6(uri, 2, 1)), [code]);
+            assert_eq!(repeated(v, &c6(uri, 1, 2)), [code]);
+            assert!(repeated(v, &c6(uri, 1, 1)).is_empty());
+            assert!(repeated(v, &c6(uri, 0, 0)).is_empty());
+        }
+        // COLOR.7 too; not COLOR.3, which this clause leaves alone.
+        let c7 = |color| {
+            let mut cpl =
+                with_app_id_uri(cdci_frame(3840, 2160, false, (24, 1), color, 12, 2), uri);
+            cpl.source_xml = Some(doc(2, 2));
+            cpl
+        };
+        let bt2020_pq = (
+            ColorPrimaries::Bt2020,
+            TransferCharacteristic::PqSt2084,
+            CodingEquations::Bt2020Ncl,
+        );
+        let bt709 = (
+            ColorPrimaries::Bt709,
+            TransferCharacteristic::Bt709,
+            CodingEquations::Bt709,
+        );
+        assert_eq!(
+            repeated(&App2E2020, &c7(bt2020_pq)),
+            ["ST2067-21:2020:7.5/MaxCLLMaxFALLRepeated"]
+        );
+        assert!(repeated(&App2E2020, &c7(bt709)).is_empty());
+        // 2014 has no such clause.
+        let c6_2014 = c6("http://www.smpte-ra.org/schemas/2067-21/2014", 2, 2);
+        assert!(repeated(&App2E2014, &c6_2014).is_empty());
+    }
+
     /// ST 2067-21:2016 §6.2 Table 6 (p10): 12-bit R'G'B' is 256/3760 (QE.1)
     /// or 0/4095 (QE.2).
     #[test]
@@ -11770,6 +11871,12 @@ mod tests {
                 "{ul}: no 8K profile in 2023 Table 6"
             );
 
+            assert_eq!(
+                j2k(App2E2020.validate_cpl(&cpl)),
+                vec!["ST2067-21:2020:5.5.2/J2KProfileNotAllowed".to_string()],
+                "{ul}: no 8K profile in 2020 Table 6"
+            );
+
             // 8K profiles cover 4097..8192 x 1..6224 only.
             let mut small = cdci_frame(3840, 2160, false, (24, 1), C3, 10, 2);
             cdci_mut(&mut small).picture_compression = Some(VideoCodec::from_ul(ul));
@@ -11778,6 +11885,18 @@ mod tests {
                 vec!["ST2067-21:2026:6.5.2/J2K8KResolution".to_string()],
             );
         }
+        // A lossy IMF profile at Sublevel 0, which no column lists.
+        let mut cpl = cdci_frame(1920, 1080, false, (24, 1), C3, 10, 2);
+        cdci_mut(&mut cpl).picture_compression = Some(VideoCodec::from_ul(
+            "urn:smpte:ul:060e2b34.0401010d.04010202.03010201",
+        ));
+        let codes: Vec<String> = App2E2026
+            .validate_cpl(&cpl)
+            .into_iter()
+            .map(|i| i.code)
+            .filter(|c| c.contains("/J2K"))
+            .collect();
+        assert_eq!(codes, ["ST2067-21:2026:6.5.2/J2KProfileNotAllowed"]);
     }
 
     /// Language tags, region codes, ContentMaturityRating and audio sample

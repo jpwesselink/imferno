@@ -1553,8 +1553,10 @@ pub struct ExtensionProperties {
 ///   (each an `xs:list` of URIs) are joined; ST 2067-2 §6.1 requires a single
 ///   instance, which the Core Constraints check
 ///   (`ST2067-2/ApplicationIdentificationDuplicate`).
-/// - `MaxCLL` / `MaxFALL`: read as before; a repeat or a non-integer value
-///   is still an error (it is not silently dropped).
+/// - `MaxCLL` / `MaxFALL`: the first instance is kept; a repeat is read
+///   (a non-integer value is still an error) and counted in the source by
+///   [`count_max_cll_max_fall`], which ST 2067-21 checks
+///   (`ST2067-21/MaxCLLMaxFALLRepeated`).
 /// - Any other child is skipped, as `xs:any` allows.
 ///
 /// Accepts the XML names and both JSON spellings (PascalCase and the JS
@@ -1573,7 +1575,6 @@ impl<'de> Deserialize<'de> for ExtensionProperties {
                 self,
                 mut map: A,
             ) -> Result<Self::Value, A::Error> {
-                use serde::de::Error;
                 let mut app_ids: Vec<String> = Vec::new();
                 let mut max_cll: Option<Option<u32>> = None;
                 let mut max_fall: Option<Option<u32>> = None;
@@ -1585,16 +1586,12 @@ impl<'de> Deserialize<'de> for ExtensionProperties {
                             }
                         }
                         "MaxCLL" | "maxCLL" => {
-                            if max_cll.is_some() {
-                                return Err(A::Error::duplicate_field("MaxCLL"));
-                            }
-                            max_cll = Some(map.next_value()?);
+                            let v = map.next_value()?;
+                            max_cll.get_or_insert(v);
                         }
                         "MaxFALL" | "maxFALL" => {
-                            if max_fall.is_some() {
-                                return Err(A::Error::duplicate_field("MaxFALL"));
-                            }
-                            max_fall = Some(map.next_value()?);
+                            let v = map.next_value()?;
+                            max_fall.get_or_insert(v);
                         }
                         _ => {
                             map.next_value::<serde::de::IgnoredAny>()?;
@@ -3983,6 +3980,54 @@ pub(crate) fn application_identification_values(xml: &str) -> Vec<String> {
 /// `ExtensionProperties` (see [`application_identification_values`]).
 pub(crate) fn count_application_identification(xml: &str) -> usize {
     application_identification_values(xml).len()
+}
+
+/// The namespace of the MaxCLL and MaxFALL elements of ST 2067-21 (2016,
+/// 2020, 2023 and 2026: the schema of 2016).
+pub(crate) const ST2067_21_NAMESPACE: &str = "http://www.smpte-ra.org/schemas/2067-21/2016";
+
+/// How many MaxCLL and MaxFALL elements of [`ST2067_21_NAMESPACE`] the
+/// root element's ExtensionProperties holds, as (MaxCLL, MaxFALL).
+pub(crate) fn count_max_cll_max_fall(xml: &str) -> (usize, usize) {
+    use quick_xml::events::Event;
+    use quick_xml::name::ResolveResult;
+    let mut reader = quick_xml::NsReader::from_str(xml);
+    let mut depth = 0usize;
+    let mut in_ext = false;
+    let (mut cll, mut fall) = (0, 0);
+    loop {
+        let (ns, event) = match reader.read_resolved_event() {
+            Ok(r) => r,
+            Err(_) => return (cll, fall),
+        };
+        let (e, opens) = match event {
+            Event::Start(e) => (e, true),
+            Event::Empty(e) => (e, false),
+            Event::End(_) => {
+                depth = depth.saturating_sub(1);
+                if depth <= 1 {
+                    in_ext = false;
+                }
+                continue;
+            }
+            Event::Eof => return (cll, fall),
+            _ => continue,
+        };
+        let local = e.local_name();
+        if depth == 1 && opens && local.as_ref() == "ExtensionProperties" {
+            in_ext = true;
+        } else if depth == 2 && in_ext {
+            let ours = matches!(&ns, ResolveResult::Bound(n) if n.as_ref() == ST2067_21_NAMESPACE);
+            match local.as_ref() {
+                "MaxCLL" if ours => cll += 1,
+                "MaxFALL" if ours => fall += 1,
+                _ => {}
+            }
+        }
+        if opens {
+            depth += 1;
+        }
+    }
 }
 
 /// Whether the root element has a `Signer` and a `Signature` child (by local

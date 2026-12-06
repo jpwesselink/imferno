@@ -60,6 +60,19 @@ fn max_sublevel(ml: u8) -> u8 {
     }
 }
 
+/// The maximum components sampling rate of Mainlevel `ml` in MSamples/s,
+/// the same in Tables A.49 and A.53: 65 times the level up to Mainlevel 4,
+/// then 520, 1200 and doubling; `None` for Mainlevel 0 (unspecified) and
+/// past 11.
+fn level_sampling_rate(ml: u8) -> Option<u64> {
+    match ml {
+        1..=4 => Some(65 * u64::from(ml)),
+        5 => Some(520),
+        6..=11 => Some(1200 << (ml - 6)),
+        _ => None,
+    }
+}
+
 impl Family {
     /// The byte of Rsiz bits 8 to 15 (Table A.10).
     fn rsiz_high(self) -> u8 {
@@ -130,6 +143,44 @@ impl Profile {
     /// The table of T.800 that gives its codestream restrictions.
     pub fn table(self) -> &'static str {
         self.family.table()
+    }
+
+    /// The maximum components sampling rate of its level, in MSamples/s
+    /// (Mega is 10^6), and the table of T.800 that gives it (Tables A.49,
+    /// A.50, A.53); `None` when the table leaves it unspecified (Mainlevel
+    /// 0) or has no such level.
+    pub fn max_sampling_rate(self) -> Option<(u64, &'static str)> {
+        match self.family {
+            Family::BcpMultiTileReversible => Some((520, "Table A.50")),
+            Family::BcpSingleTile | Family::BcpMultiTile => {
+                level_sampling_rate(self.mainlevel).map(|r| (r, "Table A.49"))
+            }
+            Family::ImfLossy(_) | Family::ImfReversible(_) => {
+                level_sampling_rate(self.mainlevel).map(|r| (r, "Table A.53"))
+            }
+        }
+    }
+
+    /// The maximum compressed bit rate of its level (Broadcast
+    /// Contribution, Tables A.49 and A.50) or Sublevel (IMF, Table A.54),
+    /// in Mbit/s, and that table; `None` when the table leaves it
+    /// unspecified (Mainlevel 0, Level 7 of Table A.50, Sublevel 0) or has
+    /// no such level. The tables give it as the maximum instantaneous bit
+    /// rate: the size of the codestream of a frame times the frame rate
+    /// (T.800 3.53).
+    pub fn max_bit_rate(self) -> Option<(u64, &'static str)> {
+        match self.family {
+            Family::BcpMultiTileReversible => (self.mainlevel == 6).then_some((1600, "Table A.50")),
+            Family::BcpSingleTile | Family::BcpMultiTile => match self.mainlevel {
+                1..=3 => Some((200, "Table A.49")),
+                l @ 4..=11 => Some((400 << (l - 4), "Table A.49")),
+                _ => None,
+            },
+            Family::ImfLossy(_) | Family::ImfReversible(_) => match self.sublevel {
+                s @ 1..=9 => Some((200 << (s - 1), "Table A.54")),
+                _ => None,
+            },
+        }
     }
 
     /// "4k IMF Single Tile Lossy Profile Mainlevel 6 Sublevel 3".
@@ -440,11 +491,12 @@ fn sub_sampling_ok(components: &[(u8, u8, u8)], bcp: bool) -> bool {
 }
 
 /// The constraints of `p` (T.800 Tables A.48 to A.54) that the main header
-/// and the tile-part headers of `cs` break, one line each. Not checked:
-/// the maximum components sampling rate and compressed bit rate of the
-/// level (they need the frame rate and the size of every frame), and that
-/// every image of the codestream has the same decomposition levels (the
-/// other frames are not read).
+/// and the tile-part headers of `cs` break, one line each. Not here: the
+/// maximum components sampling rate and compressed bit rate of the level,
+/// which need the frame rate and the size of each frame
+/// ([`Profile::max_sampling_rate`], [`Profile::max_bit_rate`]). Not
+/// checked: that every image of the codestream has the same decomposition
+/// levels.
 pub fn breaches(p: Profile, cs: &Codestream) -> Vec<String> {
     let mut out = Vec::new();
     let s = &cs.siz;
@@ -790,6 +842,36 @@ pub fn breaches(p: Profile, cs: &Codestream) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The rates of Tables A.49, A.50, A.53 and A.54.
+    #[test]
+    fn levels_give_the_rates_of_the_tables() {
+        let rates = |rsiz: u16| {
+            let p = Profile::from_rsiz(rsiz).unwrap();
+            (
+                p.max_sampling_rate().map(|r| r.0),
+                p.max_bit_rate().map(|r| r.0),
+            )
+        };
+        // Broadcast Contribution Single Tile and Multi-tile (Table A.49).
+        assert_eq!(rates(0x0100), (None, None));
+        assert_eq!(rates(0x0101), (Some(65), Some(200)));
+        assert_eq!(rates(0x0103), (Some(195), Some(200)));
+        assert_eq!(rates(0x0104), (Some(260), Some(400)));
+        assert_eq!(rates(0x0105), (Some(520), Some(800)));
+        assert_eq!(rates(0x0206), (Some(1200), Some(1600)));
+        assert_eq!(rates(0x020b), (Some(38400), Some(51200)));
+        assert_eq!(rates(0x010c), (None, None));
+        // Multi-tile Reversible (Table A.50).
+        assert_eq!(rates(0x0306), (Some(520), Some(1600)));
+        assert_eq!(rates(0x0307), (Some(520), None));
+        // IMF: Mainlevel (Table A.53), Sublevel (Table A.54).
+        assert_eq!(rates(0x0411), (Some(65), Some(200)));
+        assert_eq!(rates(0x0436), (Some(1200), Some(800)));
+        assert_eq!(rates(0x0706), (Some(1200), None));
+        assert_eq!(rates(0x069b), (Some(38400), Some(51200)));
+        assert_eq!(rates(0x0400), (None, None));
+    }
 
     #[test]
     fn rsiz_names_the_profiles_of_table_a10() {

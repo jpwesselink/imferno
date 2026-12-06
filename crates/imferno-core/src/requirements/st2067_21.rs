@@ -8,7 +8,7 @@
 //! replace. From 2020 on the edition carries the image constraints itself
 //! and makes ST 2067-2 apply.
 
-use super::st2067_20::{GC, INTEGER, J2K, SCAN, SHIM, STEREO_TIME};
+use super::st2067_20::{GC, INTEGER, SCAN, SHIM, STEREO_TIME};
 use super::ReqStrength::{Shall, ShallNot, Should, ShouldNot};
 use super::{c, inc, na, nc, nm, nm_part, part, sum, x, Entry, Uncounted};
 use super::{DEF, MEANING, READERS};
@@ -18,10 +18,8 @@ const MASTERING: &str =
     "says what display the values describe; the mastering display is not recorded in the files";
 const MAX_CLL: &str = "needs the decoded image essence, which imferno does not decode";
 const UNKNOWN: &str = "whether the value is known is not recorded in the files";
-const ONE_EACH: &str = "a repeated MaxCLL or MaxFALL stops the CPL from being read; it is not reported under this clause";
 /// ST 2067-21:2016 cites ISO/IEC 15444-1:2004/Amd 7 for its profiles.
 const PEC_AMD7: &str = "a JPEG 2000 label that names no profile or level is reported; whether the label matches the codestream's Rsiz needs ISO/IEC 15444-1 Amd 7 text (ISO/IEC 15444-1:2004/Amd 7, which this edition cites and imferno does not have)";
-const PROFILES: &str = "the Picture Essence Coding label and frame size of the CPL's descriptor, and the profile, level, sublevel and frame size the codestream of each frame gives, are checked against the table, and that codestream against the restrictions of its ISO/IEC 15444-1 profile that its main header and tile-part headers show; not checked: the maximum sampling rate and bit rate of the operating levels (they need the frame rate and the size of every frame)";
 /// ST 2067-21:2016 §5.3, read as the 2020 and later tables are.
 const PROFILES_AMD7: &str = "needs ISO/IEC 15444-1 Amd 7 text: which profile, level and sublevel a codestream's Rsiz names, and the codestream constraints of the profiles, are those of ISO/IEC 15444-1:2004/Amd 7, which this edition cites and imferno does not have";
 /// P1/I1 wrapping: the label and one key are read, not the essence elements.
@@ -57,7 +55,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     nm(&["", "", "5.2.2.3", "5.2.2.3", "6.2.3.3"], Shall, "The lines of each field have twice the vertical sampling pitch of the frame", SCAN),
     nm(&["", "", "5.2.2.3", "5.2.2.3", "6.2.3.3"], Shall, "Second-field lines are displaced by one pitch and delayed by half a frame time", SCAN),
     na(&["", "", "5.2.2.4", "5.2.2.4", "6.2.3.4"], Shall, "Frame width and height are integers", INTEGER),
-    nc(&["", "", "5.2.2.4", "5.2.2.4", "6.2.3.4"], Shall, "Interlaced frames have an even number of lines", J2K),
+    c(&["", "", "5.2.2.4", "5.2.2.4", "6.2.3.4"], Shall, "Interlaced frames have an even number of lines", &["InterlacedLinesOdd"]),
     na(&["", "", "5.2.2.5", "5.2.2.5", "6.2.3.5"], Shall, "With interlaced frames the field rate is twice the frame rate", DEF),
     na(&["", "", "5.2.2.6", "5.2.2.6", "6.2.3.6"], Shall, "Implementations support R'G'B' and Y'C'BC'R components", READERS),
     na(&["", "", "5.2.2.7", "5.2.2.7", "6.2.3.7"], Shall, "Implementations support integer component values of the pixel bit depth", READERS),
@@ -67,9 +65,9 @@ pub(crate) static ENTRIES: &[Entry] = &[
     na(&["", "", "5.3", "5.3", "6.3"], Shall, "Implementations support the colorimetry systems of the table", READERS),
     na(&["", "", "5.4", "5.4", "6.4"], Shall, "Implementations support the quantization systems of the table", READERS),
     c(&["", "", "5.5.1", "5.5.1", "6.5.1"], Shall, "Each frame (progressive) or field (interlaced) is one codestream", &["FrameNotOneCodestream"]),
-    part(&["", "", "5.5.2", "", ""], Shall, "The JPEG 2000 profile and the frame size are a combination of Table 6", PROFILES, &["J2KBcpResolution", "J2K2KResolution", "J2K4KResolution", "J2KProfileNotAllowed", "J2KHtNotAllowed", "CodestreamProfileNotListed", "CodestreamProfileConstraints"]),
-    part(&["", "", "", "5.5.2", ""], Shall, "The JPEG 2000 profile or HT-J2K constraints and the frame size are a combination of Table 6", PROFILES, &["J2KBcpResolution", "J2K2KResolution", "J2K4KResolution", "J2KProfileNotAllowed", "CodestreamProfileNotListed", "CodestreamProfileConstraints"]),
-    part(&["", "", "", "", "6.5.2"], Shall, "The JPEG 2000 profile or HT-J2K constraints and the frame size are a combination of Table 5", PROFILES, &["J2KBcpResolution", "J2K2KResolution", "J2K4KResolution", "J2K8KResolution", "J2KProfileNotAllowed", "CodestreamProfileNotListed", "CodestreamProfileConstraints"]),
+    c(&["", "", "5.5.2", "", ""], Shall, "The JPEG 2000 profile and the frame size are a combination of Table 6", &["J2KBcpResolution", "J2K2KResolution", "J2K4KResolution", "J2KProfileNotAllowed", "J2KHtNotAllowed", "CodestreamProfileNotListed", "CodestreamProfileConstraints", "OperatingLevelSamplingRate", "OperatingLevelBitRate"]),
+    c(&["", "", "", "5.5.2", ""], Shall, "The JPEG 2000 profile or HT-J2K constraints and the frame size are a combination of Table 6", &["J2KBcpResolution", "J2K2KResolution", "J2K4KResolution", "J2KProfileNotAllowed", "CodestreamProfileNotListed", "CodestreamProfileConstraints", "OperatingLevelSamplingRate", "OperatingLevelBitRate"]),
+    c(&["", "", "", "", "6.5.2"], Shall, "The JPEG 2000 profile or HT-J2K constraints and the frame size are a combination of Table 5", &["J2KBcpResolution", "J2K2KResolution", "J2K4KResolution", "J2K8KResolution", "J2KProfileNotAllowed", "CodestreamProfileNotListed", "CodestreamProfileConstraints", "OperatingLevelSamplingRate", "OperatingLevelBitRate"]),
     nm_part(&["", "", "5.5.3", "5.5.3", "6.5.3"], Shall, "Codestream components are ordered as the component ordering table gives", ORDER, &["ComponentOrder"]),
     // Image Track Files from 2020 on.
     sum(&["", "", "6.1", "6.1", ""], Shall, "Image Track Files contain image essence that conforms to Clause 5", &["5"]),
@@ -148,7 +146,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     sum(&["", "", "7.3.1", "7.3.1", ""], Shall, "Image Track Files referenced by the Main Image Virtual Track conform to Clause 6", &["6"]),
     sum(&["", "", "", "", "8.3.1"], Shall, "Image Track Files referenced by the Main Image Virtual Track conform to Clause 7", &["7"]),
     c(&["", "", "7.4", "7.4", "8.3.2"], Shall, "With a non-integer number of audio samples per edit unit, Segment durations are multiples of 5 edit units", &["SegmentDurationMultiple"]),
-    part(&["", "7.2", "7.5", "7.5", "8.3.3"], Shall, "With COLOR.6 or COLOR.7, ExtensionProperties holds at most one MaxCLL and one MaxFALL", ONE_EACH, &["MaxCLLMaxFALL"]),
+    c(&["", "7.2", "7.5", "7.5", "8.3.3"], Shall, "With COLOR.6 or COLOR.7, ExtensionProperties holds at most one MaxCLL and one MaxFALL", &["MaxCLLMaxFALLRepeated", "MaxCLLMaxFALL"]),
     nc(&["", "7.2", "", "", ""], Shall, "MaxCLL and MaxFALL are calculated as CEA 861.3 Annex A specifies", MAX_CLL),
     nc(&["", "7.2", "7.5", "7.5", "8.3.3"], Shall, "MaxCLL and MaxFALL are calculated over the Active Area of the Main Image, First to Last Frame of Composition", MAX_CLL),
     nm(&["", "7.2", "7.5", "7.5", "8.3.3"], Shall, "An unknown MaxCLL or MaxFALL is absent or 0", UNKNOWN),

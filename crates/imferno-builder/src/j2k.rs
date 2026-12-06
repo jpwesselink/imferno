@@ -339,6 +339,9 @@ pub enum CodestreamEdit {
     TileParts(usize),
     /// Bytes after the EOC marker.
     Trailing(Vec<u8>),
+    /// The tile data made this many bytes long (cut short, or carried on
+    /// with dummy bytes below 80h), in as many tile-parts as before.
+    TileData(usize),
 }
 
 /// The marker of a main header segment by name: SIZ, CAP, COD, COC, TLM,
@@ -415,39 +418,19 @@ pub fn edit(codestream: &[u8], edit: &CodestreamEdit) -> Option<Vec<u8>> {
                 .copy_from_slice(bytes);
         }
         CodestreamEdit::TileParts(n) => {
-            let n = (*n).max(1);
             let (data, _) = tile_data(codestream, end)?;
-            let data = data.concat();
-            let size = data.len().div_ceil(n).max(1);
-            let mut chunks: Vec<&[u8]> = data.chunks(size).collect();
-            chunks.resize(n, &[]);
-            if let Some(tlm) = segments.iter_mut().find(|(x, _)| *x == 0xff55) {
-                // Ttlm is one byte: Ztlm 0, Stlm 50h holds tile 0 only.
-                if n > 255 {
-                    tlm.1 = vec![0x00, 0x60];
-                    for (i, d) in chunks.iter().enumerate() {
-                        tlm.1.extend_from_slice(&((i / 255) as u16).to_be_bytes());
-                        tlm.1
-                            .extend_from_slice(&((14 + d.len()) as u32).to_be_bytes());
-                    }
-                } else {
-                    tlm.1 = tlm_segment(chunks.iter().map(|d| (14 + d.len()) as u32))[4..].to_vec();
-                }
+            tail = retile(&mut segments, &data.concat(), *n);
+        }
+        CodestreamEdit::TileData(len) => {
+            let (parts, _) = tile_data(codestream, end)?;
+            let n = parts.len();
+            let mut data = parts.concat();
+            let have = data.len();
+            data.resize(*len, 0);
+            for (i, b) in data.iter_mut().enumerate().skip(have) {
+                *b = (i as u8).wrapping_mul(31) & 0x7f;
             }
-            tail = Vec::new();
-            for (i, d) in chunks.iter().enumerate() {
-                let (isot, tpsot, tnsot) = if n > 255 {
-                    ((i / 255) as u16, (i % 255) as u8, 0)
-                } else {
-                    (0, i as u8, n as u8)
-                };
-                let mut sot = sot_segment((14 + d.len()) as u32, tpsot, tnsot);
-                sot[4..6].copy_from_slice(&isot.to_be_bytes());
-                tail.extend(sot);
-                tail.extend_from_slice(&[0xff, 0x93]);
-                tail.extend_from_slice(d);
-            }
-            tail.extend_from_slice(&[0xff, 0xd9]);
+            tail = retile(&mut segments, &data, n);
         }
         CodestreamEdit::Trailing(bytes) => tail.extend_from_slice(bytes),
     }
@@ -459,6 +442,45 @@ pub fn edit(codestream: &[u8], edit: &CodestreamEdit) -> Option<Vec<u8>> {
     }
     c.extend(tail);
     Some(c)
+}
+
+/// The tile-parts, SOT to EOC, of the tile data `data` cut into `n`
+/// tile-parts, the last ones empty when there is less data than
+/// tile-parts; the TLM marker segment among `segments`, when there is one,
+/// gives their lengths.
+fn retile(segments: &mut [(u16, Vec<u8>)], data: &[u8], n: usize) -> Vec<u8> {
+    let n = n.max(1);
+    let size = data.len().div_ceil(n).max(1);
+    let mut chunks: Vec<&[u8]> = data.chunks(size).collect();
+    chunks.resize(n, &[]);
+    if let Some(tlm) = segments.iter_mut().find(|(x, _)| *x == 0xff55) {
+        // Ttlm is one byte: Ztlm 0, Stlm 50h holds tile 0 only.
+        if n > 255 {
+            tlm.1 = vec![0x00, 0x60];
+            for (i, d) in chunks.iter().enumerate() {
+                tlm.1.extend_from_slice(&((i / 255) as u16).to_be_bytes());
+                tlm.1
+                    .extend_from_slice(&((14 + d.len()) as u32).to_be_bytes());
+            }
+        } else {
+            tlm.1 = tlm_segment(chunks.iter().map(|d| (14 + d.len()) as u32))[4..].to_vec();
+        }
+    }
+    let mut tail = Vec::new();
+    for (i, d) in chunks.iter().enumerate() {
+        let (isot, tpsot, tnsot) = if n > 255 {
+            ((i / 255) as u16, (i % 255) as u8, 0)
+        } else {
+            (0, i as u8, n as u8)
+        };
+        let mut sot = sot_segment((14 + d.len()) as u32, tpsot, tnsot);
+        sot[4..6].copy_from_slice(&isot.to_be_bytes());
+        tail.extend(sot);
+        tail.extend_from_slice(&[0xff, 0x93]);
+        tail.extend_from_slice(d);
+    }
+    tail.extend_from_slice(&[0xff, 0xd9]);
+    tail
 }
 
 #[cfg(test)]
@@ -526,5 +548,43 @@ mod tests {
         assert_eq!(swapped, p.codestream(8, 3, "second"));
         assert_eq!(with_comment(&c, "").unwrap(), p.codestream(8, 3, ""));
         assert_eq!(parse_main_header(&c[1..]), None);
+    }
+
+    /// TileData makes the tile data that long in as many tile-parts, the
+    /// TLM lengths following; the main header is kept.
+    #[test]
+    fn tile_data_sets_the_tile_data_length() {
+        let p = J2kParams {
+            rsiz: 0x0436,
+            width: 64,
+            height: 32,
+            components: vec![(9, 1, 1); 3],
+            coding_style_default: coding_style(2, 1, true, 0),
+            quantization_default: quantization(2, 10),
+            capabilities: None,
+        };
+        let c = p.codestream(8, 3, "");
+        let (_, end) = main_header(&c).unwrap();
+        let parts = tile_data(&c, end).unwrap().0.len();
+        let grown = edit(&c, &CodestreamEdit::TileData(1000)).unwrap();
+        let (_, at) = main_header(&grown).unwrap();
+        let (data, eoc) = tile_data(&grown, at).unwrap();
+        assert_eq!(data.len(), parts);
+        assert_eq!(data.iter().map(|d| d.len()).sum::<usize>(), 1000);
+        assert_eq!(eoc + 2, grown.len());
+        assert!(!data.concat().contains(&0xff));
+        assert_eq!(parse_main_header(&grown).map(|q| q.rsiz), Some(0x0436));
+        let tlm = main_header(&grown)
+            .unwrap()
+            .0
+            .into_iter()
+            .find(|(m, _)| *m == 0xff55)
+            .unwrap()
+            .1;
+        let psot: u32 = tlm[2..]
+            .chunks(5)
+            .map(|t| u32::from_be_bytes(t[1..5].try_into().unwrap()))
+            .sum();
+        assert_eq!(psot as usize, 1000 + 14 * parts);
     }
 }

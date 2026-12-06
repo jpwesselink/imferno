@@ -826,6 +826,7 @@ fn track_change(role: &str, field: &str, value: &str) -> Said {
             ("tile_parts", n) => {
                 format!("{each} holds its tile data in {n} tile-parts")
             }
+            ("tile_data", n) => format!("{each} holds {n} bytes of tile data"),
             ("trailing", _) => format!(
                 "{each} is followed by the bytes {} in its picture element",
                 bytes(v.trim_start_matches("hex:"))

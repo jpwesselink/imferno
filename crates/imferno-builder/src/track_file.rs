@@ -36,6 +36,8 @@ pub enum EssenceKind {
     /// Ancillary data carrying caption data packets (ST 334-1), played by a
     /// CDPSequence (ST 2067-2:2016, 2020 §5.6).
     Cdp,
+    /// MPEG-2 video (ST 381-1), described by an MPEG Video Descriptor.
+    Mpeg,
 }
 
 /// A Track File: the MXF model and what a CPL needs to know of it.
@@ -1509,6 +1511,166 @@ pub fn cdp_anc_element(rate: Rate, counter: u16) -> Vec<u8> {
     e.extend_from_slice(&1u32.to_be_bytes()); // Payload Array Element Length
     e.extend_from_slice(&array);
     e
+}
+
+// ─── MPEG video ──────────────────────────────────────────────────────────────
+
+/// Builder of a frame-wrapped MPEG-2 video Track File (ST 381-1): an
+/// MPEG Video Descriptor with every item ST 2067-5 §5.3 lists, over dummy
+/// frames (a sequence header, a GOP header and a picture start code each,
+/// then zeros), which no check decodes.
+#[derive(Debug, Clone)]
+pub struct MpegBuilder {
+    pub seed: u64,
+    pub frames: u64,
+    pub edit_rate: Rate,
+    /// `None`: derived from the seed.
+    pub timestamp: Option<Timestamp>,
+    pub role: String,
+}
+
+impl TrackFile {
+    /// A frame-wrapped MPEG-2 video Track File, 1920x1080 MP@HL I-frames.
+    pub fn mpeg_video() -> MpegBuilder {
+        MpegBuilder {
+            seed: 1,
+            frames: 3,
+            edit_rate: Rate::new(24, 1),
+            timestamp: None,
+            role: "mpeg".into(),
+        }
+    }
+}
+
+impl MpegBuilder {
+    pub fn seed(mut self, seed: u64) -> Self {
+        self.seed = seed;
+        self
+    }
+    pub fn role(mut self, role: impl Into<String>) -> Self {
+        self.role = role.into();
+        self
+    }
+    pub fn frames(mut self, frames: u64) -> Self {
+        self.frames = frames;
+        self
+    }
+    pub fn edit_rate(mut self, num: i32, den: i32) -> Self {
+        self.edit_rate = Rate::new(num, den);
+        self
+    }
+
+    pub fn build(self) -> TrackFile {
+        let reg = register();
+        let e = |s: &str| reg.element(s);
+        let id = derived_uuid(self.seed, &format!("{}/package", self.role));
+        let name = format!("mpeg_{id}");
+        let (width, height) = (1920u32, 1080u32);
+        // 8-bit 4:2:0, as MP@HL codes it.
+        let d = LocalSet::new(reg.set_key("MPEGVideoDescriptor"))
+            .with(
+                e("PictureCompression"),
+                val::ul(reg.label("MPEG2MPHLIFrame")),
+            )
+            .with(e("FrameLayout"), val::u8(0))
+            .with(e("StoredWidth"), val::u32(width))
+            .with(e("StoredHeight"), val::u32(height))
+            .with(e("DisplayWidth"), val::u32(width))
+            .with(e("DisplayHeight"), val::u32(height))
+            .with(e("ImageAspectRatio"), val::rational(16, 9))
+            .with(
+                e("VideoLineMap"),
+                val::batch(&[val::i32(42), val::i32(0)], 4),
+            )
+            .with(
+                e("ColorPrimaries"),
+                val::ul(reg.label("ColorPrimaries_ITU709")),
+            )
+            .with(
+                e("TransferCharacteristic"),
+                val::ul(reg.label("TransferCharacteristic_ITU709")),
+            )
+            .with(
+                e("CodingEquations"),
+                val::ul(reg.label("CodingEquations_ITU709")),
+            )
+            .with(e("ComponentDepth"), val::u32(8))
+            .with(e("HorizontalSubsampling"), val::u32(2))
+            .with(e("VerticalSubsampling"), val::u32(2))
+            .with(e("ColorSiting"), val::u8(0))
+            .with(e("BlackRefLevel"), val::u32(16))
+            .with(e("WhiteRefLevel"), val::u32(235))
+            .with(e("ColorRange"), val::u32(225))
+            // I-frames only: a closed GOP of one picture each.
+            .with(e("SingleSequence"), val::bool(true))
+            .with(e("ConstantBPictureCount"), val::bool(true))
+            .with(e("CodedContentScanning"), val::u8(1))
+            .with(e("LowDelay"), val::bool(false))
+            .with(e("ClosedGOP"), val::bool(true))
+            .with(e("IdenticalGOP"), val::bool(true))
+            .with(e("MaxGOP"), val::u16(1))
+            .with(e("MaxBPictureCount"), val::u16(0))
+            .with(e("BitRate"), val::u32(80_000_000))
+            // ISO/IEC 13818-2 Table 8-3: Main profile (4), High level (4).
+            .with(e("ProfileAndLevel"), val::u8(0x44));
+        // ST 381-1 picture element: item 15h, element 05h (frame-wrapped).
+        let track_number = 0x1501_0501;
+        let container = reg.label("MXFGCFrameWrappedMPEGESVideoStream0SID");
+        let stamp = self
+            .timestamp
+            .unwrap_or_else(|| Timestamp::from_seed(self.seed));
+        let (sets, _) = Skeleton {
+            seed: self.seed,
+            id,
+            name: &name,
+            edit_rate: self.edit_rate,
+            duration: self.frames,
+            data_definition: "PictureEssenceTrack",
+            track_number,
+            essence_container: container,
+            descriptor: d,
+            sub_descriptors: Vec::new(),
+            timestamp: stamp,
+        }
+        .build();
+        let frame = {
+            let mut f = Vec::new();
+            for code in [0xb3u8, 0xb8, 0x00] {
+                f.extend_from_slice(&[0, 0, 1, code]);
+                f.extend_from_slice(&[0; 12]);
+            }
+            f
+        };
+        let essence = Essence {
+            key: gc_element_key(track_number),
+            wrapping: Wrapping::Frame,
+            elements: vec![frame; self.frames as usize],
+            length: BerLength::Fixed(4),
+        };
+        TrackFile {
+            seed: self.seed,
+            role: self.role.clone(),
+            kind: EssenceKind::Mpeg,
+            id,
+            edit_rate: self.edit_rate,
+            duration: self.frames,
+            model: model(
+                self.seed,
+                id,
+                sets,
+                container,
+                essence,
+                IndexTable::Vbr {
+                    flags: 0x80,
+                    delta_entry: true,
+                },
+                self.edit_rate,
+            ),
+            file_name: format!("{name}.mxf"),
+            klv_ops: Vec::new(),
+            content: None,
+        }
+    }
 }
 
 // ─── Timed text Ancillary Resources ──────────────────────────────────────────

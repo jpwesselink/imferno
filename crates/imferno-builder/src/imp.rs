@@ -667,7 +667,7 @@ impl Imp {
             // The plug-in Sequences are in the namespace of their standard
             // (ST 2067-202 §6 Table 1, ST 2067-201 §6.2 Table 5.1).
             let (seq, ns) = match tf.kind {
-                EssenceKind::Picture => ("cc:MainImageSequence", String::new()),
+                EssenceKind::Picture | EssenceKind::Mpeg => ("cc:MainImageSequence", String::new()),
                 EssenceKind::Audio => ("cc:MainAudioSequence", String::new()),
                 EssenceKind::TimedText => ("cc:SubtitlesSequence", String::new()),
                 EssenceKind::Anc => ("cc:AncillaryDataSequence", String::new()),

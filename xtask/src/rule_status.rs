@@ -566,7 +566,7 @@ mod tests {
     /// it above the value on main. Within a branch it may go back up to
     /// the count the list honestly has, as long as it stays at or below
     /// main's value.
-    pub const CEILING: usize = 1;
+    pub const CEILING: usize = 0;
 
     fn open() -> BTreeSet<String> {
         all()
@@ -593,8 +593,12 @@ mod tests {
             fixed.is_empty(),
             "rules with a package or a reason now; remove them from xtask/known-open-rules.txt: {fixed:?}"
         );
+        // With a ceiling of 0 the comparison is an equality; it stays `<=`
+        // for a ceiling a branch may raise again.
+        #[allow(clippy::absurd_extreme_comparisons)]
+        let within = known.len() <= CEILING;
         assert!(
-            known.len() <= CEILING,
+            within,
             "xtask/known-open-rules.txt lists {} rules, more than the ceiling of {CEILING}",
             known.len()
         );

@@ -169,6 +169,7 @@ pub fn track_file(role: &str) -> String {
         "adm" => "ADM",
         "anc" => "ancillary data",
         "cdp" => "CDP captions",
+        "mpeg" => "MPEG video",
         "unplayed" => return "audio Track File that no CPL plays".into(),
         other => other,
     };

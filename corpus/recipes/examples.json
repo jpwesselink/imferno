@@ -385,6 +385,22 @@
       "title": "An Ancillary Data Track File in the package that no CPL plays"
     },
     {
+      "description": "A valid App #2E 2020 package with an extra MPEG-2 video Track File (ST 381-1) that no CPL plays. imferno notes that the file is not used.",
+      "expected": null,
+      "kind": "preset",
+      "name": "presets/app2e2020-unplayed-mpeg",
+      "standard": "App #2E 2020",
+      "title": "An MPEG-2 video Track File in the package that no CPL plays"
+    },
+    {
+      "description": "A valid App #2 package under the 2013 editions with an extra MPEG-2 video Track File (ST 381-1) that no CPL plays. imferno notes that the file is not used.",
+      "expected": null,
+      "kind": "preset",
+      "name": "presets/app2v2013-unplayed-mpeg",
+      "standard": "App #2 2013",
+      "title": "An MPEG-2 video Track File in the package that no CPL plays"
+    },
+    {
       "base": "presets/app2e2020-base",
       "description": "The App #2E 2020 base package with the picture Track File's KAG size set to 512 instead of 1. This breaks ST 2067-5:2020 §5.2.5.",
       "expected": {
@@ -752,6 +768,19 @@
       "title": "Vbi descriptor missing"
     },
     {
+      "base": "presets/app2e2020-unplayed-mpeg",
+      "description": "The App #2E 2020 \"app2e2020-unplayed-mpeg\" package with one change: in the MPEG video Track File, the MaxGOP of the File Descriptor is removed. This breaks ST 2067-5:2020 §5.3 (mpeg descriptor item missing), reported as an error.",
+      "expected": {
+        "code": "ST2067-5:2020:5.3/MpegDescriptorItemMissing",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-5-2020/mpeg-descriptor-item-missing",
+      "rule": "When present for MPEG video component files, the MPEG Descriptor shall include picture essence coding, display width and height, aspect ratio, constant B frames, MaxGOP, B picture count, bit rate, ProfileAndLevel and vertical subsampling (§5.3, header metadata constraints).",
+      "standard": "ST 2067-5:2020",
+      "title": "Mpeg descriptor item missing"
+    },
+    {
       "base": "presets/app2e2020-base",
       "description": "The App #2E 2020 base package with one change: in the picture Track File, a Static Track whose DM Segment holds a ProductionFramework is added to the file package. This goes against the recommendation of ST 2067-5:2020 §5.3 (static track metadata); imferno reports it as a warning.",
       "expected": {
@@ -958,6 +987,19 @@
       "rule": "A VBI Data Descriptor shall be present for all VBI components (§5.3, header metadata constraints; ST 436).",
       "standard": "ST 2067-5:2013",
       "title": "Vbi descriptor missing"
+    },
+    {
+      "base": "presets/app2v2013-unplayed-mpeg",
+      "description": "The App #2 2013 \"app2v2013-unplayed-mpeg\" package with one change: in the MPEG video Track File, the MaxGOP of the File Descriptor is removed. This breaks ST 2067-5:2013 §5.3 (mpeg descriptor item missing), reported as an error.",
+      "expected": {
+        "code": "ST2067-5:2013:5.3/MpegDescriptorItemMissing",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-5-2013/mpeg-descriptor-item-missing",
+      "rule": "When present for MPEG video component files, the MPEG Descriptor shall include picture essence coding, display width and height, aspect ratio, constant B frames, MaxGOP, B picture count, bit rate, ProfileAndLevel and vertical subsampling (§5.3, header metadata constraints).",
+      "standard": "ST 2067-5:2013",
+      "title": "Mpeg descriptor item missing"
     },
     {
       "base": "presets/app2e2016-iab",

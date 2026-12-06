@@ -117,6 +117,10 @@ pub const APP2E_2020_UNPLAYED: (&str, u64) = ("app2e2020-unplayed", 39);
 pub const APP2E_2020_UNPLAYED_ANC: (&str, u64) = ("app2e2020-unplayed-anc", 42);
 /// App #2 2013 with an Ancillary Data Track File no CPL plays.
 pub const APP2_2013_UNPLAYED_ANC: (&str, u64) = ("app2v2013-unplayed-anc", 43);
+/// App #2E 2020 with an MPEG-2 video Track File no CPL plays.
+pub const APP2E_2020_UNPLAYED_MPEG: (&str, u64) = ("app2e2020-unplayed-mpeg", 50);
+/// App #2 2013 with an MPEG-2 video Track File no CPL plays.
+pub const APP2_2013_UNPLAYED_MPEG: (&str, u64) = ("app2v2013-unplayed-mpeg", 51);
 /// App #2E 2020 whose timed text document uses a font it carries.
 pub const APP2E_2020_TTFONT: (&str, u64) = ("app2e2020-ttfont", 40);
 /// App #2E 2020 with a picture Track File alone: cases with minutes of
@@ -208,6 +212,8 @@ pub const UNPLAYED_PRESETS: &[(&str, u64)] = &[
     APP2E_2020_UNPLAYED,
     APP2E_2020_UNPLAYED_ANC,
     APP2_2013_UNPLAYED_ANC,
+    APP2E_2020_UNPLAYED_MPEG,
+    APP2_2013_UNPLAYED_MPEG,
 ];
 
 /// The showcase presets, with their seeds: valid packages of two seconds
@@ -718,6 +724,9 @@ const VBI_WITHOUT_DESCRIPTOR: &[(&str, &str)] = &[
     ),
 ];
 
+const MPEG_WITHOUT_MAX_GOP: &[(&str, &str)] =
+    &[("trackfile/mpeg/item/descriptor/MaxGOP", "remove")];
+
 const PRIVATE_SCHEME: &[(&str, &str)] = &[(
     "trackfile/picture/dm_track",
     "event urn:smpte:ul:060e2b34.02530101.0e7f0101.01020300",
@@ -803,6 +812,9 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     // The same Track File labelled as VBI data, described by a Data
     // Essence Descriptor instead of a VBI Data Descriptor.
     on(APP2E_2020_UNPLAYED_ANC, "ST2067-5:2020:5.3/VbiDescriptorMissing", E, VBI_WITHOUT_DESCRIPTOR),
+    // An MPEG-2 video Track File that no CPL plays, its MPEG Video
+    // Descriptor without the MaxGOP item.
+    on(APP2E_2020_UNPLAYED_MPEG, "ST2067-5:2020:5.3/MpegDescriptorItemMissing", E, MPEG_WITHOUT_MAX_GOP),
     // A DMS-1 Production Framework on a Static Track of the file package.
     m("ST2067-5:2020:5.3/StaticTrackMetadata", W, &[("trackfile/picture/dm_track", "static ProductionFramework")]),
     // A framework set of a private scheme (a key under the private-use
@@ -825,6 +837,7 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     on(APP2_2013, "ST2067-5:2013:5.1.4/InterleavedEssenceContainers", E, &[("trackfile/picture/second_container", "2")]),
     on(APP2_2013_UNPLAYED_ANC, "ST2067-5:2013:5.3/AncDescriptorMissing", E, ANC_WITHOUT_DESCRIPTOR),
     on(APP2_2013_UNPLAYED_ANC, "ST2067-5:2013:5.3/VbiDescriptorMissing", E, VBI_WITHOUT_DESCRIPTOR),
+    on(APP2_2013_UNPLAYED_MPEG, "ST2067-5:2013:5.3/MpegDescriptorItemMissing", E, MPEG_WITHOUT_MAX_GOP),
     // App #2E 2016 references ST 2067-5:2013.
     on(APP2E_2016_IAB, "ST2067-5:2013:5.1.8/AudioIndexNotVariable", E, &[("trackfile/iab/index_table", "cbr:2000")]),
     // ── ST 377-1:2011 (MXF) ──

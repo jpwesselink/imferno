@@ -163,8 +163,8 @@ fn read_image_essence_kept<R: std::io::Read + std::io::Seek>(
         rest: None,
     };
     // The groups by the hash of their shape: `None` for the group of the
-    // elements that are not one codestream, `Some(1)` for those not read
-    // (one group each), else the shape hash of a codestream. The
+    // elements that are not one codestream, `Some(1)` for all those not read
+    // (one group together), else the shape hash of a codestream. The
     // codestream itself is kept once, in its group.
     let mut shapes: std::collections::HashMap<Option<u64>, Vec<usize>> =
         std::collections::HashMap::new();

@@ -109,6 +109,10 @@
     {
       "label": "#240 fix/short-messages-playground-text",
       "path": "/pr-240/"
+    },
+    {
+      "label": "#241 feat/j2k-every-frame",
+      "path": "/pr-241/"
     }
   ],
   "latest": "/v3.0.1/"

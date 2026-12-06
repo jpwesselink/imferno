@@ -7151,10 +7151,7 @@ impl Imferno {
             vec![at(ValidationIssue::from_rule(
                 &imferno::TrackFileIdentityNotValidated,
                 ImfernoEdition::Current,
-                format!(
-                    "Skipped checking track file '{file}' against its IDs in the Packing List \
-                     and CPL: {why}."
-                ),
+                format!("Skipped the ID check of '{file}': {why}."),
             )
             .with_detail(format!(
                 "Asset Id {id}: its Packing List Asset Id and the CPL TrackFileIds that point to \

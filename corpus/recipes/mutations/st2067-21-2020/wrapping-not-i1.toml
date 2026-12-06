@@ -1,0 +1,39 @@
+format = 5
+name = "wrapping-not-i1"
+case = "mutations/st2067-21-2020/wrapping-not-i1"
+seed = 49
+description = 'The App #2E 2020 "app2e2020-ycc-i25" package with these changes: in the picture Track File, the ContainerFormat of the File Descriptor is set to the UL 060e2b34.0401010d.0d010301.020c0600; the essence containers are set to the UL 060e2b34.0401010d.0d010301.020c0600; the EssenceContainers of the Preface is set to a batch of one UL, 060e2b34.0401010d.0d010301.020c0600. This breaks ST 2067-21:2020 §6.1.1 (wrapping not i 1), reported as an error.'
+expect = "ST2067-21:2020:6.1.1/WrappingNotI1 Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+color = "ycc"
+layout = "interlaced"
+rate = "25/1"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+rate = "25/1"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+rate = "25/1"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/item/descriptor/ContainerFormat"
+value = "hex:060e2b340401010d0d010301020c0600"
+
+[[mutation]]
+target = "trackfile/picture/essence_containers"
+value = "urn:smpte:ul:060e2b34.0401010d.0d010301.020c0600"
+
+[[mutation]]
+target = "trackfile/picture/item/Preface/EssenceContainers"
+value = "hex:0000000100000010060e2b340401010d0d010301020c0600"

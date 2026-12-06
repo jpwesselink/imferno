@@ -246,6 +246,10 @@ pub const PRESET_DESCRIPTIONS: &[(&str, &str)] = &[
         "A valid App #2E 2020 package with a stereoscopic Y'C'BC'R picture at 25 frames per second: each Resource of the Main Image track plays a left and a right eye Track File (ST 2067-2 Annex C).",
     ),
     (
+        "app2e2020-ycc-i25",
+        "A valid App #2E 2020 package with an interlaced Y'C'BC'R picture at 25 frames per second: each frame two fields, each field a JPEG 2000 codestream in an essence element of its own (ST 422 I1).",
+    ),
+    (
         "app2e2020-anc",
         "A valid App #2E 2020 package with an Ancillary Data Track File of ST 436-1 ANC packets (ST 2067-2 §5.5).",
     ),

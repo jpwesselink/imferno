@@ -596,6 +596,11 @@ pub fn first_essence_element<R: Read + Seek>(r: &mut R) -> Option<Vec<u8>> {
 
 /// [`first_essence_element`], with the byte offset of the element's key.
 pub fn first_essence_element_at<R: Read + Seek>(r: &mut R) -> Option<(u64, Vec<u8>)> {
+    first_essence_element_keyed(r).map(|(at, _, v)| (at, v))
+}
+
+/// [`first_essence_element_at`], with the element's key.
+pub fn first_essence_element_keyed<R: Read + Seek>(r: &mut R) -> Option<(u64, [u8; 16], Vec<u8>)> {
     let header_at = smpte_mxf::seek_header_partition(r).ok()?;
     let file_len = r.seek(SeekFrom::End(0)).ok()?;
     let packs = partitions(r, header_at, file_len)?;
@@ -621,7 +626,7 @@ pub fn first_essence_element_at<R: Read + Seek>(r: &mut R) -> Option<(u64, Vec<u
             }
             let mut v = vec![0u8; len as usize];
             r.read_exact(&mut v).ok()?;
-            return Some((pos, v));
+            return Some((pos, key, v));
         }
         pos = pos.checked_add(16 + len_size)?.checked_add(len)?;
     }

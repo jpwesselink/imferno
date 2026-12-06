@@ -98,6 +98,9 @@ pub const APP2E_2020_STEREO: (&str, u64) = ("app2e2020-stereo", 33);
 /// second: the rate and components of the interlaced column of §5.2
 /// Table 3.
 pub const APP2E_2020_YCC_STEREO: (&str, u64) = ("app2e2020-ycc-p25-stereo", 48);
+/// App #2E 2020 with an interlaced Y'C'BC'R picture at 25 frames per
+/// second (ST 422 I1: a field per essence element).
+pub const APP2E_2020_YCC_I25: (&str, u64) = ("app2e2020-ycc-i25", 49);
 /// App #2E 2020 with an Ancillary Data Track File (ST 2067-2 §5.5).
 pub const APP2E_2020_ANC: (&str, u64) = ("app2e2020-anc", 34);
 /// App #2E 2020 with a CDP Virtual Track (ST 2067-2 §6.3.5).
@@ -149,6 +152,7 @@ pub const CLEAN_PRESETS: &[(&str, u64)] = &[
     APP2_2016_PICTURE2,
     APP2E_2020_STEREO,
     APP2E_2020_YCC_STEREO,
+    APP2E_2020_YCC_I25,
     APP2E_2020_AUDIO2,
     APP2E_2020_AUDIOB,
     APP2E_2020_GOSG,
@@ -414,7 +418,23 @@ pub struct RuleMutation {
 /// breaks the P1 or I1 wrapping ST 2067-21:2020 and later ask of the
 /// Image Track Files every Application of ST 2067-5:2020 plays (§6.1.1;
 /// imferno reads a clip-wrapped element as one frame then, and reports
-/// FrameNotOneCodestream). The case is the first.
+/// FrameNotOneCodestream). The case is the first. Either way the label
+/// names mode Cn, not P1 or I1 (WrappingNotP1 for its progressive
+/// picture).
+///
+/// A JPEG 2000 Picture Sub Descriptor missing from the Track File
+/// (ST 2067-21 §6.5.1, Jpeg2000SubDescriptorMissing) is missing from the
+/// CPL's copy of the descriptor too (Jpeg2000SubDescriptor), or that copy
+/// is not the Track File's descriptor (ST 2067-2 §6.8,
+/// EssenceDescriptorDiffersFromTrackFile). For the same reason a CPL copy
+/// without one, its Track File in the package, comes with one of those
+/// two. The cases leave both out.
+///
+/// A 4:2:2 codestream whose full-resolution component is not component
+/// 0 (ST 2067-21 §5.5.3, ComponentOrder) breaks the sub-sampling of every
+/// JPEG 2000 profile of the edition's table, which puts the component
+/// sampled at every pixel first (ITU-T T.800 Tables A.48, A.51, A.52:
+/// CodestreamProfileConstraints).
 ///
 /// A partition pack or Preface batch of an IMF Track File that leaves the
 /// File Descriptor's Essence Container out (ST 377-1 §7.1, Annex A.2)
@@ -487,7 +507,22 @@ pub const COMPANIONS: &[(&str, &[&str])] = &[
     ),
     (
         "ST2067-5:2020:5.1.7/PictureNotFrameWrapped",
-        &["ST2067-5:2020:5.2.2/EssenceContainerLabelMismatch"],
+        &[
+            "ST2067-5:2020:5.2.2/EssenceContainerLabelMismatch",
+            "ST2067-21:2020:6.1.1/WrappingNotP1",
+        ],
+    ),
+    (
+        "ST2067-21:2020:6.5.1/Jpeg2000SubDescriptorMissing",
+        &["ST2067-21:2020:6.5.1/Jpeg2000SubDescriptor"],
+    ),
+    (
+        "ST2067-21:2020:6.5.1/Jpeg2000SubDescriptor",
+        &["ST2067-21:2020:6.5.1/Jpeg2000SubDescriptorMissing"],
+    ),
+    (
+        "ST2067-21:2020:5.5.3/ComponentOrder",
+        &["ST2067-21:2020:5.5.2/CodestreamProfileConstraints"],
     ),
     (
         "ST377-1:2011:7.1/PartitionEssenceContainersIncomplete",
@@ -890,8 +925,10 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     // JPEG 2000 wrapping: ST 2067-21:2014 (§4.1, through ST 2067-20:2013
     // §6.1.2) and the later editions (§6.1.1) ask ST 422 wrapping mode P1
     // of progressive essence, and ST 422 prohibits "FU" (2013 and 2014
-    // §5.3), neither of which imferno checks. A label of another mapping
-    // over these elements breaks ST 2067-5 §5.2.2 only (see COMPANIONS).
+    // §5.3); imferno reads the mode from the File Descriptor's label
+    // (WrappingNotP1, 2020 and later), not from the batches. A label of
+    // another mapping over these elements breaks ST 2067-5 §5.2.2 only
+    // (see COMPANIONS).
     m(
         "ST377-1:2011:7.1/PartitionEssenceContainersIncomplete",
         E,
@@ -1410,7 +1447,11 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     m("ST2067-21:2020:6.2.1/DisplayF2Offset", E, &[("trackfile/picture/item/descriptor/DisplayF2Offset", "remove")]),
     m("ST2067-21:2020:6.2.1/FieldDominance", E, &[("trackfile/picture/item/descriptor/FieldDominance", "u8:1")]),
     m("ST2067-21:2020:6.2.1.3/FrameLayout", E, &[("trackfile/picture/item/descriptor/FrameLayout", "u8:2")]),
-    m("ST2067-21:2020:5.2/FrameLayoutInterlaced", E, &[("trackfile/picture/item/descriptor/FrameLayout", "u8:1"), ("trackfile/picture/item/descriptor/FieldDominance", "u8:1")]),
+    // The R'G'B' 24 fps picture built interlaced (ST 422 I1: two field
+    // elements a frame); the table has no interlaced column for it. This
+    // replaces a case that set FrameLayout alone over P1 essence, which
+    // also breaks the I1 wrapping of §6.1.1 (WrappingNotI1).
+    m("ST2067-21:2020:5.2/FrameLayoutInterlaced", E, &[("trackfile/picture/layout", "interlaced")]).named("frame-layout-interlaced-fields"),
     m("ST2067-21:2020:6.2.1.1/StoredSize", E, &[("trackfile/picture/item/descriptor/StoredWidth", "u32:1000"), ("trackfile/picture/item/descriptor/SampledWidth", "remove"), ("trackfile/picture/item/descriptor/DisplayWidth", "u32:1000")]),
     m("ST2067-21:2020:6.3.1/ComponentMaxRef", E, &[("trackfile/picture/item/descriptor/ComponentMaxRef", "remove")]),
     m("ST2067-21:2020:6.3.1/ComponentMinRef", E, &[("trackfile/picture/item/descriptor/ComponentMinRef", "remove")]),
@@ -1631,6 +1672,26 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     // Both eyes rebuilt interlaced (ST 422 I1, two 1920x540 fields a
     // frame): the interlaced column but for stereoscopy.
     on(APP2E_2020_YCC_STEREO, "ST2067-21:2020:5.2/StereoscopicInterlaced", E, &[("trackfile/picture/layout", "interlaced"), ("trackfile/picture2/layout", "interlaced")]),
+    // A progressive picture labelled "FU" (frame-wrapped, interlace
+    // undefined) in the File Descriptor, the partition packs and the
+    // Preface: ST 422:2014 §5.3 labels progressive frames "P1".
+    m("ST2067-21:2020:6.1.1/WrappingNotP1", E, &[("trackfile/picture/item/descriptor/ContainerFormat", "hex:060e2b340401010d0d010301020c0100"), ("trackfile/picture/essence_containers", "urn:smpte:ul:060e2b34.0401010d.0d010301.020c0100"), ("trackfile/picture/item/Preface/EssenceContainers", "hex:0000000100000010060e2b340401010d0d010301020c0100")]),
+    // An interlaced picture (two field elements a frame) labelled "P1"
+    // everywhere.
+    on(APP2E_2020_YCC_I25, "ST2067-21:2020:6.1.1/WrappingNotI1", E, &[("trackfile/picture/item/descriptor/ContainerFormat", "hex:060e2b340401010d0d010301020c0600"), ("trackfile/picture/essence_containers", "urn:smpte:ul:060e2b34.0401010d.0d010301.020c0600"), ("trackfile/picture/item/Preface/EssenceContainers", "hex:0000000100000010060e2b340401010d0d010301020c0600")]),
+    // The Track File's sub-descriptor removed; the CPL's copy of the
+    // descriptor, being a copy, has none either (see COMPANIONS).
+    m("ST2067-21:2020:6.5.1/Jpeg2000SubDescriptorMissing", E, &[("trackfile/picture/item/descriptor/SubDescriptors", "refs:"), ("trackfile/picture/remove_set", "JPEG2000SubDescriptor")]),
+    // 4:4:4 described (HorizontalSubsampling 1) over 4:2:2 components.
+    on(APP2E_2020_YCC, "ST2067-21:2020:5.2.2.8/Sampling444", E, &[("trackfile/picture/item/descriptor/HorizontalSubsampling", "u32:1")]),
+    // 4:2:2 described over components all sampled at every pixel, the
+    // sub-descriptor carrying the codestream's values.
+    on(APP2E_2020_YCC, "ST2067-21:2020:5.2.2.8/Sampling422", E, &[("trackfile/picture/codestream/patch/SIZ", "patch:36:090101090101090101"), ("trackfile/picture/item/JPEG2000SubDescriptor/PictureComponentSizing", "hex:0000000300000003090101090101090101")]),
+    // 4:2:2 with the full-resolution component second (see COMPANIONS).
+    on(APP2E_2020_YCC, "ST2067-21:2020:5.5.3/ComponentOrder", E, &[("trackfile/picture/codestream/patch/SIZ", "patch:36:090201090101090201"), ("trackfile/picture/item/JPEG2000SubDescriptor/PictureComponentSizing", "hex:0000000300000003090201090101090201")]),
+    // An RGBA picture whose codestream halves the second and third
+    // components horizontally.
+    m("ST2067-21:2020:6.1.1/RgbaDescriptorSubsampled", E, &[("trackfile/picture/codestream/patch/SIZ", "patch:36:090101090201090201"), ("trackfile/picture/item/JPEG2000SubDescriptor/PictureComponentSizing", "hex:0000000300000003090101090201090201")]),
     on(APP2E_2020_YCC, "ST2067-21:2020:6.2.1/CodingEquationsMissing", E, &[("trackfile/picture/item/descriptor/CodingEquations", "remove")]),
     on(APP2E_2020_YCC, "ST2067-21:2020:6.2.3/CodingEquationsUnknown", E, &[("trackfile/picture/item/descriptor/CodingEquations", "hex:060e2b340401010104010101027f0000")]),
     on(APP2E_2020_YCC, "ST2067-21:2020:6.4.3/BlackRefLevel", E, &[("trackfile/picture/item/descriptor/BlackRefLevel", "u32:0")]),

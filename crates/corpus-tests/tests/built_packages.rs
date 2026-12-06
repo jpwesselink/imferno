@@ -1254,7 +1254,7 @@ fn mxf_places(
         }
         "system_item" => essence,
         "essence" | "essence_element" | "essence_key" | "encryption" | "element_length"
-        | "elements" | "frames" | "target_frames" | "codestream" => essence,
+        | "elements" | "frames" | "target_frames" | "codestream" | "iab_frame" => essence,
         _ => Vec::new(),
     }
 }

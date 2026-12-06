@@ -2,7 +2,7 @@ format = 5
 name = "essence-not-homogeneous"
 case = "mutations/st2067-201-2026/essence-not-homogeneous"
 seed = 30
-description = 'The App #2E 2020 "app2e2020-iab-iab2" package with one change: in the second IAB Track File, the AudioSampleRate of the File Descriptor is set to 96000/1. This breaks ST 2067-201:2026 §6.2.2 (essence not homogeneous), reported as an error.'
+description = 'The App #2E 2020 "app2e2020-iab-iab2" package with these changes: in the second IAB Track File, the AudioSampleRate of the File Descriptor is set to 96000/1; the SampleRate code of every IA frame of the bitstream is set to 1 (96 kHz). This breaks ST 2067-201:2026 §6.2.2 (essence not homogeneous), reported as an error.'
 expect = "ST2067-201:2026:6.2.2/EssenceNotHomogeneous Error"
 
 [[track_file]]
@@ -34,3 +34,7 @@ track_files = ["picture", "audio", "timed-text", "iab+iab2"]
 [[mutation]]
 target = "trackfile/iab2/item/descriptor/AudioSampleRate"
 value = "rational:96000/1"
+
+[[mutation]]
+target = "trackfile/iab2/iab_frame/sample_rate"
+value = "u8:1"

@@ -805,6 +805,58 @@ fn track_change(role: &str, field: &str, value: &str) -> Said {
         });
     }
     let one = field
+        .strip_prefix("iab_frame#")
+        .and_then(|r| r.split_once('/'))
+        .and_then(|(n, f)| Some((n.parse::<usize>().ok()?, f)));
+    if let Some((only, f)) = one
+        .map(|(n, f)| (Some(n), f))
+        .or_else(|| field.strip_prefix("iab_frame/").map(|f| (None, f)))
+    {
+        let code: u8 = v.trim_start_matches("u8:").parse().unwrap_or(u8::MAX);
+        let (name, meaning) = match f {
+            "sample_rate" => (
+                "SampleRate",
+                match code {
+                    0 => "48 kHz".to_string(),
+                    1 => "96 kHz".to_string(),
+                    _ => "reserved".to_string(),
+                },
+            ),
+            "bit_depth" => (
+                "BitDepth",
+                match code {
+                    0 => "16 bits".to_string(),
+                    1 => "24 bits".to_string(),
+                    _ => "reserved".to_string(),
+                },
+            ),
+            _ => (
+                "FrameRate",
+                match code {
+                    0 => "24 fps",
+                    1 => "25 fps",
+                    2 => "30 fps",
+                    3 => "48 fps",
+                    4 => "50 fps",
+                    5 => "60 fps",
+                    6 => "96 fps",
+                    7 => "100 fps",
+                    8 => "120 fps",
+                    9 => "24000/1001 fps",
+                    _ => "reserved",
+                }
+                .to_string(),
+            ),
+        };
+        let each = only.map_or_else(
+            || "every IA frame".to_string(),
+            |n| format!("IA frame {}", n + 1),
+        );
+        return track(format!(
+            "the {name} code of {each} of the bitstream is set to {code} ({meaning})"
+        ));
+    }
+    let one = field
         .strip_prefix("codestream#")
         .and_then(|r| r.split_once('/'))
         .and_then(|(n, op)| Some((n.parse::<usize>().ok()?, op)));

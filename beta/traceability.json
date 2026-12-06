@@ -1,13 +1,13 @@
 {
   "counts": {
-    "checkedRequirements": 966,
-    "checkedRequirementsEditionExplicit": 366,
-    "checkedRequirementsWithTests": 840,
-    "rules": 727,
+    "checkedRequirements": 1028,
+    "checkedRequirementsEditionExplicit": 422,
+    "checkedRequirementsWithTests": 902,
+    "rules": 728,
     "rulesNegativeOnly": 0,
-    "rulesWithTests": 677,
+    "rulesWithTests": 678,
     "rulesWithoutTests": 50,
-    "testFunctions": 1994
+    "testFunctions": 2008
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -18714,14 +18714,19 @@
       "clause": "5.1.1",
       "document": "https://pub.smpte.org/doc/st2067-20/20130829-pub/",
       "edition": "2013",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "not checked: imferno reads the main header and tile-part headers of the first frame's codestream only, and does not check this there",
-      "rules": [],
+      "rules": [
+        "ST2067-20:2013:5.1.4.1/FrameNotOneCodestream"
+      ],
       "spec": "ST 2067-20",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "Image essence consists of image frames, each a rectangular pixel array",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_descriptors_carry_the_codestream_values"
+      ]
     },
     {
       "clause": "5.1.2",
@@ -18830,7 +18835,7 @@
       "document": "https://pub.smpte.org/doc/st2067-20/20130829-pub/",
       "edition": "2013",
       "n": 2,
-      "reason": "not checked: imferno reads the main header and tile-part headers of the first frame's codestream only, and does not check this there",
+      "reason": "not checked: imferno reads the main header and tile-part headers of the codestream of each frame only, and does not check this there",
       "rules": [],
       "spec": "ST 2067-20",
       "status": "Not covered",
@@ -18908,7 +18913,7 @@
       "document": "https://pub.smpte.org/doc/st2067-20/20130829-pub/",
       "edition": "2013",
       "n": 1,
-      "reason": "not checked: imferno reads the main header and tile-part headers of the first frame's codestream only, and does not check this there",
+      "reason": "not checked: imferno reads the main header and tile-part headers of the codestream of each frame only, and does not check this there",
       "rules": [],
       "spec": "ST 2067-20",
       "status": "Not covered",
@@ -18921,7 +18926,7 @@
       "document": "https://pub.smpte.org/doc/st2067-20/20130829-pub/",
       "edition": "2013",
       "n": 2,
-      "reason": "not checked: imferno reads the main header and tile-part headers of the first frame's codestream only, and does not check this there",
+      "reason": "not checked: imferno reads the main header and tile-part headers of the codestream of each frame only, and does not check this there",
       "rules": [],
       "spec": "ST 2067-20",
       "status": "Not covered",
@@ -18948,12 +18953,11 @@
       "edition": "2013",
       "editionExplicit": true,
       "n": 1,
-      "reason": "checked on the codestream of the first frame of each Image Track File a CPL plays; the other frames are not read",
       "rules": [
         "ST2067-20:2013:5.1.4.1/FrameNotOneCodestream"
       ],
       "spec": "ST 2067-20",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "Each frame (progressive) or field (interlaced) is one codestream",
       "testedInEdition": true,
@@ -18979,7 +18983,7 @@
       "document": "https://pub.smpte.org/doc/st2067-20/20130829-pub/",
       "edition": "2013",
       "n": 1,
-      "reason": "not checked: imferno reads the main header and tile-part headers of the first frame's codestream only, and does not check this there",
+      "reason": "not checked: imferno reads the main header and tile-part headers of the codestream of each frame only, and does not check this there",
       "rules": [],
       "spec": "ST 2067-20",
       "status": "Not covered",
@@ -18996,7 +19000,6 @@
       "edition": "2013",
       "n": 1,
       "openClauses": [
-        "5.1.1",
         "5.1.3.2.2",
         "5.1.3.2.3",
         "5.1.3.3",
@@ -19019,7 +19022,7 @@
       "edition": "2013",
       "editionExplicit": true,
       "n": 1,
-      "reason": "the Picture Essence Coding is checked to be JPEG 2000, and the JPEG 2000 sub-descriptor of the Track File against the main header of its first frame's codestream; the essence container and the wrapping of the codestreams are not checked against ST 422, and the other frames are not read",
+      "reason": "the Picture Essence Coding is checked to be JPEG 2000, and the JPEG 2000 sub-descriptor of the Track File against the main header of the codestream of each frame; the essence container and the wrapping of the codestreams are not checked against ST 422",
       "rules": [
         "ST2067-20:2013:6.1.2/J2KRequired",
         "ST2067-20:2013:6.1.2/CodestreamSubDescriptorMismatch"
@@ -19653,13 +19656,12 @@
       "edition": "2013",
       "editionExplicit": true,
       "n": 1,
-      "reason": "presence is checked, and the value of the Track File's descriptor against the bit depth of its first frame's codestream; the other frames are not read",
       "rules": [
         "ST2067-20:2013:6.1.2.3.1/ComponentDepth",
         "ST2067-20:2013:6.1.2.3.1/ComponentDepthValue"
       ],
       "spec": "ST 2067-20",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "Table 11: ComponentDepth is present and equals the pixel bit depth",
       "testedInEdition": true,
@@ -19966,7 +19968,6 @@
         "6.1.2.1.2",
         "6.1.2.1.3",
         "6.1.2.1.8",
-        "6.1.2.3.1",
         "6.1.2.4.1",
         "6.1.2.4.2"
       ],
@@ -20071,14 +20072,19 @@
       "clause": "5.1.1",
       "document": "https://pub.smpte.org/doc/st2067-20/20160518-pub/",
       "edition": "2016",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "not checked: imferno reads the main header and tile-part headers of the first frame's codestream only, and does not check this there",
-      "rules": [],
+      "rules": [
+        "ST2067-20:2016:5.1.4.1/FrameNotOneCodestream"
+      ],
       "spec": "ST 2067-20",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "Image essence consists of image frames, each a rectangular pixel array",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_descriptors_carry_the_codestream_values"
+      ]
     },
     {
       "clause": "5.1.2",
@@ -20181,7 +20187,7 @@
       "document": "https://pub.smpte.org/doc/st2067-20/20160518-pub/",
       "edition": "2016",
       "n": 2,
-      "reason": "not checked: imferno reads the main header and tile-part headers of the first frame's codestream only, and does not check this there",
+      "reason": "not checked: imferno reads the main header and tile-part headers of the codestream of each frame only, and does not check this there",
       "rules": [],
       "spec": "ST 2067-20",
       "status": "Not covered",
@@ -20259,7 +20265,7 @@
       "document": "https://pub.smpte.org/doc/st2067-20/20160518-pub/",
       "edition": "2016",
       "n": 1,
-      "reason": "not checked: imferno reads the main header and tile-part headers of the first frame's codestream only, and does not check this there",
+      "reason": "not checked: imferno reads the main header and tile-part headers of the codestream of each frame only, and does not check this there",
       "rules": [],
       "spec": "ST 2067-20",
       "status": "Not covered",
@@ -20272,7 +20278,7 @@
       "document": "https://pub.smpte.org/doc/st2067-20/20160518-pub/",
       "edition": "2016",
       "n": 2,
-      "reason": "not checked: imferno reads the main header and tile-part headers of the first frame's codestream only, and does not check this there",
+      "reason": "not checked: imferno reads the main header and tile-part headers of the codestream of each frame only, and does not check this there",
       "rules": [],
       "spec": "ST 2067-20",
       "status": "Not covered",
@@ -20299,12 +20305,11 @@
       "edition": "2016",
       "editionExplicit": true,
       "n": 1,
-      "reason": "checked on the codestream of the first frame of each Image Track File a CPL plays; the other frames are not read",
       "rules": [
         "ST2067-20:2016:5.1.4.1/FrameNotOneCodestream"
       ],
       "spec": "ST 2067-20",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "Each frame (progressive) or field (interlaced) is one codestream",
       "testedInEdition": true,
@@ -20330,7 +20335,7 @@
       "document": "https://pub.smpte.org/doc/st2067-20/20160518-pub/",
       "edition": "2016",
       "n": 1,
-      "reason": "not checked: imferno reads the main header and tile-part headers of the first frame's codestream only, and does not check this there",
+      "reason": "not checked: imferno reads the main header and tile-part headers of the codestream of each frame only, and does not check this there",
       "rules": [],
       "spec": "ST 2067-20",
       "status": "Not covered",
@@ -20347,7 +20352,6 @@
       "edition": "2016",
       "n": 1,
       "openClauses": [
-        "5.1.1",
         "5.1.3.2.2",
         "5.1.3.2.3",
         "5.1.3.3",
@@ -20370,7 +20374,7 @@
       "edition": "2016",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the Picture Essence Coding is checked to be JPEG 2000, and the JPEG 2000 sub-descriptor of the Track File against the main header of its first frame's codestream; the essence container and the wrapping of the codestreams are not checked against ST 422, and the other frames are not read",
+      "reason": "the Picture Essence Coding is checked to be JPEG 2000, and the JPEG 2000 sub-descriptor of the Track File against the main header of the codestream of each frame; the essence container and the wrapping of the codestreams are not checked against ST 422",
       "rules": [
         "ST2067-20:2016:6.1.2/J2KRequired",
         "ST2067-20:2016:6.1.2/CodestreamSubDescriptorMismatch"
@@ -20991,19 +20995,19 @@
       "clause": "6.1.2.3.1",
       "document": "https://pub.smpte.org/doc/st2067-20/20160518-pub/",
       "edition": "2016",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 1,
-      "reason": "presence is checked, and the value of the Track File's descriptor against the bit depth of its first frame's codestream; the other frames are not read",
       "rules": [
         "ST2067-20:2016:6.1.2.3.1/ComponentDepth",
         "ST2067-20:2016:6.1.2.3.1/ComponentDepthValue"
       ],
       "spec": "ST 2067-20",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "Table 11: ComponentDepth is present and equals the pixel bit depth",
-      "testedInEdition": false,
+      "testedInEdition": true,
       "tests": [
+        "crates/corpus-tests/tests/app2.rs:app2e_2016_component_depth_missing",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_descriptors_carry_the_codestream_values"
       ]
     },
@@ -21288,7 +21292,6 @@
         "6.1.2.1.2",
         "6.1.2.1.3",
         "6.1.2.1.8",
-        "6.1.2.3.1",
         "6.1.2.4.1"
       ],
       "reason": "derived from the clauses or the standard it names: not all of their requirements are checked",
@@ -21326,7 +21329,6 @@
       "openClauses": [
         "4.1",
         "4.2",
-        "5.1.1",
         "5.1.3.2.2",
         "5.1.3.2.3",
         "5.1.3.3",
@@ -21338,7 +21340,6 @@
         "6.1.2.1.2",
         "6.1.2.1.3",
         "6.1.2.1.8",
-        "6.1.2.3.1",
         "6.1.2.4.1",
         "6.1.2.4.2"
       ],
@@ -21502,7 +21503,6 @@
       "openClauses": [
         "4.1",
         "4.2",
-        "5.1.1",
         "5.1.3.2.2",
         "5.1.3.2.3",
         "5.1.3.3",
@@ -21513,7 +21513,6 @@
         "6.1.2",
         "6.1.2.1.2",
         "6.1.2.1.3",
-        "6.1.2.3.1",
         "6.1.2.4.1"
       ],
       "reason": "derived from the clauses or the standard it names: not all of their requirements are checked",
@@ -22125,14 +22124,19 @@
       "clause": "5.1",
       "document": "https://pub.smpte.org/doc/st2067-21/20200407-pub/",
       "edition": "2020",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "not checked: imferno reads the main header and tile-part headers of the first frame's codestream only, and does not check this there",
-      "rules": [],
+      "rules": [
+        "ST2067-21:2020:5.5.1/FrameNotOneCodestream"
+      ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "Image essence consists of image frames, each a rectangular pixel array",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:a_frame_is_one_codestream"
+      ]
     },
     {
       "clause": "5.2",
@@ -22254,7 +22258,7 @@
       "document": "https://pub.smpte.org/doc/st2067-21/20200407-pub/",
       "edition": "2020",
       "n": 2,
-      "reason": "not checked: imferno reads the main header and tile-part headers of the first frame's codestream only, and does not check this there",
+      "reason": "not checked: imferno reads the main header and tile-part headers of the codestream of each frame only, and does not check this there",
       "rules": [],
       "spec": "ST 2067-21",
       "status": "Not covered",
@@ -22307,13 +22311,12 @@
       "edition": "2020",
       "editionExplicit": true,
       "n": 1,
-      "reason": "checked on the codestream of the first frame of each Image Track File a CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2020:5.2.2.8/Sampling444",
         "ST2067-21:2020:6.1.1/RgbaDescriptorSubsampled"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "In 4:4:4 sampling each component is sampled at every pixel",
       "testedInEdition": true,
@@ -22327,12 +22330,11 @@
       "edition": "2020",
       "editionExplicit": true,
       "n": 2,
-      "reason": "checked on the codestream of the first frame of each Image Track File a CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2020:5.2.2.8/Sampling422"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "In 4:2:2 sampling C'B and C'R are halved horizontally, co-sited with even Y' samples",
       "testedInEdition": true,
@@ -22385,12 +22387,11 @@
       "edition": "2020",
       "editionExplicit": true,
       "n": 1,
-      "reason": "checked on the codestream of the first frame of each Image Track File a CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2020:5.5.1/FrameNotOneCodestream"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "Each frame (progressive) or field (interlaced) is one codestream",
       "testedInEdition": true,
@@ -22404,7 +22405,7 @@
       "edition": "2020",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the Picture Essence Coding label and frame size of the CPL's descriptor, and the profile, level, sublevel and frame size the first frame's codestream gives, are checked against the table, and that codestream against the restrictions of its ISO/IEC 15444-1 profile that its main header and tile-part headers show; not checked: the maximum sampling rate and bit rate of the operating levels (they need the frame rate and the size of every frame), and the other frames",
+      "reason": "the Picture Essence Coding label and frame size of the CPL's descriptor, and the profile, level, sublevel and frame size the codestream of each frame gives, are checked against the table, and that codestream against the restrictions of its ISO/IEC 15444-1 profile that its main header and tile-part headers show; not checked: the maximum sampling rate and bit rate of the operating levels (they need the frame rate and the size of every frame)",
       "rules": [
         "ST2067-21:2020:5.5.2/J2KBcpResolution",
         "ST2067-21:2020:5.5.2/J2K2KResolution",
@@ -22437,12 +22438,12 @@
       "edition": "2020",
       "editionExplicit": true,
       "n": 1,
-      "reason": "for a codestream whose components are sampled differently, component 0 is checked to be the one sampled at every pixel (Y'), on the codestream of the first frame of each Image Track File a CPL plays; the other frames are not read. Which component holds which colour when all are sampled alike (R'G'B', Y'C'BC'R 4:4:4), and whether C'B comes before C'R, cannot be told from the files: SIZ gives only bit depth and sub-sampling per component, and an MXF picture element has no JP2 channel definition box",
+      "reason": "which component holds which colour when all are sampled alike (R'G'B', Y'C'BC'R 4:4:4), and whether C'B comes before C'R, cannot be told from the files: SIZ gives only bit depth and sub-sampling per component, and an MXF picture element has no JP2 channel definition box",
       "rules": [
         "ST2067-21:2020:5.5.3/ComponentOrder"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Not machine-checkable",
       "strength": "shall",
       "summary": "Codestream components are ordered as the component ordering table gives",
       "testedInEdition": true,
@@ -22459,13 +22460,10 @@
       "edition": "2020",
       "n": 1,
       "openClauses": [
-        "5.1",
         "5.2.2.2",
         "5.2.2.3",
         "5.2.2.4",
-        "5.2.2.8",
         "5.2.2.9",
-        "5.5.1",
         "5.5.2",
         "5.5.3"
       ],
@@ -22483,7 +22481,7 @@
       "edition": "2020",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the Picture Essence Coding is checked to be JPEG 2000, the wrapping mode the essence container label names against the frame structure, and the JPEG 2000 sub-descriptor of the Track File against the main header of its first frame's codestream; the essence elements are not checked against ST 422 (but for the element count in the key of the first one of an I1 container), and the other frames are not read",
+      "reason": "the Picture Essence Coding is checked to be JPEG 2000, the wrapping mode the essence container label names against the frame structure, and the JPEG 2000 sub-descriptor of the Track File against the main header of the codestream of each frame; the essence elements are not checked against ST 422 (but for the element count in the key of the first one of an I1 container)",
       "rules": [
         "ST2067-21:2020:6.2.5/J2KRequired",
         "ST2067-21:2020:6.1.1/CodestreamSubDescriptorMismatch",
@@ -22545,8 +22543,9 @@
       "edition": "2020",
       "editionExplicit": false,
       "n": 4,
-      "reason": "the required items of the descriptor are checked, its J2CLayout codes against its class (J2CLayoutValue), and an RGBA descriptor over sub-sampled components on the codestream of the first frame of each Image Track File a CPL plays; the other frames are not read. Whether the pixel values of a 4:4:4 image are R'G'B' or Y'C'BC'R is not recorded in the files",
+      "reason": "whether the pixel values of a 4:4:4 image are R'G'B' or Y'C'BC'R is not recorded in the files",
       "rules": [
+        "ST2067-21:2020:6.1.1/DescriptorNotCdciOrRgba",
         "ST2067-21:2020:6.1.1/RequiredStoredWidth",
         "ST2067-21:2020:6.1.1/RequiredStoredHeight",
         "ST2067-21:2020:6.1.1/RequiredSampleRate",
@@ -22555,15 +22554,17 @@
         "ST2067-21:2020:6.1.1/RgbaDescriptorSubsampled"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Not machine-checkable",
       "strength": "shall",
       "summary": "The Top-Level File Package references a CDCI descriptor (Y'C'BC'R) or an RGBA descriptor (R'G'B')",
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/validation/app2e.rs:j2c_layout_codes_must_match_the_sampling",
         "crates/imferno-core/src/validation/app2e.rs:j2c_layout_size_must_be_the_pixel_bit_depth",
+        "crates/imferno-core/src/validation/app2e.rs:main_image_descriptor_is_cdci_or_rgba",
         "crates/imferno-core/src/validation/app2e.rs:required_item_rules_cite_the_descriptor_clause",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_is_sampled_as_the_descriptor_says",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_track_file_descriptor_is_cdci_or_rgba",
         "crates/imferno-core/src/validation/mod.rs:app2e_flags_cdci_missing_sample_rate"
       ]
     },
@@ -22863,12 +22864,11 @@
       "edition": "2020",
       "editionExplicit": true,
       "n": 1,
-      "reason": "compared on the CPL's descriptor with its JPEG 2000 sub-descriptor, and on the Track File's descriptor with the codestream of its first frame; the other frames are not read",
       "rules": [
         "ST2067-21:2020:6.2.1.1/StoredSize"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "StoredWidth and StoredHeight follow the frame structure table (the field height for interlaced images)",
       "testedInEdition": true,
@@ -22980,13 +22980,12 @@
       "edition": "2020",
       "editionExplicit": false,
       "n": 1,
-      "reason": "a JPEG 2000 label that names no profile or level is reported, and the label of the Track File's descriptor is compared with the Rsiz of the codestream of its first frame; the other frames are not read",
       "rules": [
         "ST2067-21:2020:6.2.5/PictureEssenceCoding",
         "ST2067-21:2020:6.2.5/PictureEssenceCodingRsiz"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "Picture Essence Coding reflects the JPEG 2000 profile and operating level used (or, from 2023, is the HT-J2K label)",
       "testedInEdition": true,
@@ -23229,14 +23228,13 @@
       "edition": "2020",
       "editionExplicit": false,
       "n": 1,
-      "reason": "presence is checked, and the value of the Track File's descriptor against the bit depth of its first frame's codestream; the other frames are not read",
       "rules": [
         "ST2067-21:2020:6.4.1/ComponentDepth",
         "ST2067-21:2020:6.4.1/RequiredComponentDepth",
         "ST2067-21:2020:6.4.1/ComponentDepthValue"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "CDCI table: ComponentDepth is present and equals the pixel bit depth",
       "testedInEdition": true,
@@ -23557,11 +23555,8 @@
       "n": 1,
       "openClauses": [
         "6.1.1",
-        "6.2.1.1",
         "6.2.1.2",
-        "6.2.5",
-        "6.2.7",
-        "6.4.1"
+        "6.2.7"
       ],
       "reason": "derived from the clauses or the standard it names: not all of their requirements are checked",
       "rules": [],
@@ -23879,14 +23874,22 @@
       "clause": "5.1",
       "document": "https://pub.smpte.org/doc/st2067-21/20221124-pub/",
       "edition": "2023",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "not checked: imferno reads the main header and tile-part headers of the first frame's codestream only, and does not check this there",
-      "rules": [],
+      "rules": [
+        "ST2067-21:2023:5.5.1/FrameNotOneCodestream"
+      ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "Image essence consists of image frames, each a rectangular pixel array",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:a_codestream_without_a_tile_part_is_not_one_codestream",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:a_frame_is_one_codestream",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:a_rule_broken_in_later_frames_is_reported_once_with_a_count",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:frames_differing_only_in_trailing_bytes_form_one_group"
+      ]
     },
     {
       "clause": "5.2",
@@ -24008,7 +24011,7 @@
       "document": "https://pub.smpte.org/doc/st2067-21/20221124-pub/",
       "edition": "2023",
       "n": 2,
-      "reason": "not checked: imferno reads the main header and tile-part headers of the first frame's codestream only, and does not check this there",
+      "reason": "not checked: imferno reads the main header and tile-part headers of the codestream of each frame only, and does not check this there",
       "rules": [],
       "spec": "ST 2067-21",
       "status": "Not covered",
@@ -24059,19 +24062,20 @@
       "clause": "5.2.2.8",
       "document": "https://pub.smpte.org/doc/st2067-21/20221124-pub/",
       "edition": "2023",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 1,
-      "reason": "checked on the codestream of the first frame of each Image Track File a CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2023:5.2.2.8/Sampling444",
         "ST2067-21:2023:6.1.1/RgbaDescriptorSubsampled"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "In 4:4:4 sampling each component is sampled at every pixel",
-      "testedInEdition": false,
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_is_sampled_as_the_descriptor_says"
+      ]
     },
     {
       "clause": "5.2.2.8",
@@ -24079,12 +24083,11 @@
       "edition": "2023",
       "editionExplicit": true,
       "n": 2,
-      "reason": "checked on the codestream of the first frame of each Image Track File a CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2023:5.2.2.8/Sampling422"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "In 4:2:2 sampling C'B and C'R are halved horizontally, co-sited with even Y' samples",
       "testedInEdition": true,
@@ -24137,18 +24140,19 @@
       "edition": "2023",
       "editionExplicit": true,
       "n": 1,
-      "reason": "checked on the codestream of the first frame of each Image Track File a CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2023:5.5.1/FrameNotOneCodestream"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "Each frame (progressive) or field (interlaced) is one codestream",
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/validation/app2e/codestream.rs:a_codestream_without_a_tile_part_is_not_one_codestream",
-        "crates/imferno-core/src/validation/app2e/codestream.rs:a_frame_is_one_codestream"
+        "crates/imferno-core/src/validation/app2e/codestream.rs:a_frame_is_one_codestream",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:a_rule_broken_in_later_frames_is_reported_once_with_a_count",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:frames_differing_only_in_trailing_bytes_form_one_group"
       ]
     },
     {
@@ -24157,7 +24161,7 @@
       "edition": "2023",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the Picture Essence Coding label and frame size of the CPL's descriptor, and the profile, level, sublevel and frame size the first frame's codestream gives, are checked against the table, and that codestream against the restrictions of its ISO/IEC 15444-1 profile that its main header and tile-part headers show; not checked: the maximum sampling rate and bit rate of the operating levels (they need the frame rate and the size of every frame), and the other frames",
+      "reason": "the Picture Essence Coding label and frame size of the CPL's descriptor, and the profile, level, sublevel and frame size the codestream of each frame gives, are checked against the table, and that codestream against the restrictions of its ISO/IEC 15444-1 profile that its main header and tile-part headers show; not checked: the maximum sampling rate and bit rate of the operating levels (they need the frame rate and the size of every frame)",
       "rules": [
         "ST2067-21:2023:5.5.2/J2KBcpResolution",
         "ST2067-21:2023:5.5.2/J2K2KResolution",
@@ -24186,12 +24190,12 @@
       "edition": "2023",
       "editionExplicit": true,
       "n": 1,
-      "reason": "for a codestream whose components are sampled differently, component 0 is checked to be the one sampled at every pixel (Y'), on the codestream of the first frame of each Image Track File a CPL plays; the other frames are not read. Which component holds which colour when all are sampled alike (R'G'B', Y'C'BC'R 4:4:4), and whether C'B comes before C'R, cannot be told from the files: SIZ gives only bit depth and sub-sampling per component, and an MXF picture element has no JP2 channel definition box",
+      "reason": "which component holds which colour when all are sampled alike (R'G'B', Y'C'BC'R 4:4:4), and whether C'B comes before C'R, cannot be told from the files: SIZ gives only bit depth and sub-sampling per component, and an MXF picture element has no JP2 channel definition box",
       "rules": [
         "ST2067-21:2023:5.5.3/ComponentOrder"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Not machine-checkable",
       "strength": "shall",
       "summary": "Codestream components are ordered as the component ordering table gives",
       "testedInEdition": true,
@@ -24208,13 +24212,10 @@
       "edition": "2023",
       "n": 1,
       "openClauses": [
-        "5.1",
         "5.2.2.2",
         "5.2.2.3",
         "5.2.2.4",
-        "5.2.2.8",
         "5.2.2.9",
-        "5.5.1",
         "5.5.2",
         "5.5.3"
       ],
@@ -24232,7 +24233,7 @@
       "edition": "2023",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the Picture Essence Coding is checked to be JPEG 2000, the wrapping mode the essence container label names against the frame structure, and the JPEG 2000 sub-descriptor of the Track File against the main header of its first frame's codestream; the essence elements are not checked against ST 422 (but for the element count in the key of the first one of an I1 container), and the other frames are not read",
+      "reason": "the Picture Essence Coding is checked to be JPEG 2000, the wrapping mode the essence container label names against the frame structure, and the JPEG 2000 sub-descriptor of the Track File against the main header of the codestream of each frame; the essence elements are not checked against ST 422 (but for the element count in the key of the first one of an I1 container)",
       "rules": [
         "ST2067-21:2023:6.2.5/J2KRequired",
         "ST2067-21:2023:6.1.1/CodestreamSubDescriptorMismatch",
@@ -24294,8 +24295,9 @@
       "edition": "2023",
       "editionExplicit": false,
       "n": 4,
-      "reason": "the required items of the descriptor are checked, its J2CLayout codes against its class (J2CLayoutValue), and an RGBA descriptor over sub-sampled components on the codestream of the first frame of each Image Track File a CPL plays; the other frames are not read. Whether the pixel values of a 4:4:4 image are R'G'B' or Y'C'BC'R is not recorded in the files",
+      "reason": "whether the pixel values of a 4:4:4 image are R'G'B' or Y'C'BC'R is not recorded in the files",
       "rules": [
+        "ST2067-21:2023:6.1.1/DescriptorNotCdciOrRgba",
         "ST2067-21:2023:6.1.1/RequiredStoredWidth",
         "ST2067-21:2023:6.1.1/RequiredStoredHeight",
         "ST2067-21:2023:6.1.1/RequiredSampleRate",
@@ -24304,14 +24306,17 @@
         "ST2067-21:2023:6.1.1/RgbaDescriptorSubsampled"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Not machine-checkable",
       "strength": "shall",
       "summary": "The Top-Level File Package references a CDCI descriptor (Y'C'BC'R) or an RGBA descriptor (R'G'B')",
-      "testedInEdition": false,
+      "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/validation/app2e.rs:j2c_layout_codes_must_match_the_sampling",
         "crates/imferno-core/src/validation/app2e.rs:j2c_layout_size_must_be_the_pixel_bit_depth",
+        "crates/imferno-core/src/validation/app2e.rs:main_image_descriptor_is_cdci_or_rgba",
         "crates/imferno-core/src/validation/app2e.rs:required_item_rules_cite_the_descriptor_clause",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_is_sampled_as_the_descriptor_says",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_track_file_descriptor_is_cdci_or_rgba",
         "crates/imferno-core/src/validation/mod.rs:app2e_flags_cdci_missing_sample_rate"
       ]
     },
@@ -24629,12 +24634,11 @@
       "edition": "2023",
       "editionExplicit": true,
       "n": 1,
-      "reason": "compared on the CPL's descriptor with its JPEG 2000 sub-descriptor, and on the Track File's descriptor with the codestream of its first frame; the other frames are not read",
       "rules": [
         "ST2067-21:2023:6.2.1.1/StoredSize"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "StoredWidth and StoredHeight follow the frame structure table (the field height for interlaced images)",
       "testedInEdition": true,
@@ -24746,13 +24750,12 @@
       "edition": "2023",
       "editionExplicit": false,
       "n": 1,
-      "reason": "a JPEG 2000 label that names no profile or level is reported, and the label of the Track File's descriptor is compared with the Rsiz of the codestream of its first frame; the other frames are not read",
       "rules": [
         "ST2067-21:2023:6.2.5/PictureEssenceCoding",
         "ST2067-21:2023:6.2.5/PictureEssenceCodingRsiz"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "Picture Essence Coding reflects the JPEG 2000 profile and operating level used (or, from 2023, is the HT-J2K label)",
       "testedInEdition": true,
@@ -24996,14 +24999,13 @@
       "edition": "2023",
       "editionExplicit": false,
       "n": 1,
-      "reason": "presence is checked, and the value of the Track File's descriptor against the bit depth of its first frame's codestream; the other frames are not read",
       "rules": [
         "ST2067-21:2023:6.4.1/ComponentDepth",
         "ST2067-21:2023:6.4.1/RequiredComponentDepth",
         "ST2067-21:2023:6.4.1/ComponentDepthValue"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "CDCI table: ComponentDepth is present and equals the pixel bit depth",
       "testedInEdition": true,
@@ -25343,11 +25345,8 @@
       "n": 1,
       "openClauses": [
         "6.1.1",
-        "6.2.1.1",
         "6.2.1.2",
-        "6.2.5",
-        "6.2.7",
-        "6.4.1"
+        "6.2.7"
       ],
       "reason": "derived from the clauses or the standard it names: not all of their requirements are checked",
       "rules": [],
@@ -25573,7 +25572,7 @@
       "edition": "2023",
       "editionExplicit": true,
       "n": 1,
-      "reason": "the Rsiz bit 14 of the CPL's sub-descriptor and of the first frame's codestream is checked; that the codestream conforms to ISO/IEC 15444-15 needs its packets decoded, and the other frames are not read",
+      "reason": "the Rsiz bit 14 of the CPL's sub-descriptor and of the codestream of each frame is checked; that the codestream conforms to ISO/IEC 15444-15 needs its packets decoded",
       "rules": [
         "ST2067-21:2023:I/HtCodestreamConstraints"
       ],
@@ -25599,12 +25598,11 @@
       "edition": "2023",
       "editionExplicit": true,
       "n": 2,
-      "reason": "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2023:I/HtCodestreamConstraints"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "HT-J2K table: capabilities are those of Parts 1 and 15 only, with the Ccap15 bits of the table",
       "testedInEdition": true,
@@ -25625,12 +25623,11 @@
       "edition": "2023",
       "editionExplicit": true,
       "n": 3,
-      "reason": "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2023:I/HtCodestreamConstraints"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "HT-J2K table: one tile covers the whole image",
       "testedInEdition": true,
@@ -25651,12 +25648,11 @@
       "edition": "2023",
       "editionExplicit": true,
       "n": 4,
-      "reason": "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2023:I/HtCodestreamConstraints"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "HT-J2K table: image and tile origins are 0",
       "testedInEdition": true,
@@ -25677,12 +25673,11 @@
       "edition": "2023",
       "editionExplicit": true,
       "n": 5,
-      "reason": "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2023:I/HtCodestreamConstraints"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "HT-J2K table: sub-sampling is none, or horizontal by 2 for the colour difference components",
       "testedInEdition": true,
@@ -25703,12 +25698,11 @@
       "edition": "2023",
       "editionExplicit": true,
       "n": 6,
-      "reason": "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2023:I/HtCodestreamConstraints"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "HT-J2K table: at most four components",
       "testedInEdition": true,
@@ -25729,12 +25723,11 @@
       "edition": "2023",
       "editionExplicit": true,
       "n": 7,
-      "reason": "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2023:I/HtCodestreamConstraints"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "HT-J2K table: bit depth 7 to 15 bits, the same for all components",
       "testedInEdition": true,
@@ -25755,12 +25748,11 @@
       "edition": "2023",
       "editionExplicit": true,
       "n": 8,
-      "reason": "checked on the codestream of the first frame of each Image Track File a CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2023:I/HtPpmPresent"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall not",
       "summary": "HT-J2K table: no PPM marker",
       "testedInEdition": true,
@@ -25774,12 +25766,11 @@
       "edition": "2023",
       "editionExplicit": true,
       "n": 9,
-      "reason": "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2023:I/HtCodestreamConstraints"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "HT-J2K table: exactly one quality layer",
       "testedInEdition": true,
@@ -25800,12 +25791,11 @@
       "edition": "2023",
       "editionExplicit": true,
       "n": 10,
-      "reason": "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2023:I/HtCodestreamConstraints"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "HT-J2K table: decomposition levels within the limit for the image size, the same for all components",
       "testedInEdition": true,
@@ -25826,12 +25816,11 @@
       "edition": "2023",
       "editionExplicit": true,
       "n": 11,
-      "reason": "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2023:I/HtCodestreamConstraints"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "HT-J2K table: code-block size within the limits, the same for all components",
       "testedInEdition": true,
@@ -25852,12 +25841,11 @@
       "edition": "2023",
       "editionExplicit": true,
       "n": 12,
-      "reason": "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2023:I/HtCodestreamConstraints"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "HT-J2K table: code-block style 0100 0000",
       "testedInEdition": true,
@@ -25878,12 +25866,11 @@
       "edition": "2023",
       "editionExplicit": true,
       "n": 13,
-      "reason": "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2023:I/HtCodestreamConstraints"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "HT-J2K table: 5-3 reversible (APP2.HT.REV) or 9-7 irreversible (APP2.HT.IRV) transform",
       "testedInEdition": true,
@@ -25904,12 +25891,11 @@
       "edition": "2023",
       "editionExplicit": true,
       "n": 14,
-      "reason": "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2023:I/HtCodestreamConstraints"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "HT-J2K table: precinct size 7 for the NLLL band, else 8",
       "testedInEdition": true,
@@ -25930,12 +25916,11 @@
       "edition": "2023",
       "editionExplicit": true,
       "n": 15,
-      "reason": "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2023:I/HtCodestreamConstraints"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "HT-J2K table: a progression order the table allows",
       "testedInEdition": true,
@@ -25956,7 +25941,7 @@
       "edition": "2023",
       "editionExplicit": true,
       "n": 16,
-      "reason": "the tile-parts of the first frame's codestream are counted; whether each holds one resolution or component needs the packets, PCRL (2023) is not checked, and the other frames are not read",
+      "reason": "the tile-parts of the codestream of each frame are counted; whether each holds one resolution or component needs the packets, and PCRL (2023) is not checked",
       "rules": [
         "ST2067-21:2023:I/HtTileParts"
       ],
@@ -25975,16 +25960,16 @@
       "edition": "2023",
       "editionExplicit": true,
       "n": 17,
-      "reason": "checked on the codestream of the first frame of each Image Track File a CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2023:I/HtTlmMissing"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "HT-J2K table: a TLM marker is present",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:a_rule_broken_in_later_frames_is_reported_once_with_a_count",
         "crates/imferno-core/src/validation/app2e/codestream.rs:markers_of_the_ht_table_are_checked"
       ]
     },
@@ -25994,12 +25979,11 @@
       "edition": "2023",
       "editionExplicit": true,
       "n": 18,
-      "reason": "checked on the codestream of the first frame of each Image Track File a CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2023:I/HtPocPresent"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall not",
       "summary": "HT-J2K table: no POC marker",
       "testedInEdition": true,
@@ -26013,12 +25997,11 @@
       "edition": "2023",
       "editionExplicit": true,
       "n": 19,
-      "reason": "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2023:I/HtCodestreamConstraints"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "HT-J2K table: the codestream belongs to the constrained codestream sets of the table",
       "testedInEdition": true,
@@ -26039,7 +26022,7 @@
       "edition": "2023",
       "editionExplicit": true,
       "n": 20,
-      "reason": "the MAGB_P of the first frame's codestream is compared with the table: above it is an error, below it a warning (an open interpretation question asks for the table values as maxima); an Ssiz with no table row is not checked, and the other frames are not read",
+      "reason": "the MAGB_P of the codestream of each frame is compared with the table: above it is an error, below it a warning (an open interpretation question asks for the table values as maxima); an Ssiz with no table row is not checked",
       "rules": [
         "ST2067-21:2023:I/HtParameterBAboveTable",
         "ST2067-21:2023:I/HtParameterBBelowTable"
@@ -26151,14 +26134,19 @@
       "clause": "6.1",
       "document": "https://pub.smpte.org/doc/st2067-21/20260723-pub/",
       "edition": "2026",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "not checked: imferno reads the main header and tile-part headers of the first frame's codestream only, and does not check this there",
-      "rules": [],
+      "rules": [
+        "ST2067-21:2026:6.5.1/FrameNotOneCodestream"
+      ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "Image essence consists of image frames, each a rectangular pixel array",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:a_frame_is_one_codestream"
+      ]
     },
     {
       "clause": "6.2.1",
@@ -26281,7 +26269,7 @@
       "document": "https://pub.smpte.org/doc/st2067-21/20260723-pub/",
       "edition": "2026",
       "n": 2,
-      "reason": "not checked: imferno reads the main header and tile-part headers of the first frame's codestream only, and does not check this there",
+      "reason": "not checked: imferno reads the main header and tile-part headers of the codestream of each frame only, and does not check this there",
       "rules": [],
       "spec": "ST 2067-21",
       "status": "Not covered",
@@ -26334,13 +26322,12 @@
       "edition": "2026",
       "editionExplicit": true,
       "n": 1,
-      "reason": "checked on the codestream of the first frame of each Image Track File a CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2026:6.2.3.8/Sampling444",
         "ST2067-21:2026:7.1.2/RgbaDescriptorSubsampled"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "In 4:4:4 sampling each component is sampled at every pixel",
       "testedInEdition": true,
@@ -26354,12 +26341,11 @@
       "edition": "2026",
       "editionExplicit": true,
       "n": 2,
-      "reason": "checked on the codestream of the first frame of each Image Track File a CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2026:6.2.3.8/Sampling422"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "In 4:2:2 sampling C'B and C'R are halved horizontally, co-sited with even Y' samples",
       "testedInEdition": true,
@@ -26412,12 +26398,11 @@
       "edition": "2026",
       "editionExplicit": true,
       "n": 1,
-      "reason": "checked on the codestream of the first frame of each Image Track File a CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2026:6.5.1/FrameNotOneCodestream"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "Each frame (progressive) or field (interlaced) is one codestream",
       "testedInEdition": true,
@@ -26431,7 +26416,7 @@
       "edition": "2026",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the Picture Essence Coding label and frame size of the CPL's descriptor, and the profile, level, sublevel and frame size the first frame's codestream gives, are checked against the table, and that codestream against the restrictions of its ISO/IEC 15444-1 profile that its main header and tile-part headers show; not checked: the maximum sampling rate and bit rate of the operating levels (they need the frame rate and the size of every frame), and the other frames",
+      "reason": "the Picture Essence Coding label and frame size of the CPL's descriptor, and the profile, level, sublevel and frame size the codestream of each frame gives, are checked against the table, and that codestream against the restrictions of its ISO/IEC 15444-1 profile that its main header and tile-part headers show; not checked: the maximum sampling rate and bit rate of the operating levels (they need the frame rate and the size of every frame)",
       "rules": [
         "ST2067-21:2026:6.5.2/J2KBcpResolution",
         "ST2067-21:2026:6.5.2/J2K2KResolution",
@@ -26461,12 +26446,12 @@
       "edition": "2026",
       "editionExplicit": true,
       "n": 1,
-      "reason": "for a codestream whose components are sampled differently, component 0 is checked to be the one sampled at every pixel (Y'), on the codestream of the first frame of each Image Track File a CPL plays; the other frames are not read. Which component holds which colour when all are sampled alike (R'G'B', Y'C'BC'R 4:4:4), and whether C'B comes before C'R, cannot be told from the files: SIZ gives only bit depth and sub-sampling per component, and an MXF picture element has no JP2 channel definition box",
+      "reason": "which component holds which colour when all are sampled alike (R'G'B', Y'C'BC'R 4:4:4), and whether C'B comes before C'R, cannot be told from the files: SIZ gives only bit depth and sub-sampling per component, and an MXF picture element has no JP2 channel definition box",
       "rules": [
         "ST2067-21:2026:6.5.3/ComponentOrder"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Not machine-checkable",
       "strength": "shall",
       "summary": "Codestream components are ordered as the component ordering table gives",
       "testedInEdition": true,
@@ -26483,13 +26468,10 @@
       "edition": "2026",
       "n": 1,
       "openClauses": [
-        "6.1",
         "6.2.3.2",
         "6.2.3.3",
         "6.2.3.4",
-        "6.2.3.8",
         "6.2.3.9",
-        "6.5.1",
         "6.5.2",
         "6.5.3"
       ],
@@ -26507,7 +26489,7 @@
       "edition": "2026",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the Picture Essence Coding is checked to be JPEG 2000, the wrapping mode the essence container label names against the frame structure, and the JPEG 2000 sub-descriptor of the Track File against the main header of its first frame's codestream; the essence elements are not checked against ST 422 (but for the element count in the key of the first one of an I1 container), and the other frames are not read",
+      "reason": "the Picture Essence Coding is checked to be JPEG 2000, the wrapping mode the essence container label names against the frame structure, and the JPEG 2000 sub-descriptor of the Track File against the main header of the codestream of each frame; the essence elements are not checked against ST 422 (but for the element count in the key of the first one of an I1 container)",
       "rules": [
         "ST2067-21:2026:7.2.5/J2KRequired",
         "ST2067-21:2026:7.1.2/CodestreamSubDescriptorMismatch",
@@ -26569,8 +26551,9 @@
       "edition": "2026",
       "editionExplicit": false,
       "n": 4,
-      "reason": "the required items of the descriptor are checked, its J2CLayout codes against its class (J2CLayoutValue), and an RGBA descriptor over sub-sampled components on the codestream of the first frame of each Image Track File a CPL plays; the other frames are not read. Whether the pixel values of a 4:4:4 image are R'G'B' or Y'C'BC'R is not recorded in the files",
+      "reason": "whether the pixel values of a 4:4:4 image are R'G'B' or Y'C'BC'R is not recorded in the files",
       "rules": [
+        "ST2067-21:2026:7.1.2/DescriptorNotCdciOrRgba",
         "ST2067-21:2026:7.1.2/RequiredStoredWidth",
         "ST2067-21:2026:7.1.2/RequiredStoredHeight",
         "ST2067-21:2026:7.1.2/RequiredSampleRate",
@@ -26579,15 +26562,17 @@
         "ST2067-21:2026:7.1.2/RgbaDescriptorSubsampled"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Not machine-checkable",
       "strength": "shall",
       "summary": "The Top-Level File Package references a CDCI descriptor (Y'C'BC'R) or an RGBA descriptor (R'G'B')",
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/validation/app2e.rs:j2c_layout_codes_must_match_the_sampling",
         "crates/imferno-core/src/validation/app2e.rs:j2c_layout_size_must_be_the_pixel_bit_depth",
+        "crates/imferno-core/src/validation/app2e.rs:main_image_descriptor_is_cdci_or_rgba",
         "crates/imferno-core/src/validation/app2e.rs:required_item_rules_cite_the_descriptor_clause",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_is_sampled_as_the_descriptor_says",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_track_file_descriptor_is_cdci_or_rgba",
         "crates/imferno-core/src/validation/mod.rs:app2e_flags_cdci_missing_sample_rate"
       ]
     },
@@ -26887,12 +26872,11 @@
       "edition": "2026",
       "editionExplicit": true,
       "n": 1,
-      "reason": "compared on the CPL's descriptor with its JPEG 2000 sub-descriptor, and on the Track File's descriptor with the codestream of its first frame; the other frames are not read",
       "rules": [
         "ST2067-21:2026:7.2.1.2/StoredSize"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "StoredWidth and StoredHeight follow the frame structure table (the field height for interlaced images)",
       "testedInEdition": true,
@@ -27004,13 +26988,12 @@
       "edition": "2026",
       "editionExplicit": false,
       "n": 1,
-      "reason": "a JPEG 2000 label that names no profile or level is reported, and the label of the Track File's descriptor is compared with the Rsiz of the codestream of its first frame; the other frames are not read",
       "rules": [
         "ST2067-21:2026:7.2.5/PictureEssenceCoding",
         "ST2067-21:2026:7.2.5/PictureEssenceCodingRsiz"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "Picture Essence Coding reflects the JPEG 2000 profile and operating level used (or, from 2023, is the HT-J2K label)",
       "testedInEdition": true,
@@ -27254,14 +27237,13 @@
       "edition": "2026",
       "editionExplicit": false,
       "n": 1,
-      "reason": "presence is checked, and the value of the Track File's descriptor against the bit depth of its first frame's codestream; the other frames are not read",
       "rules": [
         "ST2067-21:2026:7.4.1/ComponentDepth",
         "ST2067-21:2026:7.4.1/RequiredComponentDepth",
         "ST2067-21:2026:7.4.1/ComponentDepthValue"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "CDCI table: ComponentDepth is present and equals the pixel bit depth",
       "testedInEdition": true,
@@ -27602,11 +27584,8 @@
       "n": 1,
       "openClauses": [
         "7.1.2",
-        "7.2.1.2",
         "7.2.1.3",
-        "7.2.5",
-        "7.2.7",
-        "7.4.1"
+        "7.2.7"
       ],
       "reason": "derived from the clauses or the standard it names: not all of their requirements are checked",
       "rules": [],
@@ -27832,7 +27811,7 @@
       "edition": "2026",
       "editionExplicit": true,
       "n": 1,
-      "reason": "the Rsiz bit 14 of the CPL's sub-descriptor and of the first frame's codestream is checked; that the codestream conforms to ISO/IEC 15444-15 needs its packets decoded, and the other frames are not read",
+      "reason": "the Rsiz bit 14 of the CPL's sub-descriptor and of the codestream of each frame is checked; that the codestream conforms to ISO/IEC 15444-15 needs its packets decoded",
       "rules": [
         "ST2067-21:2026:H/HtCodestreamConstraints"
       ],
@@ -27858,12 +27837,11 @@
       "edition": "2026",
       "editionExplicit": true,
       "n": 2,
-      "reason": "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2026:H/HtCodestreamConstraints"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "HT-J2K table: capabilities are those of Parts 1 and 15 only, with the Ccap15 bits of the table",
       "testedInEdition": true,
@@ -27884,12 +27862,11 @@
       "edition": "2026",
       "editionExplicit": true,
       "n": 3,
-      "reason": "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2026:H/HtCodestreamConstraints"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "HT-J2K table: one tile covers the whole image",
       "testedInEdition": true,
@@ -27910,12 +27887,11 @@
       "edition": "2026",
       "editionExplicit": true,
       "n": 4,
-      "reason": "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2026:H/HtCodestreamConstraints"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "HT-J2K table: image and tile origins are 0",
       "testedInEdition": true,
@@ -27936,12 +27912,11 @@
       "edition": "2026",
       "editionExplicit": true,
       "n": 5,
-      "reason": "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2026:H/HtCodestreamConstraints"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "HT-J2K table: sub-sampling is none, or horizontal by 2 for the colour difference components",
       "testedInEdition": true,
@@ -27962,12 +27937,11 @@
       "edition": "2026",
       "editionExplicit": true,
       "n": 6,
-      "reason": "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2026:H/HtCodestreamConstraints"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "HT-J2K table: at most four components",
       "testedInEdition": true,
@@ -27988,12 +27962,11 @@
       "edition": "2026",
       "editionExplicit": true,
       "n": 7,
-      "reason": "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2026:H/HtCodestreamConstraints"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "HT-J2K table: bit depth 7 to 15 bits, the same for all components",
       "testedInEdition": true,
@@ -28014,12 +27987,11 @@
       "edition": "2026",
       "editionExplicit": true,
       "n": 8,
-      "reason": "checked on the codestream of the first frame of each Image Track File a CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2026:H/HtPpmPresent"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall not",
       "summary": "HT-J2K table: no PPM marker",
       "testedInEdition": true,
@@ -28033,12 +28005,11 @@
       "edition": "2026",
       "editionExplicit": true,
       "n": 9,
-      "reason": "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2026:H/HtCodestreamConstraints"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "HT-J2K table: exactly one quality layer",
       "testedInEdition": true,
@@ -28059,12 +28030,11 @@
       "edition": "2026",
       "editionExplicit": true,
       "n": 10,
-      "reason": "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2026:H/HtCodestreamConstraints"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "HT-J2K table: decomposition levels within the limit for the image size, the same for all components",
       "testedInEdition": true,
@@ -28085,12 +28055,11 @@
       "edition": "2026",
       "editionExplicit": true,
       "n": 11,
-      "reason": "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2026:H/HtCodestreamConstraints"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "HT-J2K table: code-block size within the limits, the same for all components",
       "testedInEdition": true,
@@ -28111,12 +28080,11 @@
       "edition": "2026",
       "editionExplicit": true,
       "n": 12,
-      "reason": "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2026:H/HtCodestreamConstraints"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "HT-J2K table: code-block style 0100 0000",
       "testedInEdition": true,
@@ -28137,12 +28105,11 @@
       "edition": "2026",
       "editionExplicit": true,
       "n": 13,
-      "reason": "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2026:H/HtCodestreamConstraints"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "HT-J2K table: 5-3 reversible (APP2.HT.REV) or 9-7 irreversible (APP2.HT.IRV) transform",
       "testedInEdition": true,
@@ -28163,12 +28130,11 @@
       "edition": "2026",
       "editionExplicit": true,
       "n": 14,
-      "reason": "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2026:H/HtCodestreamConstraints"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "HT-J2K table: precinct size 7 for the NLLL band, else 8",
       "testedInEdition": true,
@@ -28189,12 +28155,11 @@
       "edition": "2026",
       "editionExplicit": true,
       "n": 15,
-      "reason": "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2026:H/HtCodestreamConstraints"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "HT-J2K table: a progression order the table allows",
       "testedInEdition": true,
@@ -28215,7 +28180,7 @@
       "edition": "2026",
       "editionExplicit": true,
       "n": 16,
-      "reason": "the tile-parts of the first frame's codestream are counted; whether each holds one resolution or component needs the packets, PCRL (2023) is not checked, and the other frames are not read",
+      "reason": "the tile-parts of the codestream of each frame are counted; whether each holds one resolution or component needs the packets, and PCRL (2023) is not checked",
       "rules": [
         "ST2067-21:2026:H/HtTileParts"
       ],
@@ -28234,12 +28199,11 @@
       "edition": "2026",
       "editionExplicit": true,
       "n": 17,
-      "reason": "checked on the codestream of the first frame of each Image Track File a CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2026:H/HtTlmMissing"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "HT-J2K table: a TLM marker is present",
       "testedInEdition": true,
@@ -28253,12 +28217,11 @@
       "edition": "2026",
       "editionExplicit": true,
       "n": 18,
-      "reason": "checked on the codestream of the first frame of each Image Track File a CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2026:H/HtPocPresent"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall not",
       "summary": "HT-J2K table: no POC marker",
       "testedInEdition": true,
@@ -28272,12 +28235,11 @@
       "edition": "2026",
       "editionExplicit": true,
       "n": 19,
-      "reason": "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2026:H/HtCodestreamConstraints"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "HT-J2K table: the codestream belongs to the constrained codestream sets of the table",
       "testedInEdition": true,
@@ -28298,7 +28260,7 @@
       "edition": "2026",
       "editionExplicit": true,
       "n": 20,
-      "reason": "the IRV limit is checked on the CPL's sub-descriptor and the first frame's codestream; the REV MAGB_P of the first frame's codestream is compared with Table H.2: above it is an error, below it a warning (an open interpretation question asks for the table values as maxima); an Ssiz with no table row is not checked, and the other frames are not read",
+      "reason": "the IRV limit is checked on the CPL's sub-descriptor and the codestream of each frame; the REV MAGB_P of the codestream of each frame is compared with Table H.2: above it is an error, below it a warning (an open interpretation question asks for the table values as maxima); an Ssiz with no table row is not checked",
       "rules": [
         "ST2067-21:2026:H/HtIrvParameterBMax",
         "ST2067-21:2026:H/HtParameterBAboveTable",
@@ -28321,12 +28283,11 @@
       "edition": "2026",
       "editionExplicit": true,
       "n": 21,
-      "reason": "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read",
       "rules": [
         "ST2067-21:2026:H/HtIrvParameterBRecommended"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "should",
       "summary": "HT-J2K table: IRV parameter B at most the Table H.3 value",
       "testedInEdition": true,
@@ -40729,7 +40690,8 @@
       "id": "ST2067-20/ComponentDepth",
       "negativeTests": [],
       "tests": [
-        "crates/corpus-tests/tests/app2.rs:app2_component_depth_missing"
+        "crates/corpus-tests/tests/app2.rs:app2_component_depth_missing",
+        "crates/corpus-tests/tests/app2.rs:app2e_2016_component_depth_missing"
       ]
     },
     {
@@ -41466,7 +41428,9 @@
       "negativeTests": [],
       "tests": [
         "crates/imferno-core/src/validation/app2e/codestream.rs:a_codestream_without_a_tile_part_is_not_one_codestream",
-        "crates/imferno-core/src/validation/app2e/codestream.rs:a_frame_is_one_codestream"
+        "crates/imferno-core/src/validation/app2e/codestream.rs:a_frame_is_one_codestream",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:a_rule_broken_in_later_frames_is_reported_once_with_a_count",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:frames_differing_only_in_trailing_bytes_form_one_group"
       ]
     },
     {
@@ -41505,6 +41469,16 @@
       ]
     },
     {
+      "id": "ST2067-21/DescriptorNotCdciOrRgba",
+      "negativeTests": [
+        "crates/imferno-core/src/validation/app2e.rs:main_image_descriptor_is_cdci_or_rgba"
+      ],
+      "tests": [
+        "crates/imferno-core/src/validation/app2e.rs:main_image_descriptor_is_cdci_or_rgba",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_track_file_descriptor_is_cdci_or_rgba"
+      ]
+    },
+    {
       "id": "ST2067-21/Sampling444",
       "negativeTests": [],
       "tests": [
@@ -41536,6 +41510,7 @@
       "id": "ST2067-21/HtTlmMissing",
       "negativeTests": [],
       "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:a_rule_broken_in_later_frames_is_reported_once_with_a_count",
         "crates/imferno-core/src/validation/app2e/codestream.rs:markers_of_the_ht_table_are_checked"
       ]
     },
@@ -43316,7 +43291,10 @@
       "negativeTests": [],
       "tests": [
         "crates/corpus-tests/tests/built_packages.rs:a_codestream_imferno_does_not_read_is_named",
-        "crates/imferno-core/src/validation/app2e/codestream.rs:a_first_frame_not_read_is_a_notice"
+        "crates/corpus-tests/tests/random_access.rs:large_image_track_files_have_their_first_frame_read",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:a_first_frame_not_read_is_a_notice",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:frames_not_read_are_a_notice",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_headers_kept_are_bounded"
       ]
     },
     {

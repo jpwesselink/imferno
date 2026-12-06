@@ -826,9 +826,10 @@ export default function ImfPlayground() {
                 <div className={card} onDrop={onDrop} onDragOver={onDragOver} onDragLeave={onDragLeave}>
                     <h2 className={cardTitle}>Check your own package</h2>
                     <p className="m-0 mb-3 text-xs text-zinc-500 dark:text-zinc-400">
-                        Checks the XML and the MXF header metadata in your browser. Hashes: optional (reads the whole files).
-                        Nothing is uploaded. The scans of the essence of an MXF file over 64 MiB are left to the{' '}
-                        <a href={`${base}reference/cli`} className="underline underline-offset-2 hover:text-amber-600">command line tool</a>; the report says when.
+                        Checks the package in your browser; nothing is uploaded. Of each MXF file it reads only the parts the
+                        checks need (partitions, header metadata, index tables, Random Index Pack, first JPEG 2000 frame), at
+                        most 64 MiB in 10 000 reads. Checks past that, and the essence scans of a file over 64 MiB, are left to
+                        the <a href={`${base}reference/cli`} className="underline underline-offset-2 hover:text-amber-600">command line tool</a>; the report says when.
                     </p>
                     <input
                         ref={inputRef}
@@ -894,8 +895,9 @@ export default function ImfPlayground() {
                         </span>
                     </label>
                     <p className="mt-3 mb-0 text-[11px] text-zinc-400 dark:text-zinc-500">
-                        Needs ASSETMAP.xml, the Packing List and the CPLs, with their original names. XML files up to 2 MiB
-                        (without an Asset Map); MXF files of any size, as only the parts the checks need are read.
+                        Needs ASSETMAP.xml, the Packing List and the CPLs, with their original names; for several volumes, the
+                        folder that holds the volume folders. MXF files can be any size. Without an Asset Map only the XML is
+                        checked, each file up to 2 MiB.
                     </p>
                 </div>
             </div>

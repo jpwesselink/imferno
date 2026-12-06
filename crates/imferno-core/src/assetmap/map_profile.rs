@@ -129,17 +129,33 @@ pub fn basic_map_profile_v2_issues<'a>(
         match seen.get(&path.to_lowercase()) {
             // At this Path element, the k-th of the document (not the
             // first with the same text).
-            Some(other) => issues.push(
-                issue(
-                    &st429_9::PathDuplicate,
-                    format!("is identical to '{other}' regardless of case (ST 429-9 A.2)"),
-                )
-                .with_location(
-                    Location::new()
-                        .with_file("ASSETMAP.xml".into())
-                        .with_path(format!("//Path[{}]", k + 1)),
-                ),
-            ),
+            // The other path goes in the detail: two long names do not fit
+            // in one short message.
+            Some(&other) => {
+                let (what, seen_as) = if other == path {
+                    (
+                        "is listed more than once",
+                        "listed more than once".to_string(),
+                    )
+                } else {
+                    (
+                        "differs from another path only in case",
+                        format!("the same as path {other} regardless of case"),
+                    )
+                };
+                issues.push(
+                    issue(&st429_9::PathDuplicate, what.into())
+                        .with_detail(format!(
+                            "Path {path} is {seen_as}; ST 429-9 Annex A.2 requires the paths of \
+                             an Asset Map to differ, ignoring case."
+                        ))
+                        .with_location(
+                            Location::new()
+                                .with_file("ASSETMAP.xml".into())
+                                .with_path(format!("//Path[{}]", k + 1)),
+                        ),
+                );
+            }
             None => {
                 seen.insert(path.to_lowercase(), path);
             }

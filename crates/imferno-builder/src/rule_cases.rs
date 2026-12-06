@@ -1685,6 +1685,9 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     // An interlaced picture (two field elements a frame) labelled "P1"
     // everywhere.
     on(APP2E_2020_YCC_I25, "ST2067-21:2020:6.1.1/WrappingNotI1", E, &[("trackfile/picture/item/descriptor/ContainerFormat", "hex:060e2b340401010d0d010301020c0600"), ("trackfile/picture/essence_containers", "urn:smpte:ul:060e2b34.0401010d.0d010301.020c0600"), ("trackfile/picture/item/Preface/EssenceContainers", "hex:0000000100000010060e2b340401010d0d010301020c0600")]),
+    // The Track File's File Descriptor written as a Generic Picture
+    // Essence Descriptor, its items and JPEG 2000 sub-descriptor kept.
+    m("ST2067-21:2020:6.1.1/DescriptorNotCdciOrRgba", E, &[("trackfile/picture/descriptor_class", "PictureDescriptor")]),
     // The Track File's sub-descriptor removed; the CPL's copy of the
     // descriptor, being a copy, has none either (see COMPANIONS).
     m("ST2067-21:2020:6.5.1/Jpeg2000SubDescriptorMissing", E, &[("trackfile/picture/item/descriptor/SubDescriptors", "refs:"), ("trackfile/picture/remove_set", "JPEG2000SubDescriptor")]),

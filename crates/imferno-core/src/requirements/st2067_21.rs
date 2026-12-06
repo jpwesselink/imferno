@@ -77,7 +77,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     part(&["", "", "6.1.1", "6.1.1", "7.1.2"], Shall, "Image Track Files conform to ST 422", ST422, &["J2KRequired", "CodestreamSubDescriptorMismatch", "WrappingNotP1", "WrappingNotI1"]),
     part(&["", "", "6.1.1", "6.1.1", "7.1.2"], Shall, "Progressive essence is wrapped in ST 422 mode P1 (frame wrapping)", WRAP, &["WrappingNotP1"]),
     part(&["", "", "6.1.1", "6.1.1", "7.1.2"], Shall, "Interlaced essence is wrapped in ST 422 mode I1 (one field per KLV element)", WRAP, &["WrappingNotI1"]),
-    nm_part(&["", "", "6.1.1", "6.1.1", "7.1.2"], Shall, "The Top-Level File Package references a CDCI descriptor (Y'C'BC'R) or an RGBA descriptor (R'G'B')", KIND, &["RequiredStoredWidth", "RequiredStoredHeight", "RequiredSampleRate", "RequiredFrameLayout", "J2CLayoutValue", "RgbaDescriptorSubsampled"]),
+    nm_part(&["", "", "6.1.1", "6.1.1", "7.1.2"], Shall, "The Top-Level File Package references a CDCI descriptor (Y'C'BC'R) or an RGBA descriptor (R'G'B')", KIND, &["DescriptorNotCdciOrRgba", "RequiredStoredWidth", "RequiredStoredHeight", "RequiredSampleRate", "RequiredFrameLayout", "J2CLayoutValue", "RgbaDescriptorSubsampled"]),
     // Generic Picture Essence Descriptor table (Table 8; 2026 Table 7)
     na(&["", "", "6.2.1", "6.2.1", "7.2.1.1"], Shall, "Descriptor table items marked 'shall be ignored' are ignored by readers", READERS),
     c(&["", "", "6.2.1", "6.2.1", "7.2.1.1"], ShallNot, "Descriptor table: StoredF2Offset is not present", &["StoredF2Offset"]),

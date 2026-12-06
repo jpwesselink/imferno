@@ -192,12 +192,155 @@ pub(super) fn stereoscopic_descriptors(cpl: &CompositionPlaylist) -> HashSet<Str
     out
 }
 
+/// The descriptor Ids that a Resource of a Main Image Sequence uses (by its
+/// SourceEncoding, or that of its LeftEye or RightEye).
+pub(super) fn main_image_descriptors(cpl: &CompositionPlaylist) -> HashSet<String> {
+    let mut out = stereoscopic_descriptors(cpl);
+    for segment in &cpl.segment_list.segments {
+        for seq in &segment.sequence_list.main_image_sequences {
+            for r in &seq.resource_list().resources {
+                if let Some(se) = &r.source_encoding {
+                    out.insert(norm_id(&se.to_string()));
+                }
+            }
+        }
+    }
+    out
+}
+
+/// The class (element name, without its prefix) of each essence
+/// descriptor of the CPL source, by descriptor Id: the first element of
+/// the EssenceDescriptor after its Id, or, for a MultipleDescriptor with
+/// one File Descriptor, the class of that one (as the Track File's
+/// descriptor is read). `None` when the XML cannot be read to its end.
+pub(super) fn descriptor_classes(xml: &str) -> Option<HashMap<String, String>> {
+    use quick_xml::events::Event;
+    let mut reader = quick_xml::Reader::from_str(xml);
+    let mut path: Vec<String> = Vec::new();
+    let mut text = String::new();
+    let mut out = HashMap::new();
+    // The descriptor being read: its Id, its class, and the classes of the
+    // File Descriptors of a MultipleDescriptor.
+    let mut current: Option<(Option<String>, Option<String>, Vec<String>)> = None;
+    loop {
+        let event = reader.read_event().ok()?;
+        match event {
+            Event::Start(ref e) | Event::Empty(ref e) => {
+                let local = e.local_name().as_ref().to_string();
+                let parent = path.last().map(String::as_str);
+                let depth = path.len();
+                if local == "EssenceDescriptor" && parent == Some("EssenceDescriptorList") {
+                    current = Some((None, None, Vec::new()));
+                } else if let Some((_, class, inner)) = current.as_mut() {
+                    if parent == Some("EssenceDescriptor") && local != "Id" && class.is_none() {
+                        *class = Some(local.clone());
+                    } else if parent == Some("FileDescriptors")
+                        && depth >= 3
+                        && path[depth - 2] == "MultipleDescriptor"
+                        && path[depth - 3] == "EssenceDescriptor"
+                    {
+                        inner.push(local.clone());
+                    }
+                }
+                text.clear();
+                if matches!(event, Event::Start(_)) {
+                    path.push(local);
+                }
+            }
+            Event::End(_) => {
+                let Some(local) = path.pop() else {
+                    continue;
+                };
+                let value = std::mem::take(&mut text);
+                let parent = path.last().map(String::as_str);
+                if local == "EssenceDescriptor" && parent == Some("EssenceDescriptorList") {
+                    if let Some((Some(id), Some(class), inner)) = current.take() {
+                        let class = match inner.as_slice() {
+                            [one] if class == "MultipleDescriptor" => one.clone(),
+                            _ => class,
+                        };
+                        out.insert(norm_id(&id), class);
+                    }
+                } else if let (Some((id, ..)), "Id", Some("EssenceDescriptor")) =
+                    (current.as_mut(), local.as_str(), parent)
+                {
+                    *id = Some(value);
+                }
+            }
+            Event::Text(t) => {
+                if let Ok(v) = quick_xml::escape::unescape(&t) {
+                    text.push_str(&v);
+                }
+            }
+            Event::Eof => return Some(out),
+            _ => {}
+        }
+    }
+}
+
+/// Whether `class` is a picture essence descriptor class: the Generic
+/// Picture Essence Descriptor (`PictureDescriptor` in the Groups register)
+/// or one of its subclasses.
+fn is_picture_class(class: &str) -> bool {
+    use crate::mxf::core_track_file::{carries, Carries};
+    class == "PictureDescriptor" || carries(class) == Some(Carries::Picture)
+}
+
 /// Whether a descriptor is used by a stereoscopic Resource.
 pub(super) fn is_stereoscopic(stereo: &HashSet<String>, ed: &EssenceDescriptor) -> bool {
     stereo.contains(&norm_id(&ed.id.to_string()))
 }
 
 impl App2E {
+    /// The CPL's copy of the descriptor of each Image Track File the Main
+    /// Image Sequence plays is a CDCI or an RGBA descriptor (2020 and 2023
+    /// §6.1.1, 2026 §7.1.2). A copy of another picture descriptor class is
+    /// reported; one that is no picture descriptor is not an Image Track
+    /// File's, which other rules report.
+    pub(super) fn check_descriptor_classes(
+        &self,
+        cpl: &CompositionPlaylist,
+        issues: &mut Vec<ValidationIssue>,
+    ) {
+        let Some(edl) = &cpl.essence_descriptor_list else {
+            return;
+        };
+        let Some(classes) = cpl.source_xml.as_deref().and_then(descriptor_classes) else {
+            return;
+        };
+        let used = main_image_descriptors(cpl);
+        for ed in &edl.essence_descriptors {
+            let id = norm_id(&ed.id.to_string());
+            if ed.rgba_descriptor.is_some() || ed.cdci_descriptor.is_some() || !used.contains(&id) {
+                continue;
+            }
+            let Some(class) = classes.get(&id) else {
+                continue;
+            };
+            if matches!(class.as_str(), "CDCIDescriptor" | "RGBADescriptor")
+                || !is_picture_class(class)
+            {
+                continue;
+            }
+            issues.extend(
+                self.issue(
+                    &st2067_21::DescriptorNotCdciOrRgba,
+                    "The main image is described by neither a CDCI nor an RGBA descriptor.",
+                )
+                .with_detail(format!(
+                    "EssenceDescriptor {} used by a Main Image Resource is a {class}; an Image \
+                     Track File references a CDCI Picture Essence Descriptor (Y'C'BC'R) or an \
+                     RGBA Picture Essence Descriptor (R'G'B'), and the CPL carries a copy of it.",
+                    ed.id
+                ))
+                .with_location(Location::new().with_cpl(cpl.id).with_path(format!(
+                    "CompositionPlaylist/EssenceDescriptorList/EssenceDescriptor[Id={}]/{class}",
+                    ed.id
+                ))),
+            );
+        }
+    }
+
     /// StoredWidth / StoredHeight against the JPEG 2000 image size, and
     /// DisplayF2Offset on a progressive image, for one picture descriptor.
     pub(super) fn check_descriptor_sizes(

@@ -57,7 +57,7 @@ pub struct ImageEssence {
 }
 
 /// Picture elements of an Image Track File whose codestreams get the same
-/// findings: one shape ([`Codestream::shape`]), or all not one codestream,
+/// findings: one shape ([`Codestream::same_shape`]), or all not one codestream,
 /// or all not read.
 #[derive(Debug, Clone)]
 pub struct Frames {
@@ -112,6 +112,11 @@ impl Frame {
 /// the file is not read (CodestreamNotChecked says so).
 pub const MAX_SHAPES: usize = 1024;
 
+/// Most bytes of codestream headers kept for one Track File, over the
+/// groups of all its shapes ([`Codestream::kept_bytes`]); past this the
+/// rest of the file is not read (CodestreamNotChecked says so).
+pub const MAX_KEPT_BYTES: usize = 64 << 20;
+
 /// How the codestreams of an Image Track File are stored.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Wrapped {
@@ -135,14 +140,21 @@ pub fn read_image_essence<R: std::io::Read + std::io::Seek>(
     path: PathBuf,
     descriptor: Node,
     wrapped: Wrapped,
-    mut stop: impl FnMut() -> Option<String>,
+    stop: impl FnMut() -> Option<String>,
 ) -> ImageEssence {
-    #[derive(PartialEq, Eq, Hash)]
-    enum Shape {
-        Read(Codestream),
-        Broken,
-        NotRead,
-    }
+    read_image_essence_kept(r, path, descriptor, wrapped, stop, MAX_KEPT_BYTES)
+}
+
+/// [`read_image_essence`], keeping at most `max_kept` bytes of codestream
+/// headers.
+fn read_image_essence_kept<R: std::io::Read + std::io::Seek>(
+    r: &mut R,
+    path: PathBuf,
+    descriptor: Node,
+    wrapped: Wrapped,
+    mut stop: impl FnMut() -> Option<String>,
+    max_kept: usize,
+) -> ImageEssence {
     let mut e = ImageEssence {
         path,
         descriptor: Some(descriptor),
@@ -150,7 +162,14 @@ pub fn read_image_essence<R: std::io::Read + std::io::Seek>(
         elements: 0,
         rest: None,
     };
-    let mut shapes: std::collections::HashMap<Shape, usize> = std::collections::HashMap::new();
+    // The groups by the hash of their shape: `None` for the group of the
+    // elements that are not one codestream, `Some(1)` for those not read
+    // (one group each), else the shape hash of a codestream. The
+    // codestream itself is kept once, in its group.
+    let mut shapes: std::collections::HashMap<Option<u64>, Vec<usize>> =
+        std::collections::HashMap::new();
+    let mut groups = 0usize;
+    let mut kept = 0usize;
     let walked = crate::mxf::partitions::essence_elements_each(r, |r, item| {
         if let Some(why) = (e.elements > 0).then(&mut stop).flatten() {
             e.rest = Some(why);
@@ -185,22 +204,41 @@ pub fn read_image_essence<R: std::io::Read + std::io::Seek>(
                 (t.at, None, frame)
             }
         };
-        let shape = match &frame {
-            Frame::Read(cs) => Shape::Read(cs.shape()),
-            Frame::NotOneCodestream(_) => Shape::Broken,
-            Frame::NotRead(_) | Frame::Encrypted => Shape::NotRead,
+        let (hash, size) = match &frame {
+            Frame::Read(cs) => (Some(cs.shape_hash()), cs.kept_bytes()),
+            Frame::NotOneCodestream(why) => (None, why.len()),
+            Frame::NotRead(why) => (Some(1), why.len()),
+            Frame::Encrypted => (Some(1), 0),
         };
-        if let Some(&g) = shapes.get(&shape) {
+        let same = |g: &Frames| match (&g.codestream, &frame) {
+            (Frame::Read(a), Frame::Read(b)) => a.same_shape(b),
+            (Frame::NotOneCodestream(_), Frame::NotOneCodestream(_)) => true,
+            (Frame::NotRead(_) | Frame::Encrypted, Frame::NotRead(_) | Frame::Encrypted) => true,
+            _ => false,
+        };
+        let bucket = shapes.entry(hash).or_default();
+        if let Some(&g) = bucket.iter().find(|&&g| same(&e.frames[g])) {
             e.frames[g].count += 1;
         } else {
-            if shapes.len() >= MAX_SHAPES {
+            if groups >= MAX_SHAPES {
                 e.rest = Some(format!(
                     "the codestreams of the frames read before it have more than {MAX_SHAPES} \
                      different headers, which is more than imferno keeps"
                 ));
                 return false;
             }
-            shapes.insert(shape, e.frames.len());
+            if kept.saturating_add(size) > max_kept {
+                e.rest = Some(format!(
+                    "the headers of the codestreams of the frames read before it, kept once \
+                     for each different header, take more than {} MiB, which is more than \
+                     imferno keeps",
+                    max_kept >> 20
+                ));
+                return false;
+            }
+            groups += 1;
+            kept += size;
+            bucket.push(e.frames.len());
             e.frames.push(Frames {
                 first: e.elements,
                 at: Some(at),
@@ -806,9 +844,10 @@ impl App2E {
     }
 
     /// The checks of the Track File's header metadata: a JPEG 2000 Picture
-    /// Sub Descriptor (2020 and 2023 §6.5.1, 2026 §7.5.1), and the
-    /// wrapping mode of the essence container label against the frame
-    /// structure (2020 and 2023 §6.1.1, 2026 §7.1.2).
+    /// Sub Descriptor (2020 and 2023 §6.5.1, 2026 §7.5.1), a File
+    /// Descriptor of class CDCI or RGBA, and the wrapping mode of the
+    /// essence container label against the frame structure (both 2020 and
+    /// 2023 §6.1.1, 2026 §7.1.2).
     fn check_header(&self, e: &ImageEssence, issues: &mut Vec<ValidationIssue>) {
         let Some(d) = e.descriptor.as_ref() else {
             return;
@@ -822,6 +861,21 @@ impl App2E {
                 .with_detail(format!(
                     "The {} of the Track File's Top-Level File Package has no JPEG 2000 Picture \
                      Sub Descriptor among its SubDescriptors.",
+                    d.name
+                ))
+                .with_location(Location::mxf_set(e.path.clone(), d.name.clone())),
+            );
+        }
+        if d.name != "CDCIDescriptor" && d.name != "RGBADescriptor" {
+            issues.extend(
+                self.issue(
+                    &st2067_21::DescriptorNotCdciOrRgba,
+                    "The Image Track File is described by neither a CDCI nor an RGBA descriptor.",
+                )
+                .with_detail(format!(
+                    "The File Descriptor of the Track File's Top-Level File Package is a {}; an \
+                     Image Track File references a CDCI Picture Essence Descriptor (Y'C'BC'R) or \
+                     an RGBA Picture Essence Descriptor (R'G'B').",
                     d.name
                 ))
                 .with_location(Location::mxf_set(e.path.clone(), d.name.clone())),
@@ -1781,6 +1835,161 @@ mod tests {
             .contains("frame 7 is not one JPEG 2000 codestream"));
     }
 
+    fn klv(out: &mut Vec<u8>, key: &[u8; 16], value: &[u8]) {
+        out.extend_from_slice(key);
+        out.push(0x83);
+        out.extend_from_slice(&(value.len() as u32).to_be_bytes()[1..]);
+        out.extend_from_slice(value);
+    }
+
+    /// A partition pack of kind `kind` (02h header, 04h footer) at `at`,
+    /// of BodySID `sid`, naming the footer at `footer`.
+    fn partition(out: &mut Vec<u8>, kind: u8, at: u64, footer: u64, sid: u32) {
+        let mut v = Vec::new();
+        v.extend(1u16.to_be_bytes());
+        v.extend(3u16.to_be_bytes());
+        v.extend(1u32.to_be_bytes());
+        v.extend(at.to_be_bytes()); // this partition
+        v.extend(0u64.to_be_bytes()); // previous
+        v.extend(footer.to_be_bytes());
+        v.extend(0u64.to_be_bytes()); // HeaderByteCount
+        v.extend(0u64.to_be_bytes()); // IndexByteCount
+        v.extend(0u32.to_be_bytes()); // IndexSID
+        v.extend(0u64.to_be_bytes()); // BodyOffset
+        v.extend(sid.to_be_bytes());
+        v.extend([0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01, 0x01]);
+        v.extend([0x0d, 0x01, 0x02, 0x01, 0x01, 0x01, 0x01, 0x00]);
+        v.extend(1u32.to_be_bytes());
+        v.extend(16u32.to_be_bytes());
+        v.extend([0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01, 0x0d]);
+        v.extend([0x0d, 0x01, 0x03, 0x01, 0x02, 0x0c, 0x01, 0x00]);
+        let key = [
+            0x06, 0x0e, 0x2b, 0x34, 0x02, 0x05, 0x01, 0x01, 0x0d, 0x01, 0x02, 0x01, 0x01, kind,
+            0x04, 0x00,
+        ];
+        klv(out, &key, &v);
+    }
+
+    /// A frame-wrapped Track File of one picture element per codestream of
+    /// `frames`, in the header partition, with a footer and a Random Index
+    /// Pack.
+    fn track_file(frames: &[Vec<u8>]) -> Vec<u8> {
+        let key = [
+            0x06, 0x0e, 0x2b, 0x34, 0x01, 0x02, 0x01, 0x01, 0x0d, 0x01, 0x03, 0x01, 0x15, 0x01,
+            0x08, 0x01,
+        ];
+        let mut essence = Vec::new();
+        for f in frames {
+            klv(&mut essence, &key, f);
+        }
+        let mut header = Vec::new();
+        partition(&mut header, 0x02, 0, 0, 1);
+        let footer_at = (header.len() + essence.len()) as u64;
+        let mut out = Vec::new();
+        partition(&mut out, 0x02, 0, footer_at, 1);
+        out.extend(essence);
+        partition(&mut out, 0x04, footer_at, footer_at, 0);
+        let mut rip = Vec::new();
+        for (sid, at) in [(1u32, 0u64), (0, footer_at)] {
+            rip.extend(sid.to_be_bytes());
+            rip.extend(at.to_be_bytes());
+        }
+        rip.extend(((16 + 4 + rip.len() + 4) as u32).to_be_bytes());
+        let rip_key = [
+            0x06, 0x0e, 0x2b, 0x34, 0x02, 0x05, 0x01, 0x01, 0x0d, 0x01, 0x02, 0x01, 0x01, 0x11,
+            0x01, 0x00,
+        ];
+        klv(&mut out, &rip_key, &rip);
+        out
+    }
+
+    /// What [`read_image_essence_kept`] reads of `frames`, keeping at most
+    /// `max_kept` bytes.
+    fn read_frames(frames: &[Vec<u8>], max_kept: usize) -> ImageEssence {
+        read_image_essence_kept(
+            &mut std::io::Cursor::new(track_file(frames)),
+            "picture.mxf".into(),
+            node("CDCIDescriptor", Vec::new()),
+            Wrapped::Plain,
+            || None,
+            max_kept,
+        )
+    }
+
+    #[test]
+    fn frames_of_one_shape_form_one_group() {
+        let good = ht(2, 2, 3, IRV_11, &[tlm()]);
+        let no_tlm = ht(2, 2, 3, IRV_11, &[]);
+        let e = read_frames(
+            &[good.clone(), good.clone(), no_tlm, good.clone()],
+            MAX_KEPT_BYTES,
+        );
+        assert_eq!(e.elements, 4);
+        assert!(e.rest.is_none());
+        let groups: Vec<(u64, u64)> = e.frames.iter().map(|g| (g.first, g.count)).collect();
+        assert_eq!(groups, [(0, 3), (2, 1)]);
+    }
+
+    /// Frames that differ only in how many bytes follow their EOC (padding
+    /// of each frame) are one group: what the checks see is whether bytes
+    /// follow, and the finding names the count of the first frame.
+    #[test]
+    fn frames_differing_only_in_trailing_bytes_form_one_group() {
+        let good = ht(2, 2, 3, IRV_11, &[tlm()]);
+        let padded = |n: usize| [good.clone(), vec![0; n]].concat();
+        let e = read_frames(&[padded(3), padded(7), padded(12)], MAX_KEPT_BYTES);
+        assert_eq!(e.elements, 3);
+        assert_eq!(e.frames.len(), 1);
+        assert_eq!(e.frames[0].count, 3);
+        let found = App2E::new(App2EEdition::V2023).check_codestream(&e);
+        let one: Vec<_> = found
+            .iter()
+            .filter(|i| i.code == "ST2067-21:2023:5.5.1/FrameNotOneCodestream")
+            .collect();
+        assert_eq!(one.len(), 1, "{found:#?}");
+        assert!(one[0].message.contains("holds 3 bytes after"));
+        assert!(one[0]
+            .detail
+            .as_deref()
+            .unwrap_or_default()
+            .contains("Found in 3 of the 3 frames read"));
+        // A frame without trailing bytes is another group.
+        let e = read_frames(&[padded(3), good.clone(), padded(5)], MAX_KEPT_BYTES);
+        let groups: Vec<(u64, u64)> = e.frames.iter().map(|g| (g.first, g.count)).collect();
+        assert_eq!(groups, [(0, 2), (1, 1)]);
+    }
+
+    /// The headers kept, once for each shape, are bounded: past the bound
+    /// the rest of the file is not read, and CodestreamNotChecked says
+    /// why.
+    #[test]
+    fn the_headers_kept_are_bounded() {
+        let a = ht(2, 2, 3, IRV_11, &[tlm()]);
+        let b = ht(2, 2, 3, IRV_11, &[]);
+        let one = match j2k::parse(&a) {
+            Ok(cs) => cs.kept_bytes(),
+            Err(e) => panic!("{e:?}"),
+        };
+        // Room for the first shape, not for a second.
+        let e = read_frames(&[a.clone(), a.clone(), b, a.clone()], one + 1);
+        assert_eq!(e.elements, 2);
+        assert_eq!(e.frames.len(), 1);
+        let why = e.rest.as_deref().unwrap_or_default();
+        assert!(why.contains("which is more than imferno keeps"), "{why}");
+        let (cpl, id) = ht_cpl();
+        let files = std::collections::HashMap::from([(id, e)]);
+        let found: Vec<_> = codestream_issues([&cpl].into_iter(), &files)
+            .into_iter()
+            .filter(|i| i.code == "IMFERNO:Mxf/CodestreamNotChecked")
+            .collect();
+        assert_eq!(found.len(), 1);
+        assert!(found[0]
+            .detail
+            .as_deref()
+            .unwrap_or_default()
+            .contains("the frames after the first 2 were not read"));
+    }
+
     #[test]
     fn frames_not_read_are_a_notice() {
         let (cpl, id) = ht_cpl();
@@ -2481,6 +2690,44 @@ mod tests {
             ],
         );
         assert!(found(App2EEdition::V2020, mixed, None, &c, &[]).is_empty());
+    }
+
+    #[test]
+    fn the_track_file_descriptor_is_cdci_or_rgba() {
+        let c = part1(M6S3, 1920, 1080, &[]);
+        for name in ["CDCIDescriptor", "RGBADescriptor"] {
+            for ed in EDITIONS {
+                // The codestream is 4:2:2, which an RGBA descriptor
+                // breaks otherwise.
+                assert_eq!(
+                    found(
+                        ed,
+                        descriptor(name, &[]),
+                        None,
+                        &c,
+                        &["RgbaDescriptorSubsampled"]
+                    ),
+                    Vec::<String>::new(),
+                    "{name}"
+                );
+            }
+        }
+        let generic = || descriptor("GenericPictureEssenceDescriptor", &[]);
+        assert_eq!(
+            found(App2EEdition::V2020, generic(), None, &c, &[]),
+            ["ST2067-21:2020:6.1.1/DescriptorNotCdciOrRgba"]
+        );
+        assert_eq!(
+            found(App2EEdition::V2023, generic(), None, &c, &[]),
+            ["ST2067-21:2023:6.1.1/DescriptorNotCdciOrRgba"]
+        );
+        assert_eq!(
+            found(App2EEdition::V2026, generic(), None, &c, &[]),
+            ["ST2067-21:2026:7.1.2/DescriptorNotCdciOrRgba"]
+        );
+        // 2014 and 2016 carry no such clause.
+        assert!(found(App2EEdition::V2016, generic(), None, &c, &[]).is_empty());
+        assert!(found(App2EEdition::V2014, generic(), None, &c, &[]).is_empty());
     }
 
     #[test]

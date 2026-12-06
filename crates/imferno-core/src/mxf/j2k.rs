@@ -109,8 +109,10 @@ pub struct TilePart {
     pub psot: u32,
     pub tpsot: u8,
     pub tnsot: u8,
-    /// The markers of the tile-part header, in order (SOT and SOD not
-    /// included).
+    /// The markers of the tile-part header, each once, in the order they
+    /// first appear (SOT and SOD not included): the checks ask only
+    /// whether a marker is there, and a marker repeated (PLT) is kept once,
+    /// which bounds what a tile-part keeps.
     pub markers: Vec<u16>,
 }
 
@@ -128,34 +130,78 @@ pub struct Codestream {
 }
 
 impl Codestream {
-    /// What the checks see of the codestream, without what changes from
-    /// frame to frame of the same coding: where each tile-part starts and
-    /// its length (only whether Psot is 0 stays), and the bodies of the
-    /// marker segments that carry lengths or data of the frame (TLM, PLM,
-    /// PPM, COM), of which the checks read only whether they are there.
-    /// Two frames of the same shape get the same findings.
-    pub fn shape(&self) -> Codestream {
-        Codestream {
-            siz: self.siz.clone(),
-            main: self
+    /// The main header as the checks see it: the bodies of the marker
+    /// segments that carry lengths or data of the frame (TLM, PLM, PPM,
+    /// COM) left out, as the checks read only whether they are there.
+    fn shape_main(&self) -> impl Iterator<Item = (u16, &[u8])> {
+        self.main.iter().map(|(m, b)| match *m {
+            TLM | PLM | PPM | COM => (*m, &[][..]),
+            _ => (*m, b.as_slice()),
+        })
+    }
+
+    /// The tile-parts as the checks see them: not where each starts nor
+    /// its length (only whether Psot is 0).
+    fn shape_tile_parts(&self) -> impl Iterator<Item = (u16, u32, u8, u8, &[u16])> {
+        self.tile_parts.iter().map(|t| {
+            (
+                t.isot,
+                t.psot.min(1),
+                t.tpsot,
+                t.tnsot,
+                t.markers.as_slice(),
+            )
+        })
+    }
+
+    /// Whether `self` and `other` have the same shape: the same codestream
+    /// as the checks see it, without what changes from frame to frame of
+    /// the same coding ([`Self::shape_main`], [`Self::shape_tile_parts`],
+    /// and how many bytes follow EOC: only whether some do). Two frames of
+    /// the same shape get the same findings.
+    pub fn same_shape(&self, other: &Codestream) -> bool {
+        self.siz == other.siz
+            && self.trailing.min(1) == other.trailing.min(1)
+            && self.main.len() == other.main.len()
+            && self.shape_main().eq(other.shape_main())
+            && self.tile_parts.len() == other.tile_parts.len()
+            && self.shape_tile_parts().eq(other.shape_tile_parts())
+    }
+
+    /// A hash of the shape ([`Self::same_shape`]): codestreams of the same
+    /// shape hash alike.
+    pub fn shape_hash(&self) -> u64 {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        self.siz.hash(&mut h);
+        self.trailing.min(1).hash(&mut h);
+        self.main.len().hash(&mut h);
+        for m in self.shape_main() {
+            m.hash(&mut h);
+        }
+        self.tile_parts.len().hash(&mut h);
+        for t in self.shape_tile_parts() {
+            t.hash(&mut h);
+        }
+        h.finish()
+    }
+
+    /// About how many bytes of memory the codestream takes: what
+    /// [`crate::validation::read_image_essence`] counts of the codestreams
+    /// it keeps.
+    pub fn kept_bytes(&self) -> usize {
+        std::mem::size_of::<Self>()
+            + self.siz.components.len() * 3
+            + self
                 .main
                 .iter()
-                .map(|(m, b)| match *m {
-                    TLM | PLM | PPM | COM => (*m, Vec::new()),
-                    _ => (*m, b.clone()),
-                })
-                .collect(),
-            tile_parts: self
+                .map(|(_, b)| std::mem::size_of::<Segment>() + b.len())
+                .sum::<usize>()
+            + self
                 .tile_parts
                 .iter()
-                .map(|t| TilePart {
-                    at: 0,
-                    psot: t.psot.min(1),
-                    ..t.clone()
-                })
-                .collect(),
-            trailing: self.trailing,
-        }
+                .map(|t| std::mem::size_of::<TilePart>() + 2 * t.markers.len())
+                .sum::<usize>()
     }
 
     /// The body of the first main header segment of `marker`.
@@ -521,7 +567,12 @@ fn parse_with<B: Bytes + ?Sized>(c: &mut B) -> Result<Codestream, ParseError> {
             psot,
             tpsot: sot[6],
             tnsot: sot[7],
-            markers: header.iter().map(|(m, _)| *m).collect(),
+            markers: header.iter().fold(Vec::new(), |mut kept, (m, _)| {
+                if !kept.contains(m) {
+                    kept.push(*m);
+                }
+                kept
+            }),
         });
         let next = if psot == 0 {
             // The first EOC after SOD.
@@ -587,6 +638,59 @@ mod tests {
         }
         c.extend([0xff, 0xd9]);
         c
+    }
+
+    /// `c` (a [`sample`]) with the tile-part header of its first
+    /// tile-part holding `markers` (empty bodies), Psot grown to match.
+    fn with_tile_part_markers(c: &[u8], markers: &[u16]) -> Vec<u8> {
+        let sot = c.windows(2).position(|w| w == [0xff, 0x90]).unwrap();
+        let mut segs = Vec::new();
+        for m in markers {
+            segs.extend(m.to_be_bytes());
+            segs.extend(2u16.to_be_bytes());
+        }
+        let psot = u32::from_be_bytes(c[sot + 6..sot + 10].try_into().unwrap());
+        let mut out = c[..sot + 6].to_vec();
+        out.extend((psot + segs.len() as u32).to_be_bytes());
+        out.extend(&c[sot + 10..sot + 12]);
+        out.extend(segs);
+        out.extend(&c[sot + 12..]);
+        out
+    }
+
+    #[test]
+    fn a_tile_part_keeps_each_marker_once() {
+        let c = with_tile_part_markers(&sample(2, 2, 2, &[]), &[PLT, PLT, COM, PLT, PPT]);
+        let cs = parse(&c).unwrap();
+        assert_eq!(cs.tile_parts[0].markers, [PLT, COM, PPT]);
+        assert!(cs.tile_parts[1].markers.is_empty());
+        // Frames whose tile-parts repeat a marker more or less often are
+        // of the same shape.
+        let fewer = parse(&with_tile_part_markers(
+            &sample(2, 2, 2, &[]),
+            &[PLT, COM, PPT],
+        ))
+        .unwrap();
+        assert!(cs.same_shape(&fewer));
+        assert_eq!(cs.shape_hash(), fewer.shape_hash());
+    }
+
+    #[test]
+    fn the_shape_keeps_only_whether_bytes_follow_eoc() {
+        let c = sample(2, 2, 3, &[(TLM, &[0, 0x50])]);
+        let padded = |n: usize| parse(&[c.clone(), vec![0; n]].concat()).unwrap();
+        let (three, seven, none) = (padded(3), padded(7), padded(0));
+        assert_eq!((three.trailing, seven.trailing), (3, 7));
+        assert!(three.same_shape(&seven));
+        assert_eq!(three.shape_hash(), seven.shape_hash());
+        assert!(!three.same_shape(&none));
+        // What changes from frame to frame of one coding: the body of
+        // TLM, and Psot (but whether it is 0).
+        let other_tlm = parse(&sample(2, 2, 3, &[(TLM, &[0, 0x51])])).unwrap();
+        assert!(none.same_shape(&other_tlm));
+        assert_eq!(none.shape_hash(), other_tlm.shape_hash());
+        let more_levels = parse(&sample(2, 3, 3, &[(TLM, &[0, 0x50])])).unwrap();
+        assert!(!none.same_shape(&more_levels));
     }
 
     #[test]

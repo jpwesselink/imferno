@@ -4674,6 +4674,19 @@
     },
     {
       "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the File Descriptor is written as a PictureDescriptor. This breaks ST 2067-21:2020 §6.1.1 (descriptor not cdci or rgba), reported as an error.",
+      "expected": {
+        "code": "ST2067-21:2020:6.1.1/DescriptorNotCdciOrRgba",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-21-2020/descriptor-not-cdci-or-rgba",
+      "rule": "The File Descriptor of the Image Track File's Top-Level File Package is neither a CDCI Picture Essence Descriptor (Y'C'BC'R) nor an RGBA Picture Essence Descriptor (R'G'B'), for example a Generic Picture Essence Descriptor.",
+      "standard": "ST 2067-21:2020",
+      "title": "Descriptor not cdci or RGBA"
+    },
+    {
+      "base": "presets/app2e2020-base",
       "description": "The App #2E 2020 base package with these changes: in the picture Track File, the SubDescriptors of the File Descriptor is set to an empty list; the JPEG2000SubDescriptor set is removed. This breaks ST 2067-21:2020 §6.5.1 (jpeg 2000 sub descriptor missing), reported as an error.",
       "expected": {
         "also": [

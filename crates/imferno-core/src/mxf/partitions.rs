@@ -661,7 +661,9 @@ pub enum EssenceItem {
 /// has checks of its own) cannot hide an element.
 ///
 /// `Err` says why the walk stopped early (the partitions cannot be found,
-/// an item runs past its partition, a triplet cannot be read).
+/// the header metadata and index table a partition pack gives run past
+/// its partition, an item runs past its partition, a triplet cannot be
+/// read).
 pub fn essence_elements_each<R: Read + Seek>(
     r: &mut R,
     mut each: impl FnMut(&mut R, EssenceItem) -> bool,
@@ -681,6 +683,13 @@ pub fn essence_elements_each<R: Read + Seek>(
         }
         let end = packs.get(i + 1).map_or(file_len, |n| n.at);
         let mut pos = p.essence_at();
+        if pos > end {
+            return Err(format!(
+                "the partition at byte {} gives more header metadata and index table bytes \
+                 (HeaderByteCount {}, IndexByteCount {}) than the partition holds",
+                p.at, p.header_byte_count, p.index_byte_count
+            ));
+        }
         while klv_fits(pos, end) {
             let mut key = [0u8; 16];
             let kl = r
@@ -3953,6 +3962,40 @@ mod tests {
         }
         parts.push(part(0x04, 0, 0, vec![], vec![]));
         parts
+    }
+
+    /// The picture elements [`essence_elements_each`] finds in `bytes`, or
+    /// why it stopped.
+    fn walk(bytes: Vec<u8>) -> (usize, Result<(), String>) {
+        let mut n = 0;
+        let walked = essence_elements_each(&mut Cursor::new(bytes), |_, item| {
+            assert!(matches!(item, EssenceItem::Element { .. }));
+            n += 1;
+            true
+        });
+        (n, walked)
+    }
+
+    #[test]
+    fn every_essence_element_is_walked() {
+        let (n, walked) = walk(file(&frame_layout(&[3, 2])));
+        assert_eq!((n, walked), (5, Ok(())));
+    }
+
+    /// A partition pack whose HeaderByteCount and IndexByteCount run past
+    /// its partition does not hide its elements: the walk says so.
+    #[test]
+    fn a_partition_whose_byte_counts_run_past_it_stops_the_walk() {
+        let mut bytes = file(&frame_layout(&[3, 2]));
+        // The second body partition (the first of essence after the
+        // first index): its IndexByteCount, at byte 40 of the pack value.
+        let at = pack_values(&bytes)[3];
+        bytes[at + 40..at + 48].copy_from_slice(&1_000_000u64.to_be_bytes());
+        let (n, walked) = walk(bytes);
+        assert_eq!(n, 3);
+        let why = walked.unwrap_err();
+        assert!(why.contains("IndexByteCount 1000000"), "{why}");
+        assert!(why.contains("than the partition holds"), "{why}");
     }
 
     #[test]

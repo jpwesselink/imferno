@@ -1126,7 +1126,7 @@ macro_rules! every_frame {
     ($text:literal) => {
         concat!(
             $text,
-            " Read from the codestream of every frame (every field of an interlaced picture) of each Image Track File the CPL's Main Image Virtual Track plays: its main header and tile-part headers, not its tile data. A rule broken in several frames is reported once per Track File, at the first of them, with how many frames break it (frames are numbered from 1). A frame imferno does not read (a main header or tile-part header over 1 MiB, more than 4096 tile-parts, an item that cannot be read or runs past its partition) is named in IMFERNO:Mxf/CodestreamNotChecked; so are the frames after the first in the browser, which reads only the first frame of a Track File. An encrypted Track File (ST 429-6) is read where its frames are plaintext: every triplet when the CipherAlgorithm is all zeros (no cipher), else each triplet whose Plaintext Offset equals its Source Length; another is named in IMFERNO:Package/EncryptedEssenceNotChecked."
+            " Read from the codestream of every frame (every field of an interlaced picture) of each Image Track File the CPL's Main Image Virtual Track plays: its main header and tile-part headers, not its tile data. A rule broken in several frames is reported once per Track File, at the first of them, with how many frames break it (frames are numbered from 1). A frame imferno does not read (a main header or tile-part header over 1 MiB, more than 4096 tile-parts, an item that cannot be read or runs past its partition, a partition whose HeaderByteCount and IndexByteCount run past it, frames of more than 1024 different headers or whose different headers take more than 64 MiB to keep) is named in IMFERNO:Mxf/CodestreamNotChecked. So are the frames the browser does not read: of a Track File over 64 MiB it reads only the first frame, of a smaller one the frames up to a quarter of what it reads of one file. An encrypted Track File (ST 429-6) is read where its frames are plaintext: every triplet when the CipherAlgorithm is all zeros (no cipher), else each triplet whose Plaintext Offset equals its Source Length; another is named in IMFERNO:Package/EncryptedEssenceNotChecked."
         )
     };
 }
@@ -1233,6 +1233,21 @@ pub static Jpeg2000SubDescriptorMissing: Rule<E> = Rule {
         checked(E::V2020, "6.5.1", Shall).verified().interpret("Checked in the header metadata of each Image Track File the CPL's Main Image Virtual Track plays whose File Descriptor imferno reads as JPEG 2000 (a JPEG 2000 Picture Essence Coding label, or a JPEG 2000 sub-descriptor), also when imferno does not read its frames and when the essence is encrypted (ST 429-6 leaves the header metadata in the clear).", None),
         checked(E::V2023, "6.5.1", Shall).verified().interpret("Checked in the header metadata of each Image Track File the CPL's Main Image Virtual Track plays whose File Descriptor imferno reads as JPEG 2000 (a JPEG 2000 Picture Essence Coding label, or a JPEG 2000 sub-descriptor), also when imferno does not read its frames and when the essence is encrypted (ST 429-6 leaves the header metadata in the clear).", None),
         checked(E::V2026, "7.5.1", Shall).verified().interpret("Checked in the header metadata of each Image Track File the CPL's Main Image Virtual Track plays whose File Descriptor imferno reads as JPEG 2000 (a JPEG 2000 Picture Essence Coding label, or a JPEG 2000 sub-descriptor), also when imferno does not read its frames and when the essence is encrypted (ST 429-6 leaves the header metadata in the clear).", None),
+    ],
+};
+
+/// The Track File's picture descriptor is neither CDCI nor RGBA.
+pub static DescriptorNotCdciOrRgba: Rule<E> = Rule {
+    name: "DescriptorNotCdciOrRgba",
+    category: Category::Video,
+    description: "The File Descriptor of the Image Track File's Top-Level File Package is neither a CDCI Picture Essence Descriptor (Y'C'BC'R) nor an RGBA Picture Essence Descriptor (R'G'B'), for example a Generic Picture Essence Descriptor.",
+    example: Some("GenericPictureEssenceDescriptor with a JPEG2000SubDescriptor  <!-- the File Descriptor of the Top-Level File Package -->"),
+    editions: &[
+        absent(E::V2014).verified(),
+        absent(E::V2016).verified(),
+        checked(E::V2020, "6.1.1", Shall).verified().interpret("Checked on the class of the File Descriptor of the Top-Level File Package of each Image Track File the CPL's Main Image Virtual Track plays whose File Descriptor imferno reads as JPEG 2000 (a JPEG 2000 Picture Essence Coding label, or a JPEG 2000 sub-descriptor), also when the essence is encrypted, and on the CPL's copy of it (ST 2067-2 §6.8), the EssenceDescriptor each MainImageSequence Resource (or stereoscopic eye) names in SourceEncoding: it is a CDCIDescriptor or an RGBADescriptor (a Multiple Descriptor around one of them, in the Track File, is read as that one). Which of the two the colour components call for is checked as far as the files show it (RgbaDescriptorSubsampled, J2CLayoutValue); whether the pixel values of a 4:4:4 image are R'G'B' or Y'C'BC'R is not recorded in the files and is not checked.", None),
+        checked(E::V2023, "6.1.1", Shall).verified().interpret("Checked on the class of the File Descriptor of the Top-Level File Package of each Image Track File the CPL's Main Image Virtual Track plays whose File Descriptor imferno reads as JPEG 2000 (a JPEG 2000 Picture Essence Coding label, or a JPEG 2000 sub-descriptor), also when the essence is encrypted, and on the CPL's copy of it (ST 2067-2 §6.8), the EssenceDescriptor each MainImageSequence Resource (or stereoscopic eye) names in SourceEncoding: it is a CDCIDescriptor or an RGBADescriptor (a Multiple Descriptor around one of them, in the Track File, is read as that one). Which of the two the colour components call for is checked as far as the files show it (RgbaDescriptorSubsampled, J2CLayoutValue); whether the pixel values of a 4:4:4 image are R'G'B' or Y'C'BC'R is not recorded in the files and is not checked.", None),
+        checked(E::V2026, "7.1.2", Shall).verified().interpret("Checked on the class of the File Descriptor of the Top-Level File Package of each Image Track File the CPL's Main Image Virtual Track plays whose File Descriptor imferno reads as JPEG 2000 (a JPEG 2000 Picture Essence Coding label, or a JPEG 2000 sub-descriptor), also when the essence is encrypted, and on the CPL's copy of it (ST 2067-2 §6.8), the EssenceDescriptor each MainImageSequence Resource (or stereoscopic eye) names in SourceEncoding: it is a CDCIDescriptor or an RGBADescriptor (a Multiple Descriptor around one of them, in the Track File, is read as that one). Which of the two the colour components call for is checked as far as the files show it (RgbaDescriptorSubsampled, J2CLayoutValue); whether the pixel values of a 4:4:4 image are R'G'B' or Y'C'BC'R is not recorded in the files and is not checked.", None),
     ],
 };
 
@@ -1616,6 +1631,7 @@ pub static ALL: &[&dyn AnyRule] = &[
     &WrappingNotP1,
     &WrappingNotI1,
     &Jpeg2000SubDescriptorMissing,
+    &DescriptorNotCdciOrRgba,
     &Sampling444,
     &Sampling422,
     &ComponentOrder,

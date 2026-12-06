@@ -45,7 +45,6 @@ ST2067-21:2020:5.5.2/J2K4KResolution
 ST2067-21:2020:5.5.2/J2KBcpResolution
 ST2067-21:2020:5.5.2/J2KHtNotAllowed
 ST2067-21:2020:5.5.2/J2KProfileNotAllowed
-ST2067-21:2020:6.2.1.1/StoredSize
 ST2067-21:2020:6.2.1.3/FrameLayout
 ST2067-21:2020:6.2.1/AlphaTransparency
 ST2067-21:2020:6.2.1/DisplayF2Offset

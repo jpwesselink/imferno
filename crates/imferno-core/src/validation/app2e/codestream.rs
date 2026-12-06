@@ -42,6 +42,9 @@ pub struct ImageEssence {
     /// The byte offset of the first picture element (or encrypted
     /// triplet) in the file.
     pub frame_at: Option<u64>,
+    /// The key of the first picture element; `None` for encrypted essence,
+    /// whose element is an encrypted triplet.
+    pub frame_key: Option<[u8; 16]>,
     /// The File Descriptor of the Track File header (CDCI or RGBA).
     pub descriptor: Option<Node>,
     /// The first frame's codestream, or why it was not read.
@@ -59,6 +62,10 @@ pub enum FirstFrame {
     /// Why imferno did not read it: the codestream rules did not run
     /// (IMFERNO CodestreamNotChecked).
     NotRead(String),
+    /// Encrypted, and not plaintext: the codestream rules did not run, as
+    /// IMFERNO EncryptedEssenceNotChecked says; the header metadata is
+    /// checked.
+    Encrypted,
 }
 
 impl FirstFrame {
@@ -321,11 +328,12 @@ pub fn codestream_issues<'a>(
             let Some(e) = files.get(&id) else {
                 continue;
             };
+            // A frame not read still gets the checks of the header
+            // metadata.
             if let FirstFrame::NotRead(why) = &e.codestream {
                 if !checkers.is_empty() && not_read.insert(id) {
                     out.push(not_read_notice(e, why).with_context("asset_uuid", id.to_string()));
                 }
-                continue;
             }
             for checker in &checkers {
                 for issue in checker.check_codestream(e) {
@@ -372,12 +380,17 @@ impl App2E {
     /// whose findings are located at `loc`.
     pub fn check_codestream(&self, e: &ImageEssence) -> Vec<ValidationIssue> {
         let mut issues = Vec::new();
+        // The header checks of ST 2067-21 2020 and later, which ST 2067-20
+        // does not share.
+        if !self.applies_st2067_20() {
+            self.check_header(e, &mut issues);
+        }
         let frame = e.frame_location();
         let loc = &frame;
         let cs = match &e.codestream {
             FirstFrame::Read(cs) => cs,
             // Reported once per Track File by codestream_issues.
-            FirstFrame::NotRead(_) => return issues,
+            FirstFrame::NotRead(_) | FirstFrame::Encrypted => return issues,
             FirstFrame::NotOneCodestream(why) => {
                 issues.extend(
                     self.issue(
@@ -466,6 +479,10 @@ impl App2E {
             }
         }
 
+        if !self.applies_st2067_20() {
+            self.check_stored_size(e, cs, &mut issues);
+            self.check_sampling(e, cs, loc, &mut issues);
+        }
         if let Some(table) = self.j2k_table() {
             self.check_profile(e, cs, table, loc, &mut issues);
         }
@@ -473,6 +490,307 @@ impl App2E {
             self.check_ht_codestream(cs, loc, &mut issues);
         }
         issues
+    }
+
+    /// The edition of ST 422 this edition cites (2020: ST 422:2014; 2023
+    /// and 2026: ST 422:2019).
+    fn st422(&self) -> &'static str {
+        match self.edition {
+            App2EEdition::V2020 => "ST 422:2014",
+            _ => "ST 422:2019",
+        }
+    }
+
+    /// The checks of the Track File's header metadata: a JPEG 2000 Picture
+    /// Sub Descriptor (2020 and 2023 §6.5.1, 2026 §7.5.1), and the
+    /// wrapping mode of the essence container label against the frame
+    /// structure (2020 and 2023 §6.1.1, 2026 §7.1.2).
+    fn check_header(&self, e: &ImageEssence, issues: &mut Vec<ValidationIssue>) {
+        let Some(d) = e.descriptor.as_ref() else {
+            return;
+        };
+        if e.sub().is_none() {
+            issues.extend(
+                self.issue(
+                    &st2067_21::Jpeg2000SubDescriptorMissing,
+                    "The Image Track File has no JPEG 2000 sub-descriptor.",
+                )
+                .with_detail(format!(
+                    "The {} of the Track File's Top-Level File Package has no JPEG 2000 Picture \
+                     Sub Descriptor among its SubDescriptors.",
+                    d.name
+                ))
+                .with_location(Location::mxf_set(e.path.clone(), d.name.clone())),
+            );
+        }
+        self.check_wrapping(e, d, issues);
+    }
+
+    /// Progressive essence wrapped in ST 422 mode P1, interlaced in I1, as
+    /// the essence container label of the File Descriptor `d` names it
+    /// (ST 422 Table 2, byte 15); for I1, the elements counted in pairs.
+    fn check_wrapping(&self, e: &ImageEssence, d: &Node, issues: &mut Vec<ValidationIssue>) {
+        let interlaced = match d.value("FrameLayout").map(str::trim) {
+            Some("FullFrame") => false,
+            Some("SeparateFields") => true,
+            _ => return,
+        };
+        let Some(text) = d.value("ContainerFormat") else {
+            return;
+        };
+        let Some(ul) = crate::mxf::audio_mca::parse_ul_bytes(text) else {
+            return;
+        };
+        // A Generic Container label (ST 379-2) of the JPEG 2000 mapping:
+        // bytes 9 to 14 are 0d 01 03 01 02 0c.
+        if ul[..4] != [0x06, 0x0e, 0x2b, 0x34] || ul[8..14] != [0x0d, 0x01, 0x03, 0x01, 0x02, 0x0c]
+        {
+            return;
+        }
+        let st422 = self.st422();
+        let mode = |kind: u8| match kind {
+            0x01 => "FU (frame-wrapped, interlace undefined)".to_string(),
+            0x02 => "Cn (clip-wrapped)".to_string(),
+            0x03 => "I1 (interlaced frame, one field per KLV element)".to_string(),
+            0x04 => "I2 (interlaced frame, two fields per KLV element)".to_string(),
+            0x05 => "F1 (field-wrapped)".to_string(),
+            0x06 => "P1 (frame-wrapped)".to_string(),
+            k => format!("no wrapping mode ({k:02X}h)"),
+        };
+        let (want, rule, structure) = if interlaced {
+            (0x03, &st2067_21::WrappingNotI1, "interlaced")
+        } else {
+            (0x06, &st2067_21::WrappingNotP1, "progressive")
+        };
+        let kind = ul[14];
+        if kind != want {
+            let short = |k: u8| mode(k).split(' ').next().unwrap_or_default().to_string();
+            issues.extend(
+                self.issue(
+                    rule,
+                    format!(
+                        "The picture is {structure}, but its Track File is labelled as wrapped in \
+                         mode {}, not {}.",
+                        short(kind),
+                        short(want)
+                    ),
+                )
+                .with_detail(format!(
+                    "The {} has FrameLayout {} and the essence container label {text}, whose \
+                     byte 15 ({kind:02X}h) names {} ({st422} Table 2). {} essence is wrapped in \
+                     mode {}, whose label has {want:02X}h in byte 15.",
+                    d.name,
+                    if interlaced {
+                        "SeparateFields"
+                    } else {
+                        "FullFrame"
+                    },
+                    mode(kind),
+                    if interlaced {
+                        "Interlaced"
+                    } else {
+                        "Progressive"
+                    },
+                    mode(want)
+                ))
+                .with_location(Location::mxf_set(e.path.clone(), d.name.clone())),
+            );
+            return;
+        }
+        // I1: two KLV elements, one per field, for each picture element
+        // (ST 422:2014 §6.1.3, ST 422:2019 §6.1.1.3).
+        if let Some(key) = e.frame_key.filter(|_| interlaced) {
+            let count = key[13];
+            if !count.is_multiple_of(2) {
+                issues.extend(
+                    self.issue(
+                        rule,
+                        "The interlaced picture's essence elements are not counted in pairs.",
+                    )
+                    .with_detail(format!(
+                        "The key of the first picture element ({}) has Essence Element Count \
+                         {count} (byte 14). In mode I1 each picture element is two KLV \
+                         elements, one per field, and the count includes 2 for each picture \
+                         element ({st422}).",
+                        hex(&key)
+                    ))
+                    .with_location(e.frame_location()),
+                );
+            }
+        }
+    }
+
+    /// StoredWidth and StoredHeight of the Track File's descriptor against
+    /// the image size of the codestream `cs` (2020 and 2023 §6.2.1.1, 2026
+    /// §7.2.1.2): the frame, or the field of an interlaced picture, which
+    /// is one codestream.
+    fn check_stored_size(
+        &self,
+        e: &ImageEssence,
+        cs: &Codestream,
+        issues: &mut Vec<ValidationIssue>,
+    ) {
+        let Some(d) = e.descriptor.as_ref() else {
+            return;
+        };
+        let s = &cs.siz;
+        let width = s.xsiz.saturating_sub(s.xosiz);
+        let height = s.ysiz.saturating_sub(s.yosiz);
+        let mut differ: Vec<String> = Vec::new();
+        let mut names: Vec<&str> = Vec::new();
+        for (name, coded) in [("StoredWidth", width), ("StoredHeight", height)] {
+            if let Some(text) = d.value(name) {
+                if text.trim().parse::<u32>().ok() != Some(coded) {
+                    differ.push(format!("{name} {}, codestream {coded}", text.trim()));
+                    names.push(name);
+                }
+            }
+        }
+        if differ.is_empty() {
+            return;
+        }
+        let image = if d.value("FrameLayout").map(str::trim) == Some("SeparateFields") {
+            "field"
+        } else {
+            "frame"
+        };
+        issues.extend(
+            self.issue(
+                &st2067_21::StoredSize,
+                format!(
+                    "The Track File's {} is not the size of its codestream.",
+                    names.join(" and ")
+                ),
+            )
+            .with_detail(format!(
+                "The {} of the Track File gives {}. The first codestream is {width}x{height} \
+                 (Xsiz - XOsiz by Ysiz - YOsiz); each {image} is one codestream, so StoredWidth \
+                 and StoredHeight are its size.",
+                d.name,
+                differ.join("; ")
+            ))
+            .with_location(Location::mxf_set(e.path.clone(), d.name.clone())),
+        );
+    }
+
+    /// The sampling of the codestream `cs` against the Track File's
+    /// descriptor: 4:4:4 and 4:2:2 (2020 and 2023 §5.2.2.8, 2026 §6.2.3.8),
+    /// an RGBA descriptor only over 4:4:4 components (2020 and 2023 §6.1.1,
+    /// 2026 §7.1.2), and Y', the component sampled at every pixel, first
+    /// (2020 and 2023 §5.5.3, 2026 §6.5.3).
+    fn check_sampling(
+        &self,
+        e: &ImageEssence,
+        cs: &Codestream,
+        loc: &Location,
+        issues: &mut Vec<ValidationIssue>,
+    ) {
+        let s = &cs.siz;
+        let comps: Vec<(u8, u8)> = s.components.iter().map(|c| (c.1, c.2)).collect();
+        if comps.is_empty() {
+            return;
+        }
+        let show = comps
+            .iter()
+            .map(|(x, y)| format!("({x}, {y})"))
+            .collect::<Vec<_>>()
+            .join(" ");
+        let subsampled = comps.iter().any(|&c| c != (1, 1));
+        if let Some(d) = e.descriptor.as_ref() {
+            let horizontal = d
+                .value("HorizontalSubsampling")
+                .and_then(|v| v.trim().parse::<u32>().ok());
+            match (d.name.as_str(), horizontal) {
+                ("CDCIDescriptor", Some(1)) if subsampled => issues.extend(
+                    self.issue(
+                        &st2067_21::Sampling444,
+                        "The picture is described as 4:4:4, but its codestream sub-samples a \
+                         component.",
+                    )
+                    .with_detail(format!(
+                        "The CDCI descriptor of the Track File has HorizontalSubsampling 1 \
+                         (4:4:4); the first codestream's SIZ gives (XRsiz, YRsiz) {show}. In \
+                         4:4:4 sampling every component is sampled once at each pixel: XRsiz \
+                         and YRsiz 1."
+                    ))
+                    .with_location(Location::mxf_set(e.path.clone(), d.name.clone())),
+                ),
+                ("CDCIDescriptor", Some(2)) => {
+                    let full = comps.iter().filter(|&&c| c == (1, 1)).count();
+                    let halved = comps.iter().filter(|&&c| c == (2, 1)).count();
+                    let why = if comps.len() < 3 || full != 1 || halved != comps.len() - 1 {
+                        Some(format!(
+                            "the first codestream's SIZ gives (XRsiz, YRsiz) {show}. In 4:2:2 \
+                             sampling Y' is sampled at each pixel (1, 1) and C'B and C'R are \
+                             halved horizontally (2, 1)"
+                        ))
+                    } else if !s.xosiz.is_multiple_of(2) {
+                        Some(format!(
+                            "the first codestream's XOsiz is {}. The C'B and C'R samples (XRsiz \
+                             2) fall on the even columns of the reference grid, the Y' samples \
+                             are numbered from XOsiz: with an odd XOsiz the colour difference \
+                             samples are co-sited with odd-numbered Y' samples, not even ones",
+                            s.xosiz
+                        ))
+                    } else {
+                        None
+                    };
+                    if let Some(why) = why {
+                        issues.extend(
+                            self.issue(
+                                &st2067_21::Sampling422,
+                                "The picture is described as 4:2:2, but its codestream is not \
+                                 sampled 4:2:2.",
+                            )
+                            .with_detail(format!(
+                                "The CDCI descriptor of the Track File has HorizontalSubsampling \
+                                 2 (4:2:2); {why}."
+                            ))
+                            .with_location(loc.clone()),
+                        );
+                    }
+                }
+                ("RGBADescriptor", _) if subsampled => issues.extend(
+                    self.issue(
+                        &st2067_21::RgbaDescriptorSubsampled,
+                        "The picture has an RGBA descriptor, but its codestream sub-samples a \
+                         component.",
+                    )
+                    .with_detail(format!(
+                        "The Track File's File Descriptor is an RGBA descriptor (R'G'B'); the \
+                         first codestream's SIZ gives (XRsiz, YRsiz) {show}. R'G'B' is sampled \
+                         4:4:4, every component at each pixel; sub-sampled colour difference \
+                         components are Y'C'BC'R, which has a CDCI descriptor."
+                    ))
+                    .with_location(loc.clone()),
+                ),
+                _ => {}
+            }
+        }
+        // Y' is component 0 (Table 7; 2026 Table 6), and the component
+        // sampled at every pixel.
+        let min_x = comps.iter().map(|c| c.0).min().unwrap_or(1);
+        let min_y = comps.iter().map(|c| c.1).min().unwrap_or(1);
+        if comps[0].0 > min_x || comps[0].1 > min_y {
+            let full = comps
+                .iter()
+                .position(|&c| c == (min_x, min_y))
+                .map_or_else(String::new, |i| {
+                    format!("component {i} is sampled finest, ")
+                });
+            issues.extend(
+                self.issue(
+                    &st2067_21::ComponentOrder,
+                    "The codestream's first component is not the one sampled at every pixel.",
+                )
+                .with_detail(format!(
+                    "The first codestream's SIZ gives (XRsiz, YRsiz) {show}: {full}component 0 \
+                     is sub-sampled. Y' comes first (component index 0), and Y' is the \
+                     component sampled at each pixel."
+                ))
+                .with_location(loc.clone()),
+            );
+        }
     }
 
     /// The JPEG 2000 table of the edition, for the profile checks on the
@@ -883,6 +1201,7 @@ mod tests {
         let e = ImageEssence {
             path: "picture.mxf".into(),
             frame_at: None,
+            frame_key: None,
             descriptor: None,
             codestream: FirstFrame::parse(c),
         };
@@ -1099,6 +1418,7 @@ mod tests {
         let e = ImageEssence {
             path: "picture.mxf".into(),
             frame_at: None,
+            frame_key: None,
             descriptor: None,
             codestream: FirstFrame::parse(&c),
         };
@@ -1118,6 +1438,7 @@ mod tests {
         let e = ImageEssence {
             path: "picture.mxf".into(),
             frame_at: None,
+            frame_key: None,
             descriptor: None,
             codestream: FirstFrame::NotRead("it was not found".into()),
         };
@@ -1187,6 +1508,7 @@ mod tests {
         let e = ImageEssence {
             path: "picture.mxf".into(),
             frame_at: None,
+            frame_key: None,
             descriptor: Some(descriptor),
             codestream: FirstFrame::parse(c),
         };
@@ -1204,6 +1526,7 @@ mod tests {
         let e = ImageEssence {
             path: "picture.mxf".into(),
             frame_at: None,
+            frame_key: None,
             descriptor: Some(descriptor),
             codestream: FirstFrame::parse(c),
         };
@@ -1328,6 +1651,10 @@ mod tests {
                     &format!("urn:smpte:ul:060e2b34.0401010d.04010202.{label}"),
                 ),
                 leaf("FrameLayout", layout),
+                node(
+                    "SubDescriptors",
+                    vec![node("JPEG2000SubDescriptor", Vec::new())],
+                ),
             ],
         )
     }
@@ -1369,6 +1696,7 @@ mod tests {
         let e = ImageEssence {
             path: "picture.mxf".into(),
             frame_at: None,
+            frame_key: None,
             descriptor: None,
             codestream: FirstFrame::parse(&c),
         };
@@ -1489,6 +1817,7 @@ mod tests {
         let e = ImageEssence {
             path: "picture.mxf".into(),
             frame_at: None,
+            frame_key: None,
             descriptor,
             codestream: FirstFrame::parse(c),
         };
@@ -1599,5 +1928,417 @@ mod tests {
                 .any(|d| d.contains("no CAP marker segment (the table has Pcap15")),
             "{d:?}"
         );
+    }
+
+    // ── Track File header and sampling (2020/2023 §5.2.2.8, §5.5.3,
+    //    §6.1.1, §6.2.1.1, §6.5.1; 2026 §6.2.3.8, §6.5.3, §7.1.2,
+    //    §7.2.1.2, §7.5.1) ──
+
+    const EDITIONS: [App2EEdition; 3] = [
+        App2EEdition::V2020,
+        App2EEdition::V2023,
+        App2EEdition::V2026,
+    ];
+
+    /// A JPEG 2000 essence container label of content kind `kind` (byte
+    /// 15).
+    fn container(kind: u8) -> String {
+        format!("urn:smpte:ul:060e2b34.0401010d.0d010301.020c{kind:02x}00")
+    }
+
+    /// A File Descriptor `class` with the items `items`, and a JPEG 2000
+    /// sub-descriptor.
+    fn descriptor(class: &str, items: &[(&str, &str)]) -> Node {
+        let mut children: Vec<Node> = items.iter().map(|(n, v)| leaf(n, v)).collect();
+        children.push(node(
+            "SubDescriptors",
+            vec![node("JPEG2000SubDescriptor", Vec::new())],
+        ));
+        node(class, children)
+    }
+
+    /// The codes `edition` reports for the descriptor `d`, the first
+    /// element key `key` and the codestream `c`, but those of the rules
+    /// in `skip`.
+    fn found(
+        edition: App2EEdition,
+        d: Node,
+        key: Option<[u8; 16]>,
+        c: &[u8],
+        skip: &[&str],
+    ) -> Vec<String> {
+        let e = ImageEssence {
+            path: "picture.mxf".into(),
+            frame_at: None,
+            frame_key: key,
+            descriptor: Some(d),
+            codestream: FirstFrame::parse(c),
+        };
+        App2E::new(edition)
+            .check_codestream(&e)
+            .into_iter()
+            .map(|i| i.code)
+            .filter(|c| !skip.iter().any(|s| c.ends_with(&format!("/{s}"))))
+            .collect()
+    }
+
+    /// The 2k IMF codestream of [`part1`] (1920x1080) with (XRsiz, YRsiz)
+    /// `comps` and XOsiz `xosiz` (Xsiz grown by it, so the image stays
+    /// 1920 wide).
+    fn sampled(comps: [(u8, u8); 3], xosiz: u32) -> Vec<u8> {
+        let mut c = part1(M6S3, 1920, 1080, &[]);
+        // SOC, SIZ, Lsiz: the body from byte 6. Xsiz at 8, XOsiz at 16,
+        // the components (Ssiz, XRsiz, YRsiz) from 42.
+        c[8..12].copy_from_slice(&(1920 + xosiz).to_be_bytes());
+        c[16..20].copy_from_slice(&xosiz.to_be_bytes());
+        for (i, (x, y)) in comps.into_iter().enumerate() {
+            c[43 + 3 * i] = x;
+            c[44 + 3 * i] = y;
+        }
+        c
+    }
+
+    const Y422: [(u8, u8); 3] = [(1, 1), (2, 1), (2, 1)];
+    const ALL_FULL: [(u8, u8); 3] = [(1, 1), (1, 1), (1, 1)];
+
+    #[test]
+    fn progressive_essence_is_labelled_p1() {
+        let c = part1(M6S3, 1920, 1080, &[]);
+        let progressive = |kind: u8| {
+            descriptor(
+                "CDCIDescriptor",
+                &[
+                    ("FrameLayout", "FullFrame"),
+                    ("ContainerFormat", &container(kind)),
+                ],
+            )
+        };
+        for ed in EDITIONS {
+            assert!(found(ed, progressive(0x06), None, &c, &[]).is_empty());
+        }
+        // FU, which ST 422:2014 and :2019 prohibit, and the other modes.
+        for kind in [0x01, 0x02, 0x03, 0x04, 0x05] {
+            assert_eq!(
+                found(App2EEdition::V2020, progressive(kind), None, &c, &[]),
+                ["ST2067-21:2020:6.1.1/WrappingNotP1"],
+                "{kind:02x}"
+            );
+        }
+        assert_eq!(
+            found(App2EEdition::V2023, progressive(0x01), None, &c, &[]),
+            ["ST2067-21:2023:6.1.1/WrappingNotP1"]
+        );
+        assert_eq!(
+            found(App2EEdition::V2026, progressive(0x01), None, &c, &[]),
+            ["ST2067-21:2026:7.1.2/WrappingNotP1"]
+        );
+        // Not in 2014 and 2016, which have no wrapping clause, nor in ST
+        // 2067-20.
+        for ed in [App2EEdition::V2014, App2EEdition::V2016] {
+            assert!(found(ed, progressive(0x01), None, &c, &[]).is_empty());
+        }
+        assert!(app2(crate::validation::App2Edition::V2016, progressive(0x01), &c).is_empty());
+        // Another container (here the encrypted one of ST 429-6) is not
+        // read as a wrapping mode.
+        let encrypted = descriptor(
+            "CDCIDescriptor",
+            &[
+                ("FrameLayout", "FullFrame"),
+                (
+                    "ContainerFormat",
+                    "urn:smpte:ul:060e2b34.04010107.0d010301.020b0100",
+                ),
+            ],
+        );
+        assert!(found(App2EEdition::V2020, encrypted, None, &c, &[]).is_empty());
+    }
+
+    #[test]
+    fn interlaced_essence_is_wrapped_i1() {
+        // A 1920x540 field.
+        let c = part1(M6S3, 1920, 540, &[]);
+        let interlaced = |kind: u8| {
+            descriptor(
+                "CDCIDescriptor",
+                &[
+                    ("FrameLayout", "SeparateFields"),
+                    ("ContainerFormat", &container(kind)),
+                ],
+            )
+        };
+        let key = |count: u8| {
+            let mut k = [
+                0x06, 0x0e, 0x2b, 0x34, 0x01, 0x02, 0x01, 0x01, 0x0d, 0x01, 0x03, 0x01, 0x15, 0,
+                0x08, 0x01,
+            ];
+            k[13] = count;
+            Some(k)
+        };
+        for ed in EDITIONS {
+            assert!(found(ed, interlaced(0x03), key(2), &c, &[]).is_empty());
+        }
+        for kind in [0x01, 0x02, 0x04, 0x05, 0x06] {
+            assert_eq!(
+                found(App2EEdition::V2023, interlaced(kind), key(2), &c, &[]),
+                ["ST2067-21:2023:6.1.1/WrappingNotI1"],
+                "{kind:02x}"
+            );
+        }
+        // Labelled I1, but one element per picture element.
+        assert_eq!(
+            found(App2EEdition::V2026, interlaced(0x03), key(1), &c, &[]),
+            ["ST2067-21:2026:7.1.2/WrappingNotI1"]
+        );
+        assert_eq!(
+            found(App2EEdition::V2020, interlaced(0x03), key(1), &c, &[]),
+            ["ST2067-21:2020:6.1.1/WrappingNotI1"]
+        );
+        // Without the key (encrypted essence) only the label is read.
+        assert!(found(App2EEdition::V2020, interlaced(0x03), None, &c, &[]).is_empty());
+        // Another FrameLayout is FrameLayout's own finding.
+        let mixed = descriptor(
+            "CDCIDescriptor",
+            &[
+                ("FrameLayout", "MixedFields"),
+                ("ContainerFormat", &container(0x02)),
+            ],
+        );
+        assert!(found(App2EEdition::V2020, mixed, None, &c, &[]).is_empty());
+    }
+
+    #[test]
+    fn the_track_file_has_a_jpeg2000_sub_descriptor() {
+        let c = part1(M6S3, 1920, 1080, &[]);
+        let bare = node("CDCIDescriptor", vec![leaf("FrameLayout", "FullFrame")]);
+        assert_eq!(
+            found(App2EEdition::V2020, bare.clone(), None, &c, &[]),
+            ["ST2067-21:2020:6.5.1/Jpeg2000SubDescriptorMissing"]
+        );
+        assert_eq!(
+            found(App2EEdition::V2023, bare.clone(), None, &c, &[]),
+            ["ST2067-21:2023:6.5.1/Jpeg2000SubDescriptorMissing"]
+        );
+        assert_eq!(
+            found(App2EEdition::V2026, bare.clone(), None, &c, &[]),
+            ["ST2067-21:2026:7.5.1/Jpeg2000SubDescriptorMissing"]
+        );
+        assert!(found(App2EEdition::V2016, bare.clone(), None, &c, &[]).is_empty());
+        assert!(found(
+            App2EEdition::V2020,
+            descriptor("CDCIDescriptor", &[]),
+            None,
+            &c,
+            &[]
+        )
+        .is_empty());
+        // Header metadata, read when the first frame is not.
+        let e = ImageEssence {
+            path: "picture.mxf".into(),
+            frame_at: None,
+            frame_key: None,
+            descriptor: Some(bare),
+            codestream: FirstFrame::NotRead("past what imferno reads".into()),
+        };
+        let codes: Vec<String> = App2E::new(App2EEdition::V2020)
+            .check_codestream(&e)
+            .into_iter()
+            .map(|i| i.code)
+            .collect();
+        assert_eq!(codes, ["ST2067-21:2020:6.5.1/Jpeg2000SubDescriptorMissing"]);
+    }
+
+    #[test]
+    fn the_stored_size_is_the_codestream_size() {
+        let sized = |w: &str, h: &str, layout: &str| {
+            descriptor(
+                "CDCIDescriptor",
+                &[
+                    ("StoredWidth", w),
+                    ("StoredHeight", h),
+                    ("FrameLayout", layout),
+                ],
+            )
+        };
+        let frame = part1(M6S3, 1920, 1080, &[]);
+        let field = part1(M6S3, 1920, 540, &[]);
+        for ed in EDITIONS {
+            assert!(found(ed, sized("1920", "1080", "FullFrame"), None, &frame, &[]).is_empty());
+            // Interlaced: the field height.
+            assert!(found(
+                ed,
+                sized("1920", "540", "SeparateFields"),
+                None,
+                &field,
+                &[]
+            )
+            .is_empty());
+        }
+        assert_eq!(
+            found(
+                App2EEdition::V2020,
+                sized("1000", "1080", "FullFrame"),
+                None,
+                &frame,
+                &[]
+            ),
+            ["ST2067-21:2020:6.2.1.1/StoredSize"]
+        );
+        assert_eq!(
+            found(
+                App2EEdition::V2023,
+                sized("1920", "1080", "SeparateFields"),
+                None,
+                &field,
+                &[]
+            ),
+            ["ST2067-21:2023:6.2.1.1/StoredSize"]
+        );
+        assert_eq!(
+            found(
+                App2EEdition::V2026,
+                sized("1920", "1079", "FullFrame"),
+                None,
+                &frame,
+                &[]
+            ),
+            ["ST2067-21:2026:7.2.1.2/StoredSize"]
+        );
+        // ST 2067-20 does not get it from here.
+        assert!(app2(
+            crate::validation::App2Edition::V2016,
+            sized("1000", "1080", "FullFrame"),
+            &frame
+        )
+        .is_empty());
+    }
+
+    #[test]
+    fn the_codestream_is_sampled_as_the_descriptor_says() {
+        let cdci = |h: &str| descriptor("CDCIDescriptor", &[("HorizontalSubsampling", h)]);
+        let rgba = descriptor("RGBADescriptor", &[]);
+        let origin = ["CodestreamProfileConstraints"];
+        for ed in EDITIONS {
+            assert!(found(ed, cdci("2"), None, &sampled(Y422, 0), &[]).is_empty());
+            assert!(found(ed, cdci("1"), None, &sampled(ALL_FULL, 0), &[]).is_empty());
+            assert!(found(ed, rgba.clone(), None, &sampled(ALL_FULL, 0), &[]).is_empty());
+        }
+        // 4:4:4 described, 4:2:2 coded.
+        assert_eq!(
+            found(App2EEdition::V2020, cdci("1"), None, &sampled(Y422, 0), &[]),
+            ["ST2067-21:2020:5.2.2.8/Sampling444"]
+        );
+        assert_eq!(
+            found(App2EEdition::V2026, cdci("1"), None, &sampled(Y422, 0), &[]),
+            ["ST2067-21:2026:6.2.3.8/Sampling444"]
+        );
+        // 4:2:2 described, 4:4:4 coded; or the chroma on odd Y' samples.
+        assert_eq!(
+            found(
+                App2EEdition::V2023,
+                cdci("2"),
+                None,
+                &sampled(ALL_FULL, 0),
+                &[]
+            ),
+            ["ST2067-21:2023:5.2.2.8/Sampling422"]
+        );
+        assert_eq!(
+            found(
+                App2EEdition::V2020,
+                cdci("2"),
+                None,
+                &sampled(Y422, 1),
+                &origin
+            ),
+            ["ST2067-21:2020:5.2.2.8/Sampling422"]
+        );
+        assert!(found(
+            App2EEdition::V2020,
+            cdci("2"),
+            None,
+            &sampled(Y422, 2),
+            &origin
+        )
+        .is_empty());
+        // Vertically sub-sampled chroma is not 4:2:2.
+        assert_eq!(
+            found(
+                App2EEdition::V2026,
+                cdci("2"),
+                None,
+                &sampled([(1, 1), (2, 2), (2, 2)], 0),
+                &origin
+            ),
+            ["ST2067-21:2026:6.2.3.8/Sampling422"]
+        );
+        // An RGBA descriptor over 4:2:2 components.
+        assert_eq!(
+            found(
+                App2EEdition::V2020,
+                rgba.clone(),
+                None,
+                &sampled(Y422, 0),
+                &[]
+            ),
+            ["ST2067-21:2020:6.1.1/RgbaDescriptorSubsampled"]
+        );
+        assert_eq!(
+            found(
+                App2EEdition::V2026,
+                rgba.clone(),
+                None,
+                &sampled(Y422, 0),
+                &[]
+            ),
+            ["ST2067-21:2026:7.1.2/RgbaDescriptorSubsampled"]
+        );
+        // None of them in 2016 or ST 2067-20.
+        assert!(found(
+            App2EEdition::V2016,
+            rgba.clone(),
+            None,
+            &sampled(Y422, 0),
+            &[]
+        )
+        .is_empty());
+        assert!(app2(
+            crate::validation::App2Edition::V2016,
+            cdci("1"),
+            &sampled(Y422, 0)
+        )
+        .is_empty());
+    }
+
+    #[test]
+    fn y_prime_is_the_first_component() {
+        let cdci = descriptor("CDCIDescriptor", &[("HorizontalSubsampling", "2")]);
+        // The IMF profiles want the first component at full resolution too.
+        let profile = ["CodestreamProfileConstraints"];
+        for (ed, code) in [
+            (App2EEdition::V2020, "ST2067-21:2020:5.5.3/ComponentOrder"),
+            (App2EEdition::V2023, "ST2067-21:2023:5.5.3/ComponentOrder"),
+            (App2EEdition::V2026, "ST2067-21:2026:6.5.3/ComponentOrder"),
+        ] {
+            assert_eq!(
+                found(
+                    ed,
+                    cdci.clone(),
+                    None,
+                    &sampled([(2, 1), (1, 1), (2, 1)], 0),
+                    &profile
+                ),
+                [code]
+            );
+            assert!(found(ed, cdci.clone(), None, &sampled(Y422, 0), &profile).is_empty());
+        }
+        // Components sampled alike say nothing of their order.
+        assert!(found(
+            App2EEdition::V2020,
+            descriptor("RGBADescriptor", &[]),
+            None,
+            &sampled(ALL_FULL, 0),
+            &[]
+        )
+        .is_empty());
     }
 }

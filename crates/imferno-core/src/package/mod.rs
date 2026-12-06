@@ -5945,6 +5945,10 @@ impl Imferno {
                             use crate::validation::FirstFrame;
                             let mut first_frame: Option<FirstFrame> = None;
                             let mut frame_at = None;
+                            // The key of the first picture element; not
+                            // for encrypted essence (its key is the
+                            // triplet's).
+                            let mut frame_key = None;
                             if encrypted {
                                 let triplets = reader()
                                     .ok()
@@ -5982,6 +5986,10 @@ impl Imferno {
                                             ),
                                     );
                                     frame_at = triplets.first().map(|t| t.at);
+                                } else if j2k_descriptor.is_some() {
+                                    // Its header metadata is not
+                                    // encrypted, and is checked.
+                                    first_frame = Some(FirstFrame::Encrypted);
                                 }
                                 if !readable_image
                                     && !encrypted_essence.iter().any(|(id, _)| *id == asset.id)
@@ -5991,10 +5999,11 @@ impl Imferno {
                             } else if j2k_descriptor.is_some() {
                                 first_frame = Some(
                                     match reader().ok().and_then(|mut r| {
-                                        crate::mxf::partitions::first_essence_element_at(&mut r)
+                                        crate::mxf::partitions::first_essence_element_keyed(&mut r)
                                     }) {
-                                        Some((at, v)) => {
+                                        Some((at, key, v)) => {
                                             frame_at = Some(at);
+                                            frame_key = Some(key);
                                             FirstFrame::parse(&v)
                                         }
                                         None => FirstFrame::NotRead(
@@ -6014,6 +6023,7 @@ impl Imferno {
                                     crate::validation::ImageEssence {
                                         path: path.clone(),
                                         frame_at,
+                                        frame_key,
                                         descriptor: Some(descriptor),
                                         codestream,
                                     },

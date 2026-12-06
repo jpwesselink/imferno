@@ -1203,6 +1203,12 @@ impl Recipe {
                 "b12" => picture.bits = Some(12),
                 "p25" => picture.rate = Some("25/1".into()),
                 "p5994" => picture.rate = Some("60000/1001".into()),
+                // Interlaced at 25 frames per second: two fields a frame,
+                // ST 422 I1.
+                "i25" => {
+                    picture.rate = Some("25/1".into());
+                    picture.layout = Some("interlaced".into());
+                }
                 "ht" => picture.ht = Some(true),
                 "pcm51" => audio.channels = Some(6),
                 "encrypted" => picture.encryption = Some("aes".into()),

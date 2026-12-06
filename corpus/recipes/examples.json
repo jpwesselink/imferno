@@ -297,6 +297,14 @@
       "title": "A stereoscopic Y'C'BC'R Main Image at 25 frames per second"
     },
     {
+      "description": "A valid App #2E 2020 package with an interlaced Y'C'BC'R picture at 25 frames per second: each frame two fields, each field a JPEG 2000 codestream in an essence element of its own (ST 422 I1).",
+      "expected": null,
+      "kind": "preset",
+      "name": "presets/app2e2020-ycc-i25",
+      "standard": "App #2E 2020",
+      "title": "An interlaced Y'C'BC'R picture at 25 frames per second"
+    },
+    {
       "description": "A valid App #2E 2020 package with an Ancillary Data Track File of ST 436-1 ANC packets (ST 2067-2 §5.5).",
       "expected": null,
       "kind": "preset",
@@ -2541,13 +2549,13 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with these changes: in the picture Track File, the FrameLayout and FieldDominance of the File Descriptor are both set to 1. This breaks ST 2067-21:2020 §5.2 (frame layout interlaced), reported as an error.",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the picture is built interlaced: each frame two fields of half its height, each field a JPEG 2000 codestream in an essence element of its own (ST 422 I1 wrapping). This breaks ST 2067-21:2020 §5.2 (frame layout interlaced), reported as an error.",
       "expected": {
         "code": "ST2067-21:2020:5.2/FrameLayoutInterlaced",
         "severity": "Error"
       },
       "kind": "mutation",
-      "name": "mutations/st2067-21-2020/frame-layout-interlaced",
+      "name": "mutations/st2067-21-2020/frame-layout-interlaced-fields",
       "rule": "Image frame structure (progressive or interlaced) does not fit the closest permitted column of the edition's image-characteristics table.",
       "standard": "ST 2067-21:2020",
       "title": "Frame layout interlaced"
@@ -2561,7 +2569,7 @@
       },
       "kind": "mutation",
       "name": "mutations/st2067-21-2020/stored-size",
-      "rule": "StoredWidth or StoredHeight is not the image size the JPEG 2000 sub-descriptor gives (Xsiz - XOsiz, Ysiz - YOsiz): the frame size for progressive images, the field size for interlaced ones.",
+      "rule": "StoredWidth or StoredHeight is not the image size of the JPEG 2000 codestream (Xsiz - XOsiz, Ysiz - YOsiz): the frame size for progressive images, the field size for interlaced ones. Checked on the CPL's descriptor against its JPEG 2000 sub-descriptor, and on the Track File's descriptor against the codestream of its first frame.",
       "standard": "ST 2067-21:2020",
       "title": "Stored size"
     },
@@ -3226,7 +3234,8 @@
       "description": "The App #2E 2020 base package with these changes: in the picture Track File, the ContainerFormat of the File Descriptor is set to the UL 060e2b34.0401010d.0d010301.020c0200; the essence containers are set to the UL 060e2b34.0401010d.0d010301.020c0200; the EssenceContainers of the Preface is set to a batch of one UL, 060e2b34.0401010d.0d010301.020c0200. This breaks ST 2067-5:2020 §5.1.7 (picture not frame wrapped), reported as an error.",
       "expected": {
         "also": [
-          "ST2067-5:2020:5.2.2/EssenceContainerLabelMismatch"
+          "ST2067-5:2020:5.2.2/EssenceContainerLabelMismatch",
+          "ST2067-21:2020:6.1.1/WrappingNotP1"
         ],
         "code": "ST2067-5:2020:5.1.7/PictureNotFrameWrapped",
         "severity": "Error"
@@ -4271,6 +4280,9 @@
       "base": "presets/app2e2020-base",
       "description": "The App #2E 2020 base package with one change: in the picture Track File, the SubDescriptors of the File Descriptor is set to an empty list. This goes against the recommendation of ST 2067-21:2020 §6.5.1 (jpeg 2000 sub descriptor); imferno reports it as a warning.",
       "expected": {
+        "also": [
+          "ST2067-21:2020:6.5.1/Jpeg2000SubDescriptorMissing"
+        ],
         "code": "ST2067-21:2020:6.5.1/Jpeg2000SubDescriptor",
         "severity": "Warning"
       },
@@ -4581,6 +4593,103 @@
       "rule": "A stereoscopic image (used by the LeftEye or RightEye of a stereoscopic Resource) is interlaced; the edition's image-characteristics table allows stereoscopic images only in its progressive columns.",
       "standard": "ST 2067-21:2020",
       "title": "Stereoscopic interlaced"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with these changes: in the picture Track File, the ContainerFormat of the File Descriptor is set to the UL 060e2b34.0401010d.0d010301.020c0100; the essence containers are set to the UL 060e2b34.0401010d.0d010301.020c0100; the EssenceContainers of the Preface is set to a batch of one UL, 060e2b34.0401010d.0d010301.020c0100. This breaks ST 2067-21:2020 §6.1.1 (wrapping not p 1), reported as an error.",
+      "expected": {
+        "code": "ST2067-21:2020:6.1.1/WrappingNotP1",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-21-2020/wrapping-not-p1",
+      "rule": "The picture is progressive (FrameLayout FullFrame), but the essence container label of the Image Track File does not name ST 422 wrapping mode P1 (frame-wrapped): it names FU, Cn, I1, I2 or F1.",
+      "standard": "ST 2067-21:2020",
+      "title": "Wrapping not p1"
+    },
+    {
+      "base": "presets/app2e2020-ycc-i25",
+      "description": "The App #2E 2020 \"app2e2020-ycc-i25\" package with these changes: in the picture Track File, the ContainerFormat of the File Descriptor is set to the UL 060e2b34.0401010d.0d010301.020c0600; the essence containers are set to the UL 060e2b34.0401010d.0d010301.020c0600; the EssenceContainers of the Preface is set to a batch of one UL, 060e2b34.0401010d.0d010301.020c0600. This breaks ST 2067-21:2020 §6.1.1 (wrapping not i 1), reported as an error.",
+      "expected": {
+        "code": "ST2067-21:2020:6.1.1/WrappingNotI1",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-21-2020/wrapping-not-i1",
+      "rule": "The picture is interlaced (FrameLayout SeparateFields), but the essence container label of the Image Track File does not name ST 422 wrapping mode I1 (one field per KLV element), or the key of its first picture element counts its elements one per picture element, not two.",
+      "standard": "ST 2067-21:2020",
+      "title": "Wrapping not i1"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with these changes: in the picture Track File, the SubDescriptors of the File Descriptor is set to an empty list; the JPEG2000SubDescriptor set is removed. This breaks ST 2067-21:2020 §6.5.1 (jpeg 2000 sub descriptor missing), reported as an error.",
+      "expected": {
+        "also": [
+          "ST2067-21:2020:6.5.1/Jpeg2000SubDescriptor"
+        ],
+        "code": "ST2067-21:2020:6.5.1/Jpeg2000SubDescriptorMissing",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-21-2020/jpeg2000-sub-descriptor-missing",
+      "rule": "The File Descriptor of the Image Track File's Top-Level File Package has no JPEG 2000 Picture Sub Descriptor among its SubDescriptors. (Jpeg2000SubDescriptor checks the CPL's copy of the descriptor.)",
+      "standard": "ST 2067-21:2020",
+      "title": "JPEG2000 sub descriptor missing"
+    },
+    {
+      "base": "presets/app2e2020-ycc-p5994",
+      "description": "The App #2E 2020 \"app2e2020-ycc-p5994\" package with one change: in the picture Track File, the HorizontalSubsampling of the File Descriptor is set to 1. This breaks ST 2067-21:2020 §5.2.2.8 (sampling 444), reported as an error.",
+      "expected": {
+        "code": "ST2067-21:2020:5.2.2.8/Sampling444",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-21-2020/sampling444",
+      "rule": "The CDCI descriptor of the Image Track File gives 4:4:4 sampling (HorizontalSubsampling 1), but a component of the codestream is sub-sampled: its XRsiz or YRsiz is not 1.",
+      "standard": "ST 2067-21:2020",
+      "title": "Sampling444"
+    },
+    {
+      "base": "presets/app2e2020-ycc-p5994",
+      "description": "The App #2E 2020 \"app2e2020-ycc-p5994\" package with these changes: in the picture Track File, bytes 37 to 45 of the body of the SIZ marker segment of each JPEG 2000 codestream are set to 09 01 01 09 01 01 09 01 01; the PictureComponentSizing of the JPEG2000SubDescriptor is set to a batch of 3 items: 090101, 090101 and 090101. This breaks ST 2067-21:2020 §5.2.2.8 (sampling 422), reported as an error.",
+      "expected": {
+        "code": "ST2067-21:2020:5.2.2.8/Sampling422",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-21-2020/sampling422",
+      "rule": "The CDCI descriptor of the Image Track File gives 4:2:2 sampling (HorizontalSubsampling 2), but the codestream does not have one component at every pixel and the others halved horizontally (XRsiz 2, YRsiz 1), or its XOsiz is odd, which puts the colour difference samples on odd-numbered Y' samples.",
+      "standard": "ST 2067-21:2020",
+      "title": "Sampling422"
+    },
+    {
+      "base": "presets/app2e2020-ycc-p5994",
+      "description": "The App #2E 2020 \"app2e2020-ycc-p5994\" package with these changes: in the picture Track File, bytes 37 to 45 of the body of the SIZ marker segment of each JPEG 2000 codestream are set to 09 02 01 09 01 01 09 02 01; the PictureComponentSizing of the JPEG2000SubDescriptor is set to a batch of 3 items: 090201, 090101 and 090201. This breaks ST 2067-21:2020 §5.5.3 (component order), reported as an error.",
+      "expected": {
+        "also": [
+          "ST2067-21:2020:5.5.2/CodestreamProfileConstraints"
+        ],
+        "code": "ST2067-21:2020:5.5.3/ComponentOrder",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-21-2020/component-order",
+      "rule": "The codestream's components are sampled differently (Y'C'BC'R 4:2:2), but component 0 is not the one sampled at every pixel: the component ordering table puts Y' at index 0, before C'B and C'R.",
+      "standard": "ST 2067-21:2020",
+      "title": "Component order"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with these changes: in the picture Track File, bytes 37 to 45 of the body of the SIZ marker segment of each JPEG 2000 codestream are set to 09 01 01 09 02 01 09 02 01; the PictureComponentSizing of the JPEG2000SubDescriptor is set to a batch of 3 items: 090101, 090201 and 090201. This breaks ST 2067-21:2020 §6.1.1 (rgba descriptor subsampled), reported as an error.",
+      "expected": {
+        "code": "ST2067-21:2020:6.1.1/RgbaDescriptorSubsampled",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-21-2020/rgba-descriptor-subsampled",
+      "rule": "The Image Track File has an RGBA descriptor (R'G'B'), but a component of its codestream is sub-sampled (XRsiz or YRsiz not 1). Only Y'C'BC'R is sub-sampled (4:2:2), and Y'C'BC'R images have a CDCI descriptor.",
+      "standard": "ST 2067-21:2020",
+      "title": "RGBA descriptor subsampled"
     },
     {
       "base": "presets/app2e2020-ycc-p5994",

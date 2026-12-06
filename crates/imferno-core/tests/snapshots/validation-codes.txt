@@ -1342,6 +1342,41 @@ ST2067-21/ComponentDepthValue | 2016 | absent
 ST2067-21/ComponentDepthValue | 2020 | ST2067-21:2020:6.4.1/ComponentDepthValue | Error | shall | verified
 ST2067-21/ComponentDepthValue | 2023 | ST2067-21:2023:6.4.1/ComponentDepthValue | Error | shall | verified
 ST2067-21/ComponentDepthValue | 2026 | ST2067-21:2026:7.4.1/ComponentDepthValue | Error | shall | verified
+ST2067-21/WrappingNotP1 | 2014 | absent
+ST2067-21/WrappingNotP1 | 2016 | absent
+ST2067-21/WrappingNotP1 | 2020 | ST2067-21:2020:6.1.1/WrappingNotP1 | Error | shall | verified
+ST2067-21/WrappingNotP1 | 2023 | ST2067-21:2023:6.1.1/WrappingNotP1 | Error | shall | verified
+ST2067-21/WrappingNotP1 | 2026 | ST2067-21:2026:7.1.2/WrappingNotP1 | Error | shall | verified
+ST2067-21/WrappingNotI1 | 2014 | absent
+ST2067-21/WrappingNotI1 | 2016 | absent
+ST2067-21/WrappingNotI1 | 2020 | ST2067-21:2020:6.1.1/WrappingNotI1 | Error | shall | verified
+ST2067-21/WrappingNotI1 | 2023 | ST2067-21:2023:6.1.1/WrappingNotI1 | Error | shall | verified
+ST2067-21/WrappingNotI1 | 2026 | ST2067-21:2026:7.1.2/WrappingNotI1 | Error | shall | verified
+ST2067-21/Jpeg2000SubDescriptorMissing | 2014 | absent
+ST2067-21/Jpeg2000SubDescriptorMissing | 2016 | absent
+ST2067-21/Jpeg2000SubDescriptorMissing | 2020 | ST2067-21:2020:6.5.1/Jpeg2000SubDescriptorMissing | Error | shall | verified
+ST2067-21/Jpeg2000SubDescriptorMissing | 2023 | ST2067-21:2023:6.5.1/Jpeg2000SubDescriptorMissing | Error | shall | verified
+ST2067-21/Jpeg2000SubDescriptorMissing | 2026 | ST2067-21:2026:7.5.1/Jpeg2000SubDescriptorMissing | Error | shall | verified
+ST2067-21/Sampling444 | 2014 | absent
+ST2067-21/Sampling444 | 2016 | absent
+ST2067-21/Sampling444 | 2020 | ST2067-21:2020:5.2.2.8/Sampling444 | Error | shall | verified
+ST2067-21/Sampling444 | 2023 | ST2067-21:2023:5.2.2.8/Sampling444 | Error | shall | verified
+ST2067-21/Sampling444 | 2026 | ST2067-21:2026:6.2.3.8/Sampling444 | Error | shall | verified
+ST2067-21/Sampling422 | 2014 | absent
+ST2067-21/Sampling422 | 2016 | absent
+ST2067-21/Sampling422 | 2020 | ST2067-21:2020:5.2.2.8/Sampling422 | Error | shall | verified
+ST2067-21/Sampling422 | 2023 | ST2067-21:2023:5.2.2.8/Sampling422 | Error | shall | verified
+ST2067-21/Sampling422 | 2026 | ST2067-21:2026:6.2.3.8/Sampling422 | Error | shall | verified
+ST2067-21/ComponentOrder | 2014 | absent
+ST2067-21/ComponentOrder | 2016 | absent
+ST2067-21/ComponentOrder | 2020 | ST2067-21:2020:5.5.3/ComponentOrder | Error | shall | verified
+ST2067-21/ComponentOrder | 2023 | ST2067-21:2023:5.5.3/ComponentOrder | Error | shall | verified
+ST2067-21/ComponentOrder | 2026 | ST2067-21:2026:6.5.3/ComponentOrder | Error | shall | verified
+ST2067-21/RgbaDescriptorSubsampled | 2014 | absent
+ST2067-21/RgbaDescriptorSubsampled | 2016 | absent
+ST2067-21/RgbaDescriptorSubsampled | 2020 | ST2067-21:2020:6.1.1/RgbaDescriptorSubsampled | Error | shall | verified
+ST2067-21/RgbaDescriptorSubsampled | 2023 | ST2067-21:2023:6.1.1/RgbaDescriptorSubsampled | Error | shall | verified
+ST2067-21/RgbaDescriptorSubsampled | 2026 | ST2067-21:2026:7.1.2/RgbaDescriptorSubsampled | Error | shall | verified
 ST2067-21/HtTlmMissing | 2014 | absent
 ST2067-21/HtTlmMissing | 2016 | absent
 ST2067-21/HtTlmMissing | 2020 | absent

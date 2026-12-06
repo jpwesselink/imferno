@@ -8,9 +8,7 @@
 //! replace. From 2020 on the edition carries the image constraints itself
 //! and makes ST 2067-2 apply.
 
-use super::st2067_20::{
-    DESCRIPTOR_KIND, FIRST_FRAME, GC, INTEGER, J2K, J2K_COPY, SCAN, SHIM, STEREO_TIME, WRAP,
-};
+use super::st2067_20::{FIRST_FRAME, GC, INTEGER, J2K, SCAN, SHIM, STEREO_TIME};
 use super::ReqStrength::{Shall, ShallNot, Should, ShouldNot};
 use super::{c, inc, na, nc, nm, part, sum, x, Entry, Uncounted};
 use super::{DEF, MEANING, READERS};
@@ -21,7 +19,6 @@ const MASTERING: &str =
 const MAX_CLL: &str = "needs the decoded image essence, which imferno does not decode";
 const UNKNOWN: &str = "whether the value is known is not recorded in the files";
 const ONE_EACH: &str = "a repeated MaxCLL or MaxFALL stops the CPL from being read; it is not reported under this clause";
-const CPL_COPY_21: &str = "checked on the CPL copy of the image descriptor, which often leaves the JPEG 2000 sub-descriptor out; the Track File header is not checked";
 const PEC: &str = "a JPEG 2000 label that names no profile or level is reported, and the label of the Track File's descriptor is compared with the Rsiz of the codestream of its first frame; the other frames are not read";
 /// ST 2067-21:2016 cites ISO/IEC 15444-1:2004/Amd 7 for its profiles.
 const PEC_AMD7: &str = "a JPEG 2000 label that names no profile or level is reported; whether the label matches the codestream's Rsiz needs ISO/IEC 15444-1 Amd 7 text (ISO/IEC 15444-1:2004/Amd 7, which this edition cites and imferno does not have)";
@@ -29,7 +26,15 @@ const PROFILES: &str = "the Picture Essence Coding label and frame size of the C
 /// ST 2067-21:2016 §5.3, read as the 2020 and later tables are.
 const PROFILES_AMD7: &str = "needs ISO/IEC 15444-1 Amd 7 text: which profile, level and sublevel a codestream's Rsiz names, and the codestream constraints of the profiles, are those of ISO/IEC 15444-1:2004/Amd 7, which this edition cites and imferno does not have";
 const DEPTH: &str = "presence is checked, and the value of the Track File's descriptor against the bit depth of its first frame's codestream; the other frames are not read";
-const ST422: &str = "the Picture Essence Coding is checked to be JPEG 2000, and the JPEG 2000 sub-descriptor of the Track File against the main header of its first frame's codestream; the essence container and the wrapping of the codestreams are not checked against ST 422, and the other frames are not read";
+/// P1/I1 wrapping: the label and one key are read, not the essence elements.
+const WRAP: &str = "the wrapping mode is read from the essence container label of the Track File's descriptor (and, for I1, from the element count in the key of the first picture element); the essence elements themselves are not read";
+const ST422: &str = "the Picture Essence Coding is checked to be JPEG 2000, the wrapping mode the essence container label names against the frame structure, and the JPEG 2000 sub-descriptor of the Track File against the main header of its first frame's codestream; the essence elements are not checked against ST 422 (but for the element count in the key of the first one of an I1 container), and the other frames are not read";
+/// StoredWidth and StoredHeight against the image size.
+const STORED: &str = "compared on the CPL's descriptor with its JPEG 2000 sub-descriptor, and on the Track File's descriptor with the codestream of its first frame; the other frames are not read";
+/// Component order: the part a codestream shows, and what it cannot.
+const ORDER: &str = "for a codestream whose components are sampled differently, component 0 is checked to be the one sampled at every pixel (Y'), on the codestream of the first frame of each Image Track File a CPL plays; the other frames are not read. Which component holds which colour when all are sampled alike (R'G'B', Y'C'BC'R 4:4:4), and whether C'B comes before C'R, cannot be told from the files: SIZ gives only bit depth and sub-sampling per component, and an MXF picture element has no JP2 channel definition box";
+/// CDCI or RGBA: the part the files show, and what they cannot.
+const KIND: &str = "the required items of the descriptor are checked, its J2CLayout codes against its class (J2CLayoutValue), and an RGBA descriptor over sub-sampled components on the codestream of the first frame of each Image Track File a CPL plays; the other frames are not read. Whether the pixel values of a 4:4:4 image are R'G'B' or Y'C'BC'R is not recorded in the files";
 /// HT-J2K table rows checked on the CPL's sub-descriptor and the first frame.
 const HT_FIRST: &str = "checked on the CPL's JPEG 2000 sub-descriptor and on the main header of the codestream of the first frame of each Image Track File the CPL plays; the other frames are not read";
 const SCHEMA_DOC: &str = "concerns the schema document itself";
@@ -61,8 +66,8 @@ pub(crate) static ENTRIES: &[Entry] = &[
     na(&["", "", "5.2.2.5", "5.2.2.5", "6.2.3.5"], Shall, "With interlaced frames the field rate is twice the frame rate", DEF),
     na(&["", "", "5.2.2.6", "5.2.2.6", "6.2.3.6"], Shall, "Implementations support R'G'B' and Y'C'BC'R components", READERS),
     na(&["", "", "5.2.2.7", "5.2.2.7", "6.2.3.7"], Shall, "Implementations support integer component values of the pixel bit depth", READERS),
-    nc(&["", "", "5.2.2.8", "5.2.2.8", "6.2.3.8"], Shall, "In 4:4:4 sampling each component is sampled at every pixel", J2K),
-    nc(&["", "", "5.2.2.8", "5.2.2.8", "6.2.3.8"], Shall, "In 4:2:2 sampling C'B and C'R are halved horizontally, co-sited with even Y' samples", J2K),
+    part(&["", "", "5.2.2.8", "5.2.2.8", "6.2.3.8"], Shall, "In 4:4:4 sampling each component is sampled at every pixel", FIRST_FRAME, &["Sampling444", "RgbaDescriptorSubsampled"]),
+    part(&["", "", "5.2.2.8", "5.2.2.8", "6.2.3.8"], Shall, "In 4:2:2 sampling C'B and C'R are halved horizontally, co-sited with even Y' samples", FIRST_FRAME, &["Sampling422"]),
     nm(&["", "", "5.2.2.9", "5.2.2.9", "6.2.3.9"], Shall, "The two images of a stereoscopic pair are coincident in time", STEREO_TIME),
     na(&["", "", "5.3", "5.3", "6.3"], Shall, "Implementations support the colorimetry systems of the table", READERS),
     na(&["", "", "5.4", "5.4", "6.4"], Shall, "Implementations support the quantization systems of the table", READERS),
@@ -70,14 +75,14 @@ pub(crate) static ENTRIES: &[Entry] = &[
     part(&["", "", "5.5.2", "", ""], Shall, "The JPEG 2000 profile and the frame size are a combination of Table 6", PROFILES, &["J2KBcpResolution", "J2K2KResolution", "J2K4KResolution", "J2KProfileNotAllowed", "J2KHtNotAllowed", "CodestreamProfileNotListed", "CodestreamProfileConstraints"]),
     part(&["", "", "", "5.5.2", ""], Shall, "The JPEG 2000 profile or HT-J2K constraints and the frame size are a combination of Table 6", PROFILES, &["J2KBcpResolution", "J2K2KResolution", "J2K4KResolution", "J2KProfileNotAllowed", "CodestreamProfileNotListed", "CodestreamProfileConstraints"]),
     part(&["", "", "", "", "6.5.2"], Shall, "The JPEG 2000 profile or HT-J2K constraints and the frame size are a combination of Table 5", PROFILES, &["J2KBcpResolution", "J2K2KResolution", "J2K4KResolution", "J2K8KResolution", "J2KProfileNotAllowed", "CodestreamProfileNotListed", "CodestreamProfileConstraints"]),
-    nc(&["", "", "5.5.3", "5.5.3", "6.5.3"], Shall, "Codestream components are ordered as the component ordering table gives", J2K),
+    part(&["", "", "5.5.3", "5.5.3", "6.5.3"], Shall, "Codestream components are ordered as the component ordering table gives", ORDER, &["ComponentOrder"]),
     // Image Track Files from 2020 on.
     sum(&["", "", "6.1", "6.1", ""], Shall, "Image Track Files contain image essence that conforms to Clause 5", &["5"]),
     sum(&["", "", "", "", "7.1.1"], Shall, "Image Track Files contain image essence that conforms to Clause 6", &["6"]),
-    part(&["", "", "6.1.1", "6.1.1", "7.1.2"], Shall, "Image Track Files conform to ST 422", ST422, &["J2KRequired", "CodestreamSubDescriptorMismatch"]),
-    nc(&["", "", "6.1.1", "6.1.1", "7.1.2"], Shall, "Progressive essence is wrapped in ST 422 mode P1 (frame wrapping)", WRAP),
-    nc(&["", "", "6.1.1", "6.1.1", "7.1.2"], Shall, "Interlaced essence is wrapped in ST 422 mode I1 (one field per KLV element)", WRAP),
-    part(&["", "", "6.1.1", "6.1.1", "7.1.2"], Shall, "The Top-Level File Package references a CDCI descriptor (Y'C'BC'R) or an RGBA descriptor (R'G'B')", DESCRIPTOR_KIND, &["RequiredStoredWidth", "RequiredStoredHeight", "RequiredSampleRate", "RequiredFrameLayout"]),
+    part(&["", "", "6.1.1", "6.1.1", "7.1.2"], Shall, "Image Track Files conform to ST 422", ST422, &["J2KRequired", "CodestreamSubDescriptorMismatch", "WrappingNotP1", "WrappingNotI1"]),
+    part(&["", "", "6.1.1", "6.1.1", "7.1.2"], Shall, "Progressive essence is wrapped in ST 422 mode P1 (frame wrapping)", WRAP, &["WrappingNotP1"]),
+    part(&["", "", "6.1.1", "6.1.1", "7.1.2"], Shall, "Interlaced essence is wrapped in ST 422 mode I1 (one field per KLV element)", WRAP, &["WrappingNotI1"]),
+    part(&["", "", "6.1.1", "6.1.1", "7.1.2"], Shall, "The Top-Level File Package references a CDCI descriptor (Y'C'BC'R) or an RGBA descriptor (R'G'B')", KIND, &["RequiredStoredWidth", "RequiredStoredHeight", "RequiredSampleRate", "RequiredFrameLayout", "J2CLayoutValue", "RgbaDescriptorSubsampled"]),
     // Generic Picture Essence Descriptor table (Table 8; 2026 Table 7)
     na(&["", "", "6.2.1", "6.2.1", "7.2.1.1"], Shall, "Descriptor table items marked 'shall be ignored' are ignored by readers", READERS),
     c(&["", "", "6.2.1", "6.2.1", "7.2.1.1"], ShallNot, "Descriptor table: StoredF2Offset is not present", &["StoredF2Offset"]),
@@ -97,7 +102,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     c(&["", "", "6.2.1", "6.2.1", "7.2.1.1"], Shall, "Descriptor table: Picture Essence Coding is present", &["RequiredPictureCompression"]),
     c(&["", "", "6.2.1", "6.2.1", "7.2.1.1"], Shall, "Descriptor table: CodingEquations is present for Y'C'BC'R images", &["CodingEquationsMissing"]),
     c(&["", "", "6.2.1", "6.2.1", "7.2.1.1"], Shall, "Descriptor table: ColorPrimaries is present", &["ColorPrimariesMissing", "RequiredColorPrimaries"]),
-    part(&["", "", "6.2.1.1", "6.2.1.1", "7.2.1.2"], Shall, "StoredWidth and StoredHeight follow the frame structure table (the field height for interlaced images)", J2K_COPY, &["StoredSize"]),
+    part(&["", "", "6.2.1.1", "6.2.1.1", "7.2.1.2"], Shall, "StoredWidth and StoredHeight follow the frame structure table (the field height for interlaced images)", STORED, &["StoredSize"]),
     nm(&["", "", "6.2.1.2", "6.2.1.2", "7.2.1.3"], Shall, "Aspect Ratio is the width to height ratio the Display Rectangle is meant to be shown at", MEANING),
     c(&["", "", "6.2.1.3", "6.2.1.3", "7.2.1.4"], Shall, "Frame Layout is 00h for progressive and 01h for interlaced images", &["FrameLayout"]),
     // Colorimetry items
@@ -137,7 +142,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     c(&["", "", "6.4.2", "6.4.2", "7.4.2"], Shall, "HorizontalSubsampling is 01h for 4:4:4 and 02h for 4:2:2", &["HorizontalSubsampling"]),
     c(&["6.1.4", "6.3", "6.4.3", "6.4.3", "7.4.3"], Shall, "BlackRefLevel, WhiteRefLevel and ColorRange follow the table for the COLOR system and pixel bit depth", &["BlackRefLevel", "WhiteRefLevel", "ColorRange"]),
     // JPEG 2000 Picture Sub Descriptor
-    part(&["", "", "6.5.1", "6.5.1", "7.5.1"], Shall, "The Top-Level File Package references a JPEG 2000 Picture Sub Descriptor", CPL_COPY_21, &["Jpeg2000SubDescriptor"]),
+    c(&["", "", "6.5.1", "6.5.1", "7.5.1"], Shall, "The Top-Level File Package references a JPEG 2000 Picture Sub Descriptor", &["Jpeg2000SubDescriptorMissing", "Jpeg2000SubDescriptor"]),
     c(&["", "", "6.5.1", "6.5.1", "7.5.1"], Shall, "Sub-descriptor table: Coding Style is present", &["CodingStyle"]),
     c(&["", "", "6.5.1", "6.5.1", "7.5.1"], Shall, "Sub-descriptor table: J2CLayout is present", &["J2CLayout"]),
     c(&["", "", "", "6.5.1", "7.5.1"], Shall, "Sub-descriptor table: J2KExtendedCapabilities is present with HT-J2K coding", &["J2KExtendedCapabilities"]),

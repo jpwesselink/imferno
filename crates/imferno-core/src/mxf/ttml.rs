@@ -196,8 +196,9 @@ struct Document {
     /// most [`MAX_LANGS`] distinct ones).
     span_langs: BTreeSet<String>,
     /// The effective language (the nearest xml:lang, inherited from the
-    /// root; empty when none is given) of each piece of text in the body
-    /// (at most [`MAX_LANGS`] distinct ones).
+    /// root; empty when none is given) of each piece of text, and of each
+    /// element with `smpte:backgroundImage`, in the body (at most
+    /// [`MAX_LANGS`] distinct ones).
     text_langs: BTreeSet<String>,
     resource_ids: Vec<String>,
     images: BTreeSet<String>,
@@ -245,6 +246,7 @@ fn read_document(doc: &str, spec_ed: St2067_2Edition) -> Option<Document> {
                 let in_body = path.get(1).map(String::as_str) == Some("body")
                     || (path.len() == 1 && local == "body");
                 let mut own_lang: Option<String> = None;
+                let mut background_image = false;
                 for a in e.attributes().flatten() {
                     let (ns, alocal) = reader.resolver().resolve_attribute(a.key);
                     let ns = match ns {
@@ -294,6 +296,7 @@ fn read_document(doc: &str, spec_ed: St2067_2Edition) -> Option<Document> {
                             }
                         }
                         (SMPTE_TT_NS, "backgroundImage") => {
+                            background_image = true;
                             let v = value.trim();
                             // A fragment names an image embedded in the document.
                             if !v.is_empty() && !v.starts_with('#') {
@@ -313,6 +316,11 @@ fn read_document(doc: &str, spec_ed: St2067_2Edition) -> Option<Document> {
                         }
                         _ => {}
                     }
+                }
+                // An image in the body is content in its effective language.
+                if background_image && in_body && out.text_langs.len() < MAX_LANGS {
+                    let inherited = lang_stack.last().cloned().unwrap_or_default();
+                    out.text_langs.insert(own_lang.clone().unwrap_or(inherited));
                 }
                 let is_start = matches!(event, Event::Start(_));
                 if is_start {
@@ -556,8 +564,9 @@ pub fn check_timed_text_document(
             ));
         }
 
-        // ... and a listed language no text of the body is in. Only when
-        // the language of every text is known and particular, and the
+        // ... and a listed language no text or image of the body is in.
+        // Only when the language of every text and image is known and
+        // particular, and the
         // document names no language the list lacks (the list and the
         // document then disagree already, as reported above).
         let root_differs = matches!((tags.as_slice(), d.root_lang.as_deref()),
@@ -578,11 +587,11 @@ pub fn check_timed_text_document(
                         &st2067_2::TimedTextListedLanguageUnused,
                         spec_ed,
                         format!(
-                            "The descriptor's language list names \"{first}\", but no text of the timed text document is in that language."
+                            "The descriptor's language list names \"{first}\", but no text or image of the timed text document is in that language."
                         ),
                     )
                     .with_detail(format!(
-                        "MXF {file}: RFC5646LanguageTagList {}; not used: {}; languages of the text: {}",
+                        "MXF {file}: RFC5646LanguageTagList {}; not used: {}; languages of the text and images: {}",
                         tags.join(" "),
                         unused
                             .iter()
@@ -1347,12 +1356,26 @@ mod tests {
                 r#"<div><p>x</p><p xml:lang="fr">y</p></div>"#,
             );
             assert!(check(&both, "en,fr", ed).is_empty());
-            // Text of unknown or no particular language could be in any
-            // listed language; a document without text is not checked.
+            // An image div is content in its effective language: English
+            // text and a French image use both.
+            let image = doc(
+                "en",
+                Some(RID),
+                r##"<div><p>x</p></div><div xml:lang="fr" smpte:backgroundImage="#i"/>"##,
+            );
+            assert!(check(&image, "en,fr", ed).is_empty());
+            // A document with only images is checked too.
+            let images = doc("en", Some(RID), r##"<div smpte:backgroundImage="#i"/>"##);
+            assert_eq!(check(&images, "en,fr", ed), [(unused.to_string(), w)]);
+            let french = doc("fr", Some(RID), r##"<div smpte:backgroundImage="#i"/>"##);
+            assert!(check(&french, "fr", ed).is_empty(), "{french}");
+            // Text or images of unknown or no particular language could be
+            // in any listed language; a document without text is not
+            // checked.
             for d in [
                 doc("", Some(RID), "<p>x</p>"),
                 doc("en", Some(RID), r#"<p xml:lang="mul">x</p>"#),
-                doc("en", Some(RID), r##"<div smpte:backgroundImage="#i"/>"##),
+                doc("", Some(RID), r##"<div smpte:backgroundImage="#i"/>"##),
                 doc("en", Some(RID), "<p> </p>"),
             ] {
                 assert!(check(&d, "en,fr", ed).is_empty(), "{d}");

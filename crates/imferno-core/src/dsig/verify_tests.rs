@@ -293,7 +293,7 @@ fn the_issuer_is_the_certificate_of_that_name_that_signed() {
         x509_data(&root_dn(), ROOT_SERIAL, Some(ROOT_CERT))
     );
     let xml = signed(SHA256, RSA_SHA256, &signer(), &ki);
-    let o = verify_all(&xml, &super::super::read(&xml));
+    let o = verify_all(&xml, &super::super::read(&xml), x509::NameForm::Rfc2253);
     assert_eq!(o.findings, []);
     assert_eq!(o.chain, [0, 2]);
     // Only the certificate of the same name: not signed by it.

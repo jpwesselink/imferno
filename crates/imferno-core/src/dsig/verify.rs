@@ -119,18 +119,20 @@ pub(crate) struct Outcome {
     pub no_chain: Option<String>,
 }
 
-/// The findings of [`verify_all`].
+/// The findings of [`verify_all`], X509IssuerName compared with
+/// RFC 2253 §2.
 #[cfg(test)]
 pub(crate) fn verify(xml: &str, form: &DsigForm) -> Vec<Finding> {
-    verify_all(xml, form).findings
+    verify_all(xml, form, x509::NameForm::Rfc2253).findings
 }
 
 /// Verify the signature of the document `xml`, whose form is `form`,
 /// keeping the certificates and the signer's chain. No findings for a
 /// document without a `Signature` (but one outside the XML Signature
 /// namespace) or one whose form could not be read to the end (reported
-/// elsewhere).
-pub(crate) fn verify_all(xml: &str, form: &DsigForm) -> Outcome {
+/// elsewhere). An `X509IssuerName` that names its issuer is compared
+/// with the form `names` (see [`x509::strict_form_problems`]).
+pub(crate) fn verify_all(xml: &str, form: &DsigForm, names: x509::NameForm) -> Outcome {
     let mut out = Vec::new();
     let mut certs: Vec<(usize, Cert)> = Vec::new();
     let done = |findings, certs, why: &str| Outcome {
@@ -185,7 +187,7 @@ pub(crate) fn verify_all(xml: &str, form: &DsigForm) -> Outcome {
             }
         };
         if let (Some(name), Some(serial)) = (&x.issuer_name, &x.serial_number) {
-            if let Some(problem) = issuer_serial_problem(name, serial, &cert, n, &mut out) {
+            if let Some(problem) = issuer_serial_problem(name, serial, &cert, n, names, &mut out) {
                 out.push(Finding::IssuerSerialMismatch(
                     format!("X509Data {n} ({}): {problem}", cert.subject_text()),
                     n,
@@ -219,7 +221,7 @@ pub(crate) fn verify_all(xml: &str, form: &DsigForm) -> Outcome {
         if let (Some(i), Ok(dn)) = (named, &parsed) {
             let issuer = certs[i].1.issuer();
             if x509::dn_matches(dn, issuer) == Some(true) {
-                let problems = x509::strict_form_problems(name, issuer);
+                let problems = x509::strict_form_problems(name, issuer, names);
                 if !problems.is_empty() {
                     out.push(Finding::IssuerNameNotStrict(
                         format!("Signer X509IssuerName '{name}': {}", problems.join("; ")),
@@ -443,13 +445,14 @@ fn signature_validation(
 }
 
 /// What is wrong with an `X509IssuerSerial` (`name`, `serial`) for
-/// `cert`, if anything; a name that is not RFC 2253, or not written as
-/// RFC 2253 §2 writes it, is reported in `out`.
+/// `cert`, if anything; a name that is not RFC 2253, or not written in
+/// the form `names`, is reported in `out`.
 fn issuer_serial_problem(
     name: &str,
     serial: &str,
     cert: &Cert,
     n: usize,
+    names: x509::NameForm,
     out: &mut Vec<Finding>,
 ) -> Option<String> {
     let mut problems = Vec::new();
@@ -468,7 +471,7 @@ fn issuer_serial_problem(
                 cert.issuer()
             )),
             Some(true) => {
-                let strict = x509::strict_form_problems(name, cert.issuer());
+                let strict = x509::strict_form_problems(name, cert.issuer(), names);
                 if !strict.is_empty() {
                     out.push(Finding::IssuerNameNotStrict(
                         format!("X509IssuerName '{name}': {}", strict.join("; ")),

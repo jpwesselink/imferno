@@ -3437,7 +3437,7 @@
       },
       "kind": "mutation",
       "name": "mutations/st2067-2-2020/timed-text-listed-language-unused",
-      "rule": "The value of the RFC 5646 Language Tag List shall indicate the languages associated with the data essence (§5.4.4): the list names a language that no text of the timed text document is in.",
+      "rule": "The value of the RFC 5646 Language Tag List shall indicate the languages associated with the data essence (§5.4.4): the list names a language that no text or image of the timed text document is in.",
       "standard": "ST 2067-2:2020",
       "title": "Timed text listed language unused"
     },
@@ -6736,7 +6736,7 @@
       },
       "kind": "mutation",
       "name": "mutations/st2067-2-2020/signature-issuer-name-not-strict",
-      "rule": "The Distinguished Name value in all X509IssuerName elements shall be compliant with RFC 2253 as specified in W3C XML Signature Syntax and Processing (§6.9): an X509IssuerName names its certificate's issuer, but not in the form RFC 2253 §2 writes that name (spaces around separators, ';', quotes, an OID for a keyword, a value in another case).",
+      "rule": "The Distinguished Name value in all X509IssuerName elements shall be compliant with RFC 2253 as specified in W3C XML Signature Syntax and Processing (§6.9): an X509IssuerName names its certificate's issuer, but not in the form RFC 2253 §2 writes that name (spaces around separators, ';', quotes, an OID for a keyword, an OID followed by a plain string value, a value in another case).",
       "standard": "ST 2067-2:2020",
       "title": "Signature issuer name not strict"
     },

@@ -29,7 +29,8 @@ pub(crate) fn issues(xml: &str, scm: &SidecarCompositionMap, path: &str) -> Vec<
             crate::dsig::MAX_DEPTH
         ));
     }
-    let outcome = verify::verify_all(xml, &form);
+    // The form of X509IssuerName is not reported for an SCM.
+    let outcome = verify::verify_all(xml, &form, crate::dsig::x509::NameForm::Rfc4514);
     // ST 2067-2:2020 §6.10: the certificate that signed an SCM conforms
     // to ST 430-2. The 2013 and 2016 editions do not say so; the finding
     // is kept only for a package of the 2020 edition.

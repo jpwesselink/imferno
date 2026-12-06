@@ -10,6 +10,7 @@ use crate::catalogue::st2067_3::{self, St2067_3Edition};
 use crate::diagnostics::{Location, ValidationIssue};
 use crate::dsig::profile::Scope;
 use crate::dsig::verify::{self, Finding, SHA256};
+use crate::dsig::x509::NameForm;
 use crate::dsig::FormKind;
 
 /// The signature findings of `cpl`: under ST 2067-2 edition `spec_ed`
@@ -65,7 +66,13 @@ pub(crate) fn issues(
         out.push(issue);
     }
     let mut not_verified = Vec::new();
-    let outcome = verify::verify_all(xml, &form);
+    // XML Signature 1.0 (2013, 2016) points X509IssuerName to RFC 2253,
+    // XML Signature 1.1 (2020) to RFC 4514.
+    let names = match spec_ed {
+        St2067_2Edition::V2013 | St2067_2Edition::V2016 => NameForm::Rfc2253,
+        St2067_2Edition::V2020 => NameForm::Rfc4514,
+    };
+    let outcome = verify::verify_all(xml, &form, names);
     // The ST 430-2 profile of the signing certificate (§6.10).
     match crate::dsig::profile::issues(&outcome, Scope::SigningCertificate, spec_ed, "CPL") {
         Ok(issues) => out.extend(issues.into_iter().map(|i| {

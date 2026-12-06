@@ -3459,6 +3459,32 @@
     },
     {
       "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the timed text Track File, in the essence, \"<span tts:color=\" is replaced with \"<span xml:lang=\"fr\" tts:color=\". This goes against the recommendation of ST 2067-2:2020 §5.4.4 (timed text span language not listed); imferno reports it as a warning.",
+      "expected": {
+        "code": "ST2067-2:2020:5.4.4/TimedTextSpanLanguageNotListed",
+        "severity": "Warning"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-2-2020/timed-text-span-language-not-listed",
+      "rule": "The value of the RFC 5646 Language Tag List shall indicate the languages associated with the data essence (§5.4.4): a span of the timed text document declares, with xml:lang, a language the list does not name.",
+      "standard": "ST 2067-2:2020",
+      "title": "Timed text span language not listed"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the timed text Track File, the RFC5646LanguageTagList of the File Descriptor is set to \"en,fr\". This goes against the recommendation of ST 2067-2:2020 §5.4.4 (timed text listed language unused); imferno reports it as a warning.",
+      "expected": {
+        "code": "ST2067-2:2020:5.4.4/TimedTextListedLanguageUnused",
+        "severity": "Warning"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-2-2020/timed-text-listed-language-unused",
+      "rule": "The value of the RFC 5646 Language Tag List shall indicate the languages associated with the data essence (§5.4.4): the list names a language that no text or image of the timed text document is in.",
+      "standard": "ST 2067-2:2020",
+      "title": "Timed text listed language unused"
+    },
+    {
+      "base": "presets/app2e2020-base",
       "description": "The App #2E 2020 base package with one change: in the timed text Track File, in the essence, \"ttp:timeBase=\"media\"\" is replaced with \"ttp:timeBase=\"media\" ttp:dropMode=\"dropNTSC\"\". This breaks ST 2067-2:2020 §5.4.2 (timed text imsc prohibited parameter), reported as an error.",
       "expected": {
         "code": "ST2067-2:2020:5.4.2/TimedTextImscProhibitedParameter",
@@ -6745,6 +6771,19 @@
     },
     {
       "base": "presets/app2e2020-signed-cpl",
+      "description": "The App #2E 2020 \"app2e2020-signed-cpl\" package with one change: the X509IssuerName of the X509IssuerSerial of the X509Data of the Signer in the CPL is set to \"dnQualifier=Uyn/OYHrliKkkluimm/9Lc8G3Zc=, CN=.test-only-root, OU=test-only.imferno, O=test-only.imferno\". This goes against the recommendation of ST 2067-2:2020 §6.9 (signature issuer name not strict); imferno reports it as a warning.",
+      "expected": {
+        "code": "ST2067-2:2020:6.9/SignatureIssuerNameNotStrict",
+        "severity": "Warning"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-2-2020/signature-issuer-name-not-strict",
+      "rule": "The Distinguished Name value in all X509IssuerName elements shall be compliant with RFC 2253 as specified in W3C XML Signature Syntax and Processing (§6.9): an X509IssuerName names its certificate's issuer, but not in the form RFC 2253 §2 writes that name (spaces around separators, ';', quotes, an OID for a keyword, an OID followed by a plain string value, a value in another case).",
+      "standard": "ST 2067-2:2020",
+      "title": "Signature issuer name not strict"
+    },
+    {
+      "base": "presets/app2e2020-signed-cpl",
       "description": "The App #2E 2020 \"app2e2020-signed-cpl\" package with one change: the DigestValue of the Reference in the CPL is set to \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\". This breaks ST 2067-3:2020 §6.1.18 (signature digest mismatch), reported as an error.",
       "expected": {
         "code": "ST2067-3:2020:6.1.18/SignatureDigestMismatch",
@@ -8250,6 +8289,19 @@
       "rule": "The Track Files referenced by the LeftEye and RightEye elements shall contain views associated with the left and right eyes of the viewer (2013, 2016 Annex D; 2020 Annex C): one Track File is the LeftEye of one stereoscopic Resource and the RightEye of another.",
       "standard": "ST 2067-2:2020",
       "title": "Stereo track file both eyes"
+    },
+    {
+      "base": "presets/app2e2020-stereo",
+      "description": "The App #2E 2020 \"app2e2020-stereo\" package with these changes: the Segment in the CPL is duplicated, and the copy gets new Ids; the LeftEye of the Resource of the MainImageSequence of Segment 2 in the CPL is removed; the RightEye of the Resource of the MainImageSequence of Segment 2 in the CPL is removed; the Resource of the MainImageSequence of Segment 2 in the CPL gets the attribute xsi:type=\"TrackFileResourceType\"; the SourceDuration of the Resource of the MainImageSequence of Segment 2 in the CPL gets SourceEncoding and TrackFileId elements after it; the SourceEncoding of the Resource of the MainImageSequence of Segment 2 in the CPL is given the text of the SourceEncoding of the LeftEye of the Resource of the MainImageSequence in the CPL; the TrackFileId of the Resource of the MainImageSequence of Segment 2 in the CPL is given the text of the TrackFileId of the LeftEye of the Resource of the MainImageSequence in the CPL. This goes against the recommendation of ST 2067-2:2020 §6.3.1 (monoscopic resource in stereoscopic composition); imferno reports it as a warning.",
+      "expected": {
+        "code": "ST2067-2:2020:6.3.1/MonoscopicResourceInStereoscopicComposition",
+        "severity": "Warning"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-2-2020/monoscopic-resource-in-stereoscopic-composition",
+      "rule": "If the underlying image essence consists of pairs of left and right eye frames, each MainImageSequence element shall contain Resources of type StereoImageTrackFileResourceType (§6.3.1): one segment's MainImageSequence plays StereoImageTrackFileResourceType Resources, another's only TrackFileResourceType Resources.",
+      "standard": "ST 2067-2:2020",
+      "title": "Monoscopic resource in stereoscopic composition"
     },
     {
       "base": "presets/app2e2020-stereo",

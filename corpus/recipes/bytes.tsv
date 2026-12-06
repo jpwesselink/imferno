@@ -86,6 +86,7 @@ mutations/st2067-2-2020/main-image-virtual-track-count	547b9e1d	582c1def1de03d96
 mutations/st2067-2-2020/mca-label-not-per-table8	6ab852ab	667553107fb6a05904624eab5d3f92e409d4a81a75d309e3ab96e0c664d53ab2
 mutations/st2067-2-2020/mca-label-not-per-table8-428-12	6822c574	a47457b19dcdfad76f693ff314ae421ba95a5e2cbd74e05fa499f0171fcd9e1b
 mutations/st2067-2-2020/mca-tag-name-missing	3a5d68fd	dd8fad885aa520e1afa265532e3192d8f977a53f16a5a722db194afbf32941bd
+mutations/st2067-2-2020/monoscopic-resource-in-stereoscopic-composition	974133b1	beff543b91278fc8b1b2a0ad0c0c7d1d233d865ddbc3feef2089f45077eb0bfe
 mutations/st2067-2-2020/operational-pattern-not-op1a	e9044cce	0936840cdb46ad1a1360d749f48e78309547282f11e174ad660330a5dbac69da
 mutations/st2067-2-2020/package-uid-form	3b5eeadf	c312d4316195ed3761822597f1470c386ab992de3c0bacd602842bac2b15df7e
 mutations/st2067-2-2020/packing-list-group-id-present	d2123366	74a26acfa85c681bef97d0506411d9e912a74ac5eacc81c49a4bb3dd8f700af3
@@ -99,6 +100,7 @@ mutations/st2067-2-2020/signature-canonicalization-method	92b4c74f	9d4156ac76623
 mutations/st2067-2-2020/signature-chain-incomplete	331d6d54	9293a72b243c436197785f3c361a6ac79970c43d8e6639a0ad41cd8d28f106b2
 mutations/st2067-2-2020/signature-digest-method	05ef3244	11d91e05994970e40ed7c03251be9ade16e817ad8d7ce455916b6d136a36ddca
 mutations/st2067-2-2020/signature-issuer-name	78d958a4	27ec7ae558601aafd5ab2cc1ed00755509e33ce0d49e8299414362a92f5b9226
+mutations/st2067-2-2020/signature-issuer-name-not-strict	14bd6121	fe13407ca5ff9307afdbd52bb38c56989d389173f9e54d47dee6ce16f2704a69
 mutations/st2067-2-2020/signature-issuer-serial-mismatch	241cc118	e5f3c7ea4f5d0de1a540a634077399f69ce2f38f17d1e24ba091ba63565bf431
 mutations/st2067-2-2020/signature-method	af2dc99e	0dc7da67a5fc6dc24eca684df097d4d187a66b765a60eb834d1aa67ed88b6f16
 mutations/st2067-2-2020/signature-not-enveloped	1f2fc2a1	b5269735f28dd9ab99b07bacb6762a5e1de494583b825263b62511064e117419
@@ -132,6 +134,7 @@ mutations/st2067-2-2020/timed-text-imsc-parameter-missing	bb3c26d3	596ca55ce8275
 mutations/st2067-2-2020/timed-text-imsc-prohibited-parameter	c22bb12d	3a83c747572a800924f1f43b089ac816dab20a64f8907e2f9da2d11d2d158068
 mutations/st2067-2-2020/timed-text-index-not-single-entry	a00e7bdf	cb85b30229510a7a13dd10737f3a6a65de553fba4f354f5e5d0436a5ff9fc2b0
 mutations/st2067-2-2020/timed-text-language-not-listed	d0939da5	ae24aad970cdb937cad4ef5a6daa5a6453628ae0023083e438a984063c70ce95
+mutations/st2067-2-2020/timed-text-listed-language-unused	2b228bfb	a4939c5216db16a2d21c461f9133317ccf2a70171093cb9025d7262ffee44bee
 mutations/st2067-2-2020/timed-text-malformed-language-tag	8dfc9f38	b8e84f907be98d84cf6ea99c64ae5fd5a62e50f3dd8f91ac3c1086d857bd6586
 mutations/st2067-2-2020/timed-text-mapping-kind-not0x13	50ca9f9d	ebc586f5baf39b2797e23f445709e837f8e9a162e98b60951fc5b078049e3439
 mutations/st2067-2-2020/timed-text-resource-duration-short	ed3d35f2	cb6b3f7f734c1f7010adfb565b3a0bd9d5b015e56d40ce83fb2bc22d97b98487
@@ -139,6 +142,7 @@ mutations/st2067-2-2020/timed-text-resource-mime-type-unsupported	fb2c38fc	7c11d
 mutations/st2067-2-2020/timed-text-resource-not-timed-text-track-file	98195854	6234a4634de8738ed3eb45992fe886341631638f2390fd1a2be5de36f9125f8e
 mutations/st2067-2-2020/timed-text-resource-not-track-file	e72a0fb6	8867ee86c2e003b087e7b30885aefd66c5bc4f9339b8be48d040e581b620e727
 mutations/st2067-2-2020/timed-text-root-language	7dcf046a	abd94796fbbb70114e077b381896e475c8f172e4d27975f643201d3dc2fc1603
+mutations/st2067-2-2020/timed-text-span-language-not-listed	26a625e1	7972469fba650056704bf600ce66ac0cb753c92c4b1fc4918896c53a547b8f44
 mutations/st2067-2-2020/timed-text-ucs-encoding-not-utf8	ef04285f	867958da33f0c4861f64d92713f3d1dd736dddebfd2cd1fa17a95b85dd8e54ba
 mutations/st2067-2-2020/top-level-file-package-filler	4014d98e	f7338e85b61483790791bc234204723e1d5720a6be748deb46d72de2001c00d1
 mutations/st2067-2-2020/top-level-file-package-origin-not-zero	d1c3f990	416e781951c3da354801ffb663c1f6f40cde92355d23d4c7ae27f59679029a7e

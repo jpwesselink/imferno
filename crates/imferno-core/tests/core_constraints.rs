@@ -474,3 +474,58 @@ fn a_track_file_is_one_eye_throughout() {
         assert!(with(&same, &st2067_2::StereoTrackFileBothEyes).is_empty());
     }
 }
+
+/// The stereoscopic test CPL with a second segment: the test CPL's own
+/// segment, whose plain Resource plays the left eye's Track File.
+fn stereo_then_plain() -> String {
+    let segment = |x: &str| {
+        let s = x.find("<Segment>").unwrap();
+        let e = s + x[s..].find("</Segment>").unwrap() + "</Segment>".len();
+        x[s..e].to_string()
+    };
+    let second = segment(&cpl()).replace(
+        "96dbf539-3926-4d52-bd49-53287f1b28af",
+        "96dbf539-3926-4d52-bd49-53287f1b28b0",
+    );
+    edit(
+        &stereo(40, RIGHT, None),
+        "</SegmentList>",
+        &format!("{second}\n</SegmentList>"),
+    )
+}
+
+#[test]
+fn a_plain_segment_of_a_stereoscopic_composition_is_reported() {
+    let rule = &st2067_2::MonoscopicResourceInStereoscopicComposition;
+    let xml = stereo_then_plain();
+    for (ed, code) in [
+        (
+            CoreSpecTarget::St2067_2_2013,
+            "ST2067-2:2013:6.3.1/MonoscopicResourceInStereoscopicComposition",
+        ),
+        (
+            CoreSpecTarget::St2067_2_2016,
+            "ST2067-2:2016:6.3.1/MonoscopicResourceInStereoscopicComposition",
+        ),
+        (
+            CoreSpecTarget::St2067_2_2020,
+            "ST2067-2:2020:6.3.1/MonoscopicResourceInStereoscopicComposition",
+        ),
+    ] {
+        let found = issues(&xml, ed);
+        let hits = with(&found, rule);
+        assert_eq!(hits.len(), 1, "{found:#?}");
+        assert_eq!(hits[0].code, code);
+        assert_eq!(hits[0].severity, Severity::Warning);
+        let detail = hits[0].detail.as_deref().unwrap_or_default();
+        assert!(
+            detail.contains("segment 2")
+                && detail.contains("segment 1")
+                && detail.contains("urn:uuid:61d91654-2650-4abf-abbc-ad2c7f640bf8 is also an eye"),
+            "{detail}"
+        );
+        // Stereoscopic throughout, or plain throughout: nothing.
+        assert!(with(&issues(&stereo(40, RIGHT, None), ed), rule).is_empty());
+        assert!(with(&issues(&cpl(), ed), rule).is_empty());
+    }
+}

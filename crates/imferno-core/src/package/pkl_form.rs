@@ -184,7 +184,8 @@ fn verification_issues(
     not_verified: &mut Vec<String>,
     profile: &mut Vec<ValidationIssue>,
 ) {
-    let outcome = verify::verify_all(xml, f);
+    // The form of X509IssuerName is not reported for a Packing List.
+    let outcome = verify::verify_all(xml, f, crate::dsig::x509::NameForm::Rfc2253);
     // ST 2067-2 §7.3 (2013), §7.3.2 (2016, 2020): the certificates of the
     // signer's chain conform to ST 430-2. The package's edition is not
     // known yet: the findings are made for each, and the package report
@@ -249,6 +250,8 @@ fn verification_issues(
                 not_verified.push(format!("an issuer name could not be read ({d})"));
                 continue;
             }
+            // Nor how an RFC 2253 name is written.
+            Finding::IssuerNameNotStrict(..) => continue,
             Finding::NotVerified(d) => {
                 not_verified.push(d);
                 continue;

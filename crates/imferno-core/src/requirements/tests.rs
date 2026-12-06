@@ -291,6 +291,58 @@ fn derive_marks_a_summary_by_its_parts() {
     assert_eq!(open[0].open, ["5.1.1", "5.1.3"]);
 }
 
+/// A summary that names a requirement which brings in another standard
+/// sees what that standard leaves open, two levels down: the summary
+/// names 5.1, whose 5.1.1 brings in ST 2067-5:2013, whose own 5.1.1
+/// requirements are not all checked. The requirement in between starts
+/// as checked, so one pass over the starting statuses would count the
+/// summary as checked.
+#[test]
+fn derive_follows_a_chain_to_its_end() {
+    let summary = Req {
+        clause: "5.2.1",
+        n: 1,
+        strength: ReqStrength::Shall,
+        summary: "conforms to 5.1",
+        status: Coverage::Checked,
+        rules: &[],
+        of: &["5.1"],
+        inc: None,
+        open: Vec::new(),
+    };
+    let brings_in = Req {
+        clause: "5.1.1",
+        summary: "conforms to ST 2067-5",
+        of: &[],
+        inc: Some(Incorporated {
+            spec: Spec::St2067_5,
+            edition: "2013",
+            except: &[],
+        }),
+        ..summary.clone()
+    };
+    let open_below = incorporated(&brings_in)
+        .into_iter()
+        .any(|q| matches!(q.status, Coverage::NotChecked(_)));
+    assert!(open_below, "ST 2067-5:2013 has no open requirement left");
+    // In either order: the summary first, or the one it names first.
+    for mut reqs in [
+        vec![summary.clone(), brings_in.clone()],
+        vec![brings_in.clone(), summary.clone()],
+    ] {
+        derive(&mut reqs);
+        let s = reqs.iter().find(|r| r.clause == "5.2.1").unwrap();
+        let b = reqs.iter().find(|r| r.clause == "5.1.1").unwrap();
+        assert_eq!(b.status, Coverage::NotChecked(DERIVED_OPEN));
+        assert_eq!(s.status, Coverage::NotChecked(DERIVED_OPEN));
+        assert_eq!(s.open, ["5.1.1"]);
+        // Running it again changes nothing.
+        let again = reqs.clone();
+        derive(&mut reqs);
+        assert_eq!(reqs, again);
+    }
+}
+
 #[test]
 fn counts_add_up() {
     for (spec, ed, reqs) in all_editions() {

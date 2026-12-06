@@ -1007,6 +1007,11 @@ ST2067-21/MaxCLLMaxFALL | 2016 | ST2067-21:2016:7.2/MaxCLLMaxFALL | Info | may |
 ST2067-21/MaxCLLMaxFALL | 2020 | ST2067-21:2020:7.5/MaxCLLMaxFALL | Info | may | verified
 ST2067-21/MaxCLLMaxFALL | 2023 | ST2067-21:2023:7.5/MaxCLLMaxFALL | Info | may | verified
 ST2067-21/MaxCLLMaxFALL | 2026 | ST2067-21:2026:8.3.3/MaxCLLMaxFALL | Info | may | verified
+ST2067-21/MaxCLLMaxFALLRepeated | 2014 | absent
+ST2067-21/MaxCLLMaxFALLRepeated | 2016 | ST2067-21:2016:7.2/MaxCLLMaxFALLRepeated | Error | shall | verified
+ST2067-21/MaxCLLMaxFALLRepeated | 2020 | ST2067-21:2020:7.5/MaxCLLMaxFALLRepeated | Error | shall | verified
+ST2067-21/MaxCLLMaxFALLRepeated | 2023 | ST2067-21:2023:7.5/MaxCLLMaxFALLRepeated | Error | shall | verified
+ST2067-21/MaxCLLMaxFALLRepeated | 2026 | ST2067-21:2026:8.3.3/MaxCLLMaxFALLRepeated | Error | shall | verified
 ST2067-21/FrameRate | 2014 | absent
 ST2067-21/FrameRate | 2016 | absent
 ST2067-21/FrameRate | 2020 | ST2067-21:2020:5.2/FrameRate | Error | shall | verified
@@ -1422,6 +1427,21 @@ ST2067-21/CodestreamProfileConstraints | 2016 | absent
 ST2067-21/CodestreamProfileConstraints | 2020 | ST2067-21:2020:5.5.2/CodestreamProfileConstraints | Error | shall | verified
 ST2067-21/CodestreamProfileConstraints | 2023 | ST2067-21:2023:5.5.2/CodestreamProfileConstraints | Error | shall | verified
 ST2067-21/CodestreamProfileConstraints | 2026 | ST2067-21:2026:6.5.2/CodestreamProfileConstraints | Error | shall | verified
+ST2067-21/OperatingLevelSamplingRate | 2014 | absent
+ST2067-21/OperatingLevelSamplingRate | 2016 | absent
+ST2067-21/OperatingLevelSamplingRate | 2020 | ST2067-21:2020:5.5.2/OperatingLevelSamplingRate | Error | shall | verified
+ST2067-21/OperatingLevelSamplingRate | 2023 | ST2067-21:2023:5.5.2/OperatingLevelSamplingRate | Error | shall | verified
+ST2067-21/OperatingLevelSamplingRate | 2026 | ST2067-21:2026:6.5.2/OperatingLevelSamplingRate | Error | shall | verified
+ST2067-21/OperatingLevelBitRate | 2014 | absent
+ST2067-21/OperatingLevelBitRate | 2016 | absent
+ST2067-21/OperatingLevelBitRate | 2020 | ST2067-21:2020:5.5.2/OperatingLevelBitRate | Error | shall | verified
+ST2067-21/OperatingLevelBitRate | 2023 | ST2067-21:2023:5.5.2/OperatingLevelBitRate | Error | shall | verified
+ST2067-21/OperatingLevelBitRate | 2026 | ST2067-21:2026:6.5.2/OperatingLevelBitRate | Error | shall | verified
+ST2067-21/InterlacedLinesOdd | 2014 | absent
+ST2067-21/InterlacedLinesOdd | 2016 | absent
+ST2067-21/InterlacedLinesOdd | 2020 | ST2067-21:2020:5.2.2.4/InterlacedLinesOdd | Error | shall | verified
+ST2067-21/InterlacedLinesOdd | 2023 | ST2067-21:2023:5.2.2.4/InterlacedLinesOdd | Error | shall | verified
+ST2067-21/InterlacedLinesOdd | 2026 | ST2067-21:2026:6.2.3.4/InterlacedLinesOdd | Error | shall | verified
 ST2067-21/PictureEssenceCodingRsiz | 2014 | absent
 ST2067-21/PictureEssenceCodingRsiz | 2016 | absent
 ST2067-21/PictureEssenceCodingRsiz | 2020 | ST2067-21:2020:6.2.5/PictureEssenceCodingRsiz | Error | shall | verified

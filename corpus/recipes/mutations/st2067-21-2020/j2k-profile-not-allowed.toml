@@ -2,7 +2,7 @@ format = 5
 name = "j2k-profile-not-allowed"
 case = "mutations/st2067-21-2020/j2k-profile-not-allowed"
 seed = 5
-description = "The App #2E 2020 base package with these changes: in the picture Track File, the PictureCompression of the File Descriptor is set to the UL 060e2b34.0401010d.04010202.03010403; bytes 1 to 2 of the body of the SIZ marker segment of each JPEG 2000 codestream are set to 06 11; the Rsiz of the JPEG2000SubDescriptor is set to the bytes 0611. This goes against the recommendation of ST 2067-21:2020 §5.5.2 (J2K profile not allowed); imferno reports it as a warning."
+description = "The App #2E 2020 base package with these changes: in the picture Track File, the PictureCompression of the File Descriptor is set to the UL 060e2b34.0401010d.04010202.03010407; bytes 1 to 2 of the body of the SIZ marker segment of each JPEG 2000 codestream are set to 06 13; the Rsiz of the JPEG2000SubDescriptor is set to the bytes 0613. This goes against the recommendation of ST 2067-21:2020 §5.5.2 (J2K profile not allowed); imferno reports it as a warning."
 expect = "ST2067-21:2020:5.5.2/J2KProfileNotAllowed Warning"
 
 [[track_file]]
@@ -23,12 +23,12 @@ track_files = ["picture", "audio", "timed-text"]
 
 [[mutation]]
 target = "trackfile/picture/item/descriptor/PictureCompression"
-value = "hex:060e2b340401010d0401020203010403"
+value = "hex:060e2b340401010d0401020203010407"
 
 [[mutation]]
 target = "trackfile/picture/codestream/patch/SIZ"
-value = "patch:0:0611"
+value = "patch:0:0613"
 
 [[mutation]]
 target = "trackfile/picture/item/JPEG2000SubDescriptor/Rsiz"
-value = "hex:0611"
+value = "hex:0613"

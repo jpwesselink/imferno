@@ -430,6 +430,12 @@ pub struct RuleMutation {
 /// without one, its Track File in the package, comes with one of those
 /// two. The cases leave both out.
 ///
+/// An interlaced frame of an odd number of lines (ST 2067-21 §5.2.2.4,
+/// InterlacedLinesOdd) has fields of two heights. StoredHeight is the
+/// height of a field (§6.2.1.1, StoredSize), and so is the Ysiz of the
+/// JPEG 2000 sub-descriptor (§6.1.1, CodestreamSubDescriptorMismatch): one
+/// value each, which one of the two fields does not have.
+///
 /// A 4:2:2 codestream whose full-resolution component is not component
 /// 0 (ST 2067-21 §5.5.3, ComponentOrder) breaks the sub-sampling of every
 /// JPEG 2000 profile of the edition's table, which puts the component
@@ -519,6 +525,13 @@ pub const COMPANIONS: &[(&str, &[&str])] = &[
     (
         "ST2067-21:2020:6.5.1/Jpeg2000SubDescriptor",
         &["ST2067-21:2020:6.5.1/Jpeg2000SubDescriptorMissing"],
+    ),
+    (
+        "ST2067-21:2020:5.2.2.4/InterlacedLinesOdd",
+        &[
+            "ST2067-21:2020:6.2.1.1/StoredSize",
+            "ST2067-21:2020:6.1.1/CodestreamSubDescriptorMismatch",
+        ],
     ),
     (
         "ST2067-21:2020:5.5.3/ComponentOrder",
@@ -1464,6 +1477,8 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     // DCI P3 primaries with the BT.709 transfer: no COLOR system.
     m("ST2067-21:2020:6.2/ColorSystem", E, &[("trackfile/picture/item/descriptor/ColorPrimaries", "hex:060e2b34040101060401010103050000")]),
     m("ST2067-21:2020:6.2.4/ColorPrimariesUnknown", E, &[("trackfile/picture/item/descriptor/ColorPrimaries", "hex:060e2b340401010604010101037f0000")]),
+    // COLOR.6 (P3 D65, PQ) with two MaxCLL in the CPL.
+    m("ST2067-21:2020:7.5/MaxCLLMaxFALLRepeated", E, &[("cpl/0/ApplicationIdentification", "insert-after:<MaxCLL xmlns=\"http://www.smpte-ra.org/schemas/2067-21/2016\">1000</MaxCLL><MaxCLL xmlns=\"http://www.smpte-ra.org/schemas/2067-21/2016\">800</MaxCLL><MaxFALL xmlns=\"http://www.smpte-ra.org/schemas/2067-21/2016\">400</MaxFALL>"), ("trackfile/picture/item/descriptor/ColorPrimaries", "hex:060e2b340401010d0401010103060000"), ("trackfile/picture/item/descriptor/TransferCharacteristic", "hex:060e2b340401010d04010101010a0000")]),
     // COLOR.6 (P3 D65, PQ) without MaxCLL and MaxFALL in the CPL.
     m("ST2067-21:2020:7.5/MaxCLLMaxFALL", I, &[("trackfile/picture/item/descriptor/ColorPrimaries", "hex:060e2b340401010d0401010103060000"), ("trackfile/picture/item/descriptor/TransferCharacteristic", "hex:060e2b340401010d04010101010a0000")]),
     m("ST2067-21:2020:6.2.7/MasteringDisplayNotAllowed", E, &[("trackfile/picture/item/descriptor/MasteringDisplayPrimaries", "hex:8a4839d63a989c401d4c0fa0")]),
@@ -1614,9 +1629,11 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     // one profile (else PictureEssenceCodingRsiz or
     // CodestreamSubDescriptorMismatch fires): an 8k IMF profile, which the
     // 2020 table does not list; a 4k IMF profile at HD, outside the 4k
-    // column; HT-J2K, which 2020 does not list.
-    m("ST2067-21:2020:5.5.2/J2KProfileNotAllowed", W, &[("trackfile/picture/item/descriptor/PictureCompression", "hex:060e2b340401010d0401020203010403"), ("trackfile/picture/codestream/patch/SIZ", "patch:0:0611"), ("trackfile/picture/item/JPEG2000SubDescriptor/Rsiz", "hex:0611")]),
-    m("ST2067-21:2020:5.5.2/J2K4KResolution", W, &[("trackfile/picture/item/descriptor/PictureCompression", "hex:060e2b340401010d0401020203010303"), ("trackfile/picture/codestream/patch/SIZ", "patch:0:0511"), ("trackfile/picture/item/JPEG2000SubDescriptor/Rsiz", "hex:0511")]),
+    // column; HT-J2K, which 2020 does not list. Mainlevel 3 Sublevel 1, as
+    // Mainlevel 1 allows less than the 149.3 MSamples/s of the picture
+    // (OperatingLevelSamplingRate).
+    m("ST2067-21:2020:5.5.2/J2KProfileNotAllowed", W, &[("trackfile/picture/item/descriptor/PictureCompression", "hex:060e2b340401010d0401020203010407"), ("trackfile/picture/codestream/patch/SIZ", "patch:0:0613"), ("trackfile/picture/item/JPEG2000SubDescriptor/Rsiz", "hex:0613")]),
+    m("ST2067-21:2020:5.5.2/J2K4KResolution", W, &[("trackfile/picture/item/descriptor/PictureCompression", "hex:060e2b340401010d0401020203010307"), ("trackfile/picture/codestream/patch/SIZ", "patch:0:0513"), ("trackfile/picture/item/JPEG2000SubDescriptor/Rsiz", "hex:0513")]),
     // A 1920x1600 picture (rebuilt: descriptor and codestream) labelled 2k
     // IMF Mainlevel 6 Sublevel 3, taller than the 2k column; and a 1920x2200
     // one labelled Broadcast Contribution Single Tile Level 5, taller than
@@ -1633,7 +1650,7 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     // Two quality layers.
     on(APP2E_2023_HT, "ST2067-21:2023:I/HtCodestreamConstraints", E, &[("trackfile/picture/item/JPEG2000SubDescriptor/CodingStyleDefault", "patch:2:0002"), ("trackfile/picture/codestream/patch/COD", "patch:2:0002")]),
     // An 8k IMF profile (label, codestream and sub-descriptor) at HD.
-    on(APP2E_2026, "ST2067-21:2026:6.5.2/J2K8KResolution", W, &[("trackfile/picture/item/descriptor/PictureCompression", "hex:060e2b340401010d0401020203010403"), ("trackfile/picture/codestream/patch/SIZ", "patch:0:0611"), ("trackfile/picture/item/JPEG2000SubDescriptor/Rsiz", "hex:0611")]),
+    on(APP2E_2026, "ST2067-21:2026:6.5.2/J2K8KResolution", W, &[("trackfile/picture/item/descriptor/PictureCompression", "hex:060e2b340401010d0401020203010407"), ("trackfile/picture/codestream/patch/SIZ", "patch:0:0613"), ("trackfile/picture/item/JPEG2000SubDescriptor/Rsiz", "hex:0613")]),
     // Ccap15: HTIRV, MAGB_P 31 (B 74).
     on(APP2E_2026_HT, "ST2067-21:2026:H/HtIrvParameterBMax", E, &[("trackfile/picture/item/JPEG2000SubDescriptor/J2KExtendedCapabilities", "hex:000200000000000100000002003f"), ("trackfile/picture/codestream/patch/CAP", "patch:4:003f")]),
     // Ccap15: HTIRV, MAGB_P 7 (B 15), above 14 for 12 bits with the colour transform.
@@ -1657,6 +1674,18 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     on(APP2E_2023_HT, "ST2067-21:2023:I/HtTlmMissing", E, &[("trackfile/picture/codestream/TLM", "remove")]),
     // The IMF profiles require a TLM marker segment (ITU-T T.800 Table A.51).
     m("ST2067-21:2020:5.5.2/CodestreamProfileConstraints", E, &[("trackfile/picture/codestream/TLM", "remove")]),
+    // The operating levels (ITU-T T.800 Tables A.53, A.54): label,
+    // codestream and sub-descriptor name 2k IMF Mainlevel 1 Sublevel 1
+    // (Rsiz 0411h, label 03010203), at most 65 MSamples/s, for 1920x1080
+    // 4:4:4 at 24 frames per second (149.3 MSamples/s); and Mainlevel 3
+    // Sublevel 1 (Rsiz 0413h, label 03010207), at most 200 Mbit/s or
+    // 1 041 666 bytes a frame at 24 frames per second, with a second frame
+    // of 1 100 000 bytes of tile data.
+    m("ST2067-21:2020:5.5.2/OperatingLevelSamplingRate", E, &[("trackfile/picture/item/descriptor/PictureCompression", "hex:060e2b340401010d0401020203010203"), ("trackfile/picture/codestream/patch/SIZ", "patch:0:0411"), ("trackfile/picture/item/JPEG2000SubDescriptor/Rsiz", "hex:0411")]),
+    m("ST2067-21:2020:5.5.2/OperatingLevelBitRate", E, &[("trackfile/picture/item/descriptor/PictureCompression", "hex:060e2b340401010d0401020203010207"), ("trackfile/picture/codestream/patch/SIZ", "patch:0:0413"), ("trackfile/picture/item/JPEG2000SubDescriptor/Rsiz", "hex:0413"), ("trackfile/picture/codestream#1/tile_data", "1100000")]),
+    // Interlaced: the second field of the first frame 539 lines high, the
+    // first 540: a frame of 1079 lines.
+    on(APP2E_2020_YCC_I25, "ST2067-21:2020:5.2.2.4/InterlacedLinesOdd", E, &[("trackfile/picture/codestream#1/patch/SIZ", "patch:6:0000021b")]),
     // The label names Sublevel 2 (03010211) for a codestream of Mainlevel 6
     // Sublevel 3 (Rsiz 0436h).
     m("ST2067-21:2020:6.2.5/PictureEssenceCodingRsiz", E, &[("trackfile/picture/item/descriptor/PictureCompression", "hex:060e2b340401010d0401020203010211")]),

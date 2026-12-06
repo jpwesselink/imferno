@@ -5940,8 +5940,14 @@ impl Imferno {
                                 && !crate::mxf::aces::is_aces(&regxml))
                             .then(|| crate::mxf::sadm_track_file::read_header(&regxml))
                             .flatten()
-                            .map(|h| h.descriptor)
-                            .filter(crate::mxf::j2k::is_j2k_descriptor);
+                            .filter(|h| crate::mxf::j2k::is_j2k_descriptor(&h.descriptor));
+                            // The frame rate: the Edit Rate of the Essence
+                            // Track (ST 422 Table A.1).
+                            let edit_rate = j2k_descriptor
+                                .as_ref()
+                                .and_then(|h| h.edit_rate.as_deref())
+                                .and_then(crate::mxf::sadm_track_file::rational);
+                            let j2k_descriptor = j2k_descriptor.map(|h| h.descriptor);
                             use crate::validation::{Frame, ImageEssence, Wrapped};
                             // Every picture element is read, its headers
                             // only. By random access (the browser) a file
@@ -6030,7 +6036,8 @@ impl Imferno {
                             } else if let Some(descriptor) = j2k_descriptor {
                                 essence = Some(read(descriptor, Wrapped::Plain));
                             }
-                            if let Some(essence) = essence {
+                            if let Some(mut essence) = essence {
+                                essence.edit_rate = edit_rate;
                                 image_essence.insert(asset.id, essence);
                             }
                             // ST 2067-2 §5.5 Ancillary Data Track Files and the

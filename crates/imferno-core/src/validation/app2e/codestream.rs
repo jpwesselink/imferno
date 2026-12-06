@@ -19,7 +19,11 @@
 //!   [`super::profile`]): against the edition's JPEG 2000 table (2020 and
 //!   2023 §5.5.2 Table 6, 2026 §6.5.2 Table 5), against the codestream
 //!   restrictions of the profile, and against the Picture Essence Coding
-//!   of the Track File's descriptor (2020 and 2023 §6.2.5, 2026 §7.2.5).
+//!   of the Track File's descriptor (2020 and 2023 §6.2.5, 2026 §7.2.5);
+//! - from 2020 on, the maximum components sampling rate and compressed
+//!   bit rate of the operating level the Rsiz names, at the Track File's
+//!   frame rate (same clauses as the table), and an even number of lines
+//!   in each interlaced frame (2020 and 2023 §5.2.2.4, 2026 §6.2.3.4).
 
 use std::path::PathBuf;
 
@@ -54,6 +58,14 @@ pub struct ImageEssence {
     /// Why the picture elements after those read were not read; `None`
     /// when every one was.
     pub rest: Option<String>,
+    /// For each picture element read, in file order: the group of
+    /// [`Self::frames`] it is in, the size in bytes of its codestream (SOC
+    /// to EOC, without bytes after it; 0 when it was not read), and the
+    /// byte offset of its picture element (or encrypted triplet).
+    pub sizes: Vec<(u32, u32, u64)>,
+    /// The Edit Rate of the Track File's Essence Track, as (numerator,
+    /// denominator): its frame rate (ST 422 Table A.1, P1 and I1).
+    pub edit_rate: Option<(u64, u64)>,
 }
 
 /// Picture elements of an Image Track File whose codestreams get the same
@@ -161,6 +173,8 @@ fn read_image_essence_kept<R: std::io::Read + std::io::Seek>(
         frames: Vec::new(),
         elements: 0,
         rest: None,
+        sizes: Vec::new(),
+        edit_rate: None,
     };
     // The groups by the hash of their shape: `None` for the group of the
     // elements that are not one codestream, `Some(1)` for all those not read
@@ -176,7 +190,7 @@ fn read_image_essence_kept<R: std::io::Read + std::io::Seek>(
             return false;
         }
         use crate::mxf::partitions::EssenceItem;
-        let (at, key, frame) = match item {
+        let (at, key, frame, len) = match item {
             EssenceItem::Element {
                 at,
                 key,
@@ -186,6 +200,7 @@ fn read_image_essence_kept<R: std::io::Read + std::io::Seek>(
                 at,
                 Some(key),
                 Frame::from_parsed(j2k::parse_at(r, value_at, len)),
+                len,
             ),
             EssenceItem::Triplet(t) => {
                 let plain = matches!(wrapped, Wrapped::Plaintext { no_cipher: true })
@@ -201,8 +216,15 @@ fn read_image_essence_kept<R: std::io::Read + std::io::Seek>(
                 } else {
                     Frame::from_parsed(j2k::parse_at(r, t.source_value_at + 32, t.source_length))
                 };
-                (t.at, None, frame)
+                (t.at, None, frame, t.source_length)
             }
+        };
+        // The size of the codestream, for the bit rate of the frames.
+        let bytes = match &frame {
+            Frame::Read(cs) => {
+                u32::try_from(len.saturating_sub(cs.trailing as u64)).unwrap_or(u32::MAX)
+            }
+            _ => 0,
         };
         let (hash, size) = match &frame {
             Frame::Read(cs) => (Some(cs.shape_hash()), cs.kept_bytes()),
@@ -219,6 +241,7 @@ fn read_image_essence_kept<R: std::io::Read + std::io::Seek>(
         let bucket = shapes.entry(hash).or_default();
         if let Some(&g) = bucket.iter().find(|&&g| same(&e.frames[g])) {
             e.frames[g].count += 1;
+            e.sizes.push((g as u32, bytes, at));
         } else {
             if groups >= MAX_SHAPES {
                 e.rest = Some(format!(
@@ -238,6 +261,7 @@ fn read_image_essence_kept<R: std::io::Read + std::io::Seek>(
             }
             groups += 1;
             kept += size;
+            e.sizes.push((e.frames.len() as u32, bytes, at));
             bucket.push(e.frames.len());
             e.frames.push(Frames {
                 first: e.elements,
@@ -290,6 +314,8 @@ impl ImageEssence {
             }],
             elements: 1,
             rest: None,
+            sizes: Vec::new(),
+            edit_rate: None,
         }
     }
 
@@ -376,6 +402,14 @@ fn table_b(edition: App2EEdition, reversible: bool, ssiz: u8, mct: u8, levels: u
         _ => return None,
     };
     Some(row[usize::from(mct != 0)])
+}
+
+/// The greatest common divisor of `a` and `b`.
+fn gcd(mut a: u128, mut b: u128) -> u128 {
+    while b != 0 {
+        (a, b) = (b, a % b);
+    }
+    a
 }
 
 fn hex(b: &[u8]) -> String {
@@ -717,7 +751,141 @@ impl App2E {
                 issues.push(issue);
             }
         }
+        if !self.applies_st2067_20() {
+            self.check_whole_frames(e, &mut issues);
+        }
         issues
+    }
+
+    /// The checks of whole frames, which for an interlaced picture are two
+    /// codestreams, one per field: the frame has an even number of lines
+    /// (2020 and 2023 §5.2.2.4, 2026 §6.2.3.4), and the codestreams of a
+    /// frame are no larger than the maximum compressed bit rate of their
+    /// JPEG 2000 level allows at the frame rate (2020 and 2023 §5.5.2, 2026
+    /// §6.5.2; ITU-T T.800 Tables A.49, A.50, A.54). Each is reported once
+    /// per Track File, at the first frame that breaks it, saying in how
+    /// many of the frames read.
+    fn check_whole_frames(&self, e: &ImageEssence, issues: &mut Vec<ValidationIssue>) {
+        let fields = e.fields();
+        let per = if fields { 2 } else { 1 };
+        let frames = e.sizes.len() / per;
+        let read = |&(g, bytes, at): &(u32, u32, u64)| match &e.frames.get(g as usize)?.codestream {
+            Frame::Read(cs) => Some((cs, bytes, at)),
+            _ => None,
+        };
+        // (frame, the lines of its fields, where its odd field is) of the
+        // first odd frame.
+        let mut odd: Option<(usize, Vec<u32>, u64)> = None;
+        let mut odd_count = 0u64;
+        // (frame, its bytes, its profile, where it is) of the first frame
+        // over the rate.
+        let mut over: Option<(usize, u128, profile::Profile, u64)> = None;
+        let mut over_count = 0u64;
+        let rate = self.j2k_table().and(e.edit_rate);
+        for (k, chunk) in e.sizes.chunks_exact(per).enumerate() {
+            let Some(read): Option<Vec<(&Codestream, u32, u64)>> = chunk.iter().map(read).collect()
+            else {
+                continue;
+            };
+            if fields {
+                let lines: Vec<u32> = read
+                    .iter()
+                    .map(|(cs, ..)| cs.siz.ysiz.saturating_sub(cs.siz.yosiz))
+                    .collect();
+                if !lines.iter().sum::<u32>().is_multiple_of(2) {
+                    odd_count += 1;
+                    // One of the two fields has an odd number of lines.
+                    let at = lines
+                        .iter()
+                        .zip(&read)
+                        .find(|(l, _)| !l.is_multiple_of(2))
+                        .map_or(read[0].2, |(_, r)| r.2);
+                    odd.get_or_insert((k, lines, at));
+                }
+            }
+            let Some((n, d)) = rate else {
+                continue;
+            };
+            let rsiz = read[0].0.siz.rsiz;
+            let Some(p) = profile::Profile::from_rsiz(rsiz)
+                .filter(|_| read.iter().all(|(cs, ..)| cs.siz.rsiz == rsiz))
+            else {
+                continue;
+            };
+            let Some((max, _)) = p.max_bit_rate() else {
+                continue;
+            };
+            let bytes: u128 = read.iter().map(|(_, b, _)| u128::from(*b)).sum();
+            if bytes * 8 * u128::from(n) > u128::from(max) * 1_000_000 * u128::from(d) {
+                over_count += 1;
+                over.get_or_insert((k, bytes, p, read[0].2));
+            }
+        }
+        let seen = |count: u64, k: usize| {
+            if frames > 1 {
+                format!(
+                    " Found in {count} of the {frames} frames read, first in frame {}.",
+                    k + 1
+                )
+            } else {
+                String::new()
+            }
+        };
+        if let Some((k, lines, at)) = odd {
+            let total: u32 = lines.iter().sum();
+            issues.extend(
+                self.issue(
+                    &st2067_21::InterlacedLinesOdd,
+                    format!("An interlaced frame has an odd number of lines ({total})."),
+                )
+                .with_detail(format!(
+                    "The two fields of frame {} are {} lines high (Ysiz - YOsiz of the codestream \
+                     of each field), {total} lines together. An interlaced frame has an even number \
+                     of lines.{}",
+                    k + 1,
+                    lines
+                        .iter()
+                        .map(u32::to_string)
+                        .collect::<Vec<_>>()
+                        .join(" and "),
+                    seen(odd_count, k)
+                ))
+                .with_location(Location::at_offset(e.path.clone(), at)),
+            );
+        }
+        if let (Some((k, bytes, p, at)), Some((n, d))) = (over, rate) {
+            let Some((max, table)) = p.max_bit_rate() else {
+                return;
+            };
+            let t800 = self.j2k_table().map_or("ITU-T T.800", Table::t800);
+            // The largest size the level allows, in whole bytes.
+            let limit = u128::from(max) * 1_000_000 * u128::from(d) / (8 * u128::from(n));
+            let what = if fields {
+                "the codestreams of its two fields are"
+            } else {
+                "its codestream is"
+            };
+            issues.extend(
+                self.issue(
+                    &st2067_21::OperatingLevelBitRate,
+                    format!(
+                        "A frame is larger than its JPEG 2000 level allows ({bytes} bytes, at \
+                         most {limit})."
+                    ),
+                )
+                .with_detail(format!(
+                    "In frame {}, {what} {bytes} bytes. {} (Rsiz {:04X}h) allows at most {max} \
+                     Mbit/s ({t800} {table}), the bit rate of each frame: its size times the \
+                     frame rate (the instantaneous bit rate, 3.53). At the Track File's Edit \
+                     Rate of {n}/{d} frames per second that is at most {limit} bytes per frame.{}",
+                    k + 1,
+                    p.name(),
+                    p.rsiz(),
+                    seen(over_count, k)
+                ))
+                .with_location(Location::at_offset(e.path.clone(), at)),
+            );
+        }
     }
 
     /// The codestream checks of this edition on the picture elements `g`
@@ -1218,6 +1386,9 @@ impl App2E {
                 .with_location(loc.clone()),
             );
         }
+        if let (Some(Coding::Part1(p)), Some(rate)) = (coding, e.edit_rate) {
+            self.check_sampling_rate(e, p, cs, rate, loc, issues);
+        }
         if let Some(Coding::Part1(p)) = coding {
             for row in profile::breaches(p, cs) {
                 issues.extend(
@@ -1287,6 +1458,80 @@ impl App2E {
                 .with_location(Location::mxf_set(e.path.clone(), d.name.clone())),
             );
         }
+    }
+
+    /// The components sampling rate of the codestream `cs` against the
+    /// maximum of its JPEG 2000 level `p` (2020 and 2023 §5.5.2, 2026
+    /// §6.5.2; ITU-T T.800 Tables A.49, A.50, A.53): its samples, the
+    /// image size times the average components per pixel (the sum of
+    /// 1 / (XRsiz x YRsiz) over the components), times the codestreams
+    /// per second (the frame rate `rate`, twice that for an interlaced
+    /// picture, one codestream per field).
+    fn check_sampling_rate(
+        &self,
+        e: &ImageEssence,
+        p: profile::Profile,
+        cs: &Codestream,
+        (n, d): (u64, u64),
+        loc: &Location,
+        issues: &mut Vec<ValidationIssue>,
+    ) {
+        let Some((max, table)) = p.max_sampling_rate() else {
+            return;
+        };
+        let s = &cs.siz;
+        let width = s.xsiz.saturating_sub(s.xosiz);
+        let height = s.ysiz.saturating_sub(s.yosiz);
+        let pixels = u128::from(width) * u128::from(height);
+        // The samples per codestream, as num / den.
+        let mut den: u128 = 1;
+        for &(_, x, y) in &s.components {
+            let r = u128::from(x) * u128::from(y);
+            if r == 0 {
+                return;
+            }
+            den = den / gcd(den, r) * r;
+        }
+        let num: u128 = s
+            .components
+            .iter()
+            .map(|&(_, x, y)| pixels * (den / (u128::from(x) * u128::from(y))))
+            .sum();
+        let per: u128 = if e.fields() { 2 } else { 1 };
+        if num * per * u128::from(n) <= u128::from(max) * 1_000_000 * den * u128::from(d) {
+            return;
+        }
+        let t800 = self.j2k_table().map_or("ITU-T T.800", Table::t800);
+        let msamples = (num * per * u128::from(n)) as f64 / (den * u128::from(d)) as f64 / 1e6;
+        let average = num as f64 / den as f64 / pixels.max(1) as f64;
+        let per_second = if e.fields() {
+            format!("two fields (codestreams) per frame at {n}/{d} frames per second")
+        } else {
+            format!("{n}/{d} frames per second")
+        };
+        issues.extend(
+            self.issue(
+                &st2067_21::OperatingLevelSamplingRate,
+                format!(
+                    "The picture's sampling rate is above what its JPEG 2000 level allows \
+                     ({msamples:.1} MSamples/s, at most {max})."
+                ),
+            )
+            .with_detail(format!(
+                "The codestream is {width}x{height} with {average} components per pixel on \
+                 average ((XRsiz, YRsiz) {}); at {per_second} (the Track File's Edit Rate) that \
+                 is {msamples:.1} million samples per second. {} (Rsiz {:04X}h) allows at most \
+                 {max} MSamples/s ({t800} {table}).",
+                s.components
+                    .iter()
+                    .map(|(_, x, y)| format!("({x}, {y})"))
+                    .collect::<Vec<_>>()
+                    .join(" "),
+                p.name(),
+                p.rsiz()
+            ))
+            .with_location(loc.clone()),
+        );
     }
 
     /// The HT-J2K constraints table (2023 Table I.1, 2026 Table H.1) on the
@@ -2978,5 +3223,244 @@ mod tests {
             &[]
         )
         .is_empty());
+    }
+
+    /// An Image Track File of the picture elements `elements` (in file
+    /// order, each a codestream and the size it counts as) at the frame
+    /// rate `rate`, described by `d`; equal codestreams form one group.
+    fn sized(d: Option<Node>, elements: &[(&[u8], u32)], rate: (u64, u64)) -> ImageEssence {
+        let mut e = ImageEssence::single("picture.mxf".into(), d, None, None, Frame::Encrypted);
+        e.frames.clear();
+        e.elements = 0;
+        let mut seen: Vec<&[u8]> = Vec::new();
+        for &(c, bytes) in elements {
+            let g = match seen.iter().position(|s| *s == c) {
+                Some(g) => {
+                    e.frames[g].count += 1;
+                    g
+                }
+                None => {
+                    seen.push(c);
+                    e.frames.push(Frames {
+                        first: e.elements,
+                        at: Some(e.elements),
+                        key: None,
+                        count: 1,
+                        codestream: Frame::parse(c),
+                    });
+                    seen.len() - 1
+                }
+            };
+            e.sizes.push((g as u32, bytes, e.elements));
+            e.elements += 1;
+        }
+        e.edit_rate = Some(rate);
+        e
+    }
+
+    /// The codes of `rule` that `edition` reports for `e`.
+    fn codes_of(edition: App2EEdition, e: &ImageEssence, rule: &str) -> Vec<String> {
+        App2E::new(edition)
+            .check_codestream(e)
+            .into_iter()
+            .map(|i| i.code)
+            .filter(|c| c.ends_with(&format!("/{rule}")))
+            .collect()
+    }
+
+    /// `c` with the Rsiz `rsiz`.
+    fn with_rsiz(mut c: Vec<u8>, rsiz: u16) -> Vec<u8> {
+        c[6..8].copy_from_slice(&rsiz.to_be_bytes());
+        c
+    }
+
+    const SAMPLING_RATE: [(App2EEdition, &str); 3] = [
+        (
+            App2EEdition::V2020,
+            "ST2067-21:2020:5.5.2/OperatingLevelSamplingRate",
+        ),
+        (
+            App2EEdition::V2023,
+            "ST2067-21:2023:5.5.2/OperatingLevelSamplingRate",
+        ),
+        (
+            App2EEdition::V2026,
+            "ST2067-21:2026:6.5.2/OperatingLevelSamplingRate",
+        ),
+    ];
+    const BIT_RATE: [(App2EEdition, &str); 3] = [
+        (
+            App2EEdition::V2020,
+            "ST2067-21:2020:5.5.2/OperatingLevelBitRate",
+        ),
+        (
+            App2EEdition::V2023,
+            "ST2067-21:2023:5.5.2/OperatingLevelBitRate",
+        ),
+        (
+            App2EEdition::V2026,
+            "ST2067-21:2026:6.5.2/OperatingLevelBitRate",
+        ),
+    ];
+
+    #[test]
+    fn the_sampling_rate_is_held_to_the_level() {
+        let rule = "OperatingLevelSamplingRate";
+        let progressive = descriptor("CDCIDescriptor", &[("FrameLayout", "FullFrame")]);
+        let interlaced = descriptor("CDCIDescriptor", &[("FrameLayout", "SeparateFields")]);
+        // 2k IMF Mainlevel 1 (65 MSamples/s), 2 (130), 3 (195), all
+        // Sublevel 1.
+        let ycc = |rsiz| part1(rsiz, 1920, 1080, &[]);
+        let rgb = |rsiz| with_rsiz(sampled(ALL_FULL, 0), rsiz);
+        for (ed, code) in SAMPLING_RATE {
+            // 4:2:2 1920x1080 at 24: 99.5 MSamples/s.
+            let c = ycc(0x0411);
+            let e = sized(Some(progressive.clone()), &[(&c, 100)], (24, 1));
+            assert_eq!(codes_of(ed, &e, rule), [code], "{ed:?}");
+            let c = ycc(0x0412);
+            let e = sized(Some(progressive.clone()), &[(&c, 100)], (24, 1));
+            assert!(codes_of(ed, &e, rule).is_empty());
+            // 4:4:4: 149.3 MSamples/s.
+            let c = rgb(0x0412);
+            let e = sized(Some(progressive.clone()), &[(&c, 100)], (24, 1));
+            assert_eq!(codes_of(ed, &e, rule), [code]);
+            let c = rgb(0x0413);
+            let e = sized(Some(progressive.clone()), &[(&c, 100)], (24, 1));
+            assert!(codes_of(ed, &e, rule).is_empty());
+            // Interlaced: two 1920x540 4:2:2 fields a frame, each a
+            // codestream: at 31 frames a second 128.6 MSamples/s, at 32
+            // 132.7; Mainlevel 2 allows 130.
+            let c = {
+                let mut c = ycc(0x0412);
+                c[12..16].copy_from_slice(&540u32.to_be_bytes());
+                c[28..32].copy_from_slice(&540u32.to_be_bytes());
+                c
+            };
+            let e = sized(Some(interlaced.clone()), &[(&c, 100), (&c, 100)], (31, 1));
+            assert!(codes_of(ed, &e, rule).is_empty());
+            let e = sized(Some(interlaced.clone()), &[(&c, 100), (&c, 100)], (32, 1));
+            assert_eq!(codes_of(ed, &e, rule), [code]);
+        }
+        // Unspecified: Mainlevel 0. Not checked without a frame rate, nor
+        // in 2016, whose profiles imferno does not have.
+        let e = sized(None, &[(&ycc(0x0400), 100)], (120, 1));
+        assert!(codes_of(App2EEdition::V2026, &e, rule).is_empty());
+        let mut e = sized(None, &[(&ycc(0x0411), 100)], (24, 1));
+        e.edit_rate = None;
+        assert!(codes_of(App2EEdition::V2020, &e, rule).is_empty());
+        e.edit_rate = Some((24, 1));
+        assert!(codes_of(App2EEdition::V2016, &e, rule).is_empty());
+    }
+
+    #[test]
+    fn each_frame_is_held_to_the_bit_rate_of_the_level() {
+        let rule = "OperatingLevelBitRate";
+        // 2k IMF Mainlevel 3 Sublevel 1: 200 Mbit/s, at 24 frames a second
+        // 1 041 666.7 bytes a frame.
+        let c = part1(0x0413, 1920, 1080, &[]);
+        let progressive = descriptor("CDCIDescriptor", &[("FrameLayout", "FullFrame")]);
+        for (ed, code) in BIT_RATE {
+            let e = sized(
+                Some(progressive.clone()),
+                &[(&c, 1_000_000), (&c, 1_041_667), (&c, 1_000_000)],
+                (24, 1),
+            );
+            let found: Vec<_> = App2E::new(ed)
+                .check_codestream(&e)
+                .into_iter()
+                .filter(|i| i.code == code)
+                .collect();
+            assert_eq!(found.len(), 1, "{ed:?}");
+            let detail = found[0].detail.as_deref().unwrap_or_default();
+            assert!(
+                detail.ends_with("Found in 1 of the 3 frames read, first in frame 2."),
+                "{detail}"
+            );
+            assert!(
+                detail.contains("at most 1041666 bytes per frame"),
+                "{detail}"
+            );
+            // Each frame, not their average.
+            let e = sized(
+                Some(progressive.clone()),
+                &[(&c, 1_041_666), (&c, 1_041_666), (&c, 1)],
+                (24, 1),
+            );
+            assert!(codes_of(ed, &e, rule).is_empty());
+            // Interlaced: the two fields of a frame together.
+            let interlaced = descriptor("CDCIDescriptor", &[("FrameLayout", "SeparateFields")]);
+            let e = sized(
+                Some(interlaced.clone()),
+                &[(&c, 520_000), (&c, 520_000), (&c, 530_000), (&c, 520_000)],
+                (24, 1),
+            );
+            assert_eq!(codes_of(ed, &e, rule), [code]);
+            let e = sized(
+                Some(interlaced),
+                &[(&c, 520_000), (&c, 520_000), (&c, 520_000), (&c, 520_000)],
+                (24, 1),
+            );
+            assert!(codes_of(ed, &e, rule).is_empty());
+        }
+        // Sublevel 0 is unspecified; 2016 has profiles imferno lacks.
+        let reversible = part1(0x0703, 1920, 1080, &[]);
+        let e = sized(None, &[(&reversible, u32::MAX)], (24, 1));
+        assert!(codes_of(App2EEdition::V2020, &e, rule).is_empty());
+        let e = sized(None, &[(&c, u32::MAX)], (24, 1));
+        assert!(codes_of(App2EEdition::V2016, &e, rule).is_empty());
+    }
+
+    #[test]
+    fn an_interlaced_frame_has_an_even_number_of_lines() {
+        let rule = "InterlacedLinesOdd";
+        let field = |h: u32| {
+            let mut c = part1(M6S3, 1920, h, &[]);
+            c[28..32].copy_from_slice(&540u32.to_be_bytes());
+            c
+        };
+        let (f540, f539) = (field(540), field(539));
+        let interlaced = descriptor("CDCIDescriptor", &[("FrameLayout", "SeparateFields")]);
+        for (ed, code) in [
+            (
+                App2EEdition::V2020,
+                "ST2067-21:2020:5.2.2.4/InterlacedLinesOdd",
+            ),
+            (
+                App2EEdition::V2023,
+                "ST2067-21:2023:5.2.2.4/InterlacedLinesOdd",
+            ),
+            (
+                App2EEdition::V2026,
+                "ST2067-21:2026:6.2.3.4/InterlacedLinesOdd",
+            ),
+        ] {
+            let e = sized(
+                Some(interlaced.clone()),
+                &[(&f540, 99), (&f540, 99), (&f540, 99), (&f539, 99)],
+                (25, 1),
+            );
+            let found: Vec<_> = App2E::new(ed)
+                .check_codestream(&e)
+                .into_iter()
+                .filter(|i| i.code == code)
+                .collect();
+            assert_eq!(found.len(), 1, "{ed:?}");
+            let detail = found[0].detail.as_deref().unwrap_or_default();
+            assert!(detail.contains("frame 2 are 540 and 539 lines"), "{detail}");
+            assert!(detail.ends_with("Found in 1 of the 2 frames read, first in frame 2."));
+            // Fields of 539 and 539: a frame of 1078 lines.
+            let e = sized(
+                Some(interlaced.clone()),
+                &[(&f539, 99), (&f539, 99)],
+                (25, 1),
+            );
+            assert!(codes_of(ed, &e, rule).is_empty());
+        }
+        // A progressive frame of 539 lines is not interlaced.
+        let progressive = descriptor("CDCIDescriptor", &[("FrameLayout", "FullFrame")]);
+        let e = sized(Some(progressive), &[(&f539, 99)], (25, 1));
+        assert!(codes_of(App2EEdition::V2020, &e, rule).is_empty());
+        let e = sized(Some(interlaced), &[(&f540, 99), (&f539, 99)], (25, 1));
+        assert!(codes_of(App2EEdition::V2016, &e, rule).is_empty());
     }
 }

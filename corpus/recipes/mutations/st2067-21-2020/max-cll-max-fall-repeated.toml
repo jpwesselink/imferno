@@ -1,0 +1,34 @@
+format = 5
+name = "max-cll-max-fall-repeated"
+case = "mutations/st2067-21-2020/max-cll-max-fall-repeated"
+seed = 5
+description = "The App #2E 2020 base package with these changes: the ApplicationIdentification of the ExtensionProperties in the CPL gets MaxCLL, MaxCLL and MaxFALL elements after it; in the picture Track File, the ColorPrimaries and TransferCharacteristic of the File Descriptor are set to the UL 060e2b34.0401010d.04010101.03060000 and the UL 060e2b34.0401010d.04010101.010a0000. This breaks ST 2067-21:2020 §7.5 (max CLL max FALL repeated), reported as an error."
+expect = "ST2067-21:2020:7.5/MaxCLLMaxFALLRepeated Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "cpl/0/ApplicationIdentification"
+value = 'insert-after:<MaxCLL xmlns="http://www.smpte-ra.org/schemas/2067-21/2016">1000</MaxCLL><MaxCLL xmlns="http://www.smpte-ra.org/schemas/2067-21/2016">800</MaxCLL><MaxFALL xmlns="http://www.smpte-ra.org/schemas/2067-21/2016">400</MaxFALL>'
+
+[[mutation]]
+target = "trackfile/picture/item/descriptor/ColorPrimaries"
+value = "hex:060e2b340401010d0401010103060000"
+
+[[mutation]]
+target = "trackfile/picture/item/descriptor/TransferCharacteristic"
+value = "hex:060e2b340401010d04010101010a0000"

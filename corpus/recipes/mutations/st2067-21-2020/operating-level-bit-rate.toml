@@ -1,0 +1,38 @@
+format = 5
+name = "operating-level-bit-rate"
+case = "mutations/st2067-21-2020/operating-level-bit-rate"
+seed = 5
+description = "The App #2E 2020 base package with these changes: in the picture Track File, the PictureCompression of the File Descriptor is set to the UL 060e2b34.0401010d.04010202.03010207; bytes 1 to 2 of the body of the SIZ marker segment of each JPEG 2000 codestream are set to 04 13; the Rsiz of the JPEG2000SubDescriptor is set to the bytes 0413; the JPEG 2000 codestream of essence element 2 holds 1100000 bytes of tile data. This breaks ST 2067-21:2020 §5.5.2 (operating level bit rate), reported as an error."
+expect = "ST2067-21:2020:5.5.2/OperatingLevelBitRate Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/item/descriptor/PictureCompression"
+value = "hex:060e2b340401010d0401020203010207"
+
+[[mutation]]
+target = "trackfile/picture/codestream/patch/SIZ"
+value = "patch:0:0413"
+
+[[mutation]]
+target = "trackfile/picture/item/JPEG2000SubDescriptor/Rsiz"
+value = "hex:0413"
+
+[[mutation]]
+target = "trackfile/picture/codestream#1/tile_data"
+value = "1100000"

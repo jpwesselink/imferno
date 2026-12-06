@@ -633,6 +633,110 @@ pub fn first_essence_element_keyed<R: Read + Seek>(r: &mut R) -> Option<(u64, [u
     None
 }
 
+/// One essence element of a frame-wrapped Track File, as
+/// [`essence_elements_each`] finds it.
+#[derive(Debug, Clone, Copy)]
+pub enum EssenceItem {
+    /// A Generic Container essence element (ST 379-2): the offset of its
+    /// key, the key, and where its value is and how long.
+    Element {
+        at: u64,
+        key: [u8; 16],
+        value_at: u64,
+        len: u64,
+    },
+    /// An encrypted triplet (ST 429-6).
+    Triplet(EncryptedTriplet),
+}
+
+/// Each essence element of the essence container of the Track File `r`
+/// reads, in file order, handed to `each` with the reader, until `each`
+/// returns `false`: the Generic Container essence elements and encrypted
+/// triplets of the essence partitions of the BodySID of the first one
+/// (fill items, system items and other items are skipped). Only keys,
+/// lengths and the fixed items of a triplet are read here; `each` reads
+/// what it needs of a value, the reader's position aside. Partitions are
+/// walked item by item rather than through the index table: each item's
+/// key and length are read either way, and a wrong index table (which
+/// has checks of its own) cannot hide an element.
+///
+/// `Err` says why the walk stopped early (the partitions cannot be found,
+/// the header metadata and index table a partition pack gives run past
+/// its partition, an item runs past its partition, a triplet cannot be
+/// read).
+pub fn essence_elements_each<R: Read + Seek>(
+    r: &mut R,
+    mut each: impl FnMut(&mut R, EssenceItem) -> bool,
+) -> Result<(), String> {
+    let unreadable = || "the partitions of the file cannot be found".to_string();
+    let header_at = smpte_mxf::seek_header_partition(r).map_err(|_| unreadable())?;
+    let file_len = r.seek(SeekFrom::End(0)).map_err(|_| unreadable())?;
+    let packs = partitions(r, header_at, file_len).ok_or_else(unreadable)?;
+    let Some(sid) = packs.iter().find(|p| p.has_essence()).map(|p| p.body_sid) else {
+        return Ok(());
+    };
+    let broken =
+        |at: u64| format!("the item at byte {at} cannot be read or runs past its partition");
+    for (i, p) in packs.iter().enumerate() {
+        if !p.has_essence() || p.body_sid != sid {
+            continue;
+        }
+        let end = packs.get(i + 1).map_or(file_len, |n| n.at);
+        let mut pos = p.essence_at();
+        if pos > end {
+            return Err(format!(
+                "the partition at byte {} gives more header metadata and index table bytes \
+                 (HeaderByteCount {}, IndexByteCount {}) than the partition holds",
+                p.at, p.header_byte_count, p.index_byte_count
+            ));
+        }
+        while klv_fits(pos, end) {
+            let mut key = [0u8; 16];
+            let kl = r
+                .seek(SeekFrom::Start(pos))
+                .ok()
+                .and_then(|_| r.read_exact(&mut key).ok())
+                .and_then(|()| read_ber(r));
+            let Some((len, len_size)) = kl else {
+                return Err(broken(pos));
+            };
+            // The Random Index Pack after the footer is not essence.
+            if key[..4] == [0x06, 0x0e, 0x2b, 0x34]
+                && key[8..14] == [0x0d, 0x01, 0x02, 0x01, 0x01, 0x11]
+            {
+                break;
+            }
+            let value_at = pos + 16 + len_size;
+            let Some(next) = value_at.checked_add(len).filter(|n| *n <= end) else {
+                return Err(broken(pos));
+            };
+            let item = if key[..5] == [0x06, 0x0e, 0x2b, 0x34, 0x01]
+                && key[8..12] == [0x0d, 0x01, 0x03, 0x01]
+            {
+                Some(EssenceItem::Element {
+                    at: pos,
+                    key,
+                    value_at,
+                    len,
+                })
+            } else if is_encrypted_triplet_key(&key) {
+                Some(EssenceItem::Triplet(
+                    triplet_fields(r, pos, value_at, next).ok_or_else(|| broken(pos))?,
+                ))
+            } else {
+                None
+            };
+            if let Some(item) = item {
+                if !each(r, item) {
+                    return Ok(());
+                }
+            }
+            pos = next;
+        }
+    }
+    Ok(())
+}
+
 /// What the items of an encrypted triplet (ST 429-6) hold, as
 /// [`first_encrypted_triplets`] reads them. The Encrypted Source Value
 /// itself is not read, only where it is.
@@ -3858,6 +3962,40 @@ mod tests {
         }
         parts.push(part(0x04, 0, 0, vec![], vec![]));
         parts
+    }
+
+    /// The picture elements [`essence_elements_each`] finds in `bytes`, or
+    /// why it stopped.
+    fn walk(bytes: Vec<u8>) -> (usize, Result<(), String>) {
+        let mut n = 0;
+        let walked = essence_elements_each(&mut Cursor::new(bytes), |_, item| {
+            assert!(matches!(item, EssenceItem::Element { .. }));
+            n += 1;
+            true
+        });
+        (n, walked)
+    }
+
+    #[test]
+    fn every_essence_element_is_walked() {
+        let (n, walked) = walk(file(&frame_layout(&[3, 2])));
+        assert_eq!((n, walked), (5, Ok(())));
+    }
+
+    /// A partition pack whose HeaderByteCount and IndexByteCount run past
+    /// its partition does not hide its elements: the walk says so.
+    #[test]
+    fn a_partition_whose_byte_counts_run_past_it_stops_the_walk() {
+        let mut bytes = file(&frame_layout(&[3, 2]));
+        // The second body partition (the first of essence after the
+        // first index): its IndexByteCount, at byte 40 of the pack value.
+        let at = pack_values(&bytes)[3];
+        bytes[at + 40..at + 48].copy_from_slice(&1_000_000u64.to_be_bytes());
+        let (n, walked) = walk(bytes);
+        assert_eq!(n, 3);
+        let why = walked.unwrap_err();
+        assert!(why.contains("IndexByteCount 1000000"), "{why}");
+        assert!(why.contains("than the partition holds"), "{why}");
     }
 
     #[test]

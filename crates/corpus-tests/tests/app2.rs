@@ -81,6 +81,19 @@ fn app2_component_depth_missing() {
 }
 
 #[test]
+fn app2e_2016_component_depth_missing() {
+    let xml = at_30000_1001(&read(&format!(
+        "Application2/{BLACKL}_SubDescriptorError_componentDepth_missing.xml"
+    )))
+    .replace(APP2_2013, "http://www.smpte-ra.org/schemas/2067-21/2016");
+    let issues = validate_xml(&xml);
+    assert!(
+        has(&issues, "ST2067-20:2016:6.1.2.3.1/ComponentDepth"),
+        "{issues:#?}"
+    );
+}
+
+#[test]
 fn app2_ref_levels_do_not_match_component_depth() {
     let issues = validate(&format!(
         "Application2/{BLACKL}_SubDescriptorError_componentDepth_mismatch.xml"

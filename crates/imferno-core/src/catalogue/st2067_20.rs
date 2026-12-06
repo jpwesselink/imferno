@@ -487,11 +487,11 @@ pub static StoredSize: Rule<E> = Rule {
 };
 
 /// How the codestream rules read the essence: said in each of them.
-macro_rules! first_frame {
+macro_rules! every_frame {
     ($text:literal) => {
         concat!(
             $text,
-            " Read from the codestream of the first frame of each Image Track File the CPL's Main Image Virtual Track plays; the other frames are not read. A first frame imferno does not read (its picture element not found or longer than 64 MiB, a main header or tile-part header over 1 MiB, more than 4096 tile-parts) is named in IMFERNO:Mxf/CodestreamNotChecked. An encrypted Track File (ST 429-6) is read only when its frame is plaintext: every Plaintext Offset equal to its Source Length, or a CipherAlgorithm of all zeros (no cipher); another is named in IMFERNO:Package/EncryptedEssenceNotChecked."
+            " Read from the codestream of every frame (every field of an interlaced picture) of each Image Track File the CPL's Main Image Virtual Track plays: its main header and tile-part headers, not its tile data. A rule broken in several frames is reported once per Track File, at the first of them, with how many frames break it (frames are numbered from 1). A frame imferno does not read (a main header or tile-part header over 1 MiB, more than 4096 tile-parts, an item that cannot be read or runs past its partition, a partition whose HeaderByteCount and IndexByteCount run past it, frames of more than 1024 different headers or whose different headers take more than 64 MiB to keep) is named in IMFERNO:Mxf/CodestreamNotChecked. So are the frames the browser does not read: of a Track File over 64 MiB it reads only the first frame, of a smaller one the frames up to a quarter of what it reads of one file. An encrypted Track File (ST 429-6) is read where its frames are plaintext: every triplet when the CipherAlgorithm is all zeros (no cipher), else each triplet whose Plaintext Offset equals its Source Length; another is named in IMFERNO:Package/EncryptedEssenceNotChecked."
         )
     };
 }
@@ -500,11 +500,11 @@ macro_rules! first_frame {
 pub static FrameNotOneCodestream: Rule<E> = Rule {
     name: "FrameNotOneCodestream",
     category: Category::Encoding,
-    description: "The first picture element of an Image Track File is not one JPEG 2000 codestream: it does not start with SOC, its main header or tile-parts cannot be followed to an EOC marker, it has no tile-part, or bytes follow that EOC.",
+    description: "A picture element of an Image Track File is not one JPEG 2000 codestream: it does not start with SOC, its main header or tile-parts cannot be followed to an EOC marker, it has no tile-part, or bytes follow that EOC.",
     example: Some("picture element: SOC … EOC, then 3 more bytes"),
     editions: &[
-        checked(E::V2013, "5.1.4.1", Shall).verified().interpret(first_frame!("Each frame (progressive) or field (interlaced) is one codestream, which the ST 422 wrapping of §6.1.2 (frame wrapping, or one field per element) puts in one picture element: the element value is read as one codestream from SOC to EOC, following the tile-parts by their Psot."), None),
-        checked(E::V2016, "5.1.4.1", Shall).verified().interpret(first_frame!("Each frame (progressive) or field (interlaced) is one codestream, which the ST 422 wrapping of §6.1.2 (frame wrapping, or one field per element) puts in one picture element: the element value is read as one codestream from SOC to EOC, following the tile-parts by their Psot."), None),
+        checked(E::V2013, "5.1.4.1", Shall).verified().interpret(every_frame!("Each frame (progressive) or field (interlaced) is one codestream, which the ST 422 wrapping of §6.1.2 (frame wrapping, or one field per element) puts in one picture element: the element value is read as one codestream from SOC to EOC, following the tile-parts by their Psot."), None),
+        checked(E::V2016, "5.1.4.1", Shall).verified().interpret(every_frame!("Each frame (progressive) or field (interlaced) is one codestream, which the ST 422 wrapping of §6.1.2 (frame wrapping, or one field per element) puts in one picture element: the element value is read as one codestream from SOC to EOC, following the tile-parts by their Psot."), None),
     ],
 };
 
@@ -515,8 +515,8 @@ pub static CodestreamSubDescriptorMismatch: Rule<E> = Rule {
     description: "An item of the JPEG 2000 Picture Sub Descriptor in the Track File header (Rsiz, Xsiz to YTOsiz, Csiz, PictureComponentSizing, CodingStyleDefault, QuantizationDefault) differs from the value in the main header of the codestream.",
     example: Some("<Csiz>4</Csiz>  <!-- the codestream's SIZ has 3 components -->"),
     editions: &[
-        checked(E::V2013, "6.1.2", Shall).verified().interpret(first_frame!("Image Track Files conform to ST 422, whose sub-descriptor (ST 422:2013 8.2) holds the values of the codestream's main header: each item present is compared with the SIZ, COD, QCD and CAP marker segments. An item that is absent is not compared."), None),
-        checked(E::V2016, "6.1.2", Shall).verified().interpret(first_frame!("Image Track Files conform to ST 422, whose sub-descriptor (ST 422:2014 8.2) holds the values of the codestream's main header: each item present is compared with the SIZ, COD, QCD and CAP marker segments. An item that is absent is not compared."), None),
+        checked(E::V2013, "6.1.2", Shall).verified().interpret(every_frame!("Image Track Files conform to ST 422, whose sub-descriptor (ST 422:2013 8.2) holds the values of the codestream's main header: each item present is compared with the SIZ, COD, QCD and CAP marker segments. An item that is absent is not compared."), None),
+        checked(E::V2016, "6.1.2", Shall).verified().interpret(every_frame!("Image Track Files conform to ST 422, whose sub-descriptor (ST 422:2014 8.2) holds the values of the codestream's main header: each item present is compared with the SIZ, COD, QCD and CAP marker segments. An item that is absent is not compared."), None),
     ],
 };
 
@@ -527,8 +527,8 @@ pub static ComponentDepthValue: Rule<E> = Rule {
     description: "The ComponentDepth of the CDCI descriptor in the Track File header is not the bit depth of the codestream's components (Ssiz + 1).",
     example: Some("<ComponentDepth>8</ComponentDepth>  <!-- the codestream's SIZ has Ssiz 9: 10 bits -->"),
     editions: &[
-        checked(E::V2013, "6.1.2.3.1", Shall).verified().interpret(first_frame!("The pixel bit depth used is that of the codestream's components (low 7 bits of Ssiz, plus one); each component is compared."), None),
-        checked(E::V2016, "6.1.2.3.1", Shall).verified().interpret(first_frame!("The pixel bit depth used is that of the codestream's components (low 7 bits of Ssiz, plus one); each component is compared."), None),
+        checked(E::V2013, "6.1.2.3.1", Shall).verified().interpret(every_frame!("The pixel bit depth used is that of the codestream's components (low 7 bits of Ssiz, plus one); each component is compared."), None),
+        checked(E::V2016, "6.1.2.3.1", Shall).verified().interpret(every_frame!("The pixel bit depth used is that of the codestream's components (low 7 bits of Ssiz, plus one); each component is compared."), None),
     ],
 };
 

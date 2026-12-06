@@ -827,7 +827,7 @@ export default function ImfPlayground() {
                     <h2 className={cardTitle}>Check your own package</h2>
                     <p className="m-0 mb-3 text-xs text-zinc-500 dark:text-zinc-400">
                         Checks the package in your browser; nothing is uploaded. Of each MXF file it reads only the parts the
-                        checks need (partitions, header metadata, index tables, Random Index Pack, first JPEG 2000 frame), at
+                        checks need (partitions, header metadata, index tables, Random Index Pack, JPEG 2000 frame headers), at
                         most 64 MiB in 10 000 reads. Checks past that, and the essence scans of a file over 64 MiB, are left to
                         the <a href={`${base}reference/cli`} className="underline underline-offset-2 hover:text-amber-600">command line tool</a>; the report says when.
                     </p>

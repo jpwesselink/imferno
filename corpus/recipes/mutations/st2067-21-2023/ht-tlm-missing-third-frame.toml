@@ -1,0 +1,29 @@
+format = 5
+name = "ht-tlm-missing-third-frame"
+case = "mutations/st2067-21-2023/ht-tlm-missing-third-frame"
+seed = 9
+description = 'The App #2E 2023 "app2e2023-uhd-ht" package with one change: in the picture Track File, the TLM marker segment is left out of the JPEG 2000 codestream of essence element 3. This breaks ST 2067-21:2023 Annex I (ht tlm missing), reported as an error.'
+expect = "ST2067-21:2023:I/HtTlmMissing Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+width = 3840
+height = 2160
+ht = true
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2023"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/codestream#2/TLM"
+value = "remove"

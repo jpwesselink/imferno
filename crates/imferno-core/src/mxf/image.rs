@@ -17,11 +17,13 @@ use crate::diagnostics::{Location, ValidationIssue};
 use crate::mxf::audio_mca::{extract_field, parse_ul_bytes};
 
 /// Whether the RegXML is that of an Image Track File: it carries a picture
-/// descriptor.
+/// descriptor. The Generic Picture Essence Descriptor of ST 377-1 is the
+/// set `PictureDescriptor` of the Groups register.
 pub fn is_image(regxml: &str) -> bool {
     [
         ":RGBADescriptor",
         ":CDCIDescriptor",
+        ":PictureDescriptor",
         ":GenericPictureEssenceDescriptor",
     ]
     .iter()

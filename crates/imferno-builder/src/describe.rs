@@ -800,7 +800,18 @@ fn track_change(role: &str, field: &str, value: &str) -> Said {
             None => format!("essence element {} is set to {}", k + 1, item_value(v)),
         });
     }
-    if let Some(op) = field.strip_prefix("codestream/") {
+    let one = field
+        .strip_prefix("codestream#")
+        .and_then(|r| r.split_once('/'))
+        .and_then(|(n, op)| Some((n.parse::<usize>().ok()?, op)));
+    if let Some((only, op)) = one
+        .map(|(n, op)| (Some(n), op))
+        .or_else(|| field.strip_prefix("codestream/").map(|op| (None, op)))
+    {
+        let each = only.map_or_else(
+            || "each JPEG 2000 codestream".to_string(),
+            |n| format!("the JPEG 2000 codestream of essence element {}", n + 1),
+        );
         let bytes = |h: &str| {
             h.as_bytes()
                 .chunks(2)
@@ -810,13 +821,13 @@ fn track_change(role: &str, field: &str, value: &str) -> Said {
         };
         return track(match (op, v) {
             ("tile_parts", "one") => {
-                "each JPEG 2000 codestream holds all its tile data in one tile-part".into()
+                format!("{each} holds all its tile data in one tile-part")
             }
             ("tile_parts", n) => {
-                format!("each JPEG 2000 codestream holds its tile data in {n} tile-parts")
+                format!("{each} holds its tile data in {n} tile-parts")
             }
             ("trailing", _) => format!(
-                "each JPEG 2000 codestream is followed by the bytes {} in its picture element",
+                "{each} is followed by the bytes {} in its picture element",
                 bytes(v.trim_start_matches("hex:"))
             ),
             (m, _) if m.starts_with("patch/") => {
@@ -825,7 +836,7 @@ fn track_change(role: &str, field: &str, value: &str) -> Said {
                 let at: usize = at.parse().unwrap_or(0);
                 let n = h.len() / 2;
                 format!(
-                    "{} of the {} marker segment of each JPEG 2000 codestream {} set to {}",
+                    "{} of the {} marker segment of {each} {} set to {}",
                     if n == 1 {
                         format!("byte {} of the body", at + 1)
                     } else {
@@ -837,10 +848,10 @@ fn track_change(role: &str, field: &str, value: &str) -> Said {
                 )
             }
             (m, "remove") => {
-                format!("the {m} marker segment is left out of each JPEG 2000 codestream")
+                format!("the {m} marker segment is left out of {each}")
             }
             (m, _) => format!(
-                "each JPEG 2000 codestream has a {m} marker segment in its main header, of the body {}",
+                "{each} has a {m} marker segment in its main header, of the body {}",
                 bytes(v.trim_start_matches("add:hex:"))
             ),
         });

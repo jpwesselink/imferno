@@ -1,0 +1,26 @@
+format = 5
+name = "frame-not-one-codestream-third-frame"
+case = "mutations/st2067-20-2013/frame-not-one-codestream-third-frame"
+seed = 1
+description = "The App #2 2013 base package with one change: in the picture Track File, the JPEG 2000 codestream of essence element 3 is followed by the bytes FF 4F FF D9 in its picture element. This breaks ST 2067-20:2013 §5.1.4.1 (frame not one codestream), reported as an error."
+expect = "ST2067-20:2013:5.1.4.1/FrameNotOneCodestream Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2013"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/codestream#2/trailing"
+value = "hex:ff4fffd9"

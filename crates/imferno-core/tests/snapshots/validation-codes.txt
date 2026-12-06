@@ -1357,6 +1357,11 @@ ST2067-21/Jpeg2000SubDescriptorMissing | 2016 | absent
 ST2067-21/Jpeg2000SubDescriptorMissing | 2020 | ST2067-21:2020:6.5.1/Jpeg2000SubDescriptorMissing | Error | shall | verified
 ST2067-21/Jpeg2000SubDescriptorMissing | 2023 | ST2067-21:2023:6.5.1/Jpeg2000SubDescriptorMissing | Error | shall | verified
 ST2067-21/Jpeg2000SubDescriptorMissing | 2026 | ST2067-21:2026:7.5.1/Jpeg2000SubDescriptorMissing | Error | shall | verified
+ST2067-21/DescriptorNotCdciOrRgba | 2014 | absent
+ST2067-21/DescriptorNotCdciOrRgba | 2016 | absent
+ST2067-21/DescriptorNotCdciOrRgba | 2020 | ST2067-21:2020:6.1.1/DescriptorNotCdciOrRgba | Error | shall | verified
+ST2067-21/DescriptorNotCdciOrRgba | 2023 | ST2067-21:2023:6.1.1/DescriptorNotCdciOrRgba | Error | shall | verified
+ST2067-21/DescriptorNotCdciOrRgba | 2026 | ST2067-21:2026:7.1.2/DescriptorNotCdciOrRgba | Error | shall | verified
 ST2067-21/Sampling444 | 2014 | absent
 ST2067-21/Sampling444 | 2016 | absent
 ST2067-21/Sampling444 | 2020 | ST2067-21:2020:5.2.2.8/Sampling444 | Error | shall | verified

@@ -28,7 +28,7 @@ mod codestream;
 mod descriptor_extras;
 mod profile;
 
-pub use codestream::{codestream_issues, FirstFrame, ImageEssence};
+pub use codestream::{codestream_issues, read_image_essence, Frame, Frames, ImageEssence, Wrapped};
 
 use super::app2::App2Edition;
 use super::{
@@ -1372,6 +1372,7 @@ impl App2E {
             }
             self.check_descriptor_sizes(cpl, ed, issues);
         }
+        self.check_descriptor_classes(cpl, issues);
     }
 
     /// Validate an RGBA (RGB) picture descriptor.
@@ -4628,6 +4629,67 @@ mod image_item_tests {
         assert!(found.contains("8f05bbd7-6528-493d-a521-061a866bb35f"));
         assert!(
             descriptor_extras::stereoscopic_descriptors(&parse_cpl(HT_CPL).unwrap()).is_empty()
+        );
+    }
+
+    /// The CPL's copy of the main image descriptor is a CDCI or an RGBA
+    /// descriptor (2020 and 2023 §6.1.1, 2026 §7.1.2).
+    #[test]
+    fn main_image_descriptor_is_cdci_or_rgba() {
+        let generic = HT_CPL
+            .replace("<r0:RGBADescriptor>", "<r0:PictureDescriptor>")
+            .replace("</r0:RGBADescriptor>", "</r0:PictureDescriptor>");
+        for (e, code) in [
+            (
+                App2EEdition::V2020,
+                "ST2067-21:2020:6.1.1/DescriptorNotCdciOrRgba",
+            ),
+            (
+                App2EEdition::V2023,
+                "ST2067-21:2023:6.1.1/DescriptorNotCdciOrRgba",
+            ),
+            (
+                App2EEdition::V2026,
+                "ST2067-21:2026:7.1.2/DescriptorNotCdciOrRgba",
+            ),
+        ] {
+            let found: Vec<ValidationIssue> = issues(e, &generic)
+                .into_iter()
+                .filter(|i| i.code == code)
+                .collect();
+            assert_eq!(found.len(), 1, "{e:?}");
+            assert!(found[0]
+                .detail
+                .as_deref()
+                .unwrap_or_default()
+                .contains("is a PictureDescriptor"));
+            assert!(!issues(e, HT_CPL).iter().any(|i| i.code == code));
+        }
+        for e in [App2EEdition::V2014, App2EEdition::V2016] {
+            assert!(!issues(e, &generic)
+                .iter()
+                .any(|i| i.code.ends_with("/DescriptorNotCdciOrRgba")));
+        }
+        // A MultipleDescriptor around one RGBA descriptor is read as that
+        // one, as in the Track File.
+        let multiple = HT_CPL
+            .replace(
+                "<r0:RGBADescriptor>",
+                "<r0:MultipleDescriptor><r1:FileDescriptors><r0:RGBADescriptor>",
+            )
+            .replace(
+                "</r0:RGBADescriptor>",
+                "</r0:RGBADescriptor></r1:FileDescriptors></r0:MultipleDescriptor>",
+            );
+        assert!(!issues(App2EEdition::V2020, &multiple)
+            .iter()
+            .any(|i| i.code.ends_with("/DescriptorNotCdciOrRgba")));
+        let classes = descriptor_extras::descriptor_classes(&multiple).unwrap();
+        assert_eq!(
+            classes
+                .get("8f05bbd7-6528-493d-a521-061a866bb35f")
+                .map(String::as_str),
+            Some("RGBADescriptor")
         );
     }
 

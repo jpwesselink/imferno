@@ -5927,12 +5927,12 @@ impl Imferno {
                                         })
                                         .unwrap_or_default(),
                                 );
-                            // The first frame of a JPEG 2000 Image Track
-                            // File, for the codestream checks of the
-                            // Application #2 and #2E CPLs that play it (run
-                            // once every file is read). An encrypted frame
-                            // is read only when it is all plaintext, or
-                            // the cipher is none. A frame that is not read
+                            // The frames of a JPEG 2000 Image Track File,
+                            // for the codestream checks of the Application
+                            // #2 and #2E CPLs that play it (run once every
+                            // file is read). An encrypted frame is read
+                            // only when it is all plaintext, or the cipher
+                            // is none. A frame that is not read
                             // gets the CodestreamNotChecked notice; an
                             // encrypted one is named in
                             // EncryptedEssenceNotChecked instead.
@@ -5942,13 +5942,50 @@ impl Imferno {
                             .flatten()
                             .map(|h| h.descriptor)
                             .filter(crate::mxf::j2k::is_j2k_descriptor);
-                            use crate::validation::FirstFrame;
-                            let mut first_frame: Option<FirstFrame> = None;
-                            let mut frame_at = None;
-                            // The key of the first picture element; not
-                            // for encrypted essence (its key is the
-                            // triplet's).
-                            let mut frame_key = None;
+                            use crate::validation::{Frame, ImageEssence, Wrapped};
+                            // Every picture element is read, its headers
+                            // only. By random access (the browser) a file
+                            // over ESSENCE_SCAN_MAX_LEN has only its first
+                            // read, and a smaller one as many as fit in a
+                            // quarter of its read limits, leaving the rest
+                            // to the other checks; CodestreamNotChecked
+                            // names the frames not read.
+                            let stop = || {
+                                if !file.is_random_access() {
+                                    None
+                                } else if file.len().unwrap_or(u64::MAX) > ESSENCE_SCAN_MAX_LEN {
+                                    Some(format!(
+                                        "the browser reads only the first frame of a Track File \
+                                         over {} MiB",
+                                        ESSENCE_SCAN_MAX_LEN >> 20
+                                    ))
+                                } else if file.reads_past(4) {
+                                    Some(
+                                        "the browser stops reading frames at a quarter of what \
+                                         it reads of one file"
+                                            .to_string(),
+                                    )
+                                } else {
+                                    None
+                                }
+                            };
+                            let read = |descriptor, wrapped| match reader() {
+                                Ok(mut r) => crate::validation::read_image_essence(
+                                    &mut r,
+                                    path.clone(),
+                                    descriptor,
+                                    wrapped,
+                                    stop,
+                                ),
+                                Err(e) => ImageEssence::single(
+                                    path.clone(),
+                                    Some(descriptor),
+                                    None,
+                                    None,
+                                    Frame::NotRead(format!("the file could not be read: {e}")),
+                                ),
+                            };
+                            let mut essence: Option<ImageEssence> = None;
                             if encrypted {
                                 let triplets = reader()
                                     .ok()
@@ -5964,70 +6001,37 @@ impl Imferno {
                                     && crate::mxf::encryption::plaintext_readable(
                                         &regxml, &triplets,
                                     );
-                                if readable_image && j2k_descriptor.is_some() {
-                                    first_frame = Some(
-                                        reader()
-                                            .ok()
-                                            .and_then(|mut r| {
-                                                crate::mxf::j2k::plaintext_frame(&mut r, &triplets)
-                                            })
-                                            .map_or_else(
-                                                || {
-                                                    FirstFrame::NotRead(
-                                                        "the plaintext of its first encrypted \
-                                                         triplet could not be read (no triplet, \
-                                                         an Encrypted Source Value shorter than \
-                                                         its Source Length, or a frame longer \
-                                                         than 64 MiB)"
-                                                            .into(),
-                                                    )
-                                                },
-                                                |v| FirstFrame::parse(&v),
-                                            ),
-                                    );
-                                    frame_at = triplets.first().map(|t| t.at);
-                                } else if j2k_descriptor.is_some() {
-                                    // Its header metadata is not
-                                    // encrypted, and is checked.
-                                    first_frame = Some(FirstFrame::Encrypted);
+                                if let Some(descriptor) = j2k_descriptor {
+                                    essence = Some(if readable_image {
+                                        // Each triplet whose plaintext is
+                                        // all of its frame is read.
+                                        let no_cipher = crate::mxf::encryption::plaintext_readable(
+                                            &regxml,
+                                            &[],
+                                        );
+                                        read(descriptor, Wrapped::Plaintext { no_cipher })
+                                    } else {
+                                        // Its header metadata is not
+                                        // encrypted, and is checked.
+                                        ImageEssence::single(
+                                            path.clone(),
+                                            Some(descriptor),
+                                            triplets.first().map(|t| t.at),
+                                            None,
+                                            Frame::Encrypted,
+                                        )
+                                    });
                                 }
                                 if !readable_image
                                     && !encrypted_essence.iter().any(|(id, _)| *id == asset.id)
                                 {
                                     encrypted_essence.push((asset.id, path.clone()));
                                 }
-                            } else if j2k_descriptor.is_some() {
-                                first_frame = Some(
-                                    match reader().ok().and_then(|mut r| {
-                                        crate::mxf::partitions::first_essence_element_keyed(&mut r)
-                                    }) {
-                                        Some((at, key, v)) => {
-                                            frame_at = Some(at);
-                                            frame_key = Some(key);
-                                            FirstFrame::parse(&v)
-                                        }
-                                        None => FirstFrame::NotRead(
-                                            "its first picture element was not found in the \
-                                             first partition that holds essence, runs past that \
-                                             partition, or is longer than 64 MiB"
-                                                .into(),
-                                        ),
-                                    },
-                                );
+                            } else if let Some(descriptor) = j2k_descriptor {
+                                essence = Some(read(descriptor, Wrapped::Plain));
                             }
-                            if let (Some(descriptor), Some(codestream)) =
-                                (j2k_descriptor, first_frame)
-                            {
-                                image_essence.insert(
-                                    asset.id,
-                                    crate::validation::ImageEssence {
-                                        path: path.clone(),
-                                        frame_at,
-                                        frame_key,
-                                        descriptor: Some(descriptor),
-                                        codestream,
-                                    },
-                                );
+                            if let Some(essence) = essence {
+                                image_essence.insert(asset.id, essence);
                             }
                             // ST 2067-2 §5.5 Ancillary Data Track Files and the
                             // Track Files of AncillaryDataSequence (§6.3.4) and

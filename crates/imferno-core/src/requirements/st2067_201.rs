@@ -89,7 +89,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     c(&["5.9", "5.9", "5.9"], Should, "Reference Image Edit Rate is present", &["ReferenceItemMissing"]),
     c(&["5.9", "5.9", "5.9"], Should, "Reference Audio Alignment Level is present", &["ReferenceItemMissing"]),
     c(&["5.10.1", "5.10.1", ""], Shall, "An IAB Track File uses the MCA Label framework of ST 377-4 as Annex C extends it", LABEL_FRAMEWORK_2012),
-    c(&["", "", "5.10.1"], Shall, "An IAB Track File uses the MCA Label framework of ST 377-4 as Annex C extends it", LABEL_FRAMEWORK_2021),
+    part(&["", "", "5.10.1"], Shall, "An IAB Track File uses the MCA Label framework of ST 377-4 as Annex C extends it", "the ST 377-4:2021 item rules run when the edition is pinned or the CPL's IAB descriptor shows ST 2067-201:2026 (IABMaxObjectCount or an IABChannelSubDescriptor); under an assumed :2026 the labels are checked against ST 377-4:2012", LABEL_FRAMEWORK_2021),
     c(&["5.10.2", "5.10.2", "5.10.2"], Shall, "An IAB Track File has exactly one IAB Soundfield Label SubDescriptor", &["SubDescriptorMissing", "SubDescriptorDuplicate"]),
     part(&["", "", "5.10.2"], Should, "An IAB Track File has an IAB Channel SubDescriptor for each channel of each BedDefinition", "whether there are IAB Channel SubDescriptors is reported; which channels the BedDefinitions have needs the bitstream to be decoded, which imferno does not do", &["IabChannelSubDescriptorRecommended"]),
     c(&["5.10.2", "5.10.2", "5.10.2"], ShallNot, "No AudioChannel, SoundfieldGroup or GroupOfSoundfieldGroups label SubDescriptors", &["ForbiddenMCASubDescriptor"]),

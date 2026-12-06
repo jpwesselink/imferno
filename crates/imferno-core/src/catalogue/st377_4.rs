@@ -94,7 +94,7 @@ pub static RFC5646SpokenLanguageSyntax: Rule<E> = Rule {
 };
 
 /// What the 2021-only item rules read.
-const LABEL_ITEMS_2021: &str = "Checked on every MCA label sub-descriptor of the Track File (in an IMF package only an IAB Track File under ST 2067-201:2026 uses this edition). An item counts as present when the set carries it.";
+const LABEL_ITEMS_2021: &str = "Checked on every MCA label sub-descriptor of the Track File (in an IMF package only an IAB Track File under a determined (pinned, or shown by the CPL) ST 2067-201:2026 uses this edition; under an assumed :2026 the labels are checked against ST 377-4:2012). An item counts as present when the set carries it.";
 
 /// MCA Partition Number shall be present if and only if MCA Partition Kind is present (2021 §6.3.12).
 pub static MCAPartitionNumberKindUnpaired: Rule<E> = Rule {
@@ -140,7 +140,7 @@ pub static SpokenLanguageAttributeWithoutLanguage: Rule<E> = Rule {
     example: Some("<MCASpokenLanguageAttribute>ORIGINAL</MCASpokenLanguageAttribute>  <!-- no <RFC5646SpokenLanguage> -->"),
     editions: &[
         absent(E::V2012).verified(),
-        checked(E::V2021, "6.3.19", Shall).interpret("Checked on every MCA label sub-descriptor of the Track File (in an IMF package only an IAB Track File under ST 2067-201:2026 uses this edition). An empty RFC 5646 Spoken Language counts as null.", None),
+        checked(E::V2021, "6.3.19", Shall).interpret("Checked on every MCA label sub-descriptor of the Track File (in an IMF package only an IAB Track File under a determined (pinned, or shown by the CPL) ST 2067-201:2026 uses this edition; under an assumed :2026 the labels are checked against ST 377-4:2012). An empty RFC 5646 Spoken Language counts as null.", None),
     ],
 };
 

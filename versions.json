@@ -105,10 +105,6 @@
     {
       "label": "#223 fix/iab-2026-partitions",
       "path": "/pr-223/"
-    },
-    {
-      "label": "#242 feat/st2067-21-levels-maxcll",
-      "path": "/pr-242/"
     }
   ],
   "latest": "/v3.0.1/"

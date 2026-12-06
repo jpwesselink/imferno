@@ -1,6 +1,6 @@
 {
   "counts": {
-    "checkedRequirements": 1048,
+    "checkedRequirements": 1047,
     "checkedRequirementsEditionExplicit": 433,
     "checkedRequirementsWithTests": 916,
     "rules": 746,
@@ -31941,6 +31941,7 @@
       "edition": "2026",
       "editionExplicit": false,
       "n": 1,
+      "reason": "the ST 377-4:2021 item rules run when the edition is pinned or the CPL's IAB descriptor shows ST 2067-201:2026 (IABMaxObjectCount or an IABChannelSubDescriptor); under an assumed :2026 the labels are checked against ST 377-4:2012",
       "rules": [
         "ST2067-201:2026:5.10.2/SubDescriptorMissing",
         "ST2067-201:2026:5.10.2/SubDescriptorDuplicate",
@@ -31962,7 +31963,7 @@
         "ST377-4/AdditionalLanguageAttributesCount"
       ],
       "spec": "ST 2067-201",
-      "status": "Covered",
+      "status": "Not covered",
       "strength": "shall",
       "summary": "An IAB Track File uses the MCA Label framework of ST 377-4 as Annex C extends it",
       "testedInEdition": false,

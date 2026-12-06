@@ -35,7 +35,7 @@ check; n/m\* counts those no software can check from the files.
 | [ST 2067-50 Application #5 ACES](/imferno/pr-246/reference/requirements/st2067-50) | [2018](/imferno/pr-246/reference/requirements/st2067-50#2018) | 30 / 47+ ST 2067-2:2016 94 / 115+ ST 2065-5:2016 31 / 45 | — | 7 |
 | [ST 2067-201 IAB](/imferno/pr-246/reference/requirements/st2067-201) | [2019](/imferno/pr-246/reference/requirements/st2067-201#2019) | 21 / 37 | 6 / 6 | 3 |
 | [2021](/imferno/pr-246/reference/requirements/st2067-201#2021) | 20 / 36 | 6 / 6 | 3 |
-| [2026](/imferno/pr-246/reference/requirements/st2067-201#2026) | 22 / 41 | 6 / 8 | 3 |
+| [2026](/imferno/pr-246/reference/requirements/st2067-201#2026) | 21 / 41 | 6 / 8 | 3 |
 | [ST 2067-202 ISXD](/imferno/pr-246/reference/requirements/st2067-202) | [2023](/imferno/pr-246/reference/requirements/st2067-202#2023) | 14 / 31 | — | 0 |
 | [ST 2067-203 S-ADM](/imferno/pr-246/reference/requirements/st2067-203) | [2023](/imferno/pr-246/reference/requirements/st2067-203#2023) | 31 / 54 | 6 / 8 | 2 |
 | [ST 2067-204 ADM](/imferno/pr-246/reference/requirements/st2067-204) | [2026-05](/imferno/pr-246/reference/requirements/st2067-204#2026-05) | 16 / 39 | 0 / 6 | 2 |
@@ -161,7 +161,7 @@ How requirements are counted:
 | [ST 429-9](/imferno/pr-246/reference/requirements/st429-9) | 2014 | 21 | 18 | 0 | 3 | 0 | 18 of 21 | 1 of 1 |
 | [ST 2067-201](/imferno/pr-246/reference/requirements/st2067-201) | 2019 | 40 | 21 | 0 | 16 | 3 | 21 of 37 | 6 of 6 |
 | [ST 2067-201](/imferno/pr-246/reference/requirements/st2067-201) | 2021 | 39 | 20 | 0 | 16 | 3 | 20 of 36 | 6 of 6 |
-| [ST 2067-201](/imferno/pr-246/reference/requirements/st2067-201) | 2026 | 44 | 22 | 0 | 19 | 3 | 22 of 41 | 6 of 8 |
+| [ST 2067-201](/imferno/pr-246/reference/requirements/st2067-201) | 2026 | 44 | 21 | 0 | 20 | 3 | 21 of 41 | 6 of 8 |
 | [ST 2067-202](/imferno/pr-246/reference/requirements/st2067-202) | 2023 | 31 | 14 | 0 | 17 | 0 | 14 of 31 | 0 of 0 |
 | [ST 2067-203](/imferno/pr-246/reference/requirements/st2067-203) | 2023 | 56 | 31 | 0 | 23 | 2 | 31 of 54 | 6 of 8 |
 | [ST 2067-204](/imferno/pr-246/reference/requirements/st2067-204) | 2026-05 | 41 | 16 | 0 | 23 | 2 | 16 of 39 | 0 of 6 |
@@ -200,7 +200,7 @@ What is measured, and what is not:
   have at least one positive test. The other 50 are listed in
   `xtask/known-untested.txt`, which may only shrink. A rule whose tests
   are all negative counts as untested (0 such rules now).
-- **Requirements**: of the 1048 requirements checked by rules,
+- **Requirements**: of the 1047 requirements checked by rules,
   916 have a positive test for each of their rules. A test
   that names a rule without an edition counts for every edition of that
   rule. In 433 of them each rule's test names the edition:

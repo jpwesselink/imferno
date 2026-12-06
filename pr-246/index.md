@@ -96,7 +96,7 @@ Per edition: shall and should requirements covered, of those that can be checked
 | [ST 2067-50](/imferno/pr-246/reference/requirements/st2067-50) | Application #5 ACES | [2018](/imferno/pr-246/reference/requirements/st2067-50#2018) | 30 / 47+ ST 2067-2:2016 94 / 115+ ST 2065-5:2016 31 / 45 | — | 7 |
 | [ST 2067-201](/imferno/pr-246/reference/requirements/st2067-201) | Immersive Audio Bitstream Level 0 Plug-in | [2019](/imferno/pr-246/reference/requirements/st2067-201#2019) | 21 / 37 | 6 / 6 | 3 |
 | [2021](/imferno/pr-246/reference/requirements/st2067-201#2021) | 20 / 36 | 6 / 6 | 3 |
-| [2026](/imferno/pr-246/reference/requirements/st2067-201#2026) | 22 / 41 | 6 / 8 | 3 |
+| [2026](/imferno/pr-246/reference/requirements/st2067-201#2026) | 21 / 41 | 6 / 8 | 3 |
 | [ST 2067-202](/imferno/pr-246/reference/requirements/st2067-202) | Isochronous Stream of XML Documents (ISXD) Plug-in | [2023](/imferno/pr-246/reference/requirements/st2067-202#2023) | 14 / 31 | — | 0 |
 | [ST 2067-203](/imferno/pr-246/reference/requirements/st2067-203) | Audio with Frame-based S-ADM Metadata Plug-in | [2023](/imferno/pr-246/reference/requirements/st2067-203#2023) | 31 / 54 | 6 / 8 | 2 |
 | [ST 2067-204](/imferno/pr-246/reference/requirements/st2067-204) | Audio with ADM Metadata Plug-in | [2026-05](/imferno/pr-246/reference/requirements/st2067-204#2026-05) | 16 / 39 | 0 / 6 | 2 |

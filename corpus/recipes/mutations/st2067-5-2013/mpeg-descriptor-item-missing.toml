@@ -1,0 +1,30 @@
+format = 5
+name = "mpeg-descriptor-item-missing"
+case = "mutations/st2067-5-2013/mpeg-descriptor-item-missing"
+seed = 51
+description = 'The App #2 2013 "app2v2013-unplayed-mpeg" package with one change: in the MPEG video Track File, the MaxGOP of the File Descriptor is removed. This breaks ST 2067-5:2013 §5.3 (mpeg descriptor item missing), reported as an error.'
+expect = "ST2067-5:2013:5.3/MpegDescriptorItemMissing Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[track_file]]
+role = "mpeg"
+kind = "mpeg"
+
+[[cpl]]
+app = "app2v2013"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/mpeg/item/descriptor/MaxGOP"
+value = "remove"

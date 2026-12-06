@@ -338,8 +338,9 @@ pub struct TrackSpec {
     /// `iab` (ST 2067-201 immersive audio), `sadm` (ST 2067-203 MGA S-ADM
     /// audio), `adm` (ST 2067-204 PCM audio with ADM metadata), `aces`
     /// (ST 2065-5 ACES pictures for ST 2067-50), `anc` (ST 436-1 ancillary
-    /// data, ST 2067-2 §5.5, in an AncillaryDataSequence) or `cdp` (the
-    /// same, in a CDPSequence whose parent is the first timed text track).
+    /// data, ST 2067-2 §5.5, in an AncillaryDataSequence), `cdp` (the
+    /// same, in a CDPSequence whose parent is the first timed text track)
+    /// or `mpeg` (ST 381-1 MPEG-2 video, 1920x1080 MP@HL I-frames).
     pub kind: String,
     /// Picture: the Application whose descriptor it is written for;
     /// default: that of the first CPL playing it.
@@ -852,7 +853,8 @@ impl Recipe {
                         }
                     }
                 }
-                "audio" | "timed-text" | "isxd" | "iab" | "sadm" | "adm" | "anc" | "cdp" => {
+                "audio" | "timed-text" | "isxd" | "iab" | "sadm" | "adm" | "anc" | "cdp"
+                | "mpeg" => {
                     if let Some(m) = &t.encryption {
                         // ST 429-6 wraps each element in an Encrypted
                         // Triplet, each ISXD frame. Not an IAB clip: its
@@ -896,7 +898,7 @@ impl Recipe {
                 other => {
                     return Err(invalid(format!(
                         "Track File {:?}: kind {other:?}; known: picture, audio, timed-text, \
-                         isxd, iab, sadm, adm, aces, anc, cdp",
+                         isxd, iab, sadm, adm, aces, anc, cdp, mpeg",
                         t.role
                     )))
                 }
@@ -1162,6 +1164,7 @@ impl Recipe {
         let mut stereo = false;
         let mut unplayed = false;
         let mut unplayed_anc = false;
+        let mut unplayed_mpeg = false;
         let mut encrypted_extra: Vec<String> = Vec::new();
         let mut showcase = false;
         let m = |field: &str, value: &str| MutationSpec {
@@ -1187,7 +1190,8 @@ impl Recipe {
                     Some(
                         t @ ("idx-missing" | "idx-lead" | "idx-footer" | "rip-missing"
                         | "header-open" | "rate-mismatch" | "mcatitle-missing" | "signed-cpl"
-                        | "signed-pkl" | "signed-scm" | "unplayed-anc" | "isxd-encrypted"),
+                        | "signed-pkl" | "signed-scm" | "unplayed-anc" | "unplayed-mpeg"
+                        | "isxd-encrypted"),
                     ),
                 ) => (t.to_string(), 2),
                 _ => (tokens[i].to_string(), 1),
@@ -1244,6 +1248,9 @@ impl Recipe {
                 // An Ancillary Data Track File of ST 436-1 ANC packets in
                 // the package that no CPL plays.
                 "unplayed-anc" => unplayed_anc = true,
+                // An MPEG-2 video Track File (ST 381-1) in the package that
+                // no CPL plays.
+                "unplayed-mpeg" => unplayed_mpeg = true,
                 // The audio's soundfield group in a group of soundfield
                 // groups (Main Program, ST 2067-2 §5.3.6.4).
                 "gosg" => mutations.push(MutationSpec {
@@ -1348,10 +1355,22 @@ impl Recipe {
             });
         }
 
+        if unplayed_mpeg {
+            track_files.push(TrackSpec {
+                role: "mpeg".into(),
+                kind: "mpeg".into(),
+                channels: None,
+                rate: track_files[0].rate.clone(),
+                ..track_files[1].clone()
+            });
+        }
+
         let mut roles: Vec<String> = track_files
             .iter()
             .map(|t| t.role.clone())
-            .filter(|r| r != "unplayed" && !(unplayed_anc && r == "anc"))
+            .filter(|r| {
+                r != "unplayed" && !(unplayed_anc && r == "anc") && !(unplayed_mpeg && r == "mpeg")
+            })
             .collect();
         if stereo {
             let mut right = track_files[0].clone();
@@ -2505,6 +2524,7 @@ fn descriptor_symbol(model: &TrackFileModel) -> &'static str {
         "ISXDDataEssenceDescriptor",
         "IABEssenceDescriptor",
         "MGASoundEssenceDescriptor",
+        "MPEGVideoDescriptor",
     ]
     .into_iter()
     .find(|s| model.sets(s).next().is_some())
@@ -3420,6 +3440,12 @@ impl Imp {
                     .build(),
                 k @ ("anc" | "cdp") => TrackFile::ancillary()
                     .cdp(k == "cdp")
+                    .seed(seed)
+                    .role(role)
+                    .edit_rate(q.num, q.den)
+                    .frames(frames)
+                    .build(),
+                "mpeg" => TrackFile::mpeg_video()
                     .seed(seed)
                     .role(role)
                     .edit_rate(q.num, q.den)

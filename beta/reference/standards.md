@@ -33,9 +33,9 @@ check; n/m\* counts those no software can check from the files.
 | [2023](/imferno/beta/reference/requirements/st2067-21#2023) | 78 / 88+ ST 2067-2:2020 93 / 113 | 2 / 2 | 15 |
 | [2026](/imferno/beta/reference/requirements/st2067-21#2026) | 77 / 87+ ST 2067-2:2020 93 / 113 | 3 / 3 | 15 |
 | [ST 2067-50 Application #5 ACES](/imferno/beta/reference/requirements/st2067-50) | [2018](/imferno/beta/reference/requirements/st2067-50#2018) | 30 / 47+ ST 2067-2:2016 94 / 115+ ST 2065-5:2016 31 / 45 | — | 7 |
-| [ST 2067-201 IAB](/imferno/beta/reference/requirements/st2067-201) | [2019](/imferno/beta/reference/requirements/st2067-201#2019) | 21 / 37 | 6 / 6 | 3 |
-| [2021](/imferno/beta/reference/requirements/st2067-201#2021) | 20 / 36 | 6 / 6 | 3 |
-| [2026](/imferno/beta/reference/requirements/st2067-201#2026) | 21 / 41 | 6 / 8 | 3 |
+| [ST 2067-201 IAB](/imferno/beta/reference/requirements/st2067-201) | [2019](/imferno/beta/reference/requirements/st2067-201#2019) | 26 / 37 | 6 / 6 | 3 |
+| [2021](/imferno/beta/reference/requirements/st2067-201#2021) | 25 / 36 | 6 / 6 | 3 |
+| [2026](/imferno/beta/reference/requirements/st2067-201#2026) | 26 / 41 | 6 / 8 | 3 |
 | [ST 2067-202 ISXD](/imferno/beta/reference/requirements/st2067-202) | [2023](/imferno/beta/reference/requirements/st2067-202#2023) | 14 / 31 | — | 0 |
 | [ST 2067-203 S-ADM](/imferno/beta/reference/requirements/st2067-203) | [2023](/imferno/beta/reference/requirements/st2067-203#2023) | 31 / 54 | 6 / 8 | 2 |
 | [ST 2067-204 ADM](/imferno/beta/reference/requirements/st2067-204) | [2026-05](/imferno/beta/reference/requirements/st2067-204#2026-05) | 16 / 39 | 0 / 6 | 2 |
@@ -159,9 +159,9 @@ How requirements are counted:
 | [ST 2067-21](/imferno/beta/reference/requirements/st2067-21) | 2026 | 101 | 76 | 1 | 10 | 14 | 77 of 87 | 3 of 3 |
 | [ST 429-8](/imferno/beta/reference/requirements/st429-8) | 2007 | 30 | 19 | 7 | 0 | 4 | 26 of 26 | 0 of 0 |
 | [ST 429-9](/imferno/beta/reference/requirements/st429-9) | 2014 | 21 | 18 | 0 | 3 | 0 | 18 of 21 | 1 of 1 |
-| [ST 2067-201](/imferno/beta/reference/requirements/st2067-201) | 2019 | 40 | 21 | 0 | 16 | 3 | 21 of 37 | 6 of 6 |
-| [ST 2067-201](/imferno/beta/reference/requirements/st2067-201) | 2021 | 39 | 20 | 0 | 16 | 3 | 20 of 36 | 6 of 6 |
-| [ST 2067-201](/imferno/beta/reference/requirements/st2067-201) | 2026 | 44 | 21 | 0 | 20 | 3 | 21 of 41 | 6 of 8 |
+| [ST 2067-201](/imferno/beta/reference/requirements/st2067-201) | 2019 | 40 | 26 | 0 | 11 | 3 | 26 of 37 | 6 of 6 |
+| [ST 2067-201](/imferno/beta/reference/requirements/st2067-201) | 2021 | 39 | 25 | 0 | 11 | 3 | 25 of 36 | 6 of 6 |
+| [ST 2067-201](/imferno/beta/reference/requirements/st2067-201) | 2026 | 44 | 26 | 0 | 15 | 3 | 26 of 41 | 6 of 8 |
 | [ST 2067-202](/imferno/beta/reference/requirements/st2067-202) | 2023 | 31 | 14 | 0 | 17 | 0 | 14 of 31 | 0 of 0 |
 | [ST 2067-203](/imferno/beta/reference/requirements/st2067-203) | 2023 | 56 | 31 | 0 | 23 | 2 | 31 of 54 | 6 of 8 |
 | [ST 2067-204](/imferno/beta/reference/requirements/st2067-204) | 2026-05 | 41 | 16 | 0 | 23 | 2 | 16 of 39 | 0 of 6 |
@@ -181,7 +181,7 @@ give the number of tests per requirement and list the tests once per rule.
 
 What is measured, and what is not:
 
-- **Tests** are the test functions of the workspace (2023 found). The
+- **Tests** are the test functions of the workspace (2033 found). The
   scan in `xtask/src/test_scan.rs` reads their source; it does not run
   them. A test refers to a rule by its id or code in a string, by its
   name in a string passed to an assertion or filter call, by a path to
@@ -196,14 +196,14 @@ What is measured, and what is not:
 - **Helpers.** A reference inside a helper function counts for the tests
   that call that helper, and takes the sense of the call: a helper
   called inside `assert!(!..)` gives a negative test.
-- **Rules** are the checks in the rule catalogue: 746 in all. 696
+- **Rules** are the checks in the rule catalogue: 752 in all. 702
   have at least one positive test. The other 50 are listed in
   `xtask/known-untested.txt`, which may only shrink. A rule whose tests
   are all negative counts as untested (0 such rules now).
-- **Requirements**: of the 1047 requirements checked by rules,
-  916 have a positive test for each of their rules. A test
+- **Requirements**: of the 1062 requirements checked by rules,
+  928 have a positive test for each of their rules. A test
   that names a rule without an edition counts for every edition of that
-  rule. In 433 of them each rule's test names the edition:
+  rule. In 443 of them each rule's test names the edition:
   the rule's code in that edition, or its id when the rule exists in one
   edition only.
 

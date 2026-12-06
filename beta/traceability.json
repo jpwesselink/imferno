@@ -1,13 +1,13 @@
 {
   "counts": {
-    "checkedRequirements": 1047,
-    "checkedRequirementsEditionExplicit": 433,
-    "checkedRequirementsWithTests": 916,
-    "rules": 746,
+    "checkedRequirements": 1062,
+    "checkedRequirementsEditionExplicit": 443,
+    "checkedRequirementsWithTests": 928,
+    "rules": 752,
     "rulesNegativeOnly": 0,
-    "rulesWithTests": 696,
+    "rulesWithTests": 702,
     "rulesWithoutTests": 50,
-    "testFunctions": 2023
+    "testFunctions": 2033
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -29740,27 +29740,37 @@
       "clause": "5.6",
       "document": "https://pub.smpte.org/doc/st2067-201/20190619-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "needs the Immersive Audio Bitstream (ST 2098-2) in the essence to be decoded, which imferno does not do",
-      "rules": [],
+      "rules": [
+        "ST2067-201:2019:5.6/BitstreamCharacteristicsChange"
+      ],
       "spec": "ST 2067-201",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "BitDepth, FrameRate and SampleRate of the bitstream stay constant in the Essence Container",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:the_characteristics_stay_constant"
+      ]
     },
     {
       "clause": "5.6.1",
       "document": "https://pub.smpte.org/doc/st2067-201/20190619-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "needs the Immersive Audio Bitstream (ST 2098-2) in the essence to be decoded, which imferno does not do",
-      "rules": [],
+      "rules": [
+        "ST2067-201:2019:5.6.1/BitstreamBitDepthNot24"
+      ],
       "spec": "ST 2067-201",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "The bit depth of the bitstream is 24 bits",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:the_bit_depth_is_24_bits"
+      ]
     },
     {
       "clause": "5.6.1",
@@ -29919,14 +29929,19 @@
       "clause": "5.9",
       "document": "https://pub.smpte.org/doc/st2067-201/20190619-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "needs the Immersive Audio Bitstream (ST 2098-2) in the essence to be decoded, which imferno does not do",
-      "rules": [],
+      "rules": [
+        "ST2067-201:2019:5.9/SampleRateNotBitstreamFrameRate"
+      ],
       "spec": "ST 2067-201",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "Sample Rate is the frame rate of the first FrameRate in the bitstream",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:the_descriptor_is_compared_with_the_first_frame"
+      ]
     },
     {
       "clause": "5.9",
@@ -29991,20 +30006,21 @@
       "edition": "2019",
       "editionExplicit": false,
       "n": 6,
-      "reason": "presence and a value of 48 or 96 kHz are checked; that it is the bitstream's needs the bitstream to be decoded, which imferno does not do",
       "rules": [
         "ST2067-201:2019:5.9/AudioSamplingRateMissing",
-        "ST2067-201:2019:5.9/AudioSamplingRateInvalid"
+        "ST2067-201:2019:5.9/AudioSamplingRateInvalid",
+        "ST2067-201:2019:5.9/AudioSamplingRateNotBitstream"
       ],
       "spec": "ST 2067-201",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "Audio Sampling Rate is present and is the sampling frequency of the first SampleRate in the bitstream",
       "testedInEdition": true,
       "tests": [
         "crates/corpus-tests/tests/app2e_iab.rs:iab2021_invalid_homogeneous",
         "crates/corpus-tests/tests/app2e_iab.rs:iab2021_invalid_iabsequence_wrong_editrate_main",
-        "crates/corpus-tests/tests/app2e_iab.rs:iab2021_invalid_missing_audiosamplingrate"
+        "crates/corpus-tests/tests/app2e_iab.rs:iab2021_invalid_missing_audiosamplingrate",
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:the_descriptor_is_compared_with_the_first_frame"
       ]
     },
     {
@@ -30078,19 +30094,20 @@
       "edition": "2019",
       "editionExplicit": false,
       "n": 11,
-      "reason": "a value of 24 (the bit depth §5.6 requires) is checked; that it is the bitstream's needs the bitstream to be decoded, which imferno does not do",
       "rules": [
         "ST2067-201:2019:5.9/QuantizationBitsMissing",
-        "ST2067-201:2019:5.9/QuantizationBitsInvalid"
+        "ST2067-201:2019:5.9/QuantizationBitsInvalid",
+        "ST2067-201:2019:5.9/QuantizationBitsNotBitstream"
       ],
       "spec": "ST 2067-201",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "Quantization Bits is the bit depth of the first BitDepth in the bitstream",
       "testedInEdition": false,
       "tests": [
         "crates/corpus-tests/tests/app2e_iab.rs:iab2021_invalid_homogeneous",
         "crates/corpus-tests/tests/app2e_iab.rs:iab2021_invalid_wrong_bitdepth",
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:the_descriptor_is_compared_with_the_first_frame",
         "crates/imferno-core/tests/edition_pins.rs:app_pin_keeps_the_iab_plugin",
         "crates/imferno-core/tests/edition_pins.rs:bindings_app2e_spec_keeps_the_plugins"
       ]
@@ -30624,27 +30641,37 @@
       "clause": "5.6",
       "document": "https://pub.smpte.org/doc/st2067-201/20201109-pub/",
       "edition": "2021",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "needs the Immersive Audio Bitstream (ST 2098-2) in the essence to be decoded, which imferno does not do",
-      "rules": [],
+      "rules": [
+        "ST2067-201:2021:5.6/BitstreamCharacteristicsChange"
+      ],
       "spec": "ST 2067-201",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "BitDepth, FrameRate and SampleRate of the bitstream stay constant in the Essence Container",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:the_characteristics_stay_constant"
+      ]
     },
     {
       "clause": "5.6.1",
       "document": "https://pub.smpte.org/doc/st2067-201/20201109-pub/",
       "edition": "2021",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "needs the Immersive Audio Bitstream (ST 2098-2) in the essence to be decoded, which imferno does not do",
-      "rules": [],
+      "rules": [
+        "ST2067-201:2021:5.6.1/BitstreamBitDepthNot24"
+      ],
       "spec": "ST 2067-201",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "The bit depth of the bitstream is 24 bits",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:the_bit_depth_is_24_bits"
+      ]
     },
     {
       "clause": "5.6.1",
@@ -30803,14 +30830,19 @@
       "clause": "5.9",
       "document": "https://pub.smpte.org/doc/st2067-201/20201109-pub/",
       "edition": "2021",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "needs the Immersive Audio Bitstream (ST 2098-2) in the essence to be decoded, which imferno does not do",
-      "rules": [],
+      "rules": [
+        "ST2067-201:2021:5.9/SampleRateNotBitstreamFrameRate"
+      ],
       "spec": "ST 2067-201",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "Sample Rate is the frame rate of the first FrameRate in the bitstream",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:the_descriptor_is_compared_with_the_first_frame"
+      ]
     },
     {
       "clause": "5.9",
@@ -30875,20 +30907,21 @@
       "edition": "2021",
       "editionExplicit": true,
       "n": 6,
-      "reason": "presence and a value of 48 or 96 kHz are checked; that it is the bitstream's needs the bitstream to be decoded, which imferno does not do",
       "rules": [
         "ST2067-201:2021:5.9/AudioSamplingRateMissing",
-        "ST2067-201:2021:5.9/AudioSamplingRateInvalid"
+        "ST2067-201:2021:5.9/AudioSamplingRateInvalid",
+        "ST2067-201:2021:5.9/AudioSamplingRateNotBitstream"
       ],
       "spec": "ST 2067-201",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "Audio Sampling Rate is present and is the sampling frequency of the first SampleRate in the bitstream",
       "testedInEdition": true,
       "tests": [
         "crates/corpus-tests/tests/app2e_iab.rs:iab2021_invalid_homogeneous",
         "crates/corpus-tests/tests/app2e_iab.rs:iab2021_invalid_iabsequence_wrong_editrate_main",
-        "crates/corpus-tests/tests/app2e_iab.rs:iab2021_invalid_missing_audiosamplingrate"
+        "crates/corpus-tests/tests/app2e_iab.rs:iab2021_invalid_missing_audiosamplingrate",
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:the_descriptor_is_compared_with_the_first_frame"
       ]
     },
     {
@@ -30956,19 +30989,20 @@
       "edition": "2021",
       "editionExplicit": false,
       "n": 11,
-      "reason": "a value of 24 (the bit depth §5.6 requires) is checked; that it is the bitstream's needs the bitstream to be decoded, which imferno does not do",
       "rules": [
         "ST2067-201:2021:5.9/QuantizationBitsMissing",
-        "ST2067-201:2021:5.9/QuantizationBitsInvalid"
+        "ST2067-201:2021:5.9/QuantizationBitsInvalid",
+        "ST2067-201:2021:5.9/QuantizationBitsNotBitstream"
       ],
       "spec": "ST 2067-201",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "Quantization Bits is the bit depth of the first BitDepth in the bitstream",
       "testedInEdition": false,
       "tests": [
         "crates/corpus-tests/tests/app2e_iab.rs:iab2021_invalid_homogeneous",
         "crates/corpus-tests/tests/app2e_iab.rs:iab2021_invalid_wrong_bitdepth",
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:the_descriptor_is_compared_with_the_first_frame",
         "crates/imferno-core/tests/edition_pins.rs:app_pin_keeps_the_iab_plugin",
         "crates/imferno-core/tests/edition_pins.rs:bindings_app2e_spec_keeps_the_plugins"
       ]
@@ -31504,27 +31538,37 @@
       "clause": "5.6.1",
       "document": "https://pub.smpte.org/doc/st2067-201/20260325-pub/",
       "edition": "2026",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "needs the Immersive Audio Bitstream (ST 2098-2) in the essence to be decoded, which imferno does not do",
-      "rules": [],
+      "rules": [
+        "ST2067-201:2026:5.6.1/BitstreamCharacteristicsChange"
+      ],
       "spec": "ST 2067-201",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "BitDepth, FrameRate and SampleRate of the bitstream stay constant in the Essence Container",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:the_characteristics_stay_constant"
+      ]
     },
     {
       "clause": "5.6.2",
       "document": "https://pub.smpte.org/doc/st2067-201/20260325-pub/",
       "edition": "2026",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "needs the Immersive Audio Bitstream (ST 2098-2) in the essence to be decoded, which imferno does not do",
-      "rules": [],
+      "rules": [
+        "ST2067-201:2026:5.6.2/BitstreamBitDepthNot24"
+      ],
       "spec": "ST 2067-201",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "The bit depth of the bitstream is 24 bits",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:the_bit_depth_is_24_bits"
+      ]
     },
     {
       "clause": "5.6.2",
@@ -31716,14 +31760,19 @@
       "clause": "5.9",
       "document": "https://pub.smpte.org/doc/st2067-201/20260325-pub/",
       "edition": "2026",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "needs the Immersive Audio Bitstream (ST 2098-2) in the essence to be decoded, which imferno does not do",
-      "rules": [],
+      "rules": [
+        "ST2067-201:2026:5.9/SampleRateNotBitstreamFrameRate"
+      ],
       "spec": "ST 2067-201",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "Sample Rate is the frame rate of the first FrameRate in the bitstream",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:the_descriptor_is_compared_with_the_first_frame"
+      ]
     },
     {
       "clause": "5.9",
@@ -31788,20 +31837,21 @@
       "edition": "2026",
       "editionExplicit": false,
       "n": 6,
-      "reason": "presence and a value of 48 or 96 kHz are checked; that it is the bitstream's needs the bitstream to be decoded, which imferno does not do",
       "rules": [
         "ST2067-201:2026:5.9/AudioSamplingRateMissing",
-        "ST2067-201:2026:5.9/AudioSamplingRateInvalid"
+        "ST2067-201:2026:5.9/AudioSamplingRateInvalid",
+        "ST2067-201:2026:5.9/AudioSamplingRateNotBitstream"
       ],
       "spec": "ST 2067-201",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "Audio Sampling Rate is present and is the sampling frequency of the first SampleRate in the bitstream",
       "testedInEdition": true,
       "tests": [
         "crates/corpus-tests/tests/app2e_iab.rs:iab2021_invalid_homogeneous",
         "crates/corpus-tests/tests/app2e_iab.rs:iab2021_invalid_iabsequence_wrong_editrate_main",
-        "crates/corpus-tests/tests/app2e_iab.rs:iab2021_invalid_missing_audiosamplingrate"
+        "crates/corpus-tests/tests/app2e_iab.rs:iab2021_invalid_missing_audiosamplingrate",
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:the_descriptor_is_compared_with_the_first_frame"
       ]
     },
     {
@@ -31869,19 +31919,20 @@
       "edition": "2026",
       "editionExplicit": false,
       "n": 11,
-      "reason": "a value of 24 (the bit depth §5.6 requires) is checked; that it is the bitstream's needs the bitstream to be decoded, which imferno does not do",
       "rules": [
         "ST2067-201:2026:5.9/QuantizationBitsMissing",
-        "ST2067-201:2026:5.9/QuantizationBitsInvalid"
+        "ST2067-201:2026:5.9/QuantizationBitsInvalid",
+        "ST2067-201:2026:5.9/QuantizationBitsNotBitstream"
       ],
       "spec": "ST 2067-201",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "Quantization Bits is the bit depth of the first BitDepth in the bitstream",
       "testedInEdition": false,
       "tests": [
         "crates/corpus-tests/tests/app2e_iab.rs:iab2021_invalid_homogeneous",
         "crates/corpus-tests/tests/app2e_iab.rs:iab2021_invalid_wrong_bitdepth",
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:the_descriptor_is_compared_with_the_first_frame",
         "crates/imferno-core/tests/edition_pins.rs:app_pin_keeps_the_iab_plugin",
         "crates/imferno-core/tests/edition_pins.rs:bindings_app2e_spec_keeps_the_plugins"
       ]
@@ -42387,6 +42438,41 @@
       ]
     },
     {
+      "id": "ST2067-201/SampleRateNotBitstreamFrameRate",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:the_descriptor_is_compared_with_the_first_frame"
+      ]
+    },
+    {
+      "id": "ST2067-201/AudioSamplingRateNotBitstream",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:the_descriptor_is_compared_with_the_first_frame"
+      ]
+    },
+    {
+      "id": "ST2067-201/QuantizationBitsNotBitstream",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:the_descriptor_is_compared_with_the_first_frame"
+      ]
+    },
+    {
+      "id": "ST2067-201/BitstreamCharacteristicsChange",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:the_characteristics_stay_constant"
+      ]
+    },
+    {
+      "id": "ST2067-201/BitstreamBitDepthNot24",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:the_bit_depth_is_24_bits"
+      ]
+    },
+    {
       "id": "ST2067-201/ReferenceItemMissing",
       "negativeTests": [],
       "tests": [
@@ -43565,6 +43651,15 @@
         "crates/imferno-core/src/validation/app2e/codestream.rs:a_first_frame_not_read_is_a_notice",
         "crates/imferno-core/src/validation/app2e/codestream.rs:frames_not_read_are_a_notice",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_headers_kept_are_bounded"
+      ]
+    },
+    {
+      "id": "IMFERNO/IabFramesNotChecked",
+      "negativeTests": [
+        "crates/corpus-tests/tests/random_access.rs:large_track_files_are_read_in_part"
+      ],
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:stop_ends_the_walk_after_the_first_frame"
       ]
     },
     {

@@ -8065,6 +8065,36 @@
             },
             {
               "category": "Audio",
+              "code": "ST2067-201:2019:5.9/SampleRateNotBitstreamFrameRate",
+              "defaultSeverity": "warn",
+              "description": "The Sample Rate item of the IAB Essence Descriptor shall be the frame rate of the code value of the first FrameRate in the Immersive Audio Bitstream (§5.9): the first IA frame is coded another frame rate, or a reserved code."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2019:5.9/AudioSamplingRateNotBitstream",
+              "defaultSeverity": "warn",
+              "description": "The Audio Sampling Rate item of the IAB Essence Descriptor shall be the sampling frequency of the code value of the first SampleRate in the Immersive Audio Bitstream (§5.9): the first IA frame is coded another sampling frequency, or a reserved code."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2019:5.9/QuantizationBitsNotBitstream",
+              "defaultSeverity": "warn",
+              "description": "The Quantization Bits item of the IAB Essence Descriptor shall be the bit depth of the code value of the first BitDepth in the Immersive Audio Bitstream (§5.9): the first IA frame is coded another bit depth, or a reserved code."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2019:5.6/BitstreamCharacteristicsChange",
+              "defaultSeverity": "error",
+              "description": "BitDepth, FrameRate and SampleRate of the Immersive Audio Bitstream shall remain constant in the Essence Container (§5.6; 2026: §5.6.1): an IA frame is coded another value of one of them than the first frame."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2019:5.6.1/BitstreamBitDepthNot24",
+              "defaultSeverity": "error",
+              "description": "The Bit Depth of the Immersive Audio Bitstream shall be 24 bits (§5.6.1; 2026: §5.6.2): an IA frame has a BitDepth code other than 1 (24 bits per audio sample, ST 2098-2 §10.2.3 Table 16)."
+            },
+            {
+              "category": "Audio",
               "code": "ST2067-201:2019:5.9/ReferenceItemMissing",
               "defaultSeverity": "warn",
               "description": "The Reference Image Edit Rate and Reference Audio Alignment Level items (ST 2067-2 Annex F.1.2 and F.1.3; 2020: E.2 and E.3) should be present in the IAB Essence Descriptor (§5.9): one of them is absent."
@@ -8277,6 +8307,36 @@
               "code": "ST2067-201:2021:5.9/DescriptorNotSingle",
               "defaultSeverity": "error",
               "description": "A single IAB Essence Descriptor shall be associated with the Essence Track (§5.9): the top-level File Package describes its essence with another descriptor, a Multiple Descriptor, or more than one IAB Essence Descriptor."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2021:5.9/SampleRateNotBitstreamFrameRate",
+              "defaultSeverity": "error",
+              "description": "The Sample Rate item of the IAB Essence Descriptor shall be the frame rate of the code value of the first FrameRate in the Immersive Audio Bitstream (§5.9): the first IA frame is coded another frame rate, or a reserved code."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2021:5.9/AudioSamplingRateNotBitstream",
+              "defaultSeverity": "error",
+              "description": "The Audio Sampling Rate item of the IAB Essence Descriptor shall be the sampling frequency of the code value of the first SampleRate in the Immersive Audio Bitstream (§5.9): the first IA frame is coded another sampling frequency, or a reserved code."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2021:5.9/QuantizationBitsNotBitstream",
+              "defaultSeverity": "error",
+              "description": "The Quantization Bits item of the IAB Essence Descriptor shall be the bit depth of the code value of the first BitDepth in the Immersive Audio Bitstream (§5.9): the first IA frame is coded another bit depth, or a reserved code."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2021:5.6/BitstreamCharacteristicsChange",
+              "defaultSeverity": "error",
+              "description": "BitDepth, FrameRate and SampleRate of the Immersive Audio Bitstream shall remain constant in the Essence Container (§5.6; 2026: §5.6.1): an IA frame is coded another value of one of them than the first frame."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2021:5.6.1/BitstreamBitDepthNot24",
+              "defaultSeverity": "error",
+              "description": "The Bit Depth of the Immersive Audio Bitstream shall be 24 bits (§5.6.1; 2026: §5.6.2): an IA frame has a BitDepth code other than 1 (24 bits per audio sample, ST 2098-2 §10.2.3 Table 16)."
             },
             {
               "category": "Audio",
@@ -8504,6 +8564,36 @@
               "code": "ST2067-201:2026:5.9/DescriptorNotSingle",
               "defaultSeverity": "error",
               "description": "A single IAB Essence Descriptor shall be associated with the Essence Track (§5.9): the top-level File Package describes its essence with another descriptor, a Multiple Descriptor, or more than one IAB Essence Descriptor."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2026:5.9/SampleRateNotBitstreamFrameRate",
+              "defaultSeverity": "error",
+              "description": "The Sample Rate item of the IAB Essence Descriptor shall be the frame rate of the code value of the first FrameRate in the Immersive Audio Bitstream (§5.9): the first IA frame is coded another frame rate, or a reserved code."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2026:5.9/AudioSamplingRateNotBitstream",
+              "defaultSeverity": "error",
+              "description": "The Audio Sampling Rate item of the IAB Essence Descriptor shall be the sampling frequency of the code value of the first SampleRate in the Immersive Audio Bitstream (§5.9): the first IA frame is coded another sampling frequency, or a reserved code."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2026:5.9/QuantizationBitsNotBitstream",
+              "defaultSeverity": "error",
+              "description": "The Quantization Bits item of the IAB Essence Descriptor shall be the bit depth of the code value of the first BitDepth in the Immersive Audio Bitstream (§5.9): the first IA frame is coded another bit depth, or a reserved code."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2026:5.6.1/BitstreamCharacteristicsChange",
+              "defaultSeverity": "error",
+              "description": "BitDepth, FrameRate and SampleRate of the Immersive Audio Bitstream shall remain constant in the Essence Container (§5.6; 2026: §5.6.1): an IA frame is coded another value of one of them than the first frame."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2026:5.6.2/BitstreamBitDepthNot24",
+              "defaultSeverity": "error",
+              "description": "The Bit Depth of the Immersive Audio Bitstream shall be 24 bits (§5.6.1; 2026: §5.6.2): an IA frame has a BitDepth code other than 1 (24 bits per audio sample, ST 2098-2 §10.2.3 Table 16)."
             },
             {
               "category": "Audio",
@@ -9781,6 +9871,12 @@
               "code": "IMFERNO:Mxf/CodestreamNotChecked",
               "defaultSeverity": "info",
               "description": "The JPEG 2000 codestream of one or more frames of an Image Track File that an Application #2 or #2E CPL plays was not read, so the codestream rules (ST 2067-20, ST 2067-21: one codestream per frame, the sub-descriptor and ComponentDepth against the main header, the HT-J2K table) did not run on those frames. imferno reads the main header and tile-part headers of every frame; a frame is not read when no picture element was found, an item of the essence cannot be read or runs past its partition, or a partition pack gives more header metadata and index table bytes (HeaderByteCount, IndexByteCount) than its partition holds (the frames after it are not read either), for a frame integrity file (ST 429-6 with frames in plaintext) a triplet holds enciphered bytes or less than its Source Length, or the codestream is past what imferno reads: a main header or tile-part header over 1 MiB, more than 4096 tile-parts, or frames of more than 1024 different headers, or whose different headers take more than 64 MiB to keep (the frames after it are not read either). The browser reads only the first frame of a Track File over 64 MiB, and of a smaller one the frames up to a quarter of what it reads of one file; the frames it does not read are named here. One notice per Track File: when its first frame was not read, the message says so; else it names how many frames were not read and the first of them. A Track File whose essence is encrypted is named in EncryptedEssenceNotChecked instead. The detail says why; the report is not fully validated (is_fully_validated = false), and is_compliant is unaffected because nothing is known to be wrong."
+            },
+            {
+              "category": "Asset",
+              "code": "IMFERNO:Mxf/IabFramesNotChecked",
+              "defaultSeverity": "info",
+              "description": "The header of one or more IA frames of an IAB Track File (ST 2067-201) was not read, so the rules on the frame headers (ST 2067-201 §5.6: BitDepth, FrameRate and SampleRate constant and 24 bits; §5.9: the IAB Essence Descriptor against the first frame) did not run on those frames. imferno reads the Preamble and IAFrame tags and lengths and the IAFrame header of every frame, one after another by their lengths, without decoding the audio. A frame is not read when no IAB element can be found, or the frame cannot be read: its Preamble tag is not 01h, its IAFrame tag not 02h, a length runs past the IAB element, or its IAFrame segment holds no IAFrame element (the frames after it are not read either). The browser reads only the first frame of a Track File over 64 MiB, and of a smaller one the frames up to a quarter of what it reads of one file; the frames it does not read are named here. One notice per Track File: when its first frame was not read, the message says so; else the detail says how many frames were read. A Track File whose IAB element is encrypted is named in EncryptedEssenceNotChecked instead. The detail says why; the report is not fully validated (is_fully_validated = false), and is_compliant is unaffected because nothing is known to be wrong."
             },
             {
               "category": "Container",

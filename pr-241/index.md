@@ -53,7 +53,7 @@ Built in your browser from a recipe: valid packages, and packages with one fault
 
 ## Check your own package
 
-Checks the XML and the MXF header metadata in your browser. Hashes: optional (reads the whole files). Nothing is uploaded. The scans of the essence of an MXF file over 64 MiB are left to the [command line tool](/imferno/pr-241/reference/cli); the report says when.
+Checks the package in your browser; nothing is uploaded. Of each MXF file it reads only the parts the checks need (partitions, header metadata, index tables, Random Index Pack, JPEG 2000 frame headers), at most 64 MiB in 10 000 reads. Checks past that, and the essence scans of a file over 64 MiB, are left to the [command line tool](/imferno/pr-241/reference/cli); the report says when.
 
 Choose package folderor drop the folder here
 
@@ -61,7 +61,7 @@ Choose filesif your device cannot pick a folder
 
 [ ] Verify hashesreads every file whole; can take a while for a large package
 
-Needs ASSETMAP.xml, the Packing List and the CPLs, with their original names. XML files up to 2 MiB (without an Asset Map); MXF files of any size, as only the parts the checks need are read.
+Needs ASSETMAP.xml, the Packing List and the CPLs, with their original names; for several volumes, the folder that holds the volume folders. MXF files can be any size. Without an Asset Map only the XML is checked, each file up to 2 MiB.
 
 ## Standards coverage
 

@@ -26,6 +26,8 @@ const PROFILES: &str = "the Picture Essence Coding label and frame size of the C
 /// ST 2067-21:2016 §5.3, read as the 2020 and later tables are.
 const PROFILES_AMD7: &str = "needs ISO/IEC 15444-1 Amd 7 text: which profile, level and sublevel a codestream's Rsiz names, and the codestream constraints of the profiles, are those of ISO/IEC 15444-1:2004/Amd 7, which this edition cites and imferno does not have";
 const DEPTH: &str = "presence is checked, and the value of the Track File's descriptor against the bit depth of its first frame's codestream; the other frames are not read";
+/// P1/I1 wrapping: the label and one key are read, not the essence elements.
+const WRAP: &str = "the wrapping mode is read from the essence container label of the Track File's descriptor (and, for I1, from the element count in the key of the first picture element); the essence elements themselves are not read";
 const ST422: &str = "the Picture Essence Coding is checked to be JPEG 2000, the wrapping mode the essence container label names against the frame structure, and the JPEG 2000 sub-descriptor of the Track File against the main header of its first frame's codestream; the essence elements are not checked against ST 422 (but for the element count in the key of the first one of an I1 container), and the other frames are not read";
 /// StoredWidth and StoredHeight against the image size.
 const STORED: &str = "compared on the CPL's descriptor with its JPEG 2000 sub-descriptor, and on the Track File's descriptor with the codestream of its first frame; the other frames are not read";
@@ -78,8 +80,8 @@ pub(crate) static ENTRIES: &[Entry] = &[
     sum(&["", "", "6.1", "6.1", ""], Shall, "Image Track Files contain image essence that conforms to Clause 5", &["5"]),
     sum(&["", "", "", "", "7.1.1"], Shall, "Image Track Files contain image essence that conforms to Clause 6", &["6"]),
     part(&["", "", "6.1.1", "6.1.1", "7.1.2"], Shall, "Image Track Files conform to ST 422", ST422, &["J2KRequired", "CodestreamSubDescriptorMismatch", "WrappingNotP1", "WrappingNotI1"]),
-    c(&["", "", "6.1.1", "6.1.1", "7.1.2"], Shall, "Progressive essence is wrapped in ST 422 mode P1 (frame wrapping)", &["WrappingNotP1"]),
-    c(&["", "", "6.1.1", "6.1.1", "7.1.2"], Shall, "Interlaced essence is wrapped in ST 422 mode I1 (one field per KLV element)", &["WrappingNotI1"]),
+    part(&["", "", "6.1.1", "6.1.1", "7.1.2"], Shall, "Progressive essence is wrapped in ST 422 mode P1 (frame wrapping)", WRAP, &["WrappingNotP1"]),
+    part(&["", "", "6.1.1", "6.1.1", "7.1.2"], Shall, "Interlaced essence is wrapped in ST 422 mode I1 (one field per KLV element)", WRAP, &["WrappingNotI1"]),
     part(&["", "", "6.1.1", "6.1.1", "7.1.2"], Shall, "The Top-Level File Package references a CDCI descriptor (Y'C'BC'R) or an RGBA descriptor (R'G'B')", KIND, &["RequiredStoredWidth", "RequiredStoredHeight", "RequiredSampleRate", "RequiredFrameLayout", "J2CLayoutValue", "RgbaDescriptorSubsampled"]),
     // Generic Picture Essence Descriptor table (Table 8; 2026 Table 7)
     na(&["", "", "6.2.1", "6.2.1", "7.2.1.1"], Shall, "Descriptor table items marked 'shall be ignored' are ignored by readers", READERS),

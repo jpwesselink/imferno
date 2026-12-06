@@ -1560,6 +1560,11 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     m("ST2067-2:2020:5.4.3/TimedTextRootLanguage", E, &[("trackfile/timed-text/essence", "replace:xml:lang=\"=>xml:lang=\"fr-")]),
     // A paragraph in French; the descriptor lists English only.
     m("ST2067-2:2020:5.4.4/TimedTextLanguageNotListed", E, &[("trackfile/timed-text/essence", "replace:<p begin==><p xml:lang=\"fr\" begin=")]),
+    // The first phrase of the paragraph in French; the descriptor lists
+    // English only.
+    m("ST2067-2:2020:5.4.4/TimedTextSpanLanguageNotListed", W, &[("trackfile/timed-text/essence", "replace:<span tts:color==><span xml:lang=\"fr\" tts:color=")]),
+    // The descriptor lists en,fr (UTF-16); all text is English.
+    m("ST2067-2:2020:5.4.4/TimedTextListedLanguageUnused", W, &[("trackfile/timed-text/item/descriptor/RFC5646LanguageTagList", "hex:0065006e002c00660072")]),
     m("ST2067-2:2020:5.4.2/TimedTextImscProhibitedParameter", E, &[("trackfile/timed-text/essence", "replace:ttp:timeBase=\"media\"=>ttp:timeBase=\"media\" ttp:dropMode=\"dropNTSC\"")]),
     // Frames used, the frame rate gone.
     m("ST2067-2:2020:5.4.2/TimedTextImscParameterMissing", E, &[("trackfile/timed-text/essence", "replace:ttp:frameRate=>ttp:tickRate")]),
@@ -2050,6 +2055,9 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     on(APP2E_2020_SIGNED_CPL, "ST2067-2:2020:6.9/SignatureChainIncomplete", E, &[("cpl/0/X509Data#2", "remove")]),
     on(APP2E_2020_SIGNED_CPL, "ST2067-2:2020:6.9/SignatureIssuerSerialMismatch", E, &[("cpl/0/X509SerialNumber#2", "text:12345")]),
     on(APP2E_2020_SIGNED_CPL, "ST2067-2:2020:6.9/SignatureIssuerName", E, &[("cpl/0/X509IssuerName#0", "text:not a name")]),
+    // The Signer's issuer name as the builder writes it, with a space
+    // after each comma: it still names the root certificate.
+    on(APP2E_2020_SIGNED_CPL, "ST2067-2:2020:6.9/SignatureIssuerNameNotStrict", W, &[("cpl/0/X509IssuerName#0", "text:dnQualifier=Uyn/OYHrliKkkluimm/9Lc8G3Zc=, CN=.test-only-root, OU=test-only.imferno, O=test-only.imferno")]),
     // The DigestValue signed as written: the signature verifies, the digest does not.
     on(APP2E_2020_SIGNED_CPL, "ST2067-3:2020:6.1.18/SignatureDigestMismatch", E, &[("cpl/0/DigestValue", "text:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")]),
     on(APP2E_2020_SIGNED_CPL, "ST2067-3:2020:6.1.18/SignatureValueInvalid", E, &[("cpl/0/SignatureValue", "text:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")]),
@@ -2358,6 +2366,25 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
         ("cpl/0/SourceEncoding#2", "text-of:SourceEncoding#1"),
         ("cpl/0/TrackFileId#3", "text-of:TrackFileId#0"),
         ("cpl/0/SourceEncoding#3", "text-of:SourceEncoding#0"),
+    ]),
+    // A second segment whose Main Image Resource is a plain
+    // TrackFileResourceType on the left eye's Track File (its eyes
+    // removed, its other Ids made new).
+    on(APP2E_2020_STEREO, "ST2067-2:2020:6.3.1/MonoscopicResourceInStereoscopicComposition", W, &[
+        ("cpl/0/Segment", "duplicate"),
+        ("cpl/0/Id#15", "text:urn:uuid:11111111-1111-4111-8111-111111111111"),
+        ("cpl/0/Id#16", "text:urn:uuid:22222222-2222-4222-8222-222222222222"),
+        ("cpl/0/Id#17", "text:urn:uuid:33333333-3333-4333-8333-333333333333"),
+        ("cpl/0/Id#20", "text:urn:uuid:44444444-4444-4444-8444-444444444444"),
+        ("cpl/0/Id#21", "text:urn:uuid:55555555-5555-4555-8555-555555555555"),
+        ("cpl/0/Id#22", "text:urn:uuid:66666666-6666-4666-8666-666666666666"),
+        ("cpl/0/Id#23", "text:urn:uuid:77777777-7777-4777-8777-777777777777"),
+        ("cpl/0/LeftEye#1", "remove"),
+        ("cpl/0/RightEye#1", "remove"),
+        ("cpl/0/Resource#3", "attr:xsi:type=TrackFileResourceType"),
+        ("cpl/0/SourceDuration#5", "insert-after:<SourceEncoding/><TrackFileId/>"),
+        ("cpl/0/SourceEncoding#4", "text-of:SourceEncoding#0"),
+        ("cpl/0/TrackFileId#4", "text-of:TrackFileId#0"),
     ]),
     // The right eye plays 2 of the Resource's 3 frames.
     on(APP2E_2020_STEREO, "ST2067-2:2020:C/StereoResourceTiming", E, &[("cpl/0/SourceDuration#2", "text:2")]),

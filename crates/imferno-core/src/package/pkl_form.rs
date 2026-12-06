@@ -249,6 +249,8 @@ fn verification_issues(
                 not_verified.push(format!("an issuer name could not be read ({d})"));
                 continue;
             }
+            // Nor how an RFC 2253 name is written.
+            Finding::IssuerNameNotStrict(..) => continue,
             Finding::NotVerified(d) => {
                 not_verified.push(d);
                 continue;

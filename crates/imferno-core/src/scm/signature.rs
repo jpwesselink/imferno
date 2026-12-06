@@ -73,7 +73,8 @@ pub(crate) fn issues(xml: &str, scm: &SidecarCompositionMap, path: &str) -> Vec<
             // Not required by ST 2067-9.
             Finding::ChainIncomplete(..)
             | Finding::IssuerSerialMismatch(..)
-            | Finding::IssuerNameNotRfc2253(..) => continue,
+            | Finding::IssuerNameNotRfc2253(..)
+            | Finding::IssuerNameNotStrict(..) => continue,
             Finding::NotVerified(d) => {
                 not_verified.push(d);
                 continue;

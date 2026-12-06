@@ -605,44 +605,70 @@ fn incorporated_from(r: &Req, seen: &mut Vec<(Spec, &'static str)>) -> Vec<Req> 
 /// the schema) and every requirement they name is; not checked when their
 /// own part or a named requirement is not checked; otherwise not
 /// machine-checkable. Each requirement still counts once.
+///
+/// A requirement named by a derived one can be derived itself (5.2.1 of
+/// ST 2067-2 names 5.1.1, which brings in ST 2067-5), and its status is
+/// known only once it is derived. So the derivation runs again on the
+/// statuses it found until none changes. Every pass starts from each
+/// requirement's own status as written, and a derived status only goes
+/// down from there, so the passes end.
 fn derive(reqs: &mut [Req]) {
-    let derived: Vec<(usize, Coverage, Vec<&'static str>)> = reqs
+    let own: Vec<Coverage> = reqs.iter().map(|r| r.status).collect();
+    let derived: Vec<usize> = reqs
         .iter()
         .enumerate()
         .filter(|(_, r)| !r.of.is_empty() || r.inc.is_some())
-        .map(|(i, r)| {
-            let brought = incorporated(r);
-            let parts: Vec<&Req> = if r.inc.is_some() {
-                brought.iter().collect()
-            } else {
-                named(reqs, r)
-            };
-            let mut open: Vec<&'static str> = Vec::new();
-            let mut any_nc = false;
-            for q in parts {
-                match q.status {
-                    Coverage::NotChecked(_) => any_nc = true,
-                    Coverage::NotMachineCheckable(_) => {}
-                    _ => continue,
-                }
-                if !open.contains(&q.clause) {
-                    open.push(q.clause);
-                }
-            }
-            let status = match r.status {
-                own @ (Coverage::NotChecked(_) | Coverage::NotApplicable(_)) => own,
-                _ if any_nc => Coverage::NotChecked(DERIVED_OPEN),
-                own @ Coverage::NotMachineCheckable(_) => own,
-                _ if !open.is_empty() => Coverage::NotMachineCheckable(DERIVED_NMC),
-                own => own,
-            };
-            (i, status, open)
-        })
+        .map(|(i, _)| i)
         .collect();
-    for (i, status, open) in derived {
-        reqs[i].status = status;
-        reqs[i].open = open;
+    // What a requirement brings in from another standard does not depend
+    // on this list, so it is read once.
+    let brought: Vec<Vec<Req>> = derived.iter().map(|&i| incorporated(&reqs[i])).collect();
+    // The bound only guards against a mistake: each pass that changes
+    // something lowers at least one status.
+    for _ in 0..=reqs.len() {
+        let next: Vec<(Coverage, Vec<&'static str>)> = derived
+            .iter()
+            .zip(&brought)
+            .map(|(&i, brought)| {
+                let r = &reqs[i];
+                let parts: Vec<&Req> = if r.inc.is_some() {
+                    brought.iter().collect()
+                } else {
+                    named(reqs, r)
+                };
+                let mut open: Vec<&'static str> = Vec::new();
+                let mut any_nc = false;
+                for q in parts {
+                    match q.status {
+                        Coverage::NotChecked(_) => any_nc = true,
+                        Coverage::NotMachineCheckable(_) => {}
+                        _ => continue,
+                    }
+                    if !open.contains(&q.clause) {
+                        open.push(q.clause);
+                    }
+                }
+                let status = match own[i] {
+                    own @ (Coverage::NotChecked(_) | Coverage::NotApplicable(_)) => own,
+                    _ if any_nc => Coverage::NotChecked(DERIVED_OPEN),
+                    own @ Coverage::NotMachineCheckable(_) => own,
+                    _ if !open.is_empty() => Coverage::NotMachineCheckable(DERIVED_NMC),
+                    own => own,
+                };
+                (status, open)
+            })
+            .collect();
+        let mut changed = false;
+        for (&i, (status, open)) in derived.iter().zip(next) {
+            changed |= reqs[i].status != status || reqs[i].open != open;
+            reqs[i].status = status;
+            reqs[i].open = open;
+        }
+        if !changed {
+            return;
+        }
     }
+    unreachable!("deriving the requirement statuses did not settle");
 }
 
 /// Counts of one edition's requirements.

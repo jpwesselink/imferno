@@ -17,6 +17,7 @@ fn kinds(f: &[Finding]) -> Vec<&'static str> {
             Finding::ChainIncomplete(..) => "chain",
             Finding::IssuerSerialMismatch(..) => "issuer-serial",
             Finding::IssuerNameNotRfc2253(..) => "rfc2253",
+            Finding::IssuerNameNotStrict(..) => "not-strict",
             Finding::NotVerified(_) => "not-verified",
         })
         .collect()
@@ -157,8 +158,8 @@ fn issuer_serial_and_issuer_name() {
     );
     let xml = signed(SHA256, RSA_SHA256, &signer(), &ki);
     assert_eq!(kinds(&check(&xml)), ["issuer-serial", "issuer-serial"]);
-    // Spaces and case still name the certificate; a name that is not
-    // RFC 2253 is reported.
+    // Spaces and case still name the certificate, though not in the form
+    // RFC 2253 §2 writes; a name that is not RFC 2253 is reported.
     let loose = root_dn()
         .replace(",", " , ")
         .replace("CN=.root", "cn=.ROOT")
@@ -169,7 +170,29 @@ fn issuer_serial_and_issuer_name() {
         x509_data("CN=&lt;root&gt;", ROOT_SERIAL, Some(ROOT_CERT))
     );
     let xml = signed(SHA256, RSA_SHA256, &signer(), &ki);
-    assert_eq!(kinds(&check(&xml)), ["rfc2253"]);
+    let found = check(&xml);
+    assert_eq!(kinds(&found), ["not-strict", "rfc2253"]);
+    let Finding::IssuerNameNotStrict(detail, Some(1)) = &found[0] else {
+        panic!("{found:?}")
+    };
+    assert!(
+        detail.contains("a space next to") && detail.contains("the value '.ROOT.test-only'"),
+        "{detail}"
+    );
+    // The Signer's name too, against the certificate it names.
+    let signer_loose = format!(
+        "<Signer>{}</Signer>",
+        x509_data(&root_dn().replace(",", ", "), SIGNER_SERIAL, None)
+    );
+    let xml = signed(SHA256, RSA_SHA256, &signer_loose, &key_info());
+    let found = check(&xml);
+    assert_eq!(kinds(&found), ["not-strict"]);
+    assert!(matches!(found[0], Finding::IssuerNameNotStrict(_, None)));
+    // As RFC 2253 §2 writes it: nothing.
+    assert_eq!(
+        kinds(&check(&signed(SHA256, RSA_SHA256, &signer(), &key_info()))),
+        Vec::<&str>::new()
+    );
 }
 
 #[test]

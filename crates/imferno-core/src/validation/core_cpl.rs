@@ -966,6 +966,74 @@ fn validate_stereo_resources(
             }
         }
     }
+
+    // §6.3.1: when the image of the Composition is stereoscopic, each
+    // MainImageSequence plays StereoImageTrackFileResourceType Resources.
+    // Reported: a segment whose MainImageSequence plays only plain
+    // Resources while another segment's plays stereoscopic ones (a
+    // Sequence that mixes the two is ST 2067-3 ResourceTypeMixed).
+    let is_stereo = |r: &RawResource| r.left.is_some() || r.right.is_some();
+    let main: Vec<&RawSequence> = seqs
+        .iter()
+        .filter(|s| s.name == "MainImageSequence")
+        .collect();
+    let stereo_segments: Vec<usize> = main
+        .iter()
+        .filter(|s| s.resources.iter().any(is_stereo))
+        .map(|s| s.segment + 1)
+        .collect();
+    if stereo_segments.is_empty() {
+        return;
+    }
+    let segments = stereo_segments
+        .iter()
+        .map(usize::to_string)
+        .collect::<Vec<_>>()
+        .join(", ");
+    for seq in main {
+        if seq.resources.is_empty() || seq.resources.iter().any(is_stereo) {
+            continue;
+        }
+        let eyes: Vec<String> = seq
+            .resources
+            .iter()
+            .filter_map(|r| r.fields.get("TrackFileId").map(|v| normalise_uuid(v)))
+            .filter(|t| eye_of.contains_key(t))
+            .collect::<std::collections::BTreeSet<_>>()
+            .into_iter()
+            .map(|t| format!("urn:uuid:{t}"))
+            .collect();
+        let also_eye = if eyes.is_empty() {
+            String::new()
+        } else {
+            format!(
+                "; {} also an eye of a stereoscopic Resource",
+                if eyes.len() == 1 {
+                    format!("Track File {} is", eyes[0])
+                } else {
+                    format!("Track Files {} are", eyes.join(", "))
+                }
+            )
+        };
+        issues.push(
+            ValidationIssue::from_rule(
+                &st2067_2::MonoscopicResourceInStereoscopicComposition,
+                spec_ed,
+                format!(
+                    "Segment {} plays plain image Resources, but the image of the Composition is \
+                     stereoscopic elsewhere.",
+                    seq.segment + 1
+                ),
+            )
+            .with_detail(format!(
+                "MainImageSequence of segment {}: {} TrackFileResourceType Resource(s); \
+                 StereoImageTrackFileResourceType Resources in segment {segments}{also_eye}",
+                seq.segment + 1,
+                seq.resources.len()
+            ))
+            .with_location(resource_location(cpl, seq, &seq.resources[0], 0)),
+        );
+    }
 }
 
 #[cfg(test)]

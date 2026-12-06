@@ -1526,7 +1526,7 @@ pub static TimedTextRootLanguage: Rule<E> = Rule {
     ],
 };
 
-const LANGUAGE_LISTED: &str = "§5.4.4: the RFC 5646 Language Tag List indicates the languages of the data essence. The document says which languages its content is in with xml:lang, so a language its content declares that the list does not name is one the list fails to indicate. Checked when the list is present (its absence is a definition, §5.4.4, and the list's syntax is checked under the annex). Read are the root xml:lang and the xml:lang of the body, div and p elements, the content structure whose language a reader takes as the language of the text: each non-empty value must name the primary language subtag (the part before the first '-', compared without case) of a tag of the list, as for the root language under §5.4.3. With a single tag the root xml:lang is left to TimedTextRootLanguage. Not read: anything in the head (ttm:title, ttm:desc, ttm:copyright, styling, foreign metadata), which describes the document rather than being its text; span and br, since whether a phrase in another language within a paragraph makes that language one of the essence is a reading the text does not settle; and the codes und, zxx, mul and mis, which name no particular language. Whether the text is in the languages it declares, and whether a listed language is used by any text, is not checked. At most 64 distinct values are read.";
+const LANGUAGE_LISTED: &str = "§5.4.4: the RFC 5646 Language Tag List indicates the languages of the data essence. The document says which languages its content is in with xml:lang, so a language its content declares that the list does not name is one the list fails to indicate. Checked when the list is present (its absence is a definition, §5.4.4, and the list's syntax is checked under the annex). Read are the root xml:lang and the xml:lang of the body, div and p elements, the content structure whose language a reader takes as the language of the text: each non-empty value must name the primary language subtag (the part before the first '-', compared without case) of a tag of the list, as for the root language under §5.4.3. With a single tag the root xml:lang is left to TimedTextRootLanguage. Not read: anything in the head (ttm:title, ttm:desc, ttm:copyright, styling, foreign metadata), which describes the document rather than being its text; span and br, since whether a phrase in another language within a paragraph makes that language one of the essence is a reading the text does not settle (span is reported for review under TimedTextSpanLanguageNotListed); and the codes und, zxx, mul and mis, which name no particular language. Whether the text is in the languages it declares is not checked; a listed language that no text uses is reported for review under TimedTextListedLanguageUnused. At most 64 distinct values are read.";
 
 /// The timed text document declares a language the descriptor's RFC 5646 Language Tag List does not name (§5.4.4).
 pub static TimedTextLanguageNotListed: Rule<E> = Rule {
@@ -1538,6 +1538,40 @@ pub static TimedTextLanguageNotListed: Rule<E> = Rule {
         checked(E::V2013, "5.4.4", Shall).interpret(LANGUAGE_LISTED, None),
         checked(E::V2016, "5.4.4", Shall).interpret(LANGUAGE_LISTED, None),
         checked(E::V2020, "5.4.4", Shall).interpret(LANGUAGE_LISTED, None),
+    ],
+};
+
+const SPAN_LANGUAGE: &str = "§5.4.4: the RFC 5646 Language Tag List indicates the languages of the data essence. Read are the non-empty xml:lang values of span elements in the body; each must name the primary language subtag (the part before the first '-', compared without case) of a tag of the list. Checked when the list is present. The codes und, zxx, mul and mis name no particular language and are not reported. xml:lang on body, div and p is TimedTextLanguageNotListed. At most 64 distinct values are read.";
+
+const SPAN_LANGUAGE_CONTESTED: &str = "Whether a phrase in another language within a paragraph (a quotation, a name) makes that language one 'associated with the data essence' is a reading the text does not settle, so it is reported for review, not as an error.";
+
+/// A span of the timed text document declares a language the Language Tag List does not name (§5.4.4).
+pub static TimedTextSpanLanguageNotListed: Rule<E> = Rule {
+    name: "TimedTextSpanLanguageNotListed",
+    category: Category::Subtitle,
+    description: "The value of the RFC 5646 Language Tag List shall indicate the languages associated with the data essence (§5.4.4): a span of the timed text document declares, with xml:lang, a language the list does not name.",
+    example: Some("<p>He said <span xml:lang=\"fr\">bonjour</span></p> in a Track File whose RFC5646LanguageTagList is en"),
+    editions: &[
+        checked(E::V2013, "5.4.4", Shall).severity(Severity::Warning).reason(SPAN_LANGUAGE_CONTESTED).interpret(SPAN_LANGUAGE, None),
+        checked(E::V2016, "5.4.4", Shall).severity(Severity::Warning).reason(SPAN_LANGUAGE_CONTESTED).interpret(SPAN_LANGUAGE, None),
+        checked(E::V2020, "5.4.4", Shall).severity(Severity::Warning).reason(SPAN_LANGUAGE_CONTESTED).interpret(SPAN_LANGUAGE, None),
+    ],
+};
+
+const LISTED_UNUSED: &str = "§5.4.4: the RFC 5646 Language Tag List indicates the languages of the data essence. The language of each piece of text in the body is its effective xml:lang: that of the nearest element that has one, the root's when none below it does. A tag of the list whose primary language subtag (the part before the first '-', compared without case) is that of no text is reported. Checked only when the list is present, the body has text, and the language of every text is known and particular (not empty, und, zxx, mul or mis), since text of unknown language could be in any listed language; tags und, zxx, mul and mis are not reported. Not checked either when the document declares a language the list does not name (TimedTextLanguageNotListed, or with a single tag TimedTextRootLanguage): the list and the document disagree already. A document with only images is not checked. At most 64 distinct languages are read.";
+
+const LISTED_UNUSED_CONTESTED: &str = "Whether a list that names more languages than the text uses fails to 'indicate the languages associated with the data essence' is a reading the text does not settle (a list may name a language the Track File is meant for), so it is reported for review, not as an error.";
+
+/// The Language Tag List names a language no text of the timed text document is in (§5.4.4).
+pub static TimedTextListedLanguageUnused: Rule<E> = Rule {
+    name: "TimedTextListedLanguageUnused",
+    category: Category::Subtitle,
+    description: "The value of the RFC 5646 Language Tag List shall indicate the languages associated with the data essence (§5.4.4): the list names a language that no text of the timed text document is in.",
+    example: Some("RFC5646LanguageTagList en,fr for a document whose text is all xml:lang=\"en\""),
+    editions: &[
+        checked(E::V2013, "5.4.4", Shall).severity(Severity::Warning).reason(LISTED_UNUSED_CONTESTED).interpret(LISTED_UNUSED, None),
+        checked(E::V2016, "5.4.4", Shall).severity(Severity::Warning).reason(LISTED_UNUSED_CONTESTED).interpret(LISTED_UNUSED, None),
+        checked(E::V2020, "5.4.4", Shall).severity(Severity::Warning).reason(LISTED_UNUSED_CONTESTED).interpret(LISTED_UNUSED, None),
     ],
 };
 
@@ -1608,7 +1642,24 @@ pub static StereoscopicTrackFileInMonoscopicResource: Rule<E> = Rule {
     ],
 };
 
-const BOTH_EYES: &str = "Annex D (2013, 2016) / Annex C (2020): the Track Files referenced by the LeftEye and RightEye elements contain the views associated with the left and right eyes of the viewer, so a Track File is the left eye or the right eye, not both. Reported when one TrackFileId is the LeftEye of one StereoImageTrackFileResourceType of the Composition and the RightEye of another (a pair of Track Files swapped from one Resource to the next, or a Track File standing in for either eye), once per Track File, at the Resource where it changes eye. Both eyes of one Resource on one Track File is StereoEyesSameTrackFile. Which eye a picture was made for is not recorded in the files: a Track File used as the same eye throughout is not checked further.";
+const MONO_IN_STEREO: &str = "§6.3.1: if the underlying image essence consists of pairs of left and right eye frames, each MainImageSequence element contains StereoImageTrackFileResourceType Resources. Read as: a Composition whose MainImageSequence plays a StereoImageTrackFileResourceType Resource in one segment has stereoscopic image essence, so a segment whose MainImageSequence plays only TrackFileResourceType Resources is reported, once per segment; the detail says when such a Resource plays a Track File that is an eye of a stereoscopic Resource elsewhere. A Sequence that mixes the two types is ST 2067-3 ResourceTypeMixed, and a plain Resource whose Track File itself declares stereoscopic essence is StereoscopicTrackFileInMonoscopicResource. A Composition with no stereoscopic Resource is not checked: a Track File without a StereoscopicPictureSubDescriptor records nowhere that it is one eye of a pair.";
+
+const MONO_IN_STEREO_CONTESTED: &str = "Whose 'underlying image essence' §6.3.1 means is contested: the Composition's (each MainImageSequence element then plays stereoscopic Resources) or that of each Resource, in which case a monoscopic segment of a stereoscopic Composition (a title card, say) meets it, and the annex on StereoImageTrackFileResourceType calls each eye's Track File monoscopic essence. So it is reported for review, not as an error.";
+
+/// A segment plays plain image Resources while the Composition's image is stereoscopic in another (§6.3.1).
+pub static MonoscopicResourceInStereoscopicComposition: Rule<E> = Rule {
+    name: "MonoscopicResourceInStereoscopicComposition",
+    category: Category::Reference,
+    description: "If the underlying image essence consists of pairs of left and right eye frames, each MainImageSequence element shall contain Resources of type StereoImageTrackFileResourceType (§6.3.1): one segment's MainImageSequence plays StereoImageTrackFileResourceType Resources, another's only TrackFileResourceType Resources.",
+    example: Some("Segment 1: a StereoImageTrackFileResourceType Resource; segment 2: a TrackFileResourceType Resource on the left eye's Track File"),
+    editions: &[
+        checked(E::V2013, "6.3.1", Shall).severity(Severity::Warning).reason(MONO_IN_STEREO_CONTESTED).interpret(MONO_IN_STEREO, None),
+        checked(E::V2016, "6.3.1", Shall).severity(Severity::Warning).reason(MONO_IN_STEREO_CONTESTED).interpret(MONO_IN_STEREO, None),
+        checked(E::V2020, "6.3.1", Shall).severity(Severity::Warning).reason(MONO_IN_STEREO_CONTESTED).interpret(MONO_IN_STEREO, None),
+    ],
+};
+
+const BOTH_EYES: &str ="Annex D (2013, 2016) / Annex C (2020): the Track Files referenced by the LeftEye and RightEye elements contain the views associated with the left and right eyes of the viewer, so a Track File is the left eye or the right eye, not both. Reported when one TrackFileId is the LeftEye of one StereoImageTrackFileResourceType of the Composition and the RightEye of another (a pair of Track Files swapped from one Resource to the next, or a Track File standing in for either eye), once per Track File, at the Resource where it changes eye. Both eyes of one Resource on one Track File is StereoEyesSameTrackFile. Which eye a picture was made for is not recorded in the files: a Track File used as the same eye throughout is not checked further.";
 
 /// One Track File is the left eye of one stereoscopic Resource and the right eye of another (Annex D/C).
 pub static StereoTrackFileBothEyes: Rule<E> = Rule {
@@ -1802,6 +1853,38 @@ pub static SignatureIssuerName: Rule<E> = Rule {
         checked(E::V2013, "6.9", Shall).interpret("Read with the RFC 2253 §3 grammar and what §4 lets readers accept (spaces around separators, ';' as a separator, quoted values), and '=' or '#' inside a value without an escape, as RFC 4514 allows: a base64 dnQualifier ends in '='. Attribute type keywords are not checked against a list.", None),
         checked(E::V2016, "6.9", Shall).interpret("Read with the RFC 2253 §3 grammar and what §4 lets readers accept (spaces around separators, ';' as a separator, quoted values), and '=' or '#' inside a value without an escape, as RFC 4514 allows: a base64 dnQualifier ends in '='. Attribute type keywords are not checked against a list.", None),
         checked(E::V2020, "6.9", Shall).interpret("Read with the RFC 2253 §3 grammar and what §4 lets readers accept (spaces around separators, ';' as a separator, quoted values), and '=' or '#' inside a value without an escape, as RFC 4514 allows: a base64 dnQualifier ends in '='. Attribute type keywords are not checked against a list.", None),
+    ],
+};
+
+/// What SignatureIssuerNameNotStrict compares, in every edition.
+macro_rules! issuer_name_strict {
+    () => {
+        " Read only for an X509IssuerName that SignatureIssuerName reads and that names the issuer of its certificate (the X509Certificate of the same X509Data; for the Signer, the KeyInfo certificate it names). It is compared with the way RFC 2253 §2 converts that issuer name to a string: the RDNs last first, separated by ',' and '+', with no spaces around ',', '+' or '='; no quoted values; a type of the §2.3 table (CN, L, ST, O, OU, C, STREET, DC, UID) by its keyword, without an 'OID.' prefix; each value exactly as the certificate holds it (case and spaces included); and, as XML Signature adds, ASCII control characters escaped as a backslash and two hex digits. Not reported, as the texts leave them open: the case of a keyword; how a type outside the §2.3 table, such as dnQualifier, is written (§2.3 has types of 'a published table' of LDAP written by name, but lists only nine); '=' in a value with or without a backslash (RFC 2253 §2.4 does not escape it, its §3 grammar does); a trailing space escaped either way; other characters escaped that need not be; and the '#' form."
+    };
+}
+
+/// Why SignatureIssuerNameNotStrict is a Warning.
+const ISSUER_NAME_CONTESTED: &str = "What 'compliant with RFC 2253' asks of a name is contested: the exact string an RFC 2253 §2 converter writes, or any string an RFC 2253 reader accepts (§4: spaces around separators, ';', quotes), which SignatureIssuerName checks. A name that only a reader accepts is reported for review, not as an error.";
+
+/// An X509IssuerName names the right issuer but is not written the way RFC 2253 §2 writes it (§6.9).
+pub static SignatureIssuerNameNotStrict: Rule<E> = Rule {
+    name: "SignatureIssuerNameNotStrict",
+    category: Category::Structure,
+    description: "The Distinguished Name value in all X509IssuerName elements shall be compliant with RFC 2253 as specified in W3C XML Signature Syntax and Processing (§6.9): an X509IssuerName names its certificate's issuer, but not in the form RFC 2253 §2 writes that name (spaces around separators, ';', quotes, an OID for a keyword, a value in another case).",
+    example: Some("<ds:X509IssuerName>dnQualifier=…, CN=.root, OU=…, O=…</ds:X509IssuerName>"),
+    editions: &[
+        checked(E::V2013, "6.9", Shall)
+            .severity(Severity::Warning)
+            .reason(ISSUER_NAME_CONTESTED)
+            .interpret(concat!("2013 cites W3C XML Signature Syntax and Processing of 12 February 2002, whose §4.4.4 says a name SHOULD follow RFC 2253 and adds escaping rules.", issuer_name_strict!()), None),
+        checked(E::V2016, "6.9", Shall)
+            .severity(Severity::Warning)
+            .reason(ISSUER_NAME_CONTESTED)
+            .interpret(concat!("2016 cites W3C XML Signature Syntax and Processing of 12 February 2002, whose §4.4.4 says a name SHOULD follow RFC 2253 and adds escaping rules.", issuer_name_strict!()), None),
+        checked(E::V2020, "6.9", Shall)
+            .severity(Severity::Warning)
+            .reason(ISSUER_NAME_CONTESTED)
+            .interpret(concat!("2020 cites XML Signature Syntax and Processing Version 1.1 (11 April 2013), whose §4.5.4 points to RFC 4514 rather than RFC 2253 and whose §4.5.4.1 adds escaping rules; on the points checked, RFC 4514 §2 writes a name as RFC 2253 §2 does.", issuer_name_strict!()), None),
     ],
 };
 
@@ -2103,6 +2186,7 @@ pub static ALL: &[&dyn AnyRule] = &[
     &SignatureChainIncomplete,
     &SignatureIssuerSerialMismatch,
     &SignatureIssuerName,
+    &SignatureIssuerNameNotStrict,
     &NotImfCompositionPlaylist,
     &ApplicationCplMismatch,
     &ApplicationIdentificationMissing,
@@ -2210,6 +2294,8 @@ pub static ALL: &[&dyn AnyRule] = &[
     &TimedTextResourceIdMismatch,
     &TimedTextRootLanguage,
     &TimedTextLanguageNotListed,
+    &TimedTextSpanLanguageNotListed,
+    &TimedTextListedLanguageUnused,
     &TimedTextImageNotSrgb,
     &TimedTextImageResourceMissing,
     &TimedTextFontResourceMissing,
@@ -2217,6 +2303,7 @@ pub static ALL: &[&dyn AnyRule] = &[
     &TimedTextImageNotPng,
     &TimedTextFontNotOpenType,
     &StereoscopicTrackFileInMonoscopicResource,
+    &MonoscopicResourceInStereoscopicComposition,
     &StereoEyeNotMonoscopic,
     &AssetIdDocumentIdMismatch,
     &MainImageResourceNotImageTrackFile,

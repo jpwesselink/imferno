@@ -114,6 +114,12 @@ pub(crate) fn issues(
                 "An X509IssuerName of the CPL is not an RFC 2253 name.",
             )
             .with_detail(d),
+            Finding::IssuerNameNotStrict(d, _) => ValidationIssue::from_rule(
+                &st2067_2::SignatureIssuerNameNotStrict,
+                spec_ed,
+                "An X509IssuerName of the CPL names the right issuer but is not written the way RFC 2253 writes names.",
+            )
+            .with_detail(d),
             Finding::NotVerified(d) => {
                 not_verified.push(d);
                 continue;
@@ -225,6 +231,46 @@ mod tests {
                 "ST2067-2:2013:6.9/SignatureChainIncomplete",
                 "ST2067-2:2016:6.9/SignatureChainIncomplete",
                 "ST2067-2:2020:6.9/SignatureChainIncomplete"
+            ]
+        );
+    }
+
+    /// An X509IssuerName that names the right issuer, with spaces after
+    /// its commas: a Warning in each edition, and nothing else.
+    #[test]
+    fn issuer_name_not_in_strict_form() {
+        let loose = format!(
+            "<Signer>{}</Signer>{}",
+            x509_data(&root_dn().replace(',', ", "), SIGNER_SERIAL, None),
+            signature(SHA256, RSA_SHA256, &key_info())
+        );
+        let c = cpl(&loose);
+        let found: Vec<(String, crate::diagnostics::Severity)> = [
+            &CoreConstraints2013 as &dyn ConstraintsValidator,
+            &CoreConstraints2016,
+            &CoreConstraints2020,
+        ]
+        .iter()
+        .flat_map(|v| v.validate_cpl(&c))
+        .filter(|i| i.code.contains("Signature") || i.code.contains("Signer"))
+        .map(|i| (i.code, i.severity))
+        .collect();
+        let w = crate::diagnostics::Severity::Warning;
+        assert_eq!(
+            found,
+            [
+                (
+                    "ST2067-2:2013:6.9/SignatureIssuerNameNotStrict".to_string(),
+                    w
+                ),
+                (
+                    "ST2067-2:2016:6.9/SignatureIssuerNameNotStrict".to_string(),
+                    w
+                ),
+                (
+                    "ST2067-2:2020:6.9/SignatureIssuerNameNotStrict".to_string(),
+                    w
+                ),
             ]
         );
     }

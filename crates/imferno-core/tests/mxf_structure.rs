@@ -206,8 +206,18 @@ fn conformant_track_files_pass() {
             "MxfFooterNotLocated",
             "NotMxf",
         ] {
+            // The IMSC text sample shows phrases in fourteen languages
+            // (span xml:lang) under a list of English only: the review
+            // warning on spans is expected there.
+            let unexpected: Vec<_> = findings(&issues, code, file)
+                .into_iter()
+                .filter(|i| {
+                    !(file == TT_TEXT
+                        && i.code == "ST2067-2:2020:5.4.4/TimedTextSpanLanguageNotListed")
+                })
+                .collect();
             assert!(
-                findings(&issues, code, file).is_empty(),
+                unexpected.is_empty(),
                 "{package}/{file}: unexpected {code}: {issues:#?}"
             );
         }

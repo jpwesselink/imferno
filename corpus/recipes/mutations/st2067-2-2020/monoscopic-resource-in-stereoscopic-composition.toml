@@ -1,0 +1,82 @@
+format = 5
+name = "monoscopic-resource-in-stereoscopic-composition"
+case = "mutations/st2067-2-2020/monoscopic-resource-in-stereoscopic-composition"
+seed = 33
+description = 'The App #2E 2020 "app2e2020-stereo" package with these changes: the Segment in the CPL is duplicated, and the copy gets new Ids; the LeftEye of the Resource of the MainImageSequence of Segment 2 in the CPL is removed; the RightEye of the Resource of the MainImageSequence of Segment 2 in the CPL is removed; the Resource of the MainImageSequence of Segment 2 in the CPL gets the attribute xsi:type="TrackFileResourceType"; the SourceDuration of the Resource of the MainImageSequence of Segment 2 in the CPL gets SourceEncoding and TrackFileId elements after it; the SourceEncoding of the Resource of the MainImageSequence of Segment 2 in the CPL is given the text of the SourceEncoding of the LeftEye of the Resource of the MainImageSequence in the CPL; the TrackFileId of the Resource of the MainImageSequence of Segment 2 in the CPL is given the text of the TrackFileId of the LeftEye of the Resource of the MainImageSequence in the CPL. This goes against the recommendation of ST 2067-2:2020 §6.3.1 (monoscopic resource in stereoscopic composition); imferno reports it as a warning.'
+expect = "ST2067-2:2020:6.3.1/MonoscopicResourceInStereoscopicComposition Warning"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[track_file]]
+role = "picture2"
+kind = "picture"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture|picture2", "audio", "timed-text"]
+
+[[mutation]]
+target = "cpl/0/Segment"
+value = "duplicate"
+
+[[mutation]]
+target = "cpl/0/Id#15"
+value = "text:urn:uuid:11111111-1111-4111-8111-111111111111"
+
+[[mutation]]
+target = "cpl/0/Id#16"
+value = "text:urn:uuid:22222222-2222-4222-8222-222222222222"
+
+[[mutation]]
+target = "cpl/0/Id#17"
+value = "text:urn:uuid:33333333-3333-4333-8333-333333333333"
+
+[[mutation]]
+target = "cpl/0/Id#20"
+value = "text:urn:uuid:44444444-4444-4444-8444-444444444444"
+
+[[mutation]]
+target = "cpl/0/Id#21"
+value = "text:urn:uuid:55555555-5555-4555-8555-555555555555"
+
+[[mutation]]
+target = "cpl/0/Id#22"
+value = "text:urn:uuid:66666666-6666-4666-8666-666666666666"
+
+[[mutation]]
+target = "cpl/0/Id#23"
+value = "text:urn:uuid:77777777-7777-4777-8777-777777777777"
+
+[[mutation]]
+target = "cpl/0/LeftEye#1"
+value = "remove"
+
+[[mutation]]
+target = "cpl/0/RightEye#1"
+value = "remove"
+
+[[mutation]]
+target = "cpl/0/Resource#3"
+value = "attr:xsi:type=TrackFileResourceType"
+
+[[mutation]]
+target = "cpl/0/SourceDuration#5"
+value = "insert-after:<SourceEncoding/><TrackFileId/>"
+
+[[mutation]]
+target = "cpl/0/SourceEncoding#4"
+value = "text-of:SourceEncoding#0"
+
+[[mutation]]
+target = "cpl/0/TrackFileId#4"
+value = "text-of:TrackFileId#0"

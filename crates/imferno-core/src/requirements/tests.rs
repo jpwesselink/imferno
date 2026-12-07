@@ -530,6 +530,11 @@ const NUMBERS_LOST: &[(Spec, &str)] = &[
     (Spec::St2067_21, "2023"),
 ];
 
+/// Clauses whose only "shall" sentence the text extraction runs into the
+/// note before it (no blank line between them), so the reading above
+/// drops it as part of the note; compared with the documents by hand.
+const SENTENCE_IN_NOTE: &[(Spec, &str, &str)] = &[(Spec::St2067_101, "2018", "8.1")];
+
 #[test]
 fn requirement_clauses_match_the_spec_texts() {
     let Some(dir) = std::env::var_os("IMFERNO_SPEC_TXT") else {
@@ -549,7 +554,10 @@ fn requirement_clauses_match_the_spec_texts() {
         let text_clauses: BTreeSet<&str> = in_text.keys().map(String::as_str).collect();
         let list_clauses: BTreeSet<&str> = listed.keys().copied().collect();
         let missing: Vec<_> = text_clauses.difference(&list_clauses).collect();
-        let extra: Vec<_> = list_clauses.difference(&text_clauses).collect();
+        let extra: Vec<_> = list_clauses
+            .difference(&text_clauses)
+            .filter(|c| !SENTENCE_IN_NOTE.contains(&(spec, ed, **c)))
+            .collect();
         for c in &text_clauses {
             if let Some(&l) = listed.get(c) {
                 if l != in_text[*c] {

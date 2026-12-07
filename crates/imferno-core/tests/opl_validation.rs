@@ -116,6 +116,15 @@ fn mca(keyword: &str, label: &str) -> String {
 const L: &str = "06.0e.2b.34.04.01.01.0d.03.02.01.01.00.00.00.00";
 const R: &str = "06.0e.2b.34.04.01.01.0d.03.02.01.02.00.00.00.00";
 
+/// The MCA dictionary keyword of the ST 2067-103 edition of `code` (§5).
+fn dictionary_keyword(code: &str) -> &'static str {
+    if code.contains(":2014:") {
+        "MCADictionaryLabelID"
+    } else {
+        "MCALabelDictionaryID"
+    }
+}
+
 fn run(xml: &str) -> Vec<ValidationIssue> {
     validate_opl(xml, Some(&tracks()))
 }
@@ -588,6 +597,19 @@ fn a_fill_in_a_2018_crop_is_checked_against_2022() {
 }
 
 #[test]
+fn the_10_bit_xvycc_scheme_is_deprecated_in_2022_too() {
+    // ST 2067-102:2022 §11 deprecates xvYCC-YCbCr-10; it is reported under
+    // the same rule as the 8-bit scheme of §10.
+    let f = fill("crop18", "cs17:xvYCC-YCbCr-10", "64 512 512");
+    let issues = run(&opl("", &crop_in("crop18", "crop-1", &vt(VT_IMAGE), &f)));
+    assert!(
+        has(&issues, "ST2067-102:2022:10/DeprecatedColorScheme"),
+        "{:?}",
+        codes(&issues)
+    );
+}
+
+#[test]
 fn a_2014_scheme_type_in_a_2018_crop_is_flagged() {
     let f = fill("crop18", "cs14:REC709-RGB-10", "64 64 64");
     let issues = run(&opl("", &crop_in("crop18", "crop-1", &vt(VT_IMAGE), &f)));
@@ -638,23 +660,24 @@ fn duplicate_output_channel_handles_are_errors() {
 
 #[test]
 fn duplicate_input_entities_are_errors() {
-    let xml = opl(
-        "",
-        &arm(
-            "arm-1",
-            &channel(
-                "left",
-                &[
-                    (&mca("MCALabelDictionaryID", L), None),
-                    (&mca("MCALabelDictionaryID", L), Some("-3")),
-                ],
+    // The dictionary keyword selects the edition (§5).
+    for code in [
+        "ST2067-103:2014:6.3.3/DuplicateInputEntityHandle",
+        "ST2067-103:2021:6.3.3/DuplicateInputEntityHandle",
+    ] {
+        let keyword = dictionary_keyword(code);
+        let xml = opl(
+            "",
+            &arm(
+                "arm-1",
+                &channel(
+                    "left",
+                    &[(&mca(keyword, L), None), (&mca(keyword, L), Some("-3"))],
+                ),
             ),
-        ),
-    );
-    assert!(has(
-        &run(&xml),
-        "ST2067-103:2021:6.3.3/DuplicateInputEntityHandle"
-    ));
+        );
+        assert!(has(&run(&xml), code));
+    }
 }
 
 #[test]
@@ -736,6 +759,21 @@ fn mca_handles_into_a_missing_track_are_errors() {
     let missing = "cpl/virtual-tracks/00000000-0000-4000-8000-000000000000?MCATagSymbol=chL";
     let xml = opl("", &arm("arm-1", &channel("left", &[(missing, None)])));
     assert!(has(&run(&xml), "ST2067-100:2014:8.2/HandleUnresolved"));
+}
+
+#[test]
+fn output_channel_handles_must_be_relative_paths() {
+    for code in [
+        "ST2067-103:2014:6.2/AudioRoutingStructure",
+        "ST2067-103:2021:6.2/AudioRoutingStructure",
+    ] {
+        let keyword = dictionary_keyword(code);
+        let xml = opl(
+            "",
+            &arm("arm-1", &channel("/left", &[(&mca(keyword, L), None)])),
+        );
+        assert!(has(&run(&xml), code));
+    }
 }
 
 #[test]

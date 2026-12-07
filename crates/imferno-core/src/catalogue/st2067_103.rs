@@ -22,7 +22,7 @@ crate::diagnostics::rule::editions! {
 
 type E = St2067_103Edition;
 
-const STRUCTURE: &str = "No schema of ST 2067-103 is vendored, so the elements of Tables 2-4 are checked here: an OutputEntityList with at least one OutputAudioChannel, each with a Handle and an InputEntityList of at least one InputEntity with a Handle; a Gain is a decimal from -20 to 20 with at most one fraction digit.";
+const STRUCTURE: &str = "No schema of ST 2067-103 is vendored, so the elements of Tables 2-4 are checked here: an OutputEntityList with at least one OutputAudioChannel, each with a Handle that is a relative path (§6.3.2) and an InputEntityList of at least one InputEntity with a Handle; a Gain is a decimal from -20 to 20 with at most one fraction digit.";
 
 /// An Audio Routing and Mixing Macro does not follow Tables 2-4 (§6.2).
 pub static AudioRoutingStructure: Rule<E> = Rule {

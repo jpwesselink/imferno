@@ -1889,7 +1889,7 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     on(APP2E_2020_IAB, "ST2067-201:2026:5.9/SoundCompressionInvalid", E, &[("trackfile/iab/item/descriptor/SoundCompression", "hex:060e2b340401010d0403030100000000")]),
     // The IA frame headers: the descriptor says 24 fps, 48 kHz and 24 bits.
     on(APP2E_2020_IAB, "ST2067-201:2026:5.9/SampleRateNotBitstreamFrameRate", E, &[("trackfile/iab/iab_frame/frame_rate", "u8:1")]),
-    on(APP2E_2016_IAB, "ST2067-201:2019:5.9/SampleRateNotBitstreamFrameRate", W, &[("trackfile/iab/iab_frame/frame_rate", "u8:1")]),
+    on(APP2E_2016_IAB, "ST2067-201:2019:5.9/SampleRateNotBitstreamFrameRate", E, &[("trackfile/iab/iab_frame/frame_rate", "u8:1")]),
     on(APP2E_2020_IAB, "ST2067-201:2026:5.9/AudioSamplingRateNotBitstream", E, &[("trackfile/iab/iab_frame/sample_rate", "u8:1")]),
     // A first frame of another bit depth than 24 is not 24 bits either
     // (see COMPANIONS).

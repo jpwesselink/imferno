@@ -116,6 +116,15 @@ fn mca(keyword: &str, label: &str) -> String {
 const L: &str = "06.0e.2b.34.04.01.01.0d.03.02.01.01.00.00.00.00";
 const R: &str = "06.0e.2b.34.04.01.01.0d.03.02.01.02.00.00.00.00";
 
+/// The MCA dictionary keyword of the ST 2067-103 edition of `code` (§5).
+fn dictionary_keyword(code: &str) -> &'static str {
+    if code.contains(":2014:") {
+        "MCADictionaryLabelID"
+    } else {
+        "MCALabelDictionaryID"
+    }
+}
+
 fn run(xml: &str) -> Vec<ValidationIssue> {
     validate_opl(xml, Some(&tracks()))
 }
@@ -638,23 +647,24 @@ fn duplicate_output_channel_handles_are_errors() {
 
 #[test]
 fn duplicate_input_entities_are_errors() {
-    let xml = opl(
-        "",
-        &arm(
-            "arm-1",
-            &channel(
-                "left",
-                &[
-                    (&mca("MCALabelDictionaryID", L), None),
-                    (&mca("MCALabelDictionaryID", L), Some("-3")),
-                ],
+    // The dictionary keyword selects the edition (§5).
+    for code in [
+        "ST2067-103:2014:6.3.3/DuplicateInputEntityHandle",
+        "ST2067-103:2021:6.3.3/DuplicateInputEntityHandle",
+    ] {
+        let keyword = dictionary_keyword(code);
+        let xml = opl(
+            "",
+            &arm(
+                "arm-1",
+                &channel(
+                    "left",
+                    &[(&mca(keyword, L), None), (&mca(keyword, L), Some("-3"))],
+                ),
             ),
-        ),
-    );
-    assert!(has(
-        &run(&xml),
-        "ST2067-103:2021:6.3.3/DuplicateInputEntityHandle"
-    ));
+        );
+        assert!(has(&run(&xml), code));
+    }
 }
 
 #[test]
@@ -736,6 +746,21 @@ fn mca_handles_into_a_missing_track_are_errors() {
     let missing = "cpl/virtual-tracks/00000000-0000-4000-8000-000000000000?MCATagSymbol=chL";
     let xml = opl("", &arm("arm-1", &channel("left", &[(missing, None)])));
     assert!(has(&run(&xml), "ST2067-100:2014:8.2/HandleUnresolved"));
+}
+
+#[test]
+fn output_channel_handles_must_be_relative_paths() {
+    for code in [
+        "ST2067-103:2014:6.2/AudioRoutingStructure",
+        "ST2067-103:2021:6.2/AudioRoutingStructure",
+    ] {
+        let keyword = dictionary_keyword(code);
+        let xml = opl(
+            "",
+            &arm("arm-1", &channel("/left", &[(&mca(keyword, L), None)])),
+        );
+        assert!(has(&run(&xml), code));
+    }
 }
 
 #[test]

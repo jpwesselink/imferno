@@ -1,0 +1,30 @@
+format = 5
+name = "bed-count-changes"
+case = "mutations/st2067-201-2019/bed-count-changes"
+seed = 17
+description = 'The App #2E 2016 "app2e2016-iab" package with one change: in the IAB Track File, a BedDefinition with MetaID 1 is added to IA frame 1 of the bitstream. This breaks ST 2067-201:2019 §5.6.2.1 (bed count changes), reported as an error.'
+expect = "ST2067-201:2019:5.6.2.1/BedCountChanges Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[track_file]]
+role = "iab"
+kind = "iab"
+
+[[cpl]]
+app = "app2e2016"
+track_files = ["picture", "audio", "timed-text", "iab"]
+
+[[mutation]]
+target = "trackfile/iab/iab_frame#0/insert"
+value = "bed:1"

@@ -585,6 +585,71 @@ pub static BitstreamNotHomogeneous: Rule<E> = Rule {
     ],
 };
 
+/// An IAFrame of an IAB Track File holds an AudioDataDLC element (§5.6.1; 2026 §5.6.2).
+pub static AudioDataNotPCM: Rule<E> = Rule {
+    name: "AudioDataNotPCM",
+    category: Category::Audio,
+    description: "The audio in an IAB Track File must be plain PCM, not losslessly compressed. An IAFrame holds an AudioDataDLC element (ElementID 200h) where only AudioDataPCM is allowed (§5.6.1; 2026: §5.6.2).",
+    example: Some("An IAB element whose second IA frame holds an AudioDataDLC element next to its AudioDataPCM elements."),
+    editions: &[
+        checked(E::V2019, "5.6.1", Shall).interpret(AUDIO_DATA, None),
+        checked(E::V2021, "5.6.1", Shall).interpret(AUDIO_DATA, None),
+        checked(E::V2026, "5.6.2", Shall).interpret(AUDIO_DATA, None),
+    ],
+};
+
+/// The IAFrames of an IAB Track File hold different numbers of BedDefinitions (§5.6.2.1; 2026 §5.6.3.2).
+pub static BedCountChanges: Rule<E> = Rule {
+    name: "BedCountChanges",
+    category: Category::Audio,
+    description: "The number of beds must not change from frame to frame. An IAFrame holds a different number of BedDefinition elements than the first IAFrame (§5.6.2.1; 2026: §5.6.3.2).",
+    example: Some("An IAB element whose first IA frame holds one BedDefinition and whose later frames hold none."),
+    editions: &[
+        checked(E::V2019, "5.6.2.1", Shall).interpret(BED_COUNT, None),
+        checked(E::V2021, "5.6.2.1", Shall).interpret(BED_COUNT, None),
+        checked(E::V2026, "5.6.3.2", Shall).interpret(BED_COUNT, None),
+    ],
+};
+
+/// The BedDefinitions of the IAFrames of an IAB Track File do not match one to one by MetaID (§5.6.2.1; 2026 §5.6.3.2).
+pub static BedMetaIDNotMatched: Rule<E> = Rule {
+    name: "BedMetaIDNotMatched",
+    category: Category::Audio,
+    description: "Every frame must carry the same beds, identified by MetaID. An IAFrame has as many BedDefinitions as the first IAFrame, but their MetaIDs do not pair up one to one with those of the first (§5.6.2.1; 2026: §5.6.3.2).",
+    example: Some("An IAB element whose first IA frame holds a BedDefinition with MetaID 1 and whose second frame holds one with MetaID 2."),
+    editions: &[
+        checked(E::V2019, "5.6.2.1", Shall).interpret(BED_META_ID, None),
+        checked(E::V2021, "5.6.2.1", Shall).interpret(BED_META_ID, None),
+        checked(E::V2026, "5.6.3.2", Shall).interpret(BED_META_ID, None),
+    ],
+};
+
+/// An IAFrame of an IAB Track File holds more ObjectDefinitions than its IABMaxObjectCount (2026 §5.8.2).
+pub static MaxObjectCountExceeded: Rule<E> = Rule {
+    name: "MaxObjectCountExceeded",
+    category: Category::Audio,
+    description: "A frame carries more audio objects than the descriptor says any frame has. An IAFrame holds more ObjectDefinition elements than the IABMaxObjectCount item of the IAB Essence Descriptor (§5.8.2).",
+    example: Some("An IAB Essence Descriptor with IABMaxObjectCount 1 in a Track File whose first IA frame holds two ObjectDefinitions."),
+    editions: &[
+        absent(E::V2019).verified(),
+        absent(E::V2021).verified(),
+        checked(E::V2026, "5.8.2", Shall).interpret(MAX_OBJECTS, None),
+    ],
+};
+
+/// No IAFrame of an IAB Track File holds as many ObjectDefinitions as its IABMaxObjectCount (2026 §5.8.2).
+pub static MaxObjectCountAboveFrames: Rule<E> = Rule {
+    name: "MaxObjectCountAboveFrames",
+    category: Category::Audio,
+    description: "The descriptor promises more audio objects than any frame carries. The IABMaxObjectCount item of the IAB Essence Descriptor is above the most ObjectDefinition elements any IAFrame holds (§5.8.2).",
+    example: Some("An IAB Essence Descriptor with IABMaxObjectCount 3 in a Track File whose IA frames hold no ObjectDefinition."),
+    editions: &[
+        absent(E::V2019).verified(),
+        absent(E::V2021).verified(),
+        checked(E::V2026, "5.8.2", Shall).severity(Severity::Warning).reason("§5.8.2 can be read as the most Object Definitions any IAFrame holds, or as an upper bound on it; a value above the most is wrong only on the first reading.").interpret(MAX_OBJECTS, None),
+    ],
+};
+
 /// The IAB Essence Descriptor of a Track File has no Reference Image Edit Rate or no Reference Audio Alignment Level (§5.9).
 pub static ReferenceItemMissing: Rule<E> = Rule {
     name: "ReferenceItemMissing",
@@ -664,7 +729,7 @@ macro_rules! first_frame_bits {
 const FIRST_FRAME_BITS: &str = first_frame_bits!();
 const FIRST_FRAME_BITS_2019: &str = concat!(first_frame_bits!(), " ", citation_2019!());
 const EVERY_FRAME: &str = "Read from the IA frame headers of the IAB element of the Track File (ST 2098-2 §7, §9.1, §10.2: the Preamble and IAFrame tags and lengths, the IAFrame ElementID and ElementSize, Version, SampleRate, BitDepth and FrameRate), walking the frames by their lengths; the audio is not decoded. The code tables are those of ST 2098-2:2019 and :2022, which agree. An encrypted Track File (ST 429-6) is read where the IAB element is plaintext: no cipher, or a Plaintext Offset equal to the Source Length; another is named in IMFERNO:Package/EncryptedEssenceNotChecked. The walk ends at a frame that is not a whole IA frame (a wrong tag, a length past the element, no IAFrame element), which BitstreamFrameInvalid reports; the frames the browser does not read (of a Track File over 64 MiB only the first frame, of a smaller one the frames up to a quarter of what it reads of one file) are named in IMFERNO:Mxf/IabFramesNotChecked. Checked on the header of every IA frame of the Track File, reported once per Track File, at the first frame that breaks it (frames are numbered from 1). For constancy each frame is compared with the first.";
-const FRAME_STRUCTURE: &str = "Read by walking the IA frames of the IAB element of the Track File by their Preamble and IAFrame lengths (ST 2098-2 §7, §8.1, §9.1); the audio is not decoded. Each frame shall start with Preamble tag 01h, its IAFrame segment with tag 02h, both lengths shall end within the element, and the IAFrame segment shall start with the IAFrame ElementID 08h and hold its ElementSize, Version and the SampleRate, BitDepth and FrameRate codes. The last frame shall end where the element ends. An encrypted Track File (ST 429-6) is read where the IAB element is plaintext. Reported once per Track File, at the first frame that is not whole (frames are numbered from 1); the frames after it are not read. That there is one IAB element is EssenceElementInvalid (§5.5); that the IAFrame elements are as ST 2098-2 specifies them, beyond their headers, needs a decoder and is not checked.";
+const FRAME_STRUCTURE: &str = "Read by walking the IA frames of the IAB element of the Track File by their Preamble and IAFrame lengths (ST 2098-2 §7, §8.1, §9.1); the audio is not decoded. Each frame shall start with Preamble tag 01h, its IAFrame segment with tag 02h, both lengths shall end within the element, and the IAFrame segment shall start with the IAFrame ElementID 08h and hold its ElementSize, Version, the SampleRate, BitDepth and FrameRate codes, MaxRendered and SubElementCount; each of its SubElementCount sub-elements shall end within the IAFrame element (ST 2098-2 §10.1.2), and a BedDefinition shall hold its MetaID. The last frame shall end where the element ends. An encrypted Track File (ST 429-6) is read where the IAB element is plaintext. Reported once per Track File, at the first frame that is not whole (frames are numbered from 1); the frames after it are not read. That there is one IAB element is EssenceElementInvalid (§5.5); that the IAFrame elements are as ST 2098-2 specifies them, beyond their headers and the sizes of their sub-elements, needs a decoder and is not checked.";
 macro_rules! frame_citation_2019 {
     () => {
         "ST 2067-201:2019 cites the frame as Section 8 of ST 2098-2:2019, the IABitstream fields (Preamble and IAFrame): the frame read here, as written."
@@ -678,6 +743,15 @@ macro_rules! edit_units {
 const EDIT_UNITS_IAFRAME: &str = concat!(edit_units!(), " ST 2067-201:2021 and :2026 cite Clause 9 of ST 2098-2, the IAFrame; the edit unit is taken to start at the Preamble of that IAFrame's frame, per ST 2098-2 §4.2 and §7 (and, for :2026, its own §5.7.2 example).");
 const EDIT_UNITS_2019: &str = concat!(edit_units!(), " ", frame_citation_2019!());
 const VIRTUAL_TRACK: &str = "Read from the first IA frame of each IAB Track File of the package that the IAB Virtual Track (TrackId, across Segments) plays (see BitstreamCharacteristicsChange for how the frames are read): its SampleRate, BitDepth and FrameRate codes are compared with those of the first Track File the Virtual Track plays. A Track File whose first frame was not read, or that is not in the package, is left out. That the codes stay the same within a Track File is BitstreamCharacteristicsChange (§5.6); EssenceNotHomogeneous compares the CPL's IAB Essence Descriptors.";
+macro_rules! sub_elements {
+    () => {
+        "Read by walking the IA frames of the IAB element of the Track File by their lengths (see BitstreamFrameInvalid) and, in each IAFrame element, its MaxRendered and SubElementCount and then each of its sub-elements by ElementID and ElementSize, skipping its value by its size (ST 2098-2 §9.1 Table 5, §10.1 Table 14; ST 2098-2:2019, which ST 2067-201:2019 and :2021 cite, and :2022, which :2026 cites, agree on these). Only the sub-elements of the IAFrame itself are read, not those of a BedDefinition or ObjectDefinition. A sub-element that runs past its IAFrame element makes the frame not whole, which BitstreamFrameInvalid reports. An encrypted Track File (ST 429-6) is read where the IAB element is plaintext. Reported once per Track File, at the first frame that breaks it (frames are numbered from 1); the frames not read (see IMFERNO:Mxf/IabFramesNotChecked) are not checked."
+    };
+}
+const AUDIO_DATA: &str = concat!(sub_elements!(), " ST 2098-2 defines two AudioData elements, AudioDataDLC (ElementID 200h) and AudioDataPCM (400h), and allows them only as sub-elements of an IAFrame (Table 4), so the two sentences of the clause are one check: no IAFrame holds an AudioDataDLC element.");
+const BED_COUNT: &str = concat!(sub_elements!(), " Counts the BedDefinition elements (ElementID 10h) of each IAFrame and compares the count with that of the first IAFrame. A BedDefinition inside another BedDefinition is not counted (see the child-element ban of the same clause).");
+const BED_META_ID: &str = concat!(sub_elements!(), " Reads the MetaID of each BedDefinition element (its first field, Plex(8), ST 2098-2 §9.2 Table 6) and compares the MetaIDs of each IAFrame with those of the first: when both hold as many BedDefinitions, each MetaID shall be in both as often, and none twice in one IAFrame (two BedDefinitions with one MetaID would each have two matches in another IAFrame). An IAFrame with another number of BedDefinitions is reported by BedCountChanges instead. One IA frame alone does not break it.");
+const MAX_OBJECTS: &str = concat!(sub_elements!(), " Counts the ObjectDefinition elements (ElementID 40h) of each IAFrame, not those inside another ObjectDefinition, and compares the most with the IABMaxObjectCount item (UL 060e2b34.0101010e.0402030c.05000000, Table 3) of the IAB Essence Descriptor of the Track File, read from its local set since the bundled registers do not list it; the copy in the CPL is not compared. Read as the actual maximum or as an upper bound, an IAFrame with more ObjectDefinitions than the item breaks §5.8.2: MaxObjectCountExceeded, an Error. A value above the most any IAFrame holds breaks only the first reading: MaxObjectCountAboveFrames, a Warning, reported only when every frame was read.");
 /// If present, MCA Use Class shall be one that Table 4 of ST 377-41:2023 allows for the MCA Content (§5.10.3 Table 7).
 pub static MCAUseClassNotForContent: Rule<E> = Rule {
     name: "MCAUseClassNotForContent",
@@ -757,6 +831,11 @@ pub static ALL: &[&dyn AnyRule] = &[
     &BitstreamFrameInvalid,
     &EditUnitNotOneFrame,
     &BitstreamNotHomogeneous,
+    &AudioDataNotPCM,
+    &BedCountChanges,
+    &BedMetaIDNotMatched,
+    &MaxObjectCountExceeded,
+    &MaxObjectCountAboveFrames,
     &ReferenceItemMissing,
     &SoundfieldLabelItemMissing,
     &MCAContentInvalid,

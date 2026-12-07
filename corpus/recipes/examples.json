@@ -6078,6 +6078,110 @@
     },
     {
       "base": "presets/app2e2020-iab",
+      "description": "The App #2E 2020 \"app2e2020-iab\" package with these changes: in the IAB Track File, an AudioDataPCM element with AudioDataID 1 is added to every IA frame of the bitstream; an AudioDataDLC element with AudioDataID 2 is added to IA frame 2 of the bitstream. This breaks ST 2067-201:2026 §5.6.2 (audio data not PCM), reported as an error.",
+      "expected": {
+        "code": "ST2067-201:2026:5.6.2/AudioDataNotPCM",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-201-2026/audio-data-not-pcm",
+      "rule": "The audio in an IAB Track File must be plain PCM, not losslessly compressed. An IAFrame holds an AudioDataDLC element (ElementID 200h) where only AudioDataPCM is allowed (§5.6.1; 2026: §5.6.2).",
+      "standard": "ST 2067-201:2026",
+      "title": "Audio data not PCM"
+    },
+    {
+      "base": "presets/app2e2016-iab",
+      "description": "The App #2E 2016 \"app2e2016-iab\" package with these changes: in the IAB Track File, an AudioDataPCM element with AudioDataID 1 is added to every IA frame of the bitstream; an AudioDataDLC element with AudioDataID 2 is added to IA frame 2 of the bitstream. This breaks ST 2067-201:2019 §5.6.1 (audio data not PCM), reported as an error.",
+      "expected": {
+        "code": "ST2067-201:2019:5.6.1/AudioDataNotPCM",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-201-2019/audio-data-not-pcm",
+      "rule": "The audio in an IAB Track File must be plain PCM, not losslessly compressed. An IAFrame holds an AudioDataDLC element (ElementID 200h) where only AudioDataPCM is allowed (§5.6.1; 2026: §5.6.2).",
+      "standard": "ST 2067-201:2019",
+      "title": "Audio data not PCM"
+    },
+    {
+      "base": "presets/app2e2020-iab",
+      "description": "The App #2E 2020 \"app2e2020-iab\" package with one change: in the IAB Track File, a BedDefinition with MetaID 1 is added to IA frame 1 of the bitstream. This breaks ST 2067-201:2026 §5.6.3.2 (bed count changes), reported as an error.",
+      "expected": {
+        "code": "ST2067-201:2026:5.6.3.2/BedCountChanges",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-201-2026/bed-count-changes",
+      "rule": "The number of beds must not change from frame to frame. An IAFrame holds a different number of BedDefinition elements than the first IAFrame (§5.6.2.1; 2026: §5.6.3.2).",
+      "standard": "ST 2067-201:2026",
+      "title": "Bed count changes"
+    },
+    {
+      "base": "presets/app2e2016-iab",
+      "description": "The App #2E 2016 \"app2e2016-iab\" package with one change: in the IAB Track File, a BedDefinition with MetaID 1 is added to IA frame 1 of the bitstream. This breaks ST 2067-201:2019 §5.6.2.1 (bed count changes), reported as an error.",
+      "expected": {
+        "code": "ST2067-201:2019:5.6.2.1/BedCountChanges",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-201-2019/bed-count-changes",
+      "rule": "The number of beds must not change from frame to frame. An IAFrame holds a different number of BedDefinition elements than the first IAFrame (§5.6.2.1; 2026: §5.6.3.2).",
+      "standard": "ST 2067-201:2019",
+      "title": "Bed count changes"
+    },
+    {
+      "base": "presets/app2e2020-iab",
+      "description": "The App #2E 2020 \"app2e2020-iab\" package with these changes: in the IAB Track File, a BedDefinition with MetaID 1 is added to every IA frame of the bitstream; a BedDefinition with MetaID 1 is removed from IA frame 2 of the bitstream; a BedDefinition with MetaID 2 is added to IA frame 2 of the bitstream. This breaks ST 2067-201:2026 §5.6.3.2 (bed meta Id not matched), reported as an error.",
+      "expected": {
+        "code": "ST2067-201:2026:5.6.3.2/BedMetaIDNotMatched",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-201-2026/bed-meta-id-not-matched",
+      "rule": "Every frame must carry the same beds, identified by MetaID. An IAFrame has as many BedDefinitions as the first IAFrame, but their MetaIDs do not pair up one to one with those of the first (§5.6.2.1; 2026: §5.6.3.2).",
+      "standard": "ST 2067-201:2026",
+      "title": "Bed meta ID not matched"
+    },
+    {
+      "base": "presets/app2e2016-iab",
+      "description": "The App #2E 2016 \"app2e2016-iab\" package with these changes: in the IAB Track File, a BedDefinition with MetaID 1 is added to every IA frame of the bitstream; a BedDefinition with MetaID 1 is removed from IA frame 2 of the bitstream; a BedDefinition with MetaID 2 is added to IA frame 2 of the bitstream. This breaks ST 2067-201:2019 §5.6.2.1 (bed meta Id not matched), reported as an error.",
+      "expected": {
+        "code": "ST2067-201:2019:5.6.2.1/BedMetaIDNotMatched",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-201-2019/bed-meta-id-not-matched",
+      "rule": "Every frame must carry the same beds, identified by MetaID. An IAFrame has as many BedDefinitions as the first IAFrame, but their MetaIDs do not pair up one to one with those of the first (§5.6.2.1; 2026: §5.6.3.2).",
+      "standard": "ST 2067-201:2019",
+      "title": "Bed meta ID not matched"
+    },
+    {
+      "base": "presets/app2e2020-iab",
+      "description": "The App #2E 2020 \"app2e2020-iab\" package with these changes: in the IAB Track File, the 060e2b34.0101010e.0402030c.05000000 of the File Descriptor is set to 1; an ObjectDefinition with MetaID 1 is added to IA frame 1 of the bitstream; an ObjectDefinition with MetaID 2 is added to IA frame 1 of the bitstream. This breaks ST 2067-201:2026 §5.8.2 (max object count exceeded), reported as an error.",
+      "expected": {
+        "code": "ST2067-201:2026:5.8.2/MaxObjectCountExceeded",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-201-2026/max-object-count-exceeded",
+      "rule": "A frame carries more audio objects than the descriptor says any frame has. An IAFrame holds more ObjectDefinition elements than the IABMaxObjectCount item of the IAB Essence Descriptor (§5.8.2).",
+      "standard": "ST 2067-201:2026",
+      "title": "Max object count exceeded"
+    },
+    {
+      "base": "presets/app2e2020-iab",
+      "description": "The App #2E 2020 \"app2e2020-iab\" package with one change: in the IAB Track File, the 060e2b34.0101010e.0402030c.05000000 of the File Descriptor is set to 2. This goes against ST 2067-201:2026 §5.8.2 (max object count above frames); imferno reports it as a warning.",
+      "expected": {
+        "code": "ST2067-201:2026:5.8.2/MaxObjectCountAboveFrames",
+        "severity": "Warning"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-201-2026/max-object-count-above-frames",
+      "rule": "The descriptor promises more audio objects than any frame carries. The IABMaxObjectCount item of the IAB Essence Descriptor is above the most ObjectDefinition elements any IAFrame holds (§5.8.2).",
+      "standard": "ST 2067-201:2026",
+      "title": "Max object count above frames"
+    },
+    {
+      "base": "presets/app2e2020-iab",
       "description": "The App #2E 2020 \"app2e2020-iab\" package with one change: in the IAB Track File, the ReferenceImageEditRate of the File Descriptor is removed. This goes against ST 2067-201:2026 §5.9 (reference item missing); imferno reports it as a warning.",
       "expected": {
         "code": "ST2067-201:2026:5.9/ReferenceItemMissing",

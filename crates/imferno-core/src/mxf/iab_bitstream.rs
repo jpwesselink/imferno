@@ -5,8 +5,12 @@
 //! (tag 01h, a 32-bit length, its value) and an IAFrame segment (tag 02h, a
 //! 32-bit length, the IAFrame element). The IAFrame element (§9.1) starts
 //! with its ElementID (08h) and ElementSize, both Plex(8), then Version (8
-//! bits), SampleRate (2), BitDepth (2) and FrameRate (4). Only those are
-//! read; the frames are walked by their lengths.
+//! bits), SampleRate (2), BitDepth (2), FrameRate (4), MaxRendered and
+//! SubElementCount (Plex(8) each), then its sub-elements. Of each
+//! sub-element only its ElementID and ElementSize are read (§10.1 Table
+//! 14), and the MetaID, the first field, of a BedDefinition (§9.2); the
+//! rest is skipped by its size. ST 2098-2:2019 and :2022 agree on all of
+//! these. The frames are walked by their lengths.
 //!
 //! The rules on them:
 //! - **§5.6** (2026: §5.6.1) — BitDepth, FrameRate and SampleRate stay
@@ -15,6 +19,12 @@
 //! - **§5.9** — Sample Rate, Audio Sampling Rate and Quantization Bits of
 //!   the IAB Essence Descriptor correspond to the first FrameRate,
 //!   SampleRate and BitDepth of the bitstream.
+//! - **§5.6.1** (2026: §5.6.2) — all AudioData elements are AudioDataPCM:
+//!   no AudioDataDLC.
+//! - **§5.6.2.1** (2026: §5.6.3.2) — every IAFrame has the same number of
+//!   BedDefinitions, matched one to one by MetaID.
+//! - **2026 §5.8.2** — the IABMaxObjectCount item, when present, is the
+//!   most ObjectDefinitions in any IAFrame.
 //!
 //! Native-only (same constraint as other `mxf::*` essence modules).
 
@@ -128,6 +138,46 @@ impl Broken {
     }
 }
 
+/// The BedDefinitions of the frames that break a rule on them: the first
+/// such frame (numbered from 0), where it starts, the MetaIDs of its
+/// BedDefinitions in order, and how many frames read break the rule.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Beds {
+    pub frame: u64,
+    pub at: u64,
+    pub meta_ids: Vec<u32>,
+    pub count: u64,
+}
+
+/// The ObjectDefinitions of a frame: which frame (from 0), where it
+/// starts, and how many it holds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Objects {
+    pub frame: u64,
+    pub at: u64,
+    pub count: u64,
+}
+
+/// The ElementIDs of ST 2098-2 §10.1.1 Table 14 (:2019 and :2022 alike)
+/// that are read.
+pub mod element_id {
+    pub const IA_FRAME: u32 = 0x08;
+    pub const BED_DEFINITION: u32 = 0x10;
+    pub const OBJECT_DEFINITION: u32 = 0x40;
+    pub const AUDIO_DATA_DLC: u32 = 0x200;
+    pub const AUDIO_DATA_PCM: u32 = 0x400;
+}
+
+/// What the sub-elements of one IAFrame (its children, not theirs) hold.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct SubElements {
+    /// The MetaIDs of the BedDefinitions, in order.
+    pub beds: Vec<u32>,
+    pub objects: u64,
+    pub pcm: u64,
+    pub dlc: u64,
+}
+
 /// A frame that cannot be read: where the walk of the frames broke off.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BrokenFrame {
@@ -157,6 +207,17 @@ pub struct IabFrames {
     pub changed: Option<Broken>,
     /// The frames whose BitDepth is not 24 bits.
     pub not_24: Option<Broken>,
+    /// The MetaIDs of the BedDefinitions of the first frame, in order.
+    pub first_beds: Option<Vec<u32>>,
+    /// The frames that hold an AudioDataDLC element.
+    pub dlc: Option<Broken>,
+    /// The frames with another number of BedDefinitions than the first.
+    pub bed_count: Option<Beds>,
+    /// The frames with as many BedDefinitions as the first whose MetaIDs
+    /// do not match those of the first one to one.
+    pub bed_meta: Option<Beds>,
+    /// The first frame with the most ObjectDefinitions.
+    pub most_objects: Option<Objects>,
     /// The frame the walk broke off at: the element is not a run of
     /// whole IA frames (also when it holds no frame at all).
     pub broken: Option<BrokenFrame>,
@@ -191,22 +252,127 @@ fn plex8(b: &[u8], i: &mut usize) -> Option<u32> {
     (v != 0xffff_ffff).then_some(v)
 }
 
-/// The most bytes the IAFrame tag, length and header take: tag 1, length
-/// 4, ElementID and ElementSize up to 7 each, Version and the codes 2.
-const HEADER_BYTES: u64 = 5 + 7 + 7 + 2;
+/// The most bytes of an IAFrame segment read at once, into memory: the
+/// segment of a frame of 48 kHz 24-bit PCM at 24 frames a second with 128
+/// channels is under 1 MiB. A larger segment is read through a
+/// [`Window`] instead.
+const MAX_SEGMENT: u64 = 8 * 1024 * 1024;
 
-/// Reads `n` bytes at `at`.
-fn read_at<R: Read + Seek>(r: &mut R, at: u64, n: u64) -> Option<Vec<u8>> {
-    r.seek(SeekFrom::Start(at)).ok()?;
-    let mut b = vec![0u8; usize::try_from(n).ok()?];
-    r.read_exact(&mut b).ok()?;
-    Some(b)
+/// The most bytes read at once of a segment larger than [`MAX_SEGMENT`]:
+/// its header and the headers of a run of small sub-elements. A large one
+/// (AudioDataPCM) is skipped.
+const WINDOW: u64 = 512;
+
+/// The most bytes the IAFrame element's header takes: ElementID,
+/// ElementSize, MaxRendered and SubElementCount up to 7 each, Version and
+/// the codes 2.
+const HEADER_BYTES: u64 = 4 * 7 + 2;
+
+/// The most bytes the header of a sub-element and a MetaID take: three
+/// Plex(8) fields of up to 7 bytes each.
+const SUB_HEADER_BYTES: u64 = 3 * 7;
+
+/// A reader and where it stands, so that reads in order need no seek: a
+/// seek forward is relative, which keeps what a `BufReader` holds.
+struct Reader<'a, R> {
+    r: &'a mut R,
+    /// Where `r` stands; `None` after a read that failed.
+    pos: Option<u64>,
+}
+
+impl<R: Read + Seek> Reader<'_, R> {
+    /// Fills `b` from the bytes at `at`.
+    fn read_at(&mut self, at: u64, b: &mut [u8]) -> Option<()> {
+        match self.pos {
+            Some(p) if p == at => {}
+            Some(p) if at > p && at - p <= i64::MAX as u64 => {
+                self.pos = None;
+                self.r.seek_relative((at - p) as i64).ok()?;
+            }
+            _ => {
+                self.pos = None;
+                self.r.seek(SeekFrom::Start(at)).ok()?;
+            }
+        }
+        self.pos = None;
+        self.r.read_exact(b).ok()?;
+        self.pos = Some(at + b.len() as u64);
+        Some(())
+    }
+
+    /// `n` bytes at `at`, into `b`.
+    fn read_into(&mut self, at: u64, n: u64, b: &mut Vec<u8>) -> Option<()> {
+        b.clear();
+        b.resize(usize::try_from(n).ok()?, 0);
+        self.read_at(at, b)
+    }
+}
+
+/// Where the bytes of an IAFrame segment are read from: all of them,
+/// read at once, or a window onto the reader.
+enum Segment {
+    /// The bytes from `at`.
+    Whole {
+        at: u64,
+        buf: Vec<u8>,
+    },
+    Window(Window),
+}
+
+impl Segment {
+    /// Up to `want` bytes at `at`, not past `end`; `None` when they cannot
+    /// be read.
+    fn get<R: Read + Seek>(
+        &mut self,
+        c: &mut Reader<'_, R>,
+        at: u64,
+        want: u64,
+        end: u64,
+    ) -> Option<&[u8]> {
+        match self {
+            Segment::Whole { at: from, buf } => {
+                let i = usize::try_from(at.checked_sub(*from)?).ok()?;
+                let j = usize::try_from(at.saturating_add(want).min(end) - *from).ok()?;
+                buf.get(i..j.min(buf.len()).max(i))
+            }
+            Segment::Window(w) => w.get(c, at, want, end),
+        }
+    }
+}
+
+/// The bytes of a reader last read, to read many small fields close
+/// together with few reads.
+struct Window {
+    at: u64,
+    buf: Vec<u8>,
+}
+
+impl Window {
+    /// Up to `want` bytes at `at`, not past `end`: from the bytes read
+    /// last, or read anew (at least [`WINDOW`] when there are as many
+    /// before `end`). `None` when they cannot be read.
+    fn get<R: Read + Seek>(
+        &mut self,
+        c: &mut Reader<'_, R>,
+        at: u64,
+        want: u64,
+        end: u64,
+    ) -> Option<&[u8]> {
+        let want = want.min(end.saturating_sub(at));
+        let held = at >= self.at && at + want <= self.at + self.buf.len() as u64;
+        if !held {
+            c.read_into(at, want.max(WINDOW).min(end - at), &mut self.buf)?;
+            self.at = at;
+        }
+        let from = usize::try_from(at - self.at).ok()?;
+        self.buf.get(from..from + usize::try_from(want).ok()?)
+    }
 }
 
 /// The frame headers of the bitstream at `start`, `len` bytes, that `r`
-/// reads: one frame after another, by the Preamble and IAFrame lengths,
-/// reading the tags, lengths and IAFrame header of each and seeking past
-/// the rest. Before each frame after the first, `stop` may give a reason
+/// reads: one frame after another, by the Preamble and IAFrame lengths.
+/// Each IAFrame segment is read once, in order, for its header and the
+/// headers of its sub-elements; the Preambles are skipped. Before each frame after the first, `stop` may give a reason
 /// to stop reading (a browser's read limits). The walk also ends at a
 /// frame that cannot be read ([`IabFrames::broken`]): a wrong tag, a
 /// length past the element, or an IAFrame element that is not one.
@@ -220,6 +386,9 @@ pub fn read_frames<R: Read + Seek>(
     let end = start.saturating_add(len);
     let mut pos = start;
     let mut i = 0u64;
+    let mut c = Reader { r, pos: None };
+    // The bytes of the last IAFrame segment, kept for the next.
+    let mut buf = Vec::new();
     while pos < end {
         if i > 0 {
             if let Some(why) = stop() {
@@ -227,8 +396,9 @@ pub fn read_frames<R: Read + Seek>(
                 break;
             }
         }
-        match read_frame(r, pos, end) {
-            Ok((header, next)) => {
+        match read_frame(&mut c, pos, end, &mut buf) {
+            Ok((header, subs, next)) => {
+                f.add_sub_elements(i, pos, header, subs);
                 if let Some((_, first)) = f.first {
                     if !header.same_characteristics(&first) {
                         Broken::add(&mut f.changed, i, pos, header);
@@ -270,20 +440,74 @@ pub fn read_frames<R: Read + Seek>(
     f
 }
 
-/// The header of the frame at `pos`, and where the next frame starts.
-/// `Err(Some(why))`: the frame is not a whole IA frame; `Err(None)`: its
-/// bytes cannot be read from `r`.
+impl IabFrames {
+    /// Takes in the sub-elements `s` of frame `i`, at `at`, coded `header`.
+    fn add_sub_elements(&mut self, i: u64, at: u64, header: FrameHeader, s: SubElements) {
+        if s.dlc > 0 {
+            Broken::add(&mut self.dlc, i, at, header);
+        }
+        if self.most_objects.is_none_or(|o| s.objects > o.count) {
+            self.most_objects = Some(Objects {
+                frame: i,
+                at,
+                count: s.objects,
+            });
+        }
+        let Some(first) = &self.first_beds else {
+            self.first_beds = Some(s.beds);
+            return;
+        };
+        let slot = if s.beds.len() != first.len() {
+            &mut self.bed_count
+        } else if !matched_one_to_one(first, &s.beds) {
+            &mut self.bed_meta
+        } else {
+            return;
+        };
+        match slot {
+            Some(b) => b.count += 1,
+            None => {
+                *slot = Some(Beds {
+                    frame: i,
+                    at,
+                    meta_ids: s.beds,
+                    count: 1,
+                })
+            }
+        }
+    }
+}
+
+/// Whether the BedDefinitions `other` of a frame match `first`, those of
+/// the first frame, one to one by MetaID: as many of each MetaID in both,
+/// and none twice (with two of one MetaID in a frame, each of them has two
+/// matches in the other frame).
+fn matched_one_to_one(first: &[u32], other: &[u32]) -> bool {
+    let sorted = |v: &[u32]| {
+        let mut v = v.to_vec();
+        v.sort_unstable();
+        v
+    };
+    let (a, b) = (sorted(first), sorted(other));
+    a == b && b.windows(2).all(|w| w[0] != w[1])
+}
+
+/// The header and the sub-elements of the frame at `pos`, and where the
+/// next frame starts. `Err(Some(why))`: the frame is not a whole IA frame;
+/// `Err(None)`: its bytes cannot be read from `r`.
 fn read_frame<R: Read + Seek>(
-    r: &mut R,
+    c: &mut Reader<'_, R>,
     pos: u64,
     end: u64,
-) -> Result<(FrameHeader, u64), Option<String>> {
+    buf: &mut Vec<u8>,
+) -> Result<(FrameHeader, SubElements, u64), Option<String>> {
     let short = || Some("runs past the end of the IAB element".to_string());
     let unreadable = || None;
     if pos.saturating_add(5) > end {
         return Err(short());
     }
-    let p = read_at(r, pos, 5).ok_or_else(unreadable)?;
+    let mut p = [0u8; 5];
+    c.read_at(pos, &mut p).ok_or_else(unreadable)?;
     if p[0] != 0x01 {
         return Err(Some(format!(
             "does not start with a Preamble (tag {:02x}h, not 01h)",
@@ -295,41 +519,122 @@ fn read_frame<R: Read + Seek>(
     if at.saturating_add(5) > end {
         return Err(short());
     }
-    let n = HEADER_BYTES.min(end - at);
-    let b = read_at(r, at, n).ok_or_else(unreadable)?;
-    if b[0] != 0x02 {
+    c.read_at(at, &mut p).ok_or_else(unreadable)?;
+    if p[0] != 0x02 {
         return Err(Some(format!(
             "has no IAFrame segment after its Preamble (tag {:02x}h, not 02h)",
-            b[0]
+            p[0]
         )));
     }
-    let size = u64::from(u32::from_be_bytes([b[1], b[2], b[3], b[4]]));
+    let size = u64::from(u32::from_be_bytes([p[1], p[2], p[3], p[4]]));
     let next = at + 5 + size;
     if next > end {
         return Err(short());
     }
-    // The IAFrame element, within its segment.
-    let e = &b[5..5 + usize::try_from(size.min(n - 5)).unwrap_or(0)];
+    // The IAFrame element, within its segment: all of it read at once, in
+    // order, or (a segment past MAX_SEGMENT) a window at a time.
+    let mut seg = if size <= MAX_SEGMENT {
+        c.read_into(at + 5, size, buf).ok_or_else(unreadable)?;
+        Segment::Whole {
+            at: at + 5,
+            buf: std::mem::take(buf),
+        }
+    } else {
+        Segment::Window(Window {
+            at: 0,
+            buf: Vec::new(),
+        })
+    };
+    let result = read_element(c, &mut seg, at + 5, next);
+    if let Segment::Whole { buf: b, .. } = seg {
+        *buf = b;
+    }
+    result.map(|(header, subs)| (header, subs, next))
+}
+
+/// The header and the sub-elements of the IAFrame element at `at` in
+/// `seg`, within its segment, which ends at `next`.
+fn read_element<R: Read + Seek>(
+    c: &mut Reader<'_, R>,
+    seg: &mut Segment,
+    at: u64,
+    next: u64,
+) -> Result<(FrameHeader, SubElements), Option<String>> {
+    let unreadable = || None;
+    let e = seg.get(c, at, HEADER_BYTES, next).ok_or_else(unreadable)?;
     let mut k = 0;
     let not_frame =
         || Some("holds no IAFrame element (ElementID 08h) in its IAFrame segment".to_string());
-    if plex8(e, &mut k) != Some(0x08) {
+    if plex8(e, &mut k) != Some(element_id::IA_FRAME) {
         return Err(not_frame());
     }
-    plex8(e, &mut k).ok_or_else(not_frame)?;
+    let element_size = plex8(e, &mut k).ok_or_else(not_frame)?;
+    // The element's value ends at its ElementSize, within the segment.
+    let element_end = (at + k as u64)
+        .saturating_add(u64::from(element_size))
+        .min(next);
     let (version, codes) = match e.get(k..k + 2) {
         Some(&[v, c]) => (v, c),
         _ => return Err(not_frame()),
     };
-    Ok((
-        FrameHeader {
-            version,
-            sample_rate: codes >> 6,
-            bit_depth: (codes >> 4) & 0x03,
-            frame_rate: codes & 0x0f,
-        },
-        next,
-    ))
+    k += 2;
+    let header = FrameHeader {
+        version,
+        sample_rate: codes >> 6,
+        bit_depth: (codes >> 4) & 0x03,
+        frame_rate: codes & 0x0f,
+    };
+    // MaxRendered (Plex(8), byte-aligned after the codes, so no AlignBits)
+    // and SubElementCount.
+    let no_count = || {
+        Some("has an IAFrame element too short for its MaxRendered and SubElementCount".to_string())
+    };
+    plex8(e, &mut k).ok_or_else(no_count)?;
+    let count = plex8(e, &mut k).ok_or_else(no_count)?;
+    let mut sub_at = at + k as u64;
+    if sub_at > element_end {
+        return Err(no_count());
+    }
+    let mut subs = SubElements::default();
+    for n in 0..count {
+        let past = || {
+            Some(format!(
+                "has a sub-element ({} of {count}) that runs past the end of its IAFrame element",
+                n + 1
+            ))
+        };
+        let h = seg
+            .get(c, sub_at, SUB_HEADER_BYTES, element_end)
+            .ok_or_else(unreadable)?;
+        let mut j = 0;
+        let id = plex8(h, &mut j).ok_or_else(past)?;
+        let len = plex8(h, &mut j).ok_or_else(past)?;
+        let sub_end = (sub_at + j as u64).saturating_add(u64::from(len));
+        if sub_end > element_end {
+            return Err(past());
+        }
+        match id {
+            element_id::BED_DEFINITION => {
+                // MetaID, its first field (§9.2 Table 6), within it.
+                let v = &h[j..h.len().min(j.saturating_add(len as usize))];
+                let mut m = 0;
+                let meta = plex8(v, &mut m).ok_or_else(|| {
+                    Some(format!(
+                        "has a BedDefinition (sub-element {} of {count}) too short to hold its \
+                         MetaID",
+                        n + 1
+                    ))
+                })?;
+                subs.beds.push(meta);
+            }
+            element_id::OBJECT_DEFINITION => subs.objects += 1,
+            element_id::AUDIO_DATA_PCM => subs.pcm += 1,
+            element_id::AUDIO_DATA_DLC => subs.dlc += 1,
+            _ => {}
+        }
+        sub_at = sub_end;
+    }
+    Ok((header, subs))
 }
 
 /// The frame headers of the IAB element of the Track File `r` reads: the
@@ -683,6 +988,172 @@ pub fn check_iab_edit_units(
     out
 }
 
+fn meta_ids(ids: &[u32]) -> String {
+    if ids.is_empty() {
+        return "none".into();
+    }
+    ids.iter()
+        .map(|m| m.to_string())
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+/// The sub-element rules on the frames `f` of an IAB Track File:
+/// §5.6.1 (2026: §5.6.2) no AudioDataDLC; §5.6.2.1 (2026: §5.6.3.2) the
+/// same number of BedDefinitions in every IAFrame, matched by MetaID; and,
+/// in 2026, §5.8.2 on `max_object_count`, the IABMaxObjectCount item of
+/// the IAB Essence Descriptor of the Track File when it has one, the set
+/// `descriptor` names.
+pub fn check_iab_sub_elements(
+    f: &IabFrames,
+    max_object_count: Option<u16>,
+    descriptor: Option<String>,
+    path: &Path,
+    spec_ed: St2067_201Edition,
+) -> Vec<ValidationIssue> {
+    let mut out = Vec::new();
+    let file = path.display();
+    let ed = spec_ed.label();
+    let v2026 = spec_ed == St2067_201Edition::V2026;
+    let (pcm, beds) = if v2026 {
+        ("5.6.2", "5.6.3.2")
+    } else {
+        ("5.6.1", "5.6.2.1")
+    };
+    let push = |out: &mut Vec<ValidationIssue>,
+                rule: &'static Rule<St2067_201Edition>,
+                offset: u64,
+                message: String,
+                detail: String| {
+        out.push(
+            ValidationIssue::from_rule(rule, spec_ed, message)
+                .with_detail(detail)
+                .with_location(at(path, offset)),
+        )
+    };
+
+    if let Some(b) = &f.dlc {
+        push(
+            &mut out,
+            &st2067_201::AudioDataNotPCM,
+            b.at,
+            format!(
+                "Frame {} of the IAB bitstream carries losslessly coded audio (AudioDataDLC); only \
+                 PCM audio is allowed.",
+                b.frame + 1
+            ),
+            format!(
+                "MXF {file}: IAFrame {} holds an AudioDataDLC element (ElementID 200h). Under \
+                 ST 2067-201:{ed} §{pcm} the audio of an IAB Track File is PCM only, so \
+                 AudioDataPCM is the one AudioData element allowed. Only the first frame with \
+                 one is named.",
+                b.frame + 1,
+            ),
+        );
+    }
+
+    let first = f.first_beds.as_deref().unwrap_or_default();
+    if let Some(b) = &f.bed_count {
+        push(
+            &mut out,
+            &st2067_201::BedCountChanges,
+            b.at,
+            format!(
+                "Frame {} of the IAB bitstream has {} bed definition(s), but frame 1 has {}.",
+                b.frame + 1,
+                b.meta_ids.len(),
+                first.len()
+            ),
+            format!(
+                "MXF {file}: IAFrame 1 holds {} BedDefinition element(s) (MetaID {}); IAFrame {} \
+                 holds {} (MetaID {}). Under ST 2067-201:{ed} §{beds} the bed count stays the \
+                 same in every IAFrame. Only the first frame that differs is named.",
+                first.len(),
+                meta_ids(first),
+                b.frame + 1,
+                b.meta_ids.len(),
+                meta_ids(&b.meta_ids),
+            ),
+        );
+    }
+    if let Some(b) = &f.bed_meta {
+        push(
+            &mut out,
+            &st2067_201::BedMetaIDNotMatched,
+            b.at,
+            format!(
+                "The bed definitions of frame {} of the IAB bitstream do not match those of frame \
+                 1 one to one by MetaID.",
+                b.frame + 1
+            ),
+            format!(
+                "MXF {file}: the BedDefinition elements of IAFrame 1 have MetaID {}; those of \
+                 IAFrame {} have MetaID {}. Under ST 2067-201:{ed} §{beds} every IAFrame carries \
+                 the same beds, each MetaID pairing with exactly one bed in every other frame. \
+                 Only the first frame that breaks this is named.",
+                meta_ids(first),
+                b.frame + 1,
+                meta_ids(&b.meta_ids),
+            ),
+        );
+    }
+
+    // 2026 §5.8.2: the Track File's IABMaxObjectCount.
+    if let (true, Some(max), Some(most)) = (v2026, max_object_count, f.most_objects) {
+        let max = u64::from(max);
+        if most.count > max {
+            push(
+                &mut out,
+                &st2067_201::MaxObjectCountExceeded,
+                most.at,
+                format!(
+                    "The IAB descriptor's Max Object Count is {max}, but frame {} of the bitstream \
+                     holds {} objects.",
+                    most.frame + 1,
+                    most.count
+                ),
+                format!(
+                    "MXF {file}: IABEssenceDescriptor IABMaxObjectCount {max}; IAFrame {} holds {} \
+                     ObjectDefinition elements, more than that. Under ST 2067-201:{ed} §5.8.2 the \
+                     item, when present, gives the object count of the busiest IAFrame, so no \
+                     frame may hold more.",
+                    most.frame + 1,
+                    most.count,
+                ),
+            );
+        } else if most.count < max && f.complete() {
+            // At the item, the value that is off.
+            let location = match descriptor {
+                Some(set) => Location::mxf_set(path, set),
+                None => at(path, most.at),
+            };
+            out.push(
+                ValidationIssue::from_rule(
+                    &st2067_201::MaxObjectCountAboveFrames,
+                    spec_ed,
+                    format!(
+                        "The IAB descriptor's Max Object Count is {max}, but no frame of the \
+                         bitstream holds more than {} objects.",
+                        most.count
+                    ),
+                )
+                .with_location(location)
+                .with_detail(format!(
+                    "MXF {file}: IABEssenceDescriptor IABMaxObjectCount {max}; the most \
+                     ObjectDefinition elements any of the {} IAFrames holds is {}, first in \
+                     IAFrame {}. Under ST 2067-201:{ed} §5.8.2 the item, when present, gives the \
+                     object count of the busiest IAFrame. If it is meant only as an upper bound, \
+                     a larger value is fine.",
+                    f.read,
+                    most.count,
+                    most.frame + 1,
+                )),
+            );
+        }
+    }
+    out
+}
+
 /// §6.2.1 (2026: §6.2.2) on the first IA frame of each IAB Track File the
 /// IAB Virtual Tracks of `cpl` play: `frames` has the path, where the
 /// first frame starts and its header, of each Track File read. One finding per Virtual Track
@@ -800,8 +1271,8 @@ pub fn not_read_notice(f: &IabFrames, path: &Path) -> Option<ValidationIssue> {
             format!("Skipped the IAB frame checks of '{name}': its first frame was not read."),
             format!(
                 "The first IA frame of the Track File was not read: {why}. The ST 2067-201 rules \
-                 on the frame headers (§5.6, §5.9) did not run on it, so the report is not fully \
-                 validated."
+                 on the frame headers and their sub-elements (§5.6 and its subclauses, §5.9; \
+                 2026: also §5.8.2) did not run on it, so the report is not fully validated."
             ),
         )
     } else {
@@ -809,8 +1280,9 @@ pub fn not_read_notice(f: &IabFrames, path: &Path) -> Option<ValidationIssue> {
             format!("Skipped the IAB frame checks of some frames of '{name}'."),
             format!(
                 "The IA frames of the Track File after the first {} were not read: {why}. The \
-                 ST 2067-201 rules on the frame headers (§5.6) did not run on them, so the \
-                 report is not fully validated.",
+                 ST 2067-201 rules on the frame headers and their sub-elements (§5.6 and its \
+                 subclauses; 2026: also §5.8.2) did not run on them, so the report is not \
+                 fully validated.",
                 f.read
             ),
         )
@@ -835,7 +1307,7 @@ pub fn not_read_notice(f: &IabFrames, path: &Path) -> Option<ValidationIssue> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::io::Cursor;
+    use std::io::{Cursor, Read, Seek, SeekFrom};
 
     const E19: St2067_201Edition = St2067_201Edition::V2019;
     const E21: St2067_201Edition = St2067_201Edition::V2021;
@@ -1225,6 +1697,321 @@ mod tests {
             )
             .is_empty());
         }
+    }
+
+    /// Plex(8) of `v`.
+    fn plex(v: u32) -> Vec<u8> {
+        match v {
+            0..=0xfe => vec![v as u8],
+            0xff..=0xfffe => {
+                let mut b = vec![0xff];
+                b.extend((v as u16).to_be_bytes());
+                b
+            }
+            _ => {
+                let mut b = vec![0xff, 0xff, 0xff];
+                b.extend(v.to_be_bytes());
+                b
+            }
+        }
+    }
+
+    /// A sub-element: ElementID, ElementSize and `value`.
+    fn sub(id: u32, value: &[u8]) -> Vec<u8> {
+        let mut b = plex(id);
+        b.extend(plex(value.len() as u32));
+        b.extend(value);
+        b
+    }
+
+    fn bed(meta: u32) -> Vec<u8> {
+        let mut v = plex(meta);
+        v.extend([0x03, 0x00, 0x00, 0x00]);
+        sub(element_id::BED_DEFINITION, &v)
+    }
+
+    fn object(meta: u32) -> Vec<u8> {
+        let mut v = plex(meta);
+        v.extend([0x00; 8]);
+        sub(element_id::OBJECT_DEFINITION, &v)
+    }
+
+    fn pcm() -> Vec<u8> {
+        sub(element_id::AUDIO_DATA_PCM, &[0u8; 6001])
+    }
+
+    fn dlc() -> Vec<u8> {
+        sub(element_id::AUDIO_DATA_DLC, &[0x01, 0, 0, 0])
+    }
+
+    /// An IABitstream frame coded `OK` whose IAFrame holds `subs`.
+    fn frame_of(subs: &[Vec<u8>]) -> Vec<u8> {
+        let mut value = vec![0x01, 0x10, 0x00];
+        value.extend(plex(subs.len() as u32));
+        for s in subs {
+            value.extend(s);
+        }
+        let mut element = vec![0x08];
+        element.extend(plex(value.len() as u32));
+        element.extend(value);
+        let mut f = vec![0x01, 0, 0, 0, 0, 0x02];
+        f.extend((element.len() as u32).to_be_bytes());
+        f.extend(element);
+        f
+    }
+
+    fn walk_frames(frames: &[Vec<Vec<u8>>]) -> IabFrames {
+        let bytes: Vec<u8> = frames.iter().flat_map(|s| frame_of(s)).collect();
+        walk(&bytes)
+    }
+
+    fn subs(frames: &[Vec<Vec<u8>>], max: Option<u16>, ed: St2067_201Edition) -> Vec<String> {
+        let f = walk_frames(frames);
+        assert!(f.complete(), "{f:?}");
+        codes_of(&check_iab_sub_elements(
+            &f,
+            max,
+            None,
+            Path::new("/iab.mxf"),
+            ed,
+        ))
+    }
+
+    #[test]
+    fn the_sub_elements_of_each_frame_are_read() {
+        let f = walk_frames(&[
+            vec![bed(1), bed(300), object(7), pcm(), pcm(), dlc()],
+            vec![bed(300), bed(1), pcm(), pcm()],
+        ]);
+        assert!(f.complete());
+        assert_eq!(f.read, 2);
+        assert_eq!(f.first_beds.as_deref(), Some(&[1, 300][..]));
+        assert_eq!(f.dlc.map(|b| (b.frame, b.count)), Some((0, 1)));
+        assert_eq!(f.bed_count, None);
+        assert_eq!(f.bed_meta, None);
+        assert_eq!(f.most_objects.map(|o| (o.frame, o.count)), Some((0, 1)));
+        // The frames are still walked by their lengths.
+        assert_eq!(
+            f.starts[1],
+            frame_of(&[bed(1), bed(300), object(7), pcm(), pcm(), dlc()]).len() as u64
+        );
+        // An unknown ElementID is skipped by its size.
+        let f = walk_frames(&[vec![sub(0x101, &[1, 2, 3]), bed(2)]]);
+        assert_eq!(f.first_beds.as_deref(), Some(&[2][..]));
+    }
+
+    /// A reader that counts the reads and seeks of the reader it wraps.
+    struct Counting<R> {
+        r: R,
+        reads: u64,
+        seeks: u64,
+    }
+
+    impl<R: Read> Read for Counting<R> {
+        fn read(&mut self, b: &mut [u8]) -> std::io::Result<usize> {
+            self.reads += 1;
+            self.r.read(b)
+        }
+    }
+
+    impl<R: Seek> Seek for Counting<R> {
+        fn seek(&mut self, p: SeekFrom) -> std::io::Result<u64> {
+            self.seeks += 1;
+            self.r.seek(p)
+        }
+    }
+
+    /// The reads and seeks of the file under an 8 KiB `BufReader` to walk
+    /// `n` frames of `pcm` AudioDataPCM elements each.
+    fn reads_for(n: usize, pcm_elements: usize) -> (u64, u64) {
+        let bytes: Vec<u8> = (0..n)
+            .flat_map(|_| frame_of(&vec![pcm(); pcm_elements]))
+            .collect();
+        let c = Counting {
+            r: Cursor::new(&bytes),
+            reads: 0,
+            seeks: 0,
+        };
+        let mut r = std::io::BufReader::with_capacity(8 * 1024, c);
+        let f = read_frames(&mut r, 0, bytes.len() as u64, || None);
+        assert!(f.complete());
+        assert_eq!(f.read, n as u64);
+        let c = r.into_inner();
+        (c.reads, c.seeks)
+    }
+
+    #[test]
+    fn the_frames_are_read_once_in_order() {
+        // At most two reads a frame, however many sub-elements of 6 kB it
+        // holds, and no seek but the first.
+        let few = reads_for(20, 2);
+        let many = reads_for(20, 100);
+        let more = reads_for(20, 300);
+        assert!(few.0 <= 2 * 20 + 1, "{few:?}");
+        assert!(many.0 <= 2 * 20 + 1, "{many:?}");
+        assert_eq!(more, many);
+        assert_eq!((few.1, many.1), (1, 1));
+    }
+
+    #[test]
+    fn a_segment_too_large_to_read_at_once_is_read_a_window_at_a_time() {
+        let mut big = vec![bed(5), object(1), object(2)];
+        big.extend(vec![pcm(); MAX_SEGMENT as usize / 6000 + 1]);
+        big.push(dlc());
+        assert!(frame_of(&big).len() as u64 > MAX_SEGMENT);
+        let f = walk_frames(&[vec![bed(5), pcm()], big, vec![bed(6), pcm()]]);
+        assert!(f.complete(), "{f:?}");
+        assert_eq!(f.read, 3);
+        assert_eq!(f.most_objects.map(|o| (o.frame, o.count)), Some((1, 2)));
+        assert_eq!(f.dlc.map(|b| (b.frame, b.count)), Some((1, 1)));
+        assert_eq!(
+            f.bed_meta.map(|b| (b.frame, b.meta_ids)),
+            Some((2, vec![6]))
+        );
+    }
+
+    #[test]
+    fn a_sub_element_past_its_frame_makes_the_frame_not_whole() {
+        // SubElementCount 2, one sub-element.
+        let mut bytes = frame_of(&[bed(1)]);
+        bytes[15] = 2;
+        let f = walk(&bytes);
+        assert_eq!(f.read, 0);
+        assert!(f.broken.unwrap().why.contains("sub-element (2 of 2)"));
+        // A sub-element whose size runs past the element.
+        let mut bytes = frame_of(&[bed(1)]);
+        bytes[17] = 0x40;
+        assert!(walk(&bytes).broken.unwrap().why.contains("runs past"));
+        // A BedDefinition with no room for its MetaID.
+        let bytes = frame_of(&[sub(element_id::BED_DEFINITION, &[])]);
+        assert!(walk(&bytes).broken.unwrap().why.contains("MetaID"));
+    }
+
+    /// §5.6.1 (2026: §5.6.2): no AudioDataDLC.
+    #[test]
+    fn only_pcm_audio_data() {
+        let expect = [
+            (E19, "ST2067-201:2019:5.6.1/AudioDataNotPCM"),
+            (E21, "ST2067-201:2021:5.6.1/AudioDataNotPCM"),
+            (E26, "ST2067-201:2026:5.6.2/AudioDataNotPCM"),
+        ];
+        for (ed, code) in expect {
+            assert!(subs(&[vec![pcm()], vec![pcm()]], None, ed).is_empty());
+            assert_eq!(subs(&[vec![pcm()], vec![pcm(), dlc()]], None, ed), [code]);
+            let f = walk_frames(&[vec![pcm()], vec![dlc()], vec![dlc()]]);
+            let found = check_iab_sub_elements(&f, None, None, Path::new("/iab.mxf"), ed);
+            assert!(found[0].message.starts_with("Frame 2 of the IAB bitstream"));
+            assert_eq!(
+                found[0].location.offset,
+                Some(frame_of(&[pcm()]).len() as u64)
+            );
+            assert_eq!(found[0].severity, crate::diagnostics::Severity::Error);
+        }
+    }
+
+    /// §5.6.2.1 (2026: §5.6.3.2): the same BedDefinitions in every frame.
+    #[test]
+    fn the_same_beds_in_every_frame() {
+        let expect = [
+            (
+                E19,
+                "ST2067-201:2019:5.6.2.1/BedCountChanges",
+                "ST2067-201:2019:5.6.2.1/BedMetaIDNotMatched",
+            ),
+            (
+                E21,
+                "ST2067-201:2021:5.6.2.1/BedCountChanges",
+                "ST2067-201:2021:5.6.2.1/BedMetaIDNotMatched",
+            ),
+            (
+                E26,
+                "ST2067-201:2026:5.6.3.2/BedCountChanges",
+                "ST2067-201:2026:5.6.3.2/BedMetaIDNotMatched",
+            ),
+        ];
+        for (ed, count, meta) in expect {
+            // In another order: matched by MetaID.
+            assert!(subs(&[vec![bed(1), bed(2)], vec![bed(2), bed(1)]], None, ed).is_empty());
+            // No bed at all, or one frame, is fine.
+            assert!(subs(&[vec![], vec![]], None, ed).is_empty());
+            assert!(subs(&[vec![bed(1), bed(1)]], None, ed).is_empty());
+            assert_eq!(subs(&[vec![bed(1)], vec![]], None, ed), [count]);
+            assert_eq!(
+                subs(
+                    &[vec![bed(1)], vec![bed(1)], vec![bed(1), bed(2)]],
+                    None,
+                    ed
+                ),
+                [count]
+            );
+            assert_eq!(subs(&[vec![bed(1)], vec![bed(2)]], None, ed), [meta]);
+            // Two with one MetaID: each has two matches in the other frame.
+            assert_eq!(
+                subs(&[vec![bed(1), bed(1)], vec![bed(1), bed(1)]], None, ed),
+                [meta]
+            );
+            assert_eq!(
+                subs(&[vec![bed(1), bed(2)], vec![bed(1), bed(1)]], None, ed),
+                [meta]
+            );
+            let f = walk_frames(&[vec![bed(1)], vec![bed(1)], vec![bed(2)]]);
+            let found = check_iab_sub_elements(&f, None, None, Path::new("/iab.mxf"), ed);
+            assert_eq!(
+                found[0].message,
+                "The bed definitions of frame 3 of the IAB bitstream do not match those of frame 1 \
+                 one to one by MetaID."
+            );
+            let f = walk_frames(&[vec![bed(1)], vec![]]);
+            let found = check_iab_sub_elements(&f, None, None, Path::new("/iab.mxf"), ed);
+            assert_eq!(
+                found[0].message,
+                "Frame 2 of the IAB bitstream has 0 bed definition(s), but frame 1 has 1."
+            );
+        }
+    }
+
+    /// 2026 §5.8.2: IABMaxObjectCount is the most ObjectDefinitions.
+    #[test]
+    fn max_object_count_is_the_most_objects() {
+        use crate::diagnostics::Severity::{Error, Warning};
+        let frames = [vec![object(1)], vec![object(1), object(2)], vec![]];
+        for ed in [E19, E21] {
+            assert!(subs(&frames, Some(0), ed).is_empty());
+        }
+        assert!(subs(&frames, Some(2), E26).is_empty());
+        assert!(subs(&frames, None, E26).is_empty());
+        let f = walk_frames(&frames);
+        let found = check_iab_sub_elements(&f, Some(1), None, Path::new("/iab.mxf"), E26);
+        assert_eq!(
+            codes_of(&found),
+            ["ST2067-201:2026:5.8.2/MaxObjectCountExceeded"]
+        );
+        assert_eq!(found[0].severity, Error);
+        assert_eq!(
+            found[0].message,
+            "The IAB descriptor's Max Object Count is 1, but frame 2 of the bitstream holds 2 \
+             objects."
+        );
+        let found = check_iab_sub_elements(&f, Some(5), None, Path::new("/iab.mxf"), E26);
+        assert_eq!(
+            codes_of(&found),
+            ["ST2067-201:2026:5.8.2/MaxObjectCountAboveFrames"]
+        );
+        assert_eq!(found[0].severity, Warning);
+        // Not every frame read: the most is not known.
+        let mut cut = f.clone();
+        cut.rest = Some("limits".into());
+        assert!(check_iab_sub_elements(&cut, Some(5), None, Path::new("/iab.mxf"), E26).is_empty());
+        assert_eq!(
+            codes_of(&check_iab_sub_elements(
+                &cut,
+                Some(1),
+                None,
+                Path::new("/iab.mxf"),
+                E26
+            )),
+            ["ST2067-201:2026:5.8.2/MaxObjectCountExceeded"]
+        );
     }
 
     fn cpl_with_iab_track(files: &[&str]) -> crate::cpl::CompositionPlaylist {

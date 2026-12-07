@@ -1,13 +1,13 @@
 {
   "counts": {
-    "checkedRequirements": 1083,
-    "checkedRequirementsEditionExplicit": 463,
-    "checkedRequirementsWithTests": 948,
-    "rules": 760,
+    "checkedRequirements": 1098,
+    "checkedRequirementsEditionExplicit": 478,
+    "checkedRequirementsWithTests": 963,
+    "rules": 768,
     "rulesNegativeOnly": 0,
-    "rulesWithTests": 710,
+    "rulesWithTests": 718,
     "rulesWithoutTests": 50,
-    "testFunctions": 2049
+    "testFunctions": 2058
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -29877,53 +29877,76 @@
       "clause": "5.6.2.1",
       "document": "https://pub.smpte.org/doc/st2067-201/20190619-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 3,
-      "reason": "needs the Immersive Audio Bitstream (ST 2098-2) in the essence to be decoded, which imferno does not do",
-      "rules": [],
+      "rules": [
+        "ST2067-201:2019:5.6.2.1/BedFieldsDiffer"
+      ],
       "spec": "ST 2067-201",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "BedDefinitions with the same MetaID have the same conditional flag, use case, channel count and channel IDs (2026: and audio description)",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:beds_with_one_meta_id_agree"
+      ]
     },
     {
       "clause": "5.6.2.1",
       "document": "https://pub.smpte.org/doc/st2067-201/20190619-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 4,
-      "reason": "needs the Immersive Audio Bitstream (ST 2098-2) in the essence to be decoded, which imferno does not do",
-      "rules": [],
+      "rules": [
+        "ST2067-201:2019:5.6.2.1/DefinitionChildUsed",
+        "ST2067-201:2019:5.6.2.1/DefinitionChildPresent",
+        "ST2067-201:2019:5.6.2.2/BedRemapPresent"
+      ],
       "spec": "ST 2067-201",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall not",
       "summary": "No child element of an ObjectDefinition or BedDefinition is used",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:definitions_nest_nothing"
+      ]
     },
     {
       "clause": "5.6.2.2",
       "document": "https://pub.smpte.org/doc/st2067-201/20190619-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "needs the Immersive Audio Bitstream (ST 2098-2) in the essence to be decoded, which imferno does not do",
-      "rules": [],
+      "rules": [
+        "ST2067-201:2019:5.6.2.2/BedRemapPresent"
+      ],
       "spec": "ST 2067-201",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall not",
       "summary": "No BedRemap elements are present",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:definitions_nest_nothing"
+      ]
     },
     {
       "clause": "5.6.2.3",
       "document": "https://pub.smpte.org/doc/st2067-201/20190619-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "needs the Immersive Audio Bitstream (ST 2098-2) in the essence to be decoded, which imferno does not do",
-      "rules": [],
+      "rules": [
+        "ST2067-201:2019:5.6.2.3/ConditionalNotAlwaysUse",
+        "ST2067-201:2019:5.6.2.3/ConditionalUseCaseUnlisted"
+      ],
       "spec": "ST 2067-201",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall not",
       "summary": "No conditional bed or object is used unless its UseCase is Always Use",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:definitions_nest_nothing"
+      ]
     },
     {
       "clause": "5.7",
@@ -30815,53 +30838,76 @@
       "clause": "5.6.2.1",
       "document": "https://pub.smpte.org/doc/st2067-201/20201109-pub/",
       "edition": "2021",
+      "editionExplicit": true,
       "n": 3,
-      "reason": "needs the Immersive Audio Bitstream (ST 2098-2) in the essence to be decoded, which imferno does not do",
-      "rules": [],
+      "rules": [
+        "ST2067-201:2021:5.6.2.1/BedFieldsDiffer"
+      ],
       "spec": "ST 2067-201",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "BedDefinitions with the same MetaID have the same conditional flag, use case, channel count and channel IDs (2026: and audio description)",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:beds_with_one_meta_id_agree"
+      ]
     },
     {
       "clause": "5.6.2.1",
       "document": "https://pub.smpte.org/doc/st2067-201/20201109-pub/",
       "edition": "2021",
+      "editionExplicit": true,
       "n": 4,
-      "reason": "needs the Immersive Audio Bitstream (ST 2098-2) in the essence to be decoded, which imferno does not do",
-      "rules": [],
+      "rules": [
+        "ST2067-201:2021:5.6.2.1/DefinitionChildUsed",
+        "ST2067-201:2021:5.6.2.1/DefinitionChildPresent",
+        "ST2067-201:2021:5.6.2.2/BedRemapPresent"
+      ],
       "spec": "ST 2067-201",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall not",
       "summary": "No child element of an ObjectDefinition or BedDefinition is used",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:definitions_nest_nothing"
+      ]
     },
     {
       "clause": "5.6.2.2",
       "document": "https://pub.smpte.org/doc/st2067-201/20201109-pub/",
       "edition": "2021",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "needs the Immersive Audio Bitstream (ST 2098-2) in the essence to be decoded, which imferno does not do",
-      "rules": [],
+      "rules": [
+        "ST2067-201:2021:5.6.2.2/BedRemapPresent"
+      ],
       "spec": "ST 2067-201",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall not",
       "summary": "No BedRemap elements are present",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:definitions_nest_nothing"
+      ]
     },
     {
       "clause": "5.6.2.3",
       "document": "https://pub.smpte.org/doc/st2067-201/20201109-pub/",
       "edition": "2021",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "needs the Immersive Audio Bitstream (ST 2098-2) in the essence to be decoded, which imferno does not do",
-      "rules": [],
+      "rules": [
+        "ST2067-201:2021:5.6.2.3/ConditionalNotAlwaysUse",
+        "ST2067-201:2021:5.6.2.3/ConditionalUseCaseUnlisted"
+      ],
       "spec": "ST 2067-201",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall not",
       "summary": "No conditional bed or object is used unless its UseCase is Always Use",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:definitions_nest_nothing"
+      ]
     },
     {
       "clause": "5.7",
@@ -31736,66 +31782,95 @@
       "clause": "5.6.3.2",
       "document": "https://pub.smpte.org/doc/st2067-201/20260325-pub/",
       "edition": "2026",
+      "editionExplicit": true,
       "n": 3,
-      "reason": "needs the Immersive Audio Bitstream (ST 2098-2) in the essence to be decoded, which imferno does not do",
-      "rules": [],
+      "rules": [
+        "ST2067-201:2026:5.6.3.2/BedFieldsDiffer"
+      ],
       "spec": "ST 2067-201",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "BedDefinitions with the same MetaID have the same conditional flag, use case, channel count and channel IDs (2026: and audio description)",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:beds_with_one_meta_id_agree"
+      ]
     },
     {
       "clause": "5.6.3.2",
       "document": "https://pub.smpte.org/doc/st2067-201/20260325-pub/",
       "edition": "2026",
+      "editionExplicit": true,
       "n": 4,
-      "reason": "needs the Immersive Audio Bitstream (ST 2098-2) in the essence to be decoded, which imferno does not do",
-      "rules": [],
+      "rules": [
+        "ST2067-201:2026:5.6.3.2/DefinitionChildUsed",
+        "ST2067-201:2026:5.6.3.2/DefinitionChildPresent",
+        "ST2067-201:2026:5.6.3.3/BedRemapPresent"
+      ],
       "spec": "ST 2067-201",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall not",
       "summary": "No child element of an ObjectDefinition or BedDefinition is used",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:definitions_nest_nothing"
+      ]
     },
     {
       "clause": "5.6.3.3",
       "document": "https://pub.smpte.org/doc/st2067-201/20260325-pub/",
       "edition": "2026",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "needs the Immersive Audio Bitstream (ST 2098-2) in the essence to be decoded, which imferno does not do",
-      "rules": [],
+      "rules": [
+        "ST2067-201:2026:5.6.3.3/BedRemapPresent"
+      ],
       "spec": "ST 2067-201",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall not",
       "summary": "No BedRemap elements are present",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:definitions_nest_nothing"
+      ]
     },
     {
       "clause": "5.6.3.4",
       "document": "https://pub.smpte.org/doc/st2067-201/20260325-pub/",
       "edition": "2026",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "needs the Immersive Audio Bitstream (ST 2098-2) in the essence to be decoded, which imferno does not do",
-      "rules": [],
+      "rules": [
+        "ST2067-201:2026:5.6.3.4/ConditionalNotAlwaysUse",
+        "ST2067-201:2026:5.6.3.4/ConditionalUseCaseUnlisted"
+      ],
       "spec": "ST 2067-201",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall not",
       "summary": "No conditional bed or object is used unless its UseCase is Always Use",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:definitions_nest_nothing",
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:objects_at_a_reserved_frame_rate_are_counted_not_read"
+      ]
     },
     {
       "clause": "5.6.3.5",
       "document": "https://pub.smpte.org/doc/st2067-201/20260325-pub/",
       "edition": "2026",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "needs the Immersive Audio Bitstream (ST 2098-2) in the essence to be decoded, which imferno does not do",
-      "rules": [],
+      "rules": [
+        "ST2067-201:2026:5.6.3.5/ObjectFieldsDiffer"
+      ],
       "spec": "ST 2067-201",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "ObjectDefinitions with the same MetaID have the same conditional flag, use case and audio description",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:objects_with_one_meta_id_agree"
+      ]
     },
     {
       "clause": "5.7.1",
@@ -32176,16 +32251,17 @@
       "edition": "2026",
       "editionExplicit": true,
       "n": 2,
-      "reason": "whether there are IAB Channel SubDescriptors is reported; which channels the BedDefinitions have needs the bitstream to be decoded, which imferno does not do",
       "rules": [
+        "ST2067-201:2026:5.10.2/IabChannelSubDescriptorsNotPerChannel",
         "ST2067-201:2026:5.10.2/IabChannelSubDescriptorRecommended"
       ],
       "spec": "ST 2067-201",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "should",
       "summary": "An IAB Track File has an IAB Channel SubDescriptor for each channel of each BedDefinition",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:a_channel_sub_descriptor_for_each_bed_channel",
         "crates/imferno-core/src/validation/iab.rs:plugin_2026_notes_when_iab_channel_subdescriptors_absent",
         "crates/imferno-core/tests/iab_2026_fixture.rs:fixture_non_conformant_fires_annex_e_warning_under_2026_plugin"
       ]
@@ -32551,14 +32627,19 @@
       "clause": "E.1",
       "document": "https://pub.smpte.org/doc/st2067-201/20260325-pub/",
       "edition": "2026",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "needs the Immersive Audio Bitstream (ST 2098-2) in the essence to be decoded, which imferno does not do",
-      "rules": [],
+      "rules": [
+        "ST2067-201:2026:5.10.2/IabChannelSubDescriptorsNotPerChannel"
+      ],
       "spec": "ST 2067-201",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "should",
       "summary": "The channel metadata of the bitstream's BedDefinitions is repeated in IAB Channel SubDescriptors",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:a_channel_sub_descriptor_for_each_bed_channel"
+      ]
     },
     {
       "clause": "4",
@@ -42643,6 +42724,63 @@
       "negativeTests": [],
       "tests": [
         "crates/imferno-core/src/mxf/iab_bitstream.rs:max_object_count_is_the_most_objects"
+      ]
+    },
+    {
+      "id": "ST2067-201/BedFieldsDiffer",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:beds_with_one_meta_id_agree"
+      ]
+    },
+    {
+      "id": "ST2067-201/ObjectFieldsDiffer",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:objects_with_one_meta_id_agree"
+      ]
+    },
+    {
+      "id": "ST2067-201/DefinitionChildUsed",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:definitions_nest_nothing"
+      ]
+    },
+    {
+      "id": "ST2067-201/DefinitionChildPresent",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:definitions_nest_nothing"
+      ]
+    },
+    {
+      "id": "ST2067-201/BedRemapPresent",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:definitions_nest_nothing"
+      ]
+    },
+    {
+      "id": "ST2067-201/ConditionalNotAlwaysUse",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:definitions_nest_nothing",
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:objects_at_a_reserved_frame_rate_are_counted_not_read"
+      ]
+    },
+    {
+      "id": "ST2067-201/ConditionalUseCaseUnlisted",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:definitions_nest_nothing"
+      ]
+    },
+    {
+      "id": "ST2067-201/IabChannelSubDescriptorsNotPerChannel",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:a_channel_sub_descriptor_for_each_bed_channel"
       ]
     },
     {

@@ -1,0 +1,30 @@
+format = 5
+name = "bitstream-frame-invalid"
+case = "mutations/st2067-201-2019/bitstream-frame-invalid"
+seed = 17
+description = 'The App #2E 2016 "app2e2016-iab" package with one change: in the IAB Track File, the bytes 00ff00000000 is appended to essence element 1. This breaks ST 2067-201:2019 §5.3 (bitstream frame invalid), reported as an error.'
+expect = "ST2067-201:2019:5.3/BitstreamFrameInvalid Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[track_file]]
+role = "iab"
+kind = "iab"
+
+[[cpl]]
+app = "app2e2016"
+track_files = ["picture", "audio", "timed-text", "iab"]
+
+[[mutation]]
+target = "trackfile/iab/essence_element/0"
+value = "append:hex:00ff00000000"

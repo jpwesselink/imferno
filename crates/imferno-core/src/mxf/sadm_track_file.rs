@@ -207,6 +207,8 @@ pub struct TrackFileHeader {
     /// (see `Location::mxf_set`).
     pub track_set: Option<String>,
     pub segment_set: Option<String>,
+    /// The Duration of that Sequence (or single segment), in edit units.
+    pub duration: Option<u64>,
     /// What the index table segments of the file say; `None` when they
     /// were not read.
     pub index: Option<crate::mxf::partitions::IndexSummary>,
@@ -269,6 +271,9 @@ pub fn read_header(regxml: &str) -> Option<TrackFileHeader> {
     Some(TrackFileHeader {
         track_set: track.map(|t| t.set()),
         segment_set: segment.map(Node::set),
+        duration: segment
+            .and_then(|seq| seq.value("ComponentLength"))
+            .and_then(|d| d.trim().parse().ok()),
         edit_rate: track.and_then(|t| t.value("EditRate")).map(str::to_string),
         data_definition,
         index: None,

@@ -459,12 +459,12 @@ pub static IndexEditRateMismatch: Rule<E> = Rule {
 pub static IndexStreamOffsetWithoutKL: Rule<E> = Rule {
     name: "IndexStreamOffsetWithoutKL",
     category: Category::Audio,
-    description: "Each Index Entry shall mark the start of an Edit Unit including the Key and Length at the start of the Essence Container (§5.7.2): the Stream Offset of edit unit 0 is not the size of that Key and Length.",
+    description: "Each Index Entry shall mark the start of an Edit Unit including the Key and Length at the start of the Essence Container (§5.7.2): the Stream Offset of an edit unit is not where its IA frame starts, counted from the start of the Key of the IAB element.",
     example: Some("A clip-wrapped IAB element with a 20-byte key and length, indexed with Stream Offset 0 for the first edit unit."),
     editions: &[
         absent(E::V2019).verified(),
         absent(E::V2021).verified(),
-        checked(E::V2026, "5.7.2", Shall).interpret("Checked on edit unit 0, whose Index Entry shall give the size of the Key and Length of the first IAB element of the first essence partition; where the later edit units start needs the frames of the bitstream and is not checked. Not checked on an encrypted Track File: its Index Entries point at encrypted triplets (ST 429-6 §10.3), which do not hold the Key and Length of the plaintext element, and §5.7.2 does not say which Stream Offset it asks for there.", None),
+        checked(E::V2026, "5.7.2", Shall).interpret("Checked on every Index Entry: the one of edit unit 0 shall give the size of the Key and Length of the IAB element, and the one of each later edit unit the start of its IA frame (its Preamble tag) plus that size. The frame starts are read by walking the IA frames by their lengths (see BitstreamCharacteristicsChange); an edit unit whose frame was not read is not compared, and edit unit 0 is compared also when no frame was read. Reported once per Track File, at the first edit unit that breaks it. Not checked on an encrypted Track File: its Index Entries point at encrypted triplets (ST 429-6 §10.3), which do not hold the Key and Length of the plaintext element, and §5.7.2 does not say which Stream Offset it asks for there.", None),
     ],
 };
 
@@ -546,6 +546,45 @@ pub static BitstreamBitDepthNot24: Rule<E> = Rule {
     ],
 };
 
+/// The essence of an IAB Track File is not a run of whole IA frames (§5.3).
+pub static BitstreamFrameInvalid: Rule<E> = Rule {
+    name: "BitstreamFrameInvalid",
+    category: Category::Audio,
+    description: "The Essence Container of an IAB Track File shall hold a single Immersive Audio Bitstream of ST 2098-2 (§5.3): a run of IABitstream frames, each a Preamble segment (tag 01h, a 32-bit length) and an IAFrame segment (tag 02h, a 32-bit length) holding an IAFrame element (ElementID 08h), with nothing after the last. A frame of the IAB element is not one, or the element holds no frame.",
+    example: Some("An IAB element whose last bytes, after its last whole IA frame, are 00h FFh: no Preamble tag."),
+    editions: &[
+        checked(E::V2019, "5.3", Shall).interpret(FRAME_STRUCTURE, None),
+        checked(E::V2021, "5.3", Shall).interpret(FRAME_STRUCTURE, None),
+        checked(E::V2026, "5.3", Shall).interpret(FRAME_STRUCTURE, None),
+    ],
+};
+
+/// An Edit Unit of an IAB Track File is not one complete IA frame (§5.4).
+pub static EditUnitNotOneFrame: Rule<E> = Rule {
+    name: "EditUnitNotOneFrame",
+    category: Category::Audio,
+    description: "An Edit Unit of the Essence Track of an IAB Track File shall be a single complete frame of the Immersive Audio Bitstream (§5.4): the bitstream holds another number of IA frames than the Essence Track has edit units, or an Index Entry gives a Stream Offset where no IA frame starts.",
+    example: Some("An IAB element of 6 IA frames in a Track File whose Essence Track has Duration 5."),
+    editions: &[
+        checked(E::V2019, "5.4", Shall).interpret(EDIT_UNITS_2019, None),
+        checked(E::V2021, "5.4", Shall).interpret(EDIT_UNITS_IAFRAME, None),
+        checked(E::V2026, "5.4", Shall).interpret(EDIT_UNITS_IAFRAME, None),
+    ],
+};
+
+/// The IAB Track Files of one IAB Virtual Track are coded another SampleRate, BitDepth or FrameRate (§6.2.1; 2026 §6.2.2).
+pub static BitstreamNotHomogeneous: Rule<E> = Rule {
+    name: "BitstreamNotHomogeneous",
+    category: Category::Audio,
+    description: "BitDepth, FrameRate and SampleRate of the Immersive Audio Bitstream shall remain constant for all IAB Track Files referenced by a given IAB Virtual Track (§6.2.1; 2026: §6.2.2): the IA frames of one of its Track Files are coded other values than those of its first Track File.",
+    example: Some("An IAB Virtual Track playing a Track File whose IA frames are coded 48 kHz and one whose IA frames are coded 96 kHz."),
+    editions: &[
+        checked(E::V2019, "6.2.1", Shall).interpret(VIRTUAL_TRACK, None),
+        checked(E::V2021, "6.2.1", Shall).interpret(VIRTUAL_TRACK, None),
+        checked(E::V2026, "6.2.2", Shall).interpret(VIRTUAL_TRACK, None),
+    ],
+};
+
 /// The IAB Essence Descriptor of a Track File has no Reference Image Edit Rate or no Reference Audio Alignment Level (§5.9).
 pub static ReferenceItemMissing: Rule<E> = Rule {
     name: "ReferenceItemMissing",
@@ -600,31 +639,45 @@ pub static MCAUseClassInvalid: Rule<E> = Rule {
 
 macro_rules! citation_2019 {
     () => {
-        "ST 2067-201:2019 cites the codes as Section 9.3.2 (SampleRate), 9.3.3 (BitDepth) and 9.3.4 (FrameRate) of ST 2098-2, and the frame as its Section 8. ST 2098-2:2019, the edition it references, has no such subclauses: its 9.3 is BedRemap Syntax. ST 2067-201:2021 corrects the same sentences to 10.2.2, 10.2.3 and 10.2.4 of ST 2098-2:2019, in the same order, so the 2019 references are read as those, and the rule applies as written."
+        "ST 2067-201:2019 cites the codes as Section 9.3.2 (SampleRate), 9.3.3 (BitDepth) and 9.3.4 (FrameRate) of ST 2098-2. ST 2098-2:2019, the edition it references, has no such subclauses: its 9.3 is BedRemap Syntax. ST 2067-201:2021 corrects the same sentences to 10.2.2, 10.2.3 and 10.2.4 of ST 2098-2:2019, in the same order, so the 2019 references are read as those, and the rule applies as written."
     };
 }
 macro_rules! first_frame {
     () => {
-        "Read from the IA frame headers of the IAB element of the Track File (ST 2098-2 §7, §9.1, §10.2: the Preamble and IAFrame tags and lengths, the IAFrame ElementID and ElementSize, Version, SampleRate, BitDepth and FrameRate), walking the frames by their lengths; the audio is not decoded. The code tables are those of ST 2098-2:2019 and :2022, which agree. An encrypted Track File (ST 429-6) is read where the IAB element is plaintext: no cipher, or a Plaintext Offset equal to the Source Length; another is named in IMFERNO:Package/EncryptedEssenceNotChecked. The walk ends at a frame that cannot be read (a wrong tag, a length past the element, no IAFrame element); the frames not read, and those the browser does not read (of a Track File over 64 MiB only the first frame, of a smaller one the frames up to a quarter of what it reads of one file), are named in IMFERNO:Mxf/IabFramesNotChecked. Compared with the FrameRate code of the first IA frame (ST 2098-2 §10.2.4 Table 17); a reserved code is the frame rate of no Sample Rate. Not compared when the item is absent or not a rational."
+        "Read from the IA frame headers of the IAB element of the Track File (ST 2098-2 §7, §9.1, §10.2: the Preamble and IAFrame tags and lengths, the IAFrame ElementID and ElementSize, Version, SampleRate, BitDepth and FrameRate), walking the frames by their lengths; the audio is not decoded. The code tables are those of ST 2098-2:2019 and :2022, which agree. An encrypted Track File (ST 429-6) is read where the IAB element is plaintext: no cipher, or a Plaintext Offset equal to the Source Length; another is named in IMFERNO:Package/EncryptedEssenceNotChecked. The walk ends at a frame that is not a whole IA frame (a wrong tag, a length past the element, no IAFrame element), which BitstreamFrameInvalid reports; the frames the browser does not read (of a Track File over 64 MiB only the first frame, of a smaller one the frames up to a quarter of what it reads of one file) are named in IMFERNO:Mxf/IabFramesNotChecked. Compared with the FrameRate code of the first IA frame (ST 2098-2 §10.2.4 Table 17); a reserved code is the frame rate of no Sample Rate. Not compared when the item is absent or not a rational."
     };
 }
 const FIRST_FRAME: &str = first_frame!();
 const FIRST_FRAME_2019: &str = concat!(first_frame!(), " ", citation_2019!());
 macro_rules! first_frame_hz {
     () => {
-        "Read from the IA frame headers of the IAB element of the Track File (ST 2098-2 §7, §9.1, §10.2: the Preamble and IAFrame tags and lengths, the IAFrame ElementID and ElementSize, Version, SampleRate, BitDepth and FrameRate), walking the frames by their lengths; the audio is not decoded. The code tables are those of ST 2098-2:2019 and :2022, which agree. An encrypted Track File (ST 429-6) is read where the IAB element is plaintext: no cipher, or a Plaintext Offset equal to the Source Length; another is named in IMFERNO:Package/EncryptedEssenceNotChecked. The walk ends at a frame that cannot be read (a wrong tag, a length past the element, no IAFrame element); the frames not read, and those the browser does not read (of a Track File over 64 MiB only the first frame, of a smaller one the frames up to a quarter of what it reads of one file), are named in IMFERNO:Mxf/IabFramesNotChecked. Compared with the SampleRate code of the first IA frame (ST 2098-2 §10.2.2 Table 15: 0 is 48 kHz, 1 is 96 kHz); a reserved code is the frequency of no Audio Sampling Rate. Not compared when the item is absent or not 48 or 96 kHz, which AudioSamplingRateMissing and AudioSamplingRateInvalid report."
+        "Read from the IA frame headers of the IAB element of the Track File (ST 2098-2 §7, §9.1, §10.2: the Preamble and IAFrame tags and lengths, the IAFrame ElementID and ElementSize, Version, SampleRate, BitDepth and FrameRate), walking the frames by their lengths; the audio is not decoded. The code tables are those of ST 2098-2:2019 and :2022, which agree. An encrypted Track File (ST 429-6) is read where the IAB element is plaintext: no cipher, or a Plaintext Offset equal to the Source Length; another is named in IMFERNO:Package/EncryptedEssenceNotChecked. The walk ends at a frame that is not a whole IA frame (a wrong tag, a length past the element, no IAFrame element), which BitstreamFrameInvalid reports; the frames the browser does not read (of a Track File over 64 MiB only the first frame, of a smaller one the frames up to a quarter of what it reads of one file) are named in IMFERNO:Mxf/IabFramesNotChecked. Compared with the SampleRate code of the first IA frame (ST 2098-2 §10.2.2 Table 15: 0 is 48 kHz, 1 is 96 kHz); a reserved code is the frequency of no Audio Sampling Rate. Not compared when the item is absent or not 48 or 96 kHz, which AudioSamplingRateMissing and AudioSamplingRateInvalid report."
     };
 }
 const FIRST_FRAME_HZ: &str = first_frame_hz!();
 const FIRST_FRAME_HZ_2019: &str = concat!(first_frame_hz!(), " ", citation_2019!());
 macro_rules! first_frame_bits {
     () => {
-        "Read from the IA frame headers of the IAB element of the Track File (ST 2098-2 §7, §9.1, §10.2: the Preamble and IAFrame tags and lengths, the IAFrame ElementID and ElementSize, Version, SampleRate, BitDepth and FrameRate), walking the frames by their lengths; the audio is not decoded. The code tables are those of ST 2098-2:2019 and :2022, which agree. An encrypted Track File (ST 429-6) is read where the IAB element is plaintext: no cipher, or a Plaintext Offset equal to the Source Length; another is named in IMFERNO:Package/EncryptedEssenceNotChecked. The walk ends at a frame that cannot be read (a wrong tag, a length past the element, no IAFrame element); the frames not read, and those the browser does not read (of a Track File over 64 MiB only the first frame, of a smaller one the frames up to a quarter of what it reads of one file), are named in IMFERNO:Mxf/IabFramesNotChecked. Compared with the BitDepth code of the first IA frame (ST 2098-2 §10.2.3 Table 16: 0 is 16 bits, 1 is 24 bits); a reserved code is the depth of no Quantization Bits. Not compared when the item is absent or not 24, which QuantizationBitsMissing and QuantizationBitsInvalid report. Since §5.6.1 requires the bitstream to be 24 bits, a first frame that breaks this rule breaks BitstreamBitDepthNot24 too."
+        "Read from the IA frame headers of the IAB element of the Track File (ST 2098-2 §7, §9.1, §10.2: the Preamble and IAFrame tags and lengths, the IAFrame ElementID and ElementSize, Version, SampleRate, BitDepth and FrameRate), walking the frames by their lengths; the audio is not decoded. The code tables are those of ST 2098-2:2019 and :2022, which agree. An encrypted Track File (ST 429-6) is read where the IAB element is plaintext: no cipher, or a Plaintext Offset equal to the Source Length; another is named in IMFERNO:Package/EncryptedEssenceNotChecked. The walk ends at a frame that is not a whole IA frame (a wrong tag, a length past the element, no IAFrame element), which BitstreamFrameInvalid reports; the frames the browser does not read (of a Track File over 64 MiB only the first frame, of a smaller one the frames up to a quarter of what it reads of one file) are named in IMFERNO:Mxf/IabFramesNotChecked. Compared with the BitDepth code of the first IA frame (ST 2098-2 §10.2.3 Table 16: 0 is 16 bits, 1 is 24 bits); a reserved code is the depth of no Quantization Bits. Not compared when the item is absent or not 24, which QuantizationBitsMissing and QuantizationBitsInvalid report. Since §5.6.1 requires the bitstream to be 24 bits, a first frame that breaks this rule breaks BitstreamBitDepthNot24 too."
     };
 }
 const FIRST_FRAME_BITS: &str = first_frame_bits!();
 const FIRST_FRAME_BITS_2019: &str = concat!(first_frame_bits!(), " ", citation_2019!());
-const EVERY_FRAME: &str = "Read from the IA frame headers of the IAB element of the Track File (ST 2098-2 §7, §9.1, §10.2: the Preamble and IAFrame tags and lengths, the IAFrame ElementID and ElementSize, Version, SampleRate, BitDepth and FrameRate), walking the frames by their lengths; the audio is not decoded. The code tables are those of ST 2098-2:2019 and :2022, which agree. An encrypted Track File (ST 429-6) is read where the IAB element is plaintext: no cipher, or a Plaintext Offset equal to the Source Length; another is named in IMFERNO:Package/EncryptedEssenceNotChecked. The walk ends at a frame that cannot be read (a wrong tag, a length past the element, no IAFrame element); the frames not read, and those the browser does not read (of a Track File over 64 MiB only the first frame, of a smaller one the frames up to a quarter of what it reads of one file), are named in IMFERNO:Mxf/IabFramesNotChecked. Checked on the header of every IA frame of the Track File, reported once per Track File, at the first frame that breaks it (frames are numbered from 1). For constancy each frame is compared with the first.";
+const EVERY_FRAME: &str = "Read from the IA frame headers of the IAB element of the Track File (ST 2098-2 §7, §9.1, §10.2: the Preamble and IAFrame tags and lengths, the IAFrame ElementID and ElementSize, Version, SampleRate, BitDepth and FrameRate), walking the frames by their lengths; the audio is not decoded. The code tables are those of ST 2098-2:2019 and :2022, which agree. An encrypted Track File (ST 429-6) is read where the IAB element is plaintext: no cipher, or a Plaintext Offset equal to the Source Length; another is named in IMFERNO:Package/EncryptedEssenceNotChecked. The walk ends at a frame that is not a whole IA frame (a wrong tag, a length past the element, no IAFrame element), which BitstreamFrameInvalid reports; the frames the browser does not read (of a Track File over 64 MiB only the first frame, of a smaller one the frames up to a quarter of what it reads of one file) are named in IMFERNO:Mxf/IabFramesNotChecked. Checked on the header of every IA frame of the Track File, reported once per Track File, at the first frame that breaks it (frames are numbered from 1). For constancy each frame is compared with the first.";
+const FRAME_STRUCTURE: &str = "Read by walking the IA frames of the IAB element of the Track File by their Preamble and IAFrame lengths (ST 2098-2 §7, §8.1, §9.1); the audio is not decoded. Each frame shall start with Preamble tag 01h, its IAFrame segment with tag 02h, both lengths shall end within the element, and the IAFrame segment shall start with the IAFrame ElementID 08h and hold its ElementSize, Version and the SampleRate, BitDepth and FrameRate codes. The last frame shall end where the element ends. An encrypted Track File (ST 429-6) is read where the IAB element is plaintext. Reported once per Track File, at the first frame that is not whole (frames are numbered from 1); the frames after it are not read. That there is one IAB element is EssenceElementInvalid (§5.5); that the IAFrame elements are as ST 2098-2 specifies them, beyond their headers, needs a decoder and is not checked.";
+macro_rules! frame_citation_2019 {
+    () => {
+        "ST 2067-201:2019 cites the frame as Section 8 of ST 2098-2:2019, the IABitstream fields (Preamble and IAFrame): the frame read here, as written."
+    };
+}
+macro_rules! edit_units {
+    () => {
+        "Read by walking the IA frames of the IAB element of the Track File by their lengths (see BitstreamFrameInvalid). An edit unit starts at the Preamble tag of its frame: the IABitstream frame is the smallest editable unit of ST 2098-2 (§4.2), and ST 2067-201:2026 §5.7.2 gives the first edit unit the Stream Offset of the start of the element. Two checks: when every frame was read, the number of frames is the Duration of the Sequence of the Essence Track; and the Stream Offset of each Index Entry is the start of its frame, counted from the start of the element's value (ST 377-1 §11.1.4) or from the start of its Key (as ST 2067-201:2026 §5.7.2 asks, which IndexStreamOffsetWithoutKL checks), either one. An Index Entry whose frame was not read is not compared. The Index Entries of an encrypted Track File point at encrypted triplets (ST 429-6), so they are not compared; the frame count is. Each check reports once per Track File, at the first edit unit that breaks it (numbered from 1)."
+    };
+}
+const EDIT_UNITS_IAFRAME: &str = concat!(edit_units!(), " ST 2067-201:2021 and :2026 cite Clause 9 of ST 2098-2, the IAFrame; the edit unit is taken to start at the Preamble of that IAFrame's frame, per ST 2098-2 §4.2 and §7 (and, for :2026, its own §5.7.2 example).");
+const EDIT_UNITS_2019: &str = concat!(edit_units!(), " ", frame_citation_2019!());
+const VIRTUAL_TRACK: &str = "Read from the first IA frame of each IAB Track File of the package that the IAB Virtual Track (TrackId, across Segments) plays (see BitstreamCharacteristicsChange for how the frames are read): its SampleRate, BitDepth and FrameRate codes are compared with those of the first Track File the Virtual Track plays. A Track File whose first frame was not read, or that is not in the package, is left out. That the codes stay the same within a Track File is BitstreamCharacteristicsChange (§5.6); EssenceNotHomogeneous compares the CPL's IAB Essence Descriptors.";
 /// If present, MCA Use Class shall be one that Table 4 of ST 377-41:2023 allows for the MCA Content (§5.10.3 Table 7).
 pub static MCAUseClassNotForContent: Rule<E> = Rule {
     name: "MCAUseClassNotForContent",
@@ -701,6 +754,9 @@ pub static ALL: &[&dyn AnyRule] = &[
     &QuantizationBitsNotBitstream,
     &BitstreamCharacteristicsChange,
     &BitstreamBitDepthNot24,
+    &BitstreamFrameInvalid,
+    &EditUnitNotOneFrame,
+    &BitstreamNotHomogeneous,
     &ReferenceItemMissing,
     &SoundfieldLabelItemMissing,
     &MCAContentInvalid,

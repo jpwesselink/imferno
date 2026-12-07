@@ -469,7 +469,8 @@ pub struct CplRecipe {
 ///   elements, such as the timed text document or an ISXD document,
 ///   replaced by `<new>`), `essence_key` (a UL: the key of the essence
 ///   elements), `index_offsets` (`shift:<n>`: `<n>` added to every Stream
-///   Offset of an index of the edit units of a clip, IAB),
+///   Offset of an index of the edit units of a clip, IAB; `index_offsets#<k>`
+///   to those of entry k on, from 0),
 ///   `iab_frame/<field>` or `iab_frame#<n>/<field>` (`u8:<code>`: the
 ///   SampleRate, BitDepth or FrameRate code, `<field>` `sample_rate`,
 ///   `bit_depth` or `frame_rate`, of every IA frame of an IAB Track File,
@@ -1485,7 +1486,9 @@ enum Change {
     SecondContainer(usize),
     Essence(String, String),
     EssenceKey(Ul),
-    IndexShift(i64),
+    /// `.0` added to the Stream Offset of every Index Entry from entry
+    /// `.1` on.
+    IndexShift(i64, usize),
     /// A header code of every IA frame of an IAB Track File, or of frame
     /// `.0` only: SampleRate, BitDepth or FrameRate set to `.2`.
     IabFrame(Option<usize>, crate::track_file::IabField, u8),
@@ -2311,10 +2314,14 @@ fn parse_mutation(m: &MutationSpec, r: &Recipe) -> Result<Mutation, RecipeError>
             }
             Change::AddSubDescriptor(class.to_string(), from.to_string())
         }
-        "index_offsets" => Change::IndexShift(
+        f if f == "index_offsets" || f.starts_with("index_offsets#") => Change::IndexShift(
             v.strip_prefix("shift:")
                 .and_then(|n| n.parse().ok())
                 .ok_or_else(|| bad("shift:<n>"))?,
+            match f.strip_prefix("index_offsets#") {
+                Some(k) => k.parse().map_err(|_| bad("index_offsets#<k>"))?,
+                None => 0,
+            },
         ),
         "elements" => Change::Elements(
             v.parse()
@@ -3232,9 +3239,9 @@ fn apply(tf: &mut TrackFile, change: Change) -> Result<(), RecipeError> {
                 });
             }
         }
-        Change::IndexShift(n) => match &mut model.index {
+        Change::IndexShift(n, from) => match &mut model.index {
             Some(crate::mxf::IndexTable::VbrUnits { offsets, .. }) => {
-                for o in offsets {
+                for o in offsets.iter_mut().skip(from) {
                     *o = o.checked_add_signed(n).ok_or_else(|| {
                         invalid("index_offsets: an offset out of range".to_string())
                     })?;

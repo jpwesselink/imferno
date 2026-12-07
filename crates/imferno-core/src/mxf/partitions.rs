@@ -966,7 +966,19 @@ pub struct IndexSummary {
     pub not_random_access_at: Option<u64>,
     /// Byte offset of the first segment without an Index Entry Array.
     pub without_entries_at: Option<u64>,
+    /// The Stream Offset of each edit unit an Index Entry gives, as (edit
+    /// unit, Stream Offset), in edit unit order. A segment repeated in
+    /// another partition gives its edit units again; the first in file
+    /// order counts. At most [`MAX_INDEX_OFFSETS`] are kept.
+    pub offsets: Vec<(i64, u64)>,
+    /// Whether there were more Index Entries than [`MAX_INDEX_OFFSETS`]:
+    /// then `offsets` holds only the first of them in file order.
+    pub offsets_cut: bool,
 }
+
+/// Most Index Entries whose Stream Offset [`IndexSummary::offsets`] keeps
+/// (16 bytes each).
+pub const MAX_INDEX_OFFSETS: usize = 2_000_000;
 
 /// The index table segments of the Track File `r` reads, summed up.
 /// `None` when the partitions or the index tables cannot be read.
@@ -998,8 +1010,18 @@ pub fn index_summary<R: Read + Seek>(r: &mut R) -> Option<IndexSummary> {
             if s.start == 0 && out.first_offset.is_none() {
                 out.first_offset = s.offsets.first().copied();
             }
+            for (i, o) in s.offsets.iter().enumerate() {
+                if out.offsets.len() >= MAX_INDEX_OFFSETS {
+                    out.offsets_cut = true;
+                    break;
+                }
+                out.offsets.push((s.start.saturating_add(i as i64), *o));
+            }
         }
     }
+    // Stable: of a repeated edit unit, the first in file order stays.
+    out.offsets.sort_by_key(|(unit, _)| *unit);
+    out.offsets.dedup_by_key(|(unit, _)| *unit);
     Some(out)
 }
 
@@ -3875,6 +3897,22 @@ mod tests {
         assert_eq!(s.not_random_access, 1);
         assert_eq!(s.without_entries, 0);
         assert_eq!(s.first_offset, Some(21));
+        assert_eq!(s.offsets, [(0, 21), (1, 42)]);
+    }
+
+    /// Every Stream Offset is kept by edit unit; a segment repeated later
+    /// in the file does not replace the first.
+    #[test]
+    fn index_summary_keeps_every_stream_offset() {
+        let bytes = file(&[
+            part(0x02, 0, 0, vec![], vec![]),
+            part(0x03, 1, 0, segment(2, &[300, 400]), frames(2)),
+            part(0x03, 0, 0, segment(0, &[100, 200]), vec![]),
+            part(0x04, 0, 0, segment(2, &[9, 9]), vec![]),
+        ]);
+        let s = index_summary(&mut Cursor::new(bytes)).unwrap();
+        assert_eq!(s.offsets, [(0, 100), (1, 200), (2, 300), (3, 400)]);
+        assert!(!s.offsets_cut);
     }
 
     #[test]

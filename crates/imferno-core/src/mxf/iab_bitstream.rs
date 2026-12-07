@@ -18,14 +18,15 @@
 //!
 //! Native-only (same constraint as other `mxf::*` essence modules).
 
+use std::collections::HashMap;
 use std::io::{Read, Seek, SeekFrom};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use crate::catalogue::imferno::{self, ImfernoEdition};
 use crate::catalogue::st2067_201::{self, St2067_201Edition};
 use crate::diagnostics::rule::{Edition, Rule};
 use crate::diagnostics::{Location, ValidationIssue};
-use crate::mxf::partitions::EssenceItem;
+use crate::mxf::partitions::{EssenceItem, IndexSummary};
 use crate::mxf::sadm_track_file::{rational, same_rate, TrackFileHeader};
 
 /// The header fields of one IAFrame (ST 2098-2 §10.2), as coded.
@@ -127,6 +128,20 @@ impl Broken {
     }
 }
 
+/// A frame that cannot be read: where the walk of the frames broke off.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BrokenFrame {
+    /// The frame, numbered from 0.
+    pub frame: u64,
+    /// Where it starts (its Preamble tag, or what stands there).
+    pub at: u64,
+    /// What is wrong with it: "does not start with a Preamble (...)".
+    pub why: String,
+}
+
+/// Most frame starts [`IabFrames::starts`] keeps (8 bytes each).
+pub const MAX_FRAME_STARTS: usize = 2_000_000;
+
 /// What the frame headers of one IAB Track File show.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct IabFrames {
@@ -134,14 +149,28 @@ pub struct IabFrames {
     pub first: Option<(u64, FrameHeader)>,
     /// How many frames were read.
     pub read: u64,
+    /// Where each frame read starts (its Preamble tag), from the start of
+    /// the IAB element's value; the first [`MAX_FRAME_STARTS`] only.
+    pub starts: Vec<u64>,
     /// The frames whose SampleRate, BitDepth or FrameRate differ from
     /// those of the first frame.
     pub changed: Option<Broken>,
     /// The frames whose BitDepth is not 24 bits.
     pub not_24: Option<Broken>,
-    /// Why the frames after those read were not read, when the walk ended
-    /// before the end of the element.
+    /// The frame the walk broke off at: the element is not a run of
+    /// whole IA frames (also when it holds no frame at all).
+    pub broken: Option<BrokenFrame>,
+    /// Why the frames after those read were not read, when the walk
+    /// stopped before the end of the element for another reason than a
+    /// broken frame (a browser's read limits, no IAB element found).
     pub rest: Option<String>,
+}
+
+impl IabFrames {
+    /// Whether every frame of the element was read, to its end.
+    pub fn complete(&self) -> bool {
+        self.broken.is_none() && self.rest.is_none() && self.first.is_some()
+    }
 }
 
 /// Plex(8) (ST 2098-2 §5.2) from `b` at `*i`: an 8-bit field, widened to
@@ -179,8 +208,8 @@ fn read_at<R: Read + Seek>(r: &mut R, at: u64, n: u64) -> Option<Vec<u8>> {
 /// reading the tags, lengths and IAFrame header of each and seeking past
 /// the rest. Before each frame after the first, `stop` may give a reason
 /// to stop reading (a browser's read limits). The walk also ends at a
-/// frame that cannot be read: a wrong tag, a length past the element, or
-/// an IAFrame element that is not one.
+/// frame that cannot be read ([`IabFrames::broken`]): a wrong tag, a
+/// length past the element, or an IAFrame element that is not one.
 pub fn read_frames<R: Read + Seek>(
     r: &mut R,
     start: u64,
@@ -210,36 +239,56 @@ pub fn read_frames<R: Read + Seek>(
                 if header.bit_depth != 1 {
                     Broken::add(&mut f.not_24, i, pos, header);
                 }
+                if f.starts.len() < MAX_FRAME_STARTS {
+                    f.starts.push(pos - start);
+                }
                 f.read += 1;
                 i += 1;
                 pos = next;
             }
-            Err(why) => {
-                f.rest = Some(format!("frame {} at byte {pos} {why}", i + 1));
+            Err(Some(why)) => {
+                f.broken = Some(BrokenFrame {
+                    frame: i,
+                    at: pos,
+                    why,
+                });
+                break;
+            }
+            Err(None) => {
+                f.rest = Some(format!("frame {} at byte {pos} cannot be read", i + 1));
                 break;
             }
         }
     }
-    if f.first.is_none() && f.rest.is_none() {
-        f.rest = Some("the IAB element holds no frame".into());
+    if f.first.is_none() && f.rest.is_none() && f.broken.is_none() {
+        f.broken = Some(BrokenFrame {
+            frame: 0,
+            at: start,
+            why: "is not there: the IAB element holds no frame".into(),
+        });
     }
     f
 }
 
-/// The header of the frame at `pos`, and where the next frame starts; `Err`
-/// says why it cannot be read.
-fn read_frame<R: Read + Seek>(r: &mut R, pos: u64, end: u64) -> Result<(FrameHeader, u64), String> {
-    let short = || "runs past the end of the IAB element".to_string();
-    let unreadable = || "cannot be read".to_string();
+/// The header of the frame at `pos`, and where the next frame starts.
+/// `Err(Some(why))`: the frame is not a whole IA frame; `Err(None)`: its
+/// bytes cannot be read from `r`.
+fn read_frame<R: Read + Seek>(
+    r: &mut R,
+    pos: u64,
+    end: u64,
+) -> Result<(FrameHeader, u64), Option<String>> {
+    let short = || Some("runs past the end of the IAB element".to_string());
+    let unreadable = || None;
     if pos.saturating_add(5) > end {
         return Err(short());
     }
     let p = read_at(r, pos, 5).ok_or_else(unreadable)?;
     if p[0] != 0x01 {
-        return Err(format!(
+        return Err(Some(format!(
             "does not start with a Preamble (tag {:02x}h, not 01h)",
             p[0]
-        ));
+        )));
     }
     let preamble = u64::from(u32::from_be_bytes([p[1], p[2], p[3], p[4]]));
     let at = pos + 5 + preamble;
@@ -249,10 +298,10 @@ fn read_frame<R: Read + Seek>(r: &mut R, pos: u64, end: u64) -> Result<(FrameHea
     let n = HEADER_BYTES.min(end - at);
     let b = read_at(r, at, n).ok_or_else(unreadable)?;
     if b[0] != 0x02 {
-        return Err(format!(
+        return Err(Some(format!(
             "has no IAFrame segment after its Preamble (tag {:02x}h, not 02h)",
             b[0]
-        ));
+        )));
     }
     let size = u64::from(u32::from_be_bytes([b[1], b[2], b[3], b[4]]));
     let next = at + 5 + size;
@@ -263,7 +312,7 @@ fn read_frame<R: Read + Seek>(r: &mut R, pos: u64, end: u64) -> Result<(FrameHea
     let e = &b[5..5 + usize::try_from(size.min(n - 5)).unwrap_or(0)];
     let mut k = 0;
     let not_frame =
-        || "holds no IAFrame element (ElementID 08h) in its IAFrame segment".to_string();
+        || Some("holds no IAFrame element (ElementID 08h) in its IAFrame segment".to_string());
     if plex8(e, &mut k) != Some(0x08) {
         return Err(not_frame());
     }
@@ -513,6 +562,227 @@ pub fn check_iab_frames(
             ),
         );
     }
+
+    // §5.3: a single bitstream, a run of whole IA frames.
+    if let Some(b) = &f.broken {
+        let message = if f.read == 0 && f.first.is_none() && b.why.starts_with("is not there") {
+            "The IAB element holds no IA frame.".to_string()
+        } else {
+            format!("IA frame {} of the IAB bitstream {}.", b.frame + 1, b.why)
+        };
+        push(
+            &mut out,
+            &st2067_201::BitstreamFrameInvalid,
+            b.at,
+            message,
+            format!(
+                "MXF {file}: {} frame(s) read; frame {} {}. ST 2067-201:{ed} §5.3 requires the \
+                 Essence Container to hold a single Immersive Audio Bitstream of ST 2098-2: a \
+                 run of IA frames, each a Preamble (tag 01h) and an IAFrame segment (tag 02h) \
+                 holding an IAFrame element, up to the end of the IAB element. The frames \
+                 after it were not read.",
+                f.read,
+                b.frame + 1,
+                b.why,
+            ),
+        );
+    }
+    out
+}
+
+/// §5.4 on the frames `f` of an IAB Track File whose header metadata is
+/// `h`: an Edit Unit is one IA frame. As many frames as the Duration of
+/// the Essence Track (when every frame was read), and each Index Entry of
+/// `index` at the start of its frame. `kl` is the size of the key and
+/// length of the IAB element; `None` for an encrypted element, whose
+/// Index Entries point at encrypted triplets: then the entries are not
+/// compared. A Stream Offset may count the key and length or not (ST 377-1
+/// §11.1.4 does not, ST 2067-201:2026 §5.7.2 does; IndexStreamOffsetWithoutKL
+/// checks that).
+pub fn check_iab_edit_units(
+    h: &TrackFileHeader,
+    f: &IabFrames,
+    index: Option<&IndexSummary>,
+    kl: Option<u64>,
+    path: &Path,
+    spec_ed: St2067_201Edition,
+) -> Vec<ValidationIssue> {
+    let mut out = Vec::new();
+    let file = path.display();
+    let ed = spec_ed.label();
+    let first_at = f.first.map(|(a, _)| a);
+    if let (true, Some(d)) = (f.complete(), h.duration) {
+        if f.read != d {
+            // The first frame past the Duration; else the Sequence.
+            let past = usize::try_from(d)
+                .ok()
+                .and_then(|d| f.starts.get(d))
+                .zip(first_at)
+                .map(|(s, a)| a + s);
+            let location = match (past, &h.segment_set) {
+                (None, Some(set)) => Location::mxf_set(path, set.clone()),
+                _ => {
+                    let mut l = Location::new().with_file(path.to_path_buf());
+                    l.offset = past.or(first_at);
+                    l
+                }
+            };
+            out.push(
+                ValidationIssue::from_rule(
+                    &st2067_201::EditUnitNotOneFrame,
+                    spec_ed,
+                    format!(
+                        "The IAB bitstream holds {} frames, but the essence track lasts {d} edit \
+                         units.",
+                        f.read
+                    ),
+                )
+                .with_detail(format!(
+                    "MXF {file}: {} IA frames in the IAB element; the Sequence of the Essence \
+                     Track has Duration {d}. ST 2067-201:{ed} §5.4 requires an Edit Unit to be \
+                     one complete frame of the bitstream, so the two counts are equal.",
+                    f.read
+                ))
+                .with_location(location),
+            );
+        }
+    }
+    if let (Some(index), Some(kl)) = (index, kl) {
+        let off = index.offsets.iter().find_map(|&(unit, o)| {
+            let k = usize::try_from(unit).ok()?;
+            let s = *f.starts.get(k)?;
+            (o != s && o != s.saturating_add(kl)).then_some((k, o, s))
+        });
+        if let Some((k, o, s)) = off {
+            let mut location = Location::new().with_file(path.to_path_buf());
+            location.offset = index.first_at;
+            out.push(
+                ValidationIssue::from_rule(
+                    &st2067_201::EditUnitNotOneFrame,
+                    spec_ed,
+                    format!(
+                        "The index of this IAB track file puts edit unit {} at byte {o}, where no \
+                         IA frame starts.",
+                        k + 1
+                    ),
+                )
+                .with_detail(format!(
+                    "MXF {file}: Stream Offset {o} for edit unit {} (numbered from 1); IA frame \
+                     {} starts at byte {s} of the IAB element, {} counting its {kl}-byte key and \
+                     length. ST 2067-201:{ed} §5.4 requires an Edit Unit to be one complete \
+                     frame of the bitstream; the first Index Entry that marks no frame start \
+                     is named.",
+                    k + 1,
+                    k + 1,
+                    s.saturating_add(kl),
+                ))
+                .with_location(location),
+            );
+        }
+    }
+    out
+}
+
+/// §6.2.1 (2026: §6.2.2) on the first IA frame of each IAB Track File the
+/// IAB Virtual Tracks of `cpl` play: `frames` has the path, where the
+/// first frame starts and its header, of each Track File read. One finding per Virtual Track
+/// (TrackId, across Segments) whose Track Files are coded another
+/// SampleRate, BitDepth or FrameRate than its first. Within a Track File
+/// they stay constant by §5.6, which BitstreamCharacteristicsChange
+/// checks.
+pub fn check_virtual_tracks(
+    cpl: &crate::cpl::CompositionPlaylist,
+    frames: &HashMap<crate::assetmap::ImfUuid, (PathBuf, u64, FrameHeader)>,
+    spec_ed: St2067_201Edition,
+) -> Vec<ValidationIssue> {
+    let mut tracks: Vec<(String, Vec<crate::assetmap::ImfUuid>)> = Vec::new();
+    for segment in &cpl.segment_list.segments {
+        for seq in &segment.sequence_list.iab_sequences {
+            let track = seq.track_id.to_string();
+            let at = match tracks.iter().position(|(t, _)| *t == track) {
+                Some(at) => at,
+                None => {
+                    tracks.push((track, Vec::new()));
+                    tracks.len() - 1
+                }
+            };
+            for r in &seq.resource_list.resources {
+                if let Some(id) = r.track_file_id {
+                    if frames.contains_key(&id) && !tracks[at].1.contains(&id) {
+                        tracks[at].1.push(id);
+                    }
+                }
+            }
+        }
+    }
+    let ed = spec_ed.label();
+    let clause = if spec_ed == St2067_201Edition::V2026 {
+        "6.2.2"
+    } else {
+        "6.2.1"
+    };
+    let what = |h: &FrameHeader| {
+        format!(
+            "{}, {}, {}",
+            describe(
+                sample_rate(h.sample_rate).map(|v| v / 1000),
+                " kHz",
+                h.sample_rate
+            ),
+            describe(bit_depth(h.bit_depth), " bits", h.bit_depth),
+            describe_rate(h.frame_rate)
+        )
+    };
+    let mut out = Vec::new();
+    for (track, ids) in tracks {
+        let Some(first) = ids.first().map(|id| &frames[id]) else {
+            continue;
+        };
+        let Some(odd) = ids
+            .iter()
+            .map(|id| &frames[id])
+            .find(|(_, _, h)| !h.same_characteristics(&first.2))
+        else {
+            continue;
+        };
+        let name = |p: &PathBuf| {
+            p.file_name().map_or_else(
+                || p.display().to_string(),
+                |n| n.to_string_lossy().into_owned(),
+            )
+        };
+        let shown: Vec<String> = ids
+            .iter()
+            .map(|id| {
+                let (p, _, h) = &frames[id];
+                format!("{} ({})", name(p), what(h))
+            })
+            .collect();
+        out.push(
+            ValidationIssue::from_rule(
+                &st2067_201::BitstreamNotHomogeneous,
+                spec_ed,
+                format!(
+                    "The IAB bitstreams of one Virtual Track differ: '{}' is coded {}, '{}' {}.",
+                    name(&first.0),
+                    what(&first.2),
+                    name(&odd.0),
+                    what(&odd.2)
+                ),
+            )
+            .with_detail(format!(
+                "IAB Virtual Track {track}: the first IA frame of each of its Track Files: {}. \
+                 ST 2067-201:{ed} §{clause} requires BitDepth, FrameRate and SampleRate of the \
+                 bitstream to stay the same for all IAB Track Files of an IAB Virtual Track.",
+                shown.join("; ")
+            ))
+            .with_location({
+                let mut l = Location::new().with_cpl(cpl.id).with_file(odd.0.clone());
+                l.offset = Some(odd.1);
+                l
+            }),
+        );
+    }
     out
 }
 
@@ -672,27 +942,27 @@ mod tests {
         bytes.push(0x01);
         let f = walk(&bytes);
         assert_eq!(f.read, 2);
-        assert!(
-            f.rest.as_deref().unwrap().starts_with("frame 3 at byte"),
-            "{f:?}"
-        );
+        let b = f.broken.as_ref().unwrap();
+        assert_eq!((b.frame, b.at), (2, 2 * frame(0, OK).len() as u64));
+        assert_eq!(b.why, "runs past the end of the IAB element");
+        assert_eq!(f.rest, None);
+        assert!(!f.complete());
+        assert_eq!(f.starts, [0, frame(0, OK).len() as u64]);
         // A wrong Preamble tag, IAFrame tag and ElementID.
         for (i, b) in [(0usize, 0x03u8), (5, 0x03), (10, 0x10)] {
             let mut bytes = frame(0, OK);
             bytes[i] = b;
             let f = walk(&bytes);
             assert_eq!((f.read, f.first), (0, None));
-            assert!(f.rest.is_some());
+            assert!(f.broken.is_some());
         }
         // A length past the end of the element.
         let mut bytes = frame(0, OK);
         bytes[9] = 0x40;
         assert_eq!(walk(&bytes).read, 0);
         // No frame at all.
-        assert_eq!(
-            walk(&[]).rest.as_deref(),
-            Some("the IAB element holds no frame")
-        );
+        assert_eq!(walk(&[]).broken.unwrap().frame, 0);
+        assert!(walk(&frame(0, OK)).complete());
     }
 
     #[test]
@@ -705,10 +975,16 @@ mod tests {
         let n = not_read_notice(&f, Path::new("/iab.mxf")).unwrap();
         assert_eq!(n.code, "IMFERNO:Mxf/IabFramesNotChecked");
         assert!(not_read_notice(&walk(&bytes), Path::new("/iab.mxf")).is_none());
-        assert!(not_read_notice(&walk(&[]), Path::new("/iab.mxf"))
+        let unread = IabFrames {
+            rest: Some("no IAB element was found".into()),
+            ..Default::default()
+        };
+        assert!(not_read_notice(&unread, Path::new("/iab.mxf"))
             .unwrap()
             .message
             .contains("first frame"));
+        // A broken frame is a finding, not a notice.
+        assert!(not_read_notice(&walk(&[]), Path::new("/iab.mxf")).is_none());
     }
 
     #[test]
@@ -830,6 +1106,208 @@ mod tests {
             // A reserved code is not 24 bits.
             let found = check(&[(0, 3, 0)], &header("24/1", "48000/1", "16"), ed);
             assert_eq!(codes(&found), [code], "{ed:?}");
+        }
+    }
+
+    fn codes_of(issues: &[ValidationIssue]) -> Vec<String> {
+        issues.iter().map(|i| i.code.clone()).collect()
+    }
+
+    /// §5.3: the element is a run of whole IA frames.
+    #[test]
+    fn the_element_is_a_run_of_whole_frames() {
+        let expect = [
+            (E19, "ST2067-201:2019:5.3/BitstreamFrameInvalid"),
+            (E21, "ST2067-201:2021:5.3/BitstreamFrameInvalid"),
+            (E26, "ST2067-201:2026:5.3/BitstreamFrameInvalid"),
+        ];
+        let whole: Vec<u8> = (0..3).flat_map(|_| frame(0, OK)).collect();
+        for (ed, code) in expect {
+            let run =
+                |b: &[u8]| check_iab_frames(&ok_header(), &walk(b), Path::new("/iab.mxf"), ed);
+            assert!(run(&whole).is_empty(), "{ed:?}");
+            // Bytes after the last frame.
+            let mut trailing = whole.clone();
+            trailing.extend([0x00, 0xff, 0, 0, 0, 0]);
+            let found = run(&trailing);
+            assert_eq!(codes_of(&found), [code], "{ed:?}");
+            assert_eq!(
+                found[0].message,
+                "IA frame 4 of the IAB bitstream does not start with a Preamble (tag 00h, not 01h)."
+            );
+            assert_eq!(found[0].severity, crate::diagnostics::Severity::Error);
+            // A frame cut short.
+            let found = run(&whole[..whole.len() - 1]);
+            assert_eq!(codes_of(&found), [code], "{ed:?}");
+            assert!(found[0]
+                .message
+                .ends_with("runs past the end of the IAB element."));
+            // No frame at all.
+            let found = run(&[]);
+            assert_eq!(codes_of(&found), [code], "{ed:?}");
+            assert_eq!(found[0].message, "The IAB element holds no IA frame.");
+        }
+    }
+
+    fn with_duration(d: u64) -> TrackFileHeader {
+        TrackFileHeader {
+            duration: Some(d),
+            ..ok_header()
+        }
+    }
+
+    fn index_of(offsets: &[u64]) -> IndexSummary {
+        IndexSummary {
+            offsets: offsets
+                .iter()
+                .enumerate()
+                .map(|(i, o)| (i as i64, *o))
+                .collect(),
+            first_at: Some(7),
+            ..Default::default()
+        }
+    }
+
+    /// §5.4: an Edit Unit is one IA frame.
+    #[test]
+    fn an_edit_unit_is_one_frame() {
+        use crate::diagnostics::Severity::Error;
+        let expect = [
+            (E19, "ST2067-201:2019:5.4/EditUnitNotOneFrame", Error),
+            (E21, "ST2067-201:2021:5.4/EditUnitNotOneFrame", Error),
+            (E26, "ST2067-201:2026:5.4/EditUnitNotOneFrame", Error),
+        ];
+        let n = frame(0, OK).len() as u64;
+        let bytes: Vec<u8> = (0..3).flat_map(|_| frame(0, OK)).collect();
+        let f = walk(&bytes);
+        let p = Path::new("/iab.mxf");
+        for (ed, code, severity) in expect {
+            let run = |d: u64, i: Option<&IndexSummary>, kl| {
+                check_iab_edit_units(&with_duration(d), &f, i, kl, p, ed)
+            };
+            // Offsets with or without the key and length.
+            assert!(run(3, Some(&index_of(&[0, n, 2 * n])), Some(24)).is_empty());
+            assert!(run(3, Some(&index_of(&[24, n + 24, 2 * n + 24])), Some(24)).is_empty());
+            // A frame more than the Duration.
+            let found = run(2, None, Some(24));
+            assert_eq!(codes_of(&found), [code], "{ed:?}");
+            assert_eq!(found[0].severity, severity);
+            assert_eq!(
+                found[0].message,
+                "The IAB bitstream holds 3 frames, but the essence track lasts 2 edit units."
+            );
+            // An entry inside a frame.
+            let found = run(3, Some(&index_of(&[0, n + 3, 2 * n])), Some(24));
+            assert_eq!(codes_of(&found), [code], "{ed:?}");
+            assert_eq!(
+                found[0].message,
+                format!(
+                    "The index of this IAB track file puts edit unit 2 at byte {}, where no IA \
+                     frame starts.",
+                    n + 3
+                )
+            );
+            assert_eq!(found[0].location.offset, Some(7));
+            // Encrypted (no key and length given): entries not compared.
+            assert!(run(3, Some(&index_of(&[0, n + 3, 2 * n])), None).is_empty());
+            // Frames not all read: not counted; entries past them not
+            // compared.
+            let mut cut = f.clone();
+            cut.rest = Some("limits".into());
+            cut.starts.truncate(1);
+            assert!(check_iab_edit_units(
+                &with_duration(2),
+                &cut,
+                Some(&index_of(&[0, n + 3])),
+                Some(24),
+                p,
+                ed
+            )
+            .is_empty());
+        }
+    }
+
+    fn cpl_with_iab_track(files: &[&str]) -> crate::cpl::CompositionPlaylist {
+        let resources: String = files
+            .iter()
+            .enumerate()
+            .map(|(i, id)| {
+                format!(
+                    r#"<Resource xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="TrackFileResourceType">
+                    <Id>urn:uuid:00000000-0000-4000-8000-0000000001{i:02}</Id>
+                    <EditRate>24 1</EditRate><IntrinsicDuration>2</IntrinsicDuration>
+                    <TrackFileId>urn:uuid:{id}</TrackFileId></Resource>"#
+                )
+            })
+            .collect();
+        let xml = format!(
+            r#"<?xml version="1.0" encoding="UTF-8"?>
+<CompositionPlaylist xmlns="http://www.smpte-ra.org/schemas/2067-3/2016">
+  <Id>urn:uuid:00000000-0000-4000-8000-000000000001</Id>
+  <IssueDate>2026-06-13T12:00:00Z</IssueDate>
+  <ContentTitle>t</ContentTitle>
+  <EditRate>24 1</EditRate>
+  <SegmentList><Segment><Id>urn:uuid:00000000-0000-4000-8000-000000000002</Id>
+    <SequenceList><cc:IABSequence xmlns:cc="http://www.smpte-ra.org/ns/2067-201/2019">
+      <Id>urn:uuid:00000000-0000-4000-8000-000000000003</Id>
+      <TrackId>urn:uuid:00000000-0000-4000-8000-000000000004</TrackId>
+      <ResourceList>{resources}</ResourceList>
+    </cc:IABSequence></SequenceList>
+  </Segment></SegmentList>
+</CompositionPlaylist>"#
+        );
+        crate::cpl::parse_cpl(&xml).expect("CPL should parse")
+    }
+
+    /// §6.2.1 (2026: §6.2.2): the same codes across the Track Files of an
+    /// IAB Virtual Track.
+    #[test]
+    fn the_track_files_of_a_virtual_track_are_coded_alike() {
+        use crate::assetmap::ImfUuid;
+        let a = "00000000-0000-4000-8000-00000000000a";
+        let b = "00000000-0000-4000-8000-00000000000b";
+        let cpl = cpl_with_iab_track(&[a, b, a]);
+        let h = |sr, bd, fr| FrameHeader {
+            version: 1,
+            sample_rate: sr,
+            bit_depth: bd,
+            frame_rate: fr,
+        };
+        let id = |s: &str| ImfUuid::parse(s).unwrap();
+        let frames = |second: FrameHeader| {
+            HashMap::from([
+                (id(a), (PathBuf::from("/a.mxf"), 0, h(0, 1, 0))),
+                (id(b), (PathBuf::from("/b.mxf"), 9, second)),
+            ])
+        };
+        let expect = [
+            (E19, "ST2067-201:2019:6.2.1/BitstreamNotHomogeneous"),
+            (E21, "ST2067-201:2021:6.2.1/BitstreamNotHomogeneous"),
+            (E26, "ST2067-201:2026:6.2.2/BitstreamNotHomogeneous"),
+        ];
+        for (ed, code) in expect {
+            assert!(check_virtual_tracks(&cpl, &frames(h(0, 1, 0)), ed).is_empty());
+            // The Version is not compared.
+            let v2 = FrameHeader {
+                version: 2,
+                ..h(0, 1, 0)
+            };
+            assert!(check_virtual_tracks(&cpl, &frames(v2), ed).is_empty());
+            for other in [h(1, 1, 0), h(0, 0, 0), h(0, 1, 1)] {
+                let found = check_virtual_tracks(&cpl, &frames(other), ed);
+                assert_eq!(codes_of(&found), [code], "{ed:?}");
+                assert_eq!(found[0].location.file.as_deref(), Some(Path::new("/b.mxf")));
+                assert_eq!(found[0].location.offset, Some(9));
+            }
+            let found = check_virtual_tracks(&cpl, &frames(h(1, 1, 0)), ed);
+            assert_eq!(
+                found[0].message,
+                "The IAB bitstreams of one Virtual Track differ: 'a.mxf' is coded 48 kHz, 24 \
+                 bits, 24 fps, 'b.mxf' 96 kHz, 24 bits, 24 fps."
+            );
+            // A Track File not read is left out.
+            let only_a = HashMap::from([(id(a), (PathBuf::from("/a.mxf"), 0, h(0, 1, 0)))]);
+            assert!(check_virtual_tracks(&cpl, &only_a, ed).is_empty());
         }
     }
 }

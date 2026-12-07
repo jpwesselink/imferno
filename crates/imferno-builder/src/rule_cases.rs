@@ -518,6 +518,16 @@ pub const COMPANIONS: &[(&str, &[&str])] = &[
         "ST2067-201:2026:5.6.2/BitstreamBitDepthNot24",
         &["ST2067-201:2026:5.9/QuantizationBitsNotBitstream"],
     ),
+    // A Track File coded 96 kHz in an IAB Virtual Track at 48 kHz: its
+    // descriptor says so (else §5.9 fires), and the CPL's copy of it.
+    (
+        "ST2067-201:2026:6.2.2/EssenceNotHomogeneous",
+        &["ST2067-201:2026:6.2.2/BitstreamNotHomogeneous"],
+    ),
+    (
+        "ST2067-201:2026:6.2.2/BitstreamNotHomogeneous",
+        &["ST2067-201:2026:6.2.2/EssenceNotHomogeneous"],
+    ),
     (
         "ST2067-201:2026:6.2.1/EditRateNotIntegerMultiple",
         &["ST2067-201:2026:5.9/SampleRateNotBitstreamFrameRate"],
@@ -1935,6 +1945,16 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     on(APP2E_2020_IAB, "ST2067-201:2026:5.5/EssenceElementInvalid", E, &[("trackfile/iab/essence_key", "060e2b34.01020101.0d010301.16010101")]),
     on(APP2E_2020_IAB, "ST2067-201:2026:5.7.1/IndexEditRateMismatch", E, &[("trackfile/iab/index_edit_rate", "25/1")]),
     on(APP2E_2020_IAB, "ST2067-201:2026:5.7.2/IndexStreamOffsetWithoutKL", E, &[("trackfile/iab/index_offsets", "shift:-24")]),
+    // Edit unit 2 and later indexed at their frames, without the key and
+    // length; edit unit 1 with them.
+    on(APP2E_2020_IAB, "ST2067-201:2026:5.7.2/IndexStreamOffsetWithoutKL", E, &[("trackfile/iab/index_offsets#1", "shift:-24")]).named("index-stream-offset-without-kl-later"),
+    // One IA frame more than the Essence Track's Duration.
+    on(APP2E_2020_IAB, "ST2067-201:2026:5.4/EditUnitNotOneFrame", E, &[("trackfile/iab/essence_element/0", "append:hex:0100000000020000000708060110000009")]),
+    // Edit unit 2 and later indexed 3 bytes into their frames.
+    on(APP2E_2016_IAB, "ST2067-201:2019:5.4/EditUnitNotOneFrame", E, &[("trackfile/iab/index_offsets#1", "shift:3")]),
+    // Bytes after the last IA frame that are no frame.
+    on(APP2E_2020_IAB, "ST2067-201:2026:5.3/BitstreamFrameInvalid", E, &[("trackfile/iab/essence_element/0", "append:hex:00ff00000000")]),
+    on(APP2E_2016_IAB, "ST2067-201:2019:5.3/BitstreamFrameInvalid", E, &[("trackfile/iab/essence_element/0", "append:hex:00ff00000000")]),
     on(APP2E_2020_IAB, "ST2067-201:2026:5.9/ReferenceItemMissing", W, &[("trackfile/iab/item/descriptor/ReferenceImageEditRate", "remove")]),
     on(APP2E_2020_IAB, "ST2067-201:2026:5.10.3/SoundfieldLabelItemMissing", W, &[("trackfile/iab/item/IABSoundfieldLabelSubDescriptor/MCATitle", "remove")]),
     on(APP2E_2020_IAB, "ST2067-201:2026:5.10.3/MCAContentInvalid", E, &[("trackfile/iab/item/IABSoundfieldLabelSubDescriptor/MCAContent", "hex:005100510051")]),
@@ -2275,8 +2295,13 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
         ("trackfile/isxd2/item/descriptor/060e2b34.01010105.0e090400.00000000", "hex:75726e3a696d6665726e6f3a6973786432"),
         ("trackfile/isxd2/essence", "replace:urn:imferno:isxd\"=>urn:imferno:isxd2\""),
     ]),
-    // The second IAB Track File at 96 kHz, its frames coded so.
+    // The second IAB Track File at 96 kHz, its frames coded so (see
+    // COMPANIONS: the CPL's descriptors and the bitstreams both differ).
     on(APP2E_2020_IAB2, "ST2067-201:2026:6.2.2/EssenceNotHomogeneous", E, &[
+        ("trackfile/iab2/item/descriptor/AudioSampleRate", "rational:96000/1"),
+        ("trackfile/iab2/iab_frame/sample_rate", "u8:1"),
+    ]),
+    on(APP2E_2020_IAB2, "ST2067-201:2026:6.2.2/BitstreamNotHomogeneous", E, &[
         ("trackfile/iab2/item/descriptor/AudioSampleRate", "rational:96000/1"),
         ("trackfile/iab2/iab_frame/sample_rate", "u8:1"),
     ]),

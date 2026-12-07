@@ -6007,9 +6007,74 @@
       },
       "kind": "mutation",
       "name": "mutations/st2067-201-2026/index-stream-offset-without-kl",
-      "rule": "Each Index Entry shall mark the start of an Edit Unit including the Key and Length at the start of the Essence Container (§5.7.2): the Stream Offset of edit unit 0 is not the size of that Key and Length.",
+      "rule": "Each Index Entry shall mark the start of an Edit Unit including the Key and Length at the start of the Essence Container (§5.7.2): the Stream Offset of an edit unit is not where its IA frame starts, counted from the start of the Key of the IAB element.",
       "standard": "ST 2067-201:2026",
-      "title": "Index stream offset without KL"
+      "title": "Index stream offset without KL (changed: index_offsets, preset app2e2020-iab)"
+    },
+    {
+      "base": "presets/app2e2020-iab",
+      "description": "The App #2E 2020 \"app2e2020-iab\" package with one change: in the IAB Track File, the StreamOffset of edit unit 2 and later of the index table is shifted by -24 bytes. This breaks ST 2067-201:2026 §5.7.2 (index stream offset without KL), reported as an error.",
+      "expected": {
+        "code": "ST2067-201:2026:5.7.2/IndexStreamOffsetWithoutKL",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-201-2026/index-stream-offset-without-kl-later",
+      "rule": "Each Index Entry shall mark the start of an Edit Unit including the Key and Length at the start of the Essence Container (§5.7.2): the Stream Offset of an edit unit is not where its IA frame starts, counted from the start of the Key of the IAB element.",
+      "standard": "ST 2067-201:2026",
+      "title": "Index stream offset without KL (changed: later)"
+    },
+    {
+      "base": "presets/app2e2020-iab",
+      "description": "The App #2E 2020 \"app2e2020-iab\" package with one change: in the IAB Track File, the bytes 0100000000020000000708060110000009 is appended to essence element 1. This breaks ST 2067-201:2026 §5.4 (edit unit not one frame), reported as an error.",
+      "expected": {
+        "code": "ST2067-201:2026:5.4/EditUnitNotOneFrame",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-201-2026/edit-unit-not-one-frame",
+      "rule": "An Edit Unit of the Essence Track of an IAB Track File shall be a single complete frame of the Immersive Audio Bitstream (§5.4): the bitstream holds another number of IA frames than the Essence Track has edit units, or an Index Entry gives a Stream Offset where no IA frame starts.",
+      "standard": "ST 2067-201:2026",
+      "title": "Edit unit not one frame"
+    },
+    {
+      "base": "presets/app2e2016-iab",
+      "description": "The App #2E 2016 \"app2e2016-iab\" package with one change: in the IAB Track File, the StreamOffset of edit unit 2 and later of the index table is shifted by 3 bytes. This breaks ST 2067-201:2019 §5.4 (edit unit not one frame), reported as an error.",
+      "expected": {
+        "code": "ST2067-201:2019:5.4/EditUnitNotOneFrame",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-201-2019/edit-unit-not-one-frame",
+      "rule": "An Edit Unit of the Essence Track of an IAB Track File shall be a single complete frame of the Immersive Audio Bitstream (§5.4): the bitstream holds another number of IA frames than the Essence Track has edit units, or an Index Entry gives a Stream Offset where no IA frame starts.",
+      "standard": "ST 2067-201:2019",
+      "title": "Edit unit not one frame"
+    },
+    {
+      "base": "presets/app2e2020-iab",
+      "description": "The App #2E 2020 \"app2e2020-iab\" package with one change: in the IAB Track File, the bytes 00ff00000000 is appended to essence element 1. This breaks ST 2067-201:2026 §5.3 (bitstream frame invalid), reported as an error.",
+      "expected": {
+        "code": "ST2067-201:2026:5.3/BitstreamFrameInvalid",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-201-2026/bitstream-frame-invalid",
+      "rule": "The Essence Container of an IAB Track File shall hold a single Immersive Audio Bitstream of ST 2098-2 (§5.3): a run of IABitstream frames, each a Preamble segment (tag 01h, a 32-bit length) and an IAFrame segment (tag 02h, a 32-bit length) holding an IAFrame element (ElementID 08h), with nothing after the last. A frame of the IAB element is not one, or the element holds no frame.",
+      "standard": "ST 2067-201:2026",
+      "title": "Bitstream frame invalid"
+    },
+    {
+      "base": "presets/app2e2016-iab",
+      "description": "The App #2E 2016 \"app2e2016-iab\" package with one change: in the IAB Track File, the bytes 00ff00000000 is appended to essence element 1. This breaks ST 2067-201:2019 §5.3 (bitstream frame invalid), reported as an error.",
+      "expected": {
+        "code": "ST2067-201:2019:5.3/BitstreamFrameInvalid",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-201-2019/bitstream-frame-invalid",
+      "rule": "The Essence Container of an IAB Track File shall hold a single Immersive Audio Bitstream of ST 2098-2 (§5.3): a run of IABitstream frames, each a Preamble segment (tag 01h, a 32-bit length) and an IAFrame segment (tag 02h, a 32-bit length) holding an IAFrame element (ElementID 08h), with nothing after the last. A frame of the IAB element is not one, or the element holds no frame.",
+      "standard": "ST 2067-201:2019",
+      "title": "Bitstream frame invalid"
     },
     {
       "base": "presets/app2e2020-iab",
@@ -7880,6 +7945,9 @@
       "base": "presets/app2e2020-iab-iab2",
       "description": "The App #2E 2020 \"app2e2020-iab-iab2\" package with these changes: in the second IAB Track File, the AudioSampleRate of the File Descriptor is set to 96000/1; the SampleRate code of every IA frame of the bitstream is set to 1 (96 kHz). This breaks ST 2067-201:2026 §6.2.2 (essence not homogeneous), reported as an error.",
       "expected": {
+        "also": [
+          "ST2067-201:2026:6.2.2/BitstreamNotHomogeneous"
+        ],
         "code": "ST2067-201:2026:6.2.2/EssenceNotHomogeneous",
         "severity": "Error"
       },
@@ -7888,6 +7956,22 @@
       "rule": "BitDepth, FrameRate and SampleRate shall remain constant for all IAB Track Files referenced by a given IAB Virtual Track (Homogeneous Essence).",
       "standard": "ST 2067-201:2026",
       "title": "Essence not homogeneous"
+    },
+    {
+      "base": "presets/app2e2020-iab-iab2",
+      "description": "The App #2E 2020 \"app2e2020-iab-iab2\" package with these changes: in the second IAB Track File, the AudioSampleRate of the File Descriptor is set to 96000/1; the SampleRate code of every IA frame of the bitstream is set to 1 (96 kHz). This breaks ST 2067-201:2026 §6.2.2 (bitstream not homogeneous), reported as an error.",
+      "expected": {
+        "also": [
+          "ST2067-201:2026:6.2.2/EssenceNotHomogeneous"
+        ],
+        "code": "ST2067-201:2026:6.2.2/BitstreamNotHomogeneous",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-201-2026/bitstream-not-homogeneous",
+      "rule": "BitDepth, FrameRate and SampleRate of the Immersive Audio Bitstream shall remain constant for all IAB Track Files referenced by a given IAB Virtual Track (§6.2.1; 2026: §6.2.2): the IA frames of one of its Track Files are coded other values than those of its first Track File.",
+      "standard": "ST 2067-201:2026",
+      "title": "Bitstream not homogeneous"
     },
     {
       "base": "presets/app2e2020-picture2",

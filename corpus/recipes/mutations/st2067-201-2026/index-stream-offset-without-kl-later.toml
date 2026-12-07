@@ -1,0 +1,30 @@
+format = 5
+name = "index-stream-offset-without-kl-later"
+case = "mutations/st2067-201-2026/index-stream-offset-without-kl-later"
+seed = 16
+description = 'The App #2E 2020 "app2e2020-iab" package with one change: in the IAB Track File, the StreamOffset of edit unit 2 and later of the index table is shifted by -24 bytes. This breaks ST 2067-201:2026 §5.7.2 (index stream offset without KL), reported as an error.'
+expect = "ST2067-201:2026:5.7.2/IndexStreamOffsetWithoutKL Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[track_file]]
+role = "iab"
+kind = "iab"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text", "iab"]
+
+[[mutation]]
+target = "trackfile/iab/index_offsets#1"
+value = "shift:-24"

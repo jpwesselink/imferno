@@ -7,10 +7,12 @@
 //! with its ElementID (08h) and ElementSize, both Plex(8), then Version (8
 //! bits), SampleRate (2), BitDepth (2), FrameRate (4), MaxRendered and
 //! SubElementCount (Plex(8) each), then its sub-elements. Of each
-//! sub-element only its ElementID and ElementSize are read (§10.1 Table
-//! 14), and the MetaID, the first field, of a BedDefinition (§9.2); the
-//! rest is skipped by its size. ST 2098-2:2019 and :2022 agree on all of
-//! these. The frames are walked by their lengths.
+//! sub-element its ElementID and ElementSize are read (§10.1 Table 14);
+//! audio data is skipped by its size, and the fields of a BedDefinition
+//! (§9.2 Table 6) and ObjectDefinition (§9.4 Table 8) are parsed bit by
+//! bit, up to the elements they nest, which are walked the same way.
+//! ST 2098-2:2019 and :2022 agree on all of these. The frames are walked
+//! by their lengths.
 //!
 //! The rules on them:
 //! - **§5.6** (2026: §5.6.1) — BitDepth, FrameRate and SampleRate stay
@@ -23,8 +25,19 @@
 //!   no AudioDataDLC.
 //! - **§5.6.2.1** (2026: §5.6.3.2) — every IAFrame has the same number of
 //!   BedDefinitions, matched one to one by MetaID.
+//! - **§5.6.2.1** (2026: §5.6.3.2) — BedDefinitions with one MetaID
+//!   agree on their fields (2026: also the audio description), and no
+//!   element is nested in a BedDefinition or ObjectDefinition.
+//! - **§5.6.2.2** (2026: §5.6.3.3) — no BedRemap.
+//! - **§5.6.2.3** (2026: §5.6.3.4) — a conditional bed or object only
+//!   with UseCase Always Use: an Error for another code ST 2098-2 Table 1
+//!   lists, a Warning for a code it does not list (a decoder ignores it).
+//! - **2026 §5.6.3.5** — ObjectDefinitions with one MetaID agree on their
+//!   conditional flag, use case and audio description.
 //! - **2026 §5.8.2** — the IABMaxObjectCount item, when present, is the
 //!   most ObjectDefinitions in any IAFrame.
+//! - **2026 §5.10.2, Annex E.1** — an IAB Channel SubDescriptor for each
+//!   channel of each BedDefinition, repeating its metadata.
 //!
 //! Native-only (same constraint as other `mxf::*` essence modules).
 
@@ -163,19 +176,472 @@ pub struct Objects {
 pub mod element_id {
     pub const IA_FRAME: u32 = 0x08;
     pub const BED_DEFINITION: u32 = 0x10;
+    pub const BED_REMAP: u32 = 0x20;
     pub const OBJECT_DEFINITION: u32 = 0x40;
+    pub const OBJECT_ZONE_DEFINITION19: u32 = 0x80;
     pub const AUDIO_DATA_DLC: u32 = 0x200;
     pub const AUDIO_DATA_PCM: u32 = 0x400;
 }
 
-/// What the sub-elements of one IAFrame (its children, not theirs) hold.
+/// What the sub-elements of one IAFrame hold: its children, and of its
+/// BedDefinitions and ObjectDefinitions the fields and what they nest.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct SubElements {
     /// The MetaIDs of the BedDefinitions, in order.
     pub beds: Vec<u32>,
     pub objects: u64,
+    /// Of those, how many were counted but not read: the frame's
+    /// FrameRate code is reserved, so their pan sub-blocks cannot be
+    /// counted (ST 2098-2 §10.5.3 Table 23).
+    pub objects_not_read: u64,
     pub pcm: u64,
     pub dlc: u64,
+    /// The fields of the BedDefinitions, in order.
+    pub bed_fields: Vec<Definition>,
+    /// The fields of the ObjectDefinitions, in order.
+    pub object_fields: Vec<Definition>,
+    /// What the BedDefinitions and ObjectDefinitions nest.
+    pub nested: Nested,
+}
+
+/// The fields of a BedDefinition or ObjectDefinition (ST 2098-2:2019 and
+/// :2022 §9.2 Table 6, §9.4 Table 8) that ST 2067-201 constrains.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Definition {
+    pub meta_id: u32,
+    /// ConditionalBed (ConditionalObject) 1: the BedUseCase
+    /// (ObjectUseCase); `None` for 0.
+    pub use_case: Option<u8>,
+    /// The ChannelIDs, in order (a BedDefinition; none for an object).
+    pub channels: Vec<u32>,
+    pub audio_description: u8,
+    /// AudioDescriptionText, without its NUL (when AudioDescription has
+    /// bit 80h set).
+    pub audio_description_text: Option<Vec<u8>>,
+}
+
+impl Definition {
+    /// Whether ConditionalBed, BedUseCase, ChannelCount and ChannelID are
+    /// those of `o` (ST 2067-201 §5.6.2.1, 2026 §5.6.3.2).
+    fn same_bed(&self, o: &Definition) -> bool {
+        (self.use_case, &self.channels) == (o.use_case, &o.channels)
+    }
+
+    /// Whether AudioDescription and AudioDescriptionText are those of `o`.
+    fn same_description(&self, o: &Definition) -> bool {
+        (self.audio_description, &self.audio_description_text)
+            == (o.audio_description, &o.audio_description_text)
+    }
+}
+
+/// The first element nested in a BedDefinition or ObjectDefinition of an
+/// IAFrame (or put where ST 2098-2 does not allow it) that breaks each
+/// rule, described ("a BedRemap in the BedDefinition with MetaID 1").
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Nested {
+    /// A BedRemap element, at any depth.
+    pub remap: Option<String>,
+    /// A child that every reading of the child-element ban forbids: a
+    /// BedDefinition in a BedDefinition (an ObjectDefinition in an
+    /// ObjectDefinition) that is not conditional or whose UseCase is a
+    /// listed code other than Always Use, or an ObjectZoneDefinition19.
+    pub child_used: Option<String>,
+    /// A child that one reading allows: a conditional BedDefinition or
+    /// ObjectDefinition child with UseCase Always Use or with a UseCase
+    /// Table 1 does not list, or a child of a kind ST 2098-2 does not
+    /// allow there; a decoder ignores the last two.
+    pub child_present: Option<String>,
+    /// A conditional BedDefinition or ObjectDefinition, at any depth,
+    /// whose UseCase is a code Table 1 lists other than Always Use (FFh).
+    pub conditional: Option<String>,
+    /// A conditional BedDefinition or ObjectDefinition, at any depth,
+    /// whose UseCase is a code Table 1 does not list.
+    pub conditional_unlisted: Option<String>,
+}
+
+impl Nested {
+    fn note(slot: &mut Option<String>, what: impl FnOnce() -> String) {
+        if slot.is_none() {
+            *slot = Some(what());
+        }
+    }
+}
+
+/// UseCase Always Use (ST 2098-2 §5.3 Table 1).
+pub const ALWAYS_USE: u8 = 0xff;
+
+/// Whether ST 2098-2 §5.3 Table 1 lists the UseCase code `u` (:2019 and
+/// :2022 alike): 01h to 06h and 30h to 32h, each for a Soundfield
+/// Configuration, and FFh, Always Use. The other codes are reserved (07h
+/// to 2Fh for D-Cinema); a decoder ignores them (§10.3.3, §10.5.2), so an
+/// element with one is never activated.
+pub fn use_case_listed(u: u8) -> bool {
+    matches!(u, 0x01..=0x06 | 0x30..=0x32 | ALWAYS_USE)
+}
+
+/// Notes the conditional definition `what` with UseCase `u` (not Always
+/// Use) in `conditional` or, for a code Table 1 does not list, in
+/// `conditional_unlisted`.
+fn note_conditional(out: &mut Nested, u: u8, what: impl FnOnce() -> String) {
+    if use_case_listed(u) {
+        Nested::note(&mut out.conditional, what);
+    } else {
+        Nested::note(&mut out.conditional_unlisted, what);
+    }
+}
+
+/// The most levels of elements nested in a definition that are read: the
+/// first level already breaks the child-element ban, so a deeper one only
+/// adds BedRemaps and conditional elements to what is reported.
+const MAX_DEPTH: u32 = 8;
+
+/// The number of pan sub-blocks of an ObjectDefinition at a FrameRate
+/// code (ST 2098-2 §10.5.3 Table 23); `None` for a reserved code.
+pub fn pan_sub_blocks(frame_rate: u8) -> Option<u32> {
+    match frame_rate {
+        0 | 1 | 2 | 9 => Some(8),
+        3..=5 => Some(4),
+        6..=8 => Some(2),
+        _ => None,
+    }
+}
+
+/// Reads bits most significant first (ST 2098-2 §5.1).
+struct Bits<'a> {
+    b: &'a [u8],
+    /// The next bit.
+    p: usize,
+}
+
+impl<'a> Bits<'a> {
+    fn new(b: &'a [u8]) -> Self {
+        Bits { b, p: 0 }
+    }
+
+    /// The next `n` bits (at most 32); `None` past the end.
+    fn u(&mut self, n: u32) -> Option<u32> {
+        let mut v = 0u64;
+        for _ in 0..n {
+            let byte = *self.b.get(self.p >> 3)?;
+            v = v << 1 | u64::from((byte >> (7 - (self.p & 7))) & 1);
+            self.p += 1;
+        }
+        u32::try_from(v).ok()
+    }
+
+    /// Plex(n) (§5.2): an `n`-bit field, widened by an all-ones escape
+    /// code to twice as many bits, up to 32.
+    fn plex(&mut self, mut n: u32) -> Option<u32> {
+        loop {
+            let v = self.u(n)?;
+            let ones = if n >= 32 { u32::MAX } else { (1 << n) - 1 };
+            if v != ones {
+                return Some(v);
+            }
+            if n >= 32 {
+                return None;
+            }
+            n *= 2;
+        }
+    }
+
+    /// AlignBits: on to the next byte.
+    fn align(&mut self) {
+        self.p = self.p.div_ceil(8) * 8;
+    }
+
+    /// The byte the next bit is in (after [`Bits::align`]: the next byte).
+    fn byte(&self) -> usize {
+        self.p / 8
+    }
+
+    /// AudioDescription, and AudioDescriptionText when its bit 80h is set
+    /// (§9.2 Table 6, §9.4 Table 8; byte-aligned).
+    fn description(&mut self) -> Option<(u8, Option<Vec<u8>>)> {
+        let ad = u8::try_from(self.u(8)?).ok()?;
+        if ad & 0x80 == 0 {
+            return Some((ad, None));
+        }
+        let mut text = Vec::new();
+        loop {
+            match u8::try_from(self.u(8)?).ok()? {
+                0 => return Some((ad, Some(text))),
+                c => text.push(c),
+            }
+        }
+    }
+}
+
+/// The fields of the BedDefinition whose value (after its ElementSize) is
+/// `v` (ST 2098-2 §9.2 Table 6), where its sub-elements start in `v`, and
+/// its SubElementCount. `None` when the fields run past `v`.
+fn parse_bed(v: &[u8]) -> Option<(Definition, usize, u32)> {
+    let mut b = Bits::new(v);
+    let meta_id = b.plex(8)?;
+    let use_case = match b.u(1)? {
+        1 => Some(u8::try_from(b.u(8)?).ok()?),
+        _ => None,
+    };
+    let count = b.plex(4)?;
+    let mut channels = Vec::new();
+    for _ in 0..count {
+        channels.push(b.plex(4)?);
+        // AudioDataID, ChannelGainPrefix and ChannelGain.
+        b.plex(8)?;
+        if b.u(2)? > 1 {
+            b.u(10)?;
+        }
+        // ChannelDecorInfoExists, Reserved, ChannelDecorCoefPrefix and
+        // ChannelDecorCoef.
+        if b.u(1)? == 1 {
+            b.u(4)?;
+            if b.u(2)? > 1 {
+                b.u(8)?;
+            }
+        }
+    }
+    // Reserved (180h), AlignBits.
+    b.u(10)?;
+    b.align();
+    let (audio_description, audio_description_text) = b.description()?;
+    let sub_elements = b.plex(8)?;
+    let d = Definition {
+        meta_id,
+        use_case,
+        channels,
+        audio_description,
+        audio_description_text,
+    };
+    Some((d, b.byte(), sub_elements))
+}
+
+/// The fields of the ObjectDefinition whose value is `v` (ST 2098-2 §9.4
+/// Table 8), in a frame of `sub_blocks` pan sub-blocks, where its
+/// sub-elements start in `v`, and its SubElementCount. `None` when the
+/// fields run past `v`.
+fn parse_object(v: &[u8], sub_blocks: u32) -> Option<(Definition, usize, u32)> {
+    let mut b = Bits::new(v);
+    let meta_id = b.plex(8)?;
+    // AudioDataID.
+    b.plex(8)?;
+    let use_case = match b.u(1)? {
+        // Reserved (1), ObjectUseCase.
+        1 => {
+            b.u(1)?;
+            Some(u8::try_from(b.u(8)?).ok()?)
+        }
+        _ => None,
+    };
+    // Reserved (0).
+    b.u(1)?;
+    for sb in 0..sub_blocks {
+        // PanInfoExists: implied for the first sub-block.
+        if sb > 0 && b.u(1)? == 0 {
+            continue;
+        }
+        // ObjectGainPrefix, ObjectGain.
+        if b.u(2)? > 1 {
+            b.u(10)?;
+        }
+        // Reserved (001b), ObjectPosX, ObjectPosY, ObjectPosZ.
+        b.u(3)?;
+        b.u(16)?;
+        b.u(16)?;
+        b.u(16)?;
+        // ObjectSnap, ObjectSnapTolExists, ObjectSnapTolerance, Res2.
+        if b.u(1)? == 1 {
+            if b.u(1)? == 1 {
+                b.u(12)?;
+            }
+            b.u(1)?;
+        }
+        // ObjectZoneControl: nine ZoneGainPrefix and ZoneGain (Table 24).
+        if b.u(1)? == 1 {
+            for _ in 0..9 {
+                if b.u(2)? > 1 {
+                    b.u(10)?;
+                }
+            }
+        }
+        // ObjectSpreadMode (Table 26) and its spread.
+        match b.u(2)? {
+            0 => b.u(8)?,
+            1 => 0,
+            2 => b.u(12)?,
+            _ => {
+                b.u(12)?;
+                b.u(12)?;
+                b.u(12)?
+            }
+        };
+        // Reserved (0), ObjectDecorCoefPrefix, ObjectDecorCoef.
+        b.u(4)?;
+        if b.u(2)? > 1 {
+            b.u(8)?;
+        }
+    }
+    b.align();
+    let (audio_description, audio_description_text) = b.description()?;
+    let sub_elements = b.plex(8)?;
+    let d = Definition {
+        meta_id,
+        use_case,
+        channels: Vec::new(),
+        audio_description,
+        audio_description_text,
+    };
+    Some((d, b.byte(), sub_elements))
+}
+
+/// "BedDefinition" or "ObjectDefinition".
+fn definition_name(id: u32) -> &'static str {
+    if id == element_id::BED_DEFINITION {
+        "BedDefinition"
+    } else {
+        "ObjectDefinition"
+    }
+}
+
+/// The fields of the BedDefinition or ObjectDefinition (`id`) whose value
+/// is `v`, in a frame coded `frame_rate`; where its sub-elements start and
+/// how many. `Err` says why it cannot be read ("a BedDefinition whose
+/// fields run past its end").
+fn parse_definition(id: u32, v: &[u8], frame_rate: u8) -> Result<(Definition, usize, u32), String> {
+    let name = definition_name(id);
+    let parsed = if id == element_id::BED_DEFINITION {
+        parse_bed(v)
+    } else {
+        let blocks = pan_sub_blocks(frame_rate).ok_or_else(|| {
+            format!(
+                "an {name} whose pan sub-blocks cannot be counted, as FrameRate code \
+                 {frame_rate} is reserved"
+            )
+        })?;
+        parse_object(v, blocks)
+    };
+    parsed.ok_or_else(|| format!("a {name} whose fields run past its end"))
+}
+
+/// Takes in the `count` elements nested in the definition `d` (a `parent`
+/// ElementID) from `v[at..]`, its value, at `depth` (1 for the children
+/// of an IAFrame's definition), in a frame coded `frame_rate`. `Err` says
+/// what cannot be read.
+#[allow(clippy::too_many_arguments)]
+fn walk_nested(
+    parent: u32,
+    d: &Definition,
+    v: &[u8],
+    at: usize,
+    count: u32,
+    depth: u32,
+    frame_rate: u8,
+    out: &mut Nested,
+) -> Result<(), String> {
+    let place = format!(
+        "in the {} with MetaID {}",
+        definition_name(parent),
+        d.meta_id
+    );
+    let mut k = at;
+    for n in 0..count {
+        let past = || {
+            format!(
+                "has an element (child {} of {count}) {place} that runs past the end of it",
+                n + 1
+            )
+        };
+        let id = plex8(v, &mut k).ok_or_else(past)?;
+        let size = plex8(v, &mut k).ok_or_else(past)? as usize;
+        let end = k
+            .checked_add(size)
+            .filter(|e| *e <= v.len())
+            .ok_or_else(past)?;
+        let value = &v[k..end];
+        match (parent, id) {
+            (element_id::BED_DEFINITION, element_id::BED_REMAP) => {
+                let meta = plex8(value, &mut 0);
+                Nested::note(&mut out.remap, || match meta {
+                    Some(m) => format!("a BedRemap (MetaID {m}) {place}"),
+                    None => format!("a BedRemap {place}"),
+                });
+            }
+            (element_id::BED_DEFINITION, element_id::BED_DEFINITION)
+            | (element_id::OBJECT_DEFINITION, element_id::OBJECT_DEFINITION) => {
+                let name = definition_name(id);
+                let (child, sub_at, sub_count) = parse_definition(id, value, frame_rate)
+                    .map_err(|why| format!("has {why}, {place}"))?;
+                let what = || format!("a {name} with MetaID {} {place}", child.meta_id);
+                match child.use_case {
+                    Some(ALWAYS_USE) => Nested::note(&mut out.child_present, || {
+                        format!("{} (conditional, UseCase Always Use)", what())
+                    }),
+                    Some(u) if use_case_listed(u) => {
+                        Nested::note(&mut out.child_used, || {
+                            format!("{} (conditional, UseCase {u:02X}h)", what())
+                        });
+                        note_conditional(out, u, || format!("{}, with UseCase {u:02X}h", what()));
+                    }
+                    Some(u) => {
+                        Nested::note(&mut out.child_present, || {
+                            format!(
+                                "{} (conditional, UseCase {u:02X}h, a code IAB does not define, \
+                                 so a decoder ignores it)",
+                                what()
+                            )
+                        });
+                        note_conditional(out, u, || format!("{}, with UseCase {u:02X}h", what()));
+                    }
+                    None => Nested::note(&mut out.child_used, what),
+                }
+                if depth < MAX_DEPTH {
+                    walk_nested(
+                        id,
+                        &child,
+                        value,
+                        sub_at,
+                        sub_count,
+                        depth + 1,
+                        frame_rate,
+                        out,
+                    )?;
+                }
+            }
+            (element_id::OBJECT_DEFINITION, element_id::OBJECT_ZONE_DEFINITION19) => {
+                Nested::note(&mut out.child_used, || {
+                    format!("an ObjectZoneDefinition19 {place}")
+                });
+            }
+            _ => Nested::note(&mut out.child_present, || {
+                format!(
+                    "an element with ElementID {id:X}h {place}, where ST 2098-2 does not allow \
+                     it (a decoder ignores it)"
+                )
+            }),
+        }
+        k = end;
+    }
+    Ok(())
+}
+
+/// A definition that differs from the first with its MetaID: the frame it
+/// is in (numbered from 0), where that frame starts, the frame of the first
+/// with its MetaID, and both.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Differs {
+    pub frame: u64,
+    pub at: u64,
+    pub first_frame: u64,
+    pub first: Definition,
+    pub other: Definition,
+}
+
+/// The first frame (numbered from 0) that breaks a rule on what its
+/// definitions nest, where it starts, and what breaks it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Found {
+    pub frame: u64,
+    pub at: u64,
+    pub what: String,
 }
 
 /// A frame that cannot be read: where the walk of the frames broke off.
@@ -218,6 +684,40 @@ pub struct IabFrames {
     pub bed_meta: Option<Beds>,
     /// The first frame with the most ObjectDefinitions.
     pub most_objects: Option<Objects>,
+    /// The fields of the BedDefinitions of the first frame, in order.
+    pub first_bed_fields: Vec<Definition>,
+    /// The first BedDefinition whose ConditionalBed, BedUseCase,
+    /// ChannelCount or ChannelIDs differ from the first with its MetaID.
+    pub bed_fields: Option<Differs>,
+    /// The first BedDefinition that agrees with the first with its MetaID
+    /// on those, but not on AudioDescription or AudioDescriptionText.
+    pub bed_description: Option<Differs>,
+    /// The first ObjectDefinition whose ConditionalObject, ObjectUseCase,
+    /// AudioDescription or AudioDescriptionText differ from the first with
+    /// its MetaID.
+    pub object_fields: Option<Differs>,
+    /// The first frame with a BedRemap element.
+    pub remap: Option<Found>,
+    /// The first frame with a child of a definition that every reading of
+    /// the child-element ban forbids ([`Nested::child_used`]).
+    pub child_used: Option<Found>,
+    /// The first frame with a child of a definition that one reading
+    /// allows ([`Nested::child_present`]).
+    pub child_present: Option<Found>,
+    /// The first frame with a conditional definition whose UseCase is a
+    /// code Table 1 lists other than Always Use.
+    pub conditional: Option<Found>,
+    /// The first frame with a conditional definition whose UseCase is a
+    /// code Table 1 does not list.
+    pub conditional_unlisted: Option<Found>,
+    /// The first BedDefinition and ObjectDefinition of each MetaID: the
+    /// frame it is in, and its fields.
+    first_beds_by_id: HashMap<u32, (u64, Definition)>,
+    first_objects_by_id: HashMap<u32, (u64, Definition)>,
+    /// The frames whose ObjectDefinitions were counted but not read, as
+    /// their FrameRate code is reserved ([`SubElements::objects_not_read`]):
+    /// the rules on the fields of objects did not run on them.
+    pub objects_not_read: Option<Broken>,
     /// The frame the walk broke off at: the element is not a run of
     /// whole IA frames (also when it holds no frame at all).
     pub broken: Option<BrokenFrame>,
@@ -442,9 +942,65 @@ pub fn read_frames<R: Read + Seek>(
 
 impl IabFrames {
     /// Takes in the sub-elements `s` of frame `i`, at `at`, coded `header`.
-    fn add_sub_elements(&mut self, i: u64, at: u64, header: FrameHeader, s: SubElements) {
+    fn add_sub_elements(&mut self, i: u64, at: u64, header: FrameHeader, mut s: SubElements) {
         if s.dlc > 0 {
             Broken::add(&mut self.dlc, i, at, header);
+        }
+        if s.objects_not_read > 0 {
+            Broken::add(&mut self.objects_not_read, i, at, header);
+        }
+        let found = |slot: &mut Option<Found>, what: Option<String>| {
+            if let (None, Some(what)) = (&slot, what) {
+                *slot = Some(Found { frame: i, at, what });
+            }
+        };
+        let n = std::mem::take(&mut s.nested);
+        found(&mut self.remap, n.remap);
+        found(&mut self.child_used, n.child_used);
+        found(&mut self.child_present, n.child_present);
+        found(&mut self.conditional, n.conditional);
+        found(&mut self.conditional_unlisted, n.conditional_unlisted);
+        let differs = |first: &(u64, Definition), other: &Definition| Differs {
+            frame: i,
+            at,
+            first_frame: first.0,
+            first: first.1.clone(),
+            other: other.clone(),
+        };
+        for b in &s.bed_fields {
+            match self.first_beds_by_id.get(&b.meta_id) {
+                None => {
+                    self.first_beds_by_id.insert(b.meta_id, (i, b.clone()));
+                }
+                Some(first) if !first.1.same_bed(b) => {
+                    if self.bed_fields.is_none() {
+                        self.bed_fields = Some(differs(first, b));
+                    }
+                }
+                Some(first) if !first.1.same_description(b) => {
+                    if self.bed_description.is_none() {
+                        self.bed_description = Some(differs(first, b));
+                    }
+                }
+                Some(_) => {}
+            }
+        }
+        for o in &s.object_fields {
+            match self.first_objects_by_id.get(&o.meta_id) {
+                None => {
+                    self.first_objects_by_id.insert(o.meta_id, (i, o.clone()));
+                }
+                Some(first)
+                    if self.object_fields.is_none()
+                        && (first.1.use_case != o.use_case || !first.1.same_description(o)) =>
+                {
+                    self.object_fields = Some(differs(first, o));
+                }
+                Some(_) => {}
+            }
+        }
+        if self.first_beds.is_none() {
+            self.first_bed_fields = std::mem::take(&mut s.bed_fields);
         }
         if self.most_objects.is_none_or(|o| s.objects > o.count) {
             self.most_objects = Some(Objects {
@@ -614,20 +1170,84 @@ fn read_element<R: Read + Seek>(
             return Err(past());
         }
         match id {
-            element_id::BED_DEFINITION => {
-                // MetaID, its first field (§9.2 Table 6), within it.
-                let v = &h[j..h.len().min(j.saturating_add(len as usize))];
-                let mut m = 0;
-                let meta = plex8(v, &mut m).ok_or_else(|| {
+            element_id::BED_DEFINITION | element_id::OBJECT_DEFINITION => {
+                let name = definition_name(id);
+                let invalid = |why: String| {
                     Some(format!(
-                        "has a BedDefinition (sub-element {} of {count}) too short to hold its \
-                         MetaID",
+                        "has {why} (sub-element {} of {count} of the IAFrame)",
+                        n + 1
+                    ))
+                };
+                // MetaID, its first field (§9.2 Table 6, §9.4 Table 8).
+                let v = &h[j..h.len().min(j.saturating_add(len as usize))];
+                if plex8(v, &mut 0).is_none() {
+                    return Err(invalid(format!("a {name} too short to hold its MetaID")));
+                }
+                // At a reserved FrameRate code the pan sub-blocks of an
+                // ObjectDefinition cannot be counted: it is counted, not
+                // read, and the walk goes on.
+                if id == element_id::OBJECT_DEFINITION
+                    && pan_sub_blocks(header.frame_rate).is_none()
+                {
+                    subs.objects += 1;
+                    subs.objects_not_read += 1;
+                    sub_at = sub_end;
+                    continue;
+                }
+                // Its value, all of it: the fields and what it nests. (Of a
+                // segment read at once it is there already; through a
+                // window, one read, up to MAX_SEGMENT.)
+                if u64::from(len) > MAX_SEGMENT {
+                    return Err(unreadable());
+                }
+                let value_at = sub_at + j as u64;
+                let v = seg
+                    .get(c, value_at, u64::from(len), sub_end)
+                    .filter(|v| v.len() as u64 == u64::from(len))
+                    .ok_or_else(unreadable)?;
+                let (d, nested_at, nested) =
+                    parse_definition(id, v, header.frame_rate).map_err(invalid)?;
+                if let Some(u) = d.use_case.filter(|u| *u != ALWAYS_USE) {
+                    note_conditional(&mut subs.nested, u, || {
+                        format!(
+                            "the {name} with MetaID {}, with UseCase {u:02X}h",
+                            d.meta_id
+                        )
+                    });
+                }
+                walk_nested(
+                    id,
+                    &d,
+                    v,
+                    nested_at,
+                    nested,
+                    1,
+                    header.frame_rate,
+                    &mut subs.nested,
+                )
+                .map_err(|why| {
+                    Some(format!(
+                        "{why} (sub-element {} of {count} of the IAFrame)",
                         n + 1
                     ))
                 })?;
-                subs.beds.push(meta);
+                if id == element_id::BED_DEFINITION {
+                    subs.beds.push(d.meta_id);
+                    subs.bed_fields.push(d);
+                } else {
+                    subs.objects += 1;
+                    subs.object_fields.push(d);
+                }
             }
-            element_id::OBJECT_DEFINITION => subs.objects += 1,
+            element_id::BED_REMAP => {
+                Nested::note(&mut subs.nested.remap, || {
+                    format!(
+                        "a BedRemap as a sub-element of the IAFrame itself (sub-element {} of \
+                         {count})",
+                        n + 1
+                    )
+                });
+            }
             element_id::AUDIO_DATA_PCM => subs.pcm += 1,
             element_id::AUDIO_DATA_DLC => subs.dlc += 1,
             _ => {}
@@ -998,6 +1618,62 @@ fn meta_ids(ids: &[u32]) -> String {
         .join(", ")
 }
 
+/// The names of the fields of `other` that differ from `first`: of a
+/// BedDefinition (`bed`) or ObjectDefinition, with AudioDescription and
+/// AudioDescriptionText when `description`.
+fn differing(first: &Definition, other: &Definition, bed: bool, description: bool) -> Vec<String> {
+    let (flag, use_case) = if bed {
+        ("ConditionalBed", "BedUseCase")
+    } else {
+        ("ConditionalObject", "ObjectUseCase")
+    };
+    let mut out = Vec::new();
+    match (first.use_case, other.use_case) {
+        (Some(a), Some(b)) if a != b => out.push(use_case),
+        (a, b) if a.is_some() != b.is_some() => out.push(flag),
+        _ => {}
+    }
+    if bed && first.channels.len() != other.channels.len() {
+        out.push("ChannelCount");
+    } else if bed && first.channels != other.channels {
+        out.push("ChannelID");
+    }
+    if description && first.audio_description != other.audio_description {
+        out.push("AudioDescription");
+    }
+    if description && first.audio_description_text != other.audio_description_text {
+        out.push("AudioDescriptionText");
+    }
+    out.into_iter().map(String::from).collect()
+}
+
+/// The fields of `d` the rules compare, as in [`differing`].
+fn describe_definition(d: &Definition, bed: bool, description: bool) -> String {
+    let (flag, use_case) = if bed {
+        ("ConditionalBed", "BedUseCase")
+    } else {
+        ("ConditionalObject", "ObjectUseCase")
+    };
+    let mut out = vec![match d.use_case {
+        Some(u) => format!("{flag} 1, {use_case} {u:02X}h"),
+        None => format!("{flag} 0"),
+    }];
+    if bed {
+        out.push(format!("ChannelCount {}", d.channels.len()));
+        out.push(format!("ChannelID {}", meta_ids(&d.channels)));
+    }
+    if description {
+        out.push(format!("AudioDescription {:02X}h", d.audio_description));
+        if let Some(t) = &d.audio_description_text {
+            out.push(format!(
+                "AudioDescriptionText \"{}\"",
+                String::from_utf8_lossy(t).escape_debug()
+            ));
+        }
+    }
+    out.join(", ")
+}
+
 /// The sub-element rules on the frames `f` of an IAB Track File:
 /// §5.6.1 (2026: §5.6.2) no AudioDataDLC; §5.6.2.1 (2026: §5.6.3.2) the
 /// same number of BedDefinitions in every IAFrame, matched by MetaID; and,
@@ -1098,6 +1774,187 @@ pub fn check_iab_sub_elements(
         );
     }
 
+    // §5.6.2.1 (2026: §5.6.3.2): beds with one MetaID agree on their
+    // fields; 2026 also on the audio description.
+    let bed_differs = if v2026 {
+        [&f.bed_fields, &f.bed_description]
+            .into_iter()
+            .flatten()
+            .min_by_key(|d| d.frame)
+    } else {
+        f.bed_fields.as_ref()
+    };
+    if let Some(d) = bed_differs {
+        let fields = differing(&d.first, &d.other, true, v2026);
+        push(
+            &mut out,
+            &st2067_201::BedFieldsDiffer,
+            d.at,
+            format!(
+                "Bed MetaID {} in frame {} of the IAB bitstream differs from frame {}: {}.",
+                d.other.meta_id,
+                d.frame + 1,
+                d.first_frame + 1,
+                fields.join(", ")
+            ),
+            format!(
+                "MXF {file}: the BedDefinition with MetaID {} in IAFrame {} has {}; the first \
+                 with that MetaID, in IAFrame {}, has {}. ST 2067-201:{ed} §{beds} asks for one \
+                 bed to look the same in every frame: whether it is conditional and for which \
+                 use case, and its channels{}. Only the first that differs is named.",
+                d.other.meta_id,
+                d.frame + 1,
+                describe_definition(&d.other, true, v2026),
+                d.first_frame + 1,
+                describe_definition(&d.first, true, v2026),
+                if v2026 {
+                    ", and how its audio is described"
+                } else {
+                    ""
+                },
+            ),
+        );
+    }
+
+    // 2026 §5.6.3.5: objects with one MetaID agree on their fields.
+    if let (true, Some(d)) = (v2026, &f.object_fields) {
+        let fields = differing(&d.first, &d.other, false, true);
+        push(
+            &mut out,
+            &st2067_201::ObjectFieldsDiffer,
+            d.at,
+            format!(
+                "Object MetaID {} in frame {} of the IAB bitstream differs from frame {}: {}.",
+                d.other.meta_id,
+                d.frame + 1,
+                d.first_frame + 1,
+                fields.join(", ")
+            ),
+            format!(
+                "MXF {file}: the ObjectDefinition with MetaID {} in IAFrame {} has {}; the first \
+                 with that MetaID, in IAFrame {}, has {}. ST 2067-201:{ed} §5.6.3.5 asks for one \
+                 object to keep, in every frame, whether it is conditional and for which use \
+                 case, and how its audio is described. Only the first that differs is named.",
+                d.other.meta_id,
+                d.frame + 1,
+                describe_definition(&d.other, false, true),
+                d.first_frame + 1,
+                describe_definition(&d.first, false, true),
+            ),
+        );
+    }
+
+    // §5.6.2.1 (2026: §5.6.3.2): no child of a definition.
+    let (remap, conditional) = if v2026 {
+        ("5.6.3.3", "5.6.3.4")
+    } else {
+        ("5.6.2.2", "5.6.2.3")
+    };
+    if let Some(x) = &f.child_used {
+        push(
+            &mut out,
+            &st2067_201::DefinitionChildUsed,
+            x.at,
+            format!(
+                "Frame {} of the IAB bitstream nests an element in a bed or object definition.",
+                x.frame + 1,
+            ),
+            format!(
+                "MXF {file}: IAFrame {} holds {}. ST 2067-201:{ed} §{beds} does not allow bed and \
+                 object definitions to carry elements of their own that take effect, and this \
+                 one takes effect in at least one playback setup, so it breaks that however the \
+                 clause is read. Only the first frame with one is named.",
+                x.frame + 1,
+                x.what
+            ),
+        );
+    }
+    if let Some(x) = &f.child_present {
+        push(
+            &mut out,
+            &st2067_201::DefinitionChildPresent,
+            x.at,
+            format!(
+                "Frame {} of the IAB bitstream nests an element in a bed or object definition.",
+                x.frame + 1,
+            ),
+            format!(
+                "MXF {file}: IAFrame {} holds {}. ST 2067-201:{ed} §{beds} does not allow bed and \
+                 object definitions to carry elements of their own that take effect. Taken word \
+                 for word that covers this one too. But §{conditional} allows conditional \
+                 elements meant for every playback setup, and in ST 2098-2 an element a decoder \
+                 ignores never takes effect, so it may be allowed. Only the first frame with one \
+                 is named.",
+                x.frame + 1,
+                x.what
+            ),
+        );
+    }
+
+    // §5.6.2.2 (2026: §5.6.3.3): no BedRemap.
+    if let Some(x) = &f.remap {
+        push(
+            &mut out,
+            &st2067_201::BedRemapPresent,
+            x.at,
+            format!(
+                "Frame {} of the IAB bitstream holds a bed remap (BedRemap), which is not \
+                 allowed.",
+                x.frame + 1
+            ),
+            format!(
+                "MXF {file}: IAFrame {} holds {}. ST 2067-201:{ed} §{remap} does not allow bed \
+                 remaps anywhere in the bitstream. Only the first frame with one is named.",
+                x.frame + 1,
+                x.what
+            ),
+        );
+    }
+
+    // §5.6.2.3 (2026: §5.6.3.4): conditional only with Always Use.
+    if let Some(x) = &f.conditional {
+        push(
+            &mut out,
+            &st2067_201::ConditionalNotAlwaysUse,
+            x.at,
+            format!(
+                "Frame {} of the IAB bitstream has a conditional bed or object meant for one \
+                 playback setup only (its UseCase is not Always Use).",
+                x.frame + 1
+            ),
+            format!(
+                "MXF {file}: in IAFrame {}, {}. ST 2067-201:{ed} §{conditional} allows a bed or \
+                 object to be marked conditional only when its use case is FFh, meaning every \
+                 playback setup. This code picks one speaker layout, so the element plays there \
+                 and nowhere else. Only the first frame with one is named.",
+                x.frame + 1,
+                x.what
+            ),
+        );
+    }
+    if let Some(x) = &f.conditional_unlisted {
+        push(
+            &mut out,
+            &st2067_201::ConditionalUseCaseUnlisted,
+            x.at,
+            format!(
+                "Frame {} of the IAB bitstream has a conditional bed or object with a use case \
+                 code that IAB does not define, so no decoder plays it.",
+                x.frame + 1
+            ),
+            format!(
+                "MXF {file}: in IAFrame {}, {}. ST 2067-201:{ed} §{conditional} allows a bed or \
+                 object to be marked conditional only when its use case is FFh, meaning every \
+                 playback setup. This code is not one ST 2098-2 defines, and a decoder ignores \
+                 such a code, so the element never plays. Whether an element that never plays \
+                 breaks the rule is open, hence a warning. Only the first frame with one is \
+                 named.",
+                x.frame + 1,
+                x.what
+            ),
+        );
+    }
+
     // 2026 §5.8.2: the Track File's IABMaxObjectCount.
     if let (true, Some(max), Some(most)) = (v2026, max_object_count, f.most_objects) {
         let max = u64::from(max);
@@ -1152,6 +2009,136 @@ pub fn check_iab_sub_elements(
         }
     }
     out
+}
+
+/// 2026 §5.10.2 and Annex E.1 on the frames `f` of an IAB Track File and
+/// its IAB Channel SubDescriptors `subs`: one for each channel of each
+/// BedDefinition of the bitstream (those of the first frame, which
+/// BedCountChanges, BedMetaIDNotMatched and BedFieldsDiffer hold to the
+/// others), matched by IABBedMetaID and IABChannelID, and repeating the
+/// bed's AudioDescription and AudioDescriptionText.
+pub fn check_iab_channel_sub_descriptors(
+    f: &IabFrames,
+    subs: &[crate::mxf::essence_component::IabChannelSub],
+    path: &Path,
+    spec_ed: St2067_201Edition,
+) -> Vec<ValidationIssue> {
+    if spec_ed != St2067_201Edition::V2026 || f.first.is_none() {
+        return Vec::new();
+    }
+    let mut missing = Vec::new();
+    let mut twice = Vec::new();
+    let mut unlike = Vec::new();
+    for bed in &f.first_bed_fields {
+        for &ch in &bed.channels {
+            let name = format!("MetaID {} ChannelID {ch}", bed.meta_id);
+            let of: Vec<_> = subs
+                .iter()
+                .filter(|s| s.bed_meta_id == Some(bed.meta_id) && s.channel_id == Some(ch))
+                .collect();
+            match of.as_slice() {
+                [] => missing.push(name),
+                [s] => {
+                    let text = bed
+                        .audio_description_text
+                        .as_ref()
+                        .map(|t| String::from_utf8_lossy(t).into_owned());
+                    if s.audio_description != Some(bed.audio_description)
+                        || s.audio_description_text != text
+                    {
+                        unlike.push(name);
+                    }
+                }
+                _ => twice.push(name),
+            }
+        }
+    }
+    let extra: Vec<String> = subs
+        .iter()
+        .filter(|s| {
+            !f.first_bed_fields.iter().any(|b| {
+                Some(b.meta_id) == s.bed_meta_id
+                    && s.channel_id.is_some_and(|c| b.channels.contains(&c))
+            })
+        })
+        .map(|s| {
+            let n = |v: Option<u32>| v.map_or_else(|| "none".to_string(), |v| v.to_string());
+            format!(
+                "IABBedMetaID {} IABChannelID {}",
+                n(s.bed_meta_id),
+                n(s.channel_id)
+            )
+        })
+        .collect();
+    if missing.is_empty() && twice.is_empty() && unlike.is_empty() && extra.is_empty() {
+        return Vec::new();
+    }
+    let list = |v: &[String]| {
+        if v.len() > 8 {
+            format!("{}, and {} more", v[..8].join("; "), v.len() - 8)
+        } else {
+            v.join("; ")
+        }
+    };
+    let mut short = Vec::new();
+    let mut parts = Vec::new();
+    if !missing.is_empty() {
+        short.push(format!("{} without one", missing.len()));
+        parts.push(format!(
+            "{} bed channel(s) have none ({})",
+            missing.len(),
+            list(&missing)
+        ));
+    }
+    if !twice.is_empty() {
+        short.push(format!("{} with more than one", twice.len()));
+        parts.push(format!(
+            "{} bed channel(s) have more than one ({})",
+            twice.len(),
+            list(&twice)
+        ));
+    }
+    if !unlike.is_empty() {
+        short.push(format!("{} with another description", unlike.len()));
+        parts.push(format!(
+            "{} have another AudioDescription or AudioDescriptionText than their bed ({})",
+            unlike.len(),
+            list(&unlike)
+        ));
+    }
+    if !extra.is_empty() {
+        short.push(format!("{} for no bed channel", extra.len()));
+        parts.push(format!(
+            "{} SubDescriptor(s) match no channel of a BedDefinition ({})",
+            extra.len(),
+            list(&extra)
+        ));
+    }
+    let channels: usize = f.first_bed_fields.iter().map(|b| b.channels.len()).sum();
+    let file = path.display();
+    // At the first frame, whose beds the SubDescriptors should repeat.
+    let location = at(path, f.first.map_or(0, |(a, _)| a));
+    vec![ValidationIssue::from_rule(
+        &st2067_201::IabChannelSubDescriptorsNotPerChannel,
+        spec_ed,
+        format!(
+            "The IAB Channel SubDescriptors do not match the bed channels of the bitstream one \
+             to one: {}.",
+            short.join(", ")
+        ),
+    )
+    .with_detail(format!(
+        "MXF {file}: the bitstream's first IAFrame has {} BedDefinition(s) with {channels} \
+         channel(s) in all; the header metadata has {} IAB Channel SubDescriptor(s): {}. \
+         ST 2067-201:2026 §5.10.2 recommends one for each channel of each BedDefinition, and \
+         Annex E.1 that it repeats the channel's metadata: IABBedMetaID and IABChannelID equal \
+         to the bed's MetaID and ChannelID, IABAudioDescription and IABAudioDescriptionText to \
+         its AudioDescription and AudioDescriptionText (E.2).",
+        f.first_bed_fields.len(),
+        subs.len(),
+        parts.join("; "),
+    ))
+    .with_location(location)]
 }
 
 /// §6.2.1 (2026: §6.2.2) on the first IA frame of each IAB Track File the
@@ -1258,15 +2245,44 @@ pub fn check_virtual_tracks(
 }
 
 /// The IabFramesNotChecked notice when frames of the IAB Track File at
-/// `path` were not read ([`IabFrames::rest`]).
+/// `path` were not read ([`IabFrames::rest`]), or their ObjectDefinitions
+/// were not ([`IabFrames::objects_not_read`]).
 pub fn not_read_notice(f: &IabFrames, path: &Path) -> Option<ValidationIssue> {
-    let why = f.rest.as_ref()?;
     let name = path.file_name().map_or_else(
         || path.display().to_string(),
         |n| n.to_string_lossy().into_owned(),
     );
+    // The objects of frames with a reserved FrameRate code. The code itself
+    // is reported elsewhere (SampleRateNotBitstreamFrameRate,
+    // BitstreamCharacteristicsChange); this says only what was not checked.
+    let objects = f.objects_not_read.map(|b| {
+        format!(
+            "In {} frame(s), first frame {}, the FrameRate code is {}, so imferno cannot tell \
+             where the fields of an ObjectDefinition end: those objects were counted but their \
+             fields were not read, and the ST 2067-201 rules on them (conditional flag, use \
+             case, audio description, nested elements) did not run on them.",
+            b.count,
+            b.frame + 1,
+            describe_rate(b.header.frame_rate)
+        )
+    });
+    let Some(why) = f.rest.as_ref() else {
+        let objects = objects?;
+        let b = f.objects_not_read?;
+        let mut location = Location::new().with_file(path.to_path_buf());
+        location.offset = Some(b.at);
+        return Some(
+            ValidationIssue::from_rule(
+                &imferno::IabFramesNotChecked,
+                ImfernoEdition::Current,
+                format!("Skipped the IAB object checks of some frames of '{name}'."),
+            )
+            .with_detail(format!("{objects} The report is not fully validated."))
+            .with_location(location),
+        );
+    };
     let first_at = f.first.map(|(a, _)| a);
-    let (message, detail) = if f.read == 0 {
+    let (message, mut detail) = if f.read == 0 {
         (
             format!("Skipped the IAB frame checks of '{name}': its first frame was not read."),
             format!(
@@ -1287,6 +2303,9 @@ pub fn not_read_notice(f: &IabFrames, path: &Path) -> Option<ValidationIssue> {
             ),
         )
     };
+    if let Some(objects) = objects {
+        detail = format!("{detail} {objects}");
+    }
     let mut location = Location::new().with_file(path.to_path_buf());
     location.offset = first_at;
     Some(
@@ -1307,6 +2326,7 @@ pub fn not_read_notice(f: &IabFrames, path: &Path) -> Option<ValidationIssue> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::mxf::essence_component::IabChannelSub;
     use std::io::{Cursor, Read, Seek, SeekFrom};
 
     const E19: St2067_201Edition = St2067_201Edition::V2019;
@@ -1731,9 +2751,173 @@ mod tests {
     }
 
     fn object(meta: u32) -> Vec<u8> {
-        let mut v = plex(meta);
-        v.extend([0x00; 8]);
-        sub(element_id::OBJECT_DEFINITION, &v)
+        Def::object(meta).build()
+    }
+
+    /// Writes bits most significant first.
+    #[derive(Default)]
+    struct W {
+        b: Vec<u8>,
+        n: usize,
+    }
+
+    impl W {
+        fn u(&mut self, bits: u32, v: u32) {
+            for i in (0..bits).rev() {
+                if self.n.is_multiple_of(8) {
+                    self.b.push(0);
+                }
+                let bit = ((u64::from(v) >> i) & 1) as u8;
+                *self.b.last_mut().unwrap() |= bit << (7 - self.n % 8);
+                self.n += 1;
+            }
+        }
+        /// Plex(bits), in its shortest form.
+        fn plex(&mut self, mut bits: u32, v: u32) {
+            while bits < 32 && u64::from(v) >= (1u64 << bits) - 1 {
+                self.u(bits, (1 << bits) - 1);
+                bits *= 2;
+            }
+            self.u(bits, v);
+        }
+        fn align(&mut self) {
+            self.n = self.n.div_ceil(8) * 8;
+        }
+    }
+
+    /// A BedDefinition or ObjectDefinition to write.
+    #[derive(Clone)]
+    struct Def {
+        id: u32,
+        meta: u32,
+        use_case: Option<u8>,
+        channels: Vec<u32>,
+        ad: u8,
+        text: Option<&'static [u8]>,
+        children: Vec<Vec<u8>>,
+        /// Pan sub-blocks of an object (frame rate code 0: 8).
+        blocks: u32,
+    }
+
+    impl Def {
+        fn bed(meta: u32) -> Def {
+            Def {
+                id: element_id::BED_DEFINITION,
+                meta,
+                use_case: None,
+                channels: Vec::new(),
+                ad: 1,
+                text: None,
+                children: Vec::new(),
+                blocks: 8,
+            }
+        }
+        fn object(meta: u32) -> Def {
+            Def {
+                id: element_id::OBJECT_DEFINITION,
+                ..Def::bed(meta)
+            }
+        }
+        fn use_case(mut self, u: u8) -> Def {
+            self.use_case = Some(u);
+            self
+        }
+        fn channels(mut self, c: &[u32]) -> Def {
+            self.channels = c.to_vec();
+            self
+        }
+        fn ad(mut self, ad: u8, text: Option<&'static [u8]>) -> Def {
+            self.ad = ad;
+            self.text = text;
+            self
+        }
+        fn child(mut self, c: Vec<u8>) -> Def {
+            self.children.push(c);
+            self
+        }
+        /// The sub-element: ElementID, ElementSize, value.
+        fn build(&self) -> Vec<u8> {
+            let mut w = W::default();
+            w.plex(8, self.meta);
+            if self.id == element_id::BED_DEFINITION {
+                w.u(1, u32::from(self.use_case.is_some()));
+                if let Some(u) = self.use_case {
+                    w.u(8, u32::from(u));
+                }
+                w.plex(4, self.channels.len() as u32);
+                for (n, c) in self.channels.iter().enumerate() {
+                    w.plex(4, *c);
+                    w.plex(8, n as u32 + 1);
+                    // A ChannelGain, and decorrelation with a coefficient.
+                    w.u(2, 2);
+                    w.u(10, 0x3ff);
+                    w.u(1, 1);
+                    w.u(4, 0);
+                    w.u(2, 2);
+                    w.u(8, 0x80);
+                }
+                w.u(10, 0x180);
+            } else {
+                w.plex(8, 1);
+                w.u(1, u32::from(self.use_case.is_some()));
+                if let Some(u) = self.use_case {
+                    w.u(1, 1);
+                    w.u(8, u32::from(u));
+                }
+                w.u(1, 0);
+                for sb in 0..self.blocks {
+                    if sb == 1 {
+                        // Sub-block 2 updates the panning; the others not.
+                        w.u(1, 1);
+                    } else if sb > 1 {
+                        w.u(1, 0);
+                        continue;
+                    }
+                    w.u(2, 2);
+                    w.u(10, 0x200);
+                    w.u(3, 1);
+                    w.u(16, 0x1234);
+                    w.u(16, 0x5678);
+                    w.u(16, 0x9abc);
+                    // ObjectSnap with a tolerance.
+                    w.u(1, 1);
+                    w.u(1, 1);
+                    w.u(12, 0xfff);
+                    w.u(1, 0);
+                    // Zone control: every zone gain coded.
+                    w.u(1, 1);
+                    for _ in 0..9 {
+                        w.u(2, 2);
+                        w.u(10, 7);
+                    }
+                    // 3D spread in sub-block 1, low-res in 2.
+                    if sb == 0 {
+                        w.u(2, 3);
+                        w.u(12, 1);
+                        w.u(12, 2);
+                        w.u(12, 3);
+                    } else {
+                        w.u(2, 0);
+                        w.u(8, 9);
+                    }
+                    w.u(4, 0);
+                    w.u(2, 2);
+                    w.u(8, 1);
+                }
+            }
+            w.align();
+            let mut v = w.b;
+            v.push(self.ad | if self.text.is_some() { 0x80 } else { 0 });
+            if let Some(t) = self.text {
+                v.extend(t);
+                v.push(0);
+            }
+            v.extend(plex(self.children.len() as u32));
+            for c in &self.children {
+                v.extend(c);
+            }
+            sub(self.id, &v)
+        }
     }
 
     fn pcm() -> Vec<u8> {
@@ -2096,5 +3280,502 @@ mod tests {
             let only_a = HashMap::from([(id(a), (PathBuf::from("/a.mxf"), 0, h(0, 1, 0)))]);
             assert!(check_virtual_tracks(&cpl, &only_a, ed).is_empty());
         }
+    }
+
+    fn sub_codes(frames: &[Vec<Vec<u8>>], ed: St2067_201Edition) -> Vec<String> {
+        subs(frames, None, ed)
+    }
+
+    #[test]
+    fn the_fields_of_beds_and_objects_are_read() {
+        let b = Def::bed(300)
+            .use_case(0xff)
+            .channels(&[0, 14, 15, 300])
+            .ad(0x02, Some(b"Dialog"));
+        let o = Def::object(1000).use_case(0xff).ad(0x04, None);
+        let f = walk_frames(&[
+            vec![b.build(), o.build(), pcm()],
+            vec![b.build(), o.build()],
+        ]);
+        assert!(f.complete(), "{f:?}");
+        assert_eq!(f.first_beds.as_deref(), Some(&[300][..]));
+        assert_eq!(
+            f.first_bed_fields,
+            [Definition {
+                meta_id: 300,
+                use_case: Some(0xff),
+                channels: vec![0, 14, 15, 300],
+                audio_description: 0x82,
+                audio_description_text: Some(b"Dialog".to_vec()),
+            }]
+        );
+        assert_eq!(f.most_objects.map(|o| o.count), Some(1));
+        assert_eq!(
+            (&f.bed_fields, &f.bed_description, &f.object_fields),
+            (&None, &None, &None)
+        );
+        assert_eq!(
+            (&f.remap, &f.child_used, &f.child_present, &f.conditional),
+            (&None, &None, &None, &None)
+        );
+        // At 48 fps an object has 4 pan sub-blocks.
+        let mut o4 = Def::object(1);
+        o4.blocks = 4;
+        let mut bytes = frame_of(&[o4.build()]);
+        // Preamble (5 bytes), tag and length (5), ElementID, ElementSize,
+        // Version, the codes.
+        let codes = 13;
+        assert_eq!(bytes[codes], 0x10);
+        bytes[codes] = 0x13;
+        assert!(walk(&bytes).complete());
+        // With 8, the same bytes run past the element.
+        bytes[codes] = 0x10;
+        assert!(walk(&bytes).broken.unwrap().why.contains("fields run past"));
+    }
+
+    /// §5.6.2.1 (2026: §5.6.3.2): beds with one MetaID agree; 2026 also on
+    /// the audio description.
+    #[test]
+    fn beds_with_one_meta_id_agree() {
+        let a = Def::bed(1).channels(&[1, 2]);
+        let expect = [
+            (E19, "ST2067-201:2019:5.6.2.1/BedFieldsDiffer"),
+            (E21, "ST2067-201:2021:5.6.2.1/BedFieldsDiffer"),
+            (E26, "ST2067-201:2026:5.6.3.2/BedFieldsDiffer"),
+        ];
+        for (ed, code) in expect {
+            assert!(sub_codes(&[vec![a.build()], vec![a.build()]], ed).is_empty());
+            for b in [
+                a.clone().channels(&[1]),
+                a.clone().channels(&[2, 1]),
+                a.clone().use_case(0xff),
+            ] {
+                let frames = [vec![a.build()], vec![a.build()], vec![b.build()]];
+                assert_eq!(sub_codes(&frames, ed), [code], "{ed:?}");
+            }
+            // Another use case, both conditional.
+            let c1 = a.clone().use_case(0xff);
+            let c2 = a.clone().use_case(0x01);
+            let found = check_iab_sub_elements(
+                &walk_frames(&[vec![c1.build()], vec![c2.build()]]),
+                None,
+                None,
+                Path::new("/iab.mxf"),
+                ed,
+            );
+            let hit = found.iter().find(|i| i.code == code).unwrap();
+            assert_eq!(
+                hit.message,
+                "Bed MetaID 1 in frame 2 of the IAB bitstream differs from frame 1: BedUseCase."
+            );
+            assert_eq!(hit.severity, crate::diagnostics::Severity::Error);
+            // The audio description: 2026 only.
+            let d = a.clone().ad(0x02, None);
+            let t = a.clone().ad(0x01, Some(b"x"));
+            for other in [d, t] {
+                let frames = [vec![a.build()], vec![other.build()]];
+                if ed == E26 {
+                    assert_eq!(sub_codes(&frames, ed), [code]);
+                } else {
+                    assert!(sub_codes(&frames, ed).is_empty(), "{ed:?}");
+                }
+            }
+        }
+        // 2026: the first frame that differs, of either kind.
+        let frames = [
+            vec![a.build()],
+            vec![a.clone().ad(0x02, None).build()],
+            vec![a.clone().channels(&[1]).build()],
+        ];
+        let f = walk_frames(&frames);
+        let found = check_iab_sub_elements(&f, None, None, Path::new("/iab.mxf"), E26);
+        assert!(
+            found[0].message.contains("in frame 2"),
+            "{}",
+            found[0].message
+        );
+        let found = check_iab_sub_elements(&f, None, None, Path::new("/iab.mxf"), E19);
+        assert!(
+            found[0].message.contains("in frame 3"),
+            "{}",
+            found[0].message
+        );
+    }
+
+    /// 2026 §5.6.3.5: objects with one MetaID agree.
+    #[test]
+    fn objects_with_one_meta_id_agree() {
+        let a = Def::object(7).use_case(0xff).ad(0x02, Some(b"VO"));
+        for b in [
+            Def::object(7).ad(0x02, Some(b"VO")),
+            a.clone().ad(0x04, Some(b"VO")),
+            a.clone().ad(0x02, Some(b"V")),
+            a.clone().ad(0x02, None),
+        ] {
+            let frames = [vec![a.build(), Def::object(8).build()], vec![b.build()]];
+            assert_eq!(
+                sub_codes(&frames, E26),
+                ["ST2067-201:2026:5.6.3.5/ObjectFieldsDiffer"]
+            );
+            for ed in [E19, E21] {
+                assert!(sub_codes(&frames, ed).is_empty());
+            }
+        }
+        assert!(sub_codes(&[vec![a.build()], vec![a.build()]], E26).is_empty());
+        let frames = [
+            vec![a.build()],
+            vec![a.clone().ad(0x04, Some(b"VO")).build()],
+        ];
+        let found = check_iab_sub_elements(&walk_frames(&frames), None, None, Path::new("/i"), E26);
+        assert_eq!(
+            found[0].message,
+            "Object MetaID 7 in frame 2 of the IAB bitstream differs from frame 1: \
+             AudioDescription."
+        );
+    }
+
+    /// §5.6.2.1 (2026: §5.6.3.2): no child of a definition; §5.6.2.2
+    /// (§5.6.3.3) no BedRemap; §5.6.2.3 (§5.6.3.4) conditional only with
+    /// Always Use.
+    #[test]
+    fn definitions_nest_nothing() {
+        use crate::diagnostics::Severity::{Error, Warning};
+        let codes = [
+            (
+                E19,
+                "ST2067-201:2019:5.6.2.1/DefinitionChildUsed",
+                "ST2067-201:2019:5.6.2.1/DefinitionChildPresent",
+                "ST2067-201:2019:5.6.2.2/BedRemapPresent",
+                "ST2067-201:2019:5.6.2.3/ConditionalNotAlwaysUse",
+                "ST2067-201:2019:5.6.2.3/ConditionalUseCaseUnlisted",
+            ),
+            (
+                E21,
+                "ST2067-201:2021:5.6.2.1/DefinitionChildUsed",
+                "ST2067-201:2021:5.6.2.1/DefinitionChildPresent",
+                "ST2067-201:2021:5.6.2.2/BedRemapPresent",
+                "ST2067-201:2021:5.6.2.3/ConditionalNotAlwaysUse",
+                "ST2067-201:2021:5.6.2.3/ConditionalUseCaseUnlisted",
+            ),
+            (
+                E26,
+                "ST2067-201:2026:5.6.3.2/DefinitionChildUsed",
+                "ST2067-201:2026:5.6.3.2/DefinitionChildPresent",
+                "ST2067-201:2026:5.6.3.3/BedRemapPresent",
+                "ST2067-201:2026:5.6.3.4/ConditionalNotAlwaysUse",
+                "ST2067-201:2026:5.6.3.4/ConditionalUseCaseUnlisted",
+            ),
+        ];
+        let remap = sub(element_id::BED_REMAP, &[0x05, 0x01]);
+        let zone = sub(element_id::OBJECT_ZONE_DEFINITION19, &[0x00; 4]);
+        let user = sub(0x101, &[1, 2]);
+        for (ed, used, present, remap_code, cond, unlisted) in codes {
+            let (used, present, remap_code, cond, unlisted) = (
+                used.to_string(),
+                present.to_string(),
+                remap_code.to_string(),
+                cond.to_string(),
+                unlisted.to_string(),
+            );
+            let one = |d: Def| sub_codes(&[vec![d.build()]], ed);
+            // Not conditional, or another UseCase: used on every reading.
+            assert_eq!(
+                one(Def::bed(1).child(Def::bed(2).build())),
+                vec![used.clone()]
+            );
+            assert_eq!(
+                one(Def::object(1).child(Def::object(2).build())),
+                vec![used.clone()]
+            );
+            assert_eq!(
+                one(Def::bed(1).child(Def::bed(2).use_case(0x01).build())),
+                [used.clone(), cond.clone()]
+            );
+            assert_eq!(one(Def::object(1).child(zone.clone())), vec![used.clone()]);
+            // Always Use, or a child a decoder ignores: a Warning.
+            assert_eq!(
+                one(Def::bed(1).child(Def::bed(2).use_case(0xff).build())),
+                vec![present.clone()]
+            );
+            assert_eq!(one(Def::bed(1).child(user.clone())), vec![present.clone()]);
+            assert_eq!(
+                one(Def::object(1).child(Def::bed(2).build())),
+                vec![present.clone()]
+            );
+            // A BedRemap: in a bed, in a nested bed, in the frame itself.
+            assert_eq!(
+                one(Def::bed(1).child(remap.clone())),
+                vec![remap_code.clone()]
+            );
+            assert_eq!(
+                one(Def::bed(1).child(Def::bed(2).use_case(0xff).child(remap.clone()).build())),
+                [present.clone(), remap_code.clone()]
+            );
+            assert_eq!(
+                sub_codes(&[vec![remap.clone()]], ed),
+                vec![remap_code.clone()]
+            );
+            // Conditional beds and objects at the top: only Always Use.
+            assert!(one(Def::bed(1).use_case(0xff)).is_empty());
+            assert!(one(Def::object(1).use_case(0xff)).is_empty());
+            assert_eq!(one(Def::bed(1).use_case(0x01)), vec![cond.clone()]);
+            assert_eq!(one(Def::object(1).use_case(0x30)), vec![cond.clone()]);
+            // Every code ST 2098-2 Table 1 lists is an Error; a code it does
+            // not list (a decoder ignores it) a Warning.
+            for u in (0x01..=0x06).chain(0x30..=0x32) {
+                assert_eq!(one(Def::bed(1).use_case(u)), vec![cond.clone()], "{u:02X}");
+            }
+            for u in [0x00, 0x07, 0x2f, 0x33, 0x40, 0xfe] {
+                assert_eq!(
+                    one(Def::bed(1).use_case(u)),
+                    vec![unlisted.clone()],
+                    "{u:02X}"
+                );
+            }
+            assert_eq!(one(Def::object(1).use_case(0x40)), vec![unlisted.clone()]);
+            // Nested with an unlisted code: never activated, so a Warning
+            // on both counts.
+            assert_eq!(
+                one(Def::bed(1).child(Def::bed(2).use_case(0x40).build())),
+                [present.clone(), unlisted.clone()]
+            );
+            assert_eq!(
+                one(Def::object(1).child(Def::object(2).use_case(0x07).build())),
+                [present.clone(), unlisted.clone()]
+            );
+            // A listed code and an unlisted one: both reported.
+            assert_eq!(
+                sub_codes(
+                    &[vec![
+                        Def::bed(1).use_case(0x40).build(),
+                        Def::bed(2).use_case(0x01).build()
+                    ]],
+                    ed
+                ),
+                [cond.clone(), unlisted.clone()]
+            );
+
+            let f = walk_frames(&[
+                vec![Def::bed(1).build()],
+                vec![Def::bed(1).child(Def::bed(2).build()).build()],
+            ]);
+            let found = check_iab_sub_elements(&f, None, None, Path::new("/i"), ed);
+            assert_eq!(found[0].severity, Error);
+            assert_eq!(
+                found[0].message,
+                "Frame 2 of the IAB bitstream nests an element in a bed or object definition."
+            );
+            assert!(found[0].detail.as_deref().unwrap().contains(
+                "IAFrame 2 holds a BedDefinition with MetaID 2 in the BedDefinition with MetaID 1."
+            ));
+            let f = walk_frames(&[vec![Def::bed(1).child(user.clone()).build()]]);
+            let found = check_iab_sub_elements(&f, None, None, Path::new("/i"), ed);
+            assert_eq!(found[0].severity, Warning);
+            let f = walk_frames(&[vec![Def::object(1).use_case(2).build()]]);
+            let found = check_iab_sub_elements(&f, None, None, Path::new("/i"), ed);
+            assert_eq!(found[0].severity, Error);
+            assert!(found[0]
+                .detail
+                .as_deref()
+                .unwrap()
+                .contains("the ObjectDefinition with MetaID 1, with UseCase 02h"));
+            let f = walk_frames(&[vec![Def::bed(1).use_case(0x40).build()]]);
+            let found = check_iab_sub_elements(&f, None, None, Path::new("/i"), ed);
+            assert_eq!(found[0].severity, Warning);
+            assert!(found[0]
+                .detail
+                .as_deref()
+                .unwrap()
+                .contains("the BedDefinition with MetaID 1, with UseCase 40h"));
+            let f = walk_frames(&[vec![Def::bed(1)
+                .child(Def::bed(2).use_case(0x40).build())
+                .build()]]);
+            let found = check_iab_sub_elements(&f, None, None, Path::new("/i"), ed);
+            assert!(found.iter().all(|i| i.severity == Warning), "{found:?}");
+        }
+    }
+
+    #[test]
+    fn a_definition_that_cannot_be_read_makes_the_frame_not_whole() {
+        let why = |subs: Vec<Vec<u8>>| walk_frames(&[subs]).broken.map(|b| b.why);
+        // Fields cut short: the ElementSize holds the MetaID only.
+        let cut = |d: Def, keep: usize| {
+            let full = d.build();
+            let mut k = 0;
+            plex8(&full, &mut k);
+            plex8(&full, &mut k);
+            sub(d.id, &full[k..k + keep])
+        };
+        let b = Def::bed(1).channels(&[1, 2, 3]).ad(1, Some(b"text"));
+        for keep in [1, 3, 9, 20] {
+            assert!(
+                why(vec![cut(b.clone(), keep)])
+                    .unwrap()
+                    .contains("BedDefinition whose fields run past its end"),
+                "{keep}"
+            );
+        }
+        assert!(why(vec![cut(Def::object(1), 5)])
+            .unwrap()
+            .contains("ObjectDefinition whose fields run past its end"));
+        // A nested element past the end of its parent.
+        let mut d = Def::bed(1).child(Def::bed(2).build()).build();
+        let last = d.len() - 1;
+        d.truncate(last);
+        d[1] -= 1;
+        assert!(why(vec![d])
+            .unwrap()
+            .contains("in the BedDefinition with MetaID 1"));
+        // SubElementCount 1, no child.
+        let mut d = Def::bed(1).build();
+        *d.last_mut().unwrap() = 1;
+        assert!(why(vec![d]).unwrap().contains("child 1 of 1"));
+        // Plex(8) escapes all the way up: no MetaID.
+        let d = sub(
+            element_id::BED_DEFINITION,
+            &[0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff],
+        );
+        assert!(why(vec![d]).is_some());
+    }
+
+    #[test]
+    fn objects_at_a_reserved_frame_rate_are_counted_not_read() {
+        // Frame 1 at FrameRate code 10 (reserved): its objects' pan
+        // sub-blocks cannot be counted. Frame 2 at 24 fps.
+        let reserved = |mut bytes: Vec<u8>| {
+            bytes[13] = 0x1a;
+            bytes
+        };
+        let bytes = [
+            reserved(frame_of(&[
+                Def::object(1).use_case(0x01).build(),
+                Def::object(2).build(),
+            ])),
+            frame_of(&[Def::object(1).use_case(0x02).build()]),
+        ]
+        .concat();
+        let f = walk(&bytes);
+        assert!(f.complete(), "{f:?}");
+        assert_eq!(f.read, 2);
+        let n = f.objects_not_read.unwrap();
+        assert_eq!((n.frame, n.count), (0, 1));
+        // Counted, so the object count rules still see every frame.
+        assert_eq!(f.most_objects.unwrap().count, 2);
+        // The fields of frame 2 are read: its object is conditional.
+        assert_eq!(f.conditional.as_ref().unwrap().frame, 1);
+        assert!(f.object_fields.is_none());
+        let codes = codes_of(&check_iab_sub_elements(
+            &f,
+            Some(2),
+            None,
+            Path::new("/i"),
+            E26,
+        ));
+        assert_eq!(codes, ["ST2067-201:2026:5.6.3.4/ConditionalNotAlwaysUse"]);
+        // Not a broken frame; a notice says what was not checked, and does
+        // not report the code itself.
+        assert!(f.broken.is_none());
+        let notice = not_read_notice(&f, Path::new("/iab.mxf")).unwrap();
+        assert_eq!(
+            notice.message,
+            "Skipped the IAB object checks of some frames of 'iab.mxf'."
+        );
+        assert!(notice
+            .detail
+            .as_deref()
+            .unwrap()
+            .contains("In 1 frame(s), first frame 1, the FrameRate code is reserved code 10"));
+        // Beds are read at any FrameRate code.
+        let f = walk(&reserved(frame_of(&[Def::bed(1).use_case(0x01).build()])));
+        assert!(f.complete() && f.objects_not_read.is_none());
+        assert!(f.conditional.is_some());
+    }
+
+    fn channel(meta: u32, ch: u32, ad: u8, text: Option<&str>) -> IabChannelSub {
+        IabChannelSub {
+            bed_meta_id: Some(meta),
+            channel_id: Some(ch),
+            audio_description: Some(ad),
+            audio_description_text: text.map(String::from),
+        }
+    }
+
+    /// 2026 §5.10.2 and Annex E.1: an IAB Channel SubDescriptor per bed
+    /// channel, repeating its metadata.
+    #[test]
+    fn a_channel_sub_descriptor_for_each_bed_channel() {
+        let f = walk_frames(&[vec![
+            Def::bed(1).channels(&[0, 1]).ad(2, Some(b"FX")).build(),
+            Def::bed(2).channels(&[4]).build(),
+            object(9),
+        ]]);
+        let ok = vec![
+            channel(1, 0, 0x82, Some("FX")),
+            channel(1, 1, 0x82, Some("FX")),
+            channel(2, 4, 1, None),
+        ];
+        let run = |subs: &[IabChannelSub], ed| {
+            check_iab_channel_sub_descriptors(&f, subs, Path::new("/i"), ed)
+        };
+        assert!(run(&ok, E26).is_empty());
+        for ed in [E19, E21] {
+            assert!(run(&[], ed).is_empty());
+        }
+        let code = "ST2067-201:2026:5.10.2/IabChannelSubDescriptorsNotPerChannel";
+        let none = run(&[], E26);
+        assert_eq!(codes_of(&none), [code]);
+        assert_eq!(none[0].severity, crate::diagnostics::Severity::Warning);
+        assert_eq!(
+            none[0].message,
+            "The IAB Channel SubDescriptors do not match the bed channels of the bitstream one to \
+             one: 3 without one."
+        );
+        let detail = |i: &[ValidationIssue]| i[0].detail.clone().unwrap();
+        assert!(detail(&none).contains(
+            "3 bed channel(s) have none (MetaID 1 ChannelID 0; MetaID 1 ChannelID 1; MetaID 2 \
+             ChannelID 4)"
+        ));
+        let mut twice = ok.clone();
+        twice.push(channel(2, 4, 1, None));
+        assert!(detail(&run(&twice, E26)).contains("more than one (MetaID 2 ChannelID 4)"));
+        let mut unlike = ok.clone();
+        unlike[0].audio_description_text = Some("SFX".into());
+        assert!(run(&unlike, E26)[0]
+            .message
+            .ends_with("1 with another description."));
+        let mut extra = ok.clone();
+        extra.push(channel(3, 0, 1, None));
+        assert!(detail(&run(&extra, E26))
+            .contains("match no channel of a BedDefinition (IABBedMetaID 3 IABChannelID 0)"));
+        // No bed, no SubDescriptor: nothing to repeat.
+        let f = walk_frames(&[vec![object(1)]]);
+        assert!(check_iab_channel_sub_descriptors(&f, &[], Path::new("/i"), E26).is_empty());
+    }
+
+    /// The Atmos sample of the test data: every frame and definition is
+    /// read, nothing is reported, and the file is read about once (as
+    /// many reads as before the definitions were parsed).
+    #[test]
+    fn the_atmos_sample_reads_cleanly() {
+        let p = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-data/IAB/CompleteIMP/meridian_2398_Atmos_20190603_first10s.mxf");
+        let Ok(file) = std::fs::File::open(&p) else {
+            return;
+        };
+        let c = Counting {
+            r: file,
+            reads: 0,
+            seeks: 0,
+        };
+        let mut r = std::io::BufReader::with_capacity(8 * 1024, c);
+        let f = read_iab_frames(&mut r, false, || None).unwrap();
+        assert!(f.complete());
+        assert_eq!(f.read, 240);
+        assert_eq!(f.first_bed_fields.len(), 1);
+        assert_eq!(f.first_bed_fields[0].channels.len(), 10);
+        for ed in EDITIONS {
+            assert!(check_iab_sub_elements(&f, None, None, &p, ed).is_empty());
+        }
+        assert!(r.into_inner().reads <= 491);
     }
 }

@@ -1,0 +1,38 @@
+format = 5
+name = "object-fields-differ"
+case = "mutations/st2067-201-2026/object-fields-differ"
+seed = 16
+description = 'The App #2E 2020 "app2e2020-iab" package with these changes: in the IAB Track File, an ObjectDefinition with MetaID 1 (AudioDescription 02h) is added to every IA frame of the bitstream; an ObjectDefinition with MetaID 1 is removed from IA frame 2 of the bitstream; an ObjectDefinition with MetaID 1 (AudioDescription 04h) is added to IA frame 2 of the bitstream. This breaks ST 2067-201:2026 §5.6.3.5 (object fields differ), reported as an error.'
+expect = "ST2067-201:2026:5.6.3.5/ObjectFieldsDiffer Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[track_file]]
+role = "iab"
+kind = "iab"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text", "iab"]
+
+[[mutation]]
+target = "trackfile/iab/iab_frame/insert"
+value = "object:1,ad=2"
+
+[[mutation]]
+target = "trackfile/iab/iab_frame#1/remove"
+value = "object:1"
+
+[[mutation]]
+target = "trackfile/iab/iab_frame#1/insert"
+value = "object:1,ad=4"

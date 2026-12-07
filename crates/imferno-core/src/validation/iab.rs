@@ -103,10 +103,12 @@ fn validate_iab(cpl: &CompositionPlaylist, spec_ed: St2067_201Edition) -> Vec<Va
 /// of an IAB Channel SubDescriptor, as defined in Annex E, for each channel
 /// of each BedDefinition."
 ///
-/// The BedDefinitions are in the Immersive Audio Bitstream, which is not
-/// decoded (and the 2026 descriptor's ChannelCount "shall be ignored"), so
-/// zero `IABChannelSubDescriptor` entries cannot be told apart from an
-/// object-only bitstream, which meets the recommendation with none. The
+/// The BedDefinitions are in the Immersive Audio Bitstream, which the CPL
+/// does not carry (and the 2026 descriptor's ChannelCount "shall be
+/// ignored"), so here zero `IABChannelSubDescriptor` entries cannot be told
+/// apart from an object-only bitstream, which meets the recommendation
+/// with none. (The package pass compares the Track File's SubDescriptors
+/// with the bitstream: `IabChannelSubDescriptorsNotPerChannel`.) The
 /// catalogue row is an Info notice saying so, not a Warning (review A5-9);
 /// one or more entries are taken to meet it.
 fn validate_iab_channel_sub_descriptor_recommendation(

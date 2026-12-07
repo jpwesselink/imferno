@@ -2,11 +2,9 @@
 //! 2019, 2021 and 2026 (clause per edition, in that order).
 
 use super::ReqStrength::{Shall, ShallNot, Should};
-use super::{c, na, nc, nm, part, Entry, Uncounted};
+use super::{c, na, nm, part, Entry, Uncounted};
 use super::{DEF, MEANING, READERS};
 
-/// The Immersive Audio Bitstream.
-const IAB: &str = "needs the Immersive Audio Bitstream (ST 2098-2) in the essence to be decoded, which imferno does not do";
 const PRIMARY_LANGUAGE: &str =
     "which language is primary is the author's choice and is not recorded in the files";
 const ANY_NUMBER: &str = "allows any number, including none; nothing to check";
@@ -65,11 +63,11 @@ pub(crate) static ENTRIES: &[Entry] = &[
     na(&["5.6.2", "5.6.2", ""], Shall, "Bed elements and their fields stay fixed as the subclauses that follow say", INTRO),
     c(&["5.6.2.1", "5.6.2.1", "5.6.3.2"], Shall, "All IAFrames have the same number of BedDefinition elements", &["BedCountChanges"]),
     c(&["5.6.2.1", "5.6.2.1", "5.6.3.2"], Shall, "Each BedDefinition has exactly one BedDefinition with the same MetaID in every other IAFrame", &["BedMetaIDNotMatched", "BedCountChanges"]),
-    nc(&["5.6.2.1", "5.6.2.1", "5.6.3.2"], Shall, "BedDefinitions with the same MetaID have the same conditional flag, use case, channel count and channel IDs (2026: and audio description)", IAB),
-    nc(&["5.6.2.1", "5.6.2.1", "5.6.3.2"], ShallNot, "No child element of an ObjectDefinition or BedDefinition is used", IAB),
-    nc(&["5.6.2.2", "5.6.2.2", "5.6.3.3"], ShallNot, "No BedRemap elements are present", IAB),
-    nc(&["5.6.2.3", "5.6.2.3", "5.6.3.4"], ShallNot, "No conditional bed or object is used unless its UseCase is Always Use", IAB),
-    nc(&["", "", "5.6.3.5"], Shall, "ObjectDefinitions with the same MetaID have the same conditional flag, use case and audio description", IAB),
+    c(&["5.6.2.1", "5.6.2.1", "5.6.3.2"], Shall, "BedDefinitions with the same MetaID have the same conditional flag, use case, channel count and channel IDs (2026: and audio description)", &["BedFieldsDiffer"]),
+    c(&["5.6.2.1", "5.6.2.1", "5.6.3.2"], ShallNot, "No child element of an ObjectDefinition or BedDefinition is used", &["DefinitionChildUsed", "DefinitionChildPresent", "BedRemapPresent"]),
+    c(&["5.6.2.2", "5.6.2.2", "5.6.3.3"], ShallNot, "No BedRemap elements are present", &["BedRemapPresent"]),
+    c(&["5.6.2.3", "5.6.2.3", "5.6.3.4"], ShallNot, "No conditional bed or object is used unless its UseCase is Always Use", &["ConditionalNotAlwaysUse", "ConditionalUseCaseUnlisted"]),
+    c(&["", "", "5.6.3.5"], Shall, "ObjectDefinitions with the same MetaID have the same conditional flag, use case and audio description", &["ObjectFieldsDiffer"]),
     c(&["5.7", "5.7", "5.7.1"], Shall, "The Index Edit Rate equals the Edit Rate of the Essence Track", &["IndexEditRateMismatch"]),
     c(&["", "", "5.7.2"], Shall, "Each Index Entry marks the start of an Edit Unit, counting the key and length of the essence element", &["IndexStreamOffsetWithoutKL"]),
     c(&["", "", "5.8.2"], Shall, "Max Object Count, when present, is the most Object Definitions in any IAFrame", &["MaxObjectCountExceeded", "MaxObjectCountAboveFrames"]),
@@ -91,7 +89,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     c(&["5.10.1", "5.10.1", ""], Shall, "An IAB Track File uses the MCA Label framework of ST 377-4 as Annex C extends it", LABEL_FRAMEWORK_2012),
     c(&["", "", "5.10.1"], Shall, "An IAB Track File uses the MCA Label framework of ST 377-4 as Annex C extends it", LABEL_FRAMEWORK_2021),
     c(&["5.10.2", "5.10.2", "5.10.2"], Shall, "An IAB Track File has exactly one IAB Soundfield Label SubDescriptor", &["SubDescriptorMissing", "SubDescriptorDuplicate"]),
-    part(&["", "", "5.10.2"], Should, "An IAB Track File has an IAB Channel SubDescriptor for each channel of each BedDefinition", "whether there are IAB Channel SubDescriptors is reported; which channels the BedDefinitions have needs the bitstream to be decoded, which imferno does not do", &["IabChannelSubDescriptorRecommended"]),
+    c(&["", "", "5.10.2"], Should, "An IAB Track File has an IAB Channel SubDescriptor for each channel of each BedDefinition", &["IabChannelSubDescriptorsNotPerChannel", "IabChannelSubDescriptorRecommended"]),
     c(&["5.10.2", "5.10.2", "5.10.2"], ShallNot, "No AudioChannel, SoundfieldGroup or GroupOfSoundfieldGroups label SubDescriptors", &["ForbiddenMCASubDescriptor"]),
     c(&["5.10.3", "5.10.3", "5.10.3"], Shall, "Table of item constraints: MCA Tag Name is present", &["MCATagNameMissing"]),
     nm(&["5.10.3", "5.10.3", "5.10.3"], Shall, "Table of item constraints: the spoken language is the soundfield's primary spoken language", PRIMARY_LANGUAGE),
@@ -117,7 +115,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     c(&["C.2", "C.2", "C.2"], ShallNot, "MCA Channel ID is not present in the IAB Soundfield Label SubDescriptor", &["MCAChannelIDForbidden"]),
     na(&["D.2", "D.2", "D.2"], Shall, "The MXF-GC Immersive Audio label is defined as Table D.1 gives it", DEF),
     na(&["D.3", "D.3", "D.3"], Shall, "The MXF-GC IAB Audio label is defined as Table D.2 gives it", DEF),
-    nc(&["", "", "E.1"], Should, "The channel metadata of the bitstream's BedDefinitions is repeated in IAB Channel SubDescriptors", IAB),
+    c(&["", "", "E.1"], Should, "The channel metadata of the bitstream's BedDefinitions is repeated in IAB Channel SubDescriptors", &["IabChannelSubDescriptorsNotPerChannel"]),
 ];
 
 /// Rules that check what the edition states without a "shall".

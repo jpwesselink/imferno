@@ -825,14 +825,8 @@ fn track_change(role: &str, field: &str, value: &str) -> Said {
             |n| format!("IA frame {}", n + 1),
         );
         if f == "insert" || f == "remove" {
-            let (kind, n) = v.split_once(':').unwrap_or((v, ""));
-            let what = match kind {
-                "bed" => format!("a BedDefinition with MetaID {n}"),
-                "object" => format!("an ObjectDefinition with MetaID {n}"),
-                "pcm" => format!("an AudioDataPCM element with AudioDataID {n}"),
-                "dlc" => format!("an AudioDataDLC element with AudioDataID {n}"),
-                _ => v.to_string(),
-            };
+            let what = crate::track_file::IabElement::parse(v)
+                .map_or_else(|| v.to_string(), |e| e.describe());
             return track(if f == "insert" {
                 format!("{what} is added to {each} of the bitstream")
             } else {

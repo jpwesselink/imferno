@@ -775,15 +775,15 @@ mod tests {
     }
 
     /// ST 2067-201:2019 cites ST 2098-2 §9.3.2–9.3.4 for the codes, which
-    /// in ST 2098-2:2019 (its normative reference) is BedRemap Syntax with
-    /// no subclauses: a Warning there, an Error in 2021 and 2026.
+    /// ST 2067-201:2021 corrects to §10.2.2–10.2.4: read so, an Error in
+    /// every edition.
     #[test]
-    fn the_2019_comparisons_are_warnings() {
-        use crate::diagnostics::Severity::{Error, Warning};
-        for (ed, severity) in [(E19, Warning), (E21, Error), (E26, Error)] {
+    fn the_comparisons_are_errors_in_every_edition() {
+        use crate::diagnostics::Severity::Error;
+        for ed in [E19, E21, E26] {
             let found = check(&[(1, 1, 1)], &ok_header(), ed);
             assert_eq!(found.len(), 2, "{ed:?}");
-            assert!(found.iter().all(|i| i.severity == severity), "{ed:?}");
+            assert!(found.iter().all(|i| i.severity == Error), "{ed:?}");
         }
     }
 

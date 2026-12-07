@@ -3,8 +3,10 @@
 // types-contract.test.js runs. A failure here means the public signatures changed.
 import * as api from "../index.js";
 import type {
-  ImfReport,
+  DocumentValidateOptions,
   Imferno,
+  PackageFile,
+  PackageFilesResult,
   RuleInfo,
   SarifLog,
   ValidateOptions,
@@ -30,18 +32,28 @@ type FnsWithAny = { [K in Fns]: AnyInSignature<(typeof api)[K]> extends true ? K
 assert<Equals<FnsWithAny, never>>();
 
 // Every function initialises WASM first, so every one returns a Promise.
-assert<Equals<ReturnType<typeof api.validate>, Promise<ValidationResult>>>();
+const xmlOnly: Promise<ValidationResult> = api.validatePackage({});
+const xmlOnlyWithOptions: Promise<ValidationResult> = api.validatePackage({}, null, { coreSpec: "v2016" });
+declare const files: Record<string, PackageFile>;
+const withFiles: Promise<PackageFilesResult> = api.validatePackage({}, files, { skipHashes: true });
+void xmlOnly, xmlOnlyWithOptions, withFiles;
+assert<Equals<ReturnType<typeof api.validateDocument>, Promise<ValidationResult>>>();
+assert<Equals<Parameters<typeof api.validateDocument>, [xml: string, options?: DocumentValidateOptions | null]>>();
+assert<Equals<ReturnType<typeof api.validateAssetMap>, Promise<ValidationResult>>>();
+assert<Equals<ReturnType<typeof api.validatePkl>, Promise<ValidationResult>>>();
+assert<Equals<ReturnType<typeof api.validateCpl>, Promise<ValidationResult>>>();
+assert<Equals<ReturnType<typeof api.validateVolIndex>, Promise<ValidationResult>>>();
+assert<Equals<ReturnType<typeof api.validateOpl>, Promise<ValidationResult>>>();
+assert<Equals<ReturnType<typeof api.validateScm>, Promise<ValidationResult>>>();
 assert<Equals<ReturnType<typeof api.parsePackage>, Promise<Imferno>>>();
-assert<Equals<ReturnType<typeof api.buildReport>, Promise<ImfReport>>>();
 assert<Equals<ReturnType<typeof api.formatReport>, Promise<string>>>();
-assert<Equals<Parameters<typeof api.formatReport>, [report: ValidationResult | ImfReport]>>();
+assert<Equals<Parameters<typeof api.formatReport>, [report: ValidationResult]>>();
 assert<Equals<ReturnType<typeof api.toSarif>, Promise<SarifLog>>>();
 assert<Equals<Parameters<typeof api.toSarif>, [report: ValidationResult | ValidationReport]>>();
 assert<Equals<ReturnType<typeof api.listRules>, Promise<RuleInfo[]>>>();
 assert<Equals<ReturnType<typeof api.getVersion>, Promise<string>>>();
 assert<Equals<ReturnType<typeof api.init>, Promise<void>>>();
 
-assert<Equals<Parameters<typeof api.validate>, [files: Record<string, string>, options?: ValidateOptions | null]>>();
 assert<Equals<Parameters<typeof api.parsePackage>, [files: Record<string, string>]>>();
 
 // Spot checks of the serialised shape: camelCase field names throughout.
@@ -53,12 +65,19 @@ for (const cpl of Object.values(r.package.compositionPlaylists)) {
     void title;
   }
 }
-void compliant;
+const kind: "assetmap" | "pkl" | "cpl" | "volindex" | "opl" | "scm" | undefined = r.document?.kind;
+void compliant, kind;
 
 // @ts-expect-error — not a core spec edition
-api.validate({}, { coreSpec: "v2019" });
+api.validatePackage({}, null, { coreSpec: "v2019" });
 // @ts-expect-error — not a rule severity
-api.validate({}, { rules: { SegmentDuration: "fatal" } });
+api.validatePackage({}, null, { rules: { SegmentDuration: "fatal" } });
+// @ts-expect-error — the disk checks need the package files
+api.validatePackage({}, null, { skipHashes: true });
+// @ts-expect-error — one document has no packages it depends on
+api.validateDocument("<x/>", { with: [] });
+const opts: ValidateOptions = { coreSpec: "v2016" };
+void opts;
 
 const c: "ST2067-2/FileNotFound" = api.codes.ST2067_2.FileNotFound;
 void c;

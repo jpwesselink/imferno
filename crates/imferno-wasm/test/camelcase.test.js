@@ -54,7 +54,7 @@ function readXmlFiles(dir) {
 
 const meridian = readXmlFiles(path.join(testData, 'MERIDIAN_161006'));
 
-/** Files given as `{ size, read }`, for validatePackageFiles. */
+/** Files given as `{ size, read }`, for validatePackage with the package files. */
 function inMemory(files) {
     const out = {};
     for (const [name, text] of Object.entries(files)) {
@@ -66,9 +66,9 @@ function inMemory(files) {
 
 describe('camelCase keys', () => {
     it.each(findPackages(testData).map((p) => [p.slice(testData.length + 1), p]))(
-        'validate(%s) has no snake_case or PascalCase key',
+        'validatePackage(%s) has no snake_case or PascalCase key',
         (_, dir) => {
-            const result = wasm.validate(readXmlFiles(dir), { aggregateRepeats: true });
+            const result = wasm.validatePackage(readXmlFiles(dir), null, { aggregateRepeats: true });
             expect(badKeys(result)).toEqual([]);
         },
     );
@@ -78,11 +78,12 @@ describe('camelCase keys', () => {
         // a suppressed finding with a context.
         const options = { rules: { BogusKey: 'off', 'ST2067-3/SegmentDuration': 'off' } };
         for (const [name, value] of [
-            ['validate', wasm.validate(meridian, options)],
-            ['buildReport', wasm.buildReport(meridian, options)],
+            ['validatePackage', wasm.validatePackage(meridian, null, options)],
+            ['validateDocument', wasm.validateDocument(meridian['ASSETMAP.xml'], options)],
+            ['validateCpl', wasm.validateCpl(meridian['CPL_0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca85.xml'], options)],
             ['parsePackage', wasm.parsePackage(meridian)],
             ['listRules', wasm.listRules()],
-            ['validatePackageFiles', wasm.validatePackageFiles(meridian, inMemory(meridian), options)],
+            ['validatePackage with files', wasm.validatePackage(meridian, inMemory(meridian), options)],
         ]) {
             expect(badKeys(value), name).toEqual([]);
         }
@@ -91,7 +92,7 @@ describe('camelCase keys', () => {
 
 describe('a typical consumer', () => {
     it('validates, reads the verdict and findings, and formats them', () => {
-        const result = wasm.validate(meridian);
+        const result = wasm.validatePackage(meridian);
         const { validation } = result;
         expect(typeof validation.isCompliant).toBe('boolean');
         expect(typeof validation.isPlayable).toBe('boolean');

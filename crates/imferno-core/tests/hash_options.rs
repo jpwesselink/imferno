@@ -3,7 +3,7 @@
 //! pipeline as every other check (package rules, rule overrides).
 
 use imferno_core::diagnostics::rules::RuleSeverity;
-use imferno_core::package::{read_dir, validate, Imferno, RulesConfig, ValidationOptions};
+use imferno_core::package::{read_dir, validate_package, Imferno, RulesConfig, ValidationOptions};
 use imferno_core::{ValidationIssue, ValidationReport};
 
 fn all(report: &ValidationReport) -> Vec<&ValidationIssue> {
@@ -93,7 +93,7 @@ fn hashes_are_verified_by_default() {
     assert_eq!(count(&report, "ChecksumMismatch"), 1, "{report}");
     assert!(!report.is_compliant, "{report}");
 
-    let result = validate(read_dir(dir.path()).unwrap(), &ValidationOptions::default());
+    let result = validate_package(read_dir(dir.path()).unwrap(), &ValidationOptions::default());
     assert_eq!(count(&result.validation, "ChecksumMismatch"), 1);
 }
 
@@ -250,7 +250,7 @@ fn remote_input_reports_that_disk_checks_did_not_run() {
             skip_hashes,
             ..Default::default()
         };
-        let result = validate(s3_file_map(&dir), &options);
+        let result = validate_package(s3_file_map(&dir), &options);
         let notice = disk_notice(&result.validation);
         assert!(notice.message.contains("only the XML was"));
         assert!(!result.validation.is_fully_validated);
@@ -272,7 +272,7 @@ fn in_memory_input_reports_that_disk_checks_did_not_run() {
             )
         })
         .collect();
-    let result = validate(files, &ValidationOptions::default());
+    let result = validate_package(files, &ValidationOptions::default());
     assert!(disk_notice(&result.validation)
         .message
         .contains("only the XML was"));
@@ -296,7 +296,7 @@ fn skipped_disk_checks_are_reported_and_not_fully_validated() {
     assert!(!local.is_fully_validated);
     assert!(local.is_compliant, "{local}");
     // Without a folder the notice gives that reason, also when skipped.
-    let remote = validate(s3_file_map(&dir), &skip);
+    let remote = validate_package(s3_file_map(&dir), &skip);
     assert!(disk_notice(&remote.validation)
         .message
         .contains("only the XML was"));
@@ -309,7 +309,7 @@ fn skipped_disk_checks_are_reported_and_not_fully_validated() {
         xml_only: true,
         ..Default::default()
     };
-    let in_memory = validate(read_dir(dir.path()).unwrap(), &xml_only);
+    let in_memory = validate_package(read_dir(dir.path()).unwrap(), &xml_only);
     let notice = disk_notice(&in_memory.validation);
     assert!(notice.message.contains("only the XML was"), "{notice:?}");
     assert!(
@@ -324,7 +324,7 @@ fn skipped_disk_checks_are_reported_and_not_fully_validated() {
 #[test]
 fn no_disk_notice_when_checks_ran() {
     let dir = package(b"hello");
-    let local = validate(read_dir(dir.path()).unwrap(), &ValidationOptions::default());
+    let local = validate_package(read_dir(dir.path()).unwrap(), &ValidationOptions::default());
     assert_eq!(count(&local.validation, "DiskChecksNotRun"), 0);
     assert!(local.validation.is_fully_validated, "{}", local.validation);
 }
@@ -344,7 +344,7 @@ fn disk_notice_switched_off_keeps_the_flag_false() {
     // Without a folder the notice fires whether or not the checks were
     // turned off.
     for skip_disk_checks in [false, true] {
-        let report = validate(s3_file_map(&dir), &options(skip_disk_checks)).validation;
+        let report = validate_package(s3_file_map(&dir), &options(skip_disk_checks)).validation;
         assert_eq!(count(&report, "DiskChecksNotRun"), 0, "{report}");
         assert_eq!(report.suppressed.len(), 1, "{report}");
         assert!(!report.is_fully_validated, "{report}");
@@ -422,15 +422,15 @@ fn findings(report: &ValidationReport) -> Vec<(&'static str, Vec<String>)> {
 #[cfg(feature = "tokio")]
 #[test]
 fn validate_parallel_matches_validate_on_test_data() {
-    use imferno_core::package::{validate_parallel, HashProgressTracker};
+    use imferno_core::package::{validate_package_parallel, HashProgressTracker};
     let packages = test_data_packages();
     assert!(packages.len() > 10, "test-data not found: {packages:?}");
     let rt = tokio::runtime::Runtime::new().unwrap();
     for dir in packages {
         let files = read_dir(&dir).unwrap();
         let options = ValidationOptions::default();
-        let seq = validate(files.clone(), &options);
-        let par = rt.block_on(validate_parallel(
+        let seq = validate_package(files.clone(), &options);
+        let par = rt.block_on(validate_package_parallel(
             files,
             &options,
             4,

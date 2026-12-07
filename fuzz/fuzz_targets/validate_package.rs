@@ -10,7 +10,7 @@
 
 use std::collections::HashMap;
 
-use imferno_core::package::{validate, ValidationOptions};
+use imferno_core::package::{validate_package, ValidationOptions};
 use libfuzzer_sys::fuzz_target;
 
 const SEPARATOR: &str = "\n\u{1e}\n";
@@ -46,5 +46,5 @@ fuzz_target!(|data: &[u8]| {
     for (i, doc) in text.split(SEPARATOR).take(MAX_FILES).enumerate() {
         files.insert(file_name(doc, i), doc.to_string());
     }
-    let _ = validate(files, &ValidationOptions::default());
+    let _ = validate_package(files, &ValidationOptions::default());
 });

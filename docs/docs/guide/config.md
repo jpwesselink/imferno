@@ -108,9 +108,9 @@ let report = Imferno::parse_and_validate(files, &options);
 Import the `codes` object (rule ids per spec) for autocomplete and typo protection:
 
 ```typescript
-import { validate, codes } from '@imferno/wasm';
+import { validatePackage, codes } from '@imferno/wasm';
 
-const result = await validate(files, {
+const result = await validatePackage(files, null, {
     rules: {
         [codes.ST2067_2.FileNotFound]: 'critical',   // "ST2067-2/FileNotFound"
         [codes.ST2067_2.ChecksumMismatch]: 'off',
@@ -121,9 +121,9 @@ const result = await validate(files, {
 ### Node.js
 
 ```typescript
-import { validatePath, codes } from '@imferno/node';
+import { validatePackage, codes } from '@imferno/node';
 
-const result = validatePath('./my-imp', {
+const result = validatePackage({ path: './my-imp' }, {
     rules: {
         [codes.ST2067_21.AppIdMismatch]: 'error',
         [codes.IMFERNO.UnreferencedAsset]: 'off',
@@ -188,7 +188,7 @@ let options = ValidationOptions {
 ### WASM
 
 ```typescript
-const result = await validate(files, {
+const result = await validatePackage(files, null, {
     coreSpec: 'v2020',
     app2eSpec: 'v2023',
 });
@@ -202,9 +202,9 @@ const result = await validate(files, {
 ### Node.js
 
 ```typescript
-import { validatePath } from '@imferno/node';
+import { validatePackage } from '@imferno/node';
 
-const result = validatePath('./my-imp', {
+const result = validatePackage({ path: './my-imp' }, {
     coreSpec: 'v2020',
     app2eSpec: 'v2023',
 });
@@ -227,8 +227,8 @@ imferno validate ./my-package --format sarif > imferno.sarif
 ```
 
 ```typescript
-import { validatePath, toSarif } from '@imferno/node';
-const log = toSarif(validatePath('./my-imp'));
+import { validatePackage, toSarif } from '@imferno/node';
+const log = toSarif(validatePackage({ path: './my-imp' }));
 ```
 
 Each rule is a SARIF rule (`ruleId` = `ST2067-3/SegmentDuration`); each spec

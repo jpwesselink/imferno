@@ -1,11 +1,11 @@
-import { buildReportFromPath, formatReport, codes } from "@imferno/node";
+import { validatePackage, formatReport, codes } from "@imferno/node";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const impPath = resolve(__dirname, "../../test-data/HT/IMP");
 
-const report = buildReportFromPath(impPath, {
+const report = validatePackage({ path: impPath }, {
   rules: {
     // Promote checksum mismatches to critical
     [codes.ST2067_2_2020.ChecksumMismatch]: "critical",

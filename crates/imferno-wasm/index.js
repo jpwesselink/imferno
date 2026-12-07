@@ -30,13 +30,7 @@ function ensureInit() {
     return initPromise;
 }
 
-// Build a structured report from an IMF package
-export async function buildReport(files, options) {
-    await ensureInit();
-    return wasm.buildReport(files, options);
-}
-
-// Format an ImfReport as a human-readable string
+// Format a validation result as a human-readable string
 export async function formatReport(report) {
     await ensureInit();
     return wasm.formatReport(report);
@@ -48,17 +42,49 @@ export async function parsePackage(files) {
     return wasm.parsePackage(files);
 }
 
-// Parse + validate — returns { package, validation }
-export async function validate(files, options) {
+// Parse + validate a package — returns { package, validation }. With
+// `files` (random access to every package file, XML and MXF) also presence,
+// size, the MXF checks and, unless skipHashes, the hashes
+export async function validatePackage(xml, files, options) {
     await ensureInit();
-    return wasm.validate(files, options);
+    return wasm.validatePackage(xml, files, options);
 }
 
-// Parse + validate with random access to every package file (XML and MXF):
-// presence, size, MXF checks and, unless skipHashes, hashes
-export async function validatePackageFiles(xml, files, options) {
+// Validate one document on its own, its type told from its root element
+export async function validateDocument(xml, options) {
     await ensureInit();
-    return wasm.validatePackageFiles(xml, files, options);
+    return wasm.validateDocument(xml, options);
+}
+
+// The same, for a document of one type
+export async function validateAssetMap(xml, options) {
+    await ensureInit();
+    return wasm.validateAssetMap(xml, options);
+}
+
+export async function validatePkl(xml, options) {
+    await ensureInit();
+    return wasm.validatePkl(xml, options);
+}
+
+export async function validateCpl(xml, options) {
+    await ensureInit();
+    return wasm.validateCpl(xml, options);
+}
+
+export async function validateVolIndex(xml, options) {
+    await ensureInit();
+    return wasm.validateVolIndex(xml, options);
+}
+
+export async function validateOpl(xml, options) {
+    await ensureInit();
+    return wasm.validateOpl(xml, options);
+}
+
+export async function validateScm(xml, options) {
+    await ensureInit();
+    return wasm.validateScm(xml, options);
 }
 
 // Validation findings as a SARIF 2.1.0 log

@@ -1,6 +1,6 @@
 // The playground examples: each package, built in memory by
 // imferno-examples-wasm, validated by imferno-wasm as the playground does
-// (validatePackageFiles over every file of the package, as for a dropped
+// (validatePackage with the package files over every file of the package, as for a dropped
 // folder, with the hashes verified), gives the outcome its index entry
 // names: a valid package has no Error, and a package with one fault adds
 // exactly that finding to the package it changes, and loses none.
@@ -38,7 +38,7 @@ function validateFiles(name, files) {
         if (!f.name.includes('/') && f.name.toLowerCase().endsWith('.xml')) xml[key] = decoder.decode(f.data);
         map[key] = { size: f.data.length, read: (offset, length) => f.data.subarray(offset, offset + length) };
     }
-    return wasm.validatePackageFiles(xml, map, { rules: {}, skipHashes: false });
+    return wasm.validatePackage(xml, map, { rules: {}, skipHashes: false });
 }
 
 function findings(v) {

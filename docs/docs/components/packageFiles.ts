@@ -147,7 +147,7 @@ self.onmessage = async (e) => {
                 },
             };
         }
-        const result = mod.validatePackageFiles(xml, map, options);
+        const result = mod.validatePackage(xml, map, options);
         self.postMessage({ type: 'done', result, read });
     } catch (err) {
         self.postMessage({ type: 'error', error: String(err && err.message ? err.message : err) });

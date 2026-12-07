@@ -63,7 +63,7 @@ beforeAll(async () => {
     }).createSchema('*');
     const ajv = new Ajv({ strict: false, allErrors: true });
     ajv.addSchema(schema, 'types');
-    for (const t of ['ValidationResult', 'Imferno', 'ImfReport']) {
+    for (const t of ['ValidationResult', 'Imferno']) {
         validators[t] = ajv.getSchema(`types#/definitions/${t}`);
         if (!validators[t]) throw new Error(`type ${t} not found in types.d.ts`);
     }
@@ -93,27 +93,35 @@ describe('WASM outputs conform to types.d.ts', () => {
 
     it.each(packages.map((p) => [p.slice(testData.length + 1), p]))('%s', (_name, dir) => {
         const files = readXmlFiles(dir);
-        const result = wasm.validate(files, undefined);
-        check('ValidationResult', result, 'validate');
-        // formatReport accepts what validate returns.
+        const result = wasm.validatePackage(files, undefined, undefined);
+        check('ValidationResult', result, 'validatePackage');
+        // formatReport accepts what validatePackage returns.
         expect(typeof wasm.formatReport(result)).toBe('string');
-        check('ValidationResult', wasm.validate(files, { aggregateRepeats: true }), 'validate(aggregateRepeats)');
+        check(
+            'ValidationResult',
+            wasm.validatePackage(files, null, { aggregateRepeats: true }),
+            'validatePackage(aggregateRepeats)',
+        );
+        for (const [name, xml] of Object.entries(files)) {
+            const doc = wasm.validateDocument(xml, undefined);
+            check('ValidationResult', doc, `validateDocument(${name})`);
+            expect(typeof wasm.formatReport(doc)).toBe('string');
+        }
         let parsed;
         try {
             parsed = wasm.parsePackage(files);
         } catch {
-            // Unparseable packages reject; validate() above still covered them.
+            // Unparseable packages reject; validatePackage() above still covered them.
         }
         if (parsed !== undefined) {
             check('Imferno', parsed, 'parsePackage');
-            check('ImfReport', wasm.buildReport(files, undefined), 'buildReport');
         }
     });
 
     it('the S-ADM fixture exercises the ExtensionSequence shape', () => {
         const files = readXmlFiles(path.join(testData, 'SADM/ST2067-203_audio_track_file__compliant'));
-        const result = wasm.validate(files, undefined);
-        check('ValidationResult', result, 'validate(SADM)');
+        const result = wasm.validatePackage(files, undefined, undefined);
+        check('ValidationResult', result, 'validatePackage(SADM)');
         const [cpl] = Object.values(result.package.compositionPlaylists);
         const ext = cpl.segmentList.segments[0].sequenceList.extensionSequences;
         expect(ext).toHaveLength(1);
@@ -133,7 +141,13 @@ describe('WASM outputs conform to types.d.ts', () => {
     });
 
     it('degenerate inputs still return a ValidationResult', () => {
-        check('ValidationResult', wasm.validate({}, undefined), 'validate({})');
-        check('ValidationResult', wasm.validate({ 'ASSETMAP.xml': '<not-xml' }, undefined), 'validate(garbage)');
+        check('ValidationResult', wasm.validatePackage({}, undefined, undefined), 'validatePackage({})');
+        check(
+            'ValidationResult',
+            wasm.validatePackage({ 'ASSETMAP.xml': '<not-xml' }, undefined, undefined),
+            'validatePackage(garbage)',
+        );
+        check('ValidationResult', wasm.validateDocument('<not-xml', undefined), 'validateDocument(garbage)');
+        check('ValidationResult', wasm.validateCpl('<AssetMap/>', undefined), 'validateCpl(an Asset Map)');
     });
 });

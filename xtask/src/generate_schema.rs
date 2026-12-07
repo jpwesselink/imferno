@@ -1,4 +1,3 @@
-#![allow(deprecated)]
 use schemars::schema_for;
 use std::fs;
 use std::path::PathBuf;
@@ -12,10 +11,6 @@ pub fn run() {
     fs::create_dir_all(&dir).expect("create schemas dir");
 
     let schemas: Vec<(&str, schemars::schema::RootSchema)> = vec![
-        (
-            "imf-report",
-            schema_for!(imferno_core::package::report::ImfReport),
-        ),
         (
             "validation-result",
             schema_for!(imferno_core::package::ValidationResult),

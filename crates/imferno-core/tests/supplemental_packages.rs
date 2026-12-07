@@ -431,7 +431,6 @@ fn ov_image_only_in_asset_map() -> HashMap<String, String> {
 /// A Track File only in the Asset Map of the package given with --with is
 /// not taken from it: it is named as not checked.
 #[test]
-#[allow(deprecated)]
 fn a_track_file_only_in_a_dependencys_asset_map_is_not_checked() {
     let report = validate(files("vf"), vec![ov_image_only_in_asset_map()]);
     assert!(with_rule(&report, &st2067_2::TrackFileNotInPackage).is_empty());
@@ -444,18 +443,6 @@ fn a_track_file_only_in_a_dependencys_asset_map_is_not_checked() {
         notice[0].message
     );
     assert!(!fully_validated_but_for_the_disk(&report));
-
-    // The legacy report counts it as unresolved too.
-    let options = ValidationOptions {
-        skip_disk_checks: true,
-        dependencies: vec![Arc::new(parse(ov_image_only_in_asset_map()))],
-        ..Default::default()
-    };
-    let legacy = imferno_core::package::build_report(&parse(files("vf")), &options, None).unwrap();
-    assert!(legacy
-        .cpls
-        .iter()
-        .any(|c| c.unresolved_ancestor_asset_ids.iter().any(|i| i == IMAGE)));
 }
 
 /// The version file with its own Spanish audio dropped from its Packing
@@ -498,7 +485,6 @@ fn a_track_file_only_in_this_packages_asset_map_is_not_checked() {
 /// This package first, then each --with in order: the first package whose
 /// Packing List lists the Track File is used.
 #[test]
-#[allow(deprecated)]
 fn the_first_dependency_whose_packing_list_lists_it_is_used() {
     let report = validate(files("vf"), vec![ov_image_only_in_asset_map(), files("ov")]);
     assert!(
@@ -511,19 +497,6 @@ fn the_first_dependency_whose_packing_list_lists_it_is_used() {
         "{:#?}",
         all(&report)
     );
-    let options = ValidationOptions {
-        skip_disk_checks: true,
-        dependencies: vec![
-            Arc::new(parse(ov_image_only_in_asset_map())),
-            Arc::new(parse(files("ov"))),
-        ],
-        ..Default::default()
-    };
-    let legacy = imferno_core::package::build_report(&parse(files("vf")), &options, None).unwrap();
-    assert!(legacy
-        .cpls
-        .iter()
-        .all(|c| c.unresolved_ancestor_asset_ids.is_empty()));
 }
 
 /// Copy the XML of fixture `name` into `dir`.

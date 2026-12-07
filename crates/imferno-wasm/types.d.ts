@@ -7,90 +7,10 @@
  * spelling. @imferno/node and @imferno/wasm each ship their own copy.
  */
 
-export type RuleValidationReason =
-  | {
-      kind: "unknown_source";
-      variant: string;
-    }
-  | {
-      kind: "matches_nothing";
-    }
-  | {
-      hint: string;
-      kind: "unsupported_pattern";
-    };
 /**
  * A SMPTE IMF UUID, serialised as a bare UUID string (e.g. "0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca85")
  */
 export type ImfUuid = string;
-/**
- * Category of validation issue
- */
-export type Category =
-  | "Structure"
-  | "Schema"
-  | "Reference"
-  | "Asset"
-  | "Timing"
-  | "Encoding"
-  | "Container"
-  | "Audio"
-  | "Video"
-  | "Subtitle"
-  | "Data"
-  | "Metadata"
-  | "Security"
-  | {
-      StudioSpecific: string;
-    };
-/**
- * Severity level of validation issues
- */
-export type Severity = "Info" | "Warning" | "Error" | "Critical";
-/**
- * Which authority produced a validation finding.
- *
- * Encodes the "prose vs XSD" provenance distinction that SMPTE ST 2067-3 §5.1 calls out ("the prose document takes precedence on conflict"), so callers can filter, group, or apply per-source severity overrides without inspecting the code string.
- *
- * Derived from the rule's spec (`Spec::source`): `XSD` rules are `XsdLayer`, `IMFERNO` rules `EngineInternal`, SMPTE specs `ProseRule`.
- */
-export type IssueSource = "XsdLayer" | "ProseRule" | "EngineInternal";
-/**
- * A document whose rules imferno checks.
- */
-export type Spec =
-  | "ST377-1"
-  | "ST377-4"
-  | "ST429-6"
-  | "ST429-8"
-  | "ST429-9"
-  | "ST430-2"
-  | "ST2065-5"
-  | "ST2067-2"
-  | "ST2067-3"
-  | "ST2067-5"
-  | "ST2067-9"
-  | "ST2067-20"
-  | "ST2067-21"
-  | "ST2067-50"
-  | "ST2067-201"
-  | "ST2067-202"
-  | "ST2067-203"
-  | "ST2067-204"
-  | "ST2067-100"
-  | "ST2067-101"
-  | "ST2067-102"
-  | "ST2067-103"
-  | "XSD"
-  | "IMFERNO";
-/**
- * Normative strength of a rule in an edition's text.
- */
-export type Strength = "shall" | "should" | "may" | "deprecated";
-/**
- * Validation profile determining strictness
- */
-export type ValidationProfile = "Minimal" | "SMPTE" | "Custom";
 export type LanguageString =
   | string
   | {
@@ -245,283 +165,96 @@ export type MxfEssenceScan = "counted" | "not_scanned" | "not_read" | "failed";
  */
 export type MxfPartitionKind = "header" | "body" | "footer" | "generic_stream";
 /**
+ * Category of validation issue
+ */
+export type Category =
+  | "Structure"
+  | "Schema"
+  | "Reference"
+  | "Asset"
+  | "Timing"
+  | "Encoding"
+  | "Container"
+  | "Audio"
+  | "Video"
+  | "Subtitle"
+  | "Data"
+  | "Metadata"
+  | "Security"
+  | {
+      StudioSpecific: string;
+    };
+/**
+ * Severity level of validation issues
+ */
+export type Severity = "Info" | "Warning" | "Error" | "Critical";
+/**
+ * Normative strength of a rule in an edition's text.
+ */
+export type Strength = "shall" | "should" | "may" | "deprecated";
+/**
+ * A document whose rules imferno checks.
+ */
+export type Spec =
+  | "ST377-1"
+  | "ST377-4"
+  | "ST429-6"
+  | "ST429-8"
+  | "ST429-9"
+  | "ST430-2"
+  | "ST2065-5"
+  | "ST2067-2"
+  | "ST2067-3"
+  | "ST2067-5"
+  | "ST2067-9"
+  | "ST2067-20"
+  | "ST2067-21"
+  | "ST2067-50"
+  | "ST2067-201"
+  | "ST2067-202"
+  | "ST2067-203"
+  | "ST2067-204"
+  | "ST2067-100"
+  | "ST2067-101"
+  | "ST2067-102"
+  | "ST2067-103"
+  | "XSD"
+  | "IMFERNO";
+/**
  * Per-rule severity override.
  *
  * Mirrors ESLint's `"off"` / `"warn"` / `"error"` vocabulary, extended with the two IMF severity levels.
  */
 export type RuleSeverity = "off" | "info" | "warn" | "error" | "critical";
+/**
+ * The kinds of IMF document that can be validated on their own, named as the CLI's `--as` takes them (`assetmap`, `pkl`, `cpl`, `volindex`, `opl`, `scm`).
+ */
+export type DocumentKind = "assetmap" | "pkl" | "cpl" | "volindex" | "opl" | "scm";
+export type RuleValidationReason =
+  | {
+      kind: "unknown_source";
+      variant: string;
+    }
+  | {
+      kind: "matches_nothing";
+    }
+  | {
+      hint: string;
+      kind: "unsupported_pattern";
+    };
+/**
+ * Which authority produced a validation finding.
+ *
+ * Encodes the "prose vs XSD" provenance distinction that SMPTE ST 2067-3 §5.1 calls out ("the prose document takes precedence on conflict"), so callers can filter, group, or apply per-source severity overrides without inspecting the code string.
+ *
+ * Derived from the rule's spec (`Spec::source`): `XSD` rules are `XsdLayer`, `IMFERNO` rules `EngineInternal`, SMPTE specs `ProseRule`.
+ */
+export type IssueSource = "XsdLayer" | "ProseRule" | "EngineInternal";
+/**
+ * Validation profile determining strictness
+ */
+export type ValidationProfile = "Minimal" | "SMPTE" | "Custom";
 
-/**
- * @deprecated
- * Legacy report summary. Deprecated since v2.3.0.
- *
- * Use `ValidationResult` from `validate()` or `Imferno::parse_and_validate()` instead. `ImfReport` is a lossy summary that drops essence descriptors, locales, content versions, and other parsed data from the package.
- */
-export interface ImfReport {
-  cpls: CplReport[];
-  package: PackageSummary;
-  /**
-   * Keys of the `rules` option that select no rule (typos, unknown editions); they were ignored. Absent when every key matched.
-   */
-  ruleWarnings?: RuleValidationWarning[];
-  validation: ValidationReport;
-}
-export interface CplReport {
-  /**
-   * Application profile, e.g. "App2E_2021", "App2E_2014", "App5"
-   */
-  applicationProfile?: string | null;
-  /**
-   * CPL-level edit rate, e.g. "24000/1001"
-   */
-  editRate?: string | null;
-  id: string;
-  /**
-   * True if this CPL references track files not present in the current package (supplemental IMP)
-   */
-  isSupplemental: boolean;
-  markers: CplMarker[];
-  /**
-   * Number of segments in this CPL
-   */
-  segmentCount: number;
-  /**
-   * Virtual tracks (sequences) merged across all segments
-   */
-  sequences: CplSequence[];
-  /**
-   * Timecode start address, e.g. "01:00:00:00"
-   */
-  timecodeStart?: string | null;
-  title: string;
-  /**
-   * Track file UUIDs referenced in this CPL that are not in the current package's AssetMap. These must be resolved from an ancestor package.
-   */
-  unresolvedAncestorAssetIds: string[];
-}
-export interface CplMarker {
-  annotation?: string | null;
-  label: string;
-  offset: number;
-}
-export interface CplSequence {
-  /**
-   * Audio channel count (e.g. 2, 6, 8) — only for audio sequences
-   */
-  channelCount?: number | null;
-  id: string;
-  /**
-   * RFC 5646 language tag extracted from the essence descriptor (e.g. "en", "fr")
-   */
-  language?: string | null;
-  resources: CplResource[];
-  /**
-   * MCA soundfield label (e.g. "5.1", "7.1", "Atmos") — only for audio sequences
-   */
-  soundfield?: string | null;
-  trackId: string;
-  /**
-   * Sequence type: "MainImage", "MainAudio", "Subtitles", etc.
-   */
-  type: string;
-}
-export interface CplResource {
-  /**
-   * Edit rate as "N/D" string, e.g. "24000/1001"
-   */
-  editRate?: string | null;
-  entryPoint?: number | null;
-  id: string;
-  intrinsicDuration: number;
-  sourceDuration?: number | null;
-  sourceEncoding?: string | null;
-  trackFileId?: string | null;
-}
-export interface PackageSummary {
-  assetCount: number;
-  assetMapId: string;
-  cplCount: number;
-  creator?: string | null;
-  issueDate: string;
-  issuer?: string | null;
-  pklCount: number;
-  scmCount: number;
-  sidecarCount: number;
-  unreferencedAssets: UnreferencedAsset[];
-  volumeIndex: number;
-}
-export interface UnreferencedAsset {
-  id: string;
-  path: string;
-}
-/**
- * A diagnostic about a `RulesConfig` key that the engine couldn't match.
- *
- * Produced by `RulesConfig::validate`. Operators can use these at config-load time to catch typos before any validation work runs.
- */
-export interface RuleValidationWarning {
-  /**
-   * The configured key that triggered the warning.
-   */
-  key: string;
-  reason: RuleValidationReason;
-}
-/**
- * Comprehensive validation report
- */
-export interface ValidationReport {
-  /**
-   * Critical issues that prevent usage
-   */
-  critical: ValidationIssue[];
-  /**
-   * Errors that must be fixed for compliance
-   */
-  errors: ValidationIssue[];
-  /**
-   * Informational issues
-   */
-  info: ValidationIssue[];
-  /**
-   * Whether the package is compliant with base SMPTE standards
-   */
-  isCompliant: boolean;
-  /**
-   * Whether everything in the package was validated. False when a finding says part of it was not (e.g. `IMFERNO:Cpl/ExtensionSequenceNotValidated` for S-ADM audio): then `isCompliant` only covers what was checked. A rule override that switches such a finding `off` moves it to `suppressed` but keeps this false.
-   */
-  isFullyValidated: boolean;
-  /**
-   * Whether the package is playable despite issues
-   */
-  isPlayable: boolean;
-  profile: ValidationProfile;
-  /**
-   * Issues that were suppressed by a `RuleSeverity::Off` override. They do not count toward `isPlayable` or `isCompliant`, nor toward the error count and summary; they exist so operators can debug their `RulesConfig` (`--show-suppressed`) without re-running validation. Each names the rule key that matched in its context, under `suppressed_by` (`suppressedBy` in the JavaScript packages).
-   *
-   * Skipped during serialisation when empty so reports without suppressed rules keep the previous on-wire shape.
-   */
-  suppressed?: ValidationIssue[];
-  /**
-   * Timestamp of validation
-   */
-  timestamp: string;
-  /**
-   * Warnings that should be addressed
-   */
-  warnings: ValidationIssue[];
-}
-/**
- * A single validation finding.
- *
- * Created only through `ValidationIssue::from_rule`: severity, category, clause and display code all come from the rule table row of the edition that was applied.
- */
-export interface ValidationIssue {
-  /**
-   * Other `Location`s when this issue represents an aggregation of multiple identical-code occurrences (see `ValidationReport::aggregate`). Empty for fresh, un-aggregated issues. Skipped during serialisation when empty.
-   */
-  additionalInstances?: Location[];
-  category: Category;
-  /**
-   * Clause of that edition the rule comes from (empty for pseudo-specs without clauses).
-   */
-  clause: string;
-  /**
-   * Display code: `SPEC:EDITION:CLAUSE/Name`, with the edition actually applied (e.g. `ST2067-3:2016:7.2/SegmentDuration`).
-   */
-  code: string;
-  /**
-   * Additional context
-   */
-  context: {
-    [k: string]: string | undefined;
-  };
-  /**
-   * Technical detail behind the message: the values, identifiers, URIs, file paths and clause text a person needs to locate or verify the finding. Shown after the message and the suggestion.
-   */
-  detail?: string | null;
-  /**
-   * Edition of the spec that was applied (`"2016"`; empty for single-edition pseudo-specs).
-   */
-  edition: string;
-  location: Location;
-  /**
-   * What is wrong, in one short plain sentence for a person to read.
-   */
-  message: string;
-  /**
-   * Stable, edition-free rule id (`ST2067-3/SegmentDuration`).
-   */
-  rule: string;
-  severity: Severity;
-  source: IssueSource;
-  spec: Spec;
-  strength: Strength;
-  /**
-   * What to do about it.
-   */
-  suggestion?: string | null;
-}
-/**
- * Where a finding is, as precisely as imferno knows.
- *
- * - `file`: the file in the package (relative to the package root once the package has been validated): the CPL, Packing List, Asset Map, Volume Index, OPL, SCM or MXF Track File the finding is about. - `line` and `column` (1-based): the start tag of the element in an XML file, filled in from `path` after validation. - `path`: the element path in an XML file, by local names, with `[n]` (1-based) for the n-th of several siblings of one name, e.g. `CompositionPlaylist/LocaleList/Locale[1]/RegionList/Region[1]`. A rule may also name an element by its Id (`EssenceDescriptor[Id=urn:uuid:…]`) or anywhere in the file (`//Resource[Id=…]`, see `xml_where`); after validation such a path is rewritten by position. In an MXF file, `path` is the header metadata set the finding is about, by its class: `Class`, `Class[n]` (the n-th, from 1) or `Class[InstanceID=urn:uuid:…]`. - `offset`: the byte offset in an MXF file of what the finding is about: the key of the header metadata set, partition pack, index table segment, essence item or Random Index Pack. - `cplId`, `segment` (0-based), `sequenceId`, `resourceId`: the place in a composition; `resourceId` is either the 0-based index of the Resource in its Sequence or the Resource's Id.
- *
- * `Location::where_text` says all of it in one line for a person.
- */
-export interface Location {
-  /**
-   * Column (1-based, in bytes) of the element's start tag in the XML file
-   */
-  column?: number | null;
-  /**
-   * CPL filename if applicable
-   */
-  cplFilename?: string | null;
-  /**
-   * CPL UUID if applicable
-   */
-  cplId?: ImfUuid | null;
-  /**
-   * CPL content title if applicable
-   */
-  cplTitle?: string | null;
-  /**
-   * File path if applicable
-   */
-  file?: string | null;
-  /**
-   * Line (1-based) of the element in the XML file
-   */
-  line?: number | null;
-  /**
-   * Byte offset in an MXF file of what the finding is about
-   */
-  offset?: number | null;
-  /**
-   * Element path in the XML file (see `Location`)
-   */
-  path?: string | null;
-  /**
-   * Resource UUID if applicable
-   */
-  resourceId?: string | null;
-  /**
-   * Segment index (0-based)
-   */
-  segment?: number | null;
-  /**
-   * Segment Id (`urn:uuid:…`) if applicable
-   */
-  segmentId?: string | null;
-  /**
-   * Sequence UUID if applicable
-   */
-  sequenceId?: string | null;
-  /**
-   * Timecode if applicable
-   */
-  timecode?: string | null;
-}
 /**
  * High-level IMF package representation.
  *
@@ -1849,12 +1582,194 @@ export interface RulesConfig {
  * This is the primary return type — contains the full parsed package and all validation findings.
  */
 export interface ValidationResult {
+  /**
+   * The one document validated on its own (`validate_document`): its kind and file name. `package` then holds just that document, and the checks that need the rest of the package did not run (`IMFERNO:Package/PackageChecksNotRun`). Absent for a package.
+   */
+  document?: ValidatedDocument | null;
   package: Imferno;
   /**
    * Keys of the `rules` option that select no rule (typos, unknown editions); they were ignored. Absent when every key matched.
    */
   ruleWarnings?: RuleValidationWarning[];
   validation: ValidationReport;
+}
+/**
+ * The document validated on its own (see `ValidationResult::document`).
+ */
+export interface ValidatedDocument {
+  kind: DocumentKind;
+  /**
+   * Its file name, as the findings name it.
+   */
+  name: string;
+}
+/**
+ * A diagnostic about a `RulesConfig` key that the engine couldn't match.
+ *
+ * Produced by `RulesConfig::validate`. Operators can use these at config-load time to catch typos before any validation work runs.
+ */
+export interface RuleValidationWarning {
+  /**
+   * The configured key that triggered the warning.
+   */
+  key: string;
+  reason: RuleValidationReason;
+}
+/**
+ * Comprehensive validation report
+ */
+export interface ValidationReport {
+  /**
+   * Critical issues that prevent usage
+   */
+  critical: ValidationIssue[];
+  /**
+   * Errors that must be fixed for compliance
+   */
+  errors: ValidationIssue[];
+  /**
+   * Informational issues
+   */
+  info: ValidationIssue[];
+  /**
+   * Whether the package is compliant with base SMPTE standards
+   */
+  isCompliant: boolean;
+  /**
+   * Whether everything in the package was validated. False when a finding says part of it was not (e.g. `IMFERNO:Cpl/ExtensionSequenceNotValidated` for S-ADM audio): then `isCompliant` only covers what was checked. A rule override that switches such a finding `off` moves it to `suppressed` but keeps this false.
+   */
+  isFullyValidated: boolean;
+  /**
+   * Whether the package is playable despite issues
+   */
+  isPlayable: boolean;
+  profile: ValidationProfile;
+  /**
+   * Issues that were suppressed by a `RuleSeverity::Off` override. They do not count toward `isPlayable` or `isCompliant`, nor toward the error count and summary; they exist so operators can debug their `RulesConfig` (`--show-suppressed`) without re-running validation. Each names the rule key that matched in its context, under `suppressed_by` (`suppressedBy` in the JavaScript packages).
+   *
+   * Skipped during serialisation when empty so reports without suppressed rules keep the previous on-wire shape.
+   */
+  suppressed?: ValidationIssue[];
+  /**
+   * Timestamp of validation
+   */
+  timestamp: string;
+  /**
+   * Warnings that should be addressed
+   */
+  warnings: ValidationIssue[];
+}
+/**
+ * A single validation finding.
+ *
+ * Created only through `ValidationIssue::from_rule`: severity, category, clause and display code all come from the rule table row of the edition that was applied.
+ */
+export interface ValidationIssue {
+  /**
+   * Other `Location`s when this issue represents an aggregation of multiple identical-code occurrences (see `ValidationReport::aggregate`). Empty for fresh, un-aggregated issues. Skipped during serialisation when empty.
+   */
+  additionalInstances?: Location[];
+  category: Category;
+  /**
+   * Clause of that edition the rule comes from (empty for pseudo-specs without clauses).
+   */
+  clause: string;
+  /**
+   * Display code: `SPEC:EDITION:CLAUSE/Name`, with the edition actually applied (e.g. `ST2067-3:2016:7.2/SegmentDuration`).
+   */
+  code: string;
+  /**
+   * Additional context
+   */
+  context: {
+    [k: string]: string | undefined;
+  };
+  /**
+   * Technical detail behind the message: the values, identifiers, URIs, file paths and clause text a person needs to locate or verify the finding. Shown after the message and the suggestion.
+   */
+  detail?: string | null;
+  /**
+   * Edition of the spec that was applied (`"2016"`; empty for single-edition pseudo-specs).
+   */
+  edition: string;
+  location: Location;
+  /**
+   * What is wrong, in one short plain sentence for a person to read.
+   */
+  message: string;
+  /**
+   * Stable, edition-free rule id (`ST2067-3/SegmentDuration`).
+   */
+  rule: string;
+  severity: Severity;
+  source: IssueSource;
+  spec: Spec;
+  strength: Strength;
+  /**
+   * What to do about it.
+   */
+  suggestion?: string | null;
+}
+/**
+ * Where a finding is, as precisely as imferno knows.
+ *
+ * - `file`: the file in the package (relative to the package root once the package has been validated): the CPL, Packing List, Asset Map, Volume Index, OPL, SCM or MXF Track File the finding is about. - `line` and `column` (1-based): the start tag of the element in an XML file, filled in from `path` after validation. - `path`: the element path in an XML file, by local names, with `[n]` (1-based) for the n-th of several siblings of one name, e.g. `CompositionPlaylist/LocaleList/Locale[1]/RegionList/Region[1]`. A rule may also name an element by its Id (`EssenceDescriptor[Id=urn:uuid:…]`) or anywhere in the file (`//Resource[Id=…]`, see `xml_where`); after validation such a path is rewritten by position. In an MXF file, `path` is the header metadata set the finding is about, by its class: `Class`, `Class[n]` (the n-th, from 1) or `Class[InstanceID=urn:uuid:…]`. - `offset`: the byte offset in an MXF file of what the finding is about: the key of the header metadata set, partition pack, index table segment, essence item or Random Index Pack. - `cplId`, `segment` (0-based), `sequenceId`, `resourceId`: the place in a composition; `resourceId` is either the 0-based index of the Resource in its Sequence or the Resource's Id.
+ *
+ * `Location::where_text` says all of it in one line for a person.
+ */
+export interface Location {
+  /**
+   * Column (1-based, in bytes) of the element's start tag in the XML file
+   */
+  column?: number | null;
+  /**
+   * CPL filename if applicable
+   */
+  cplFilename?: string | null;
+  /**
+   * CPL UUID if applicable
+   */
+  cplId?: ImfUuid | null;
+  /**
+   * CPL content title if applicable
+   */
+  cplTitle?: string | null;
+  /**
+   * File path if applicable
+   */
+  file?: string | null;
+  /**
+   * Line (1-based) of the element in the XML file
+   */
+  line?: number | null;
+  /**
+   * Byte offset in an MXF file of what the finding is about
+   */
+  offset?: number | null;
+  /**
+   * Element path in the XML file (see `Location`)
+   */
+  path?: string | null;
+  /**
+   * Resource UUID if applicable
+   */
+  resourceId?: string | null;
+  /**
+   * Segment index (0-based)
+   */
+  segment?: number | null;
+  /**
+   * Segment Id (`urn:uuid:…`) if applicable
+   */
+  segmentId?: string | null;
+  /**
+   * Sequence UUID if applicable
+   */
+  sequenceId?: string | null;
+  /**
+   * Timecode if applicable
+   */
+  timecode?: string | null;
 }
 
 /**
@@ -1902,7 +1817,7 @@ export interface ValidateOptions {
   aggregateRepeats?: boolean;
   /**
    * Packages this one depends on, such as the original package of a
-   * supplemental package: each its XML files, as `validate` takes them.
+   * supplemental package: each its XML files, as `validatePackage` takes them.
    * CPL track files are looked up in this package first, then in each of
    * these in order: the first package whose Packing List lists the track
    * file is used. Findings about those packages themselves are not

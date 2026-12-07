@@ -807,7 +807,7 @@ mod tests {
             skip_disk_checks: true,
             ..Default::default()
         };
-        let result = crate::package::validate(files, &options);
+        let result = crate::package::validate_package(files, &options);
         let js = to_js_json(&result).unwrap();
 
         fn snake_keys(v: &Value, path: &str, out: &mut Vec<String>) {

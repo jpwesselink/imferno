@@ -6,7 +6,7 @@ use std::path::Path;
 
 /// Largest XML document read into memory: package XML documents are far
 /// smaller; a larger file is not one.
-pub(crate) const MAX_XML_LEN: u64 = 64 * 1024 * 1024;
+pub const MAX_XML_LEN: u64 = 64 * 1024 * 1024;
 
 /// Open `path` for reading, only if it is a regular file.
 ///

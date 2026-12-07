@@ -5,7 +5,7 @@
 
 import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
-import { validate, formatReport, getVersion } from '../index.js';
+import { validatePackage, formatReport, getVersion } from '../index.js';
 
 const dir = process.argv[2];
 if (!dir) {
@@ -23,7 +23,7 @@ for (const name of readdirSync(dir)) {
 
 console.log(`imferno ${await getVersion()}\n`);
 
-const result = await validate(files, { app2eSpec: 'auto' });
+const result = await validatePackage(files, null, { app2eSpec: 'auto' });
 console.log(await formatReport(result));
 
 for (const cpl of Object.values(result.package.compositionPlaylists)) {

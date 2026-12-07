@@ -3,8 +3,10 @@
 // contract.test.mjs runs. A failure here means the public signatures changed.
 import * as api from "../index";
 import type {
-  ImfReport,
+  DocumentInput,
+  DocumentValidateOptions,
   Imferno,
+  PackageInput,
   PathValidateOptions,
   RuleInfo,
   SarifLog,
@@ -33,25 +35,37 @@ type FnsWithAny = { [K in Fns]: AnyInSignature<(typeof api)[K]> extends true ? K
 assert<Equals<FnsWithAny, never>>();
 
 // Return types — exactly the generated types, synchronous (no Promise).
-assert<Equals<ReturnType<typeof api.validate>, ValidationResult>>();
-assert<Equals<ReturnType<typeof api.validatePath>, ValidationResult>>();
-assert<Equals<ReturnType<typeof api.validateUri>, ValidationResult>>();
+const fromFiles: ValidationResult = api.validatePackage({ "ASSETMAP.xml": "<AssetMap/>" });
+const fromPath: ValidationResult = api.validatePackage({ path: "x" });
+const fromUri: ValidationResult = api.validatePackage({ uri: "s3://b/p/" });
+const later: Promise<ValidationResult> = api.validatePackageAsync({ path: "x" });
+void fromFiles, fromPath, fromUri, later;
+assert<Equals<ReturnType<typeof api.validateDocument>, ValidationResult>>();
+assert<Equals<ReturnType<typeof api.validateAssetMap>, ValidationResult>>();
+assert<Equals<ReturnType<typeof api.validatePkl>, ValidationResult>>();
+assert<Equals<ReturnType<typeof api.validateCpl>, ValidationResult>>();
+assert<Equals<ReturnType<typeof api.validateVolIndex>, ValidationResult>>();
+assert<Equals<ReturnType<typeof api.validateOpl>, ValidationResult>>();
+assert<Equals<ReturnType<typeof api.validateScm>, ValidationResult>>();
+assert<Equals<Parameters<typeof api.validateDocument>[0], DocumentInput>>();
+assert<Equals<DocumentInput, string | { path: string }>>();
+assert<Equals<PackageInput, Record<string, string> | { path: string } | { uri: string }>>();
 assert<Equals<ReturnType<typeof api.parsePackage>, Imferno>>();
 assert<Equals<ReturnType<typeof api.parsePackageFromPath>, Imferno>>();
-assert<Equals<ReturnType<typeof api.buildReport>, ImfReport>>();
-assert<Equals<ReturnType<typeof api.buildReportFromPath>, ImfReport>>();
-assert<Equals<ReturnType<typeof api.buildReportFromUri>, ImfReport>>();
 assert<Equals<ReturnType<typeof api.formatReport>, string>>();
-assert<Equals<Parameters<typeof api.formatReport>, [report: ValidationResult | ImfReport]>>();
+assert<Equals<Parameters<typeof api.formatReport>, [report: ValidationResult]>>();
 assert<Equals<ReturnType<typeof api.listRules>, RuleInfo[]>>();
 assert<Equals<ReturnType<typeof api.toSarif>, SarifLog>>();
 assert<Equals<Parameters<typeof api.toSarif>, [report: ValidationResult | ValidationReport]>>();
 assert<Equals<ReturnType<typeof api.getVersion>, string>>();
 
 // Option parameters.
-assert<Equals<Parameters<typeof api.validate>[1], ValidateOptions | undefined | null>>();
-assert<Equals<Parameters<typeof api.validatePath>[1], PathValidateOptions | undefined | null>>();
-assert<Equals<Parameters<typeof api.validateUri>[1], UriValidateOptions | undefined | null>>();
+assert<Equals<Parameters<typeof api.validateDocument>[1], DocumentValidateOptions | undefined | null>>();
+assert<Equals<Parameters<typeof api.validateCpl>[1], DocumentValidateOptions | undefined | null>>();
+declare const pathOptions: PathValidateOptions;
+declare const uriOptions: UriValidateOptions;
+api.validatePackage({ path: "x" }, pathOptions);
+api.validatePackage({ uri: "x" }, uriOptions);
 
 // Field-level spot checks of the serialised shape (camelCase field names).
 declare const r: ValidationResult;
@@ -64,19 +78,27 @@ if (issue) {
   void sev, code, cplId;
 }
 const cplCount: number = Object.keys(r.package.compositionPlaylists).length;
-void compliant, cplCount;
+const kind: "assetmap" | "pkl" | "cpl" | "volindex" | "opl" | "scm" | undefined = r.document?.kind;
+void compliant, cplCount, kind;
 
 // Options reject unknown spec editions and severities.
 // @ts-expect-error — not a core spec edition
-api.validate({}, { coreSpec: "v2019" });
+api.validatePackage({}, { coreSpec: "v2019" });
 // @ts-expect-error — not an App #2E edition
-api.validate({}, { app2eSpec: "v2021" });
+api.validatePackage({}, { app2eSpec: "v2021" });
 // @ts-expect-error — not a rule severity
-api.validate({}, { rules: { SegmentDuration: "fatal" } });
+api.validatePackage({}, { rules: { SegmentDuration: "fatal" } });
 // @ts-expect-error — skipDiskChecks only applies to on-disk packages
-api.validate({}, { skipDiskChecks: true });
-api.validatePath("x", { coreSpec: "v2020", app2eSpec: "none", skipDiskChecks: true, rules: { "XSD/*": "off" } });
-api.validateUri("s3://b/p/", { credentials: { accessKeyId: "a", secretAccessKey: "s" } });
+api.validatePackage({ "ASSETMAP.xml": "" }, { skipDiskChecks: true });
+// @ts-expect-error — credentials only apply to a URI
+api.validatePackage({ path: "x" }, { credentials: { accessKeyId: "a", secretAccessKey: "s" } });
+// @ts-expect-error — one document has no packages it depends on
+api.validateDocument("<x/>", { with: [] });
+// @ts-expect-error — one document is not read from a URI
+api.validateDocument({ uri: "x" });
+api.validatePackage({ path: "x" }, { coreSpec: "v2020", app2eSpec: "none", skipDiskChecks: true, rules: { "XSD/*": "off" } });
+api.validatePackage({ uri: "s3://b/p/" }, { credentials: { accessKeyId: "a", secretAccessKey: "s" } });
+api.validateCpl({ path: "CPL.xml" }, { cplSpec: "v2016", rules: { "XSD/*": "off" } });
 
 // `codes` is re-exported from the main entry.
 const c: "ST2067-2/FileNotFound" = api.codes.ST2067_2.FileNotFound;

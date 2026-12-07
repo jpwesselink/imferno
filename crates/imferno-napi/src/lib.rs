@@ -1,10 +1,13 @@
 //! Native Node.js bindings for imferno — SMPTE ST 2067 IMF validator.
 //!
-//! Provides `buildReport` / `buildReportFromPath` / `buildReportFromUri`,
-//! `validate` / `validatePath` / `validateUri`, `formatReport`, and `getVersion`.
-//! The entry points that read a package from disk hash its assets in parallel
-//! (like the CLI) and have `…Async` variants that run on the libuv thread pool
-//! and return a Promise, so a large package does not block the event loop.
+//! Provides `validatePackage` (a package in memory, on disk or at a URI)
+//! and its `validatePackageAsync` variant, `validateDocument` and the typed
+//! `validateAssetMap`, `validatePkl`, `validateCpl`, `validateVolIndex`,
+//! `validateOpl`, `validateScm` (one document on its own), `parsePackage`,
+//! `formatReport`, `toSarif`, `listRules` and `getVersion`. A package read
+//! from disk has its assets hashed in parallel (like the CLI);
+//! `validatePackageAsync` runs on the libuv thread pool and returns a
+//! Promise, so a large package does not block the event loop.
 //!
 //! Platform binaries are published to npm under the `@imferno/node-<platform>`
 //! scope (e.g. `@imferno/node-darwin-arm64`); the wrapper at `@imferno/node`
@@ -16,10 +19,9 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, OnceLock};
 
-#[allow(deprecated)]
 use imferno_core::package::{
-    build_report, build_report_parallel, format_json_report, parse_binding_options,
-    validate as validate_package, validate_parallel, HashProgressTracker, Imferno, OptionScope,
+    format_json_report, parse_binding_options, validate_document_named, validate_package,
+    validate_package_parallel, DocumentKind, HashProgressTracker, Imferno, OptionScope,
     ValidationOptions,
 };
 use napi::bindgen_prelude::AsyncTask;
@@ -53,99 +55,15 @@ pub fn list_rules_js() -> serde_json::Value {
 }
 
 // =============================================================================
-// Build report (string-based) — DEPRECATED, use validate() instead
-// =============================================================================
-
-/// Validate an IMF package from in-memory XML strings, returning the legacy
-/// `ImfReport` summary. Prefer `validate` for new code.
-///
-/// Disk checks are always skipped (there is no package on disk): the MXF
-/// Track Files are not read, so the result carries an
-/// `IMFERNO:Package/DiskChecksNotRun` notice and `isFullyValidated` is false.
-///
-/// @param files - A map of filename to XML content (e.g. `{ "ASSETMAP.xml": "..." }`)
-/// @param options - Optional validation options (`coreSpec`, `cplSpec`, `iabSpec`, `app2eSpec`, `rules`, `aggregateRepeats`)
-/// @returns An `ImfReport` with `package`, `cpls`, and `validation` fields.
-/// @throws If the package cannot be parsed or the options are invalid.
-#[allow(deprecated)]
-#[napi(
-    js_name = "buildReport",
-    ts_args_type = "files: Record<string, string>, options?: ValidateOptions | undefined | null",
-    ts_return_type = "ImfReport"
-)]
-pub fn build_report_js(
-    files: HashMap<String, String>,
-    options: Option<serde_json::Value>,
-) -> napi::Result<serde_json::Value> {
-    // In-memory XML: the parser turns the disk checks off (no disk).
-    let validation_options = options_for(options.as_ref(), OptionScope::InMemory)?;
-
-    let package = Imferno::parse(files)
-        .map_err(|e| napi::Error::from_reason(format!("Failed to parse IMF package: {}", e)))?;
-
-    let report =
-        build_report(&package, &validation_options, None).map_err(napi::Error::from_reason)?;
-
-    to_json(&report)
-}
-
-// =============================================================================
-// Build report (path-based) — DEPRECATED, use validatePath() instead
-// =============================================================================
-
-/// Validate an IMF package directory on disk, returning the legacy
-/// `ImfReport` summary. Prefer `validatePath` for new code.
-///
-/// Hashes the assets in parallel and blocks until done; see
-/// `buildReportFromPathAsync`.
-///
-/// @param path - Path to the IMP directory
-/// @param options - Optional validation options (`coreSpec`, `cplSpec`, `iabSpec`, `app2eSpec`, `skipDiskChecks`, `skipHashes`, `rules`, `aggregateRepeats`)
-/// @returns An `ImfReport` with `package`, `cpls`, and `validation` fields.
-/// @throws If the directory cannot be read, the package cannot be parsed, or the options are invalid.
-#[napi(
-    js_name = "buildReportFromPath",
-    ts_args_type = "path: string, options?: PathValidateOptions | undefined | null",
-    ts_return_type = "ImfReport"
-)]
-pub fn build_report_from_path(
-    path: String,
-    options: Option<serde_json::Value>,
-) -> napi::Result<serde_json::Value> {
-    Job::BuildReportFromPath.run(&path, options.as_ref())
-}
-
-/// `buildReportFromPath` on the libuv thread pool: the event loop keeps
-/// running while the assets are hashed.
-///
-/// @param path - Path to the IMP directory
-/// @param options - Optional validation options, as for `buildReportFromPath`
-/// @returns A Promise of the `ImfReport`; rejects where `buildReportFromPath` throws.
-#[napi(
-    js_name = "buildReportFromPathAsync",
-    ts_args_type = "path: string, options?: PathValidateOptions | undefined | null",
-    ts_return_type = "Promise<ImfReport>"
-)]
-pub fn build_report_from_path_async(
-    path: String,
-    options: Option<serde_json::Value>,
-) -> AsyncTask<JobTask> {
-    JobTask::new(Job::BuildReportFromPath, path, options)
-}
-
-// =============================================================================
-// Format report — pretty-print an ImfReport as a human-readable string
+// Format report — pretty-print a ValidationResult as a human-readable string
 // =============================================================================
 
 /// Pretty-print a validation result as a human-readable string.
 ///
-/// @param report - The object returned by `validate*`, or (legacy) by `buildReport*`
+/// @param report - The object returned by `validatePackage*`, `validateDocument` or a typed document function
 /// @returns A formatted plain-text report.
-/// @throws If `report` is neither a `ValidationResult` nor an `ImfReport`.
-#[napi(
-    js_name = "formatReport",
-    ts_args_type = "report: ValidationResult | ImfReport"
-)]
+/// @throws If `report` is not a `ValidationResult`.
+#[napi(js_name = "formatReport", ts_args_type = "report: ValidationResult")]
 pub fn format_report_js(report: serde_json::Value) -> napi::Result<String> {
     format_json_report(report).map_err(napi::Error::from_reason)
 }
@@ -160,7 +78,7 @@ pub fn format_report_js(report: serde_json::Value) -> napi::Result<String> {
 /// points at the applied edition's clause in that edition's taxonomy
 /// (`ST2067-3:2016`).
 ///
-/// @param report - The object returned by `validate*` (or its `validation`)
+/// @param report - The object a `validate*` function returned (or its `validation`)
 /// @returns A SARIF 2.1.0 log object.
 /// @throws If `report` is not a validation result or report.
 #[napi(
@@ -209,238 +127,365 @@ pub fn parse_package_from_path(path: String) -> napi::Result<serde_json::Value> 
 }
 
 // =============================================================================
-// VALIDATE — parse + validate, returns { package, validation }
+// VALIDATE PACKAGE — parse + validate, returns { package, validation }
 // =============================================================================
 
-/// Parse and validate an IMF package from in-memory XML strings. This is the
-/// recommended entry point.
+/// Parse and validate an IMF package. This is the recommended entry point
+/// for a package. `input` is one of:
 ///
-/// Parse failures are reported as findings in `validation`, not thrown.
-/// Disk checks are always skipped (there is no package on disk): the MXF
-/// Track Files are not read, so the result carries an
-/// `IMFERNO:Package/DiskChecksNotRun` notice and `isFullyValidated` is false.
+/// - the package's XML files in memory (file name to XML text): only the
+///   XML is checked, so the result carries an
+///   `IMFERNO:Package/DiskChecksNotRun` notice and `isFullyValidated` is
+///   false;
+/// - `{ path }`, a package directory: like the CLI, every asset's presence
+///   and size is checked and hashed against its Packing List `<Hash>`
+///   unless `skipHashes` (or `skipDiskChecks`) is set, and the MXF checks
+///   run;
+/// - `{ uri }`: a `file://` URI, a bare path, or (when built with the
+///   `aws-s3` feature, as the prebuilt npm binaries are) `s3://bucket/prefix/`.
+///   A local package gets the disk checks of `{ path }`; an `s3://`
+///   package has only its XML read (`DiskChecksNotRun`).
 ///
-/// @param files - A map of filename to XML content
-/// @param options - Optional validation options
-/// @returns `{ package, validation }` — the full parsed package and all findings.
-/// @throws Only if the options are invalid (wrong type, unknown key).
-#[napi(
-    js_name = "validate",
-    ts_args_type = "files: Record<string, string>, options?: ValidateOptions | undefined | null",
-    ts_return_type = "ValidationResult"
-)]
-pub fn validate_js(
-    files: HashMap<String, String>,
-    options: Option<serde_json::Value>,
-) -> napi::Result<serde_json::Value> {
-    // In-memory XML: the parser turns the disk checks off (no disk).
-    let validation_options = options_for(options.as_ref(), OptionScope::InMemory)?;
-
-    let result = validate_package(files, &validation_options);
-    to_json(&result)
-}
-
-/// Parse and validate an IMF package directory on disk.
-///
-/// Like the CLI, checks every asset's presence and size and hashes it against
-/// its Packing List `<Hash>` unless `skipHashes` (or `skipDiskChecks`) is set.
 /// Hashing reads every asset (several at a time) and blocks until done; use
-/// `validatePathAsync` to keep the event loop running.
+/// `validatePackageAsync` to keep the event loop running.
 ///
-/// @param path - Path to the IMP directory
-/// @param options - Optional validation options
-/// @returns `{ package, validation }` — the full parsed package and all findings.
-/// @throws If the directory cannot be read or the options are invalid
-///   (wrong type, unknown key).
-#[napi(
-    js_name = "validatePath",
-    ts_args_type = "path: string, options?: PathValidateOptions | undefined | null",
-    ts_return_type = "ValidationResult"
-)]
-pub fn validate_path_js(
-    path: String,
+/// @param input - The XML files, `{ path }` or `{ uri }`
+/// @param options - Optional validation options (`skipDiskChecks` and `skipHashes` for `{ path }` and `{ uri }`, `credentials` for `{ uri }`)
+/// @returns `{ package, validation }` — the full parsed package and all findings. Parse failures are findings, not thrown.
+/// @throws If the directory or URI cannot be read, or the input or options are invalid (wrong type, unknown key).
+#[napi(js_name = "validatePackage", skip_typescript)]
+pub fn validate_package_js(
+    input: serde_json::Value,
     options: Option<serde_json::Value>,
 ) -> napi::Result<serde_json::Value> {
-    Job::ValidatePath.run(&path, options.as_ref())
+    Job::from_input(input)?.run(options.as_ref())
 }
 
-/// `validatePath` on the libuv thread pool: the event loop keeps running
-/// while the assets are hashed. Same result as `validatePath`.
-///
-/// @param path - Path to the IMP directory
-/// @param options - Optional validation options, as for `validatePath`
-/// @returns A Promise of `{ package, validation }`; rejects where `validatePath` throws.
-#[napi(
-    js_name = "validatePathAsync",
-    ts_args_type = "path: string, options?: PathValidateOptions | undefined | null",
-    ts_return_type = "Promise<ValidationResult>"
-)]
-pub fn validate_path_async(path: String, options: Option<serde_json::Value>) -> AsyncTask<JobTask> {
-    JobTask::new(Job::ValidatePath, path, options)
-}
-
-// =============================================================================
-// URI-based variants (file://, s3://, bare paths)
-// =============================================================================
-
-/// Build the legacy `ImfReport` summary from a URI. Accepts the same URI forms
-/// as `validateUri`; prefer `validateUri` for new code.
-///
-/// @param uri - Path or URI to the IMP
-/// @param options - Optional validation options
-/// @returns An `ImfReport` with `package`, `cpls`, and `validation` fields.
-/// @throws If the URI cannot be read, the package cannot be parsed, or the options are invalid.
-#[napi(
-    js_name = "buildReportFromUri",
-    ts_args_type = "uri: string, options?: UriValidateOptions | undefined | null",
-    ts_return_type = "ImfReport"
-)]
-pub fn build_report_from_uri(
-    uri: String,
-    options: Option<serde_json::Value>,
-) -> napi::Result<serde_json::Value> {
-    Job::BuildReportFromUri.run(&uri, options.as_ref())
-}
-
-/// `buildReportFromUri` on the libuv thread pool.
-///
-/// @param uri - Path or URI to the IMP
-/// @param options - Optional validation options, as for `buildReportFromUri`
-/// @returns A Promise of the `ImfReport`; rejects where `buildReportFromUri` throws.
-#[napi(
-    js_name = "buildReportFromUriAsync",
-    ts_args_type = "uri: string, options?: UriValidateOptions | undefined | null",
-    ts_return_type = "Promise<ImfReport>"
-)]
-pub fn build_report_from_uri_async(
-    uri: String,
-    options: Option<serde_json::Value>,
-) -> AsyncTask<JobTask> {
-    JobTask::new(Job::BuildReportFromUri, uri, options)
-}
-
-/// Parse and validate an IMF package from a URI.
-///
-/// Accepts `file://` URIs, bare filesystem paths, and (when built with the
-/// `aws-s3` feature, as the prebuilt npm binaries are) `s3://bucket/prefix/`.
-/// Local packages get the disk checks of `validatePath`. An `s3://` package
-/// has only its XML read: presence, size and hash checks are not run, the
-/// result says so with an `IMFERNO:Package/DiskChecksNotRun` notice, and
-/// `isFullyValidated` is false.
-///
-/// @param uri - Path or URI to the IMP
-/// @param options - Optional validation options (plus `credentials` for S3)
-/// @returns `{ package, validation }` — the full parsed package and all findings.
-/// @throws If the URI cannot be read or the options are invalid.
-#[napi(
-    js_name = "validateUri",
-    ts_args_type = "uri: string, options?: UriValidateOptions | undefined | null",
-    ts_return_type = "ValidationResult"
-)]
-pub fn validate_uri_js(
-    uri: String,
-    options: Option<serde_json::Value>,
-) -> napi::Result<serde_json::Value> {
-    Job::ValidateUri.run(&uri, options.as_ref())
-}
-
-/// `validateUri` on the libuv thread pool: the event loop keeps running
+/// `validatePackage` on the libuv thread pool: the event loop keeps running
 /// while the package is read and its assets are hashed. Same result as
-/// `validateUri`.
+/// `validatePackage`.
 ///
-/// @param uri - Path or URI to the IMP
-/// @param options - Optional validation options (plus `credentials` for S3)
-/// @returns A Promise of `{ package, validation }`; rejects where `validateUri` throws.
-#[napi(
-    js_name = "validateUriAsync",
-    ts_args_type = "uri: string, options?: UriValidateOptions | undefined | null",
-    ts_return_type = "Promise<ValidationResult>"
-)]
-pub fn validate_uri_async(uri: String, options: Option<serde_json::Value>) -> AsyncTask<JobTask> {
-    JobTask::new(Job::ValidateUri, uri, options)
+/// @param input - The XML files, `{ path }` or `{ uri }`, as for `validatePackage`
+/// @param options - Optional validation options, as for `validatePackage`
+/// @returns A Promise of `{ package, validation }`; rejects where `validatePackage` throws.
+#[napi(js_name = "validatePackageAsync", skip_typescript)]
+pub fn validate_package_async(
+    input: serde_json::Value,
+    options: Option<serde_json::Value>,
+) -> napi::Result<AsyncTask<JobTask>> {
+    Ok(AsyncTask::new(JobTask {
+        job: Job::from_input(input)?,
+        options,
+    }))
 }
 
 // =============================================================================
-// Disk entry points: one implementation for the sync and async variants
+// VALIDATE DOCUMENT — one XML document on its own
 // =============================================================================
 
-/// A disk entry point; `run` does the work for both its variants.
-#[derive(Clone, Copy, Debug)]
+/// Validate one IMF document on its own (an Asset Map, Packing List,
+/// Composition Playlist, Volume Index, Output Profile List or Sidecar
+/// Composition Map), its type told from its root element.
+///
+/// Its schema and its own rules are checked; what needs the rest of the
+/// package (cross-references, Track Files, hashes, MXF) is not, and the
+/// result says so with an `IMFERNO:Package/PackageChecksNotRun` notice
+/// (`isFullyValidated` is false). A document of no known type is a
+/// `ParseError` finding, not thrown.
+///
+/// @param input - The document's XML text, or `{ path }` of its file
+/// @param options - Optional validation options (`coreSpec`, `cplSpec`, `iabSpec`, `app2eSpec`, `rules`, `aggregateRepeats`)
+/// @returns `{ package, validation, document }`: the package holds just that document.
+/// @throws If the file cannot be read (or is not UTF-8 text), or the input or options are invalid.
+#[napi(
+    js_name = "validateDocument",
+    ts_args_type = "input: DocumentInput, options?: DocumentValidateOptions | undefined | null",
+    ts_return_type = "ValidationResult"
+)]
+pub fn validate_document_js(
+    input: serde_json::Value,
+    options: Option<serde_json::Value>,
+) -> napi::Result<serde_json::Value> {
+    document(input, None, options.as_ref())
+}
+
+/// `validateDocument` for an Asset Map:
+/// a document with another root element is validated as one too (a
+/// `DocumentTypeMismatch` finding says what it is).
+///
+/// @param input - The XML text, or `{ path }` of the file
+/// @param options - Optional validation options, as for `validateDocument`
+/// @returns `{ package, validation, document }`.
+/// @throws Where `validateDocument` throws.
+#[napi(
+    js_name = "validateAssetMap",
+    ts_args_type = "input: DocumentInput, options?: DocumentValidateOptions | undefined | null",
+    ts_return_type = "ValidationResult"
+)]
+pub fn validate_assetmap_js(
+    input: serde_json::Value,
+    options: Option<serde_json::Value>,
+) -> napi::Result<serde_json::Value> {
+    document(input, Some(DocumentKind::AssetMap), options.as_ref())
+}
+
+/// `validateDocument` for a Packing List:
+/// a document with another root element is validated as one too (a
+/// `DocumentTypeMismatch` finding says what it is).
+///
+/// @param input - The XML text, or `{ path }` of the file
+/// @param options - Optional validation options, as for `validateDocument`
+/// @returns `{ package, validation, document }`.
+/// @throws Where `validateDocument` throws.
+#[napi(
+    js_name = "validatePkl",
+    ts_args_type = "input: DocumentInput, options?: DocumentValidateOptions | undefined | null",
+    ts_return_type = "ValidationResult"
+)]
+pub fn validate_pkl_js(
+    input: serde_json::Value,
+    options: Option<serde_json::Value>,
+) -> napi::Result<serde_json::Value> {
+    document(input, Some(DocumentKind::Pkl), options.as_ref())
+}
+
+/// `validateDocument` for a Composition Playlist:
+/// a document with another root element is validated as one too (a
+/// `DocumentTypeMismatch` finding says what it is).
+///
+/// @param input - The XML text, or `{ path }` of the file
+/// @param options - Optional validation options, as for `validateDocument`
+/// @returns `{ package, validation, document }`.
+/// @throws Where `validateDocument` throws.
+#[napi(
+    js_name = "validateCpl",
+    ts_args_type = "input: DocumentInput, options?: DocumentValidateOptions | undefined | null",
+    ts_return_type = "ValidationResult"
+)]
+pub fn validate_cpl_js(
+    input: serde_json::Value,
+    options: Option<serde_json::Value>,
+) -> napi::Result<serde_json::Value> {
+    document(input, Some(DocumentKind::Cpl), options.as_ref())
+}
+
+/// `validateDocument` for a Volume Index:
+/// a document with another root element is validated as one too (a
+/// `DocumentTypeMismatch` finding says what it is).
+///
+/// @param input - The XML text, or `{ path }` of the file
+/// @param options - Optional validation options, as for `validateDocument`
+/// @returns `{ package, validation, document }`.
+/// @throws Where `validateDocument` throws.
+#[napi(
+    js_name = "validateVolIndex",
+    ts_args_type = "input: DocumentInput, options?: DocumentValidateOptions | undefined | null",
+    ts_return_type = "ValidationResult"
+)]
+pub fn validate_volindex_js(
+    input: serde_json::Value,
+    options: Option<serde_json::Value>,
+) -> napi::Result<serde_json::Value> {
+    document(input, Some(DocumentKind::VolIndex), options.as_ref())
+}
+
+/// `validateDocument` for an Output Profile List:
+/// a document with another root element is validated as one too (a
+/// `DocumentTypeMismatch` finding says what it is).
+///
+/// @param input - The XML text, or `{ path }` of the file
+/// @param options - Optional validation options, as for `validateDocument`
+/// @returns `{ package, validation, document }`.
+/// @throws Where `validateDocument` throws.
+#[napi(
+    js_name = "validateOpl",
+    ts_args_type = "input: DocumentInput, options?: DocumentValidateOptions | undefined | null",
+    ts_return_type = "ValidationResult"
+)]
+pub fn validate_opl_js(
+    input: serde_json::Value,
+    options: Option<serde_json::Value>,
+) -> napi::Result<serde_json::Value> {
+    document(input, Some(DocumentKind::Opl), options.as_ref())
+}
+
+/// `validateDocument` for a Sidecar Composition Map: a document with another
+/// root element is validated as one too (a `DocumentTypeMismatch` finding says
+/// what it is).
+///
+/// @param input - The XML text, or `{ path }` of the file
+/// @param options - Optional validation options, as for `validateDocument`
+/// @returns `{ package, validation, document }`.
+/// @throws Where `validateDocument` throws.
+#[napi(
+    js_name = "validateScm",
+    ts_args_type = "input: DocumentInput, options?: DocumentValidateOptions | undefined | null",
+    ts_return_type = "ValidationResult"
+)]
+pub fn validate_scm_js(
+    input: serde_json::Value,
+    options: Option<serde_json::Value>,
+) -> napi::Result<serde_json::Value> {
+    document(input, Some(DocumentKind::Scm), options.as_ref())
+}
+
+/// Validate the document `input` (XML text or `{ path }`) as `kind`
+/// (`None`: told by its root element).
+fn document(
+    input: serde_json::Value,
+    kind: Option<DocumentKind>,
+    options: Option<&serde_json::Value>,
+) -> napi::Result<serde_json::Value> {
+    let options = options_for(options, OptionScope::Document)?;
+    let (name, xml) = match input {
+        serde_json::Value::String(xml) => (None, xml),
+        serde_json::Value::Object(obj) if obj.len() == 1 && obj.contains_key("path") => {
+            let path = obj["path"].as_str().ok_or_else(|| {
+                napi::Error::from_reason("input.path must be a string".to_string())
+            })?;
+            (Some(file_name(path)), read_document(path)?)
+        }
+        _ => {
+            return Err(napi::Error::from_reason(
+                "input must be the XML text of a document (a string) or { path }".to_string(),
+            ))
+        }
+    };
+    to_json(&validate_document_named(
+        name.as_deref(),
+        &xml,
+        kind,
+        &options,
+    ))
+}
+
+/// The file name of `path`, as the findings name the document.
+fn file_name(path: &str) -> String {
+    std::path::Path::new(path)
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_else(|| path.to_string())
+}
+
+/// The text of the document file at `path`: at most
+/// `imferno_core::storage::fs::MAX_XML_LEN` bytes of UTF-8 (a larger file
+/// is no XML document, and is not read whole).
+fn read_document(path: &str) -> napi::Result<String> {
+    use std::io::Read;
+    const MAX: u64 = imferno_core::storage::fs::MAX_XML_LEN;
+    let fail = |e: std::io::Error| napi::Error::from_reason(format!("Failed to read {path}: {e}"));
+    let file = std::fs::File::open(path).map_err(fail)?;
+    let mut bytes = Vec::new();
+    file.take(MAX + 1).read_to_end(&mut bytes).map_err(fail)?;
+    if bytes.len() as u64 > MAX {
+        return Err(napi::Error::from_reason(format!(
+            "{path} is not an XML document: it is larger than {} MiB",
+            MAX >> 20
+        )));
+    }
+    let not_utf8 = || {
+        napi::Error::from_reason(format!(
+            "{path} is not a UTF-8 XML document (validate its package to have its encoding \
+             checked)"
+        ))
+    };
+    // A NUL byte is UTF-8, but no XML document has one: the text is UTF-16
+    // without a byte order mark, or no text at all.
+    if bytes.contains(&0) {
+        return Err(not_utf8());
+    }
+    String::from_utf8(bytes).map_err(|_| not_utf8())
+}
+
+// =============================================================================
+// Packages: one implementation for the sync and async variants
+// =============================================================================
+
+/// What `validatePackage` validates; `run` does the work for both its
+/// variants.
+#[derive(Clone, Debug)]
 pub enum Job {
-    ValidatePath,
-    ValidateUri,
-    BuildReportFromPath,
-    BuildReportFromUri,
+    /// The XML files in memory.
+    Files(HashMap<String, String>),
+    /// A package directory.
+    Path(String),
+    /// A URI (`file://`, a bare path, `s3://`).
+    Uri(String),
 }
 
 impl Job {
-    fn run(
-        self,
-        target: &str,
-        options: Option<&serde_json::Value>,
-    ) -> napi::Result<serde_json::Value> {
+    /// The job of a `validatePackage` input: `{ path }`, `{ uri }` (one
+    /// string key), or a file map (every value a string).
+    fn from_input(input: serde_json::Value) -> napi::Result<Self> {
+        let invalid = || {
+            napi::Error::from_reason(
+                "input must be the package's XML files (an object of file name to XML text), \
+                 { path } or { uri }"
+                    .to_string(),
+            )
+        };
+        let serde_json::Value::Object(obj) = input else {
+            return Err(invalid());
+        };
+        if obj.len() == 1 {
+            if let Some((key, value)) = obj.iter().next() {
+                let target = || {
+                    value.as_str().map(str::to_string).ok_or_else(|| {
+                        napi::Error::from_reason(format!("input.{key} must be a string"))
+                    })
+                };
+                match key.as_str() {
+                    "path" => return Ok(Job::Path(target()?)),
+                    "uri" => return Ok(Job::Uri(target()?)),
+                    _ => {}
+                }
+            }
+        }
+        obj.into_iter()
+            .map(|(k, v)| match v {
+                serde_json::Value::String(s) => Ok((k, s)),
+                _ => Err(invalid()),
+            })
+            .collect::<napi::Result<HashMap<_, _>>>()
+            .map(Job::Files)
+    }
+
+    fn run(self, options: Option<&serde_json::Value>) -> napi::Result<serde_json::Value> {
         let (options, files) = match self {
-            Job::ValidatePath | Job::BuildReportFromPath => {
+            // In-memory XML: the parser turns the disk checks off (no disk).
+            Job::Files(files) => {
+                let opts = options_for(options, OptionScope::InMemory)?;
+                return to_json(&validate_package(files, &opts));
+            }
+            Job::Path(path) => {
                 let opts = options_for(options, OptionScope::Path)?;
-                let files =
-                    imferno_core::package::read_dir(PathBuf::from(target)).map_err(|e| {
-                        napi::Error::from_reason(format!("Failed to read directory: {}", e))
-                    })?;
+                let files = imferno_core::package::read_dir(PathBuf::from(&path)).map_err(|e| {
+                    napi::Error::from_reason(format!("Failed to read directory: {}", e))
+                })?;
                 (opts, files)
             }
-            Job::ValidateUri | Job::BuildReportFromUri => {
+            Job::Uri(uri) => {
                 let opts = options_for(options, OptionScope::Uri)?;
-                let files = read_uri(target, credentials(options)?.as_ref())?;
+                let files = read_uri(&uri, credentials(options)?.as_ref())?;
                 (opts, files)
             }
         };
         let progress = Arc::new(HashProgressTracker::new());
-        match self {
-            Job::ValidatePath | Job::ValidateUri => {
-                let result = runtime()?.block_on(validate_parallel(
-                    files,
-                    &options,
-                    HASH_CONCURRENCY,
-                    progress,
-                ));
-                to_json(&result)
-            }
-            Job::BuildReportFromPath | Job::BuildReportFromUri => {
-                let package = Imferno::parse(files).map_err(|e| {
-                    napi::Error::from_reason(format!("Failed to parse IMF package: {}", e))
-                })?;
-                #[allow(deprecated)]
-                let report = runtime()?
-                    .block_on(build_report_parallel(
-                        &package,
-                        &options,
-                        None,
-                        HASH_CONCURRENCY,
-                        progress,
-                    ))
-                    .map_err(napi::Error::from_reason)?;
-                to_json(&report)
-            }
-        }
+        let result = runtime()?.block_on(validate_package_parallel(
+            files,
+            &options,
+            HASH_CONCURRENCY,
+            progress,
+        ));
+        to_json(&result)
     }
 }
 
-/// A [`Job`] for the libuv thread pool (`…Async` entry points). Errors,
+/// A [`Job`] for the libuv thread pool (`validatePackageAsync`). Errors,
 /// invalid options included, reject the Promise.
 pub struct JobTask {
     job: Job,
-    target: String,
     options: Option<serde_json::Value>,
-}
-
-impl JobTask {
-    fn new(job: Job, target: String, options: Option<serde_json::Value>) -> AsyncTask<Self> {
-        AsyncTask::new(Self {
-            job,
-            target,
-            options,
-        })
-    }
 }
 
 impl napi::Task for JobTask {
@@ -448,7 +493,7 @@ impl napi::Task for JobTask {
     type JsValue = Json;
 
     fn compute(&mut self) -> napi::Result<Self::Output> {
-        self.job.run(&self.target, self.options.as_ref())
+        self.job.clone().run(self.options.as_ref())
     }
 
     fn resolve(&mut self, _env: napi::Env, output: Self::Output) -> napi::Result<Self::JsValue> {
@@ -515,6 +560,13 @@ fn read_uri(
         Scheme::File => {
             // credentials are silently ignored for fs:// URIs.
             let _ = credentials;
+            if std::path::Path::new(&parsed.path).is_file() {
+                return Err(napi::Error::from_reason(format!(
+                    "{uri} names a file, but a URI is validated as a package (a directory). To \
+                     validate one document, pass {{ path: '{}' }} to validateDocument",
+                    parsed.path
+                )));
+            }
             let storage = FsStorage::new();
             read_xml_files(&parsed, &storage)
                 .map_err(|e| napi::Error::from_reason(format!("Failed to read URI: {}", e)))

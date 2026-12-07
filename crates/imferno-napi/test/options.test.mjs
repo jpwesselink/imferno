@@ -62,30 +62,30 @@ describe("hash verification (M23)", () => {
   });
   afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
-  it("validatePath verifies hashes by default, like the CLI", () => {
-    const { validation } = api.validatePath(dir);
+  it("validatePackage({ path }) verifies hashes by default, like the CLI", () => {
+    const { validation } = api.validatePackage({ path: dir });
     expect(count(validation, "errors", "ChecksumMismatch")).toBe(1);
     expect(validation.isCompliant).toBe(false);
   });
 
-  it("validateUri verifies hashes by default", () => {
-    const { validation } = api.validateUri(pathToFileURL(dir).href);
+  it("validatePackage({ uri }) verifies hashes by default", () => {
+    const { validation } = api.validatePackage({ uri: pathToFileURL(dir).href });
     expect(count(validation, "errors", "ChecksumMismatch")).toBe(1);
   });
 
   it("skipHashes turns hashing off", () => {
-    const { validation } = api.validatePath(dir, { skipHashes: true });
+    const { validation } = api.validatePackage({ path: dir }, { skipHashes: true });
     expect(count(validation, "errors", "ChecksumMismatch")).toBe(0);
     expect(validation.isCompliant).toBe(true);
   });
 
   it("skipDiskChecks turns hashing off", () => {
-    const { validation } = api.validatePath(dir, { skipDiskChecks: true });
+    const { validation } = api.validatePackage({ path: dir }, { skipDiskChecks: true });
     expect(count(validation, "errors", "ChecksumMismatch")).toBe(0);
   });
 
   it("rule overrides apply to hash findings", () => {
-    const { validation } = api.validatePath(dir, { rules: { ChecksumMismatch: "off" } });
+    const { validation } = api.validatePackage({ path: dir }, { rules: { ChecksumMismatch: "off" } });
     expect(count(validation, "errors", "ChecksumMismatch")).toBe(0);
     expect(count(validation, "suppressed", "ChecksumMismatch")).toBe(1);
   });
@@ -107,38 +107,46 @@ describe("malformed options are errors (M24)", () => {
     [{ core_spec: "v2013" }, /core_spec/],
     [{ appSpec: "v2020" }, /appSpec/],
     [{ verifyHashes: true }, /verifyHashes/],
-  ])("validate(files, %j) throws", (opts, re) => {
-    expect(() => api.validate(files, opts)).toThrow(re);
-    expect(() => api.buildReport(files, opts)).toThrow(re);
+  ])("validatePackage(files, %j) and validateDocument throw", (opts, re) => {
+    expect(() => api.validatePackage(files, opts)).toThrow(re);
+    expect(() => api.validateDocument(files["ASSETMAP.xml"], opts)).toThrow(re);
   });
 
   it("in-memory entry points reject disk options (there is no disk)", () => {
-    expect(() => api.validate(files, { skipHashes: true })).toThrow(/skipHashes/);
-    expect(() => api.validate(files, { skipDiskChecks: true })).toThrow(/skipDiskChecks/);
+    expect(() => api.validatePackage(files, { skipHashes: true })).toThrow(/skipHashes/);
+    expect(() => api.validatePackage(files, { skipDiskChecks: true })).toThrow(/skipDiskChecks/);
+    expect(() => api.validateCpl({ path: join(meridian, "VOLINDEX.xml") }, { skipHashes: true })).toThrow(
+      /skipHashes/,
+    );
+  });
+
+  it("one document takes no packages it depends on", () => {
+    expect(() => api.validateDocument(files["ASSETMAP.xml"], { with: [files] })).toThrow(/with/);
+    expect(() => api.validateDocument(files["ASSETMAP.xml"], { with: null })).not.toThrow();
   });
 
   it("path entry points reject a non-boolean skipHashes and S3 credentials", () => {
-    expect(() => api.validatePath(meridian, { skipHashes: "no" })).toThrow(/skipHashes/);
-    expect(() => api.validatePath(meridian, { credentials: {} })).toThrow(/credentials/);
+    expect(() => api.validatePackage({ path: meridian }, { skipHashes: "no" })).toThrow(/skipHashes/);
+    expect(() => api.validatePackage({ path: meridian }, { credentials: {} })).toThrow(/credentials/);
   });
 
   // JS `undefined` in an options object arrives as null: null is "not set"
   // for every known key, also for keys the entry point does not take.
   it("null means not set, for every known key", () => {
-    expect(() => api.validate(files, { coreSpec: null, app2eSpec: null })).not.toThrow();
-    expect(() => api.validate(files, { skipHashes: null, skipDiskChecks: null })).not.toThrow();
-    expect(() => api.validate(files, { skipHashes: undefined })).not.toThrow();
-    expect(() => api.buildReport(files, { skipHashes: null, credentials: null })).not.toThrow();
+    expect(() => api.validatePackage(files, { coreSpec: null, app2eSpec: null })).not.toThrow();
+    expect(() => api.validatePackage(files, { skipHashes: null, skipDiskChecks: null })).not.toThrow();
+    expect(() => api.validatePackage(files, { skipHashes: undefined })).not.toThrow();
+    expect(() => api.validateDocument(files["VOLINDEX.xml"], { skipHashes: null, credentials: null })).not.toThrow();
     expect(() =>
-      api.validatePath(meridian, { skipDiskChecks: true, credentials: null }),
+      api.validatePackage({ path: meridian }, { skipDiskChecks: true, credentials: null }),
     ).not.toThrow();
   });
 
   // An unknown key is an error even when null: a typo does not pass silently.
   it("an unknown key is an error even when null", () => {
-    expect(() => api.validate(files, { skipHash: null })).toThrow(/skipHash/);
-    expect(() => api.buildReport(files, { core_spec: null })).toThrow(/core_spec/);
-    expect(() => api.validatePath(meridian, { skipHash: null, skipDiskChecks: true })).toThrow(
+    expect(() => api.validatePackage(files, { skipHash: null })).toThrow(/skipHash/);
+    expect(() => api.validateDocument(files["VOLINDEX.xml"], { core_spec: null })).toThrow(/core_spec/);
+    expect(() => api.validatePackage({ path: meridian }, { skipHash: null, skipDiskChecks: true })).toThrow(
       /skipHash/,
     );
   });
@@ -174,7 +182,7 @@ describe("async variants (do not block the event loop)", () => {
   const meridian = resolve(here, "../../../test-data/MERIDIAN_161006");
 
   it("return Promises", () => {
-    const p = api.validatePathAsync(dir);
+    const p = api.validatePackageAsync({ path: dir });
     expect(p).toBeInstanceOf(Promise);
     return p;
   });
@@ -183,43 +191,57 @@ describe("async variants (do not block the event loop)", () => {
   // async: seconds in a debug build, so the default 5 s timeout flakes on a
   // slow runner.
   it.each([
-    ["validatePath", (d) => d],
-    ["validateUri", (d) => pathToFileURL(d).href],
-    ["buildReportFromPath", (d) => d],
-    ["buildReportFromUri", (d) => pathToFileURL(d).href],
-  ])("%sAsync gives the result of %s", { timeout: 30_000 }, async (name, target) => {
+    ["{ path }", (d) => ({ path: d })],
+    ["{ uri }", (d) => ({ uri: pathToFileURL(d).href })],
+  ])("validatePackageAsync(%s) gives the result of validatePackage", { timeout: 30_000 }, async (_, input) => {
     for (const d of [dir, meridian]) {
       for (const opts of [undefined, { skipHashes: true }, { rules: { ChecksumMismatch: "warn" } }]) {
-        const sync = api[name](target(d), opts);
-        const async_ = await api[`${name}Async`](target(d), opts);
+        const sync = api.validatePackage(input(d), opts);
+        const async_ = await api.validatePackageAsync(input(d), opts);
         expect(canonical(async_)).toEqual(canonical(sync));
       }
     }
-    const v = (await api[`${name}Async`](target(dir))).validation;
+    const v = (await api.validatePackageAsync(input(dir))).validation;
     expect(count(v, "errors", "ChecksumMismatch")).toBe(1);
   });
 
+  it("validatePackageAsync(files) gives the result of validatePackage(files)", async () => {
+    const files = {};
+    for (const f of readdirSync(meridian)) {
+      if (f.toLowerCase().endsWith(".xml")) files[f] = readFileSync(join(meridian, f), "utf-8");
+    }
+    expect(canonical(await api.validatePackageAsync(files))).toEqual(canonical(api.validatePackage(files)));
+  });
+
   it("reject on invalid options and unreadable input, like the sync variants throw", async () => {
-    await expect(api.validatePathAsync(dir, { skipHashes: "no" })).rejects.toThrow(/skipHashes/);
-    await expect(api.validateUriAsync(pathToFileURL(dir).href, { verifyHashes: true })).rejects.toThrow(
+    await expect(api.validatePackageAsync({ path: dir }, { skipHashes: "no" })).rejects.toThrow(/skipHashes/);
+    await expect(api.validatePackageAsync({ uri: pathToFileURL(dir).href }, { verifyHashes: true })).rejects.toThrow(
       /verifyHashes/,
     );
-    await expect(api.buildReportFromPathAsync(join(dir, "missing"))).rejects.toThrow(/Failed to read/);
+    await expect(api.validatePackageAsync({ path: join(dir, "missing") })).rejects.toThrow(/Failed to read/);
+    // An invalid input rejects too (it is checked before the work starts:
+    // the call itself throws).
+    expect(() => api.validatePackageAsync({ path: 1 })).toThrow(/input.path/);
   });
 });
 
-describe("buildReport keeps rule warnings (L6)", () => {
+describe("rule warnings", () => {
   const meridian = resolve(here, "../../../test-data/MERIDIAN_161006");
-  it("returns ruleWarnings for a rules key that matches nothing", () => {
-    const r = api.buildReportFromPath(meridian, { skipDiskChecks: true, rules: { SegmentDurations: "off" } });
-    expect(r.ruleWarnings?.map((w) => w.key)).toEqual(["SegmentDurations"]);
+  it("are returned for a rules key that matches nothing", () => {
+    const opts = { rules: { SegmentDurations: "off" } };
+    for (const r of [
+      api.validatePackage({ path: meridian }, { skipDiskChecks: true, ...opts }),
+      api.validateDocument({ path: join(meridian, "VOLINDEX.xml") }, opts),
+    ]) {
+      expect(r.ruleWarnings?.map((w) => w.key)).toEqual(["SegmentDurations"]);
+    }
   });
 });
 
 describe("an unloaded package is not fully validated", () => {
   it("says so, also when the rules turn ParseError off", () => {
     for (const rules of [undefined, { ParseError: "off" }]) {
-      const { validation } = api.validate({}, rules ? { rules } : undefined);
+      const { validation } = api.validatePackage({}, rules ? { rules } : undefined);
       expect(validation.isFullyValidated).toBe(false);
       expect(validation.isCompliant).toBe(rules !== undefined);
     }
@@ -241,15 +263,18 @@ describe("disk checks that did not run", () => {
 
   const notices = (validation) => validation.info.filter((i) => i.code.endsWith("/DiskChecksNotRun"));
 
-  it("validatePath with the checks run: fully validated, no notice", () => {
-    const { validation } = api.validatePath(dir);
+  it("validatePackage({ path }) with the checks run: fully validated, no notice", () => {
+    const { validation } = api.validatePackage({ path: dir });
     expect(notices(validation)).toHaveLength(0);
     expect(validation.isFullyValidated).toBe(true);
   });
 
-  it("validatePath / buildReportFromPath with skipDiskChecks", () => {
+  it("validatePackage({ path } / { uri }) with skipDiskChecks", () => {
     const opts = { skipDiskChecks: true };
-    for (const { validation } of [api.validatePath(dir, opts), api.buildReportFromPath(dir, opts)]) {
+    for (const { validation } of [
+      api.validatePackage({ path: dir }, opts),
+      api.validatePackage({ uri: pathToFileURL(dir).href }, opts),
+    ]) {
       expect(notices(validation)).toHaveLength(1);
       expect(notices(validation)[0].message).toMatch(/turned off/);
       expect(validation.isFullyValidated).toBe(false);
@@ -257,8 +282,8 @@ describe("disk checks that did not run", () => {
     }
   });
 
-  it("in-memory validate / buildReport", () => {
-    for (const { validation } of [api.validate(files), api.buildReport(files)]) {
+  it("in-memory validatePackage", () => {
+    for (const { validation } of [api.validatePackage(files)]) {
       expect(notices(validation)).toHaveLength(1);
       expect(notices(validation)[0].message).toMatch(/only the XML was/);
       expect(validation.isFullyValidated).toBe(false);
@@ -268,10 +293,10 @@ describe("disk checks that did not run", () => {
   // Absolute keys name a real folder, but the input is still XML only: the
   // notice must not say the checks were turned off (skipDiskChecks is not
   // accepted here).
-  it("in-memory validate / buildReport with absolute keys", () => {
+  it("in-memory validatePackage with absolute keys", () => {
     const abs = {};
     for (const [name, xml] of Object.entries(files)) abs[join(dir, name)] = xml;
-    for (const { validation } of [api.validate(abs), api.buildReport(abs)]) {
+    for (const { validation } of [api.validatePackage(abs)]) {
       expect(notices(validation)).toHaveLength(1);
       const [notice] = notices(validation);
       expect(notice.message).toMatch(/only the XML was/);
@@ -283,8 +308,8 @@ describe("disk checks that did not run", () => {
   it("switching the notice off keeps the flag false", () => {
     const rules = { DiskChecksNotRun: "off" };
     for (const { validation } of [
-      api.validate(files, { rules }),
-      api.validatePath(dir, { skipDiskChecks: true, rules }),
+      api.validatePackage(files, { rules }),
+      api.validatePackage({ path: dir }, { skipDiskChecks: true, rules }),
     ]) {
       expect(notices(validation)).toHaveLength(0);
       expect(count(validation, "suppressed", "DiskChecksNotRun")).toBe(1);

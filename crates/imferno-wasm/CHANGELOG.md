@@ -7,7 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `validateDocument(xml, options?)` validates one document on its own, its type told from its root element; `validateAssetMap`, `validatePkl`, `validateCpl`, `validateVolIndex`, `validateOpl` and `validateScm` take one type (a document whose root element is another is validated as that type, with an `IMFERNO:Package/DocumentTypeMismatch` error). The result is a `ValidationResult` whose package holds just that document, with `document` naming it, and an `IMFERNO:Package/PackageChecksNotRun` notice (`isFullyValidated` is false). The same functions are in @imferno/node, which also takes `{ path }`.
+
 ### Changed
+
+- [**breaking**] @imferno/wasm: `validate(files, options)` is now `validatePackage(xml, null, options)`, and `validatePackageFiles(xml, files, options)` is `validatePackage(xml, files, options)`. No aliases.
+- [**breaking**] @imferno/node: `validate`, `validatePath` and `validateUri` are now one `validatePackage(input, options?)`, where `input` is the XML files (`Record<string, string>`), `{ path }` or `{ uri }`; `validatePathAsync` and `validateUriAsync` are `validatePackageAsync`. No aliases.
+- [**breaking**] `formatReport` takes a `ValidationResult` only.
+
+### Removed
+
+- [**breaking**] `buildReport` (@imferno/wasm) and `buildReport`, `buildReportFromPath`, `buildReportFromUri` and their `…Async` variants (@imferno/node), and the `ImfReport` type, deprecated since 2.3.0. Use `validatePackage`.
 
 - [**breaking**] (v4) @imferno/wasm and @imferno/node return camelCase field names throughout: `isCompliant`, `isPlayable`, `isFullyValidated`, `ruleWarnings`, `additionalInstances`, an issue's `location` (`cplId`, `cplFilename`, `cplTitle`, `sequenceId`, `resourceId`) and `context` (`assetUuid`, `suppressedBy`), and the parsed package (`contentTitle`, `segmentList`, essence descriptor fields such as `activeWidth`). @imferno/node now also uses the camelCase CPL names @imferno/wasm had (`essenceDescriptorList.essenceDescriptors`, `segmentList.segments`). Map keys, rule codes and enum values are unchanged. `formatReport` and `toSarif` take the result as returned. The CLI's `--format json` keeps the Rust field names. No aliases for the old names. The context key `st2067_2_edition` (on signature profile findings) is now `core_constraints_edition` everywhere, `coreConstraintsEdition` in JS.
 

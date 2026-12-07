@@ -28,6 +28,9 @@ imferno validate /path/to/your.imp --rule SegmentDuration=off
 
 # Custom rules config
 imferno validate /path/to/your.imp --rules-config rules.json
+
+# One document on its own (Asset Map, PKL, CPL, VOLINDEX, OPL or SCM)
+imferno validate /path/to/your.imp/CPL_def.xml
 ```
 
 See the [CLI Reference](/reference/cli) for all commands and options.
@@ -40,10 +43,10 @@ imferno-core = "3"
 ```
 
 ```rust
-use imferno_core::package::{validate, read_dir, ValidationOptions};
+use imferno_core::package::{validate_package, read_dir, ValidationOptions};
 
 let files = read_dir("/path/to/your.imp")?;
-let result = validate(files, &ValidationOptions::default());
+let result = validate_package(files, &ValidationOptions::default());
 
 // result.package — full parsed Imferno struct
 // result.validation — ValidationReport
@@ -86,9 +89,9 @@ npm install @imferno/wasm
 ESM module powered by WebAssembly. Use it in any browser or bundler. All WASM functions are **async**.
 
 ```javascript
-import { validate, formatReport } from '@imferno/wasm';
+import { validatePackage, formatReport } from '@imferno/wasm';
 
-const result = await validate({
+const result = await validatePackage({
     'VOLINDEX.xml': volindexXml,
     'ASSETMAP.xml': assetmapXml,
     'PKL_abc.xml':  pklXml,
@@ -117,16 +120,16 @@ See the [WASM API Reference](/reference/wasm) for the full API surface.
 npm install @imferno/node
 ```
 
-Native bindings via NAPI — filesystem access, hash verification, and native speed. All Node.js functions are **synchronous**.
+Native bindings via NAPI — filesystem access, hash verification, and native speed. All Node.js functions are **synchronous**, except `validatePackageAsync`.
 
 ```javascript
-import { validatePath, validateUri, formatReport } from '@imferno/node';
+import { validatePackage, formatReport } from '@imferno/node';
 
 // Local FS path
-const result = validatePath('./my-imp');
+const result = validatePackage({ path: './my-imp' });
 
 // Or via URI (file://, bare path, or — with aws-s3 build — s3:// URIs)
-const result2 = validateUri('s3://my-bucket/path/to/imp/');
+const result2 = validatePackage({ uri: 's3://my-bucket/path/to/imp/' });
 
 // Full parsed package
 console.log(result.package.compositionPlaylists);
@@ -147,9 +150,9 @@ if (!result.validation.isCompliant) {
 Same API as `@imferno/wasm` — no filesystem access:
 
 ```javascript
-import { validate, formatReport } from '@imferno/node';
+import { validatePackage, formatReport } from '@imferno/node';
 
-const result = validate({
+const result = validatePackage({
     'ASSETMAP.xml': assetmapXml,
     'PKL_abc.xml': pklXml,
     'CPL_def.xml': cplXml,

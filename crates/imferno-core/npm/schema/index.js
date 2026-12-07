@@ -11,7 +11,6 @@ function loadSchema(name) {
 
 export const validationResult = loadSchema("validation-result");
 export const imfernoPackage = loadSchema("imferno-package");
-export const imfReport = loadSchema("imf-report");
 export const validationReport = loadSchema("validation-report");
 export const compositionPlaylist = loadSchema("composition-playlist");
 export const assetMap = loadSchema("asset-map");
@@ -22,7 +21,6 @@ export const rulesConfig = loadSchema("rules-config");
 export const schemas = {
   validationResult,
   imfernoPackage,
-  imfReport,
   validationReport,
   compositionPlaylist,
   assetMap,

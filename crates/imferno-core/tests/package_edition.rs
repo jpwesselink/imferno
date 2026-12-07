@@ -264,7 +264,7 @@ fn unknown_rules_keys_are_reported_with_the_result() {
         "BogusKey".into(),
         imferno_core::diagnostics::RuleSeverity::Off,
     );
-    let result = imferno_core::package::validate(
+    let result = imferno_core::package::validate_package(
         read_dir(&dir).unwrap(),
         &ValidationOptions {
             rules,

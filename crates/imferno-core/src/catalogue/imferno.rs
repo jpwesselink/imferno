@@ -269,6 +269,30 @@ pub static DiskChecksNotRun: Rule<E> = Rule {
     editions: &[row(E::Current, "Package", Severity::Info)],
 };
 
+/// One document (an Asset Map, Packing List, CPL, Volume Index, Output
+/// Profile List or Sidecar Composition Map) was validated on its own, not
+/// as part of a package: the checks that need the other documents or the
+/// package files did not run. A coverage notice: it clears
+/// `ValidationReport::is_fully_validated`.
+pub static PackageChecksNotRun: Rule<E> = Rule {
+    name: "PackageChecksNotRun",
+    category: Category::Structure,
+    description: "One document (an Asset Map, Packing List, Composition Playlist, Volume Index, Output Profile List or Sidecar Composition Map) was validated on its own, not as part of a package. Its schema and its own rules were checked: structure, Ids, Asset Map paths, signatures, the edition it follows. The checks that need the rest of the package did not run: the references between the Asset Map, the Packing Lists and the CPLs, the Track Files a CPL uses, asset presence, size and hashes, and the MXF checks. Nor are findings about documents that are not there (no Asset Map, no Packing List) reported. The report is not fully validated, also when this rule is switched off.",
+    example: Some("Validated the Composition Playlist 'CPL.xml' on its own: the checks that need the rest of the package did not run."),
+    editions: &[row(E::Current, "Package", Severity::Info)],
+};
+
+/// A document validated on its own as the type the caller named (`--as`,
+/// the typed functions such as `validateCpl`) has the root element of
+/// another type, or of none.
+pub static DocumentTypeMismatch: Rule<E> = Rule {
+    name: "DocumentTypeMismatch",
+    category: Category::Structure,
+    description: "A document validated on its own as the type the caller named (--as, or a typed function such as validateCpl) does not have the root element of that type: it is another IMF document, or none imferno knows. It is still validated as the type named, so the findings of that type's schema and reader show what is wrong with it. Without a type named, imferno tells the type from the root element and does not validate a document of no known type.",
+    example: Some("'CPL.xml' is not a Composition Playlist."),
+    editions: &[row(E::Current, "Package", Severity::Error)],
+};
+
 /// Some MXF checks of a Track File read by random access (a browser's file)
 /// did not run: the scans of its essence item by item, off for a large
 /// file, or checks that needed more of the file than may be read.
@@ -549,6 +573,7 @@ pub static NOT_VALIDATED: &[&dyn AnyRule] = &[
     &ChunksNotJoined,
     &ExtensionSequenceNotValidated,
     &DiskChecksNotRun,
+    &PackageChecksNotRun,
     &EssenceChecksNotRun,
     &MarkerLabelScopeNotValidated,
     &OplNotFullyValidated,
@@ -587,6 +612,8 @@ pub static ALL: &[&dyn AnyRule] = &[
     &PinNotApplied,
     &DeliveryNotChecked,
     &DiskChecksNotRun,
+    &PackageChecksNotRun,
+    &DocumentTypeMismatch,
     &EssenceChecksNotRun,
     &OpenFailed,
     &PartitionPackParseFailed,

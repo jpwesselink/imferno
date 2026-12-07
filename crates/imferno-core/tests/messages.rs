@@ -4,7 +4,7 @@
 use std::path::{Path, PathBuf};
 
 use imferno_core::diagnostics::{message_problems, to_sarif_json};
-use imferno_core::package::{read_dir, validate, ValidationOptions, ValidationResult};
+use imferno_core::package::{read_dir, validate_package, ValidationOptions, ValidationResult};
 use imferno_core::ValidationIssue;
 
 fn test_data() -> PathBuf {
@@ -31,7 +31,7 @@ fn packages(dir: &Path, out: &mut Vec<PathBuf>) {
 
 fn run(dir: &Path, options: &ValidationOptions) -> ValidationResult {
     let files = read_dir(dir).unwrap_or_default();
-    validate(files, options)
+    validate_package(files, options)
 }
 
 fn findings(result: &ValidationResult) -> Vec<&ValidationIssue> {

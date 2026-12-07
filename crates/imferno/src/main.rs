@@ -3,8 +3,8 @@
 use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
 use imferno_core::package::{
-    format_validation_result, FormatOptions, ImfError, Imferno, ReportFormat, RulesConfig,
-    ValidationOptions, ValidationResult,
+    format_validation_result, DocumentKind, FormatOptions, ImfError, Imferno, ReportFormat,
+    RulesConfig, ValidationOptions, ValidationResult,
 };
 use imferno_core::validation::{AppSpecTarget, CoreSpecTarget, CplSpecTarget, IabSpecTarget};
 use std::io::IsTerminal;
@@ -16,7 +16,8 @@ use std::process::ExitCode;
 const EXIT_FAILED: u8 = 1;
 /// Exit status for an invalid invocation: bad arguments or flag values, an
 /// unreadable or invalid rules config, a `--uuid` that names no CPL in the
-/// package.
+/// package, a file to validate that is not an IMF document imferno can tell
+/// (with no `--as` naming its type).
 const EXIT_USAGE: u8 = 2;
 /// Exit status when the output could not be produced: serialising the
 /// report failed, or writing to stdout failed (full disk, I/O error). A
@@ -145,11 +146,21 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Commands {
-    /// Validate an IMF package structure
+    /// Validate an IMF package, or one IMF document on its own
     Validate {
-        /// Path to the IMF package directory
+        /// Path to the IMF package directory, or to one XML document
+        /// (Asset Map, Packing List, CPL, Volume Index, OPL or Sidecar
+        /// Composition Map), whose type is told from its root element
         #[arg(value_name = "PATH")]
         path: PathBuf,
+
+        /// What PATH is: a package directory, or a document of this type.
+        /// Default: a directory is a package, a file is the document its
+        /// root element names. A file is validated as the type given, also
+        /// when its root element is another: a DocumentTypeMismatch finding
+        /// says what it is
+        #[arg(long = "as", value_enum, value_name = "TYPE")]
+        as_type: Option<ValidateAs>,
 
         /// A package this one depends on (repeatable): for a supplemental
         /// package, the original package holding Track Files its CPLs use.
@@ -242,6 +253,40 @@ enum Commands {
     },
 }
 
+/// The `--as` values: a package, or a document of one kind.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, clap::ValueEnum)]
+enum ValidateAs {
+    /// A package directory
+    Package,
+    /// An Asset Map (ASSETMAP.xml)
+    Assetmap,
+    /// A Packing List
+    Pkl,
+    /// A Composition Playlist
+    Cpl,
+    /// A Volume Index (VOLINDEX.xml)
+    Volindex,
+    /// An Output Profile List
+    Opl,
+    /// A Sidecar Composition Map
+    Scm,
+}
+
+impl ValidateAs {
+    /// The document kind, `None` for a package.
+    fn document(self) -> Option<DocumentKind> {
+        match self {
+            ValidateAs::Package => None,
+            ValidateAs::Assetmap => Some(DocumentKind::AssetMap),
+            ValidateAs::Pkl => Some(DocumentKind::Pkl),
+            ValidateAs::Cpl => Some(DocumentKind::Cpl),
+            ValidateAs::Volindex => Some(DocumentKind::VolIndex),
+            ValidateAs::Opl => Some(DocumentKind::Opl),
+            ValidateAs::Scm => Some(DocumentKind::Scm),
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, clap::ValueEnum)]
 enum OutputFormat {
     /// Human-readable summary with optional color
@@ -304,6 +349,7 @@ async fn run(cli: Cli) -> std::result::Result<ExitCode, Failure> {
     match cli.command {
         Commands::Validate {
             path,
+            as_type,
             with,
             skip_hashes,
             hash_concurrency,
@@ -320,6 +366,7 @@ async fn run(cli: Cli) -> std::result::Result<ExitCode, Failure> {
         } => {
             cmd_validate(
                 &path,
+                as_type,
                 &with,
                 !skip_hashes,
                 hash_concurrency,
@@ -439,6 +486,7 @@ fn make_options(
 #[allow(clippy::too_many_arguments)]
 async fn cmd_validate(
     path: &std::path::Path,
+    as_type: Option<ValidateAs>,
     with: &[PathBuf],
     verify_hashes: bool,
     hash_concurrency: usize,
@@ -468,6 +516,65 @@ async fn cmd_validate(
         !verify_hashes,
         rules,
     );
+    // A file is one document; a directory (or a URI) a package.
+    let input = path.to_string_lossy();
+    if input.contains("://") {
+        // A URI is read as a package. One that names a single file is
+        // most likely a document: say how to validate it.
+        let local_file = imferno_core::storage::StorageUri::parse(&input)
+            .ok()
+            .filter(|u| u.scheme == imferno_core::storage::Scheme::File)
+            .map(|u| std::path::PathBuf::from(u.path))
+            .filter(|p| p.is_file());
+        let document = as_type.and_then(ValidateAs::document);
+        if document.is_some() || local_file.is_some() {
+            let shown = local_file
+                .as_ref()
+                .map_or("the local path of the document".to_string(), |p| {
+                    format!("its local path ({})", p.display())
+                });
+            return Err(anyhow::anyhow!(
+                "{input} is a URI, and a URI is validated as a package (a directory){}. To \
+                 validate one document, give {shown} instead of a URI",
+                if local_file.is_some() {
+                    ", but it names a file"
+                } else {
+                    ""
+                }
+            )
+            .into());
+        }
+    }
+    let is_file = std::fs::metadata(path).is_ok_and(|m| m.is_file());
+    match (as_type, is_file) {
+        (Some(ValidateAs::Package), true) => {
+            return Err(anyhow::anyhow!(
+                "--as package needs a package directory, but {} is a file",
+                path.display()
+            )
+            .into());
+        }
+        (Some(ValidateAs::Package), false) | (None, false) => {}
+        (Some(kind), false) => {
+            return Err(anyhow::anyhow!(
+                "--as {} needs one XML document, but {} is not a file (validate a package \
+                 directory without --as, or with --as package)",
+                kind.document().map_or("package", DocumentKind::name),
+                path.display()
+            )
+            .into());
+        }
+        (kind, true) => {
+            if !with.is_empty() {
+                return Err(anyhow::anyhow!(
+                    "--with applies to a package directory, not to one document"
+                )
+                .into());
+            }
+            let kind = kind.and_then(ValidateAs::document);
+            return cmd_validate_document(path, kind, format, &options, policy);
+        }
+    }
     // The packages this one depends on: one that cannot be read is an
     // invalid invocation (exit 2), as its track files would go unchecked.
     for dep in with {
@@ -719,6 +826,7 @@ async fn cmd_validate(
             package,
             validation,
             rule_warnings: options.rules.validate(),
+            document: None,
         };
 
         // Stop progress ticker
@@ -808,6 +916,96 @@ async fn cmd_validate(
     };
 
     print_result(&result, format, color, path)?;
+    Ok(exit_status(&result, policy))
+}
+
+/// `imferno validate` on one XML document: read it, tell its kind (or take
+/// the one `--as` names, whatever its root element), and validate it on
+/// its own. A file that is not a UTF-8 text XML document, or with no
+/// `--as` is no IMF document imferno knows, is an invalid invocation
+/// ([`EXIT_USAGE`]); otherwise the exit status follows from the report.
+fn cmd_validate_document(
+    path: &std::path::Path,
+    kind: Option<DocumentKind>,
+    format: OutputFormat,
+    options: &ValidationOptions,
+    policy: ExitPolicy,
+) -> std::result::Result<ExitCode, Failure> {
+    use std::io::Read;
+    const MAX: u64 = imferno_core::storage::fs::MAX_XML_LEN;
+    let name = path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_else(|| path.display().to_string());
+    let file = std::fs::File::open(path).with_context(|| format!("reading {}", path.display()))?;
+    // At most MAX bytes: a larger file is no XML document (an MXF Track
+    // File, say), and is not read whole.
+    let mut bytes = Vec::new();
+    file.take(MAX + 1)
+        .read_to_end(&mut bytes)
+        .with_context(|| format!("reading {}", path.display()))?;
+    if bytes.len() as u64 > MAX {
+        return Err(anyhow::anyhow!(
+            "{} is not an XML document: it is larger than {} MiB (validate its package \
+             directory instead)",
+            path.display(),
+            MAX >> 20
+        )
+        .into());
+    }
+    // Text that starts like XML (after a byte order mark, in UTF-8 or
+    // UTF-16) is an XML document in another encoding; anything else (an MXF
+    // file, an image) is no XML document. A NUL byte is UTF-8, but no XML
+    // document has one: the text is UTF-16 (or UTF-32) without a byte order
+    // mark, or no text at all.
+    let not_utf8 = |bytes: &[u8]| {
+        let looks_like_xml = [&b"\xef\xbb\xbf"[..], b"\xff\xfe", b"\xfe\xff"]
+            .iter()
+            .find_map(|bom| bytes.strip_prefix(*bom))
+            .unwrap_or(bytes)
+            .iter()
+            .find(|b| **b != 0 && !b.is_ascii_whitespace())
+            .is_some_and(|b| *b == b'<');
+        if looks_like_xml {
+            anyhow::anyhow!(
+                "{} is not encoded in UTF-8, so it was not validated (validate its package \
+                 directory to have its encoding checked)",
+                path.display()
+            )
+        } else {
+            anyhow::anyhow!("{} is not an XML document", path.display())
+        }
+    };
+    if bytes.contains(&0) {
+        return Err(not_utf8(&bytes).into());
+    }
+    let xml = String::from_utf8(bytes).map_err(|e| not_utf8(e.as_bytes()))?;
+    // A type named (--as) is validated as such, whatever the root element
+    // (the report says what it is); else the root element tells it.
+    let kind = match kind.or_else(|| imferno_core::package::detect_document(&xml)) {
+        Some(kind) => kind,
+        None => {
+            let what = match imferno_core::assetmap::root_element_name(&xml) {
+                Some(root) => format!("its root element is {root}"),
+                None => "it is not an XML document".to_string(),
+            };
+            return Err(anyhow::anyhow!(
+                "cannot tell which IMF document {} is: {what}. Give its type with --as \
+                 assetmap|pkl|cpl|volindex|opl|scm, or validate the package directory",
+                path.display(),
+            )
+            .into());
+        }
+    };
+    let result =
+        imferno_core::package::validate_document_named(Some(&name), &xml, Some(kind), options);
+    let color = use_color() && !matches!(format, OutputFormat::Json | OutputFormat::Sarif);
+    // The SARIF root: the folder of the document.
+    let folder = path
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or(std::path::Path::new("."));
+    print_result(&result, format, color, folder)?;
     Ok(exit_status(&result, policy))
 }
 

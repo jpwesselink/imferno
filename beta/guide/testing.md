@@ -18,8 +18,8 @@ Every requirement of every edition of a standard with a requirement list is
 one row in a traceability matrix: standard, edition, clause, requirement, the
 rules that check it, and the tests of those rules.
 
-- 2177 requirement rows, for 26 editions of 14 standards.
-- 1098 requirements are checked by rules. For 963 of them, each of
+- 2545 requirement rows, for 34 editions of 18 standards.
+- 1112 requirements are checked by rules. For 977 of them, each of
   their rules has a test that asserts the rule fires. A test that only shows a
   rule stays silent does not count.
 - 718 of the 768 rules have such a test. The rest are listed in

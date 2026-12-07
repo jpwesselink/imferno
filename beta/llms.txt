@@ -22,10 +22,10 @@
 - [Node.js API](/imferno/beta/reference/node.md): @imferno/node — native Node.js bindings with filesystem access.
 - [imferno checks](/imferno/beta/reference/requirements/imferno-checks.md): The checks imferno reports that come from no SMPTE standard, and the XML schema validation.
 - [ST 2065-5 ACES in MXF](/imferno/beta/reference/requirements/st2065-5.md): What imferno checks of ST 2065-5, and every requirement of each edition.
-- [ST 2067-100 Output Profile List](/imferno/beta/reference/requirements/st2067-100.md): What imferno checks of ST 2067-100.
-- [ST 2067-101 OPL Image Macros](/imferno/beta/reference/requirements/st2067-101.md): What imferno checks of ST 2067-101.
-- [ST 2067-102 Pixel Color Schemes](/imferno/beta/reference/requirements/st2067-102.md): What imferno checks of ST 2067-102.
-- [ST 2067-103 OPL Audio Macros](/imferno/beta/reference/requirements/st2067-103.md): What imferno checks of ST 2067-103.
+- [ST 2067-100 Output Profile List](/imferno/beta/reference/requirements/st2067-100.md): What imferno checks of ST 2067-100, and every requirement of each edition.
+- [ST 2067-101 OPL Image Macros](/imferno/beta/reference/requirements/st2067-101.md): What imferno checks of ST 2067-101, and every requirement of each edition.
+- [ST 2067-102 Pixel Color Schemes](/imferno/beta/reference/requirements/st2067-102.md): What imferno checks of ST 2067-102, and every requirement of each edition.
+- [ST 2067-103 OPL Audio Macros](/imferno/beta/reference/requirements/st2067-103.md): What imferno checks of ST 2067-103, and every requirement of each edition.
 - [ST 2067-2 Core Constraints](/imferno/beta/reference/requirements/st2067-2.md): What imferno checks of ST 2067-2, and every requirement of each edition.
 - [ST 2067-20 Application](/imferno/beta/reference/requirements/st2067-20.md): What imferno checks of ST 2067-20, and every requirement of each edition.
 - [ST 2067-201 IAB](/imferno/beta/reference/requirements/st2067-201.md): What imferno checks of ST 2067-201, and every requirement of each edition.

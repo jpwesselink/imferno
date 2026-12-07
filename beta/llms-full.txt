@@ -1234,8 +1234,8 @@ Every requirement of every edition of a standard with a requirement list is
 one row in a traceability matrix: standard, edition, clause, requirement, the
 rules that check it, and the tests of those rules.
 
-- 2177 requirement rows, for 26 editions of 14 standards.
-- 1098 requirements are checked by rules. For 963 of them, each of
+- 2545 requirement rows, for 34 editions of 18 standards.
+- 1112 requirements are checked by rules. For 977 of them, each of
   their rules has a test that asserts the rule fires. A test that only shows a
   rule stays silent does not count.
 - 718 of the 768 rules have such a test. The rest are listed in
@@ -1760,10 +1760,14 @@ Per edition: shall and should requirements covered, of those that can be checked
 | [ST 2067-202](/imferno/beta/reference/requirements/st2067-202) | Isochronous Stream of XML Documents (ISXD) Plug-in | [2023](/imferno/beta/reference/requirements/st2067-202#2023) | 14 / 31 | — | 0 |
 | [ST 2067-203](/imferno/beta/reference/requirements/st2067-203) | Audio with Frame-based S-ADM Metadata Plug-in | [2023](/imferno/beta/reference/requirements/st2067-203#2023) | 31 / 54 | 6 / 8 | 2 |
 | [ST 2067-204](/imferno/beta/reference/requirements/st2067-204) | Audio with ADM Metadata Plug-in | [2026-05](/imferno/beta/reference/requirements/st2067-204#2026-05) | 16 / 39 | 0 / 6 | 2 |
-| [ST 2067-100](/imferno/beta/reference/requirements/st2067-100) | Output Profile List | 2014 | Partial |
-| [ST 2067-101](/imferno/beta/reference/requirements/st2067-101) | Output Profile List — Common Image Definitions and Macros | 2014, 2018 | Partial |
-| [ST 2067-102](/imferno/beta/reference/requirements/st2067-102) | Common Image Pixel Color Schemes | 2014, 2017, 2022 | Partial |
-| [ST 2067-103](/imferno/beta/reference/requirements/st2067-103) | Output Profile List — Common Audio Definition and Macros | 2014, 2021 | Partial |
+| [ST 2067-100](/imferno/beta/reference/requirements/st2067-100) | Output Profile List | [2014](/imferno/beta/reference/requirements/st2067-100#2014) | 10 / 24 | — | 9 |
+| [ST 2067-101](/imferno/beta/reference/requirements/st2067-101) | Output Profile List — Common Image Definitions and Macros | [2014](/imferno/beta/reference/requirements/st2067-101#2014) | 0 / 9 | — | 10 |
+| [2018](/imferno/beta/reference/requirements/st2067-101#2018) | 0 / 9 | — | 10 |
+| [ST 2067-102](/imferno/beta/reference/requirements/st2067-102) | Common Image Pixel Color Schemes | [2014](/imferno/beta/reference/requirements/st2067-102#2014) | 0 / 2 | — | 4 |
+| [2017](/imferno/beta/reference/requirements/st2067-102#2017) | 0 / 4 | — | 28 |
+| [2022](/imferno/beta/reference/requirements/st2067-102#2022) | 0 / 4 | 2 / 2 | 49 |
+| [ST 2067-103](/imferno/beta/reference/requirements/st2067-103) | Output Profile List — Common Audio Definition and Macros | [2014](/imferno/beta/reference/requirements/st2067-103#2014) | 3 / 9 | — | 1 |
+| [2021](/imferno/beta/reference/requirements/st2067-103#2021) | 3 / 9 | — | 1 |
 | [ST 429-9](/imferno/beta/reference/requirements/st429-9) | D-Cinema Packaging — Asset Mapping and File Segmentation | [2014](/imferno/beta/reference/requirements/st429-9#2014) | 18 / 21 | 1 / 1 | 0 |
 | [ST 429-8](/imferno/beta/reference/requirements/st429-8) | D-Cinema Packaging — Packing List | [2007](/imferno/beta/reference/requirements/st429-8#2007) | 26 / 26 | — | 4 |
 | [ST 430-2](/imferno/beta/reference/requirements/st430-2) | D-Cinema Operations — Digital Certificate | 2006, 2017 | Partial |
@@ -4554,10 +4558,109 @@ url: /imferno/beta/reference/requirements/st2067-100.md
 
 Interoperable Master Format — Output Profile List.
 
+- [2014](#2014): 10 of 24 checkable covered · 9 not machine-checkable
 
-Editions: 2014. **Partial.** 
 
-There is no requirement list for this standard yet, so its requirements are not counted.
+
+
+
+Below, every requirement of each edition of ST 2067-100, counted as described under
+[Requirement coverage](/imferno/beta/reference/standards.md#requirement-coverage), and how
+imferno covers it. The descriptions are imferno's own short summaries;
+the standard is the authority. The Tests line under the rules counts the tests that
+assert the requirement's rules fire, naming that edition or no edition;
+[Tests per rule](#tests-per-rule) lists them (see
+[How to verify](/imferno/beta/reference/standards.md#how-to-verify)). n/m\* = not machine-checkable:
+no software can check it from the delivered files, so it is not counted as checkable.
+Each rule a requirement names links to the rule under [Rules](#rules).
+
+
+
+
+## [#](#2014)2014
+
+
+Shall and shall not: 10 of 24 checkable requirements covered (6 by rules, 4 by the schema), 14 not covered, 9 not machine-checkable.
+Should and should not: 0 of 0 checkable covered, 0 not covered, 0 not machine-checkable.
+Tests: 6 of 6 requirements checked by rules have a test that asserts each of their rules fires; in 6 of them the tests name this edition. The document: [ST 2067-100:2014 on pub.smpte.org](https://pub.smpte.org/doc/st2067-100/20141212-pub/).
+
+| Clause | Requirement | Status | Rules or reason |
+| --- | --- | --- | --- |
+| 4.1 #1
+shall |  | Not covered | Tests: [3 tests](#tests-per-rule) |
+| 4.2 #1
+shall |  | Not covered | Tests: [38 tests](#tests-per-rule) |
+| 4.3 #1
+shall |  | Not covered |  |
+| 4.4 #1
+shall |  | Not covered |  |
+| 5.2.1 #1
+shall |  | Covered (schema) |  |
+| 5.2.3 #1
+shall |  | Not machine-checkable (n/m*) |  |
+| 5.2.4 #1
+shall |  | Not machine-checkable (n/m*) |  |
+| 5.2.5 #1
+shall |  | Not machine-checkable (n/m*) |  |
+| 5.2.6 #1
+shall |  | Not machine-checkable (n/m*) |  |
+| 5.2.7 #1
+shall |  | Not machine-checkable (n/m*) |  |
+| 5.2.9 #1
+shall |  | Covered | Tests: [8 tests](#tests-per-rule) |
+| 5.2.9 #2
+shall not |  | Covered | Tests: [1 test](#tests-per-rule) |
+| 5.2.10 #1
+shall |  | Covered (schema) |  |
+| 5.2.10 #2
+shall not |  | Covered | Tests: [1 test](#tests-per-rule) |
+| 5.2.10 #3
+shall |  | Not covered |  |
+| 5.2.11 #1
+shall |  | Not covered |  |
+| 5.2.11 #2
+shall |  | Covered | Tests: [1 test](#tests-per-rule) |
+| 5.2.11 #3
+shall |  | Not covered |  |
+| 5.2.12 #1
+shall |  | Not covered |  |
+| 5.2.12 #2
+shall |  | Covered | Tests: [1 test](#tests-per-rule) |
+| 5.2.12 #3
+shall |  | Not covered |  |
+| 5.2.12 #4
+shall |  | Not covered |  |
+| 5.3.1 #1
+shall |  | Not covered | Tests: [15 tests](#tests-per-rule) |
+| 5.3.3 #1
+shall |  | Not machine-checkable (n/m*) |  |
+| 5.4 #1
+shall |  | Covered (schema) | Tests: [1 test](#tests-per-rule) |
+| 5.5 #1
+shall |  | Not covered | Tests: [8 tests](#tests-per-rule) |
+| 6 #1
+shall |  | Not covered |  |
+| 7 #2
+shall not |  | Not machine-checkable (n/m*) | Tests: [3 tests](#tests-per-rule) |
+| 8.1 #1
+shall |  | Not machine-checkable (n/m*) | Tests: [1 test](#tests-per-rule) |
+| 8.1 #2
+shall not |  | Not covered | Tests: [4 tests](#tests-per-rule) |
+| B #1
+shall |  | Covered (schema) |  |
+| B #2
+shall not |  | Covered | Tests: [1 test](#tests-per-rule) |
+| B #3
+shall |  | Not machine-checkable (n/m*) |  |
+
+
+
+
+Not listed:&#x20;
+
+14
+&#x20;sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
+
 
 
 
@@ -4589,7 +4692,115 @@ Test packages: 8 of 8 rules have a test package (counted per edition).
 | `ST2067-100:2014:B/PresetNotAlone` ✓ | error |  |  | [`mutations/st2067-100-2014/preset-not-alone`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-100-2014/preset-not-alone.toml) |
 
 
+## Tests per rule
 
+The tests that assert each rule named above fires, in any edition. Which
+edition a test names is in [traceability.json](../../traceability.json).
+
+`IMFERNO/XmlAssetParseError`: 3 tests
+
+`crates/corpus-tests/tests/cpl_unparseable.rs:non_cpl_xml_asset_stays_a_warning`
+`crates/imferno-core/src/package/mod.rs:document_that_failed_to_parse_is_not_fully_validated`
+`crates/imferno-core/src/package/mod.rs:unparseable_xml_asset_produces_parse_issue`
+
+[`ST2067-100/DuplicateAlias`](#ST2067-100/DuplicateAlias): 1 test
+
+`crates/imferno-core/tests/opl_validation.rs:duplicate_alias_value_is_an_error`
+
+[`ST2067-100/DuplicateMacroName`](#ST2067-100/DuplicateMacroName): 1 test
+
+`crates/imferno-core/tests/opl_validation.rs:duplicate_macro_name_is_an_error`
+
+[`ST2067-100/HandleNotRelativePath`](#ST2067-100/HandleNotRelativePath): 1 test
+
+`crates/imferno-core/tests/opl_validation.rs:handles_must_be_relative_paths`
+
+[`ST2067-100/HandleUnresolved`](#ST2067-100/HandleUnresolved): 7 tests
+
+`crates/imferno-core/tests/opl_validation.rs:a_preset_macro_exposes_no_outputs`
+`crates/imferno-core/tests/opl_validation.rs:an_alias_loop_is_an_error`
+`crates/imferno-core/tests/opl_validation.rs:an_alias_to_nothing_is_an_error`
+`crates/imferno-core/tests/opl_validation.rs:an_extended_alias_handle_is_not_validated`
+`crates/imferno-core/tests/opl_validation.rs:audio_routing_outputs_are_the_channel_handles`
+`crates/imferno-core/tests/opl_validation.rs:handles_that_name_nothing_are_errors`
+`crates/imferno-core/tests/opl_validation.rs:mca_handles_into_a_missing_track_are_errors`
+
+[`ST2067-100/MacroOrder`](#ST2067-100/MacroOrder): 3 tests
+
+`crates/imferno-core/tests/opl_validation.rs:a_macro_using_its_own_output_is_an_error`
+`crates/imferno-core/tests/opl_validation.rs:an_alias_to_a_later_macro_is_followed`
+`crates/imferno-core/tests/opl_validation.rs:using_the_output_of_a_later_macro_is_an_error`
+
+[`ST2067-100/PresetNotAlone`](#ST2067-100/PresetNotAlone): 1 test
+
+`crates/imferno-core/tests/opl_validation.rs:preset_macro_must_be_alone`
+
+[`ST2067-100/SignatureWithoutSigner`](#ST2067-100/SignatureWithoutSigner): 1 test
+
+`crates/imferno-core/tests/opl_validation.rs:signer_and_signature_go_together`
+
+[`ST2067-100/SignerWithoutSignature`](#ST2067-100/SignerWithoutSignature): 1 test
+
+`crates/imferno-core/tests/opl_validation.rs:signer_and_signature_go_together`
+
+`ST2067-103/DuplicateOutputChannelHandle`: 2 tests
+
+`crates/imferno-core/tests/opl_validation.rs:duplicate_output_channel_handles_are_errors`
+`crates/imferno-core/tests/opl_validation.rs:the_2014_dictionary_keyword_selects_the_2014_edition`
+
+`XSD/ElementMissing`: 7 tests
+
+`crates/imferno-core/src/xsd/mod.rs:classifier_pins_element_missing_shape`
+`crates/imferno-core/src/xsd/mod.rs:missing_required_classifies_as_element_missing`
+`crates/imferno-core/tests/xsd_package.rs:opl_with_empty_macro_list_is_an_xsd_error`
+`crates/imferno-core/tests/xsd_package.rs:pkl_2016_asset_without_hash_algorithm_is_element_missing`
+`crates/imferno-core/tests/xsd_runtime.rs:signature_content_is_checked_against_the_xmldsig_schema`
+`crates/imferno-core/tests/xsd_runtime.rs:synthetic_broken_cpls_fire_expected_codes`
+`crates/imferno-core/tests/xsd_runtime.rs:track_file_resource_without_source_encoding_fails_the_schema`
+
+`XSD/PatternInvalid`: 8 tests
+
+`crates/corpus-tests/tests/cpl_unparseable.rs:cpl_with_malformed_id_fails_the_package`
+`crates/imferno-core/src/xsd/mod.rs:a_pattern_applies_after_white_space_normalization`
+`crates/imferno-core/src/xsd/mod.rs:an_edit_rate_with_a_zero_denominator_breaks_the_schema`
+`crates/imferno-core/src/xsd/mod.rs:classifier_pins_pattern_invalid_shape_v1`
+`crates/imferno-core/src/xsd/mod.rs:classifier_pins_pattern_invalid_shape_v2`
+`crates/imferno-core/src/xsd/mod.rs:pattern_violation_classifies_as_pattern_invalid_end_to_end`
+`crates/imferno-core/tests/xsd_runtime.rs:composite_schema_catches_dcml_typed_violations`
+`crates/imferno-core/tests/xsd_runtime.rs:in_memory_schema_catches_dcml_typed_violations`
+
+`XSD/TypeInvalid`: 15 tests
+
+`crates/imferno-core/src/diagnostics/mod.rs:pseudo_specs_drop_empty_code_parts`
+`crates/imferno-core/src/diagnostics/rules.rs:level6_source`
+`crates/imferno-core/src/xsd/mod.rs:classifier_pins_type_invalid_shape`
+`crates/imferno-core/src/xsd/mod.rs:invalid_type_classifies_as_type_invalid`
+`crates/imferno-core/src/xsd/mod.rs:negative_for_positive_classifies_as_type_invalid`
+`crates/imferno-core/tests/xsd_package.rs:volume_index_schema_violations_are_reported`
+`crates/imferno-core/tests/xsd_runtime.rs:composite_schema_catches_dcml_typed_violations`
+`crates/imferno-core/tests/xsd_runtime.rs:composite_schema_still_catches_builtin_type_violations`
+`crates/imferno-core/tests/xsd_runtime.rs:diagnostic_messages_include_position_when_available`
+`crates/imferno-core/tests/xsd_runtime.rs:in_memory_schema_catches_dcml_typed_violations`
+`crates/imferno-core/tests/xsd_runtime.rs:max_cll_above_unsigned_short_fails_the_app2e_schema`
+`crates/imferno-core/tests/xsd_runtime.rs:other_datatypes_stay_strict`
+`crates/imferno-core/tests/xsd_runtime.rs:parse_then_validate_runs_xsd_prepass_via_source_xml`
+`crates/imferno-core/tests/xsd_runtime.rs:synthetic_broken_cpls_fire_expected_codes`
+`crates/imferno-core/tests/xsd_runtime.rs:validate_cpl_xml_chains_xsd_then_semantic`
+
+`XSD/UnexpectedElement`: 12 tests
+
+`crates/imferno-core/src/xsd/mod.rs:classifier_pins_choice_mismatch_as_unexpected_element`
+`crates/imferno-core/src/xsd/mod.rs:classifier_pins_unexpected_element_shape`
+`crates/imferno-core/src/xsd/mod.rs:unknown_element_classifies_as_unexpected_element`
+`crates/imferno-core/tests/xsd_package.rs:asset_map_schema_violations_are_reported`
+`crates/imferno-core/tests/xsd_package.rs:pkl_schema_violations_are_reported`
+`crates/imferno-core/tests/xsd_package.rs:scm_schema_violations_are_reported`
+`crates/imferno-core/tests/xsd_runtime.rs:core_constraints_sequences_of_2013_cpls_are_checked`
+`crates/imferno-core/tests/xsd_runtime.rs:core_constraints_sequences_of_both_2016_cpl_namespaces_are_checked`
+`crates/imferno-core/tests/xsd_runtime.rs:only_ds_signature_may_fill_the_signature_slot`
+`crates/imferno-core/tests/xsd_runtime.rs:signer_content_is_checked_as_key_info_type`
+`crates/imferno-core/tests/xsd_runtime.rs:synthetic_broken_cpls_fire_expected_codes`
+`crates/imferno-core/tests/xsd_runtime.rs:unknown_element_inside_a_core_constraints_sequence_is_reported`
 
 
 ---
@@ -4604,10 +4815,141 @@ url: /imferno/beta/reference/requirements/st2067-101.md
 
 Interoperable Master Format — Output Profile List — Common Image Definitions and Macros.
 
+- [2014](#2014): 0 of 9 checkable covered · 10 not machine-checkable
+- [2018](#2018): 0 of 9 checkable covered · 10 not machine-checkable
 
-Editions: 2014, 2018. **Partial.** 
 
-There is no requirement list for this standard yet, so its requirements are not counted.
+
+
+
+Below, every requirement of each edition of ST 2067-101, counted as described under
+[Requirement coverage](/imferno/beta/reference/standards.md#requirement-coverage), and how
+imferno covers it. The descriptions are imferno's own short summaries;
+the standard is the authority. The Tests line under the rules counts the tests that
+assert the requirement's rules fire, naming that edition or no edition;
+[Tests per rule](#tests-per-rule) lists them (see
+[How to verify](/imferno/beta/reference/standards.md#how-to-verify)). n/m\* = not machine-checkable:
+no software can check it from the delivered files, so it is not counted as checkable.
+Each rule a requirement names links to the rule under [Rules](#rules).
+
+
+
+
+## [#](#2018)2018
+
+
+Shall and shall not: 0 of 9 checkable requirements covered (0 by rules, 0 by the schema), 9 not covered, 10 not machine-checkable.
+Should and should not: 0 of 0 checkable covered, 0 not covered, 0 not machine-checkable.
+Tests: 0 of 0 requirements checked by rules have a test that asserts each of their rules fires; in 0 of them the tests name this edition. The document: [ST 2067-101:2018 on pub.smpte.org](https://pub.smpte.org/doc/st2067-101/20180222-pub/).
+
+| Clause | Requirement | Status | Rules or reason |
+| --- | --- | --- | --- |
+| 7.1 #1
+shall |  | Not covered | Tests: [None](#tests-per-rule) |
+| 7.1.1.1 #1
+shall |  | Not covered | Tests: [8 tests](#tests-per-rule) |
+| 7.1.1.2 #1
+shall |  | Not machine-checkable (n/m*) |  |
+| 7.1.2 #1
+shall |  | Not machine-checkable (n/m*) |  |
+| 8.1 #1
+shall |  | Not covered | Tests: [None](#tests-per-rule) |
+| 8.1.1.1 #1
+shall |  | Not covered | Tests: [8 tests](#tests-per-rule) |
+| 8.1.1.2 #1
+shall |  | Not machine-checkable (n/m*) |  |
+| 8.1.2.1 #1
+shall |  | Not machine-checkable (n/m*) |  |
+| 8.1.2.2 #1
+shall |  | Not machine-checkable (n/m*) | Tests: [None](#tests-per-rule) |
+| 9.1 #1
+shall |  | Not covered | Tests: [None](#tests-per-rule) |
+| 9.2.1.1 #1
+shall |  | Not machine-checkable (n/m*) |  |
+| 9.2.1.2 #1
+shall |  | Not covered | Tests: [8 tests](#tests-per-rule) |
+| 9.2.4.1 #1
+shall |  | Not machine-checkable (n/m*) |  |
+| 9.2.4.3 #1
+shall |  | Not machine-checkable (n/m*) | Tests: [1 test](#tests-per-rule) |
+| 10.1 #1
+shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
+| 10.1.1.1 #1
+shall |  | Not covered | Tests: [8 tests](#tests-per-rule) |
+| 10.1.1.2 #1
+shall |  | Not machine-checkable (n/m*) |  |
+| 10.1.2.1 #1
+shall |  | Not machine-checkable (n/m*) |  |
+| A #1
+shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
+
+
+
+
+Not listed:&#x20;
+
+28
+&#x20;sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
+
+
+
+
+## [#](#2014)2014
+
+
+Shall and shall not: 0 of 9 checkable requirements covered (0 by rules, 0 by the schema), 9 not covered, 10 not machine-checkable.
+Should and should not: 0 of 0 checkable covered, 0 not covered, 0 not machine-checkable.
+Tests: 0 of 0 requirements checked by rules have a test that asserts each of their rules fires; in 0 of them the tests name this edition. The document: [ST 2067-101:2014 on pub.smpte.org](https://pub.smpte.org/doc/st2067-101/20141212-pub/).
+
+| Clause | Requirement | Status | Rules or reason |
+| --- | --- | --- | --- |
+| 7.1 #1
+shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
+| 7.1.1.1 #1
+shall |  | Not covered | Tests: [8 tests](#tests-per-rule) |
+| 7.1.1.2 #1
+shall |  | Not machine-checkable (n/m*) |  |
+| 7.1.2 #1
+shall |  | Not machine-checkable (n/m*) |  |
+| 8.1 #1
+shall |  | Not covered | Tests: [None](#tests-per-rule) |
+| 8.1.1.1 #1
+shall |  | Not covered | Tests: [8 tests](#tests-per-rule) |
+| 8.1.1.2 #1
+shall |  | Not machine-checkable (n/m*) |  |
+| 8.1.2.1 #1
+shall |  | Not machine-checkable (n/m*) |  |
+| 8.1.2.2 #1
+shall |  | Not machine-checkable (n/m*) | Tests: [1 test](#tests-per-rule) |
+| 9.1 #1
+shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
+| 9.2.1.1 #1
+shall |  | Not machine-checkable (n/m*) |  |
+| 9.2.1.2 #1
+shall |  | Not covered | Tests: [8 tests](#tests-per-rule) |
+| 9.2.4.1 #1
+shall |  | Not machine-checkable (n/m*) |  |
+| 9.2.4.3 #1
+shall |  | Not machine-checkable (n/m*) | Tests: [2 tests](#tests-per-rule) |
+| 10.1 #1
+shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
+| 10.1.1.1 #1
+shall |  | Not covered | Tests: [8 tests](#tests-per-rule) |
+| 10.1.1.2 #1
+shall |  | Not machine-checkable (n/m*) |  |
+| 10.1.2.1 #1
+shall |  | Not machine-checkable (n/m*) |  |
+| A #1
+shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
+
+
+
+
+Not listed:&#x20;
+
+28
+&#x20;sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
+
 
 
 
@@ -4648,6 +4990,50 @@ Test packages: 6 of 12 rules have a test package (counted per edition).
 | `ST2067-101:2014:9.2.4.3/FillColorUnknown` ✓ | error | Interpretation: |  | [`mutations/st2067-101-2014/fill-color-unknown`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-101-2014/fill-color-unknown.toml) |
 
 
+## Tests per rule
+
+The tests that assert each rule named above fires, in any edition. Which
+edition a test names is in [traceability.json](../../traceability.json).
+
+`ST2067-100/HandleNotRelativePath`: 1 test
+
+`crates/imferno-core/tests/opl_validation.rs:handles_must_be_relative_paths`
+
+`ST2067-100/HandleUnresolved`: 7 tests
+
+`crates/imferno-core/tests/opl_validation.rs:a_preset_macro_exposes_no_outputs`
+`crates/imferno-core/tests/opl_validation.rs:an_alias_loop_is_an_error`
+`crates/imferno-core/tests/opl_validation.rs:an_alias_to_nothing_is_an_error`
+`crates/imferno-core/tests/opl_validation.rs:an_extended_alias_handle_is_not_validated`
+`crates/imferno-core/tests/opl_validation.rs:audio_routing_outputs_are_the_channel_handles`
+`crates/imferno-core/tests/opl_validation.rs:handles_that_name_nothing_are_errors`
+`crates/imferno-core/tests/opl_validation.rs:mca_handles_into_a_missing_track_are_errors`
+
+[`ST2067-101/ColorEncodingUnknown`](#ST2067-101/ColorEncodingUnknown): 1 test
+
+`crates/imferno-core/tests/opl_validation.rs:pixel_encoder_color_encoding_in_102_namespace_must_name_a_scheme`
+
+[`ST2067-101/FillColorUnknown`](#ST2067-101/FillColorUnknown): 3 tests
+
+`crates/imferno-core/tests/opl_validation.rs:a_2014_scheme_type_in_a_2018_crop_is_flagged`
+`crates/imferno-core/tests/opl_validation.rs:a_2022_only_scheme_in_a_2014_crop_is_rejected`
+`crates/imferno-core/tests/opl_validation.rs:fill_color_needs_a_scheme_type`
+
+[`ST2067-101/ImageCropStructure`](#ST2067-101/ImageCropStructure): 1 test
+
+`crates/imferno-core/tests/opl_validation.rs:crop_structure_values_are_checked`
+
+[`ST2067-101/ImageScaleStructure`](#ST2067-101/ImageScaleStructure): 2 tests
+
+`crates/imferno-core/tests/opl_validation.rs:scale_2018_uses_reference_image_sequence_names`
+`crates/imferno-core/tests/opl_validation.rs:scale_width_must_be_positive`
+
+[`ST2067-101/PixelDecoderStructure`](#ST2067-101/PixelDecoderStructure): 1 test
+
+`crates/imferno-core/tests/opl_validation.rs:pixel_decoder_needs_a_handle`
+
+[`ST2067-101/PixelEncoderStructure`](#ST2067-101/PixelEncoderStructure): no test
+
 
 
 
@@ -4663,10 +5049,273 @@ url: /imferno/beta/reference/requirements/st2067-102.md
 
 Interoperable Master Format — Common Image Pixel Color Schemes.
 
+- [2014](#2014): 0 of 2 checkable covered · 4 not machine-checkable
+- [2017](#2017): 0 of 4 checkable covered · 28 not machine-checkable
+- [2022](#2022): 0 of 4 checkable covered · 49 not machine-checkable
 
-Editions: 2014, 2017, 2022. **Partial.** 
 
-There is no requirement list for this standard yet, so its requirements are not counted.
+
+
+
+Below, every requirement of each edition of ST 2067-102, counted as described under
+[Requirement coverage](/imferno/beta/reference/standards.md#requirement-coverage), and how
+imferno covers it. The descriptions are imferno's own short summaries;
+the standard is the authority. The Tests line under the rules counts the tests that
+assert the requirement's rules fire, naming that edition or no edition;
+[Tests per rule](#tests-per-rule) lists them (see
+[How to verify](/imferno/beta/reference/standards.md#how-to-verify)). n/m\* = not machine-checkable:
+no software can check it from the delivered files, so it is not counted as checkable.
+Each rule a requirement names links to the rule under [Rules](#rules).
+
+
+
+
+## [#](#2022)2022
+
+
+Shall and shall not: 0 of 4 checkable requirements covered (0 by rules, 0 by the schema), 4 not covered, 49 not machine-checkable.
+Should and should not: 2 of 2 checkable covered, 0 not covered, 0 not machine-checkable.
+Tests: 2 of 2 requirements checked by rules have a test that asserts each of their rules fires; in 2 of them the tests name this edition. The document: [ST 2067-102:2022 on pub.smpte.org](https://pub.smpte.org/doc/st2067-102/20220404-pub/).
+
+| Clause | Requirement | Status | Rules or reason |
+| --- | --- | --- | --- |
+| 4.2.1 #1
+shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
+| 4.2.2 #1
+shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
+| 4.2.3 #1
+shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
+| 4.2.4 #1
+shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
+| 5 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 6 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 7 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 8 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 9 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 10 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 10 #3
+should not |  | Covered | Tests: [3 tests](#tests-per-rule) |
+| 11 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 11 #3
+should not |  | Covered | Tests: [3 tests](#tests-per-rule) |
+| 12 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 13 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 14 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 15 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 16 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 17 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 18 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 19 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 20 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 21 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 22 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 23 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 24 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 25 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 26 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 27 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 28 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 29 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 30 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 31 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 32 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 33 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 34 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 35 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 36 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 37 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 38 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 39 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 40 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 41 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 42 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 43 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 44 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 45 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 46 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 47 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 48 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 49 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 50 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 51 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 52 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 53 #2
+shall |  | Not machine-checkable (n/m*) |  |
+
+
+
+
+Not listed:&#x20;
+
+54
+&#x20;sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
+
+
+
+
+## [#](#2017)2017
+
+
+Shall and shall not: 0 of 4 checkable requirements covered (0 by rules, 0 by the schema), 4 not covered, 28 not machine-checkable.
+Should and should not: 0 of 0 checkable covered, 0 not covered, 0 not machine-checkable.
+Tests: 0 of 0 requirements checked by rules have a test that asserts each of their rules fires; in 0 of them the tests name this edition. The document: [ST 2067-102:2017 on pub.smpte.org](https://pub.smpte.org/doc/st2067-102/20170830-pub/).
+
+| Clause | Requirement | Status | Rules or reason |
+| --- | --- | --- | --- |
+| 4.2.1 #1
+shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
+| 4.2.2 #1
+shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
+| 4.2.3 #1
+shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
+| 4.2.4 #1
+shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
+| 5 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 6 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 7 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 8 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 9 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 10 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 11 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 12 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 13 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 14 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 15 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 16 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 17 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 18 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 19 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 20 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 21 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 22 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 23 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 24 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 25 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 26 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 27 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 28 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 29 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 30 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 31 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 32 #2
+shall |  | Not machine-checkable (n/m*) |  |
+
+
+
+
+Not listed:&#x20;
+
+33
+&#x20;sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
+
+
+
+
+## [#](#2014)2014
+
+
+Shall and shall not: 0 of 2 checkable requirements covered (0 by rules, 0 by the schema), 2 not covered, 4 not machine-checkable.
+Should and should not: 0 of 0 checkable covered, 0 not covered, 0 not machine-checkable.
+Tests: 0 of 0 requirements checked by rules have a test that asserts each of their rules fires; in 0 of them the tests name this edition. The document: [ST 2067-102:2014 on pub.smpte.org](https://pub.smpte.org/doc/st2067-102/20141212-pub/).
+
+| Clause | Requirement | Status | Rules or reason |
+| --- | --- | --- | --- |
+| 4.2.1 #1
+shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
+| 4.2.2 #1
+shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
+| 5 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 6 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 7 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 8 #2
+shall |  | Not machine-checkable (n/m*) |  |
+
+
+
+
+Not listed:&#x20;
+
+9
+&#x20;sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
+
 
 
 
@@ -4704,7 +5353,22 @@ Test packages: 2 of 4 rules have a test package (counted per edition).
 | `ST2067-102:2014:4.2/PixelValueOutOfRange` ✓ | error | Interpretation: |  | [`mutations/st2067-102-2014/pixel-value-out-of-range`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-102-2014/pixel-value-out-of-range.toml) |
 
 
+## Tests per rule
 
+The tests that assert each rule named above fires, in any edition. Which
+edition a test names is in [traceability.json](../../traceability.json).
+
+[`ST2067-102/DeprecatedColorScheme`](#ST2067-102/DeprecatedColorScheme): 3 tests
+
+`crates/imferno-core/tests/opl_validation.rs:a_color_encoding_in_the_2017_namespace_assumes_2022_and_says_so`
+`crates/imferno-core/tests/opl_validation.rs:a_fill_in_a_2018_crop_is_checked_against_2022`
+`crates/imferno-core/tests/opl_validation.rs:the_10_bit_xvycc_scheme_is_deprecated_in_2022_too`
+
+[`ST2067-102/PixelValueOutOfRange`](#ST2067-102/PixelValueOutOfRange): 3 tests
+
+`crates/imferno-core/tests/opl_validation.rs:a_fill_in_a_2018_crop_is_checked_against_2022`
+`crates/imferno-core/tests/opl_validation.rs:fill_color_values_must_be_in_range`
+`crates/imferno-core/tests/opl_validation.rs:xvycc_fill_in_a_2014_crop_is_2017_and_not_deprecated`
 
 
 ---
@@ -4719,10 +5383,105 @@ url: /imferno/beta/reference/requirements/st2067-103.md
 
 Interoperable Master Format — Output Profile List — Common Audio Definition and Macros.
 
+- [2014](#2014): 3 of 9 checkable covered · 1 not machine-checkable
+- [2021](#2021): 3 of 9 checkable covered · 1 not machine-checkable
 
-Editions: 2014, 2021. **Partial.** 
 
-There is no requirement list for this standard yet, so its requirements are not counted.
+
+
+
+Below, every requirement of each edition of ST 2067-103, counted as described under
+[Requirement coverage](/imferno/beta/reference/standards.md#requirement-coverage), and how
+imferno covers it. The descriptions are imferno's own short summaries;
+the standard is the authority. The Tests line under the rules counts the tests that
+assert the requirement's rules fire, naming that edition or no edition;
+[Tests per rule](#tests-per-rule) lists them (see
+[How to verify](/imferno/beta/reference/standards.md#how-to-verify)). n/m\* = not machine-checkable:
+no software can check it from the delivered files, so it is not counted as checkable.
+Each rule a requirement names links to the rule under [Rules](#rules).
+
+
+
+
+## [#](#2021)2021
+
+
+Shall and shall not: 3 of 9 checkable requirements covered (3 by rules, 0 by the schema), 6 not covered, 1 not machine-checkable.
+Should and should not: 0 of 0 checkable covered, 0 not covered, 0 not machine-checkable.
+Tests: 3 of 3 requirements checked by rules have a test that asserts each of their rules fires; in 3 of them the tests name this edition. The document: [ST 2067-103:2021 on pub.smpte.org](https://pub.smpte.org/doc/st2067-103/20201109-pub/).
+
+| Clause | Requirement | Status | Rules or reason |
+| --- | --- | --- | --- |
+| 5 #1
+shall |  | Not covered | Tests: [7 tests](#tests-per-rule) |
+| 5 #2
+shall |  | Not covered | Tests: [7 tests](#tests-per-rule) |
+| 5 #3
+shall |  | Not covered | Tests: [7 tests](#tests-per-rule) |
+| 6.2 #1
+shall |  | Not covered | Tests: [2 tests](#tests-per-rule) |
+| 6.2.1 #1
+shall not |  | Covered | Tests: [1 test](#tests-per-rule) |
+| 6.3.1 #1
+shall |  | Not machine-checkable (n/m*) |  |
+| 6.3.2 #1
+shall |  | Covered | Tests: [2 tests](#tests-per-rule) |
+| 6.3.3 #2
+shall not |  | Covered | Tests: [1 test](#tests-per-rule) |
+| 6.3.3 #3
+shall |  | Not covered |  |
+| 6.4.1 #1
+shall |  | Not covered | Tests: [8 tests](#tests-per-rule) |
+
+
+
+
+Not listed:&#x20;
+
+9
+&#x20;sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
+
+
+
+
+## [#](#2014)2014
+
+
+Shall and shall not: 3 of 9 checkable requirements covered (3 by rules, 0 by the schema), 6 not covered, 1 not machine-checkable.
+Should and should not: 0 of 0 checkable covered, 0 not covered, 0 not machine-checkable.
+Tests: 3 of 3 requirements checked by rules have a test that asserts each of their rules fires; in 3 of them the tests name this edition. The document: [ST 2067-103:2014 on pub.smpte.org](https://pub.smpte.org/doc/st2067-103/20141212-pub/).
+
+| Clause | Requirement | Status | Rules or reason |
+| --- | --- | --- | --- |
+| 5 #1
+shall |  | Not covered | Tests: [7 tests](#tests-per-rule) |
+| 5 #2
+shall |  | Not covered | Tests: [7 tests](#tests-per-rule) |
+| 5 #3
+shall |  | Not covered | Tests: [7 tests](#tests-per-rule) |
+| 6.2 #1
+shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
+| 6.2.1 #1
+shall not |  | Covered | Tests: [1 test](#tests-per-rule) |
+| 6.3.1 #1
+shall |  | Not machine-checkable (n/m*) |  |
+| 6.3.2 #1
+shall |  | Covered | Tests: [1 test](#tests-per-rule) |
+| 6.3.3 #2
+shall not |  | Covered | Tests: [1 test](#tests-per-rule) |
+| 6.3.3 #3
+shall |  | Not covered |  |
+| 6.4.1 #1
+shall |  | Not covered | Tests: [8 tests](#tests-per-rule) |
+
+
+
+
+Not listed:&#x20;
+
+9
+&#x20;sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
+
 
 
 
@@ -4757,7 +5516,38 @@ Test packages: 3 of 6 rules have a test package (counted per edition).
 | `ST2067-103:2014:6.3.3/DuplicateInputEntityHandle` ✓ | error |  |  | — |
 
 
+## Tests per rule
 
+The tests that assert each rule named above fires, in any edition. Which
+edition a test names is in [traceability.json](../../traceability.json).
+
+`ST2067-100/HandleNotRelativePath`: 1 test
+
+`crates/imferno-core/tests/opl_validation.rs:handles_must_be_relative_paths`
+
+`ST2067-100/HandleUnresolved`: 7 tests
+
+`crates/imferno-core/tests/opl_validation.rs:a_preset_macro_exposes_no_outputs`
+`crates/imferno-core/tests/opl_validation.rs:an_alias_loop_is_an_error`
+`crates/imferno-core/tests/opl_validation.rs:an_alias_to_nothing_is_an_error`
+`crates/imferno-core/tests/opl_validation.rs:an_extended_alias_handle_is_not_validated`
+`crates/imferno-core/tests/opl_validation.rs:audio_routing_outputs_are_the_channel_handles`
+`crates/imferno-core/tests/opl_validation.rs:handles_that_name_nothing_are_errors`
+`crates/imferno-core/tests/opl_validation.rs:mca_handles_into_a_missing_track_are_errors`
+
+[`ST2067-103/AudioRoutingStructure`](#ST2067-103/AudioRoutingStructure): 2 tests
+
+`crates/imferno-core/tests/opl_validation.rs:gain_must_be_within_its_type`
+`crates/imferno-core/tests/opl_validation.rs:output_channel_handles_must_be_relative_paths`
+
+[`ST2067-103/DuplicateInputEntityHandle`](#ST2067-103/DuplicateInputEntityHandle): 1 test
+
+`crates/imferno-core/tests/opl_validation.rs:duplicate_input_entities_are_errors`
+
+[`ST2067-103/DuplicateOutputChannelHandle`](#ST2067-103/DuplicateOutputChannelHandle): 2 tests
+
+`crates/imferno-core/tests/opl_validation.rs:duplicate_output_channel_handles_are_errors`
+`crates/imferno-core/tests/opl_validation.rs:the_2014_dictionary_keyword_selects_the_2014_edition`
 
 
 ---
@@ -14255,10 +15045,14 @@ check; n/m\* counts those no software can check from the files.
 | [ST 2067-202 ISXD](/imferno/beta/reference/requirements/st2067-202) | [2023](/imferno/beta/reference/requirements/st2067-202#2023) | 14 / 31 | — | 0 |
 | [ST 2067-203 S-ADM](/imferno/beta/reference/requirements/st2067-203) | [2023](/imferno/beta/reference/requirements/st2067-203#2023) | 31 / 54 | 6 / 8 | 2 |
 | [ST 2067-204 ADM](/imferno/beta/reference/requirements/st2067-204) | [2026-05](/imferno/beta/reference/requirements/st2067-204#2026-05) | 16 / 39 | 0 / 6 | 2 |
-| [ST 2067-100 Output Profile List](/imferno/beta/reference/requirements/st2067-100) | 2014 | Partial |
-| [ST 2067-101 OPL Image Macros](/imferno/beta/reference/requirements/st2067-101) | 2014, 2018 | Partial |
-| [ST 2067-102 Pixel Color Schemes](/imferno/beta/reference/requirements/st2067-102) | 2014, 2017, 2022 | Partial |
-| [ST 2067-103 OPL Audio Macros](/imferno/beta/reference/requirements/st2067-103) | 2014, 2021 | Partial |
+| [ST 2067-100 Output Profile List](/imferno/beta/reference/requirements/st2067-100) | [2014](/imferno/beta/reference/requirements/st2067-100#2014) | 10 / 24 | — | 9 |
+| [ST 2067-101 OPL Image Macros](/imferno/beta/reference/requirements/st2067-101) | [2014](/imferno/beta/reference/requirements/st2067-101#2014) | 0 / 9 | — | 10 |
+| [2018](/imferno/beta/reference/requirements/st2067-101#2018) | 0 / 9 | — | 10 |
+| [ST 2067-102 Pixel Color Schemes](/imferno/beta/reference/requirements/st2067-102) | [2014](/imferno/beta/reference/requirements/st2067-102#2014) | 0 / 2 | — | 4 |
+| [2017](/imferno/beta/reference/requirements/st2067-102#2017) | 0 / 4 | — | 28 |
+| [2022](/imferno/beta/reference/requirements/st2067-102#2022) | 0 / 4 | 2 / 2 | 49 |
+| [ST 2067-103 OPL Audio Macros](/imferno/beta/reference/requirements/st2067-103) | [2014](/imferno/beta/reference/requirements/st2067-103#2014) | 3 / 9 | — | 1 |
+| [2021](/imferno/beta/reference/requirements/st2067-103#2021) | 3 / 9 | — | 1 |
 | [ST 429-9 Asset Map](/imferno/beta/reference/requirements/st429-9) | [2014](/imferno/beta/reference/requirements/st429-9#2014) | 18 / 21 | 1 / 1 | 0 |
 | [ST 429-8 Packing List](/imferno/beta/reference/requirements/st429-8) | [2007](/imferno/beta/reference/requirements/st429-8#2007) | 26 / 26 | — | 4 |
 | [ST 430-2 Digital Certificate](/imferno/beta/reference/requirements/st430-2) | 2006, 2017 | Partial |
@@ -14296,7 +15090,7 @@ only, and the report says that its Application was not validated.
 
 ## Requirement coverage
 
-For ST 2067-2, ST 2067-3, ST 2067-5, ST 2067-9, ST 2067-20, ST 2067-21, ST 429-8, ST 429-9, ST 2067-201, ST 2067-202, ST 2067-203, ST 2067-204, ST 2067-50 and ST 2065-5 every requirement of every
+For ST 2067-2, ST 2067-3, ST 2067-5, ST 2067-9, ST 2067-20, ST 2067-21, ST 429-8, ST 429-9, ST 2067-201, ST 2067-202, ST 2067-203, ST 2067-204, ST 2067-50, ST 2065-5, ST 2067-100, ST 2067-101, ST 2067-102 and ST 2067-103 every requirement of every
 edition is listed, so the table gives numbers per edition: the
 "shall" requirements covered (by a rule, or by the XML schema imferno
 validates against) of all the checkable ones, the same for the "should"
@@ -14383,6 +15177,14 @@ How requirements are counted:
 | [ST 2067-204](/imferno/beta/reference/requirements/st2067-204) | 2026-05 | 41 | 16 | 0 | 23 | 2 | 16 of 39 | 0 of 6 |
 | [ST 2067-50](/imferno/beta/reference/requirements/st2067-50) | 2018 | 54 | 30 | 0 | 17 | 7 | 30 of 47 | 0 of 0 |
 | [ST 2065-5](/imferno/beta/reference/requirements/st2065-5) | 2016 | 45 | 31 | 0 | 14 | 0 | 31 of 45 | 0 of 0 |
+| [ST 2067-100](/imferno/beta/reference/requirements/st2067-100) | 2014 | 33 | 6 | 4 | 14 | 9 | 10 of 24 | 0 of 0 |
+| [ST 2067-101](/imferno/beta/reference/requirements/st2067-101) | 2014 | 19 | 0 | 0 | 9 | 10 | 0 of 9 | 0 of 0 |
+| [ST 2067-101](/imferno/beta/reference/requirements/st2067-101) | 2018 | 19 | 0 | 0 | 9 | 10 | 0 of 9 | 0 of 0 |
+| [ST 2067-102](/imferno/beta/reference/requirements/st2067-102) | 2014 | 6 | 0 | 0 | 2 | 4 | 0 of 2 | 0 of 0 |
+| [ST 2067-102](/imferno/beta/reference/requirements/st2067-102) | 2017 | 32 | 0 | 0 | 4 | 28 | 0 of 4 | 0 of 0 |
+| [ST 2067-102](/imferno/beta/reference/requirements/st2067-102) | 2022 | 53 | 0 | 0 | 4 | 49 | 0 of 4 | 2 of 2 |
+| [ST 2067-103](/imferno/beta/reference/requirements/st2067-103) | 2014 | 10 | 3 | 0 | 6 | 1 | 3 of 9 | 0 of 0 |
+| [ST 2067-103](/imferno/beta/reference/requirements/st2067-103) | 2021 | 10 | 3 | 0 | 6 | 1 | 3 of 9 | 0 of 0 |
 
 
 ## How to verify
@@ -14397,7 +15199,7 @@ give the number of tests per requirement and list the tests once per rule.
 
 What is measured, and what is not:
 
-- **Tests** are the test functions of the workspace (2058 found). The
+- **Tests** are the test functions of the workspace (2060 found). The
   scan in `xtask/src/test_scan.rs` reads their source; it does not run
   them. A test refers to a rule by its id or code in a string, by its
   name in a string passed to an assertion or filter call, by a path to
@@ -14416,10 +15218,10 @@ What is measured, and what is not:
   have at least one positive test. The other 50 are listed in
   `xtask/known-untested.txt`, which may only shrink. A rule whose tests
   are all negative counts as untested (0 such rules now).
-- **Requirements**: of the 1098 requirements checked by rules,
-  963 have a positive test for each of their rules. A test
+- **Requirements**: of the 1112 requirements checked by rules,
+  977 have a positive test for each of their rules. A test
   that names a rule without an edition counts for every edition of that
-  rule. In 478 of them each rule's test names the edition:
+  rule. In 492 of them each rule's test names the edition:
   the rule's code in that edition, or its id when the rule exists in one
   edition only.
 

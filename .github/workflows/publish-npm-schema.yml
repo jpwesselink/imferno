@@ -81,7 +81,7 @@ jobs:
         run: |
           echo "Generated schemas:"
           ls -la schemas/
-          test -f schemas/imf-report.json
+          test -f schemas/validation-result.json
 
       - name: Update package version
         working-directory: crates/imferno-core/npm/schema

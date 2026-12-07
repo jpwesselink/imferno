@@ -1781,6 +1781,8 @@ severity is the default of that edition.
 | [`IMFERNO:Package/PinNotApplied`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:Package/PinNotApplied) | warning |  |
 | [`IMFERNO:Package/DeliveryNotChecked`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:Package/DeliveryNotChecked) | info |  |
 | [`IMFERNO:Package/DiskChecksNotRun`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:Package/DiskChecksNotRun) | info |  |
+| [`IMFERNO:Package/PackageChecksNotRun`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:Package/PackageChecksNotRun) | info |  |
+| [`IMFERNO:Package/DocumentTypeMismatch`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:Package/DocumentTypeMismatch) | error |  |
 | [`IMFERNO:Mxf/EssenceChecksNotRun`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:Mxf/EssenceChecksNotRun) | info |  |
 | [`IMFERNO:Mxf/OpenFailed`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:Mxf/OpenFailed) | critical |  |
 | [`IMFERNO:Mxf/PartitionPackParseFailed`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:Mxf/PartitionPackParseFailed) | critical |  |

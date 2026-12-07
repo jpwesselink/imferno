@@ -10053,6 +10053,18 @@
               "description": "The file checks did not run: asset presence, size and hash, and the MXF headers. Either only the XML was given (in-memory XML, or remote input such as s3://), or the checks were turned off (skipDiskChecks / --skip-disk-checks); the message says which. The package files were not read, so the report is not fully validated, also when this rule is switched off."
             },
             {
+              "category": "Structure",
+              "code": "IMFERNO:Package/PackageChecksNotRun",
+              "defaultSeverity": "info",
+              "description": "One document (an Asset Map, Packing List, Composition Playlist, Volume Index, Output Profile List or Sidecar Composition Map) was validated on its own, not as part of a package. Its schema and its own rules were checked: structure, Ids, Asset Map paths, signatures, the edition it follows. The checks that need the rest of the package did not run: the references between the Asset Map, the Packing Lists and the CPLs, the Track Files a CPL uses, asset presence, size and hashes, and the MXF checks. Nor are findings about documents that are not there (no Asset Map, no Packing List) reported. The report is not fully validated, also when this rule is switched off."
+            },
+            {
+              "category": "Structure",
+              "code": "IMFERNO:Package/DocumentTypeMismatch",
+              "defaultSeverity": "error",
+              "description": "A document validated on its own as the type the caller named (--as, or a typed function such as validateCpl) does not have the root element of that type: it is another IMF document, or none imferno knows. It is still validated as the type named, so the findings of that type's schema and reader show what is wrong with it. Without a type named, imferno tells the type from the root element and does not validate a document of no known type."
+            },
+            {
               "category": "Asset",
               "code": "IMFERNO:Mxf/EssenceChecksNotRun",
               "defaultSeverity": "info",

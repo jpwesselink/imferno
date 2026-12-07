@@ -15,12 +15,12 @@ npm install @imferno/node
 ### Code
 
 ```typescript
-import { validatePath, codes } from "@imferno/node";
+import { validatePackage, codes } from "@imferno/node";
 import { resolve } from "node:path";
 
 const impPath = resolve("./my-package");
 
-const result = validatePath(impPath, {
+const result = validatePackage({ path: impPath }, {
   rules: {
     // Promote checksum mismatches to critical
     [codes.ST2067_2.ChecksumMismatch]: "critical",
@@ -45,7 +45,7 @@ process.exit(result.validation.isCompliant ? 0 : 1);
 
 ### What's happening
 
-1. **`validatePath(path, options?)`** reads an IMF package directory from disk, parses all XML files, and runs validation against every applicable SMPTE spec.
+1. **`validatePackage({ path }, options?)`** reads an IMF package directory from disk, parses all XML files, and runs validation against every applicable SMPTE spec.
 
 2. **`codes`** gives you typed constants for every validation rule - autocomplete in your editor, no typos.
 

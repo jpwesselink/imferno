@@ -2,15 +2,15 @@
 
 # Rust API
 
-## `validate`
+## `validate_package`
 
-Parse and validate an IMF package in one call. This is the **recommended entry point**.
+Parse and validate an IMF package in one call. This is the **recommended entry point** for a package.
 
 ```rust
-use imferno_core::package::{validate, read_dir, ValidationOptions};
+use imferno_core::package::{validate_package, read_dir, ValidationOptions};
 
 let files = read_dir("/path/to/your.imp")?;
-let result = validate(files, &ValidationOptions::default());
+let result = validate_package(files, &ValidationOptions::default());
 
 // Full parsed package
 let cpls = &result.package.composition_playlists;
@@ -25,16 +25,59 @@ if result.validation.is_compliant {
 }
 ```
 
+`validate_package_parallel(files, options, concurrency, progress)` (feature
+`tokio`) gives the same findings, hashing `concurrency` files at a time.
+
+***
+
+## `validate_document`
+
+Validate one document on its own: an Asset Map, Packing List, Composition
+Playlist, Volume Index, Output Profile List or Sidecar Composition Map.
+
+```rust
+use imferno_core::package::{validate_document, ValidationOptions};
+
+let xml = std::fs::read_to_string("/path/to/your.imp/CPL_def.xml")?;
+let result = validate_document(&xml, &ValidationOptions::default());
+```
+
+The type is told from the local name of the root element
+(`detect_document(xml) -> Option<DocumentKind>`). `validate_assetmap`,
+`validate_pkl`, `validate_cpl`, `validate_volindex`, `validate_opl` and
+`validate_scm` take one type. `validate_document_named(name, xml, kind,
+options)` takes the file name the findings use (default: the usual name of
+the type, such as `CPL.xml`) and an optional `DocumentKind`. A document is
+validated as the type asked for also when its root element is another: an
+`IMFERNO:Package/DocumentTypeMismatch` error says what the root element is,
+and the schema and reader of that type report what is wrong with it. With
+no type asked for, a document of no known type is not validated: the result
+holds one critical `IMFERNO:Package/ParseError` finding that says what it is.
+
+The document's schema and its own rules are checked: its structure, its
+Ids, the Asset Map paths, its signature, the edition it follows. What needs
+the rest of the package is not: the references between the Asset Map, the
+Packing Lists and the CPLs, the Track Files a CPL uses, presence, size and
+hashes, and the MXF checks. Findings about documents that are not there are
+not reported. The report carries an `IMFERNO:Package/PackageChecksNotRun`
+info notice and `is_fully_validated` is `false`, also when the notice is
+switched off. The result's package holds just that document.
+
 ***
 
 ## `ValidationResult`
 
-Returned by `validate()`. Contains the full parsed package and the validation report.
+Returned by `validate_package()` and `validate_document()`. Contains the full parsed package and the validation report.
 
 ```rust
 pub struct ValidationResult {
     pub package: Imferno,
     pub validation: ValidationReport,
+    /// Rules config keys that select no rule.
+    pub rule_warnings: Vec<RuleValidationWarning>,
+    /// One document validated on its own: its kind and file name.
+    /// None for a package.
+    pub document: Option<ValidatedDocument>,
 }
 ```
 
@@ -114,7 +157,7 @@ let files = read_dir("/path/to/your.imp")?;
 let package = Imferno::parse(files)?;
 ```
 
-Use `Imferno::parse()` when you need the parsed package without running validation. For most use cases, prefer `validate()` instead.
+Use `Imferno::parse()` when you need the parsed package without running validation. For most use cases, prefer `validate_package()` instead.
 
 ### Validate an existing package
 
@@ -127,7 +170,8 @@ fn validate(&self, options: &ValidationOptions) -> ValidationReport
 
 // The same, hashing `concurrency` files at a time on tokio.
 // Requires feature = "tokio". Same findings as validate() (the free
-// function `validate_parallel(files, ...)` parses first, like `validate`).
+// function `validate_package_parallel(files, ...)` parses first, like
+// `validate_package`).
 async fn validate_parallel(
     &self,
     options: &ValidationOptions,
@@ -155,7 +199,7 @@ fn analyze_tracks(&self) -> Vec<TrackAnalysis>
 ```rust
 use imferno_core::package::{format_validation_result, FormatOptions, ReportFormat};
 
-let result = validate(files, &opts);
+let result = validate_package(files, &opts);
 
 // Plain text
 let text = format_validation_result(&result, &FormatOptions::default());
@@ -197,7 +241,7 @@ pub struct ValidationOptions {
     pub skip_disk_checks: bool,
 
     /// The input is XML alone, given in memory without the package files
-    /// (what the Node and WASM `validate` set). The disk checks do not run,
+    /// (what the Node and WASM `validatePackage` set for XML in memory). The disk checks do not run,
     /// and DiskChecksNotRun says the files were not given.
     pub xml_only: bool,
 
@@ -230,7 +274,9 @@ The disk pass never runs without a local package directory (in-memory
 input with plain file names or `xml_only`, `s3://` input, WASM). Then,
 and with `skip_disk_checks`, the report carries an
 `IMFERNO:Package/DiskChecksNotRun` info notice that says why, and
-`is_fully_validated` is `false`: the package files were not read.
+`is_fully_validated` is `false`: the package files were not read. A
+document validated on its own (`validate_document`) carries
+`IMFERNO:Package/PackageChecksNotRun` instead.
 `verify_hashes: Option<PathBuf>` was removed: it was never read, and hashing
 is now on by default (`skip_hashes` opts out).
 
@@ -248,7 +294,8 @@ pub struct ValidationReport {
     pub is_playable:  bool,
     pub is_compliant: bool,
     /// False when part of the package was not validated (e.g. an S-ADM
-    /// Extension Sequence, or package files that were not read): then
+    /// Extension Sequence, package files that were not read, or one
+    /// document validated on its own): then
     /// `is_compliant` covers only what was checked. Switching the notice off
     /// with a rule override keeps it false.
     pub is_fully_validated: bool,
@@ -301,7 +348,7 @@ For the full list of codes see the [Rule codes](/imferno/beta/reference/codes.md
 
 ## Low-level parsers
 
-All parsers live in `imferno_core` submodules. Use these when you need to parse individual XML documents outside of a full package context.
+All parsers live in `imferno_core` submodules. Use these when you need to parse individual XML documents outside of a full package context. To validate one, use [`validate_document`](#validate_document).
 
 ### CPL
 

@@ -3,11 +3,11 @@
     "checkedRequirements": 1112,
     "checkedRequirementsEditionExplicit": 492,
     "checkedRequirementsWithTests": 977,
-    "rules": 768,
+    "rules": 770,
     "rulesNegativeOnly": 0,
-    "rulesWithTests": 718,
+    "rulesWithTests": 720,
     "rulesWithoutTests": 50,
-    "testFunctions": 2060
+    "testFunctions": 2084
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -110,6 +110,7 @@
       "summary": "XML documents are encoded in UTF-8",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/package/document.rs:an_opl_or_scm_not_declared_utf8_is_reported",
         "crates/imferno-core/src/package/loading_tests.rs:asset_map_not_in_utf8_is_reported",
         "crates/imferno-core/src/package/loading_tests.rs:cpl_whose_bytes_are_not_utf8_is_read_and_reported",
         "crates/imferno-core/src/package/loading_tests.rs:documents_in_utf16_are_read_and_reported",
@@ -922,6 +923,7 @@
       "summary": "The resource is one SMPTE-TT document, UTF-8 encoded, meeting the following clauses",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/package/document.rs:an_opl_or_scm_not_declared_utf8_is_reported",
         "crates/imferno-core/src/package/loading_tests.rs:cpl_whose_bytes_are_not_utf8_is_read_and_reported",
         "crates/imferno-core/src/package/loading_tests.rs:opl_not_in_utf8_is_reported",
         "crates/imferno-core/src/package/loading_tests.rs:pkl_declared_in_another_encoding_is_reported",
@@ -2572,6 +2574,7 @@
       "tests": [
         "crates/imferno-core/src/mxf/timed_text.rs:dc_timed_text_descriptor_is_checked",
         "crates/imferno-core/src/mxf/ttml.rs:a_document_not_in_utf8_is_reported",
+        "crates/imferno-core/src/package/document.rs:an_opl_or_scm_not_declared_utf8_is_reported",
         "crates/imferno-core/src/package/loading_tests.rs:asset_map_not_in_utf8_is_reported",
         "crates/imferno-core/src/package/loading_tests.rs:cpl_whose_bytes_are_not_utf8_is_read_and_reported",
         "crates/imferno-core/src/package/loading_tests.rs:documents_in_utf16_are_read_and_reported",
@@ -5701,6 +5704,7 @@
       "summary": "XML documents are encoded in UTF-8",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/package/document.rs:an_opl_or_scm_not_declared_utf8_is_reported",
         "crates/imferno-core/src/package/loading_tests.rs:asset_map_not_in_utf8_is_reported",
         "crates/imferno-core/src/package/loading_tests.rs:cpl_whose_bytes_are_not_utf8_is_read_and_reported",
         "crates/imferno-core/src/package/loading_tests.rs:documents_in_utf16_are_read_and_reported",
@@ -18428,6 +18432,7 @@
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/mxf/ttml.rs:a_document_not_in_utf8_is_reported",
+        "crates/imferno-core/src/package/document.rs:an_opl_or_scm_not_declared_utf8_is_reported",
         "crates/imferno-core/src/package/loading_tests.rs:cpl_whose_bytes_are_not_utf8_is_read_and_reported",
         "crates/imferno-core/src/package/loading_tests.rs:opl_not_in_utf8_is_reported",
         "crates/imferno-core/src/package/loading_tests.rs:pkl_declared_in_another_encoding_is_reported",
@@ -44090,7 +44095,9 @@
       "tests": [
         "crates/corpus-tests/tests/cpl_unparseable.rs:unreadable_cpl_without_namespace_is_not_an_imf_cpl",
         "crates/corpus-tests/tests/cpl_unparseable.rs:unreadable_dcinema_cpl_is_not_an_imf_cpl",
-        "crates/imferno-core/src/validation/mod.rs:non_imf_cpl_namespaces_are_bounced_without_other_rules"
+        "crates/imferno-core/src/package/document.rs:forced_kind_that_does_not_match_is_validated_as_that_kind",
+        "crates/imferno-core/src/validation/mod.rs:non_imf_cpl_namespaces_are_bounced_without_other_rules",
+        "crates/imferno/tests/cli_documents.rs:as_that_does_not_match_the_root_element_validates_as_that_type"
       ]
     },
     {
@@ -45017,12 +45024,14 @@
     {
       "id": "ST2067-2/XmlDocumentNotUtf8",
       "negativeTests": [
+        "crates/imferno-core/src/package/document.rs:an_opl_or_scm_not_declared_utf8_is_reported",
         "crates/imferno-core/src/package/loading_tests.rs:other_xml_asset_not_in_utf8_is_not_reported",
         "crates/imferno-core/src/package/loading_tests.rs:pkl_declared_in_another_encoding_is_reported",
         "crates/imferno-core/tests/core_constraints.rs:a_cpl_declared_in_another_encoding_is_reported"
       ],
       "tests": [
         "crates/imferno-core/src/mxf/ttml.rs:a_document_not_in_utf8_is_reported",
+        "crates/imferno-core/src/package/document.rs:an_opl_or_scm_not_declared_utf8_is_reported",
         "crates/imferno-core/src/package/loading_tests.rs:cpl_whose_bytes_are_not_utf8_is_read_and_reported",
         "crates/imferno-core/src/package/loading_tests.rs:opl_not_in_utf8_is_reported",
         "crates/imferno-core/src/package/loading_tests.rs:pkl_declared_in_another_encoding_is_reported",
@@ -49087,6 +49096,7 @@
       "id": "IMFERNO/EditionAssumed",
       "negativeTests": [
         "crates/corpus-tests/tests/built_packages.rs:iab_presets_validate_without_errors",
+        "crates/imferno-core/src/package/document.rs:forced_kind_that_does_not_match_is_validated_as_that_kind",
         "crates/imferno-core/src/validation/mod.rs:configurable_registry_pins_the_cpl_edition",
         "crates/imferno-core/src/validation/mod.rs:get_validators_for_cpl_returns_core_2016_for_app2e_2016",
         "crates/imferno-core/src/validation/mod.rs:non_imf_cpl_namespaces_are_bounced_without_other_rules",
@@ -49104,6 +49114,7 @@
         "crates/imferno-core/tests/plugin_dispatch.rs:iab_edition_follows_the_core_edition_unless_pinned"
       ],
       "tests": [
+        "crates/imferno-core/src/package/document.rs:edition_notices_are_worded_for_the_document",
         "crates/imferno-core/src/package/mod.rs:st429_9_notice_follows_the_package_edition",
         "crates/imferno-core/src/validation/mod.rs:get_validators_for_cpl_assumes_core_2020_for_a_bare_2016_namespace",
         "crates/imferno-core/tests/edition_pins.rs:every_pin_sets_the_editions_it_cites",
@@ -49193,6 +49204,7 @@
         "crates/imferno-core/tests/package_edition.rs:core_spec_pins_the_package_edition"
       ],
       "tests": [
+        "crates/imferno-core/src/package/document.rs:edition_notices_are_worded_for_the_document",
         "crates/imferno-core/src/package/mod.rs:cpl_track_file_in_pkl_but_not_assetmap_gets_no_info",
         "crates/imferno-core/tests/edition_pins.rs:package_delivery_follows_a_cpl_2013_pin",
         "crates/imferno-core/tests/package_edition.rs:notices_lead_with_one_short_plain_sentence",
@@ -49225,6 +49237,34 @@
         "crates/imferno/tests/cli_settings.rs:skip_disk_checks_is_not_fully_validated",
         "crates/imferno/tests/cli_settings.rs:unreadable_cpl_is_a_warning_and_not_fully_validated",
         "crates/imferno/tests/cli_settings.rs:unreadable_cpl_switched_off_still_exits_4_with_require_full_validation"
+      ]
+    },
+    {
+      "id": "IMFERNO/PackageChecksNotRun",
+      "negativeTests": [
+        "crates/imferno-core/src/package/document.rs:findings_name_the_callers_file",
+        "crates/imferno-core/src/package/document.rs:forced_kind_that_does_not_match_is_validated_as_that_kind",
+        "crates/imferno-core/src/package/document.rs:notice_switched_off_still_not_fully_validated",
+        "crates/imferno/tests/cli_documents.rs:a_directory_is_still_a_package"
+      ],
+      "tests": [
+        "crates/imferno-core/src/package/document.rs:typed_functions_match_validate_document",
+        "crates/imferno/tests/cli_documents.rs:as_cpl_validates_a_cpl_with_a_misnamed_root_element",
+        "crates/imferno/tests/cli_documents.rs:each_document_type_can_be_named_with_as",
+        "crates/imferno/tests/cli_documents.rs:each_document_type_is_told_from_its_root_element",
+        "crates/imferno/tests/cli_documents.rs:every_format_works_on_a_document"
+      ]
+    },
+    {
+      "id": "IMFERNO/DocumentTypeMismatch",
+      "negativeTests": [
+        "crates/imferno-core/src/package/document.rs:forced_kind_that_does_not_match_is_validated_as_that_kind"
+      ],
+      "tests": [
+        "crates/imferno-core/src/package/document.rs:forced_kind_that_does_not_match_is_validated_as_that_kind",
+        "crates/imferno/tests/cli_documents.rs:as_cpl_validates_a_cpl_with_a_misnamed_root_element",
+        "crates/imferno/tests/cli_documents.rs:as_that_does_not_match_the_root_element_validates_as_that_type",
+        "crates/imferno/tests/cli_documents.rs:unknown_root_element_exits_2_with_a_hint"
       ]
     },
     {
@@ -49387,6 +49427,7 @@
       "tests": [
         "crates/imferno-core/src/diagnostics/mod.rs:pseudo_specs_drop_empty_code_parts",
         "crates/imferno-core/src/diagnostics/mod.rs:test_validation_report",
+        "crates/imferno-core/src/package/document.rs:unknown_root_is_not_validated",
         "crates/imferno/tests/cli_settings.rs:load_failure_in_json_is_a_parse_error_finding",
         "crates/imferno/tests/cli_settings.rs:text_load_failure_message_matches_the_exit_status"
       ]
@@ -49439,6 +49480,7 @@
         "crates/corpus-tests/tests/cpl_unparseable.rs:cpl_with_malformed_id_fails_the_package",
         "crates/corpus-tests/tests/cpl_unparseable.rs:cpl_with_negative_intrinsic_duration_fails_the_package",
         "crates/corpus-tests/tests/cpl_unparseable.rs:schema_valid_cpl_imferno_cannot_read_is_a_warning_not_an_error",
+        "crates/imferno-core/src/package/document.rs:the_loader_id_is_not_shown",
         "crates/imferno-core/src/package/mod.rs:document_that_failed_to_parse_is_not_fully_validated",
         "crates/imferno/tests/cli_settings.rs:unreadable_cpl_is_a_warning_and_not_fully_validated",
         "crates/imferno/tests/cli_settings.rs:unreadable_cpl_switched_off_still_exits_4_with_require_full_validation"

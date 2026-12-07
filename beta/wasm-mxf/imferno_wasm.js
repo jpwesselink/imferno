@@ -1,47 +1,10 @@
 /* @ts-self-types="./imferno_wasm.d.ts" */
 
 /**
- * Build a structured report from an IMF package.
- *
- * Pass all XML files as a plain JS object where each key is the filename
- * and each value is the file's text content.
- *
- * Returns an `ImfReport` containing package metadata, CPL analysis, and
- * validation results. This is the same JSON that the CLI `export` command produces.
- *
- * Options (all optional):
- * - `coreSpec`: `"auto"` | `"v2013"` | `"v2016"` | `"v2020"` (ST 2067-2; a
- *   pin also pins the editions it cites: ST 2067-3, ST 2067-201, ST 377-1/-4)
- * - `cplSpec`: `"auto"` | `"v2013"` | `"v2016"` | `"v2020"` (ST 2067-3; wins
- *   over the edition `coreSpec` implies)
- * - `iabSpec`: `"auto"` | `"v2019"` | `"v2021"` | `"v2026"` (ST 2067-201; wins
- *   over the edition `coreSpec` implies)
- * - `app2eSpec`: `"auto"` | `"none"` | `"v2014"` | `"v2016"` | `"v2020"` | `"v2023"` | `"v2026"`
- * - `rules`: ESLint-style rules configuration object
- * @param {any} files
- * @param {any} options
- * @returns {any}
- */
-export function buildReport(files, options) {
-    try {
-        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
-        wasm.buildReport(retptr, files, options);
-        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-        if (r2) {
-            throw takeFromExternrefTable0(r1);
-        }
-        return takeFromExternrefTable0(r0);
-    } finally {
-        wasm.__wbindgen_add_to_stack_pointer(16);
-    }
-}
-
-/**
  * Format a validation result as a human-readable string.
  *
- * Pass the object returned by `validate()`, or (legacy) by `buildReport()`.
+ * Pass the object `validatePackage`, `validateDocument` or a typed
+ * document function returned.
  * @param {any} report
  * @returns {string}
  */
@@ -152,8 +115,8 @@ export function listRules() {
 /**
  * Parse an IMF package from in-memory files, returning the full parsed package.
  *
- * Unlike `buildReport` which returns a summary, this returns the complete
- * `Imferno` struct with all essence descriptors, locales, content versions, etc.
+ * Returns the complete `Imferno` struct with all essence descriptors,
+ * locales, content versions, etc., without validating it.
  * @param {any} files
  * @returns {any}
  */
@@ -220,23 +183,17 @@ export function toSarif(report) {
 }
 
 /**
- * Parse and validate an IMF package in one call.
- *
- * Returns `{ package, validation }` where `package` is the full `Imferno`
- * struct and `validation` is the `ValidationReport` with all findings.
- * Only the XML is checked: the MXF Track Files are not read, so the report
- * carries an `IMFERNO:Package/DiskChecksNotRun` notice and is not fully
- * validated (`validatePackageFiles` reads them).
- *
- * This is the recommended entry point.
- * @param {any} files
+ * `validateDocument` for an Asset Map.
+ * @param {string} xml
  * @param {any} options
  * @returns {any}
  */
-export function validate(files, options) {
+export function validateAssetMap(xml, options) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
-        wasm.validate(retptr, files, options);
+        const ptr0 = passStringToWasm0(xml, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len0 = WASM_VECTOR_LEN;
+        wasm.validateAssetMap(retptr, ptr0, len0, options);
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
         var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
         var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
@@ -250,33 +207,187 @@ export function validate(files, options) {
 }
 
 /**
- * Parse and validate an IMF package whose files the caller reads by
- * random access, as the CLI validates a package folder: the XML as
- * `validate` takes it, plus every file of the package (XML and MXF) as
- * `{ size, read(offset, length) }`, so asset presence and size, the MXF
- * checks and (unless `skipHashes`) the hashes run. The MXF checks read
- * only the parts of each file they need (partition packs, header
- * metadata, index tables, Random Index Pack), at most 64 MiB of a file;
- * hashing reads every file whole, in chunks. File names are paths
- * relative to one folder (`MyPackage/ASSETMAP.xml`), the same in both
- * maps.
+ * `validateDocument` for a Composition Playlist.
+ * @param {string} xml
+ * @param {any} options
+ * @returns {any}
+ */
+export function validateCpl(xml, options) {
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
+        const ptr0 = passStringToWasm0(xml, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len0 = WASM_VECTOR_LEN;
+        wasm.validateCpl(retptr, ptr0, len0, options);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+        if (r2) {
+            throw takeFromExternrefTable0(r1);
+        }
+        return takeFromExternrefTable0(r0);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+    }
+}
+
+/**
+ * Validate one IMF document on its own (an Asset Map, Packing List,
+ * Composition Playlist, Volume Index, Output Profile List or Sidecar
+ * Composition Map), its type told from its root element.
  *
- * Options: those of `validate`, plus `skipHashes` and `skipDiskChecks`.
- * Returns `{ package, validation, reads, mxf, mxfErrors }`; `reads` gives
- * per file the bytes and reads the checks made and the bytes hashed; `mxf`
- * the outline of each MXF Track File the checks read (partitions, header
- * metadata, index tables, essence, Random Index Pack), built from what
- * they read: what they did not read is marked as not read. An outline
- * that cannot be handed over is left out, its reason in `mxfErrors`.
+ * Its schema and its own rules are checked; what needs the rest of the
+ * package (cross-references, Track Files, hashes, MXF) is not, and the
+ * report says so with `IMFERNO:Package/PackageChecksNotRun`
+ * (`isFullyValidated` is false). Returns `{ package, validation, document }`:
+ * the package holds just that document. A document of no known type is a
+ * `ParseError` finding. A typed function validates the document as its
+ * type also when the root element is another: a `DocumentTypeMismatch`
+ * finding says what it is, and the schema and reader of that type report
+ * what is wrong with it.
+ *
+ * Options: `coreSpec`, `cplSpec`, `iabSpec`, `app2eSpec`, `rules`,
+ * `aggregateRepeats`.
+ * @param {string} xml
+ * @param {any} options
+ * @returns {any}
+ */
+export function validateDocument(xml, options) {
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
+        const ptr0 = passStringToWasm0(xml, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len0 = WASM_VECTOR_LEN;
+        wasm.validateDocument(retptr, ptr0, len0, options);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+        if (r2) {
+            throw takeFromExternrefTable0(r1);
+        }
+        return takeFromExternrefTable0(r0);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+    }
+}
+
+/**
+ * `validateDocument` for an Output Profile List.
+ * @param {string} xml
+ * @param {any} options
+ * @returns {any}
+ */
+export function validateOpl(xml, options) {
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
+        const ptr0 = passStringToWasm0(xml, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len0 = WASM_VECTOR_LEN;
+        wasm.validateOpl(retptr, ptr0, len0, options);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+        if (r2) {
+            throw takeFromExternrefTable0(r1);
+        }
+        return takeFromExternrefTable0(r0);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+    }
+}
+
+/**
+ * Parse and validate an IMF package. This is the recommended entry point
+ * for a package.
+ *
+ * `xml` maps each XML file of the package to its text. Without `files`,
+ * only the XML is checked: the MXF Track Files are not read, so the report
+ * carries an `IMFERNO:Package/DiskChecksNotRun` notice and is not fully
+ * validated. With `files` (every file of the package, read by random
+ * access, as `{ size, read(offset, length) }`), the disk and MXF checks run
+ * too, as the CLI runs them on a package folder.
+ *
+ * Options: `coreSpec`, `cplSpec`, `iabSpec`, `app2eSpec`, `rules`,
+ * `aggregateRepeats`, `with`; with `files` also `skipHashes` and
+ * `skipDiskChecks`.
  * @param {any} xml
  * @param {any} files
  * @param {any} options
  * @returns {any}
  */
-export function validatePackageFiles(xml, files, options) {
+export function validatePackage(xml, files, options) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
-        wasm.validatePackageFiles(retptr, xml, files, options);
+        wasm.validatePackage(retptr, xml, files, options);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+        if (r2) {
+            throw takeFromExternrefTable0(r1);
+        }
+        return takeFromExternrefTable0(r0);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+    }
+}
+
+/**
+ * `validateDocument` for a Packing List.
+ * @param {string} xml
+ * @param {any} options
+ * @returns {any}
+ */
+export function validatePkl(xml, options) {
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
+        const ptr0 = passStringToWasm0(xml, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len0 = WASM_VECTOR_LEN;
+        wasm.validatePkl(retptr, ptr0, len0, options);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+        if (r2) {
+            throw takeFromExternrefTable0(r1);
+        }
+        return takeFromExternrefTable0(r0);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+    }
+}
+
+/**
+ * `validateDocument` for a Sidecar Composition Map.
+ * @param {string} xml
+ * @param {any} options
+ * @returns {any}
+ */
+export function validateScm(xml, options) {
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
+        const ptr0 = passStringToWasm0(xml, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len0 = WASM_VECTOR_LEN;
+        wasm.validateScm(retptr, ptr0, len0, options);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+        if (r2) {
+            throw takeFromExternrefTable0(r1);
+        }
+        return takeFromExternrefTable0(r0);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+    }
+}
+
+/**
+ * `validateDocument` for a Volume Index.
+ * @param {string} xml
+ * @param {any} options
+ * @returns {any}
+ */
+export function validateVolIndex(xml, options) {
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
+        const ptr0 = passStringToWasm0(xml, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len0 = WASM_VECTOR_LEN;
+        wasm.validateVolIndex(retptr, ptr0, len0, options);
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
         var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
         var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);

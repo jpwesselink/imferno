@@ -2,30 +2,10 @@
 /* eslint-disable */
 
 /**
- * Build a structured report from an IMF package.
- *
- * Pass all XML files as a plain JS object where each key is the filename
- * and each value is the file's text content.
- *
- * Returns an `ImfReport` containing package metadata, CPL analysis, and
- * validation results. This is the same JSON that the CLI `export` command produces.
- *
- * Options (all optional):
- * - `coreSpec`: `"auto"` | `"v2013"` | `"v2016"` | `"v2020"` (ST 2067-2; a
- *   pin also pins the editions it cites: ST 2067-3, ST 2067-201, ST 377-1/-4)
- * - `cplSpec`: `"auto"` | `"v2013"` | `"v2016"` | `"v2020"` (ST 2067-3; wins
- *   over the edition `coreSpec` implies)
- * - `iabSpec`: `"auto"` | `"v2019"` | `"v2021"` | `"v2026"` (ST 2067-201; wins
- *   over the edition `coreSpec` implies)
- * - `app2eSpec`: `"auto"` | `"none"` | `"v2014"` | `"v2016"` | `"v2020"` | `"v2023"` | `"v2026"`
- * - `rules`: ESLint-style rules configuration object
- */
-export function buildReport(files: any, options: any): any;
-
-/**
  * Format a validation result as a human-readable string.
  *
- * Pass the object returned by `validate()`, or (legacy) by `buildReport()`.
+ * Pass the object `validatePackage`, `validateDocument` or a typed
+ * document function returned.
  */
 export function formatReport(report: any): string;
 
@@ -53,8 +33,8 @@ export function listRules(): any;
 /**
  * Parse an IMF package from in-memory files, returning the full parsed package.
  *
- * Unlike `buildReport` which returns a summary, this returns the complete
- * `Imferno` struct with all essence descriptors, locales, content versions, etc.
+ * Returns the complete `Imferno` struct with all essence descriptors,
+ * locales, content versions, etc., without validating it.
  */
 export function parsePackage(files: any): any;
 
@@ -71,23 +51,76 @@ export function parseRulesConfig(text: string): any;
 export function toSarif(report: any): any;
 
 /**
- * Parse and validate an IMF package in one call.
- *
- * Returns `{ package, validation }` where `package` is the full `Imferno`
- * struct and `validation` is the `ValidationReport` with all findings.
- * Only the XML is checked: the MXF Track Files are not read, so the report
- * carries an `IMFERNO:Package/DiskChecksNotRun` notice and is not fully
- * validated (`validatePackageFiles` reads them).
- *
- * This is the recommended entry point.
+ * `validateDocument` for an Asset Map.
  */
-export function validate(files: any, options: any): any;
+export function validateAssetMap(xml: string, options: any): any;
+
+/**
+ * `validateDocument` for a Composition Playlist.
+ */
+export function validateCpl(xml: string, options: any): any;
+
+/**
+ * Validate one IMF document on its own (an Asset Map, Packing List,
+ * Composition Playlist, Volume Index, Output Profile List or Sidecar
+ * Composition Map), its type told from its root element.
+ *
+ * Its schema and its own rules are checked; what needs the rest of the
+ * package (cross-references, Track Files, hashes, MXF) is not, and the
+ * report says so with `IMFERNO:Package/PackageChecksNotRun`
+ * (`isFullyValidated` is false). Returns `{ package, validation, document }`:
+ * the package holds just that document. A document of no known type is a
+ * `ParseError` finding. A typed function validates the document as its
+ * type also when the root element is another: a `DocumentTypeMismatch`
+ * finding says what it is, and the schema and reader of that type report
+ * what is wrong with it.
+ *
+ * Options: `coreSpec`, `cplSpec`, `iabSpec`, `app2eSpec`, `rules`,
+ * `aggregateRepeats`.
+ */
+export function validateDocument(xml: string, options: any): any;
+
+/**
+ * `validateDocument` for an Output Profile List.
+ */
+export function validateOpl(xml: string, options: any): any;
+
+/**
+ * Parse and validate an IMF package. This is the recommended entry point
+ * for a package.
+ *
+ * `xml` maps each XML file of the package to its text. Without `files`,
+ * only the XML is checked: the MXF Track Files are not read, so the report
+ * carries an `IMFERNO:Package/DiskChecksNotRun` notice and is not fully
+ * validated. With `files` (every file of the package, read by random
+ * access, as `{ size, read(offset, length) }`), the disk and MXF checks run
+ * too, as the CLI runs them on a package folder.
+ *
+ * Options: `coreSpec`, `cplSpec`, `iabSpec`, `app2eSpec`, `rules`,
+ * `aggregateRepeats`, `with`; with `files` also `skipHashes` and
+ * `skipDiskChecks`.
+ */
+export function validatePackage(xml: any, files: any, options: any): any;
+
+/**
+ * `validateDocument` for a Packing List.
+ */
+export function validatePkl(xml: string, options: any): any;
+
+/**
+ * `validateDocument` for a Sidecar Composition Map.
+ */
+export function validateScm(xml: string, options: any): any;
+
+/**
+ * `validateDocument` for a Volume Index.
+ */
+export function validateVolIndex(xml: string, options: any): any;
 
 export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembly.Module;
 
 export interface InitOutput {
     readonly memory: WebAssembly.Memory;
-    readonly buildReport: (a: number, b: any, c: any) => void;
     readonly formatReport: (a: number, b: any) => void;
     readonly formatRulesConfig: (a: number, b: any) => void;
     readonly getVersion: (a: number) => void;
@@ -96,7 +129,14 @@ export interface InitOutput {
     readonly parsePackage: (a: number, b: any) => void;
     readonly parseRulesConfig: (a: number, b: number, c: number) => void;
     readonly toSarif: (a: number, b: any) => void;
-    readonly validate: (a: number, b: any, c: any) => void;
+    readonly validateAssetMap: (a: number, b: number, c: number, d: any) => void;
+    readonly validateCpl: (a: number, b: number, c: number, d: any) => void;
+    readonly validateDocument: (a: number, b: number, c: number, d: any) => void;
+    readonly validateOpl: (a: number, b: number, c: number, d: any) => void;
+    readonly validatePackage: (a: number, b: any, c: any, d: any) => void;
+    readonly validatePkl: (a: number, b: number, c: number, d: any) => void;
+    readonly validateScm: (a: number, b: number, c: number, d: any) => void;
+    readonly validateVolIndex: (a: number, b: number, c: number, d: any) => void;
     readonly __wbindgen_export: (a: number, b: number) => number;
     readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
     readonly __wbindgen_export3: (a: number, b: number, c: number) => void;

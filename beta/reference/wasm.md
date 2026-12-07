@@ -12,16 +12,16 @@ ESM module powered by WebAssembly. Use it in any browser or bundler. All functio
 
 ***
 
-## `validate`
+## `validatePackage`
 
-Parse and validate an IMF package in one call. This is the **recommended entry point**.
+Parse and validate an IMF package in one call. This is the **recommended entry point** for a package.
 
-Pass all XML files as a filename-to-string map.
+`validatePackage(xml, files?, options?)`: pass all XML files as a filename-to-string map.
 
 ```typescript
-import { validate, formatReport } from '@imferno/wasm';
+import { validatePackage, formatReport } from '@imferno/wasm';
 
-const result = await validate({
+const result = await validatePackage({
   'VOLINDEX.xml': volindexXml,
   'ASSETMAP.xml': assetmapXml,
   'PKL.xml': pklXml,
@@ -42,10 +42,33 @@ if (!result.validation.isCompliant) {
 console.log(await formatReport(result));
 ```
 
+Without `files`, only the XML is checked: the MXF Track Files are not read,
+so the result carries an `IMFERNO:Package/DiskChecksNotRun` notice and
+`isFullyValidated` is `false`.
+
+### With the package files
+
+Given `files`, every file of the package (XML and MXF) as
+`{ size, read(offset, length) }`, the package is validated as the CLI
+validates a package folder. `read` is synchronous and returns a
+`Uint8Array`; in a browser worker, `FileReaderSync` over `file.slice()`.
+Asset presence and size and the MXF checks run, reading only the
+partitions, header metadata, index tables and Random Index Pack of each MXF
+file (at most 64 MiB of a file); the hashes too, unless `skipHashes`. The
+result then also has `reads` (what was read of each file), `mxf` (the
+outline of each MXF Track File the checks read) and `mxfErrors`. File names
+are paths relative to one folder (`MyPackage/ASSETMAP.xml`), the same in
+both maps. The build without the MXF checks (the docs site's main-thread
+build) rejects `files`.
+
+```typescript
+const result = await validatePackage(xml, files, { skipHashes: true });
+```
+
 ### Options
 
 ```typescript
-const result = await validate(files, {
+const result = await validatePackage(files, null, {
   coreSpec: 'v2020',
   app2eSpec: 'v2023',
   rules: {
@@ -55,14 +78,55 @@ const result = await validate(files, {
 });
 ```
 
-| Option      | Type                                                                      | Default  | Description                                                                                                                                                                                                                                  |
-| ----------- | ------------------------------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `coreSpec`  | `"auto" \| "v2013" \| "v2016" \| "v2020"`                                 | `"auto"` | Core constraints spec version                                                                                                                                                                                                                |
-| `cplSpec`   | `"auto" \| "v2013" \| "v2016" \| "v2020"`                                 | `"auto"` | Composition Playlist (ST 2067-3) edition                                                                                                                                                                                                     |
-| `iabSpec`   | `"auto" \| "v2019" \| "v2021" \| "v2026"`                                 | `"auto"` | IAB plug-in (ST 2067-201) edition                                                                                                                                                                                                            |
-| `app2eSpec` | `"auto" \| "none" \| "v2014" \| "v2016" \| "v2020" \| "v2023" \| "v2026"` | `"auto"` | Application #2E (ST 2067-21) edition                                                                                                                                                                                                         |
-| `rules`     | `Record<string, string>`                                                  | `{}`     | ESLint-style severity overrides                                                                                                                                                                                                              |
-| `with`      | `Array<Record<string, string>>`                                           | none     | Packages this one depends on, such as the original package of a supplemental package, as file maps like `files`. See [Supplemental packages](/imferno/beta/guide/packages.md#supplemental-packages). A package that cannot be parsed rejects |
+| Option                         | Type                                                                      | Default  | Description                                                                                                                                                                                                                                                        |
+| ------------------------------ | ------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `coreSpec`                     | `"auto" \| "v2013" \| "v2016" \| "v2020"`                                 | `"auto"` | Core constraints spec version                                                                                                                                                                                                                                      |
+| `cplSpec`                      | `"auto" \| "v2013" \| "v2016" \| "v2020"`                                 | `"auto"` | Composition Playlist (ST 2067-3) edition                                                                                                                                                                                                                           |
+| `iabSpec`                      | `"auto" \| "v2019" \| "v2021" \| "v2026"`                                 | `"auto"` | IAB plug-in (ST 2067-201) edition                                                                                                                                                                                                                                  |
+| `app2eSpec`                    | `"auto" \| "none" \| "v2014" \| "v2016" \| "v2020" \| "v2023" \| "v2026"` | `"auto"` | Application #2E (ST 2067-21) edition                                                                                                                                                                                                                               |
+| `rules`                        | `Record<string, string>`                                                  | `{}`     | ESLint-style severity overrides                                                                                                                                                                                                                                    |
+| `aggregateRepeats`             | `boolean`                                                                 | `false`  | Collapse repeated identical findings into one issue                                                                                                                                                                                                                |
+| `skipHashes`, `skipDiskChecks` | `boolean`                                                                 | `false`  | With `files` only: skip hashing, or every file check (the result then carries `IMFERNO:Package/DiskChecksNotRun`)                                                                                                                                                  |
+| `with`                         | `Array<Record<string, string>>`                                           | none     | `validatePackage` only. Packages this one depends on, such as the original package of a supplemental package, as file maps like `xml`. See [Supplemental packages](/imferno/beta/guide/packages.md#supplemental-packages). A package that cannot be parsed rejects |
+
+***
+
+## `validateDocument`
+
+Validate one document on its own: an Asset Map, Packing List, Composition
+Playlist, Volume Index, Output Profile List or Sidecar Composition Map. Its
+type is told from the local name of its root element.
+
+```typescript
+import { validateDocument, validateCpl } from '@imferno/wasm';
+
+const result = await validateDocument(cplXml);
+console.log(result.document); // { kind: 'cpl', name: 'CPL.xml' }
+
+const cpl = await validateCpl(cplXml);
+```
+
+`validateAssetMap`, `validatePkl`, `validateCpl`, `validateVolIndex`,
+`validateOpl` and `validateScm` take one type, and validate the document as
+that type also when its root element is another: an
+`IMFERNO:Package/DocumentTypeMismatch` error says what the root element is,
+and the schema and reader of that type report what is wrong with it (a CPL
+whose root element is misnamed still gets its CPL findings). For
+`validateDocument`, a document whose root element is none of the six is not
+validated: the result holds one critical `IMFERNO:Package/ParseError` finding
+that says what it is. The Promise does not reject for either.
+
+The document's schema and its own rules are checked: its structure, its
+Ids, the Asset Map paths, its signature, the edition it follows. What needs
+the rest of the package is not: the references between the Asset Map, the
+Packing Lists and the CPLs, the Track Files a CPL uses, presence, size and
+hashes, and the MXF checks. Findings about documents that are not there are
+not reported. The result says so with an `IMFERNO:Package/PackageChecksNotRun`
+info notice, and `isFullyValidated` is `false`, also when the notice is
+switched off. The package in the result holds just that document.
+
+Options: `coreSpec`, `cplSpec`, `iabSpec`, `app2eSpec`, `rules` and
+`aggregateRepeats`; `with` rejects.
 
 ***
 
@@ -87,35 +151,14 @@ console.log(pkg.assetMap);
 
 ***
 
-## `buildReport` (legacy)
-
-Returns an `ImfReport` summary. Kept for backwards compatibility — prefer `validate()` instead.
-
-```typescript
-import { buildReport, formatReport } from '@imferno/wasm';
-
-const report = await buildReport({
-  'VOLINDEX.xml': volindexXml,
-  'ASSETMAP.xml': assetmapXml,
-  'PKL.xml': pklXml,
-  'CPL.xml': cplXml,
-});
-
-console.log(await formatReport(report));
-```
-
-Accepts the same options as `validate`.
-
-***
-
 ## `formatReport`
 
-Pretty-print a `ValidationResult` or `ImfReport` as a human-readable string. Same output as `imferno validate` on the CLI.
+Pretty-print a `ValidationResult` as a human-readable string. Same output as `imferno validate` on the CLI.
 
 ```typescript
-import { validate, formatReport } from '@imferno/wasm';
+import { validatePackage, formatReport } from '@imferno/wasm';
 
-const result = await validate(files);
+const result = await validatePackage(files);
 console.log(await formatReport(result));
 ```
 
@@ -150,7 +193,7 @@ console.log(await getVersion()); // "2.0.0"
 
 Every field name is camelCase: `isCompliant`, `isFullyValidated`, `ruleWarnings`, an issue's `location.cplId` and `context.assetUuid`, and the parsed package (`contentTitle`, `segmentList`, `activeWidth`). Map keys (file names, UUIDs, rule codes in `rules`), rule codes and enum values (`"Error"`, `"matches_nothing"`) keep their spelling. The CLI's `--format json` keeps the Rust field names (`is_compliant`); see [JSON field names](/imferno/beta/reference/cli.md#json-field-names). `formatReport` and `toSarif` take the result as returned.
 
-`validate()` returns this structure:
+`validatePackage()` and the document functions return this structure:
 
 ```typescript
 interface ValidationResult {
@@ -162,58 +205,13 @@ interface ValidationResult {
     info: ValidationIssue[];
     isPlayable: boolean;
     isCompliant: boolean;
-    isFullyValidated: boolean; // false when part of the package was not validated (e.g. S-ADM audio, MXF files not read)
+    isFullyValidated: boolean; // false when part of the package was not validated (e.g. S-ADM audio, MXF files not read, one document on its own)
     profile: string;
     timestamp: string;
   };
+  // One document validated on its own; absent for a package.
+  document?: { kind: 'assetmap' | 'pkl' | 'cpl' | 'volindex' | 'opl' | 'scm'; name: string };
 }
 ```
 
 The `Imferno` type contains `compositionPlaylists`, `packingLists`, `assetMap`, and other parsed IMF package data.
-
-***
-
-## `ImfReport` (legacy)
-
-`buildReport()` returns this structure. For new code, prefer `ValidationResult` from `validate()`.
-
-```typescript
-interface ImfReport {
-  package: {
-    assetMapId: string;
-    volumeIndex: number;
-    assetCount: number;
-    cplCount: number;
-    issueDate: string;
-    issuer: string | null;
-    creator: string | null;
-    pklCount: number;
-    scmCount: number;
-    sidecarCount: number;
-    unreferencedAssets: { id: string; path: string }[];
-  };
-  cpls: {
-    id: string;
-    title: string;
-    editRate: string;
-    sequences: string[];
-    applicationProfile: string | null;
-    segmentCount: number;
-    timecodeStart: string | null;
-    isSupplemental: boolean;
-    unresolvedAncestorAssetIds: string[];
-    markers: { label: string; offset: number; annotation: string | null }[];
-  }[];
-  validation: {
-    critical: ValidationIssue[];
-    errors: ValidationIssue[];
-    warnings: ValidationIssue[];
-    info: ValidationIssue[];
-    isPlayable: boolean;
-    isCompliant: boolean;
-    isFullyValidated: boolean; // false when part of the package was not validated (e.g. S-ADM audio, MXF files not read)
-    profile: string;
-    timestamp: string;
-  };
-}
-```

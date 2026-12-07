@@ -1504,6 +1504,15 @@ severity is the default of that edition.
 | [`ST2067-201:2019:5.6.1/BitstreamBitDepthNot24`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2019:5.6.1/BitstreamBitDepthNot24) | error |  |
 | [`ST2067-201:2021:5.6.1/BitstreamBitDepthNot24`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2021:5.6.1/BitstreamBitDepthNot24) | error |  |
 | [`ST2067-201:2026:5.6.2/BitstreamBitDepthNot24`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2026:5.6.2/BitstreamBitDepthNot24) | error |  |
+| [`ST2067-201:2019:5.3/BitstreamFrameInvalid`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2019:5.3/BitstreamFrameInvalid) | error |  |
+| [`ST2067-201:2021:5.3/BitstreamFrameInvalid`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2021:5.3/BitstreamFrameInvalid) | error |  |
+| [`ST2067-201:2026:5.3/BitstreamFrameInvalid`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2026:5.3/BitstreamFrameInvalid) | error |  |
+| [`ST2067-201:2019:5.4/EditUnitNotOneFrame`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2019:5.4/EditUnitNotOneFrame) | error |  |
+| [`ST2067-201:2021:5.4/EditUnitNotOneFrame`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2021:5.4/EditUnitNotOneFrame) | error |  |
+| [`ST2067-201:2026:5.4/EditUnitNotOneFrame`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2026:5.4/EditUnitNotOneFrame) | error |  |
+| [`ST2067-201:2019:6.2.1/BitstreamNotHomogeneous`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2019:6.2.1/BitstreamNotHomogeneous) | error |  |
+| [`ST2067-201:2021:6.2.1/BitstreamNotHomogeneous`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2021:6.2.1/BitstreamNotHomogeneous) | error |  |
+| [`ST2067-201:2026:6.2.2/BitstreamNotHomogeneous`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2026:6.2.2/BitstreamNotHomogeneous) | error |  |
 | [`ST2067-201:2019:5.9/ReferenceItemMissing`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2019:5.9/ReferenceItemMissing) | warning |  |
 | [`ST2067-201:2021:5.9/ReferenceItemMissing`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2021:5.9/ReferenceItemMissing) | warning |  |
 | [`ST2067-201:2026:5.9/ReferenceItemMissing`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2026:5.9/ReferenceItemMissing) | warning |  |

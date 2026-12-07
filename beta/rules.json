@@ -8095,6 +8095,24 @@
             },
             {
               "category": "Audio",
+              "code": "ST2067-201:2019:5.3/BitstreamFrameInvalid",
+              "defaultSeverity": "error",
+              "description": "The Essence Container of an IAB Track File shall hold a single Immersive Audio Bitstream of ST 2098-2 (§5.3): a run of IABitstream frames, each a Preamble segment (tag 01h, a 32-bit length) and an IAFrame segment (tag 02h, a 32-bit length) holding an IAFrame element (ElementID 08h), with nothing after the last. A frame of the IAB element is not one, or the element holds no frame."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2019:5.4/EditUnitNotOneFrame",
+              "defaultSeverity": "error",
+              "description": "An Edit Unit of the Essence Track of an IAB Track File shall be a single complete frame of the Immersive Audio Bitstream (§5.4): the bitstream holds another number of IA frames than the Essence Track has edit units, or an Index Entry gives a Stream Offset where no IA frame starts."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2019:6.2.1/BitstreamNotHomogeneous",
+              "defaultSeverity": "error",
+              "description": "BitDepth, FrameRate and SampleRate of the Immersive Audio Bitstream shall remain constant for all IAB Track Files referenced by a given IAB Virtual Track (§6.2.1; 2026: §6.2.2): the IA frames of one of its Track Files are coded other values than those of its first Track File."
+            },
+            {
+              "category": "Audio",
               "code": "ST2067-201:2019:5.9/ReferenceItemMissing",
               "defaultSeverity": "warn",
               "description": "The Reference Image Edit Rate and Reference Audio Alignment Level items (ST 2067-2 Annex F.1.2 and F.1.3; 2020: E.2 and E.3) should be present in the IAB Essence Descriptor (§5.9): one of them is absent."
@@ -8340,6 +8358,24 @@
             },
             {
               "category": "Audio",
+              "code": "ST2067-201:2021:5.3/BitstreamFrameInvalid",
+              "defaultSeverity": "error",
+              "description": "The Essence Container of an IAB Track File shall hold a single Immersive Audio Bitstream of ST 2098-2 (§5.3): a run of IABitstream frames, each a Preamble segment (tag 01h, a 32-bit length) and an IAFrame segment (tag 02h, a 32-bit length) holding an IAFrame element (ElementID 08h), with nothing after the last. A frame of the IAB element is not one, or the element holds no frame."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2021:5.4/EditUnitNotOneFrame",
+              "defaultSeverity": "error",
+              "description": "An Edit Unit of the Essence Track of an IAB Track File shall be a single complete frame of the Immersive Audio Bitstream (§5.4): the bitstream holds another number of IA frames than the Essence Track has edit units, or an Index Entry gives a Stream Offset where no IA frame starts."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2021:6.2.1/BitstreamNotHomogeneous",
+              "defaultSeverity": "error",
+              "description": "BitDepth, FrameRate and SampleRate of the Immersive Audio Bitstream shall remain constant for all IAB Track Files referenced by a given IAB Virtual Track (§6.2.1; 2026: §6.2.2): the IA frames of one of its Track Files are coded other values than those of its first Track File."
+            },
+            {
+              "category": "Audio",
               "code": "ST2067-201:2021:5.9/ReferenceItemMissing",
               "defaultSeverity": "warn",
               "description": "The Reference Image Edit Rate and Reference Audio Alignment Level items (ST 2067-2 Annex F.1.2 and F.1.3; 2020: E.2 and E.3) should be present in the IAB Essence Descriptor (§5.9): one of them is absent."
@@ -8557,7 +8593,7 @@
               "category": "Audio",
               "code": "ST2067-201:2026:5.7.2/IndexStreamOffsetWithoutKL",
               "defaultSeverity": "error",
-              "description": "Each Index Entry shall mark the start of an Edit Unit including the Key and Length at the start of the Essence Container (§5.7.2): the Stream Offset of edit unit 0 is not the size of that Key and Length."
+              "description": "Each Index Entry shall mark the start of an Edit Unit including the Key and Length at the start of the Essence Container (§5.7.2): the Stream Offset of an edit unit is not where its IA frame starts, counted from the start of the Key of the IAB element."
             },
             {
               "category": "Audio",
@@ -8594,6 +8630,24 @@
               "code": "ST2067-201:2026:5.6.2/BitstreamBitDepthNot24",
               "defaultSeverity": "error",
               "description": "The Bit Depth of the Immersive Audio Bitstream shall be 24 bits (§5.6.1; 2026: §5.6.2): an IA frame has a BitDepth code other than 1 (24 bits per audio sample, ST 2098-2 §10.2.3 Table 16)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2026:5.3/BitstreamFrameInvalid",
+              "defaultSeverity": "error",
+              "description": "The Essence Container of an IAB Track File shall hold a single Immersive Audio Bitstream of ST 2098-2 (§5.3): a run of IABitstream frames, each a Preamble segment (tag 01h, a 32-bit length) and an IAFrame segment (tag 02h, a 32-bit length) holding an IAFrame element (ElementID 08h), with nothing after the last. A frame of the IAB element is not one, or the element holds no frame."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2026:5.4/EditUnitNotOneFrame",
+              "defaultSeverity": "error",
+              "description": "An Edit Unit of the Essence Track of an IAB Track File shall be a single complete frame of the Immersive Audio Bitstream (§5.4): the bitstream holds another number of IA frames than the Essence Track has edit units, or an Index Entry gives a Stream Offset where no IA frame starts."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2026:6.2.2/BitstreamNotHomogeneous",
+              "defaultSeverity": "error",
+              "description": "BitDepth, FrameRate and SampleRate of the Immersive Audio Bitstream shall remain constant for all IAB Track Files referenced by a given IAB Virtual Track (§6.2.1; 2026: §6.2.2): the IA frames of one of its Track Files are coded other values than those of its first Track File."
             },
             {
               "category": "Audio",
@@ -9876,7 +9930,7 @@
               "category": "Asset",
               "code": "IMFERNO:Mxf/IabFramesNotChecked",
               "defaultSeverity": "info",
-              "description": "The header of one or more IA frames of an IAB Track File (ST 2067-201) was not read, so the rules on the frame headers (ST 2067-201 §5.6: BitDepth, FrameRate and SampleRate constant and 24 bits; §5.9: the IAB Essence Descriptor against the first frame) did not run on those frames. imferno reads the Preamble and IAFrame tags and lengths and the IAFrame header of every frame, one after another by their lengths, without decoding the audio. A frame is not read when no IAB element can be found, or the frame cannot be read: its Preamble tag is not 01h, its IAFrame tag not 02h, a length runs past the IAB element, or its IAFrame segment holds no IAFrame element (the frames after it are not read either). The browser reads only the first frame of a Track File over 64 MiB, and of a smaller one the frames up to a quarter of what it reads of one file; the frames it does not read are named here. One notice per Track File: when its first frame was not read, the message says so; else the detail says how many frames were read. A Track File whose IAB element is encrypted is named in EncryptedEssenceNotChecked instead. The detail says why; the report is not fully validated (is_fully_validated = false), and is_compliant is unaffected because nothing is known to be wrong."
+              "description": "The header of one or more IA frames of an IAB Track File (ST 2067-201) was not read, so the rules on the frame headers (ST 2067-201 §5.6: BitDepth, FrameRate and SampleRate constant and 24 bits; §5.9: the IAB Essence Descriptor against the first frame; §5.4: the edit units against the frames) did not run on those frames. imferno reads the Preamble and IAFrame tags and lengths and the IAFrame header of every frame, one after another by their lengths, without decoding the audio. A frame is not read when no IAB element can be found, or its bytes cannot be read from the file (the frames after it are not read either). A frame that is not a whole IA frame (a wrong tag, a length past the IAB element, no IAFrame element) is ST 2067-201 BitstreamFrameInvalid, not this notice. The browser reads only the first frame of a Track File over 64 MiB, and of a smaller one the frames up to a quarter of what it reads of one file; the frames it does not read are named here. One notice per Track File: when its first frame was not read, the message says so; else the detail says how many frames were read. A Track File whose IAB element is encrypted is named in EncryptedEssenceNotChecked instead. The detail says why; the report is not fully validated (is_fully_validated = false), and is_compliant is unaffected because nothing is known to be wrong."
             },
             {
               "category": "Container",

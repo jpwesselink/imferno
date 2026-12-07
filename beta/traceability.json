@@ -1,13 +1,13 @@
 {
   "counts": {
-    "checkedRequirements": 1063,
-    "checkedRequirementsEditionExplicit": 443,
-    "checkedRequirementsWithTests": 928,
-    "rules": 752,
+    "checkedRequirements": 1070,
+    "checkedRequirementsEditionExplicit": 450,
+    "checkedRequirementsWithTests": 935,
+    "rules": 755,
     "rulesNegativeOnly": 0,
-    "rulesWithTests": 702,
+    "rulesWithTests": 705,
     "rulesWithoutTests": 50,
-    "testFunctions": 2035
+    "testFunctions": 2040
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -29658,14 +29658,24 @@
       "clause": "5.3",
       "document": "https://pub.smpte.org/doc/st2067-201/20190619-pub/",
       "edition": "2019",
+      "editionExplicit": false,
       "n": 1,
-      "reason": "needs the Immersive Audio Bitstream (ST 2098-2) in the essence to be decoded, which imferno does not do",
-      "rules": [],
+      "reason": "one IAB element holding a run of whole IA frames is checked; that the frames are as ST 2098-2 specifies them, beyond their headers, needs the bitstream to be decoded, which imferno does not do",
+      "rules": [
+        "ST2067-201:2019:5.5/EssenceElementInvalid",
+        "ST2067-201:2019:5.3/BitstreamFrameInvalid"
+      ],
       "spec": "ST 2067-201",
       "status": "Not covered",
       "strength": "shall",
       "summary": "The Essence Track references an Essence Container with a single Immersive Audio Bitstream",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:the_element_is_a_run_of_whole_frames",
+        "crates/imferno-core/src/mxf/iab_track_file.rs:an_encrypted_triplet_is_the_element_its_source_key_names",
+        "crates/imferno-core/src/mxf/iab_track_file.rs:one_iab_element_in_the_file_in_every_edition",
+        "crates/imferno-core/src/mxf/iab_track_file.rs:the_essence_is_one_iab_element"
+      ]
     },
     {
       "clause": "5.4",
@@ -29707,14 +29717,19 @@
       "clause": "5.4",
       "document": "https://pub.smpte.org/doc/st2067-201/20190619-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 3,
-      "reason": "needs the Immersive Audio Bitstream (ST 2098-2) in the essence to be decoded, which imferno does not do",
-      "rules": [],
+      "rules": [
+        "ST2067-201:2019:5.4/EditUnitNotOneFrame"
+      ],
       "spec": "ST 2067-201",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "An Edit Unit is one complete frame of the bitstream",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:an_edit_unit_is_one_frame"
+      ]
     },
     {
       "clause": "5.5",
@@ -30449,18 +30464,19 @@
       "edition": "2019",
       "editionExplicit": true,
       "n": 1,
-      "reason": "compared on the IAB Essence Descriptors of the CPL; the bitstreams themselves need to be decoded, which imferno does not do",
       "rules": [
-        "ST2067-201:2019:6.2.1/EssenceNotHomogeneous"
+        "ST2067-201:2019:6.2.1/EssenceNotHomogeneous",
+        "ST2067-201:2019:6.2.1/BitstreamNotHomogeneous"
       ],
       "spec": "ST 2067-201",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "BitDepth, FrameRate and SampleRate stay constant across the IAB Track Files of a Virtual Track",
       "testedInEdition": true,
       "tests": [
         "crates/corpus-tests/tests/app2e_iab.rs:iab_virtual_track_bit_depth_not_homogeneous",
-        "crates/corpus-tests/tests/app2e_iab.rs:iab_virtual_track_sample_rate_not_homogeneous"
+        "crates/corpus-tests/tests/app2e_iab.rs:iab_virtual_track_sample_rate_not_homogeneous",
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:the_track_files_of_a_virtual_track_are_coded_alike"
       ]
     },
     {
@@ -30559,14 +30575,24 @@
       "clause": "5.3",
       "document": "https://pub.smpte.org/doc/st2067-201/20201109-pub/",
       "edition": "2021",
+      "editionExplicit": false,
       "n": 1,
-      "reason": "needs the Immersive Audio Bitstream (ST 2098-2) in the essence to be decoded, which imferno does not do",
-      "rules": [],
+      "reason": "one IAB element holding a run of whole IA frames is checked; that the frames are as ST 2098-2 specifies them, beyond their headers, needs the bitstream to be decoded, which imferno does not do",
+      "rules": [
+        "ST2067-201:2021:5.5/EssenceElementInvalid",
+        "ST2067-201:2021:5.3/BitstreamFrameInvalid"
+      ],
       "spec": "ST 2067-201",
       "status": "Not covered",
       "strength": "shall",
       "summary": "The Essence Track references an Essence Container with a single Immersive Audio Bitstream",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:the_element_is_a_run_of_whole_frames",
+        "crates/imferno-core/src/mxf/iab_track_file.rs:an_encrypted_triplet_is_the_element_its_source_key_names",
+        "crates/imferno-core/src/mxf/iab_track_file.rs:one_iab_element_in_the_file_in_every_edition",
+        "crates/imferno-core/src/mxf/iab_track_file.rs:the_essence_is_one_iab_element"
+      ]
     },
     {
       "clause": "5.4",
@@ -30608,14 +30634,19 @@
       "clause": "5.4",
       "document": "https://pub.smpte.org/doc/st2067-201/20201109-pub/",
       "edition": "2021",
+      "editionExplicit": true,
       "n": 3,
-      "reason": "needs the Immersive Audio Bitstream (ST 2098-2) in the essence to be decoded, which imferno does not do",
-      "rules": [],
+      "rules": [
+        "ST2067-201:2021:5.4/EditUnitNotOneFrame"
+      ],
       "spec": "ST 2067-201",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "An Edit Unit is one complete frame of the bitstream",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:an_edit_unit_is_one_frame"
+      ]
     },
     {
       "clause": "5.5",
@@ -31344,18 +31375,19 @@
       "edition": "2021",
       "editionExplicit": true,
       "n": 1,
-      "reason": "compared on the IAB Essence Descriptors of the CPL; the bitstreams themselves need to be decoded, which imferno does not do",
       "rules": [
-        "ST2067-201:2021:6.2.1/EssenceNotHomogeneous"
+        "ST2067-201:2021:6.2.1/EssenceNotHomogeneous",
+        "ST2067-201:2021:6.2.1/BitstreamNotHomogeneous"
       ],
       "spec": "ST 2067-201",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "BitDepth, FrameRate and SampleRate stay constant across the IAB Track Files of a Virtual Track",
       "testedInEdition": true,
       "tests": [
         "crates/corpus-tests/tests/app2e_iab.rs:iab_virtual_track_bit_depth_not_homogeneous",
-        "crates/corpus-tests/tests/app2e_iab.rs:iab_virtual_track_sample_rate_not_homogeneous"
+        "crates/corpus-tests/tests/app2e_iab.rs:iab_virtual_track_sample_rate_not_homogeneous",
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:the_track_files_of_a_virtual_track_are_coded_alike"
       ]
     },
     {
@@ -31456,14 +31488,24 @@
       "clause": "5.3",
       "document": "https://pub.smpte.org/doc/st2067-201/20260325-pub/",
       "edition": "2026",
+      "editionExplicit": false,
       "n": 1,
-      "reason": "needs the Immersive Audio Bitstream (ST 2098-2) in the essence to be decoded, which imferno does not do",
-      "rules": [],
+      "reason": "one IAB element holding a run of whole IA frames is checked; that the frames are as ST 2098-2 specifies them, beyond their headers, needs the bitstream to be decoded, which imferno does not do",
+      "rules": [
+        "ST2067-201:2026:5.5/EssenceElementInvalid",
+        "ST2067-201:2026:5.3/BitstreamFrameInvalid"
+      ],
       "spec": "ST 2067-201",
       "status": "Not covered",
       "strength": "shall",
       "summary": "The Essence Track references an Essence Container with a single Immersive Audio Bitstream",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:the_element_is_a_run_of_whole_frames",
+        "crates/imferno-core/src/mxf/iab_track_file.rs:an_encrypted_triplet_is_the_element_its_source_key_names",
+        "crates/imferno-core/src/mxf/iab_track_file.rs:one_iab_element_in_the_file_in_every_edition",
+        "crates/imferno-core/src/mxf/iab_track_file.rs:the_essence_is_one_iab_element"
+      ]
     },
     {
       "clause": "5.4",
@@ -31505,14 +31547,19 @@
       "clause": "5.4",
       "document": "https://pub.smpte.org/doc/st2067-201/20260325-pub/",
       "edition": "2026",
+      "editionExplicit": true,
       "n": 3,
-      "reason": "needs the Immersive Audio Bitstream (ST 2098-2) in the essence to be decoded, which imferno does not do",
-      "rules": [],
+      "rules": [
+        "ST2067-201:2026:5.4/EditUnitNotOneFrame"
+      ],
       "spec": "ST 2067-201",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "An Edit Unit is one complete frame of the bitstream",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:an_edit_unit_is_one_frame"
+      ]
     },
     {
       "clause": "5.5",
@@ -31709,18 +31756,18 @@
       "clause": "5.7.2",
       "document": "https://pub.smpte.org/doc/st2067-201/20260325-pub/",
       "edition": "2026",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 1,
-      "reason": "edit unit 0 is checked; where the later edit units start needs the frames of the bitstream, which imferno does not decode",
       "rules": [
         "ST2067-201:2026:5.7.2/IndexStreamOffsetWithoutKL"
       ],
       "spec": "ST 2067-201",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "Each Index Entry marks the start of an Edit Unit, counting the key and length of the essence element",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/iab_track_file.rs:every_index_entry_counts_the_key_and_length",
         "crates/imferno-core/src/mxf/iab_track_file.rs:index_rate_and_stream_offset",
         "crates/imferno-core/src/mxf/iab_track_file.rs:the_stream_offset_is_not_checked_on_encrypted_essence"
       ]
@@ -32341,18 +32388,19 @@
       "edition": "2026",
       "editionExplicit": true,
       "n": 1,
-      "reason": "compared on the IAB Essence Descriptors of the CPL; the bitstreams themselves need to be decoded, which imferno does not do",
       "rules": [
-        "ST2067-201:2026:6.2.2/EssenceNotHomogeneous"
+        "ST2067-201:2026:6.2.2/EssenceNotHomogeneous",
+        "ST2067-201:2026:6.2.2/BitstreamNotHomogeneous"
       ],
       "spec": "ST 2067-201",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "BitDepth, FrameRate and SampleRate stay constant across the IAB Track Files of a Virtual Track",
       "testedInEdition": true,
       "tests": [
         "crates/corpus-tests/tests/app2e_iab.rs:iab_virtual_track_bit_depth_not_homogeneous",
-        "crates/corpus-tests/tests/app2e_iab.rs:iab_virtual_track_sample_rate_not_homogeneous"
+        "crates/corpus-tests/tests/app2e_iab.rs:iab_virtual_track_sample_rate_not_homogeneous",
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:the_track_files_of_a_virtual_track_are_coded_alike"
       ]
     },
     {
@@ -42425,6 +42473,7 @@
       "id": "ST2067-201/IndexStreamOffsetWithoutKL",
       "negativeTests": [],
       "tests": [
+        "crates/imferno-core/src/mxf/iab_track_file.rs:every_index_entry_counts_the_key_and_length",
         "crates/imferno-core/src/mxf/iab_track_file.rs:index_rate_and_stream_offset",
         "crates/imferno-core/src/mxf/iab_track_file.rs:the_stream_offset_is_not_checked_on_encrypted_essence"
       ]
@@ -42469,6 +42518,27 @@
       "negativeTests": [],
       "tests": [
         "crates/imferno-core/src/mxf/iab_bitstream.rs:the_bit_depth_is_24_bits"
+      ]
+    },
+    {
+      "id": "ST2067-201/BitstreamFrameInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:the_element_is_a_run_of_whole_frames"
+      ]
+    },
+    {
+      "id": "ST2067-201/EditUnitNotOneFrame",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:an_edit_unit_is_one_frame"
+      ]
+    },
+    {
+      "id": "ST2067-201/BitstreamNotHomogeneous",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:the_track_files_of_a_virtual_track_are_coded_alike"
       ]
     },
     {

@@ -105,6 +105,10 @@
     {
       "label": "#223 fix/iab-2026-partitions",
       "path": "/pr-223/"
+    },
+    {
+      "label": "#248 fix/derived-mxf-editions",
+      "path": "/pr-248/"
     }
   ],
   "latest": "/v3.0.1/"

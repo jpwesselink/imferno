@@ -1,0 +1,30 @@
+format = 5
+name = "edit-unit-not-one-frame"
+case = "mutations/st2067-201-2019/edit-unit-not-one-frame"
+seed = 17
+description = 'The App #2E 2016 "app2e2016-iab" package with one change: in the IAB Track File, the StreamOffset of edit unit 2 and later of the index table is shifted by 3 bytes. This breaks ST 2067-201:2019 §5.4 (edit unit not one frame), reported as an error.'
+expect = "ST2067-201:2019:5.4/EditUnitNotOneFrame Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[track_file]]
+role = "iab"
+kind = "iab"
+
+[[cpl]]
+app = "app2e2016"
+track_files = ["picture", "audio", "timed-text", "iab"]
+
+[[mutation]]
+target = "trackfile/iab/index_offsets#1"
+value = "shift:3"

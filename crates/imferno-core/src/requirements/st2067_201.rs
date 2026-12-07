@@ -53,10 +53,10 @@ const LABEL_FRAMEWORK_2021: &[&str] = &[
 pub(crate) static ENTRIES: &[Entry] = &[
     // 5 IAB Track File
     c(&["5.2", "5.2", "5.2"], Shall, "ConformsToSpecifications is present and holds the IMF IAB Track File Level 0 label once", &["ConformsToSpecificationsMissing", "ConformsToSpecificationsInvalid"]),
-    nc(&["5.3", "5.3", "5.3"], Shall, "The Essence Track references an Essence Container with a single Immersive Audio Bitstream", IAB),
+    part(&["5.3", "5.3", "5.3"], Shall, "The Essence Track references an Essence Container with a single Immersive Audio Bitstream", "one IAB element holding a run of whole IA frames is checked; that the frames are as ST 2098-2 specifies them, beyond their headers, needs the bitstream to be decoded, which imferno does not do", &["EssenceElementInvalid", "BitstreamFrameInvalid"]),
     c(&["5.4", "5.4", "5.4"], Shall, "The Essence Track is a Sound Essence Track", &["EssenceTrackNotSound"]),
     c(&["5.4", "5.4", "5.4"], Shall, "The Edit Rate of the Essence Track equals the Sample Rate of the IAB Essence Descriptor", &["EssenceTrackEditRateNotSampleRate"]),
-    nc(&["5.4", "5.4", "5.4"], Shall, "An Edit Unit is one complete frame of the bitstream", IAB),
+    c(&["5.4", "5.4", "5.4"], Shall, "An Edit Unit is one complete frame of the bitstream", &["EditUnitNotOneFrame"]),
     c(&["5.5", "5.5", "5.5"], Shall, "The bitstream is one Sound Element with the IAB Essence Element Key", &["EssenceElementInvalid"]),
     c(&["5.6", "5.6", "5.6.1"], Shall, "BitDepth, FrameRate and SampleRate of the bitstream stay constant in the Essence Container", &["BitstreamCharacteristicsChange"]),
     c(&["5.6.1", "5.6.1", "5.6.2"], Shall, "The bit depth of the bitstream is 24 bits", &["BitstreamBitDepthNot24"]),
@@ -71,7 +71,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     nc(&["5.6.2.3", "5.6.2.3", "5.6.3.4"], ShallNot, "No conditional bed or object is used unless its UseCase is Always Use", IAB),
     nc(&["", "", "5.6.3.5"], Shall, "ObjectDefinitions with the same MetaID have the same conditional flag, use case and audio description", IAB),
     c(&["5.7", "5.7", "5.7.1"], Shall, "The Index Edit Rate equals the Edit Rate of the Essence Track", &["IndexEditRateMismatch"]),
-    part(&["", "", "5.7.2"], Shall, "Each Index Entry marks the start of an Edit Unit, counting the key and length of the essence element", "edit unit 0 is checked; where the later edit units start needs the frames of the bitstream, which imferno does not decode", &["IndexStreamOffsetWithoutKL"]),
+    c(&["", "", "5.7.2"], Shall, "Each Index Entry marks the start of an Edit Unit, counting the key and length of the essence element", &["IndexStreamOffsetWithoutKL"]),
     nc(&["", "", "5.8.2"], Shall, "Max Object Count, when present, is the most Object Definitions in any IAFrame", IAB),
     c(&["5.9", "5.9", "5.9"], Shall, "A single IAB Essence Descriptor is associated with the Essence Track", &["DescriptorNotSingle"]),
     c(&["5.9", "5.9", "5.9"], Shall, "Sample Rate is the frame rate of the first FrameRate in the bitstream", &["SampleRateNotBitstreamFrameRate"]),
@@ -110,7 +110,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     c(&["6.2", "6.2", "6.2.1"], Shall, "IABSequence Resources are Track File Resources that reference IAB Track Files", &["IABSequenceNoResources", "IABSequenceSourceEncodingInvalid"]),
     c(&["6.2", "6.2", "6.2.1"], Shall, "The IAB Track File's Edit Rate is an integer multiple of the Main Image Edit Rate", &["EditRateNotIntegerMultiple"]),
     c(&["6.2", "6.2", "6.2.1"], Shall, "A Resource's EditRate equals the Edit Rate of the Essence Track of its Track File", &["ResourceEditRateNotSampleRate"]),
-    part(&["6.2.1", "6.2.1", "6.2.2"], Shall, "BitDepth, FrameRate and SampleRate stay constant across the IAB Track Files of a Virtual Track", "compared on the IAB Essence Descriptors of the CPL; the bitstreams themselves need to be decoded, which imferno does not do", &["EssenceNotHomogeneous"]),
+    c(&["6.2.1", "6.2.1", "6.2.2"], Shall, "BitDepth, FrameRate and SampleRate stay constant across the IAB Track Files of a Virtual Track", &["EssenceNotHomogeneous", "BitstreamNotHomogeneous"]),
     // Annexes
     c(&["B", "B", "B"], Shall, "The Preface holds at most one ConformsToSpecifications item", &["ConformsToSpecificationsRepeated"]),
     nm(&["B", "B", "B"], Shall, "Each UL of ConformsToSpecifications names a specification the file conforms to in its entirety", MEANING),

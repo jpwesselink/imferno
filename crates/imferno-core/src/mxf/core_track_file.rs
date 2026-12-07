@@ -449,6 +449,7 @@ pub fn fuzz(xml: &str) {
                     data_definition: None,
                     track_set: None,
                     segment_set: None,
+                    duration: None,
                     index: None,
                 };
                 let file = CoreFile {
@@ -552,6 +553,7 @@ mod tests {
                 data_definition: None,
                 track_set: None,
                 segment_set: None,
+                duration: None,
                 index: None,
             },
             last_active,

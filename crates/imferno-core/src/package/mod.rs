@@ -5499,6 +5499,12 @@ impl Imferno {
             ImfUuid,
             (PathBuf, crate::mxf::sadm_track_file::TrackFileHeader),
         > = HashMap::new();
+        // The first IA frame header of each IAB Track File read, for
+        // ST 2067-201 §6.2.1 (2026: §6.2.2) across its Virtual Track.
+        let mut iab_first_frames: HashMap<
+            ImfUuid,
+            (PathBuf, u64, crate::mxf::iab_bitstream::FrameHeader),
+        > = HashMap::new();
         // Where the header metadata sets of each file read are.
         let mut all_places: HashMap<PathBuf, crate::mxf::places::Places> = HashMap::new();
         // Collect MXF asset UUIDs from PKLs
@@ -6300,6 +6306,32 @@ impl Imferno {
                                     r.as_mut().and_then(crate::mxf::partitions::index_summary);
                                 let klvs =
                                     r.as_mut().and_then(crate::mxf::partitions::essence_klvs);
+                                // §5.3, §5.4, §5.6, §5.9: the IA frame
+                                // headers of every frame (the browser stops
+                                // as for the JPEG 2000 frames above). An
+                                // encrypted element is read only when it is
+                                // plaintext; else EncryptedEssenceNotChecked
+                                // names it.
+                                let no_cipher = encrypted
+                                    && crate::mxf::encryption::plaintext_readable(&regxml, &[]);
+                                let frames = reader().ok().and_then(|mut r| {
+                                    crate::mxf::iab_bitstream::read_iab_frames(
+                                        &mut r, no_cipher, stop,
+                                    )
+                                });
+                                // §6.2.1 / §6.2.2: the first frame of each
+                                // Track File, compared per Virtual Track.
+                                if let Some((at, first)) = frames.as_ref().and_then(|f| f.first) {
+                                    iab_first_frames.insert(asset.id, (path.clone(), at, first));
+                                }
+                                // The key and length of a plaintext IAB
+                                // element, for the Index Entries (§5.4).
+                                let kl = klvs.as_deref().and_then(|k| {
+                                    k.iter()
+                                        .find(|k| !crate::mxf::partitions::is_fill_key(&k.key))
+                                        .filter(|k| !k.is_encrypted())
+                                        .map(|k| k.kl)
+                                });
                                 let found = header
                                     .as_ref()
                                     .map(|h| {
@@ -6313,22 +6345,10 @@ impl Imferno {
                                         header.as_ref().and_then(|h| h.edit_rate.as_deref()),
                                         index.as_ref(),
                                         klvs.as_deref(),
+                                        frames.as_ref().map_or(&[][..], |f| &f.starts),
                                         path,
                                         iab_ed,
                                     ));
-                                // §5.6, §5.9: the IA frame headers of every
-                                // frame (the browser stops as for the
-                                // JPEG 2000 frames above). An encrypted
-                                // element is read only when it is
-                                // plaintext; else EncryptedEssenceNotChecked
-                                // names it.
-                                let no_cipher = encrypted
-                                    && crate::mxf::encryption::plaintext_readable(&regxml, &[]);
-                                let frames = reader().ok().and_then(|mut r| {
-                                    crate::mxf::iab_bitstream::read_iab_frames(
-                                        &mut r, no_cipher, stop,
-                                    )
-                                });
                                 // An encrypted file whose frames were read
                                 // is checked: not in EncryptedEssenceNotChecked
                                 // (frames left unread get their own notice).
@@ -6343,6 +6363,18 @@ impl Imferno {
                                                 crate::mxf::iab_bitstream::check_iab_frames(
                                                     h, f, path, iab_ed,
                                                 )
+                                                .into_iter()
+                                                .chain(
+                                                    crate::mxf::iab_bitstream::check_iab_edit_units(
+                                                        h,
+                                                        f,
+                                                        index.as_ref(),
+                                                        kl,
+                                                        path,
+                                                        iab_ed,
+                                                    ),
+                                                )
+                                                .collect::<Vec<_>>()
                                             })
                                             .unwrap_or_default()
                                             .into_iter()
@@ -6749,6 +6781,22 @@ impl Imferno {
                     },
                     ed,
                 ) {
+                    report.add(issue);
+                }
+            }
+        }
+
+        // ST 2067-201 §6.2.1 (2026: §6.2.2): the bitstreams of the IAB
+        // Track Files of each IAB Virtual Track, against the CPL's IAB
+        // edition.
+        if iab_first_frames.len() > 1 {
+            let mut cpls: Vec<&CompositionPlaylist> = self.composition_playlists.values().collect();
+            cpls.sort_by_key(|c| c.id.to_string());
+            for cpl in cpls {
+                let ed = crate::validation::cpl_iab_edition(cpl, &pins).edition;
+                for issue in
+                    crate::mxf::iab_bitstream::check_virtual_tracks(cpl, &iab_first_frames, ed)
+                {
                     report.add(issue);
                 }
             }

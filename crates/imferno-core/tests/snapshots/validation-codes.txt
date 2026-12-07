@@ -1655,6 +1655,15 @@ ST2067-201/BitstreamCharacteristicsChange | 2026 | ST2067-201:2026:5.6.1/Bitstre
 ST2067-201/BitstreamBitDepthNot24 | 2019 | ST2067-201:2019:5.6.1/BitstreamBitDepthNot24 | Error | shall | verified
 ST2067-201/BitstreamBitDepthNot24 | 2021 | ST2067-201:2021:5.6.1/BitstreamBitDepthNot24 | Error | shall | verified
 ST2067-201/BitstreamBitDepthNot24 | 2026 | ST2067-201:2026:5.6.2/BitstreamBitDepthNot24 | Error | shall | verified
+ST2067-201/BitstreamFrameInvalid | 2019 | ST2067-201:2019:5.3/BitstreamFrameInvalid | Error | shall | verified
+ST2067-201/BitstreamFrameInvalid | 2021 | ST2067-201:2021:5.3/BitstreamFrameInvalid | Error | shall | verified
+ST2067-201/BitstreamFrameInvalid | 2026 | ST2067-201:2026:5.3/BitstreamFrameInvalid | Error | shall | verified
+ST2067-201/EditUnitNotOneFrame | 2019 | ST2067-201:2019:5.4/EditUnitNotOneFrame | Error | shall | verified
+ST2067-201/EditUnitNotOneFrame | 2021 | ST2067-201:2021:5.4/EditUnitNotOneFrame | Error | shall | verified
+ST2067-201/EditUnitNotOneFrame | 2026 | ST2067-201:2026:5.4/EditUnitNotOneFrame | Error | shall | verified
+ST2067-201/BitstreamNotHomogeneous | 2019 | ST2067-201:2019:6.2.1/BitstreamNotHomogeneous | Error | shall | verified
+ST2067-201/BitstreamNotHomogeneous | 2021 | ST2067-201:2021:6.2.1/BitstreamNotHomogeneous | Error | shall | verified
+ST2067-201/BitstreamNotHomogeneous | 2026 | ST2067-201:2026:6.2.2/BitstreamNotHomogeneous | Error | shall | verified
 ST2067-201/ReferenceItemMissing | 2019 | ST2067-201:2019:5.9/ReferenceItemMissing | Warning | should | verified
 ST2067-201/ReferenceItemMissing | 2021 | ST2067-201:2021:5.9/ReferenceItemMissing | Warning | should | verified
 ST2067-201/ReferenceItemMissing | 2026 | ST2067-201:2026:5.9/ReferenceItemMissing | Warning | should | verified

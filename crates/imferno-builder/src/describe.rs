@@ -793,6 +793,14 @@ fn track_change(role: &str, field: &str, value: &str) -> Said {
             other => format!("the {other} is set to {}", item_value(v)),
         });
     }
+    if let Some(k) = field.strip_prefix("index_offsets#") {
+        let k: usize = k.parse().unwrap_or(0);
+        return track(format!(
+            "the StreamOffset of edit unit {} and later of the index table is shifted by {} bytes",
+            k + 1,
+            v.trim_start_matches("shift:")
+        ));
+    }
     if let Some(k) = field.strip_prefix("essence_element/") {
         let k: usize = k.parse().unwrap_or(0);
         return track(match v.strip_prefix("append:") {

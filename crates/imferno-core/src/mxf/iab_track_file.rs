@@ -299,12 +299,16 @@ pub(crate) fn hex_ul(key: &[u8; 16]) -> String {
 
 /// §5.5 and §5.7 on the essence and index of an IAB Track File:
 /// `edit_rate` is the Edit Rate of its Essence Track, `index` what its
-/// index table segments say and `klvs` the KLV packets of its essence
-/// partitions (`None` when they could not be read: not checked).
+/// index table segments say, `klvs` the KLV packets of its essence
+/// partitions (`None` when they could not be read: not checked) and
+/// `starts` where its IA frames start in the IAB element
+/// ([`crate::mxf::iab_bitstream::IabFrames::starts`]; empty when they
+/// were not read: then only edit unit 0 is compared for §5.7.2).
 pub fn check_iab_essence(
     edit_rate: Option<&str>,
     index: Option<&IndexSummary>,
     klvs: Option<&[EssenceKlv]>,
+    starts: &[u64],
     path: &Path,
     spec_ed: St2067_201Edition,
 ) -> Vec<ValidationIssue> {
@@ -420,26 +424,53 @@ pub fn check_iab_essence(
         let first = klvs
             .and_then(|k| k.first())
             .filter(|k| !k.is_encrypted() && is_iab_element_key(&k.key));
-        if let (Some(first), Some(offset)) = (first, index.first_offset) {
-            if offset != first.kl {
-                let mut location = Location::new().with_file(path.to_path_buf());
-                location.offset = index.first_at;
-                out.push(issue(
-                    &st2067_201::IndexStreamOffsetWithoutKL,
-                    spec_ed,
-                    location,
-                    format!(
-                        "The index of this IAB track file puts the first edit unit at byte {offset}, not after the {}-byte key and length.",
-                        first.kl
-                    ),
-                    format!(
-                        "MXF {file}: Stream Offset of edit unit 0 is {offset}; the IAB element \
-                         starts with a {}-byte key and length, which ST 2067-201:2026 §5.7.2 \
-                         counts in the Stream Offset.",
-                        first.kl
-                    ),
-                ));
-            }
+        // Each Index Entry against the start of its frame (edit unit 0
+        // starts the element): an entry at the frame start leaves out the
+        // key and length. An entry elsewhere is EditUnitNotOneFrame's.
+        let fallback: Vec<(i64, u64)>;
+        let entries: &[(i64, u64)] = if index.offsets.is_empty() {
+            fallback = index.first_offset.map(|o| (0, o)).into_iter().collect();
+            &fallback
+        } else {
+            &index.offsets
+        };
+        let off = first.and_then(|first| {
+            entries.iter().find_map(|&(unit, o)| {
+                let k = usize::try_from(unit).ok()?;
+                let s = if k == 0 { 0 } else { *starts.get(k)? };
+                let want = s.checked_add(first.kl)?;
+                (o == s && o != want).then_some((k, o, want))
+            })
+        });
+        if let (Some(first), Some((k, offset, want))) = (first, off) {
+            let mut location = Location::new().with_file(path.to_path_buf());
+            location.offset = index.first_at;
+            let message = if k == 0 {
+                format!(
+                    "The index of this IAB track file puts the first edit unit at byte {offset}, not after the {}-byte key and length.",
+                    first.kl
+                )
+            } else {
+                format!(
+                    "The index of this IAB track file puts edit unit {} at byte {offset}, not after the key and length at byte {want}.",
+                    k + 1
+                )
+            };
+            out.push(issue(
+                &st2067_201::IndexStreamOffsetWithoutKL,
+                spec_ed,
+                location,
+                message,
+                format!(
+                    "MXF {file}: Stream Offset of edit unit {} (numbered from 1) is {offset}; \
+                     its IA frame starts at byte {} of the IAB element, which starts with a \
+                     {}-byte key and length that ST 2067-201:2026 §5.7.2 counts in the Stream \
+                     Offset, so {want}. The first edit unit that breaks it is named.",
+                    k + 1,
+                    want - first.kl,
+                    first.kl
+                ),
+            ));
         }
     }
     out
@@ -678,6 +709,7 @@ mod tests {
             Some("24/1"),
             Some(index),
             Some(klvs),
+            &[],
             Path::new("/iab.mxf"),
             ed,
         )
@@ -700,7 +732,7 @@ mod tests {
             ["EssenceElementInvalid"]
         );
         assert_eq!(names(&essence(&[], &index, E26)), ["EssenceElementInvalid"]);
-        assert!(check_iab_essence(Some("24/1"), None, None, Path::new("/a"), E19).is_empty());
+        assert!(check_iab_essence(Some("24/1"), None, None, &[], Path::new("/a"), E19).is_empty());
     }
 
     #[test]
@@ -800,6 +832,51 @@ mod tests {
             ["IndexStreamOffsetWithoutKL"]
         );
         assert!(essence(&[encrypted(Some(IAB), 20)], &index, E26).is_empty());
+    }
+
+    /// 2026 §5.7.2 on the later edit units: each at its frame's start
+    /// plus the key and length.
+    #[test]
+    fn every_index_entry_counts_the_key_and_length() {
+        let starts = [0u64, 100, 250, 400];
+        let check = |offsets: &[u64], ed| {
+            let index = IndexSummary {
+                rates: vec![(24, 1)],
+                first_offset: offsets.first().copied(),
+                offsets: offsets
+                    .iter()
+                    .enumerate()
+                    .map(|(i, o)| (i as i64, *o))
+                    .collect(),
+                ..Default::default()
+            };
+            check_iab_essence(
+                Some("24/1"),
+                Some(&index),
+                Some(&[klv(IAB, 20)]),
+                &starts,
+                Path::new("/iab.mxf"),
+                ed,
+            )
+        };
+        assert!(check(&[20, 120, 270, 420], E26).is_empty());
+        let found = check(&[20, 120, 250, 420], E26);
+        assert_eq!(
+            found.iter().map(|i| i.code.as_str()).collect::<Vec<_>>(),
+            ["ST2067-201:2026:5.7.2/IndexStreamOffsetWithoutKL"]
+        );
+        assert!(found[0]
+            .message
+            .contains("edit unit 3 at byte 250, not after the key and length at byte 270"));
+        // An entry inside its frame is not this rule's: EditUnitNotOneFrame
+        // reports it.
+        assert!(check(&[20, 120, 273, 420], E26).is_empty());
+        // Edit unit 0 is named as before.
+        let found = check(&[0, 100, 250, 400], E26);
+        assert!(found[0].message.contains("first edit unit at byte 0"));
+        // An entry past the frames read is not compared; 2019 has no rule.
+        assert!(check(&[20, 120, 270, 420, 9], E26).is_empty());
+        assert!(check(&[0, 100, 250, 400], E19).is_empty());
     }
 
     #[test]

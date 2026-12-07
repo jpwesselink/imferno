@@ -475,9 +475,14 @@ pub struct CplRecipe {
 ///   SampleRate, BitDepth or FrameRate code, `<field>` `sample_rate`,
 ///   `bit_depth` or `frame_rate`, of every IA frame of an IAB Track File,
 ///   or of frame n, from 0; `<field>` `insert` or `remove` with
-///   `bed:<MetaID>`, `object:<MetaID>`, `pcm:<AudioDataID>` or
-///   `dlc:<AudioDataID>`: that sub-element added to the IAFrame, or the
-///   first such removed, the sizes, counts and index following),
+///   `bed:<MetaID>`, `object:<MetaID>`, `remap:<MetaID>`,
+///   `pcm:<AudioDataID>` or `dlc:<AudioDataID>`: that sub-element added to
+///   the IAFrame, or the first such removed, the sizes, counts and index
+///   following; a bed or object takes options after its MetaID,
+///   `,use_case=<n>`, `,channels=<id>+<id>…` (a bed), `,ad=<n>`,
+///   `,text=<ASCII>` and `,child=<child>` (repeatable: `bed:<MetaID>`,
+///   `object:<MetaID>`, either with `@<UseCase>` to be conditional,
+///   `remap:<MetaID>`, `zone19` or `user`), numbers decimal or `0x` hex),
 ///   `content` (`text:<s>`: the file holds that text in place of
 ///   the MXF bytes, a file that is not MXF),
 ///   `omit` (`true`: the Track File is left out of the package
@@ -1977,7 +1982,10 @@ fn parse_mutation(m: &MutationSpec, r: &Recipe) -> Result<Mutation, RecipeError>
             if field == "insert" || field == "remove" {
                 use crate::track_file::{IabElement, IabSubEdit};
                 let e = IabElement::parse(v).ok_or_else(|| {
-                    bad("bed:<MetaID>, object:<MetaID>, pcm:<AudioDataID> or dlc:<AudioDataID>")
+                    bad(
+                        "bed:<MetaID>[,<option>…], object:<MetaID>[,<option>…], remap:<MetaID>, \
+                         pcm:<AudioDataID> or dlc:<AudioDataID>",
+                    )
                 })?;
                 let edit = if field == "insert" {
                     IabSubEdit::Insert(e)

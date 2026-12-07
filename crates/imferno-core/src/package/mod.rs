@@ -6386,6 +6386,17 @@ impl Imferno {
                                                         iab_ed,
                                                     ),
                                                 )
+                                                // 2026 §5.10.2, Annex E.1:
+                                                // a channel SubDescriptor
+                                                // per bed channel.
+                                                .chain(raw.as_ref().into_iter().flat_map(|r| {
+                                                    crate::mxf::iab_bitstream::check_iab_channel_sub_descriptors(
+                                                        f,
+                                                        &r.iab_channels,
+                                                        path,
+                                                        iab_ed,
+                                                    )
+                                                }))
                                                 .collect::<Vec<_>>()
                                             })
                                             .unwrap_or_default()

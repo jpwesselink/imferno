@@ -1679,6 +1679,30 @@ ST2067-201/MaxObjectCountExceeded | 2026 | ST2067-201:2026:5.8.2/MaxObjectCountE
 ST2067-201/MaxObjectCountAboveFrames | 2019 | absent
 ST2067-201/MaxObjectCountAboveFrames | 2021 | absent
 ST2067-201/MaxObjectCountAboveFrames | 2026 | ST2067-201:2026:5.8.2/MaxObjectCountAboveFrames | Warning | shall | verified
+ST2067-201/BedFieldsDiffer | 2019 | ST2067-201:2019:5.6.2.1/BedFieldsDiffer | Error | shall | verified
+ST2067-201/BedFieldsDiffer | 2021 | ST2067-201:2021:5.6.2.1/BedFieldsDiffer | Error | shall | verified
+ST2067-201/BedFieldsDiffer | 2026 | ST2067-201:2026:5.6.3.2/BedFieldsDiffer | Error | shall | verified
+ST2067-201/ObjectFieldsDiffer | 2019 | absent
+ST2067-201/ObjectFieldsDiffer | 2021 | absent
+ST2067-201/ObjectFieldsDiffer | 2026 | ST2067-201:2026:5.6.3.5/ObjectFieldsDiffer | Error | shall | verified
+ST2067-201/DefinitionChildUsed | 2019 | ST2067-201:2019:5.6.2.1/DefinitionChildUsed | Error | shall | verified
+ST2067-201/DefinitionChildUsed | 2021 | ST2067-201:2021:5.6.2.1/DefinitionChildUsed | Error | shall | verified
+ST2067-201/DefinitionChildUsed | 2026 | ST2067-201:2026:5.6.3.2/DefinitionChildUsed | Error | shall | verified
+ST2067-201/DefinitionChildPresent | 2019 | ST2067-201:2019:5.6.2.1/DefinitionChildPresent | Warning | shall | verified
+ST2067-201/DefinitionChildPresent | 2021 | ST2067-201:2021:5.6.2.1/DefinitionChildPresent | Warning | shall | verified
+ST2067-201/DefinitionChildPresent | 2026 | ST2067-201:2026:5.6.3.2/DefinitionChildPresent | Warning | shall | verified
+ST2067-201/BedRemapPresent | 2019 | ST2067-201:2019:5.6.2.2/BedRemapPresent | Error | shall | verified
+ST2067-201/BedRemapPresent | 2021 | ST2067-201:2021:5.6.2.2/BedRemapPresent | Error | shall | verified
+ST2067-201/BedRemapPresent | 2026 | ST2067-201:2026:5.6.3.3/BedRemapPresent | Error | shall | verified
+ST2067-201/ConditionalNotAlwaysUse | 2019 | ST2067-201:2019:5.6.2.3/ConditionalNotAlwaysUse | Error | shall | verified
+ST2067-201/ConditionalNotAlwaysUse | 2021 | ST2067-201:2021:5.6.2.3/ConditionalNotAlwaysUse | Error | shall | verified
+ST2067-201/ConditionalNotAlwaysUse | 2026 | ST2067-201:2026:5.6.3.4/ConditionalNotAlwaysUse | Error | shall | verified
+ST2067-201/ConditionalUseCaseUnlisted | 2019 | ST2067-201:2019:5.6.2.3/ConditionalUseCaseUnlisted | Warning | shall | verified
+ST2067-201/ConditionalUseCaseUnlisted | 2021 | ST2067-201:2021:5.6.2.3/ConditionalUseCaseUnlisted | Warning | shall | verified
+ST2067-201/ConditionalUseCaseUnlisted | 2026 | ST2067-201:2026:5.6.3.4/ConditionalUseCaseUnlisted | Warning | shall | verified
+ST2067-201/IabChannelSubDescriptorsNotPerChannel | 2019 | absent
+ST2067-201/IabChannelSubDescriptorsNotPerChannel | 2021 | absent
+ST2067-201/IabChannelSubDescriptorsNotPerChannel | 2026 | ST2067-201:2026:5.10.2/IabChannelSubDescriptorsNotPerChannel | Warning | should | verified
 ST2067-201/ReferenceItemMissing | 2019 | ST2067-201:2019:5.9/ReferenceItemMissing | Warning | should | verified
 ST2067-201/ReferenceItemMissing | 2021 | ST2067-201:2021:5.9/ReferenceItemMissing | Warning | should | verified
 ST2067-201/ReferenceItemMissing | 2026 | ST2067-201:2026:5.9/ReferenceItemMissing | Warning | should | verified

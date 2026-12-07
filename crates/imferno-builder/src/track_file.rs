@@ -2073,19 +2073,350 @@ fn plex8_bytes(v: u32) -> Vec<u8> {
     }
 }
 
-/// A sub-element of an IAFrame (ST 2098-2:2019 and :2022 §9, ElementIDs
-/// of §10.1.1 Table 14) as the builder writes it: the field after the
-/// ElementSize that tells elements of one kind apart (the MetaID of a
-/// definition, the AudioDataID of audio data), the rest opaque or silent.
+/// Writes bits most significant first (ST 2098-2 §5.1).
+#[derive(Default)]
+struct BitWriter {
+    b: Vec<u8>,
+    /// Bits written.
+    n: usize,
+}
+
+impl BitWriter {
+    /// The low `bits` bits of `v`.
+    fn u(&mut self, bits: u32, v: u32) {
+        for i in (0..bits).rev() {
+            if self.n.is_multiple_of(8) {
+                self.b.push(0);
+            }
+            let bit = ((u64::from(v) >> i) & 1) as u8;
+            if let Some(last) = self.b.last_mut() {
+                *last |= bit << (7 - self.n % 8);
+            }
+            self.n += 1;
+        }
+    }
+
+    /// `v` coded Plex(`bits`) (§5.2), in its shortest form.
+    fn plex(&mut self, mut bits: u32, v: u32) {
+        while bits < 32 && u64::from(v) >= (1u64 << bits) - 1 {
+            self.u(bits, (1 << bits) - 1);
+            bits *= 2;
+        }
+        self.u(bits, v);
+    }
+
+    /// AlignBits: zeros up to the next byte.
+    fn align(&mut self) {
+        self.n = self.n.div_ceil(8) * 8;
+    }
+}
+
+/// The number of pan sub-blocks at a FrameRate code (ST 2098-2 §10.5.3
+/// Table 23); 8 for a reserved code.
+fn pan_sub_blocks(frame_rate: u8) -> u32 {
+    match frame_rate {
+        3..=5 => 4,
+        6..=8 => 2,
+        _ => 8,
+    }
+}
+
+/// An element the builder nests in a BedDefinition or ObjectDefinition
+/// (ST 2098-2 §9.2 to §9.5, Table 4; ST 2067-201 allows none).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum IabChild {
+    /// A BedDefinition with this MetaID, no channels, conditional with
+    /// this UseCase when given.
+    Bed(u32, Option<u8>),
+    /// An ObjectDefinition with this MetaID, conditional with this UseCase
+    /// when given.
+    Object(u32, Option<u8>),
+    /// A BedRemap with this MetaID, RemapUseCase Always Use, no
+    /// destination channels.
+    Remap(u32),
+    /// An ObjectZoneDefinition19, every zone gain 0.
+    Zone19,
+    /// A UserData element (ElementID 101h), which ST 2098-2 does not allow
+    /// in a definition.
+    UserData,
+}
+
+impl IabChild {
+    /// `bed:<MetaID>[@<UseCase>]`, `object:<MetaID>[@<UseCase>]`,
+    /// `remap:<MetaID>`, `zone19` or `user`.
+    fn parse(s: &str) -> Option<Self> {
+        match s {
+            "zone19" => return Some(IabChild::Zone19),
+            "user" => return Some(IabChild::UserData),
+            _ => {}
+        }
+        let (kind, rest) = s.split_once(':')?;
+        let (meta, use_case) = match rest.split_once('@') {
+            Some((m, u)) => (m, Some(number(u).and_then(|u| u8::try_from(u).ok())?)),
+            None => (rest, None),
+        };
+        let meta = number(meta).filter(|n| *n < 0xffff_ffff)?;
+        Some(match (kind, use_case) {
+            ("bed", u) => IabChild::Bed(meta, u),
+            ("object", u) => IabChild::Object(meta, u),
+            ("remap", None) => IabChild::Remap(meta),
+            _ => return None,
+        })
+    }
+
+    /// The child: ElementID, ElementSize and value, in a frame coded
+    /// `codes`, in a bed of `channels` channels.
+    fn bytes(self, codes: u8, channels: u32) -> Vec<u8> {
+        let (id, value) = match self {
+            IabChild::Bed(m, u) => (
+                0x10,
+                IabDefinition {
+                    meta_id: m,
+                    use_case: u,
+                    ..Default::default()
+                }
+                .bed_value(codes),
+            ),
+            IabChild::Object(m, u) => (
+                0x40,
+                IabDefinition {
+                    meta_id: m,
+                    use_case: u,
+                    ..Default::default()
+                }
+                .object_value(codes),
+            ),
+            IabChild::Remap(m) => (0x20, remap_value(m, codes, channels)),
+            IabChild::Zone19 => {
+                // Sub-block 1: 19 ZoneGainPrefix 0; the others no
+                // ZoneInfoExists.
+                let mut w = BitWriter::default();
+                w.u(38, 0);
+                w.u(pan_sub_blocks(codes & 0x0f) - 1, 0);
+                w.align();
+                (0x80, w.b)
+            }
+            IabChild::UserData => (0x101, vec![0x00; 4]),
+        };
+        let mut b = plex8_bytes(id);
+        b.extend(plex8_bytes(value.len() as u32));
+        b.extend(value);
+        b
+    }
+
+    fn describe(self) -> String {
+        let cond = |u: Option<u8>| match u {
+            Some(u) => format!(", conditional with UseCase {u:02X}h"),
+            None => String::new(),
+        };
+        match self {
+            IabChild::Bed(m, u) => format!("a BedDefinition with MetaID {m}{}", cond(u)),
+            IabChild::Object(m, u) => format!("an ObjectDefinition with MetaID {m}{}", cond(u)),
+            IabChild::Remap(m) => format!("a BedRemap with MetaID {m}"),
+            IabChild::Zone19 => "an ObjectZoneDefinition19".to_string(),
+            IabChild::UserData => "a UserData element".to_string(),
+        }
+    }
+}
+
+/// The value of a BedRemap (ST 2098-2 §9.3 Table 7) with MetaID `meta`,
+/// RemapUseCase Always Use, `channels` source channels and no destination
+/// channel, in a frame coded `codes`.
+fn remap_value(meta: u32, codes: u8, channels: u32) -> Vec<u8> {
+    let mut w = BitWriter::default();
+    w.plex(8, meta);
+    w.u(8, 0xff);
+    w.plex(4, channels);
+    w.plex(4, 0);
+    // RemapInfoExists 0 for the sub-blocks after the first.
+    w.u(pan_sub_blocks(codes & 0x0f) - 1, 0);
+    w.align();
+    // Reserved, Plex(8).
+    w.plex(8, 0);
+    w.b
+}
+
+/// A number, decimal or `0x` hexadecimal.
+fn number(s: &str) -> Option<u32> {
+    match s.strip_prefix("0x") {
+        Some(h) => u32::from_str_radix(h, 16).ok(),
+        None => s.parse().ok(),
+    }
+}
+
+/// The fields of a BedDefinition or ObjectDefinition the builder writes
+/// (ST 2098-2 §9.2 Table 6, §9.4 Table 8).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct IabDefinition {
+    pub meta_id: u32,
+    /// ConditionalBed (ConditionalObject) 1 with this UseCase; `None`: 0.
+    pub use_case: Option<u8>,
+    /// The ChannelIDs of a bed, in order; channel n plays AudioDataID n+1.
+    pub channels: Vec<u32>,
+    /// AudioDescription, without bit 80h (set when there is a text).
+    pub audio_description: u8,
+    /// AudioDescriptionText (ASCII).
+    pub audio_description_text: Option<String>,
+    /// The elements nested in it, in order.
+    pub children: Vec<IabChild>,
+}
+
+impl IabDefinition {
+    /// `<MetaID>[,<option>…]`, the options `use_case=<n>`,
+    /// `channels=<id>+<id>…` (a bed), `ad=<n>`, `text=<ASCII>` and
+    /// `child=<child>` (repeatable; see [`IabChild::parse`]). Numbers are
+    /// decimal or `0x` hexadecimal.
+    fn parse(s: &str, bed: bool) -> Option<Self> {
+        let mut parts = s.split(',');
+        let meta_id = number(parts.next()?).filter(|n| *n < 0xffff_ffff)?;
+        let mut d = IabDefinition {
+            meta_id,
+            ..Default::default()
+        };
+        for p in parts {
+            let (k, v) = p.split_once('=')?;
+            match k {
+                "use_case" => d.use_case = Some(u8::try_from(number(v)?).ok()?),
+                "channels" if bed => {
+                    d.channels = v
+                        .split('+')
+                        .map(|c| number(c).filter(|n| *n < 0xffff_ffff))
+                        .collect::<Option<_>>()?;
+                }
+                "ad" => {
+                    d.audio_description = u8::try_from(number(v)?).ok().filter(|a| *a < 0x80)?
+                }
+                "text" if v.is_ascii() && !v.contains('\0') => {
+                    d.audio_description_text = Some(v.to_string());
+                }
+                "child" => d.children.push(IabChild::parse(v)?),
+                _ => return None,
+            }
+        }
+        Some(d)
+    }
+
+    /// AudioDescription and AudioDescriptionText, then SubElementCount and
+    /// the children (byte-aligned).
+    fn tail(&self, w: BitWriter, codes: u8) -> Vec<u8> {
+        let mut v = w.b;
+        let text = self.audio_description_text.as_deref();
+        v.push(self.audio_description | if text.is_some() { 0x80 } else { 0 });
+        if let Some(t) = text {
+            v.extend(t.bytes());
+            v.push(0);
+        }
+        v.extend(plex8_bytes(self.children.len() as u32));
+        for c in &self.children {
+            v.extend(c.bytes(codes, self.channels.len() as u32));
+        }
+        v
+    }
+
+    /// The value of a BedDefinition: every channel at gain 1.0 with no
+    /// decorrelation, Reserved 180h.
+    fn bed_value(&self, codes: u8) -> Vec<u8> {
+        let mut w = BitWriter::default();
+        w.plex(8, self.meta_id);
+        w.u(1, u32::from(self.use_case.is_some()));
+        if let Some(u) = self.use_case {
+            w.u(8, u32::from(u));
+        }
+        w.plex(4, self.channels.len() as u32);
+        for (n, c) in self.channels.iter().enumerate() {
+            w.plex(4, *c);
+            w.plex(8, n as u32 + 1);
+            // ChannelGainPrefix 1 (gain 1.0), ChannelDecorInfoExists 0.
+            w.u(2, 1);
+            w.u(1, 0);
+        }
+        w.u(10, 0x180);
+        w.align();
+        self.tail(w, codes)
+    }
+
+    /// The value of an ObjectDefinition: AudioDataID 0, gain 1.0 at the
+    /// centre of the room (ObjectPos 8000h each), no snap, no zones, a
+    /// point source, no decorrelation, given in the first pan sub-block
+    /// only.
+    fn object_value(&self, codes: u8) -> Vec<u8> {
+        let mut w = BitWriter::default();
+        w.plex(8, self.meta_id);
+        w.plex(8, 0);
+        w.u(1, u32::from(self.use_case.is_some()));
+        if let Some(u) = self.use_case {
+            w.u(1, 1);
+            w.u(8, u32::from(u));
+        }
+        w.u(1, 0);
+        // Sub-block 1: ObjectGainPrefix 1, Reserved 001b, the position,
+        // ObjectSnap 0, ObjectZoneControl 0, ObjectSpreadMode 1 (none),
+        // Reserved 0, ObjectDecorCoefPrefix 0.
+        w.u(2, 1);
+        w.u(3, 1);
+        for _ in 0..3 {
+            w.u(16, 0x8000);
+        }
+        w.u(1, 0);
+        w.u(1, 0);
+        w.u(2, 1);
+        w.u(4, 0);
+        w.u(2, 0);
+        // PanInfoExists 0 for the others.
+        w.u(pan_sub_blocks(codes & 0x0f) - 1, 0);
+        w.align();
+        self.tail(w, codes)
+    }
+
+    fn describe(&self, kind: &str) -> String {
+        let mut parts = Vec::new();
+        if let Some(u) = self.use_case {
+            parts.push(format!("conditional with UseCase {u:02X}h"));
+        }
+        if !self.channels.is_empty() {
+            let ids: Vec<String> = self.channels.iter().map(|c| c.to_string()).collect();
+            parts.push(format!("ChannelIDs {}", ids.join(", ")));
+        }
+        if self.audio_description != 0 || self.audio_description_text.is_some() {
+            let mut ad = format!(
+                "AudioDescription {:02X}h",
+                self.audio_description
+                    | if self.audio_description_text.is_some() {
+                        0x80
+                    } else {
+                        0
+                    }
+            );
+            if let Some(t) = &self.audio_description_text {
+                ad.push_str(&format!(" with the text \"{t}\""));
+            }
+            parts.push(ad);
+        }
+        for c in &self.children {
+            parts.push(format!("holding {}", c.describe()));
+        }
+        let what = format!("{kind} with MetaID {}", self.meta_id);
+        if parts.is_empty() {
+            what
+        } else {
+            format!("{what} ({})", parts.join("; "))
+        }
+    }
+}
+
+/// A sub-element of an IAFrame (ST 2098-2:2019 and :2022 §9, ElementIDs
+/// of §10.1.1 Table 14) as the builder writes it: definitions with their
+/// fields, audio data silent or opaque.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum IabElement {
-    /// A BedDefinition (10h) with this MetaID: not conditional, no
-    /// channels, Reserved 180h, no AudioDescription, no sub-elements
-    /// (§9.2 Table 6).
-    Bed(u32),
-    /// An ObjectDefinition (40h) with this MetaID and AudioDataID 0, the
-    /// rest 8 zero bytes: opaque, not a whole ObjectDefinition (§9.4).
-    Object(u32),
+    /// A BedDefinition (10h) (§9.2 Table 6).
+    Bed(IabDefinition),
+    /// An ObjectDefinition (40h) (§9.4 Table 8).
+    Object(IabDefinition),
+    /// A BedRemap (20h) with this MetaID, as a sub-element of the IAFrame
+    /// itself, where ST 2098-2 does not allow it (§9.3); in a bed of no
+    /// channels.
+    Remap(u32),
     /// An AudioDataPCM (400h) with this AudioDataID: silence, as many
     /// samples as the frame's SampleRate and FrameRate give (§9.7, §10.2.4
     /// Table 18), of its BitDepth.
@@ -2096,52 +2427,78 @@ pub enum IabElement {
 }
 
 impl IabElement {
-    /// `bed:<MetaID>`, `object:<MetaID>`, `pcm:<AudioDataID>` or
+    /// A BedDefinition with this MetaID and nothing else: not
+    /// conditional, no channels, AudioDescription 0, no sub-elements.
+    pub fn bed(meta_id: u32) -> Self {
+        IabElement::Bed(IabDefinition {
+            meta_id,
+            ..Default::default()
+        })
+    }
+
+    /// An ObjectDefinition with this MetaID and nothing else.
+    pub fn object(meta_id: u32) -> Self {
+        IabElement::Object(IabDefinition {
+            meta_id,
+            ..Default::default()
+        })
+    }
+
+    /// `bed:<MetaID>[,<option>…]`, `object:<MetaID>[,<option>…]` (see
+    /// [`IabDefinition::parse`]), `remap:<MetaID>`, `pcm:<AudioDataID>` or
     /// `dlc:<AudioDataID>`.
     pub fn parse(s: &str) -> Option<Self> {
-        let (kind, n) = s.split_once(':')?;
-        let n: u32 = n.parse().ok().filter(|n| *n < 0xffff_ffff)?;
+        let (kind, rest) = s.split_once(':')?;
+        let n = || number(rest).filter(|n| *n < 0xffff_ffff);
         Some(match kind {
-            "bed" => IabElement::Bed(n),
-            "object" => IabElement::Object(n),
-            "pcm" => IabElement::Pcm(n),
-            "dlc" => IabElement::Dlc(n),
+            "bed" => IabElement::Bed(IabDefinition::parse(rest, true)?),
+            "object" => IabElement::Object(IabDefinition::parse(rest, false)?),
+            "remap" => IabElement::Remap(n()?),
+            "pcm" => IabElement::Pcm(n()?),
+            "dlc" => IabElement::Dlc(n()?),
             _ => return None,
         })
     }
 
-    fn element_id(self) -> u32 {
+    /// What it is, for a recipe's description ("a BedDefinition with
+    /// MetaID 1 (ChannelIDs 1, 2)").
+    pub fn describe(&self) -> String {
+        match self {
+            IabElement::Bed(d) => d.describe("a BedDefinition"),
+            IabElement::Object(d) => d.describe("an ObjectDefinition"),
+            IabElement::Remap(n) => format!("a BedRemap with MetaID {n}"),
+            IabElement::Pcm(n) => format!("an AudioDataPCM element with AudioDataID {n}"),
+            IabElement::Dlc(n) => format!("an AudioDataDLC element with AudioDataID {n}"),
+        }
+    }
+
+    fn element_id(&self) -> u32 {
         match self {
             IabElement::Bed(_) => 0x10,
+            IabElement::Remap(_) => 0x20,
             IabElement::Object(_) => 0x40,
             IabElement::Dlc(_) => 0x200,
             IabElement::Pcm(_) => 0x400,
         }
     }
 
-    fn id(self) -> u32 {
+    /// The MetaID or AudioDataID.
+    fn id(&self) -> u32 {
         match self {
-            IabElement::Bed(n)
-            | IabElement::Object(n)
-            | IabElement::Pcm(n)
-            | IabElement::Dlc(n) => n,
+            IabElement::Bed(d) | IabElement::Object(d) => d.meta_id,
+            IabElement::Remap(n) | IabElement::Pcm(n) | IabElement::Dlc(n) => *n,
         }
     }
 
     /// Its value, in a frame coded `codes` (SampleRate, BitDepth,
     /// FrameRate in one byte).
-    fn value(self, codes: u8) -> Vec<u8> {
-        let mut v = plex8_bytes(self.id());
+    fn value(&self, codes: u8) -> Vec<u8> {
         match self {
-            // ConditionalBed 0, ChannelCount 0 (Plex(4)), Reserved 180h,
-            // AlignBits: 0000 0011 0000 0000; AudioDescription 0;
-            // SubElementCount 0.
-            IabElement::Bed(_) => v.extend([0x03, 0x00, 0x00, 0x00]),
-            IabElement::Object(_) => {
-                v.push(0x00);
-                v.extend([0x00; 8]);
-            }
-            IabElement::Pcm(_) => {
+            IabElement::Bed(d) => d.bed_value(codes),
+            IabElement::Object(d) => d.object_value(codes),
+            IabElement::Remap(n) => remap_value(*n, codes, 0),
+            IabElement::Pcm(n) => {
+                let mut v = plex8_bytes(*n);
                 // Table 18, SampleCount48; twice as many at 96 kHz.
                 let at48: usize = match codes & 0x0f {
                     0 => 2000,
@@ -2159,28 +2516,32 @@ impl IabElement {
                 let samples = if codes >> 6 == 1 { 2 * at48 } else { at48 };
                 let bytes = if (codes >> 4) & 0x03 == 0 { 2 } else { 3 };
                 v.extend(vec![0u8; samples * bytes]);
+                v
             }
-            IabElement::Dlc(_) => v.extend([0x00; 4]),
+            IabElement::Dlc(n) => {
+                let mut v = plex8_bytes(*n);
+                v.extend([0x00; 4]);
+                v
+            }
         }
-        v
     }
 }
 
 /// A change to the sub-elements of an IAFrame.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum IabSubEdit {
     /// Adds the element after the others.
     Insert(IabElement),
     /// Removes the first sub-element of that kind with that MetaID or
-    /// AudioDataID.
+    /// AudioDataID (its other fields are not compared).
     Remove(IabElement),
 }
 
 /// Applies `edit` to the IAFrame of each IA frame of the bitstream `bytes`
 /// (only frame `only` when given), walking the frames by their lengths.
 /// SubElementCount, the IAFrame ElementSize and IAFrameLength follow, and
-/// MaxRendered becomes the number of ObjectDefinitions (the builder's
-/// beds have no channels). Returns how many bytes each frame walked grew
+/// MaxRendered becomes the number of ObjectDefinitions (bed channels are
+/// not counted in it; imferno does not check MaxRendered). Returns how many bytes each frame walked grew
 /// by (negative: shrank). `Err` names a frame that cannot be edited: not
 /// one the builder can read, or with no such element to remove.
 pub fn edit_iab_sub_elements(
@@ -2231,7 +2592,7 @@ pub fn edit_iab_sub_elements(
         })();
         let (version, codes, mut subs) =
             fields.ok_or_else(|| bad("not an IAFrame the builder can read"))?;
-        match edit {
+        match &edit {
             IabSubEdit::Insert(e) => subs.push((e.element_id(), e.value(codes))),
             IabSubEdit::Remove(e) => {
                 let at = subs
@@ -3100,22 +3461,22 @@ MIT License.<br/>https://github.com/jpwesselink/imferno</p>"
         // AudioDataID, a 3-byte ElementID and ElementSize, and the IAFrame
         // ElementSize widened from 1 to 3 bytes.
         assert_eq!(grew, [6000 + 1 + 3 + 3 + 2; 3]);
-        edit_iab_sub_elements(&mut b, Some(1), IabSubEdit::Insert(IabElement::Bed(300))).unwrap();
+        edit_iab_sub_elements(&mut b, Some(1), IabSubEdit::Insert(IabElement::bed(300))).unwrap();
         edit_iab_sub_elements(&mut b, Some(1), IabSubEdit::Insert(IabElement::Dlc(2))).unwrap();
         assert_eq!(sub_elements(&b, 0), [(0x400, 1)]);
         assert_eq!(sub_elements(&b, 1), [(0x400, 1), (0x10, 300), (0x200, 2)]);
         assert_eq!(sub_elements(&b, 2), [(0x400, 1)]);
-        let grew = edit_iab_sub_elements(&mut b, Some(1), IabSubEdit::Remove(IabElement::Bed(300)))
+        let grew = edit_iab_sub_elements(&mut b, Some(1), IabSubEdit::Remove(IabElement::bed(300)))
             .unwrap();
         assert_eq!(grew[0], 0);
         assert!(grew[1] < 0);
         assert_eq!(sub_elements(&b, 1), [(0x400, 1), (0x200, 2)]);
         // Nothing to remove, or no such frame.
         assert!(
-            edit_iab_sub_elements(&mut b, None, IabSubEdit::Remove(IabElement::Bed(1))).is_err()
+            edit_iab_sub_elements(&mut b, None, IabSubEdit::Remove(IabElement::bed(1))).is_err()
         );
         assert!(
-            edit_iab_sub_elements(&mut b, Some(3), IabSubEdit::Insert(IabElement::Bed(1))).is_err()
+            edit_iab_sub_elements(&mut b, Some(3), IabSubEdit::Insert(IabElement::bed(1))).is_err()
         );
         // The header codes are found behind a wide ElementSize.
         assert_eq!(
@@ -3125,18 +3486,64 @@ MIT License.<br/>https://github.com/jpwesselink/imferno</p>"
         assert_eq!(sub_elements(&b, 2), [(0x400, 1)]);
         // An object counts in MaxRendered.
         let mut b = iab_frames(1);
-        edit_iab_sub_elements(&mut b, None, IabSubEdit::Insert(IabElement::Object(5))).unwrap();
+        edit_iab_sub_elements(&mut b, None, IabSubEdit::Insert(IabElement::object(5))).unwrap();
         assert_eq!(b[14], 1);
         assert_eq!(sub_elements(&b, 0), [(0x40, 5)]);
     }
 
     #[test]
     fn iab_elements_parse_from_recipe_values() {
-        assert_eq!(IabElement::parse("bed:3"), Some(IabElement::Bed(3)));
-        assert_eq!(IabElement::parse("object:0"), Some(IabElement::Object(0)));
+        assert_eq!(IabElement::parse("bed:3"), Some(IabElement::bed(3)));
+        assert_eq!(IabElement::parse("object:0"), Some(IabElement::object(0)));
         assert_eq!(IabElement::parse("pcm:1"), Some(IabElement::Pcm(1)));
         assert_eq!(IabElement::parse("dlc:2"), Some(IabElement::Dlc(2)));
-        assert_eq!(IabElement::parse("remap:1"), None);
+        assert_eq!(IabElement::parse("remap:1"), Some(IabElement::Remap(1)));
         assert_eq!(IabElement::parse("bed"), None);
+        assert_eq!(
+            IabElement::parse(
+                "bed:1,use_case=0xff,channels=1+2,ad=2,text=FX,child=remap:3,child=bed:4@1"
+            ),
+            Some(IabElement::Bed(IabDefinition {
+                meta_id: 1,
+                use_case: Some(0xff),
+                channels: vec![1, 2],
+                audio_description: 2,
+                audio_description_text: Some("FX".into()),
+                children: vec![IabChild::Remap(3), IabChild::Bed(4, Some(1))],
+            }))
+        );
+        assert_eq!(
+            IabElement::parse("object:5,child=zone19,child=user,child=object:6"),
+            Some(IabElement::Object(IabDefinition {
+                meta_id: 5,
+                children: vec![
+                    IabChild::Zone19,
+                    IabChild::UserData,
+                    IabChild::Object(6, None)
+                ],
+                ..Default::default()
+            }))
+        );
+        // Channels are a bed's; an unknown option or child is refused.
+        assert_eq!(IabElement::parse("object:5,channels=1"), None);
+        assert_eq!(IabElement::parse("bed:1,size=3"), None);
+        assert_eq!(IabElement::parse("bed:1,child=remap:2@1"), None);
+        assert_eq!(IabElement::parse("bed:1,ad=0x80"), None);
+        assert_eq!(
+            IabElement::parse("bed:1,use_case=0xff,channels=1+2,ad=2,text=FX,child=remap:3")
+                .unwrap()
+                .describe(),
+            "a BedDefinition with MetaID 1 (conditional with UseCase FFh; ChannelIDs 1, 2; \
+             AudioDescription 82h with the text \"FX\"; holding a BedRemap with MetaID 3)"
+        );
+    }
+
+    /// The builder's beds keep the bytes they had before they took fields.
+    #[test]
+    fn a_plain_bed_is_written_as_before() {
+        assert_eq!(
+            IabElement::bed(1).value(0x10),
+            [0x01, 0x03, 0x00, 0x00, 0x00]
+        );
     }
 }

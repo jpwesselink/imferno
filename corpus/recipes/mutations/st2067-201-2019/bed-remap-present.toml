@@ -1,0 +1,30 @@
+format = 5
+name = "bed-remap-present"
+case = "mutations/st2067-201-2019/bed-remap-present"
+seed = 17
+description = 'The App #2E 2016 "app2e2016-iab" package with one change: in the IAB Track File, a BedDefinition with MetaID 1 (holding a BedRemap with MetaID 2) is added to every IA frame of the bitstream. This breaks ST 2067-201:2019 §5.6.2.2 (bed remap present), reported as an error.'
+expect = "ST2067-201:2019:5.6.2.2/BedRemapPresent Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[track_file]]
+role = "iab"
+kind = "iab"
+
+[[cpl]]
+app = "app2e2016"
+track_files = ["picture", "audio", "timed-text", "iab"]
+
+[[mutation]]
+target = "trackfile/iab/iab_frame/insert"
+value = "bed:1,child=remap:2"

@@ -360,7 +360,7 @@ pub static IabChannelSubDescriptorRecommended: Rule<E> = Rule {
         absent(E::V2021).verified(),
         checked(E::V2026, "5.10.2", Should)
             .severity(Severity::Info)
-            .reason("The recommendation is per channel of each BedDefinition in the Immersive Audio Bitstream, which imferno does not decode: zero IABChannelSubDescriptors meet it for an object-only bitstream. A notice that the count cannot be checked, not a finding that the recommendation is missed."),
+            .reason("This notice reads only the CPL's copy of the descriptor, which cannot show the beds of the bitstream: zero IABChannelSubDescriptors meet the recommendation for an object-only bitstream. A notice, not a finding that the recommendation is missed; IabChannelSubDescriptorsNotPerChannel compares the Track File's SubDescriptors with the bitstream itself."),
     ],
 };
 
@@ -624,6 +624,110 @@ pub static BedMetaIDNotMatched: Rule<E> = Rule {
     ],
 };
 
+/// BedDefinitions with the same MetaID differ in their fields (§5.6.2.1; 2026 §5.6.3.2).
+pub static BedFieldsDiffer: Rule<E> = Rule {
+    name: "BedFieldsDiffer",
+    category: Category::Audio,
+    description: "A bed must be described the same way in every frame. Two BedDefinitions with the same MetaID differ in ConditionalBed, BedUseCase, ChannelCount or ChannelID (§5.6.2.1); in 2026 also in AudioDescription or AudioDescriptionText (§5.6.3.2).",
+    example: Some("An IAB element whose BedDefinition with MetaID 1 has ChannelIDs 1 and 2 in the first IA frame and only ChannelID 1 in the second."),
+    editions: &[
+        checked(E::V2019, "5.6.2.1", Shall).interpret(BED_FIELDS, None),
+        checked(E::V2021, "5.6.2.1", Shall).interpret(BED_FIELDS, None),
+        checked(E::V2026, "5.6.3.2", Shall).interpret(BED_FIELDS_2026, None),
+    ],
+};
+
+/// ObjectDefinitions with the same MetaID differ in their fields (2026 §5.6.3.5).
+pub static ObjectFieldsDiffer: Rule<E> = Rule {
+    name: "ObjectFieldsDiffer",
+    category: Category::Audio,
+    description: "An object must keep its conditional flag, use case and audio description from frame to frame. Two ObjectDefinitions with the same MetaID differ in ConditionalObject, ObjectUseCase, AudioDescription or AudioDescriptionText (§5.6.3.5).",
+    example: Some("An IAB element whose ObjectDefinition with MetaID 1 has AudioDescription 02h (dialog) in the first IA frame and 04h (music) in the second."),
+    editions: &[
+        absent(E::V2019).verified(),
+        absent(E::V2021).verified(),
+        checked(E::V2026, "5.6.3.5", Shall).interpret(OBJECT_FIELDS, None),
+    ],
+};
+
+/// A BedDefinition or ObjectDefinition has a child element that is used on every reading (§5.6.2.1; 2026 §5.6.3.2).
+pub static DefinitionChildUsed: Rule<E> = Rule {
+    name: "DefinitionChildUsed",
+    category: Category::Audio,
+    description: "Bed and object definitions must not nest other elements. A BedDefinition or ObjectDefinition holds a child that is used whichever way the ban is read: a BedDefinition in a BedDefinition or an ObjectDefinition in an ObjectDefinition that is not conditional or is conditional with a UseCase ST 2098-2 Table 1 lists other than Always Use, or an ObjectZoneDefinition19 (§5.6.2.1; 2026: §5.6.3.2).",
+    example: Some("An IAB element whose BedDefinition with MetaID 1 holds a BedDefinition with MetaID 2 that is not conditional."),
+    editions: &[
+        checked(E::V2019, "5.6.2.1", Shall).interpret(CHILD_USED, None),
+        checked(E::V2021, "5.6.2.1", Shall).interpret(CHILD_USED, None),
+        checked(E::V2026, "5.6.3.2", Shall).interpret(CHILD_USED, None),
+    ],
+};
+
+/// A BedDefinition or ObjectDefinition has a child element that one reading allows (§5.6.2.1; 2026 §5.6.3.2).
+pub static DefinitionChildPresent: Rule<E> = Rule {
+    name: "DefinitionChildPresent",
+    category: Category::Audio,
+    description: "Bed and object definitions should not nest other elements. A BedDefinition or ObjectDefinition holds a child that a literal reading of the ban forbids but another reading may allow: a conditional BedDefinition or ObjectDefinition with UseCase Always Use or with a UseCase Table 1 of ST 2098-2 does not list (a decoder ignores the code, so the element is never activated), or an element ST 2098-2 does not allow there, which a decoder ignores (§5.6.2.1; 2026: §5.6.3.2).",
+    example: Some("An IAB element whose BedDefinition with MetaID 1 holds a conditional BedDefinition with MetaID 2 and UseCase FFh (Always Use)."),
+    editions: &[
+        checked(E::V2019, "5.6.2.1", Shall).severity(Severity::Warning).reason(CHILD_CONTESTED).interpret(CHILD_PRESENT, None),
+        checked(E::V2021, "5.6.2.1", Shall).severity(Severity::Warning).reason(CHILD_CONTESTED).interpret(CHILD_PRESENT, None),
+        checked(E::V2026, "5.6.3.2", Shall).severity(Severity::Warning).reason(CHILD_CONTESTED).interpret(CHILD_PRESENT, None),
+    ],
+};
+
+/// The bitstream of an IAB Track File holds a BedRemap element (§5.6.2.2; 2026 §5.6.3.3).
+pub static BedRemapPresent: Rule<E> = Rule {
+    name: "BedRemapPresent",
+    category: Category::Audio,
+    description: "Beds must not carry downmix instructions for other speaker layouts. The bitstream holds a BedRemap element (§5.6.2.2; 2026: §5.6.3.3).",
+    example: Some("An IAB element whose BedDefinition with MetaID 1 holds a BedRemap."),
+    editions: &[
+        checked(E::V2019, "5.6.2.2", Shall).interpret(BED_REMAP, None),
+        checked(E::V2021, "5.6.2.2", Shall).interpret(BED_REMAP, None),
+        checked(E::V2026, "5.6.3.3", Shall).interpret(BED_REMAP, None),
+    ],
+};
+
+/// A conditional BedDefinition or ObjectDefinition has a UseCase other than Always Use (§5.6.2.3; 2026 §5.6.3.4).
+pub static ConditionalNotAlwaysUse: Rule<E> = Rule {
+    name: "ConditionalNotAlwaysUse",
+    category: Category::Audio,
+    description: "A bed or object may be marked conditional only if it is always played. A BedDefinition with ConditionalBed 1 or an ObjectDefinition with ConditionalObject 1 has a UseCase that ST 2098-2 Table 1 lists for a Soundfield Configuration instead of FFh, Always Use (§5.6.2.3; 2026: §5.6.3.4). A code Table 1 does not list is ConditionalUseCaseUnlisted.",
+    example: Some("An IAB element whose BedDefinition with MetaID 1 is conditional with UseCase 01h (5.1)."),
+    editions: &[
+        checked(E::V2019, "5.6.2.3", Shall).interpret(CONDITIONAL, None),
+        checked(E::V2021, "5.6.2.3", Shall).interpret(CONDITIONAL, None),
+        checked(E::V2026, "5.6.3.4", Shall).interpret(CONDITIONAL, None),
+    ],
+};
+
+/// A conditional BedDefinition or ObjectDefinition has a UseCase that ST 2098-2 Table 1 does not list (§5.6.2.3; 2026 §5.6.3.4).
+pub static ConditionalUseCaseUnlisted: Rule<E> = Rule {
+    name: "ConditionalUseCaseUnlisted",
+    category: Category::Audio,
+    description: "A bed or object may be marked conditional only if it is always played; one is marked conditional with a use case code that IAB does not define, so a decoder never plays it. A BedDefinition with ConditionalBed 1 or an ObjectDefinition with ConditionalObject 1 has a UseCase that ST 2098-2 Table 1 does not list (§5.6.2.3; 2026: §5.6.3.4).",
+    example: Some("An IAB element whose BedDefinition with MetaID 1 is conditional with UseCase 40h, a reserved code."),
+    editions: &[
+        checked(E::V2019, "5.6.2.3", Shall).severity(Severity::Warning).reason(CONDITIONAL_CONTESTED).interpret(CONDITIONAL_UNLISTED, None),
+        checked(E::V2021, "5.6.2.3", Shall).severity(Severity::Warning).reason(CONDITIONAL_CONTESTED).interpret(CONDITIONAL_UNLISTED, None),
+        checked(E::V2026, "5.6.3.4", Shall).severity(Severity::Warning).reason(CONDITIONAL_CONTESTED).interpret(CONDITIONAL_UNLISTED, None),
+    ],
+};
+
+/// The IAB Channel SubDescriptors of an IAB Track File are not one for each bed channel of its bitstream (2026 §5.10.2, Annex E.1).
+pub static IabChannelSubDescriptorsNotPerChannel: Rule<E> = Rule {
+    name: "IabChannelSubDescriptorsNotPerChannel",
+    category: Category::Audio,
+    description: "Each bed channel in the bitstream should be described once in the Track File's header. The IAB Channel SubDescriptors are not one for each channel of each BedDefinition, matched by MetaID and ChannelID, with the bed's audio description (§5.10.2, Annex E).",
+    example: Some("An IAB Track File whose bitstream has a BedDefinition with two channels and whose header metadata has no IAB Channel SubDescriptor."),
+    editions: &[
+        absent(E::V2019).verified(),
+        absent(E::V2021).verified(),
+        checked(E::V2026, "5.10.2", Should).interpret(CHANNEL_SUB_DESCRIPTORS, None),
+    ],
+};
+
 /// An IAFrame of an IAB Track File holds more ObjectDefinitions than its IABMaxObjectCount (2026 §5.8.2).
 pub static MaxObjectCountExceeded: Rule<E> = Rule {
     name: "MaxObjectCountExceeded",
@@ -729,7 +833,7 @@ macro_rules! first_frame_bits {
 const FIRST_FRAME_BITS: &str = first_frame_bits!();
 const FIRST_FRAME_BITS_2019: &str = concat!(first_frame_bits!(), " ", citation_2019!());
 const EVERY_FRAME: &str = "Read from the IA frame headers of the IAB element of the Track File (ST 2098-2 §7, §9.1, §10.2: the Preamble and IAFrame tags and lengths, the IAFrame ElementID and ElementSize, Version, SampleRate, BitDepth and FrameRate), walking the frames by their lengths; the audio is not decoded. The code tables are those of ST 2098-2:2019 and :2022, which agree. An encrypted Track File (ST 429-6) is read where the IAB element is plaintext: no cipher, or a Plaintext Offset equal to the Source Length; another is named in IMFERNO:Package/EncryptedEssenceNotChecked. The walk ends at a frame that is not a whole IA frame (a wrong tag, a length past the element, no IAFrame element), which BitstreamFrameInvalid reports; the frames the browser does not read (of a Track File over 64 MiB only the first frame, of a smaller one the frames up to a quarter of what it reads of one file) are named in IMFERNO:Mxf/IabFramesNotChecked. Checked on the header of every IA frame of the Track File, reported once per Track File, at the first frame that breaks it (frames are numbered from 1). For constancy each frame is compared with the first.";
-const FRAME_STRUCTURE: &str = "Read by walking the IA frames of the IAB element of the Track File by their Preamble and IAFrame lengths (ST 2098-2 §7, §8.1, §9.1); the audio is not decoded. Each frame shall start with Preamble tag 01h, its IAFrame segment with tag 02h, both lengths shall end within the element, and the IAFrame segment shall start with the IAFrame ElementID 08h and hold its ElementSize, Version, the SampleRate, BitDepth and FrameRate codes, MaxRendered and SubElementCount; each of its SubElementCount sub-elements shall end within the IAFrame element (ST 2098-2 §10.1.2), and a BedDefinition shall hold its MetaID. The last frame shall end where the element ends. An encrypted Track File (ST 429-6) is read where the IAB element is plaintext. Reported once per Track File, at the first frame that is not whole (frames are numbered from 1); the frames after it are not read. That there is one IAB element is EssenceElementInvalid (§5.5); that the IAFrame elements are as ST 2098-2 specifies them, beyond their headers and the sizes of their sub-elements, needs a decoder and is not checked.";
+const FRAME_STRUCTURE: &str = "Read by walking the IA frames of the IAB element of the Track File by their Preamble and IAFrame lengths (ST 2098-2 §7, §8.1, §9.1); the audio is not decoded. Each frame shall start with Preamble tag 01h, its IAFrame segment with tag 02h, both lengths shall end within the element, and the IAFrame segment shall start with the IAFrame ElementID 08h and hold its ElementSize, Version, the SampleRate, BitDepth and FrameRate codes, MaxRendered and SubElementCount; each of its SubElementCount sub-elements shall end within the IAFrame element (ST 2098-2 §10.1.2), and the fields of each BedDefinition and ObjectDefinition and the elements they nest shall end within it (see BedFieldsDiffer for how they are read; the ObjectDefinitions of a frame whose FrameRate code is reserved are counted but not read, as their pan sub-blocks cannot be counted, and IMFERNO:Mxf/IabFramesNotChecked names that frame). The last frame shall end where the element ends. An encrypted Track File (ST 429-6) is read where the IAB element is plaintext. Reported once per Track File, at the first frame that is not whole (frames are numbered from 1); the frames after it are not read. That there is one IAB element is EssenceElementInvalid (§5.5); that the IAFrame elements are as ST 2098-2 specifies them, beyond their headers, the sizes of their sub-elements and the fields of their definitions, needs a decoder and is not checked.";
 macro_rules! frame_citation_2019 {
     () => {
         "ST 2067-201:2019 cites the frame as Section 8 of ST 2098-2:2019, the IABitstream fields (Preamble and IAFrame): the frame read here, as written."
@@ -745,13 +849,39 @@ const EDIT_UNITS_2019: &str = concat!(edit_units!(), " ", frame_citation_2019!()
 const VIRTUAL_TRACK: &str = "Read from the first IA frame of each IAB Track File of the package that the IAB Virtual Track (TrackId, across Segments) plays (see BitstreamCharacteristicsChange for how the frames are read): its SampleRate, BitDepth and FrameRate codes are compared with those of the first Track File the Virtual Track plays. A Track File whose first frame was not read, or that is not in the package, is left out. That the codes stay the same within a Track File is BitstreamCharacteristicsChange (§5.6); EssenceNotHomogeneous compares the CPL's IAB Essence Descriptors.";
 macro_rules! sub_elements {
     () => {
-        "Read by walking the IA frames of the IAB element of the Track File by their lengths (see BitstreamFrameInvalid) and, in each IAFrame element, its MaxRendered and SubElementCount and then each of its sub-elements by ElementID and ElementSize, skipping its value by its size (ST 2098-2 §9.1 Table 5, §10.1 Table 14; ST 2098-2:2019, which ST 2067-201:2019 and :2021 cite, and :2022, which :2026 cites, agree on these). Only the sub-elements of the IAFrame itself are read, not those of a BedDefinition or ObjectDefinition. A sub-element that runs past its IAFrame element makes the frame not whole, which BitstreamFrameInvalid reports. An encrypted Track File (ST 429-6) is read where the IAB element is plaintext. Reported once per Track File, at the first frame that breaks it (frames are numbered from 1); the frames not read (see IMFERNO:Mxf/IabFramesNotChecked) are not checked."
+        "Read by walking the IA frames of the IAB element of the Track File by their lengths (see BitstreamFrameInvalid) and, in each IAFrame element, its MaxRendered and SubElementCount and then each of its sub-elements by ElementID and ElementSize, skipping its value by its size (ST 2098-2 §9.1 Table 5, §10.1 Table 14; ST 2098-2:2019, which ST 2067-201:2019 and :2021 cite, and :2022, which :2026 cites, agree on these). Only the sub-elements of the IAFrame itself are counted, not those nested in a BedDefinition or ObjectDefinition. A sub-element that runs past its IAFrame element makes the frame not whole, which BitstreamFrameInvalid reports. An encrypted Track File (ST 429-6) is read where the IAB element is plaintext. Reported once per Track File, at the first frame that breaks it (frames are numbered from 1); the frames not read (see IMFERNO:Mxf/IabFramesNotChecked) are not checked."
     };
 }
 const AUDIO_DATA: &str = concat!(sub_elements!(), " ST 2098-2 defines two AudioData elements, AudioDataDLC (ElementID 200h) and AudioDataPCM (400h), and allows them only as sub-elements of an IAFrame (Table 4), so the two sentences of the clause are one check: no IAFrame holds an AudioDataDLC element.");
 const BED_COUNT: &str = concat!(sub_elements!(), " Counts the BedDefinition elements (ElementID 10h) of each IAFrame and compares the count with that of the first IAFrame. A BedDefinition inside another BedDefinition is not counted (see the child-element ban of the same clause).");
 const BED_META_ID: &str = concat!(sub_elements!(), " Reads the MetaID of each BedDefinition element (its first field, Plex(8), ST 2098-2 §9.2 Table 6) and compares the MetaIDs of each IAFrame with those of the first: when both hold as many BedDefinitions, each MetaID shall be in both as often, and none twice in one IAFrame (two BedDefinitions with one MetaID would each have two matches in another IAFrame). An IAFrame with another number of BedDefinitions is reported by BedCountChanges instead. One IA frame alone does not break it.");
 const MAX_OBJECTS: &str = concat!(sub_elements!(), " Counts the ObjectDefinition elements (ElementID 40h) of each IAFrame, not those inside another ObjectDefinition, and compares the most with the IABMaxObjectCount item (UL 060e2b34.0101010e.0402030c.05000000, Table 3) of the IAB Essence Descriptor of the Track File, read from its local set since the bundled registers do not list it; the copy in the CPL is not compared. Read as the actual maximum or as an upper bound, an IAFrame with more ObjectDefinitions than the item breaks §5.8.2: MaxObjectCountExceeded, an Error. A value above the most any IAFrame holds breaks only the first reading: MaxObjectCountAboveFrames, a Warning, reported only when every frame was read.");
+macro_rules! definitions {
+    () => {
+        "Read by walking the IA frames of the IAB element of the Track File and the sub-elements of each IAFrame (see BedCountChanges), and parsing the fields of each BedDefinition and ObjectDefinition bit by bit as ST 2098-2 §9.2 Table 6 and §9.4 Table 8 give them (Plex coding §5.2; ST 2098-2:2019, which ST 2067-201:2019 and :2021 cite, and :2022, which :2026 cites, agree on these tables): MetaID, ConditionalBed and BedUseCase, ChannelCount and each ChannelID (past AudioDataID, gain and decorrelation fields), AlignBits, AudioDescription and AudioDescriptionText, SubElementCount and the elements it nests; of an ObjectDefinition MetaID, AudioDataID, ConditionalObject and ObjectUseCase, and the pan sub-blocks (as many as Table 23 gives for the FrameRate code, each after the first only when its PanInfoExists bit is set) up to AudioDescription. The audio is not decoded. Fields that run past the end of the element make the frame not whole, which BitstreamFrameInvalid reports. The ObjectDefinitions of a frame whose FrameRate code is reserved are not read, as their pan sub-blocks cannot be counted (the code itself is SampleRateNotBitstreamFrameRate or BitstreamCharacteristicsChange); the walk goes on with the next frame, and IMFERNO:Mxf/IabFramesNotChecked names the first such frame. Reported once per Track File, at the first frame that breaks it (frames are numbered from 1); the frames not read (see IMFERNO:Mxf/IabFramesNotChecked) are not checked."
+    };
+}
+const BED_FIELDS: &str = concat!(definitions!(), " Each BedDefinition of an IAFrame is compared with the first BedDefinition with its MetaID: ConditionalBed, BedUseCase (when ConditionalBed is 1), ChannelCount and the ChannelIDs in order. AudioDescription is not compared: this edition does not list it.");
+const BED_FIELDS_2026: &str = concat!(definitions!(), " Each BedDefinition of an IAFrame is compared with the first BedDefinition with its MetaID: ConditionalBed, BedUseCase (when ConditionalBed is 1), ChannelCount, the ChannelIDs in order, AudioDescription, and AudioDescriptionText (when AudioDescription has bit 80h set).");
+const OBJECT_FIELDS: &str = concat!(definitions!(), " Each ObjectDefinition of an IAFrame is compared with the first ObjectDefinition with its MetaID: ConditionalObject, ObjectUseCase (when ConditionalObject is 1), AudioDescription, and AudioDescriptionText (when AudioDescription has bit 80h set).");
+macro_rules! children {
+    () => {
+        " ST 2098-2 Table 4 allows a BedDefinition to hold BedDefinition and BedRemap elements and an ObjectDefinition to hold ObjectDefinition and ObjectZoneDefinition19 elements; a decoder ignores other children (§9.2, §9.4). ConditionalBed and ConditionalObject are fields of every BedDefinition and ObjectDefinition, not only of nested ones, so the ban on children and §5.6.2.3 (2026: §5.6.3.4), which allows conditional elements with UseCase Always Use, do not contradict each other. ST 2098-2 §10.3.2 and §10.5.1 define when an element is used: when it is activated (not conditional, or its UseCase matches the Target Environment or is Always Use), its parents are, and it has no activated child of its kind. A nested BedDefinition or ObjectDefinition that is not conditional, or that is conditional with a UseCase Table 1 lists (01h to 06h, 30h to 32h) other than Always Use, is used in some Target Environment, and an ObjectZoneDefinition19 is applied whenever it is present: those are reported by DefinitionChildUsed, an Error. Three kinds may be allowed on another reading and are reported by DefinitionChildPresent, a Warning: a conditional child with UseCase Always Use (if §5.6.2.3 is read as allowing conditional elements wherever ST 2098-2 puts them), a conditional child whose UseCase Table 1 does not list (07h to 2Fh, reserved for D-Cinema, and the other reserved codes: §10.3.3 and §10.5.2 say a decoder ignores such a code, so the element is never activated and never used in the ST 2098-2 sense, though a literal reading of the ban still covers it), and a child of a kind its parent does not allow (a decoder ignores it, so it is never used in the ST 2098-2 sense). A BedRemap is reported by BedRemapPresent. Elements nested up to 8 levels deep are read."
+    };
+}
+const CHILD_USED: &str = concat!(definitions!(), children!());
+const CHILD_PRESENT: &str = concat!(definitions!(), children!());
+const CHILD_CONTESTED: &str = "The clause says no child of an ObjectDefinition or BedDefinition shall be used. Read literally, that bans these children too; read with the next clause, which allows conditional elements with UseCase Always Use, or with \"used\" as ST 2098-2 defines it, it may not. A Warning until the reading is settled.";
+const BED_REMAP: &str = concat!(definitions!(), " A BedRemap (ElementID 20h) is looked for in every BedDefinition, at any depth up to 8 levels, and among the sub-elements of the IAFrame itself, where ST 2098-2 does not allow it (§9.3 allows it only as a child of a BedDefinition).");
+macro_rules! conditional {
+    () => {
+        " Every BedDefinition with ConditionalBed 1 and every ObjectDefinition with ConditionalObject 1, at the top of the IAFrame or nested in another (up to 8 levels deep), is looked at for its UseCase (ST 2098-2 §5.3 Table 1, the same in :2019 and :2022: 01h to 06h and 30h to 32h for a Soundfield Configuration, FFh Always Use, 07h to 2Fh reserved for D-Cinema, the other codes reserved). A conditional element with a code Table 1 lists other than FFh is activated in its Target Environment, so it is used there: ConditionalNotAlwaysUse, an Error. A conditional element with a reserved code is never activated, because ST 2098-2 §10.3.3 and §10.5.2 say a decoder ignores a UseCase code Table 1 does not list; whether such an element is 'used' is open, so ConditionalUseCaseUnlisted reports it as a Warning."
+    };
+}
+const CONDITIONAL: &str = concat!(definitions!(), conditional!());
+const CONDITIONAL_UNLISTED: &str = concat!(definitions!(), conditional!());
+const CONDITIONAL_CONTESTED: &str = "The clause allows a conditional element to be used only with UseCase Always Use. An element whose UseCase code ST 2098-2 does not list is ignored by a decoder and never activated, so it may never count as used; read literally, its code is still not Always Use. A Warning until the reading is settled.";
+const CHANNEL_SUB_DESCRIPTORS: &str = concat!(definitions!(), " The BedDefinitions of the first IAFrame (BedCountChanges, BedMetaIDNotMatched and BedFieldsDiffer hold the others to it) are compared with the IAB Channel SubDescriptor sets of the header metadata of the Track File (Annex E Table E.2, set key 060e2b34.02xx01xx.0d010101.01018115), read from the local sets since the bundled registers do not list them; the copy in the CPL is not compared. Each channel of each BedDefinition should have exactly one whose IABBedMetaID and IABChannelID are its MetaID and ChannelID (E.2.2, E.2.3), with IABAudioDescription and IABAudioDescriptionText equal to the bed's AudioDescription and AudioDescriptionText (E.2.4, E.2.5; Annex E.1 asks the metadata to be repeated), and no SubDescriptor should match no bed channel. One finding per Track File lists what is off. §5.10.2 and Annex E.1 are one check. Nested BedDefinitions are not counted (see DefinitionChildUsed).");
 /// If present, MCA Use Class shall be one that Table 4 of ST 377-41:2023 allows for the MCA Content (§5.10.3 Table 7).
 pub static MCAUseClassNotForContent: Rule<E> = Rule {
     name: "MCAUseClassNotForContent",
@@ -836,6 +966,14 @@ pub static ALL: &[&dyn AnyRule] = &[
     &BedMetaIDNotMatched,
     &MaxObjectCountExceeded,
     &MaxObjectCountAboveFrames,
+    &BedFieldsDiffer,
+    &ObjectFieldsDiffer,
+    &DefinitionChildUsed,
+    &DefinitionChildPresent,
+    &BedRemapPresent,
+    &ConditionalNotAlwaysUse,
+    &ConditionalUseCaseUnlisted,
+    &IabChannelSubDescriptorsNotPerChannel,
     &ReferenceItemMissing,
     &SoundfieldLabelItemMissing,
     &MCAContentInvalid,

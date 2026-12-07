@@ -394,6 +394,10 @@ pub struct RuleMutation {
     /// ([`RuleMutation::slug`]) is taken by another entry in its folder
     /// ([`RuleMutation::named`]).
     pub name: Option<&'static str>,
+    /// The codes that come with this entry's mutation by necessity, where
+    /// they come with this mutation only and not with every mutation of
+    /// its rule ([`RuleMutation::with`]); else those of [`COMPANIONS`].
+    pub with: &'static [&'static str],
 }
 
 /// Findings that come with a rule mutation by necessity: (rule code, the
@@ -627,12 +631,31 @@ pub const COMPANIONS: &[(&str, &[&str])] = &[
 ];
 
 impl RuleMutation {
-    /// The codes that come with this mutation's rule (see [`COMPANIONS`]).
+    /// The codes that come with this mutation: its own
+    /// ([`RuleMutation::with`]), else those of its rule (see
+    /// [`COMPANIONS`]).
     pub fn companions(&self) -> &'static [&'static str] {
+        if !self.with.is_empty() {
+            return self.with;
+        }
         COMPANIONS
             .iter()
             .find(|(c, _)| *c == self.code)
             .map_or(&[], |(_, w)| *w)
+    }
+
+    /// This entry, with `codes` coming with its mutation by necessity
+    /// (in place of the [`COMPANIONS`] of its rule).
+    pub const fn with(self, codes: &'static [&'static str]) -> RuleMutation {
+        RuleMutation {
+            with: codes,
+            ..self
+        }
+    }
+
+    /// The case name of this entry, `mutations/<spec>-<edition>/<name>`.
+    pub fn case_name(&self) -> String {
+        format!("mutations/{}/{}", self.spec_edition(), self.name())
     }
 
     /// The catalogue rule id, `<SPEC>/<Name>`.
@@ -679,7 +702,7 @@ impl RuleMutation {
     pub fn recipe(&self) -> Result<Recipe, RecipeError> {
         let mut r = Recipe::preset(self.base.0, self.base.1)?;
         r.name = self.name();
-        r.case = Some(format!("mutations/{}/{}", self.spec_edition(), r.name));
+        r.case = Some(self.case_name());
         r.description = crate::readme::mutation_description(self);
         r.expect = Some(format!("{} {}", self.code, self.severity));
         // After the base preset's own changes (a preset such as
@@ -726,6 +749,7 @@ const fn m(
         mutations,
         base: BASE,
         name: None,
+        with: &[],
     }
 }
 
@@ -742,6 +766,7 @@ const fn on(
         mutations,
         base,
         name: None,
+        with: &[],
     }
 }
 
@@ -1979,6 +2004,52 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
         ("trackfile/iab/iab_frame#0/insert", "object:1"),
         ("trackfile/iab/iab_frame#0/insert", "object:2"),
     ]),
+    // A bed in every IA frame, conditional (Always Use) in frame 2 only.
+    // (2026: no channels, which would want IAB Channel SubDescriptors.)
+    on(APP2E_2020_IAB, "ST2067-201:2026:5.6.3.2/BedFieldsDiffer", E, &[
+        ("trackfile/iab/iab_frame/insert", "bed:1"),
+        ("trackfile/iab/iab_frame#1/remove", "bed:1"),
+        ("trackfile/iab/iab_frame#1/insert", "bed:1,use_case=0xff"),
+    ]),
+    // Two channels in every IA frame, one in frame 2.
+    on(APP2E_2016_IAB, "ST2067-201:2019:5.6.2.1/BedFieldsDiffer", E, &[
+        ("trackfile/iab/iab_frame/insert", "bed:1,channels=1+2"),
+        ("trackfile/iab/iab_frame#1/remove", "bed:1"),
+        ("trackfile/iab/iab_frame#1/insert", "bed:1,channels=1"),
+    ]),
+    // An object described as dialog in every IA frame, as music in frame 2.
+    on(APP2E_2020_IAB, "ST2067-201:2026:5.6.3.5/ObjectFieldsDiffer", E, &[
+        ("trackfile/iab/iab_frame/insert", "object:1,ad=2"),
+        ("trackfile/iab/iab_frame#1/remove", "object:1"),
+        ("trackfile/iab/iab_frame#1/insert", "object:1,ad=4"),
+    ]),
+    // A bed holding another bed, not conditional.
+    on(APP2E_2020_IAB, "ST2067-201:2026:5.6.3.2/DefinitionChildUsed", E, &[("trackfile/iab/iab_frame/insert", "bed:1,child=bed:2")]),
+    on(APP2E_2016_IAB, "ST2067-201:2019:5.6.2.1/DefinitionChildUsed", E, &[("trackfile/iab/iab_frame/insert", "bed:1,child=bed:2")]),
+    // A bed holding a conditional bed with UseCase Always Use.
+    on(APP2E_2020_IAB, "ST2067-201:2026:5.6.3.2/DefinitionChildPresent", W, &[("trackfile/iab/iab_frame/insert", "bed:1,child=bed:2@0xff")]),
+    on(APP2E_2016_IAB, "ST2067-201:2019:5.6.2.1/DefinitionChildPresent", W, &[("trackfile/iab/iab_frame/insert", "bed:1,child=bed:2@0xff")]),
+    // A bed holding a BedRemap.
+    on(APP2E_2020_IAB, "ST2067-201:2026:5.6.3.3/BedRemapPresent", E, &[("trackfile/iab/iab_frame/insert", "bed:1,child=remap:2")]),
+    on(APP2E_2016_IAB, "ST2067-201:2019:5.6.2.2/BedRemapPresent", E, &[("trackfile/iab/iab_frame/insert", "bed:1,child=remap:2")]),
+    // A bed conditional with UseCase 01h (5.1).
+    on(APP2E_2020_IAB, "ST2067-201:2026:5.6.3.4/ConditionalNotAlwaysUse", E, &[("trackfile/iab/iab_frame/insert", "bed:1,use_case=1")]),
+    on(APP2E_2016_IAB, "ST2067-201:2019:5.6.2.3/ConditionalNotAlwaysUse", E, &[("trackfile/iab/iab_frame/insert", "bed:1,use_case=1")]),
+    // A bed conditional with UseCase 40h, a code ST 2098-2 Table 1 does
+    // not list: a decoder ignores it.
+    on(APP2E_2020_IAB, "ST2067-201:2026:5.6.3.4/ConditionalUseCaseUnlisted", W, &[("trackfile/iab/iab_frame/insert", "bed:1,use_case=0x40")]),
+    on(APP2E_2016_IAB, "ST2067-201:2019:5.6.2.3/ConditionalUseCaseUnlisted", W, &[("trackfile/iab/iab_frame/insert", "bed:1,use_case=0x40")]),
+    // A bed holding a conditional bed with UseCase 40h: never activated,
+    // so only Warnings, and the nested bed is conditional with a code
+    // Table 1 does not list too.
+    on(APP2E_2020_IAB, "ST2067-201:2026:5.6.3.2/DefinitionChildPresent", W, &[("trackfile/iab/iab_frame/insert", "bed:1,child=bed:2@0x40")])
+        .named("definition-child-present-unlisted-use-case")
+        .with(&["ST2067-201:2026:5.6.3.4/ConditionalUseCaseUnlisted"]),
+    on(APP2E_2016_IAB, "ST2067-201:2019:5.6.2.1/DefinitionChildPresent", W, &[("trackfile/iab/iab_frame/insert", "bed:1,child=bed:2@0x40")])
+        .named("definition-child-present-unlisted-use-case")
+        .with(&["ST2067-201:2019:5.6.2.3/ConditionalUseCaseUnlisted"]),
+    // A two-channel bed in every IA frame, no IAB Channel SubDescriptor.
+    on(APP2E_2020_IAB, "ST2067-201:2026:5.10.2/IabChannelSubDescriptorsNotPerChannel", W, &[("trackfile/iab/iab_frame/insert", "bed:1,channels=1+2")]),
     // IABMaxObjectCount 2, no object in any IA frame.
     on(APP2E_2020_IAB, "ST2067-201:2026:5.8.2/MaxObjectCountAboveFrames", W, &[("trackfile/iab/item/descriptor/060e2b34.0101010e.0402030c.05000000", "u16:2")]),
     on(APP2E_2020_IAB, "ST2067-201:2026:5.9/ReferenceItemMissing", W, &[("trackfile/iab/item/descriptor/ReferenceImageEditRate", "remove")]),

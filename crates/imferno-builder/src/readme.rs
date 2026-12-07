@@ -581,13 +581,21 @@ pub fn readme(r: &Recipe, case: &Case) -> String {
     let outcome = match r.expect.as_deref().map(Expect::parse) {
         Some(Ok(Expect::Valid)) => "valid, no errors".to_string(),
         Some(Ok(Expect::Finding { code, severity })) => {
-            // What comes with the rule by necessity (rule_cases::COMPANIONS).
-            let with: String = crate::rule_cases::COMPANIONS
+            // What comes with the mutation by necessity (its own, else
+            // rule_cases::COMPANIONS).
+            let with: String = match crate::rule_cases::RULE_MUTATIONS
                 .iter()
-                .filter(|(c, _)| *c == code)
-                .flat_map(|(_, w)| w.iter())
-                .map(|w| format!(", with `{w}`"))
-                .collect();
+                .find(|m| m.code == code && m.case_name() == *name)
+            {
+                Some(m) => m.companions(),
+                None => crate::rule_cases::COMPANIONS
+                    .iter()
+                    .find(|(c, _)| *c == code)
+                    .map_or(&[][..], |(_, w)| *w),
+            }
+            .iter()
+            .map(|w| format!(", with `{w}`"))
+            .collect();
             format!(
                 "`{code}` ({severity}){with}, and nothing else; the rule is {}",
                 rule_ref(&code)

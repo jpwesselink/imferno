@@ -6169,6 +6169,220 @@
     },
     {
       "base": "presets/app2e2020-iab",
+      "description": "The App #2E 2020 \"app2e2020-iab\" package with these changes: in the IAB Track File, a BedDefinition with MetaID 1 is added to every IA frame of the bitstream; a BedDefinition with MetaID 1 is removed from IA frame 2 of the bitstream; a BedDefinition with MetaID 1 (conditional with UseCase FFh) is added to IA frame 2 of the bitstream. This breaks ST 2067-201:2026 §5.6.3.2 (bed fields differ), reported as an error.",
+      "expected": {
+        "code": "ST2067-201:2026:5.6.3.2/BedFieldsDiffer",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-201-2026/bed-fields-differ",
+      "rule": "A bed must be described the same way in every frame. Two BedDefinitions with the same MetaID differ in ConditionalBed, BedUseCase, ChannelCount or ChannelID (§5.6.2.1); in 2026 also in AudioDescription or AudioDescriptionText (§5.6.3.2).",
+      "standard": "ST 2067-201:2026",
+      "title": "Bed fields differ"
+    },
+    {
+      "base": "presets/app2e2016-iab",
+      "description": "The App #2E 2016 \"app2e2016-iab\" package with these changes: in the IAB Track File, a BedDefinition with MetaID 1 (ChannelIDs 1, 2) is added to every IA frame of the bitstream; a BedDefinition with MetaID 1 is removed from IA frame 2 of the bitstream; a BedDefinition with MetaID 1 (ChannelIDs 1) is added to IA frame 2 of the bitstream. This breaks ST 2067-201:2019 §5.6.2.1 (bed fields differ), reported as an error.",
+      "expected": {
+        "code": "ST2067-201:2019:5.6.2.1/BedFieldsDiffer",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-201-2019/bed-fields-differ",
+      "rule": "A bed must be described the same way in every frame. Two BedDefinitions with the same MetaID differ in ConditionalBed, BedUseCase, ChannelCount or ChannelID (§5.6.2.1); in 2026 also in AudioDescription or AudioDescriptionText (§5.6.3.2).",
+      "standard": "ST 2067-201:2019",
+      "title": "Bed fields differ"
+    },
+    {
+      "base": "presets/app2e2020-iab",
+      "description": "The App #2E 2020 \"app2e2020-iab\" package with these changes: in the IAB Track File, an ObjectDefinition with MetaID 1 (AudioDescription 02h) is added to every IA frame of the bitstream; an ObjectDefinition with MetaID 1 is removed from IA frame 2 of the bitstream; an ObjectDefinition with MetaID 1 (AudioDescription 04h) is added to IA frame 2 of the bitstream. This breaks ST 2067-201:2026 §5.6.3.5 (object fields differ), reported as an error.",
+      "expected": {
+        "code": "ST2067-201:2026:5.6.3.5/ObjectFieldsDiffer",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-201-2026/object-fields-differ",
+      "rule": "An object must keep its conditional flag, use case and audio description from frame to frame. Two ObjectDefinitions with the same MetaID differ in ConditionalObject, ObjectUseCase, AudioDescription or AudioDescriptionText (§5.6.3.5).",
+      "standard": "ST 2067-201:2026",
+      "title": "Object fields differ"
+    },
+    {
+      "base": "presets/app2e2020-iab",
+      "description": "The App #2E 2020 \"app2e2020-iab\" package with one change: in the IAB Track File, a BedDefinition with MetaID 1 (holding a BedDefinition with MetaID 2) is added to every IA frame of the bitstream. This breaks ST 2067-201:2026 §5.6.3.2 (definition child used), reported as an error.",
+      "expected": {
+        "code": "ST2067-201:2026:5.6.3.2/DefinitionChildUsed",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-201-2026/definition-child-used",
+      "rule": "Bed and object definitions must not nest other elements. A BedDefinition or ObjectDefinition holds a child that is used whichever way the ban is read: a BedDefinition in a BedDefinition or an ObjectDefinition in an ObjectDefinition that is not conditional or is conditional with a UseCase ST 2098-2 Table 1 lists other than Always Use, or an ObjectZoneDefinition19 (§5.6.2.1; 2026: §5.6.3.2).",
+      "standard": "ST 2067-201:2026",
+      "title": "Definition child used"
+    },
+    {
+      "base": "presets/app2e2016-iab",
+      "description": "The App #2E 2016 \"app2e2016-iab\" package with one change: in the IAB Track File, a BedDefinition with MetaID 1 (holding a BedDefinition with MetaID 2) is added to every IA frame of the bitstream. This breaks ST 2067-201:2019 §5.6.2.1 (definition child used), reported as an error.",
+      "expected": {
+        "code": "ST2067-201:2019:5.6.2.1/DefinitionChildUsed",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-201-2019/definition-child-used",
+      "rule": "Bed and object definitions must not nest other elements. A BedDefinition or ObjectDefinition holds a child that is used whichever way the ban is read: a BedDefinition in a BedDefinition or an ObjectDefinition in an ObjectDefinition that is not conditional or is conditional with a UseCase ST 2098-2 Table 1 lists other than Always Use, or an ObjectZoneDefinition19 (§5.6.2.1; 2026: §5.6.3.2).",
+      "standard": "ST 2067-201:2019",
+      "title": "Definition child used"
+    },
+    {
+      "base": "presets/app2e2020-iab",
+      "description": "The App #2E 2020 \"app2e2020-iab\" package with one change: in the IAB Track File, a BedDefinition with MetaID 1 (holding a BedDefinition with MetaID 2, conditional with UseCase FFh) is added to every IA frame of the bitstream. This goes against ST 2067-201:2026 §5.6.3.2 (definition child present); imferno reports it as a warning.",
+      "expected": {
+        "code": "ST2067-201:2026:5.6.3.2/DefinitionChildPresent",
+        "severity": "Warning"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-201-2026/definition-child-present",
+      "rule": "Bed and object definitions should not nest other elements. A BedDefinition or ObjectDefinition holds a child that a literal reading of the ban forbids but another reading may allow: a conditional BedDefinition or ObjectDefinition with UseCase Always Use or with a UseCase Table 1 of ST 2098-2 does not list (a decoder ignores the code, so the element is never activated), or an element ST 2098-2 does not allow there, which a decoder ignores (§5.6.2.1; 2026: §5.6.3.2).",
+      "standard": "ST 2067-201:2026",
+      "title": "Definition child present (changed: insert, preset app2e2020-iab)"
+    },
+    {
+      "base": "presets/app2e2016-iab",
+      "description": "The App #2E 2016 \"app2e2016-iab\" package with one change: in the IAB Track File, a BedDefinition with MetaID 1 (holding a BedDefinition with MetaID 2, conditional with UseCase FFh) is added to every IA frame of the bitstream. This goes against ST 2067-201:2019 §5.6.2.1 (definition child present); imferno reports it as a warning.",
+      "expected": {
+        "code": "ST2067-201:2019:5.6.2.1/DefinitionChildPresent",
+        "severity": "Warning"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-201-2019/definition-child-present",
+      "rule": "Bed and object definitions should not nest other elements. A BedDefinition or ObjectDefinition holds a child that a literal reading of the ban forbids but another reading may allow: a conditional BedDefinition or ObjectDefinition with UseCase Always Use or with a UseCase Table 1 of ST 2098-2 does not list (a decoder ignores the code, so the element is never activated), or an element ST 2098-2 does not allow there, which a decoder ignores (§5.6.2.1; 2026: §5.6.3.2).",
+      "standard": "ST 2067-201:2019",
+      "title": "Definition child present (changed: insert, preset app2e2016-iab)"
+    },
+    {
+      "base": "presets/app2e2020-iab",
+      "description": "The App #2E 2020 \"app2e2020-iab\" package with one change: in the IAB Track File, a BedDefinition with MetaID 1 (holding a BedRemap with MetaID 2) is added to every IA frame of the bitstream. This breaks ST 2067-201:2026 §5.6.3.3 (bed remap present), reported as an error.",
+      "expected": {
+        "code": "ST2067-201:2026:5.6.3.3/BedRemapPresent",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-201-2026/bed-remap-present",
+      "rule": "Beds must not carry downmix instructions for other speaker layouts. The bitstream holds a BedRemap element (§5.6.2.2; 2026: §5.6.3.3).",
+      "standard": "ST 2067-201:2026",
+      "title": "Bed remap present"
+    },
+    {
+      "base": "presets/app2e2016-iab",
+      "description": "The App #2E 2016 \"app2e2016-iab\" package with one change: in the IAB Track File, a BedDefinition with MetaID 1 (holding a BedRemap with MetaID 2) is added to every IA frame of the bitstream. This breaks ST 2067-201:2019 §5.6.2.2 (bed remap present), reported as an error.",
+      "expected": {
+        "code": "ST2067-201:2019:5.6.2.2/BedRemapPresent",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-201-2019/bed-remap-present",
+      "rule": "Beds must not carry downmix instructions for other speaker layouts. The bitstream holds a BedRemap element (§5.6.2.2; 2026: §5.6.3.3).",
+      "standard": "ST 2067-201:2019",
+      "title": "Bed remap present"
+    },
+    {
+      "base": "presets/app2e2020-iab",
+      "description": "The App #2E 2020 \"app2e2020-iab\" package with one change: in the IAB Track File, a BedDefinition with MetaID 1 (conditional with UseCase 01h) is added to every IA frame of the bitstream. This breaks ST 2067-201:2026 §5.6.3.4 (conditional not always use), reported as an error.",
+      "expected": {
+        "code": "ST2067-201:2026:5.6.3.4/ConditionalNotAlwaysUse",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-201-2026/conditional-not-always-use",
+      "rule": "A bed or object may be marked conditional only if it is always played. A BedDefinition with ConditionalBed 1 or an ObjectDefinition with ConditionalObject 1 has a UseCase that ST 2098-2 Table 1 lists for a Soundfield Configuration instead of FFh, Always Use (§5.6.2.3; 2026: §5.6.3.4). A code Table 1 does not list is ConditionalUseCaseUnlisted.",
+      "standard": "ST 2067-201:2026",
+      "title": "Conditional not always use"
+    },
+    {
+      "base": "presets/app2e2016-iab",
+      "description": "The App #2E 2016 \"app2e2016-iab\" package with one change: in the IAB Track File, a BedDefinition with MetaID 1 (conditional with UseCase 01h) is added to every IA frame of the bitstream. This breaks ST 2067-201:2019 §5.6.2.3 (conditional not always use), reported as an error.",
+      "expected": {
+        "code": "ST2067-201:2019:5.6.2.3/ConditionalNotAlwaysUse",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-201-2019/conditional-not-always-use",
+      "rule": "A bed or object may be marked conditional only if it is always played. A BedDefinition with ConditionalBed 1 or an ObjectDefinition with ConditionalObject 1 has a UseCase that ST 2098-2 Table 1 lists for a Soundfield Configuration instead of FFh, Always Use (§5.6.2.3; 2026: §5.6.3.4). A code Table 1 does not list is ConditionalUseCaseUnlisted.",
+      "standard": "ST 2067-201:2019",
+      "title": "Conditional not always use"
+    },
+    {
+      "base": "presets/app2e2020-iab",
+      "description": "The App #2E 2020 \"app2e2020-iab\" package with one change: in the IAB Track File, a BedDefinition with MetaID 1 (conditional with UseCase 40h) is added to every IA frame of the bitstream. This goes against ST 2067-201:2026 §5.6.3.4 (conditional use case unlisted); imferno reports it as a warning.",
+      "expected": {
+        "code": "ST2067-201:2026:5.6.3.4/ConditionalUseCaseUnlisted",
+        "severity": "Warning"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-201-2026/conditional-use-case-unlisted",
+      "rule": "A bed or object may be marked conditional only if it is always played; one is marked conditional with a use case code that IAB does not define, so a decoder never plays it. A BedDefinition with ConditionalBed 1 or an ObjectDefinition with ConditionalObject 1 has a UseCase that ST 2098-2 Table 1 does not list (§5.6.2.3; 2026: §5.6.3.4).",
+      "standard": "ST 2067-201:2026",
+      "title": "Conditional use case unlisted"
+    },
+    {
+      "base": "presets/app2e2016-iab",
+      "description": "The App #2E 2016 \"app2e2016-iab\" package with one change: in the IAB Track File, a BedDefinition with MetaID 1 (conditional with UseCase 40h) is added to every IA frame of the bitstream. This goes against ST 2067-201:2019 §5.6.2.3 (conditional use case unlisted); imferno reports it as a warning.",
+      "expected": {
+        "code": "ST2067-201:2019:5.6.2.3/ConditionalUseCaseUnlisted",
+        "severity": "Warning"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-201-2019/conditional-use-case-unlisted",
+      "rule": "A bed or object may be marked conditional only if it is always played; one is marked conditional with a use case code that IAB does not define, so a decoder never plays it. A BedDefinition with ConditionalBed 1 or an ObjectDefinition with ConditionalObject 1 has a UseCase that ST 2098-2 Table 1 does not list (§5.6.2.3; 2026: §5.6.3.4).",
+      "standard": "ST 2067-201:2019",
+      "title": "Conditional use case unlisted"
+    },
+    {
+      "base": "presets/app2e2020-iab",
+      "description": "The App #2E 2020 \"app2e2020-iab\" package with one change: in the IAB Track File, a BedDefinition with MetaID 1 (holding a BedDefinition with MetaID 2, conditional with UseCase 40h) is added to every IA frame of the bitstream. This goes against ST 2067-201:2026 §5.6.3.2 (definition child present); imferno reports it as a warning.",
+      "expected": {
+        "also": [
+          "ST2067-201:2026:5.6.3.4/ConditionalUseCaseUnlisted"
+        ],
+        "code": "ST2067-201:2026:5.6.3.2/DefinitionChildPresent",
+        "severity": "Warning"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-201-2026/definition-child-present-unlisted-use-case",
+      "rule": "Bed and object definitions should not nest other elements. A BedDefinition or ObjectDefinition holds a child that a literal reading of the ban forbids but another reading may allow: a conditional BedDefinition or ObjectDefinition with UseCase Always Use or with a UseCase Table 1 of ST 2098-2 does not list (a decoder ignores the code, so the element is never activated), or an element ST 2098-2 does not allow there, which a decoder ignores (§5.6.2.1; 2026: §5.6.3.2).",
+      "standard": "ST 2067-201:2026",
+      "title": "Definition child present (changed: unlisted use case)"
+    },
+    {
+      "base": "presets/app2e2016-iab",
+      "description": "The App #2E 2016 \"app2e2016-iab\" package with one change: in the IAB Track File, a BedDefinition with MetaID 1 (holding a BedDefinition with MetaID 2, conditional with UseCase 40h) is added to every IA frame of the bitstream. This goes against ST 2067-201:2019 §5.6.2.1 (definition child present); imferno reports it as a warning.",
+      "expected": {
+        "also": [
+          "ST2067-201:2019:5.6.2.3/ConditionalUseCaseUnlisted"
+        ],
+        "code": "ST2067-201:2019:5.6.2.1/DefinitionChildPresent",
+        "severity": "Warning"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-201-2019/definition-child-present-unlisted-use-case",
+      "rule": "Bed and object definitions should not nest other elements. A BedDefinition or ObjectDefinition holds a child that a literal reading of the ban forbids but another reading may allow: a conditional BedDefinition or ObjectDefinition with UseCase Always Use or with a UseCase Table 1 of ST 2098-2 does not list (a decoder ignores the code, so the element is never activated), or an element ST 2098-2 does not allow there, which a decoder ignores (§5.6.2.1; 2026: §5.6.3.2).",
+      "standard": "ST 2067-201:2019",
+      "title": "Definition child present (changed: unlisted use case)"
+    },
+    {
+      "base": "presets/app2e2020-iab",
+      "description": "The App #2E 2020 \"app2e2020-iab\" package with one change: in the IAB Track File, a BedDefinition with MetaID 1 (ChannelIDs 1, 2) is added to every IA frame of the bitstream. This goes against ST 2067-201:2026 §5.10.2 (IAB channel sub descriptors not per channel); imferno reports it as a warning.",
+      "expected": {
+        "code": "ST2067-201:2026:5.10.2/IabChannelSubDescriptorsNotPerChannel",
+        "severity": "Warning"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-201-2026/iab-channel-sub-descriptors-not-per-channel",
+      "rule": "Each bed channel in the bitstream should be described once in the Track File's header. The IAB Channel SubDescriptors are not one for each channel of each BedDefinition, matched by MetaID and ChannelID, with the bed's audio description (§5.10.2, Annex E).",
+      "standard": "ST 2067-201:2026",
+      "title": "IAB channel sub descriptors not per channel"
+    },
+    {
+      "base": "presets/app2e2020-iab",
       "description": "The App #2E 2020 \"app2e2020-iab\" package with one change: in the IAB Track File, the 060e2b34.0101010e.0402030c.05000000 of the File Descriptor is set to 2. This goes against ST 2067-201:2026 §5.8.2 (max object count above frames); imferno reports it as a warning.",
       "expected": {
         "code": "ST2067-201:2026:5.8.2/MaxObjectCountAboveFrames",

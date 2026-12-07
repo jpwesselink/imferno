@@ -697,6 +697,68 @@ pub struct RawSets {
     /// has one (ST 2067-201:2026 §5.8 Table 3; the registers do not list
     /// it, so the RegXML leaves it out).
     pub iab_max_object_count: Option<u16>,
+    /// The IAB Channel SubDescriptor sets (ST 2067-201:2026 Annex E; the
+    /// registers do not list them, so the RegXML leaves them out), in the
+    /// order of the header metadata.
+    pub iab_channels: Vec<IabChannelSub>,
+}
+
+/// The items of an IAB Channel SubDescriptor set (ST 2067-201:2026 Annex E
+/// Table E.1); `None` for an item the set lacks or that is not of its type.
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct IabChannelSub {
+    pub bed_meta_id: Option<u32>,
+    pub channel_id: Option<u32>,
+    pub audio_description: Option<u8>,
+    /// IABAudioDescriptionText, UTF-16 decoded, without trailing NULs.
+    pub audio_description_text: Option<String>,
+}
+
+/// The items of the IAB Channel SubDescriptor (ST 2067-201:2026 Table
+/// E.1): 060e2b34.0101010x.0402030c.0n000000, n = 1 (IABBedMetaID), 2
+/// (IABChannelID), 3 (IABAudioDescription), 4 (IABAudioDescriptionText).
+fn iab_channel_item(n: u8) -> [u8; 16] {
+    [
+        0x06, 0x0e, 0x2b, 0x34, 0x01, 0x01, 0x01, 0x00, 0x04, 0x02, 0x03, 0x0c, n, 0x00, 0x00, 0x00,
+    ]
+}
+
+/// The IAB Channel SubDescriptor set (ST 2067-201:2026 Table E.2):
+/// 060e2b34.02xx01xx.0d010101.01018115.
+fn is_iab_channel_sub_descriptor(key: &[u8; 16]) -> bool {
+    key[..4] == [0x06, 0x0e, 0x2b, 0x34]
+        && key[8..] == [0x0d, 0x01, 0x01, 0x01, 0x01, 0x01, 0x81, 0x15]
+}
+
+/// The IAB Channel SubDescriptor items of `set`.
+fn iab_channel_sub(set: &LocalSet) -> IabChannelSub {
+    let item = |n: u8| {
+        set.items.iter().find_map(|i| {
+            let k = auid_bytes(&i.key)?;
+            (unversioned(&k) == iab_channel_item(n)).then_some(&i.value[..])
+        })
+    };
+    let u32_of = |n| item(n).and_then(|v| <[u8; 4]>::try_from(v).ok().map(u32::from_be_bytes));
+    let text = item(4).and_then(|v| {
+        let units: Vec<u16> = v
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|c| u16::from_be_bytes(*c))
+            .collect();
+        String::from_utf16(&units)
+            .ok()
+            .map(|s| s.trim_end_matches('\0').to_string())
+    });
+    IabChannelSub {
+        bed_meta_id: u32_of(1),
+        channel_id: u32_of(2),
+        audio_description: item(3).and_then(|v| match v {
+            [b] => Some(*b),
+            _ => None,
+        }),
+        audio_description_text: text,
+    }
 }
 
 /// The IABMaxObjectCount item (ST 2067-201:2026 Table 3):
@@ -1363,6 +1425,9 @@ fn raw_sets_of(dict: &MetaDictionary, sets: &[LocalSet]) -> RawSets {
                 let v = <[u8; 2]>::try_from(&i.value[..]).ok()?;
                 (unversioned(&k) == IAB_MAX_OBJECT_COUNT).then(|| u16::from_be_bytes(v))
             });
+        }
+        if is_iab_channel_sub_descriptor(&key) {
+            out.iab_channels.push(iab_channel_sub(set));
         }
         let has_generation = set
             .items

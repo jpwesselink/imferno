@@ -2,7 +2,7 @@ format = 5
 name = "locator-present"
 case = "mutations/st2067-5-2013/locator-present"
 seed = 1
-description = 'The App #2 2013 base package with one change: in the picture Track File, the File Descriptor references a Text Locator named "Vault 7, shelf 3". This goes against the recommendation of ST 2067-5:2013 §5.3 (locator present); imferno reports it as a warning.'
+description = 'The App #2 2013 base package with one change: in the picture Track File, the File Descriptor references a Text Locator named "Vault 7, shelf 3". This goes against ST 2067-5:2013 §5.3 (locator present); imferno reports it as a warning.'
 expect = "ST2067-5:2013:5.3/LocatorPresent Warning"
 
 [[track_file]]

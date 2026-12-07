@@ -2,7 +2,7 @@ format = 5
 name = "timed-text-listed-language-unused"
 case = "mutations/st2067-2-2020/timed-text-listed-language-unused"
 seed = 5
-description = 'The App #2E 2020 base package with one change: in the timed text Track File, the RFC5646LanguageTagList of the File Descriptor is set to "en,fr". This goes against the recommendation of ST 2067-2:2020 §5.4.4 (timed text listed language unused); imferno reports it as a warning.'
+description = 'The App #2E 2020 base package with one change: in the timed text Track File, the RFC5646LanguageTagList of the File Descriptor is set to "en,fr". This goes against ST 2067-2:2020 §5.4.4 (timed text listed language unused); imferno reports it as a warning.'
 expect = "ST2067-2:2020:5.4.4/TimedTextListedLanguageUnused Warning"
 
 [[track_file]]

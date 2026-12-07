@@ -2,7 +2,7 @@ format = 5
 name = "system-item-present"
 case = "mutations/st2067-5-2013/system-item-present"
 seed = 1
-description = "The App #2 2013 base package with one change: in the picture Track File, each essence element is preceded by a Generic Container system item. This goes against the recommendation of ST 2067-5:2013 §5.2.3 (system item present); imferno reports it as a warning."
+description = "The App #2 2013 base package with one change: in the picture Track File, each essence element is preceded by a Generic Container system item. This goes against ST 2067-5:2013 §5.2.3 (system item present); imferno reports it as a warning."
 expect = "ST2067-5:2013:5.2.3/SystemItemPresent Warning"
 
 [[track_file]]

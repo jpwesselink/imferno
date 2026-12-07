@@ -2,7 +2,7 @@ format = 5
 name = "sample-rate-not-bitstream-frame-rate"
 case = "mutations/st2067-201-2019/sample-rate-not-bitstream-frame-rate"
 seed = 17
-description = 'The App #2E 2016 "app2e2016-iab" package with one change: in the IAB Track File, the FrameRate code of every IA frame of the bitstream is set to 1 (25 fps). This goes against the recommendation of ST 2067-201:2019 §5.9 (sample rate not bitstream frame rate); imferno reports it as a warning.'
+description = 'The App #2E 2016 "app2e2016-iab" package with one change: in the IAB Track File, the FrameRate code of every IA frame of the bitstream is set to 1 (25 fps). This goes against ST 2067-201:2019 §5.9 (sample rate not bitstream frame rate); imferno reports it as a warning.'
 expect = "ST2067-201:2019:5.9/SampleRateNotBitstreamFrameRate Warning"
 
 [[track_file]]

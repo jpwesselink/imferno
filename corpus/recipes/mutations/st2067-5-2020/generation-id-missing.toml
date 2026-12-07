@@ -2,7 +2,7 @@ format = 5
 name = "generation-id-missing"
 case = "mutations/st2067-5-2020/generation-id-missing"
 seed = 5
-description = "The App #2E 2020 base package with one change: in the picture Track File, the LinkedGenerationID of the ContentStorage is removed. This goes against the recommendation of ST 2067-5:2020 §5.3.1 (generation Id missing); imferno reports it as a warning."
+description = "The App #2E 2020 base package with one change: in the picture Track File, the LinkedGenerationID of the ContentStorage is removed. This goes against ST 2067-5:2020 §5.3.1 (generation Id missing); imferno reports it as a warning."
 expect = "ST2067-5:2020:5.3.1/GenerationIdMissing Warning"
 
 [[track_file]]

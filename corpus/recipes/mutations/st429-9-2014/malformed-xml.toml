@@ -2,7 +2,7 @@ format = 5
 name = "malformed-xml"
 case = "mutations/st429-9-2014/malformed-xml"
 seed = 5
-description = "The App #2E 2020 base package with one change: the Volume Index (VOLINDEX.xml) ends after its first 126 bytes. This goes against the recommendation of ST 429-9:2014 §8 (malformed XML); imferno reports it as a warning."
+description = "The App #2E 2020 base package with one change: the Volume Index (VOLINDEX.xml) ends after its first 126 bytes. This goes against ST 429-9:2014 §8 (malformed XML); imferno reports it as a warning."
 expect = "ST429-9:2014:8/MalformedXml Warning"
 
 [[track_file]]

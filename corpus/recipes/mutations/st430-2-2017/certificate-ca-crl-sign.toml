@@ -2,7 +2,7 @@ format = 5
 name = "certificate-ca-crl-sign"
 case = "mutations/st430-2-2017/certificate-ca-crl-sign"
 seed = 24
-description = 'The App #2E 2020 "app2e2020-signed-pkl" package with one change: the root certificate of the chain that signs the Packing List has the key usage keyCertSign,cRLSign. This goes against the recommendation of ST 430-2:2017 §5.2 (certificate ca crl sign); imferno reports it as a warning.'
+description = 'The App #2E 2020 "app2e2020-signed-pkl" package with one change: the root certificate of the chain that signs the Packing List has the key usage keyCertSign,cRLSign. This goes against ST 430-2:2017 §5.2 (certificate ca crl sign); imferno reports it as a warning.'
 expect = "ST430-2:2017:5.2/CertificateCaCrlSign Warning"
 signed = ["pkl"]
 

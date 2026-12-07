@@ -2,7 +2,7 @@ format = 5
 name = "track-file-reference-item-missing"
 case = "mutations/st2067-203-2023/track-file-reference-item-missing"
 seed = 18
-description = 'The App #2E 2020 "app2e2020-sadm" package with one change: in the S-ADM Track File, the ReferenceImageEditRate of the File Descriptor is removed. This goes against the recommendation of ST 2067-203:2023 §5.5.1 (track file reference item missing); imferno reports it as a warning.'
+description = 'The App #2E 2020 "app2e2020-sadm" package with one change: in the S-ADM Track File, the ReferenceImageEditRate of the File Descriptor is removed. This goes against ST 2067-203:2023 §5.5.1 (track file reference item missing); imferno reports it as a warning.'
 expect = "ST2067-203:2023:5.5.1/TrackFileReferenceItemMissing Warning"
 
 [[track_file]]

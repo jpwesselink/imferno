@@ -2,7 +2,7 @@ format = 5
 name = "max-cll-max-fall"
 case = "mutations/st2067-21-2020/max-cll-max-fall"
 seed = 5
-description = "The App #2E 2020 base package with these changes: in the picture Track File, the ColorPrimaries and TransferCharacteristic of the File Descriptor are set to the UL 060e2b34.0401010d.04010101.03060000 and the UL 060e2b34.0401010d.04010101.010a0000. This goes against the recommendation of ST 2067-21:2020 §7.5 (max CLL max FALL); imferno reports it as a notice."
+description = "The App #2E 2020 base package with these changes: in the picture Track File, the ColorPrimaries and TransferCharacteristic of the File Descriptor are set to the UL 060e2b34.0401010d.04010101.03060000 and the UL 060e2b34.0401010d.04010101.010a0000. This goes against ST 2067-21:2020 §7.5 (max CLL max FALL); imferno reports it as a notice."
 expect = "ST2067-21:2020:7.5/MaxCLLMaxFALL Info"
 
 [[track_file]]

@@ -2,7 +2,7 @@ format = 5
 name = "timed-text-span-language-not-listed"
 case = "mutations/st2067-2-2020/timed-text-span-language-not-listed"
 seed = 5
-description = 'The App #2E 2020 base package with one change: in the timed text Track File, in the essence, "<span tts:color=" is replaced with "<span xml:lang="fr" tts:color=". This goes against the recommendation of ST 2067-2:2020 §5.4.4 (timed text span language not listed); imferno reports it as a warning.'
+description = 'The App #2E 2020 base package with one change: in the timed text Track File, in the essence, "<span tts:color=" is replaced with "<span xml:lang="fr" tts:color=". This goes against ST 2067-2:2020 §5.4.4 (timed text span language not listed); imferno reports it as a warning.'
 expect = "ST2067-2:2020:5.4.4/TimedTextSpanLanguageNotListed Warning"
 
 [[track_file]]

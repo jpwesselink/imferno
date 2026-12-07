@@ -2,7 +2,7 @@ format = 5
 name = "ht-parameter-b-below-table"
 case = "mutations/st2067-21-2023/ht-parameter-b-below-table"
 seed = 9
-description = 'The App #2E 2023 "app2e2023-uhd-ht" package with these changes: in the picture Track File, bytes 5 to 6 of the body of the CAP marker segment of each JPEG 2000 codestream are set to 00 22; the J2KExtendedCapabilities of the JPEG2000SubDescriptor is set to the bytes 0002000000000001000000020022. This goes against the recommendation of ST 2067-21:2023 Annex I (ht parameter b below table); imferno reports it as a warning.'
+description = 'The App #2E 2023 "app2e2023-uhd-ht" package with these changes: in the picture Track File, bytes 5 to 6 of the body of the CAP marker segment of each JPEG 2000 codestream are set to 00 22; the J2KExtendedCapabilities of the JPEG2000SubDescriptor is set to the bytes 0002000000000001000000020022. This goes against ST 2067-21:2023 Annex I (ht parameter b below table); imferno reports it as a warning.'
 expect = "ST2067-21:2023:I/HtParameterBBelowTable Warning"
 
 [[track_file]]

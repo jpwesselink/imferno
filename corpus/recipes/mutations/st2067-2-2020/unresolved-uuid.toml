@@ -2,7 +2,7 @@ format = 5
 name = "unresolved-uuid"
 case = "mutations/st2067-2-2020/unresolved-uuid"
 seed = 39
-description = 'The App #2E 2020 "app2e2020-unplayed" package with one change: the Id of the audio Track File that no CPL plays in the Packing List is set to "urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa". This goes against the recommendation of ST 2067-2:2020 §8.3 (unresolved UUID); imferno reports it as a warning.'
+description = 'The App #2E 2020 "app2e2020-unplayed" package with one change: the Id of the audio Track File that no CPL plays in the Packing List is set to "urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa". This goes against ST 2067-2:2020 §8.3 (unresolved UUID); imferno reports it as a warning.'
 expect = "ST2067-2:2020:8.3/UnresolvedUuid Warning"
 
 [[track_file]]

@@ -2,7 +2,7 @@ format = 5
 name = "volindex-missing"
 case = "mutations/st429-9-2014/volindex-missing"
 seed = 5
-description = "The App #2E 2020 base package with one change: no Volume Index (VOLINDEX.xml) is written. This goes against the recommendation of ST 429-9:2014 §8 (volindex missing); imferno reports it as a notice."
+description = "The App #2E 2020 base package with one change: no Volume Index (VOLINDEX.xml) is written. This goes against ST 429-9:2014 §8 (volindex missing); imferno reports it as a notice."
 expect = "ST429-9:2014:8/VolindexMissing Info"
 
 [[track_file]]

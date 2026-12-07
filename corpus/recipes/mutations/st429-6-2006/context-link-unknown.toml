@@ -2,7 +2,7 @@ format = 5
 name = "context-link-unknown"
 case = "mutations/st429-6-2006/context-link-unknown"
 seed = 28
-description = 'The App #2E 2020 "app2e2020-encrypted" package with these changes: in the picture Track File, encrypted triplet 1 refers to a cryptographic context that is not in the file; encrypted triplet 2 refers to a cryptographic context that is not in the file; encrypted triplet 3 refers to a cryptographic context that is not in the file. This goes against the recommendation of ST 429-6:2006 §7.3 (context link unknown); imferno reports it as a warning.'
+description = 'The App #2E 2020 "app2e2020-encrypted" package with these changes: in the picture Track File, encrypted triplet 1 refers to a cryptographic context that is not in the file; encrypted triplet 2 refers to a cryptographic context that is not in the file; encrypted triplet 3 refers to a cryptographic context that is not in the file. This goes against ST 429-6:2006 §7.3 (context link unknown); imferno reports it as a warning.'
 expect = "ST429-6:2006:7.3/ContextLinkUnknown Warning"
 
 [[track_file]]

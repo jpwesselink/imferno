@@ -488,7 +488,7 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with the picture's index table at an edit rate of 25/1 while the track runs at 24/1. This goes against the recommendation of ST 377-1:2011 §11.2.3 (index edit rate not track edit rate); imferno reports it as a warning.",
+      "description": "The App #2E 2020 base package with the picture's index table at an edit rate of 25/1 while the track runs at 24/1. This goes against ST 377-1:2011 §11.2.3 (index edit rate not track edit rate); imferno reports it as a warning.",
       "expected": {
         "code": "ST377-1:2011:11.2.3/IndexEditRateNotTrackEditRate",
         "severity": "Warning"
@@ -613,7 +613,7 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with one change: in the picture Track File, the LinkedGenerationID of the ContentStorage is removed. This goes against the recommendation of ST 2067-5:2020 §5.3.1 (generation Id missing); imferno reports it as a warning.",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the LinkedGenerationID of the ContentStorage is removed. This goes against ST 2067-5:2020 §5.3.1 (generation Id missing); imferno reports it as a warning.",
       "expected": {
         "code": "ST2067-5:2020:5.3.1/GenerationIdMissing",
         "severity": "Warning"
@@ -665,7 +665,7 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with one change: in the picture Track File, each essence element is preceded by a Generic Container system item. This goes against the recommendation of ST 2067-5:2020 §5.2.3 (system item present); imferno reports it as a warning.",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, each essence element is preceded by a Generic Container system item. This goes against ST 2067-5:2020 §5.2.3 (system item present); imferno reports it as a warning.",
       "expected": {
         "code": "ST2067-5:2020:5.2.3/SystemItemPresent",
         "severity": "Warning"
@@ -691,7 +691,7 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with one change: in the picture Track File, the File Descriptor references a Network Locator with the URL \"https://example.com/picture.mxf\". This goes against the recommendation of ST 2067-5:2020 §5.3 (locator present); imferno reports it as a warning.",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the File Descriptor references a Network Locator with the URL \"https://example.com/picture.mxf\". This goes against ST 2067-5:2020 §5.3 (locator present); imferno reports it as a warning.",
       "expected": {
         "code": "ST2067-5:2020:5.3/LocatorPresent",
         "severity": "Warning"
@@ -782,7 +782,7 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with one change: in the picture Track File, a Static Track whose DM Segment holds a ProductionFramework is added to the file package. This goes against the recommendation of ST 2067-5:2020 §5.3 (static track metadata); imferno reports it as a warning.",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, a Static Track whose DM Segment holds a ProductionFramework is added to the file package. This goes against ST 2067-5:2020 §5.3 (static track metadata); imferno reports it as a warning.",
       "expected": {
         "code": "ST2067-5:2020:5.3/StaticTrackMetadata",
         "severity": "Warning"
@@ -873,7 +873,7 @@
     },
     {
       "base": "presets/app2v2013-base",
-      "description": "The App #2 2013 base package with one change: in the picture Track File, each essence element is preceded by a Generic Container system item. This goes against the recommendation of ST 2067-5:2013 §5.2.3 (system item present); imferno reports it as a warning.",
+      "description": "The App #2 2013 base package with one change: in the picture Track File, each essence element is preceded by a Generic Container system item. This goes against ST 2067-5:2013 §5.2.3 (system item present); imferno reports it as a warning.",
       "expected": {
         "code": "ST2067-5:2013:5.2.3/SystemItemPresent",
         "severity": "Warning"
@@ -899,7 +899,7 @@
     },
     {
       "base": "presets/app2v2013-base",
-      "description": "The App #2 2013 base package with one change: in the picture Track File, the File Descriptor references a Text Locator named \"Vault 7, shelf 3\". This goes against the recommendation of ST 2067-5:2013 §5.3 (locator present); imferno reports it as a warning.",
+      "description": "The App #2 2013 base package with one change: in the picture Track File, the File Descriptor references a Text Locator named \"Vault 7, shelf 3\". This goes against ST 2067-5:2013 §5.3 (locator present); imferno reports it as a warning.",
       "expected": {
         "code": "ST2067-5:2013:5.3/LocatorPresent",
         "severity": "Warning"
@@ -925,7 +925,7 @@
     },
     {
       "base": "presets/app2v2013-base",
-      "description": "The App #2 2013 base package with one change: in the picture Track File, a Static Track whose DM Segment holds a ProductionFramework is added to the file package. This goes against the recommendation of ST 2067-5:2013 §5.3 (static track metadata); imferno reports it as a warning.",
+      "description": "The App #2 2013 base package with one change: in the picture Track File, a Static Track whose DM Segment holds a ProductionFramework is added to the file package. This goes against ST 2067-5:2013 §5.3 (static track metadata); imferno reports it as a warning.",
       "expected": {
         "code": "ST2067-5:2013:5.3/StaticTrackMetadata",
         "severity": "Warning"
@@ -1172,7 +1172,7 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with one change: in the picture Track File, the index table's IndexEditRate is set to 25/1. This goes against the recommendation of ST 377-1:2011 §11.2.3 (index edit rate not track edit rate); imferno reports it as a warning.",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the index table's IndexEditRate is set to 25/1. This goes against ST 377-1:2011 §11.2.3 (index edit rate not track edit rate); imferno reports it as a warning.",
       "expected": {
         "code": "ST377-1:2011:11.2.3/IndexEditRateNotTrackEditRate",
         "severity": "Warning"
@@ -1256,7 +1256,7 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with these changes: in the picture Track File, the header partition is marked open and incomplete; the essence containers of the header partition are set to the UL 060e2b34.04010102.0d010301.02046001. This goes against the recommendation of ST 377-1:2011 §7.1 (open partition essence containers incomplete); imferno reports it as a warning.",
+      "description": "The App #2E 2020 base package with these changes: in the picture Track File, the header partition is marked open and incomplete; the essence containers of the header partition are set to the UL 060e2b34.04010102.0d010301.02046001. This goes against ST 377-1:2011 §7.1 (open partition essence containers incomplete); imferno reports it as a warning.",
       "expected": {
         "also": [
           "ST2067-5:2020:5.2.2/EssenceContainerLabelMismatch"
@@ -1441,7 +1441,7 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with one change: in the audio Track File, the ReferenceAudioAlignmentLevel of the File Descriptor is removed. This goes against the recommendation of ST 2067-2:2020 §5.3.5 (reference audio alignment level missing); imferno reports it as a warning.",
+      "description": "The App #2E 2020 base package with one change: in the audio Track File, the ReferenceAudioAlignmentLevel of the File Descriptor is removed. This goes against ST 2067-2:2020 §5.3.5 (reference audio alignment level missing); imferno reports it as a warning.",
       "expected": {
         "code": "ST2067-2:2020:5.3.5/ReferenceAudioAlignmentLevelMissing",
         "severity": "Warning"
@@ -1454,7 +1454,7 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with one change: in the audio Track File, the ReferenceImageEditRate of the File Descriptor is removed. This goes against the recommendation of ST 2067-2:2020 §5.3.5 (reference image edit rate missing); imferno reports it as a warning.",
+      "description": "The App #2E 2020 base package with one change: in the audio Track File, the ReferenceImageEditRate of the File Descriptor is removed. This goes against ST 2067-2:2020 §5.3.5 (reference image edit rate missing); imferno reports it as a warning.",
       "expected": {
         "code": "ST2067-2:2020:5.3.5/ReferenceImageEditRateMissing",
         "severity": "Warning"
@@ -1519,7 +1519,7 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with one change: in the audio Track File, the RFC5646SpokenLanguage of the SoundfieldGroupLabelSubDescriptor is removed. This goes against the recommendation of ST 2067-2:2020 §5.3.6.5 (RFC5646 spoken language missing); imferno reports it as a warning.",
+      "description": "The App #2E 2020 base package with one change: in the audio Track File, the RFC5646SpokenLanguage of the SoundfieldGroupLabelSubDescriptor is removed. This goes against ST 2067-2:2020 §5.3.6.5 (RFC5646 spoken language missing); imferno reports it as a warning.",
       "expected": {
         "code": "ST2067-2:2020:5.3.6.5/RFC5646SpokenLanguageMissing",
         "severity": "Warning"
@@ -1701,7 +1701,7 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with one change: the Creator of the Packing List gets a GroupId element after it. This goes against the recommendation of ST 2067-2:2020 §7.3.3 (packing list group Id present); imferno reports it as a warning.",
+      "description": "The App #2E 2020 base package with one change: the Creator of the Packing List gets a GroupId element after it. This goes against ST 2067-2:2020 §7.3.3 (packing list group Id present); imferno reports it as a warning.",
       "expected": {
         "code": "ST2067-2:2020:7.3.3/PackingListGroupIdPresent",
         "severity": "Warning"
@@ -1857,7 +1857,7 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with one change: the EssenceDescriptorList of the CPL gets a CompositionTimecode element with TimecodeDropFrame \"false\", TimecodeRate \"25\" and TimecodeStartAddress \"00:00:00:00\" after it. This goes against the recommendation of ST 2067-3:2020 §6.2.1.2 (timecode rate mismatch); imferno reports it as a warning.",
+      "description": "The App #2E 2020 base package with one change: the EssenceDescriptorList of the CPL gets a CompositionTimecode element with TimecodeDropFrame \"false\", TimecodeRate \"25\" and TimecodeStartAddress \"00:00:00:00\" after it. This goes against ST 2067-3:2020 §6.2.1.2 (timecode rate mismatch); imferno reports it as a warning.",
       "expected": {
         "code": "ST2067-3:2020:6.2.1.2/TimecodeRateMismatch",
         "severity": "Warning"
@@ -2289,7 +2289,7 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with one change: no Volume Index (VOLINDEX.xml) is written. This goes against the recommendation of ST 429-9:2014 §8 (volindex missing); imferno reports it as a notice.",
+      "description": "The App #2E 2020 base package with one change: no Volume Index (VOLINDEX.xml) is written. This goes against ST 429-9:2014 §8 (volindex missing); imferno reports it as a notice.",
       "expected": {
         "code": "ST429-9:2014:8/VolindexMissing",
         "severity": "Info"
@@ -2302,7 +2302,7 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with one change: the Volume Index (VOLINDEX.xml) ends after its first 126 bytes. This goes against the recommendation of ST 429-9:2014 §8 (malformed XML); imferno reports it as a warning.",
+      "description": "The App #2E 2020 base package with one change: the Volume Index (VOLINDEX.xml) ends after its first 126 bytes. This goes against ST 429-9:2014 §8 (malformed XML); imferno reports it as a warning.",
       "expected": {
         "code": "ST429-9:2014:8/MalformedXml",
         "severity": "Warning"
@@ -2760,7 +2760,7 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with these changes: in the picture Track File, the ColorPrimaries and TransferCharacteristic of the File Descriptor are set to the UL 060e2b34.0401010d.04010101.03060000 and the UL 060e2b34.0401010d.04010101.010a0000. This goes against the recommendation of ST 2067-21:2020 §7.5 (max CLL max FALL); imferno reports it as a notice.",
+      "description": "The App #2E 2020 base package with these changes: in the picture Track File, the ColorPrimaries and TransferCharacteristic of the File Descriptor are set to the UL 060e2b34.0401010d.04010101.03060000 and the UL 060e2b34.0401010d.04010101.010a0000. This goes against ST 2067-21:2020 §7.5 (max CLL max FALL); imferno reports it as a notice.",
       "expected": {
         "code": "ST2067-21:2020:7.5/MaxCLLMaxFALL",
         "severity": "Info"
@@ -2799,7 +2799,7 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with these changes: in the picture Track File, the ColorPrimaries, TransferCharacteristic, MasteringDisplayMaximumLuminance, MasteringDisplayMinimumLuminance, MasteringDisplayWhitePointChromaticity and MasteringDisplayPrimaries of the File Descriptor are set to the UL 060e2b34.0401010d.04010101.03060000, the UL 060e2b34.0401010d.04010101.010a0000, 1000, 1, the bytes 3d1340a4 and the bytes 3a989c408a4839d61d4c0fa0; the ApplicationIdentification of the ExtensionProperties in the CPL gets MaxCLL and MaxFALL elements after it. This goes against the recommendation of ST 2067-21:2020 Annex B.2 (mastering display primaries order); imferno reports it as a warning.",
+      "description": "The App #2E 2020 base package with these changes: in the picture Track File, the ColorPrimaries, TransferCharacteristic, MasteringDisplayMaximumLuminance, MasteringDisplayMinimumLuminance, MasteringDisplayWhitePointChromaticity and MasteringDisplayPrimaries of the File Descriptor are set to the UL 060e2b34.0401010d.04010101.03060000, the UL 060e2b34.0401010d.04010101.010a0000, 1000, 1, the bytes 3d1340a4 and the bytes 3a989c408a4839d61d4c0fa0; the ApplicationIdentification of the ExtensionProperties in the CPL gets MaxCLL and MaxFALL elements after it. This goes against ST 2067-21:2020 Annex B.2 (mastering display primaries order); imferno reports it as a warning.",
       "expected": {
         "code": "ST2067-21:2020:B.2/MasteringDisplayPrimariesOrder",
         "severity": "Warning"
@@ -2890,7 +2890,7 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with one change: in the audio Track File, the SoundCompression of the File Descriptor is set to the UL 060e2b34.0401010a.04020201.7f000000. This goes against the recommendation of ST 2067-2:2020 §5.3.3 (sound essence coding present); imferno reports it as a warning.",
+      "description": "The App #2E 2020 base package with one change: in the audio Track File, the SoundCompression of the File Descriptor is set to the UL 060e2b34.0401010a.04020201.7f000000. This goes against ST 2067-2:2020 §5.3.3 (sound essence coding present); imferno reports it as a warning.",
       "expected": {
         "code": "ST2067-2:2020:5.3.3/SoundEssenceCodingPresent",
         "severity": "Warning"
@@ -3169,7 +3169,7 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with these changes: in the picture Track File, the header partition is marked open and complete; the footer partition carries no header metadata. This goes against the recommendation of ST 377-1:2011 §6.2.4 (header partition open); imferno reports it as a warning.",
+      "description": "The App #2E 2020 base package with these changes: in the picture Track File, the header partition is marked open and complete; the footer partition carries no header metadata. This goes against ST 377-1:2011 §6.2.4 (header partition open); imferno reports it as a warning.",
       "expected": {
         "code": "ST377-1:2011:6.2.4/HeaderPartitionOpen",
         "severity": "Warning"
@@ -3459,7 +3459,7 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with one change: in the timed text Track File, in the essence, \"<span tts:color=\" is replaced with \"<span xml:lang=\"fr\" tts:color=\". This goes against the recommendation of ST 2067-2:2020 §5.4.4 (timed text span language not listed); imferno reports it as a warning.",
+      "description": "The App #2E 2020 base package with one change: in the timed text Track File, in the essence, \"<span tts:color=\" is replaced with \"<span xml:lang=\"fr\" tts:color=\". This goes against ST 2067-2:2020 §5.4.4 (timed text span language not listed); imferno reports it as a warning.",
       "expected": {
         "code": "ST2067-2:2020:5.4.4/TimedTextSpanLanguageNotListed",
         "severity": "Warning"
@@ -3472,7 +3472,7 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with one change: in the timed text Track File, the RFC5646LanguageTagList of the File Descriptor is set to \"en,fr\". This goes against the recommendation of ST 2067-2:2020 §5.4.4 (timed text listed language unused); imferno reports it as a warning.",
+      "description": "The App #2E 2020 base package with one change: in the timed text Track File, the RFC5646LanguageTagList of the File Descriptor is set to \"en,fr\". This goes against ST 2067-2:2020 §5.4.4 (timed text listed language unused); imferno reports it as a warning.",
       "expected": {
         "code": "ST2067-2:2020:5.4.4/TimedTextListedLanguageUnused",
         "severity": "Warning"
@@ -4031,7 +4031,7 @@
     },
     {
       "base": "presets/app2v2016-base",
-      "description": "The App #2 2016 base package with one change: in the picture Track File, the SubDescriptors of the File Descriptor is set to an empty list. This goes against the recommendation of ST 2067-20:2016 §6.1.2.4.1 (jpeg 2000 sub descriptor); imferno reports it as a warning.",
+      "description": "The App #2 2016 base package with one change: in the picture Track File, the SubDescriptors of the File Descriptor is set to an empty list. This goes against ST 2067-20:2016 §6.1.2.4.1 (jpeg 2000 sub descriptor); imferno reports it as a warning.",
       "expected": {
         "code": "ST2067-20:2016:6.1.2.4.1/Jpeg2000SubDescriptor",
         "severity": "Warning"
@@ -4252,7 +4252,7 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with these changes: in the picture Track File, the PictureCompression of the File Descriptor is set to the UL 060e2b34.0401010d.04010202.03010407; bytes 1 to 2 of the body of the SIZ marker segment of each JPEG 2000 codestream are set to 06 13; the Rsiz of the JPEG2000SubDescriptor is set to the bytes 0613. This goes against the recommendation of ST 2067-21:2020 §5.5.2 (J2K profile not allowed); imferno reports it as a warning.",
+      "description": "The App #2E 2020 base package with these changes: in the picture Track File, the PictureCompression of the File Descriptor is set to the UL 060e2b34.0401010d.04010202.03010407; bytes 1 to 2 of the body of the SIZ marker segment of each JPEG 2000 codestream are set to 06 13; the Rsiz of the JPEG2000SubDescriptor is set to the bytes 0613. This goes against ST 2067-21:2020 §5.5.2 (J2K profile not allowed); imferno reports it as a warning.",
       "expected": {
         "also": [
           "ST2067-21:2020:5.5.2/CodestreamProfileNotListed"
@@ -4268,7 +4268,7 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with these changes: in the picture Track File, the PictureCompression of the File Descriptor is set to the UL 060e2b34.0401010d.04010202.03010307; bytes 1 to 2 of the body of the SIZ marker segment of each JPEG 2000 codestream are set to 05 13; the Rsiz of the JPEG2000SubDescriptor is set to the bytes 0513. This goes against the recommendation of ST 2067-21:2020 §5.5.2 (J2K4K resolution); imferno reports it as a warning.",
+      "description": "The App #2E 2020 base package with these changes: in the picture Track File, the PictureCompression of the File Descriptor is set to the UL 060e2b34.0401010d.04010202.03010307; bytes 1 to 2 of the body of the SIZ marker segment of each JPEG 2000 codestream are set to 05 13; the Rsiz of the JPEG2000SubDescriptor is set to the bytes 0513. This goes against ST 2067-21:2020 §5.5.2 (J2K4K resolution); imferno reports it as a warning.",
       "expected": {
         "also": [
           "ST2067-21:2020:5.5.2/CodestreamProfileNotListed"
@@ -4284,7 +4284,7 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with these changes: in the picture Track File, the frame height is set to 1600 pixels; the PictureCompression of the File Descriptor is set to the UL 060e2b34.0401010d.04010202.03010212; bytes 1 to 2 of the body of the SIZ marker segment of each JPEG 2000 codestream are set to 04 36; the Rsiz of the JPEG2000SubDescriptor is set to the bytes 0436. This goes against the recommendation of ST 2067-21:2020 §5.5.2 (J2K2K resolution); imferno reports it as a warning.",
+      "description": "The App #2E 2020 base package with these changes: in the picture Track File, the frame height is set to 1600 pixels; the PictureCompression of the File Descriptor is set to the UL 060e2b34.0401010d.04010202.03010212; bytes 1 to 2 of the body of the SIZ marker segment of each JPEG 2000 codestream are set to 04 36; the Rsiz of the JPEG2000SubDescriptor is set to the bytes 0436. This goes against ST 2067-21:2020 §5.5.2 (J2K2K resolution); imferno reports it as a warning.",
       "expected": {
         "also": [
           "ST2067-21:2020:5.5.2/CodestreamProfileNotListed",
@@ -4301,7 +4301,7 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with these changes: in the picture Track File, the frame height is set to 2200 pixels; the PictureCompression of the File Descriptor is set to the UL 060e2b34.0401010d.04010202.03010115; bytes 1 to 2 of the body of the SIZ marker segment of each JPEG 2000 codestream are set to 01 05; the Rsiz of the JPEG2000SubDescriptor is set to the bytes 0105. This goes against the recommendation of ST 2067-21:2020 §5.5.2 (J2K bcp resolution); imferno reports it as a warning.",
+      "description": "The App #2E 2020 base package with these changes: in the picture Track File, the frame height is set to 2200 pixels; the PictureCompression of the File Descriptor is set to the UL 060e2b34.0401010d.04010202.03010115; bytes 1 to 2 of the body of the SIZ marker segment of each JPEG 2000 codestream are set to 01 05; the Rsiz of the JPEG2000SubDescriptor is set to the bytes 0105. This goes against ST 2067-21:2020 §5.5.2 (J2K bcp resolution); imferno reports it as a warning.",
       "expected": {
         "also": [
           "ST2067-21:2020:5.5.2/CodestreamProfileNotListed"
@@ -4317,7 +4317,7 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with these changes: in the picture Track File, the PictureCompression of the File Descriptor is set to the UL 060e2b34.0401010d.04010202.03010801; bytes 1 to 2 of the body of the SIZ marker segment of each JPEG 2000 codestream are set to 40 00; the Rsiz of the JPEG2000SubDescriptor is set to the bytes 4000. This goes against the recommendation of ST 2067-21:2020 §5.5.2 (J2K ht not allowed); imferno reports it as a warning.",
+      "description": "The App #2E 2020 base package with these changes: in the picture Track File, the PictureCompression of the File Descriptor is set to the UL 060e2b34.0401010d.04010202.03010801; bytes 1 to 2 of the body of the SIZ marker segment of each JPEG 2000 codestream are set to 40 00; the Rsiz of the JPEG2000SubDescriptor is set to the bytes 4000. This goes against ST 2067-21:2020 §5.5.2 (J2K ht not allowed); imferno reports it as a warning.",
       "expected": {
         "also": [
           "ST2067-21:2020:5.5.2/CodestreamProfileNotListed"
@@ -4359,7 +4359,7 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with one change: in the picture Track File, the SubDescriptors of the File Descriptor is set to an empty list. This goes against the recommendation of ST 2067-21:2020 §6.5.1 (jpeg 2000 sub descriptor); imferno reports it as a warning.",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the SubDescriptors of the File Descriptor is set to an empty list. This goes against ST 2067-21:2020 §6.5.1 (jpeg 2000 sub descriptor); imferno reports it as a warning.",
       "expected": {
         "also": [
           "ST2067-21:2020:6.5.1/Jpeg2000SubDescriptorMissing"
@@ -4375,7 +4375,7 @@
     },
     {
       "base": "presets/app2e2023-base",
-      "description": "The App #2E 2023 base package with one change: in the picture Track File, the DisplayF2Offset of the File Descriptor is set to the bytes 00000000. This goes against the recommendation of ST 2067-21:2023 §6.2.1 (display f 2 offset progressive); imferno reports it as a warning.",
+      "description": "The App #2E 2023 base package with one change: in the picture Track File, the DisplayF2Offset of the File Descriptor is set to the bytes 00000000. This goes against ST 2067-21:2023 §6.2.1 (display f 2 offset progressive); imferno reports it as a warning.",
       "expected": {
         "code": "ST2067-21:2023:6.2.1/DisplayF2OffsetProgressive",
         "severity": "Warning"
@@ -4414,7 +4414,7 @@
     },
     {
       "base": "presets/app2e2026-base",
-      "description": "The App #2E 2026 base package with these changes: in the picture Track File, the PictureCompression of the File Descriptor is set to the UL 060e2b34.0401010d.04010202.03010407; bytes 1 to 2 of the body of the SIZ marker segment of each JPEG 2000 codestream are set to 06 13; the Rsiz of the JPEG2000SubDescriptor is set to the bytes 0613. This goes against the recommendation of ST 2067-21:2026 §6.5.2 (J2K8K resolution); imferno reports it as a warning.",
+      "description": "The App #2E 2026 base package with these changes: in the picture Track File, the PictureCompression of the File Descriptor is set to the UL 060e2b34.0401010d.04010202.03010407; bytes 1 to 2 of the body of the SIZ marker segment of each JPEG 2000 codestream are set to 06 13; the Rsiz of the JPEG2000SubDescriptor is set to the bytes 0613. This goes against ST 2067-21:2026 §6.5.2 (J2K8K resolution); imferno reports it as a warning.",
       "expected": {
         "also": [
           "ST2067-21:2026:6.5.2/CodestreamProfileNotListed"
@@ -4443,7 +4443,7 @@
     },
     {
       "base": "presets/app2e2026-b12-ht-nott",
-      "description": "The App #2E 2026 \"app2e2026-b12-ht-nott\" package with these changes: in the picture Track File, the J2KExtendedCapabilities of the JPEG2000SubDescriptor is set to the bytes 0002000000000001000000020027; bytes 5 to 6 of the body of the CAP marker segment of each JPEG 2000 codestream are set to 00 27. This goes against the recommendation of ST 2067-21:2026 Annex H (ht irv parameter b recommended); imferno reports it as a warning.",
+      "description": "The App #2E 2026 \"app2e2026-b12-ht-nott\" package with these changes: in the picture Track File, the J2KExtendedCapabilities of the JPEG2000SubDescriptor is set to the bytes 0002000000000001000000020027; bytes 5 to 6 of the body of the CAP marker segment of each JPEG 2000 codestream are set to 00 27. This goes against ST 2067-21:2026 Annex H (ht irv parameter b recommended); imferno reports it as a warning.",
       "expected": {
         "code": "ST2067-21:2026:H/HtIrvParameterBRecommended",
         "severity": "Warning"
@@ -4720,7 +4720,7 @@
     },
     {
       "base": "presets/app2e2023-uhd-ht",
-      "description": "The App #2E 2023 \"app2e2023-uhd-ht\" package with these changes: in the picture Track File, bytes 5 to 6 of the body of the CAP marker segment of each JPEG 2000 codestream are set to 00 22; the J2KExtendedCapabilities of the JPEG2000SubDescriptor is set to the bytes 0002000000000001000000020022. This goes against the recommendation of ST 2067-21:2023 Annex I (ht parameter b below table); imferno reports it as a warning.",
+      "description": "The App #2E 2023 \"app2e2023-uhd-ht\" package with these changes: in the picture Track File, bytes 5 to 6 of the body of the CAP marker segment of each JPEG 2000 codestream are set to 00 22; the J2KExtendedCapabilities of the JPEG2000SubDescriptor is set to the bytes 0002000000000001000000020022. This goes against ST 2067-21:2023 Annex I (ht parameter b below table); imferno reports it as a warning.",
       "expected": {
         "code": "ST2067-21:2023:I/HtParameterBBelowTable",
         "severity": "Warning"
@@ -5233,7 +5233,7 @@
     },
     {
       "base": "presets/app2e2020-opl",
-      "description": "The App #2E 2020 \"app2e2020-opl\" package with these changes: Macro 2 in the Output Profile List gets the attribute xmlns:crop=\"http://www.smpte-ra.org/ns/2067-101/2018/crop-macro\"; Macro 2 in the Output Profile List gets the attribute xmlns:cs=\"http://www.smpte-ra.org/schemas/2067-102/2017\"; the FillColor of the OutputImageSequence of Macro 2 in the Output Profile List gets the attribute xsi:type=\"cs:xvYCC-YCbCr-10-ColorEncodingType\". This goes against the recommendation of ST 2067-102:2022 §10 (deprecated color scheme); imferno reports it as a warning.",
+      "description": "The App #2E 2020 \"app2e2020-opl\" package with these changes: Macro 2 in the Output Profile List gets the attribute xmlns:crop=\"http://www.smpte-ra.org/ns/2067-101/2018/crop-macro\"; Macro 2 in the Output Profile List gets the attribute xmlns:cs=\"http://www.smpte-ra.org/schemas/2067-102/2017\"; the FillColor of the OutputImageSequence of Macro 2 in the Output Profile List gets the attribute xsi:type=\"cs:xvYCC-YCbCr-10-ColorEncodingType\". This goes against ST 2067-102:2022 §10 (deprecated color scheme); imferno reports it as a warning.",
       "expected": {
         "code": "ST2067-102:2022:10/DeprecatedColorScheme",
         "severity": "Warning"
@@ -5337,7 +5337,7 @@
     },
     {
       "base": "presets/app2e2020-scm",
-      "description": "The App #2E 2020 \"app2e2020-scm\" package with one change: the CPLId of the SidecarAsset in the Sidecar Composition Map is set to \"urn:uuid:5d1e3c0a-7b2f-4e6a-9c4d-2a8b1f0e6d73\". This goes against the recommendation of ST 2067-9:2018 §7.3.1.1 (CPL not found); imferno reports it as a warning.",
+      "description": "The App #2E 2020 \"app2e2020-scm\" package with one change: the CPLId of the SidecarAsset in the Sidecar Composition Map is set to \"urn:uuid:5d1e3c0a-7b2f-4e6a-9c4d-2a8b1f0e6d73\". This goes against ST 2067-9:2018 §7.3.1.1 (CPL not found); imferno reports it as a warning.",
       "expected": {
         "code": "ST2067-9:2018:7.3.1.1/CplNotFound",
         "severity": "Warning"
@@ -5675,7 +5675,7 @@
     },
     {
       "base": "presets/app2e2016-iab",
-      "description": "The App #2E 2016 \"app2e2016-iab\" package with one change: in the IAB Track File, the FrameRate code of every IA frame of the bitstream is set to 1 (25 fps). This goes against the recommendation of ST 2067-201:2019 §5.9 (sample rate not bitstream frame rate); imferno reports it as a warning.",
+      "description": "The App #2E 2016 \"app2e2016-iab\" package with one change: in the IAB Track File, the FrameRate code of every IA frame of the bitstream is set to 1 (25 fps). This goes against ST 2067-201:2019 §5.9 (sample rate not bitstream frame rate); imferno reports it as a warning.",
       "expected": {
         "code": "ST2067-201:2019:5.9/SampleRateNotBitstreamFrameRate",
         "severity": "Warning"
@@ -6013,7 +6013,7 @@
     },
     {
       "base": "presets/app2e2020-iab",
-      "description": "The App #2E 2020 \"app2e2020-iab\" package with one change: in the IAB Track File, the ReferenceImageEditRate of the File Descriptor is removed. This goes against the recommendation of ST 2067-201:2026 §5.9 (reference item missing); imferno reports it as a warning.",
+      "description": "The App #2E 2020 \"app2e2020-iab\" package with one change: in the IAB Track File, the ReferenceImageEditRate of the File Descriptor is removed. This goes against ST 2067-201:2026 §5.9 (reference item missing); imferno reports it as a warning.",
       "expected": {
         "code": "ST2067-201:2026:5.9/ReferenceItemMissing",
         "severity": "Warning"
@@ -6026,7 +6026,7 @@
     },
     {
       "base": "presets/app2e2020-iab",
-      "description": "The App #2E 2020 \"app2e2020-iab\" package with one change: in the IAB Track File, the MCATitle of the IABSoundfieldLabelSubDescriptor is removed. This goes against the recommendation of ST 2067-201:2026 §5.10.3 (soundfield label item missing); imferno reports it as a warning.",
+      "description": "The App #2E 2020 \"app2e2020-iab\" package with one change: in the IAB Track File, the MCATitle of the IABSoundfieldLabelSubDescriptor is removed. This goes against ST 2067-201:2026 §5.10.3 (soundfield label item missing); imferno reports it as a warning.",
       "expected": {
         "code": "ST2067-201:2026:5.10.3/SoundfieldLabelItemMissing",
         "severity": "Warning"
@@ -6201,7 +6201,7 @@
     },
     {
       "base": "presets/app2e2020-iab",
-      "description": "The App #2E 2020 \"app2e2020-iab\" package with these changes: in the IAB Track File, the RFC5646AdditionalSpokenLanguages and MCAAdditionalLanguageAttributes of the IABSoundfieldLabelSubDescriptor are set to \"fr de\" and \"ORIGINAL\"; the ReferenceAudioAlignmentLevel of the IABEssenceDescriptor of EssenceDescriptor 4 in the CPL gets an IABMaxObjectCount element with the text \"0\" after it. This goes against the recommendation of ST 377-4:2021 §6.3.21 (additional language attributes count); imferno reports it as a warning.",
+      "description": "The App #2E 2020 \"app2e2020-iab\" package with these changes: in the IAB Track File, the RFC5646AdditionalSpokenLanguages and MCAAdditionalLanguageAttributes of the IABSoundfieldLabelSubDescriptor are set to \"fr de\" and \"ORIGINAL\"; the ReferenceAudioAlignmentLevel of the IABEssenceDescriptor of EssenceDescriptor 4 in the CPL gets an IABMaxObjectCount element with the text \"0\" after it. This goes against ST 377-4:2021 §6.3.21 (additional language attributes count); imferno reports it as a warning.",
       "expected": {
         "code": "ST377-4:2021:6.3.21/AdditionalLanguageAttributesCount",
         "severity": "Warning"
@@ -6318,7 +6318,7 @@
     },
     {
       "base": "presets/app2e2020-sadm",
-      "description": "The App #2E 2020 \"app2e2020-sadm\" package with one change: the MGASADMOperationalMode of the MGASADMVirtualTrackParameterSet of the ExtensionProperties in the CPL is set to \"urn:imferno:operational-mode-x\". This goes against the recommendation of ST 2067-203:2023 §7.1 (operational mode not recognized); imferno reports it as a warning.",
+      "description": "The App #2E 2020 \"app2e2020-sadm\" package with one change: the MGASADMOperationalMode of the MGASADMVirtualTrackParameterSet of the ExtensionProperties in the CPL is set to \"urn:imferno:operational-mode-x\". This goes against ST 2067-203:2023 §7.1 (operational mode not recognized); imferno reports it as a warning.",
       "expected": {
         "code": "ST2067-203:2023:7.1/OperationalModeNotRecognized",
         "severity": "Warning"
@@ -6435,7 +6435,7 @@
     },
     {
       "base": "presets/app2e2020-sadm",
-      "description": "The App #2E 2020 \"app2e2020-sadm\" package with one change: in the S-ADM Track File, the ReferenceImageEditRate of the File Descriptor is removed. This goes against the recommendation of ST 2067-203:2023 §5.5.1 (track file reference item missing); imferno reports it as a warning.",
+      "description": "The App #2E 2020 \"app2e2020-sadm\" package with one change: in the S-ADM Track File, the ReferenceImageEditRate of the File Descriptor is removed. This goes against ST 2067-203:2023 §5.5.1 (track file reference item missing); imferno reports it as a warning.",
       "expected": {
         "code": "ST2067-203:2023:5.5.1/TrackFileReferenceItemMissing",
         "severity": "Warning"
@@ -6565,7 +6565,7 @@
     },
     {
       "base": "presets/app2e2020-sadm",
-      "description": "The App #2E 2020 \"app2e2020-sadm\" package with one change: in the S-ADM Track File, the SADMProfileLevelULBatch of the SADMAudioMetadataSubDescriptor is removed. This goes against the recommendation of ST 2067-203:2023 §5.5.2 (SADM profile level UL batch missing); imferno reports it as a warning.",
+      "description": "The App #2E 2020 \"app2e2020-sadm\" package with one change: in the S-ADM Track File, the SADMProfileLevelULBatch of the SADMAudioMetadataSubDescriptor is removed. This goes against ST 2067-203:2023 §5.5.2 (SADM profile level UL batch missing); imferno reports it as a warning.",
       "expected": {
         "code": "ST2067-203:2023:5.5.2/SADMProfileLevelULBatchMissing",
         "severity": "Warning"
@@ -6643,7 +6643,7 @@
     },
     {
       "base": "presets/app2e2020-sadm",
-      "description": "The App #2E 2020 \"app2e2020-sadm\" package with one change: in the S-ADM Track File, the MCAContent of the MGASoundfieldGroupLabelSubDescriptor is removed. This goes against the recommendation of ST 2067-203:2023 §5.6.2 (soundfield group label item missing); imferno reports it as a warning.",
+      "description": "The App #2E 2020 \"app2e2020-sadm\" package with one change: in the S-ADM Track File, the MCAContent of the MGASoundfieldGroupLabelSubDescriptor is removed. This goes against ST 2067-203:2023 §5.6.2 (soundfield group label item missing); imferno reports it as a warning.",
       "expected": {
         "code": "ST2067-203:2023:5.6.2/SoundfieldGroupLabelItemMissing",
         "severity": "Warning"
@@ -6799,7 +6799,7 @@
     },
     {
       "base": "presets/app2e2026-adm",
-      "description": "The App #2E 2026 \"app2e2026-adm\" package with one change: the ADMOperationalMode of the ADMAudioVirtualTrackParameterSet of the ExtensionProperties in the CPL is set to \"urn:imferno:operational-mode-x\". This goes against the recommendation of ST 2067-204:2026-05 §7.1 (operational mode not recognized); imferno reports it as a warning.",
+      "description": "The App #2E 2026 \"app2e2026-adm\" package with one change: the ADMOperationalMode of the ADMAudioVirtualTrackParameterSet of the ExtensionProperties in the CPL is set to \"urn:imferno:operational-mode-x\". This goes against ST 2067-204:2026-05 §7.1 (operational mode not recognized); imferno reports it as a warning.",
       "expected": {
         "code": "ST2067-204:2026-05:7.1/OperationalModeNotRecognized",
         "severity": "Warning"
@@ -7007,7 +7007,7 @@
     },
     {
       "base": "presets/app2e2020-signed-cpl",
-      "description": "The App #2E 2020 \"app2e2020-signed-cpl\" package with one change: the X509IssuerName of the X509IssuerSerial of the X509Data of the Signer in the CPL is set to \"dnQualifier=Uyn/OYHrliKkkluimm/9Lc8G3Zc=, CN=.test-only-root, OU=test-only.imferno, O=test-only.imferno\". This goes against the recommendation of ST 2067-2:2020 §6.9 (signature issuer name not strict); imferno reports it as a warning.",
+      "description": "The App #2E 2020 \"app2e2020-signed-cpl\" package with one change: the X509IssuerName of the X509IssuerSerial of the X509Data of the Signer in the CPL is set to \"dnQualifier=Uyn/OYHrliKkkluimm/9Lc8G3Zc=, CN=.test-only-root, OU=test-only.imferno, O=test-only.imferno\". This goes against ST 2067-2:2020 §6.9 (signature issuer name not strict); imferno reports it as a warning.",
       "expected": {
         "code": "ST2067-2:2020:6.9/SignatureIssuerNameNotStrict",
         "severity": "Warning"
@@ -7384,7 +7384,7 @@
     },
     {
       "base": "presets/app2e2020-signed-cpl",
-      "description": "The App #2E 2020 \"app2e2020-signed-cpl\" package with one change: the signer certificate of the chain that signs the CPL has an unknown critical extension. This goes against the recommendation of ST 430-2:2017 §6.2 (certificate unknown critical extension); imferno reports it as a warning.",
+      "description": "The App #2E 2020 \"app2e2020-signed-cpl\" package with one change: the signer certificate of the chain that signs the CPL has an unknown critical extension. This goes against ST 430-2:2017 §6.2 (certificate unknown critical extension); imferno reports it as a warning.",
       "expected": {
         "code": "ST430-2:2017:6.2/CertificateUnknownCriticalExtension",
         "severity": "Warning"
@@ -7423,7 +7423,7 @@
     },
     {
       "base": "presets/app2e2020-signed-cpl",
-      "description": "The App #2E 2020 \"app2e2020-signed-cpl\" package with these changes: the signer certificate of the chain that signs the CPL is a CA with a path length of 0; the signer certificate of the chain that signs the CPL has the key usage keyCertSign. This goes against the recommendation of ST 430-2:2017 Annex B (certificate signing certificate is ca); imferno reports it as a notice.",
+      "description": "The App #2E 2020 \"app2e2020-signed-cpl\" package with these changes: the signer certificate of the chain that signs the CPL is a CA with a path length of 0; the signer certificate of the chain that signs the CPL has the key usage keyCertSign. This goes against ST 430-2:2017 Annex B (certificate signing certificate is ca); imferno reports it as a notice.",
       "expected": {
         "code": "ST430-2:2017:B/CertificateSigningCertificateIsCa",
         "severity": "Info"
@@ -7514,7 +7514,7 @@
     },
     {
       "base": "presets/app2e2020-signed-pkl",
-      "description": "The App #2E 2020 \"app2e2020-signed-pkl\" package with one change: the root certificate of the chain that signs the Packing List has the key usage keyCertSign,cRLSign. This goes against the recommendation of ST 430-2:2017 §5.2 (certificate ca crl sign); imferno reports it as a warning.",
+      "description": "The App #2E 2020 \"app2e2020-signed-pkl\" package with one change: the root certificate of the chain that signs the Packing List has the key usage keyCertSign,cRLSign. This goes against ST 430-2:2017 §5.2 (certificate ca crl sign); imferno reports it as a warning.",
       "expected": {
         "code": "ST430-2:2017:5.2/CertificateCaCrlSign",
         "severity": "Warning"
@@ -7527,7 +7527,7 @@
     },
     {
       "base": "presets/app2e2020-signed-cpl-signed-pkl",
-      "description": "The App #2E 2020 \"app2e2020-signed-cpl-signed-pkl\" package with one change: the signer certificate of the chain that signs the CPL carries another public key. This goes against the recommendation of ST 430-2:2017 §5.2 (certificate not unique); imferno reports it as a warning.",
+      "description": "The App #2E 2020 \"app2e2020-signed-cpl-signed-pkl\" package with one change: the signer certificate of the chain that signs the CPL carries another public key. This goes against ST 430-2:2017 §5.2 (certificate not unique); imferno reports it as a warning.",
       "expected": {
         "code": "ST430-2:2017:5.2/CertificateNotUnique",
         "severity": "Warning"
@@ -7618,7 +7618,7 @@
     },
     {
       "base": "presets/app2e2020-encrypted",
-      "description": "The App #2E 2020 \"app2e2020-encrypted\" package with these changes: in the picture Track File, encrypted triplet 1 refers to a cryptographic context that is not in the file; encrypted triplet 2 refers to a cryptographic context that is not in the file; encrypted triplet 3 refers to a cryptographic context that is not in the file. This goes against the recommendation of ST 429-6:2006 §7.3 (context link unknown); imferno reports it as a warning.",
+      "description": "The App #2E 2020 \"app2e2020-encrypted\" package with these changes: in the picture Track File, encrypted triplet 1 refers to a cryptographic context that is not in the file; encrypted triplet 2 refers to a cryptographic context that is not in the file; encrypted triplet 3 refers to a cryptographic context that is not in the file. This goes against ST 429-6:2006 §7.3 (context link unknown); imferno reports it as a warning.",
       "expected": {
         "code": "ST429-6:2006:7.3/ContextLinkUnknown",
         "severity": "Warning"
@@ -7670,7 +7670,7 @@
     },
     {
       "base": "presets/app2e2020-encrypted",
-      "description": "The App #2E 2020 \"app2e2020-encrypted\" package with one change: in the picture Track File, the SourceKey of the encrypted triplets is set to the UL 060e2b34.01020101.0f010101.01010100. This goes against the recommendation of ST 429-6:2006 §7.5 (source key not essence element); imferno reports it as a warning.",
+      "description": "The App #2E 2020 \"app2e2020-encrypted\" package with one change: in the picture Track File, the SourceKey of the encrypted triplets is set to the UL 060e2b34.01020101.0f010101.01010100. This goes against ST 429-6:2006 §7.5 (source key not essence element); imferno reports it as a warning.",
       "expected": {
         "code": "ST429-6:2006:7.5/SourceKeyNotEssenceElement",
         "severity": "Warning"
@@ -7722,7 +7722,7 @@
     },
     {
       "base": "presets/app2e2020-encrypted",
-      "description": "The App #2E 2020 \"app2e2020-encrypted\" package with these changes: in the picture Track File, the SequenceNumber of encrypted triplet 1 is set to 2; the SequenceNumber of encrypted triplet 2 is set to 3; the SequenceNumber of encrypted triplet 3 is set to 4. This goes against the recommendation of ST 429-6:2006 §7.9 (sequence number first not one); imferno reports it as a warning.",
+      "description": "The App #2E 2020 \"app2e2020-encrypted\" package with these changes: in the picture Track File, the SequenceNumber of encrypted triplet 1 is set to 2; the SequenceNumber of encrypted triplet 2 is set to 3; the SequenceNumber of encrypted triplet 3 is set to 4. This goes against ST 429-6:2006 §7.9 (sequence number first not one); imferno reports it as a warning.",
       "expected": {
         "code": "ST429-6:2006:7.9/SequenceNumberFirstNotOne",
         "severity": "Warning"
@@ -7735,7 +7735,7 @@
     },
     {
       "base": "presets/app2e2020-integrity",
-      "description": "The App #2E 2020 \"app2e2020-integrity\" package with one change: in the picture Track File, the MIC is computed with a 128-bit key. This goes against the recommendation of ST 429-6:2006 §7.10 (MIC key derivation); imferno reports it as a warning.",
+      "description": "The App #2E 2020 \"app2e2020-integrity\" package with one change: in the picture Track File, the MIC is computed with a 128-bit key. This goes against ST 429-6:2006 §7.10 (MIC key derivation); imferno reports it as a warning.",
       "expected": {
         "code": "ST429-6:2006:7.10/MicKeyDerivation",
         "severity": "Warning"
@@ -8294,7 +8294,7 @@
     },
     {
       "base": "presets/app2e2020-unplayed",
-      "description": "The App #2E 2020 \"app2e2020-unplayed\" package with one change: the Id of the audio Track File that no CPL plays in the Packing List is set to \"urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\". This goes against the recommendation of ST 2067-2:2020 §8.3 (unresolved UUID); imferno reports it as a warning.",
+      "description": "The App #2E 2020 \"app2e2020-unplayed\" package with one change: the Id of the audio Track File that no CPL plays in the Packing List is set to \"urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\". This goes against ST 2067-2:2020 §8.3 (unresolved UUID); imferno reports it as a warning.",
       "expected": {
         "code": "ST2067-2:2020:8.3/UnresolvedUuid",
         "severity": "Warning"
@@ -8463,7 +8463,7 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with these changes: in the timed text Track File, a font resource for the family \"JetBrains Mono\" (as application/x-font-opentype) is added; in the essence, \"<p begin=\" is replaced with \"<p tts:fontFamily=\"JetBrains Mono\" begin=\". This goes against the recommendation of ST 2067-2:2020 §5.4.6 (font media type legacy); imferno reports it as a notice.",
+      "description": "The App #2E 2020 base package with these changes: in the timed text Track File, a font resource for the family \"JetBrains Mono\" (as application/x-font-opentype) is added; in the essence, \"<p begin=\" is replaced with \"<p tts:fontFamily=\"JetBrains Mono\" begin=\". This goes against ST 2067-2:2020 §5.4.6 (font media type legacy); imferno reports it as a notice.",
       "expected": {
         "code": "ST2067-2:2020:5.4.6/FontMediaTypeLegacy",
         "severity": "Info"
@@ -8528,7 +8528,7 @@
     },
     {
       "base": "presets/app2e2020-stereo",
-      "description": "The App #2E 2020 \"app2e2020-stereo\" package with these changes: the Segment in the CPL is duplicated, and the copy gets new Ids; the LeftEye of the Resource of the MainImageSequence of Segment 2 in the CPL is removed; the RightEye of the Resource of the MainImageSequence of Segment 2 in the CPL is removed; the Resource of the MainImageSequence of Segment 2 in the CPL gets the attribute xsi:type=\"TrackFileResourceType\"; the SourceDuration of the Resource of the MainImageSequence of Segment 2 in the CPL gets SourceEncoding and TrackFileId elements after it; the SourceEncoding of the Resource of the MainImageSequence of Segment 2 in the CPL is given the text of the SourceEncoding of the LeftEye of the Resource of the MainImageSequence in the CPL; the TrackFileId of the Resource of the MainImageSequence of Segment 2 in the CPL is given the text of the TrackFileId of the LeftEye of the Resource of the MainImageSequence in the CPL. This goes against the recommendation of ST 2067-2:2020 §6.3.1 (monoscopic resource in stereoscopic composition); imferno reports it as a warning.",
+      "description": "The App #2E 2020 \"app2e2020-stereo\" package with these changes: the Segment in the CPL is duplicated, and the copy gets new Ids; the LeftEye of the Resource of the MainImageSequence of Segment 2 in the CPL is removed; the RightEye of the Resource of the MainImageSequence of Segment 2 in the CPL is removed; the Resource of the MainImageSequence of Segment 2 in the CPL gets the attribute xsi:type=\"TrackFileResourceType\"; the SourceDuration of the Resource of the MainImageSequence of Segment 2 in the CPL gets SourceEncoding and TrackFileId elements after it; the SourceEncoding of the Resource of the MainImageSequence of Segment 2 in the CPL is given the text of the SourceEncoding of the LeftEye of the Resource of the MainImageSequence in the CPL; the TrackFileId of the Resource of the MainImageSequence of Segment 2 in the CPL is given the text of the TrackFileId of the LeftEye of the Resource of the MainImageSequence in the CPL. This goes against ST 2067-2:2020 §6.3.1 (monoscopic resource in stereoscopic composition); imferno reports it as a warning.",
       "expected": {
         "code": "ST2067-2:2020:6.3.1/MonoscopicResourceInStereoscopicComposition",
         "severity": "Warning"

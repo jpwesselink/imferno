@@ -569,6 +569,7 @@ mutations/st377-4-2021/additional-spoken-languages-syntax	6061f277	b7666b9256612
 mutations/st377-4-2021/additional-spoken-languages-without-language	fa47acf4	a8af4bb2b8bd5cb03380b09c37f1d2466ae77b0f8313ecfaa2c422cbb4837711
 mutations/st377-4-2021/mca-content-without-use-class	4041b12c	4bfccaf603590b8109b543b5ae34d2987fb969ff72961c093f8ed769e54f2136
 mutations/st377-4-2021/mca-partition-number-kind-unpaired	1d01d053	716f0f0b9d3d9cbda7034e5e76f12f44c7bb632a71b2facabb54f32a313d40ed
+mutations/st377-4-2021/mca-partition-number-kind-unpaired-iab-assumed	a88f1f74	a792bb245b4c20726d43a6e64c66ca439d50764c6cd39e4fc0009aa75e425476
 mutations/st377-4-2021/mca-use-class-without-content	73c18e97	8c835b5a7360ab35c7241eee68ee1cf661770ac99733de7ad3d63ac9c8cbddd3
 mutations/st377-4-2021/spoken-language-attribute-without-language	329c1a1f	59543ac66dd7d17e0639d24969f7cfee2fedc2ecd7e2dc2ac729824dd419ade1
 mutations/st429-6-2006/cipher-algorithm-not-listed	69440607	4161443b773d567c7bc2699babd6e68c7f4912c9ef00260b93a847b4c51b1442

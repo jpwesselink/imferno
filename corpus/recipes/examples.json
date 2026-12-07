@@ -6100,7 +6100,20 @@
       "name": "mutations/st377-4-2021/mca-partition-number-kind-unpaired",
       "rule": "MCA Partition Number shall be present if and only if MCA Partition Kind is present (2021 §6.3.12): a label carries one of the two without the other.",
       "standard": "ST 377-4:2021",
-      "title": "MCA partition number kind unpaired"
+      "title": "MCA partition number kind unpaired (changed: MCAPartitionKind, preset app2e2020-iab)"
+    },
+    {
+      "base": "presets/app2e2020-iab",
+      "description": "The App #2E 2020 \"app2e2020-iab\" package with one change: in the IAB Track File, the MCAPartitionKind of the IABSoundfieldLabelSubDescriptor is set to \"REEL\". This breaks ST 377-4:2021 §6.3.12 (MCA partition number kind unpaired), reported as an error.",
+      "expected": {
+        "code": "ST377-4:2021:6.3.12/MCAPartitionNumberKindUnpaired",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-4-2021/mca-partition-number-kind-unpaired-iab-assumed",
+      "rule": "MCA Partition Number shall be present if and only if MCA Partition Kind is present (2021 §6.3.12): a label carries one of the two without the other.",
+      "standard": "ST 377-4:2021",
+      "title": "MCA partition number kind unpaired (changed: iab assumed)"
     },
     {
       "base": "presets/app2e2020-iab",

@@ -224,7 +224,9 @@ fn isxd_track_file_with_another_essence_container_ul() {
 /// EssenceContainers "Batch shall contain all values that appear in the
 /// Essence Container Property of all File Descriptors". The batches with
 /// the UL changed no longer contain the descriptor's Table 3 UL.
-/// `ISXD/CompleteIMP` is ST 2067-2:2020, so ST 377-1:2011.
+/// `ISXD/CompleteIMP` is ST 2067-2:2020 (ST 377-1:2011), and an ISXD
+/// Track File follows ST 2067-202:2023, which cites ST 377-1:2019: the
+/// newest, announced.
 #[test]
 fn isxd_track_file_with_batches_missing_the_descriptor_ul() {
     let Some(pkg) = isxd_package_patched(false, true) else {
@@ -235,9 +237,9 @@ fn isxd_track_file_with_batches_missing_the_descriptor_ul() {
         container_codes(&issues),
         [
             // The header and the footer partition pack.
-            "ST377-1:2011:7.1/PartitionEssenceContainersIncomplete",
-            "ST377-1:2011:7.1/PartitionEssenceContainersIncomplete",
-            "ST377-1:2011:A.2/PrefaceEssenceContainersIncomplete",
+            "ST377-1:2019:7.1/PartitionEssenceContainersIncomplete",
+            "ST377-1:2019:7.1/PartitionEssenceContainersIncomplete",
+            "ST377-1:2019:A.2/PrefaceEssenceContainersIncomplete",
         ],
         "{issues:#?}"
     );
@@ -256,9 +258,9 @@ fn isxd_track_file_with_another_descriptor_ul() {
         container_codes(&issues),
         [
             "ST2067-202:2023:9.1/EssenceContainerInvalid",
-            "ST377-1:2011:7.1/PartitionEssenceContainersIncomplete",
-            "ST377-1:2011:7.1/PartitionEssenceContainersIncomplete",
-            "ST377-1:2011:A.2/PrefaceEssenceContainersIncomplete",
+            "ST377-1:2019:7.1/PartitionEssenceContainersIncomplete",
+            "ST377-1:2019:7.1/PartitionEssenceContainersIncomplete",
+            "ST377-1:2019:A.2/PrefaceEssenceContainersIncomplete",
         ],
         "{issues:#?}"
     );

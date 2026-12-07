@@ -1,0 +1,30 @@
+format = 5
+name = "mca-partition-number-kind-unpaired-iab-assumed"
+case = "mutations/st377-4-2021/mca-partition-number-kind-unpaired-iab-assumed"
+seed = 16
+description = 'The App #2E 2020 "app2e2020-iab" package with one change: in the IAB Track File, the MCAPartitionKind of the IABSoundfieldLabelSubDescriptor is set to "REEL". This breaks ST 377-4:2021 §6.3.12 (MCA partition number kind unpaired), reported as an error.'
+expect = "ST377-4:2021:6.3.12/MCAPartitionNumberKindUnpaired Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[track_file]]
+role = "iab"
+kind = "iab"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text", "iab"]
+
+[[mutation]]
+target = "trackfile/iab/item/IABSoundfieldLabelSubDescriptor/MCAPartitionKind"
+value = "hex:005200450045004c"

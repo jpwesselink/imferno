@@ -949,83 +949,246 @@ fn iab_editions_citing_st2067_3(cpl: St2067_3Edition) -> Option<Vec<St2067_201Ed
     }
 }
 
+/// An ST 2067 plug-in whose rules apply to an MXF track file: a Virtual
+/// Track of that plug-in references the file. Each cites ST 377-1:2019
+/// (ST 2067-202:2023 and ST 2067-203:2023 dated; ST 2067-204:2026-05
+/// undated, which it reads as the edition current at its publication:
+/// ST 377-1:2019) and no ST 377-4 edition.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum MxfPlugin {
+    /// ST 2067-202:2023 (ISXD Track File).
+    Isxd,
+    /// ST 2067-203:2023 (MGA S-ADM Track File).
+    Sadm,
+    /// ST 2067-204:2026-05 (ADM Track File).
+    Adm,
+}
+
+impl MxfPlugin {
+    /// `ST 2067-202:2023`.
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Isxd => "ST 2067-202:2023",
+            Self::Sadm => "ST 2067-203:2023",
+            Self::Adm => "ST 2067-204:2026-05",
+        }
+    }
+}
+
+/// The specs that cite an edition of `E`'s spec for an MXF track file, for
+/// the notice when they disagree.
+struct Cites<E> {
+    /// (spec that cites, edition it cites).
+    by: Vec<(String, E)>,
+    /// How a citation was read, when it is not a plain dated reference.
+    notes: Vec<String>,
+}
+
+impl<E: Edition + Ord> Cites<E> {
+    fn new() -> Self {
+        Self {
+            by: Vec::new(),
+            notes: Vec::new(),
+        }
+    }
+
+    fn add(&mut self, by: impl Into<String>, edition: E) {
+        self.by.push((by.into(), edition));
+    }
+
+    fn evidence(&self) -> Vec<Evidence<E>> {
+        self.by
+            .iter()
+            .map(|(by, e)| Evidence::one(*e, format!("{by} references {}", label_of(*e))))
+            .collect()
+    }
+
+    /// The edition for `subject`: the one they all cite, else the newest,
+    /// announced in a plain sentence (`ST 377-1:2019 applied to this MXF
+    /// file: ST 2067-202:2023 cites it and ST 2067-2:2020 cites :2011; the
+    /// newer is used.`).
+    fn resolve(&self, subject: &str) -> EditionChoice<E> {
+        let mut choice = resolve(subject, "", E::all(), &self.evidence());
+        if choice.determined {
+            return choice;
+        }
+        let edition = choice.edition;
+        let cite = |by: &[&str]| {
+            let by: Vec<String> = by.iter().map(|s| s.to_string()).collect();
+            let verb = if by.len() > 1 { "cite" } else { "cites" };
+            format!("{} {verb}", and_list(&by))
+        };
+        let winners: Vec<&str> = self
+            .by
+            .iter()
+            .filter(|(_, e)| *e == edition)
+            .map(|(b, _)| b.as_str())
+            .collect();
+        let mut others: Vec<E> = self
+            .by
+            .iter()
+            .map(|(_, e)| *e)
+            .filter(|e| *e != edition)
+            .collect();
+        others.sort();
+        others.dedup();
+        let mut parts = vec![format!("{} it", cite(&winners))];
+        for other in &others {
+            let by: Vec<&str> = self
+                .by
+                .iter()
+                .filter(|(_, e)| e == other)
+                .map(|(b, _)| b.as_str())
+                .collect();
+            parts.push(format!("{} :{}", cite(&by), other.label()));
+        }
+        let mut message = format!(
+            "{} applied to {subject}: {}; the {} is used.",
+            label_of(edition),
+            and_list(&parts),
+            if others.len() > 1 { "newest" } else { "newer" },
+        );
+        for n in &self.notes {
+            message.push(' ');
+            message.push_str(n);
+            message.push('.');
+        }
+        choice.assumed = Some(message);
+        choice
+    }
+}
+
 /// The ST 377-1 and ST 377-4 editions applied to an MXF track file.
 ///
 /// MXF carries no namespace; the editions come from the dated normative
 /// references of the specs whose rules apply to the file: ST 2067-2 (every
 /// edition references ST 377-1:2011; 2020 references ST 377-4:2012, 2013
-/// and 2016 reference "ST 377-4:2011", read as ST 377-4:2012) and, for an IAB track file, ST 2067-201 (2019: 377-1:2011 and
-/// 377-4:2012; 2021: 377-1:2019 and 377-4:2012; 2026: 377-1:2019 and
-/// 377-4:2021). See [`resolve`].
+/// and 2016 reference "ST 377-4:2011", read as ST 377-4:2012), for an IAB
+/// track file ST 2067-201 (2019: 377-1:2011 and 377-4:2012; 2021:
+/// 377-1:2019 and 377-4:2012; 2026: 377-1:2019 and 377-4:2021), and for an
+/// ISXD, S-ADM or ADM track file its plug-in ([`MxfPlugin`]: 377-1:2019).
+/// When these disagree the newest is applied and
+/// [`EditionChoice::assumed`] says which spec cites what (the caller
+/// announces it when the file has findings of that spec).
+///
+/// `iab` is the ST 2067-201 edition and whether it is determined. An
+/// assumed one still decides the editions it cites: the file is checked
+/// against that one ST 2067-201 edition, so against what it cites. When
+/// that changes an edition, one notice (on ST 377-1 when it changes, else
+/// on ST 377-4) names the editions applied because of the assumption.
 pub fn mxf_editions(
     subject: &str,
     cores: &[St2067_2Edition],
-    iab: Option<St2067_201Edition>,
+    iab: Option<(St2067_201Edition, bool)>,
+    plugins: &[MxfPlugin],
 ) -> (EditionChoice<St377_1Edition>, EditionChoice<St377_4Edition>) {
     use St2067_201Edition as Iab;
     let mut cores = cores.to_vec();
     cores.sort();
     cores.dedup();
-    let mut e1 = Vec::new();
-    let mut e4 = Vec::new();
+    let mut e1 = Cites::new();
+    let mut e4 = Cites::new();
     if cores.is_empty() {
         // No determined ST 2067-2 edition is known, but the file is in an
         // IMP and every ST 2067-2 edition cites the same editions.
-        e1.push(Evidence::one(
-            St377_1Edition::V2011,
-            "every ST 2067-2 edition references ST 377-1:2011",
-        ));
-        e4.push(Evidence::one(
-            St377_4Edition::V2012,
-            "every ST 2067-2 edition references ST 377-4:2012 (2013 and 2016 as \"2011\")",
-        ));
+        e1.add("every ST 2067-2 edition", St377_1Edition::V2011);
+        e4.add("every ST 2067-2 edition", St377_4Edition::V2012);
+        e4.notes.push(
+            "ST 2067-2:2013 and :2016 cite \"ST 377-4:2011\", read as ST 377-4:2012".to_string(),
+        );
     }
     // ST 2067-2:2020 cites ST 377-4:2012. ST 2067-2:2013 and :2016 cite
     // "ST 377-4:2011", which never existed: ST 377-4 was approved on
     // 14 March 2012 and :2012 is its first edition, so the citation is read
     // as ST 377-4:2012 (JP, C17). It determines the edition; no notice.
     for core in cores {
-        let core_label = core.label();
-        e1.push(Evidence::one(
-            St377_1Edition::V2011,
-            format!("ST 2067-2:{core_label} references ST 377-1:2011"),
-        ));
-        let e4_what = if core == St2067_2Edition::V2020 {
-            "ST 2067-2:2020 references ST 377-4:2012".to_string()
-        } else {
-            format!(
-                "ST 2067-2:{core_label} references \"ST 377-4:2011\", read as ST 377-4:2012 \
-                 (the only edition that existed)"
-            )
-        };
-        e4.push(Evidence::one(St377_4Edition::V2012, e4_what));
+        let by = format!("ST 2067-2:{}", core.label());
+        e1.add(by.clone(), St377_1Edition::V2011);
+        e4.add(by.clone(), St377_4Edition::V2012);
+        if core != St2067_2Edition::V2020 {
+            e4.notes.push(format!(
+                "{by} cites \"ST 377-4:2011\", read as ST 377-4:2012"
+            ));
+        }
     }
-    if let Some(iab) = iab {
-        let (one, four) = match iab {
-            Iab::V2019 => (St377_1Edition::V2011, St377_4Edition::V2012),
-            Iab::V2021 => (St377_1Edition::V2019, St377_4Edition::V2012),
-            Iab::V2026 => (St377_1Edition::V2019, St377_4Edition::V2021),
-        };
-        let iab_label = iab.label();
-        e1.push(Evidence::one(
-            one,
-            format!(
-                "ST 2067-201:{iab_label} references ST 377-1:{}",
-                one.label()
-            ),
-        ));
-        e4.push(Evidence::one(
-            four,
-            format!(
-                "ST 2067-201:{iab_label} references ST 377-4:{}",
-                four.label()
-            ),
-        ));
+    let mut plugins = plugins.to_vec();
+    plugins.sort();
+    plugins.dedup();
+    for plugin in plugins {
+        e1.add(plugin.label(), St377_1Edition::V2019);
+        if plugin == MxfPlugin::Adm {
+            e1.notes.push(
+                "ST 2067-204:2026-05 cites ST 377-1 undated, read as ST 377-1:2019, the \
+                 edition current at its publication"
+                    .to_string(),
+            );
+        }
     }
-    (
-        resolve(subject, "", St377_1Edition::ALL, &e1),
-        resolve(subject, "", St377_4Edition::ALL, &e4),
-    )
+    let Some((iab, iab_determined)) = iab else {
+        return (e1.resolve(subject), e4.resolve(subject));
+    };
+    let (one, four) = match iab {
+        Iab::V2019 => (St377_1Edition::V2011, St377_4Edition::V2012),
+        Iab::V2021 => (St377_1Edition::V2019, St377_4Edition::V2012),
+        Iab::V2026 => (St377_1Edition::V2019, St377_4Edition::V2021),
+    };
+    let iab_label = iab.label();
+    let b1 = e1.resolve(subject);
+    let b4 = e4.resolve(subject);
+    e1.add(format!("ST 2067-201:{iab_label}"), one);
+    e4.add(format!("ST 2067-201:{iab_label}"), four);
+    let c1 = e1.resolve(subject);
+    let c4 = e4.resolve(subject);
+    if iab_determined {
+        return (c1, c4);
+    }
+    // An assumed ST 2067-201 edition: an edition it does not change keeps
+    // what the other specs give (and their notice); the ones it changes
+    // share one notice that names the assumption.
+    let (changed1, changed4) = (c1.edition != b1.edition, c4.edition != b4.edition);
+    let mut applied = Vec::new();
+    let mut otherwise = Vec::new();
+    if changed1 {
+        applied.push(label_of(c1.edition));
+        otherwise.push(label_of(b1.edition));
+    }
+    if changed4 {
+        applied.push(label_of(c4.edition));
+        otherwise.push(label_of(b4.edition));
+    }
+    let message = (!applied.is_empty()).then(|| {
+        format!(
+            "{} {} applied to {subject} because ST 2067-201:{iab_label} is assumed for it and \
+             cites {}. Without that assumption it would be checked against {}. Why \
+             ST 2067-201:{iab_label} was assumed is in its own EditionAssumed notice; if you \
+             know the edition, pin it ({}).",
+            applied.join(" and "),
+            if applied.len() > 1 { "were" } else { "was" },
+            if applied.len() > 1 { "them" } else { "it" },
+            otherwise.join(" and "),
+            PinOption::Iab.name(),
+        )
+    });
+    let out1 = if changed1 {
+        EditionChoice {
+            determined: false,
+            assumed: message.clone(),
+            ..c1
+        }
+    } else {
+        b1
+    };
+    let out4 = if changed4 {
+        EditionChoice {
+            determined: false,
+            // One notice for both.
+            assumed: if changed1 { None } else { message },
+            ..c4
+        }
+    } else {
+        b4
+    };
+    (out1, out4)
 }
 
 /// The ST 2067-201 edition of the IAB rules applied to a CPL (and to the
@@ -2024,29 +2187,51 @@ mod tests {
         use St2067_201Edition as Iab;
         // Every ST 2067-2 edition references ST 377-1:2011; 2020 references
         // ST 377-4:2012.
-        let (one, four) = mxf_editions("f", &[St2067_2Edition::V2020], None);
+        let (one, four) = mxf_editions("f", &[St2067_2Edition::V2020], None, &[]);
         assert_eq!((one.edition, one.assumed), (St377_1Edition::V2011, None));
         assert_eq!((four.edition, four.assumed), (St377_4Edition::V2012, None));
         // 2013 and 2016 cite "ST 377-4:2011", read as ST 377-4:2012 (JP):
         // determined, no notice.
         for core in [St2067_2Edition::V2013, St2067_2Edition::V2016] {
-            let (_, four) = mxf_editions("f", &[core], None);
+            let (_, four) = mxf_editions("f", &[core], None, &[]);
             assert_eq!((four.edition, four.assumed), (St377_4Edition::V2012, None));
         }
         // IAB 2026 references ST 377-1:2019 / 377-4:2021; with ST 2067-2's
         // 377-1:2011 that conflicts: newest, announced.
-        let (one, four) = mxf_editions("f", &[St2067_2Edition::V2020], Some(Iab::V2026));
+        let (one, four) = mxf_editions(
+            "f",
+            &[St2067_2Edition::V2020],
+            Some((Iab::V2026, true)),
+            &[],
+        );
         assert_eq!(one.edition, St377_1Edition::V2019);
-        assert!(one.assumed.unwrap().contains("the evidence does not agree"));
+        assert_eq!(
+            one.assumed.as_deref(),
+            Some(
+                "ST 377-1:2019 applied to f: ST 2067-201:2026 cites it and ST 2067-2:2020 \
+                 cites :2011; the newer is used."
+            )
+        );
         assert_eq!(four.edition, St377_4Edition::V2021);
-        assert!(four.assumed.is_some());
+        assert_eq!(
+            four.assumed.as_deref(),
+            Some(
+                "ST 377-4:2021 applied to f: ST 2067-201:2026 cites it and ST 2067-2:2020 \
+                 cites :2012; the newer is used."
+            )
+        );
         // IAB 2019 agrees with ST 2067-2:2020.
-        let (one, four) = mxf_editions("f", &[St2067_2Edition::V2020], Some(Iab::V2019));
+        let (one, four) = mxf_editions(
+            "f",
+            &[St2067_2Edition::V2020],
+            Some((Iab::V2019, true)),
+            &[],
+        );
         assert_eq!((one.edition, one.assumed), (St377_1Edition::V2011, None));
         assert_eq!((four.edition, four.assumed), (St377_4Edition::V2012, None));
         // No determined ST 2067-2 edition: every edition cites ST 377-1:2011
         // and (read as) ST 377-4:2012, so the file's editions are still known.
-        let (one, four) = mxf_editions("f", &[], None);
+        let (one, four) = mxf_editions("f", &[], None, &[]);
         assert_eq!((one.edition, one.determined), (St377_1Edition::V2011, true));
         assert_eq!(
             (four.edition, four.determined),
@@ -2059,9 +2244,110 @@ mod tests {
             St2067_2Edition::V2016,
             St2067_2Edition::V2020,
         ];
-        let (one, four) = mxf_editions("f", &all, None);
+        let (one, four) = mxf_editions("f", &all, None, &[]);
         assert_eq!((one.edition, one.assumed), (St377_1Edition::V2011, None));
         assert_eq!((four.edition, four.assumed), (St377_4Edition::V2012, None));
+    }
+
+    /// An assumed ST 2067-201 edition decides the ST 377 editions it cites,
+    /// as a determined one does, with one notice naming them.
+    #[test]
+    fn assumed_iab_edition_applies_its_cited_mxf_editions() {
+        use St2067_201Edition as Iab;
+        let core = [St2067_2Edition::V2020];
+        // Assumed :2026 cites ST 377-1:2019 and ST 377-4:2021: the same
+        // editions as a determined :2026.
+        let (one, four) = mxf_editions("f", &core, Some((Iab::V2026, false)), &[]);
+        let (d1, d4) = mxf_editions("f", &core, Some((Iab::V2026, true)), &[]);
+        assert_eq!((one.edition, four.edition), (d1.edition, d4.edition));
+        assert_eq!(
+            (one.edition, four.edition),
+            (St377_1Edition::V2019, St377_4Edition::V2021)
+        );
+        assert!(!one.determined && !four.determined);
+        // One notice for both, naming the editions and the assumption.
+        let why = one.assumed.expect("announced");
+        assert_eq!(four.assumed, None);
+        assert!(
+            why.starts_with(
+                "ST 377-1:2019 and ST 377-4:2021 were applied to f because \
+                 ST 2067-201:2026 is assumed for it"
+            ),
+            "{why}"
+        );
+        assert!(
+            why.contains("checked against ST 377-1:2011 and ST 377-4:2012"),
+            "{why}"
+        );
+        assert!(why.contains("iabSpec / --iab-spec"), "{why}");
+        // Assumed :2021 changes only ST 377-1 (it cites ST 377-4:2012, as
+        // ST 2067-2:2020 does).
+        let (one, four) = mxf_editions("f", &core, Some((Iab::V2021, false)), &[]);
+        assert_eq!(one.edition, St377_1Edition::V2019);
+        let why = one.assumed.expect("announced");
+        assert!(
+            why.starts_with("ST 377-1:2019 was applied to f because ST 2067-201:2021"),
+            "{why}"
+        );
+        assert_eq!((four.edition, four.assumed), (St377_4Edition::V2012, None));
+        // Assumed :2019 cites what ST 2067-2 cites: nothing changes, no
+        // notice.
+        let (one, four) = mxf_editions(
+            "f",
+            &[St2067_2Edition::V2016],
+            Some((Iab::V2019, false)),
+            &[],
+        );
+        assert_eq!((one.edition, one.assumed), (St377_1Edition::V2011, None));
+        assert_eq!((four.edition, four.assumed), (St377_4Edition::V2012, None));
+        // No determined ST 2067-2 edition: an assumed :2026 still decides.
+        let (one, four) = mxf_editions("f", &[], Some((Iab::V2026, false)), &[]);
+        assert_eq!(
+            (one.edition, four.edition),
+            (St377_1Edition::V2019, St377_4Edition::V2021)
+        );
+    }
+
+    /// ST 2067-202:2023, -203:2023 and -204:2026-05 cite ST 377-1:2019; with
+    /// ST 2067-2's ST 377-1:2011 that disagrees: the newest, announced, as
+    /// for a determined ST 2067-201:2026.
+    #[test]
+    fn plugin_track_files_follow_st377_1_2019() {
+        for plugin in [MxfPlugin::Isxd, MxfPlugin::Sadm, MxfPlugin::Adm] {
+            let (one, four) = mxf_editions("f", &[St2067_2Edition::V2020], None, &[plugin]);
+            assert_eq!(one.edition, St377_1Edition::V2019, "{plugin:?}");
+            let why = one.assumed.expect("announced");
+            assert!(
+                why.starts_with(&format!(
+                    "ST 377-1:2019 applied to f: {} cites it and ST 2067-2:2020 cites :2011; \
+                     the newer is used.",
+                    plugin.label()
+                )),
+                "{why}"
+            );
+            // No plug-in cites ST 377-4.
+            assert_eq!((four.edition, four.assumed), (St377_4Edition::V2012, None));
+        }
+        // ST 2067-204 cites ST 377-1 undated, read at its publication.
+        let (one, _) = mxf_editions("f", &[], None, &[MxfPlugin::Adm]);
+        assert!(one
+            .assumed
+            .unwrap()
+            .contains("ST 2067-204:2026-05 cites ST 377-1 undated, read as ST 377-1:2019"));
+        // With an assumed IAB edition that cites ST 377-1:2019 too, the
+        // plug-in already set it: only ST 377-4 follows from the
+        // assumption, and the ST 377-1 notice stays the plug-in's.
+        let (one, four) = mxf_editions(
+            "f",
+            &[St2067_2Edition::V2020],
+            Some((St2067_201Edition::V2026, false)),
+            &[MxfPlugin::Isxd],
+        );
+        assert!(one.assumed.unwrap().contains("ST 2067-202:2023 cites it"));
+        assert!(four
+            .assumed
+            .unwrap()
+            .starts_with("ST 377-4:2021 was applied to f because ST 2067-201:2026"));
     }
 
     #[test]

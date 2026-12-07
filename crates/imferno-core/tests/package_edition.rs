@@ -688,9 +688,10 @@ fn pin_not_applied_is_reported_once_per_package() {
 /// A core pin on IAB/CompleteIMP (its own core: ST 2067-2:2016, so
 /// ST 2067-201:2019). Pinning 2016 changes nothing for the IAB file (no MXF
 /// notice); pinning 2020 leaves ST 2067-201:2021 / :2026 (newest applied,
-/// announced with the pin and the overridden evidence), which changes the
-/// IAB file's editions: the file gets an EditionPinned, and the package
-/// notice names the pin.
+/// announced with the pin and the overridden evidence). The assumed
+/// ST 2067-201:2026, not the pin, changes the IAB file's ST 377 editions:
+/// the file gets one EditionAssumed naming that cause and no EditionPinned,
+/// and the package notice names the pin.
 #[test]
 fn core_pin_on_an_iab_package() {
     let pkg = package("IAB/CompleteIMP");
@@ -733,29 +734,32 @@ fn core_pin_on_an_iab_package() {
     let mxf: Vec<_> = n
         .iter()
         .filter(|i| {
-            i.is(&imferno::EditionPinned)
-                && i.location
-                    .file
-                    .as_deref()
-                    .is_some_and(|f| f.extension().is_some_and(|e| e == "mxf"))
+            i.location
+                .file
+                .as_deref()
+                .is_some_and(|f| f.extension().is_some_and(|e| e == "mxf"))
         })
         .collect();
-    assert_eq!(mxf.len(), 1, "the IAB file only: {n:#?}");
-    // The IAB edition is assumed (the CPL says so), not set by the pin.
+    // One notice, on the IAB file: the editions come from the assumed IAB
+    // edition (the CPL says why it is assumed), not from the pin, which
+    // cites ST 377-1:2011 and ST 377-4:2012.
+    assert_eq!(mxf.len(), 1, "one notice, the IAB file's: {n:#?}");
+    assert!(mxf[0].is(&imferno::EditionAssumed), "{n:#?}");
     let m = &mxf[0].full_text();
     assert!(
         m.starts_with(
-            "ST 377-1:2011 and ST 377-4:2012 applied: follow from the ST 2067-2:2020 pin \
-             (coreSpec / --core-spec)"
+            "ST 377-1:2019 and ST 377-4:2021 were applied to this MXF file because \
+             ST 2067-201:2026 is assumed for it and cites them."
         ),
         "{m}"
     );
     assert!(
-        m.contains("ST 2067-201:2026 assumed (newest of ST 2067-201:2021 and ST 2067-201:2026)"),
+        m.contains(
+            "Without that assumption it would be checked against ST 377-1:2011 and ST 377-4:2012"
+        ),
         "{m}"
     );
-    assert!(!m.contains("ST 2067-201:2026 applied"), "{m}");
-    assert!(m.contains("ST 2067-201:2019"), "without pins: {m}");
+    assert!(!m.contains("ST 2067-2:2020"), "{m}");
     // ST 2067-2:2016: the same editions as without pins, so no MXF notice.
     assert!(!notices(CoreSpecTarget::St2067_2_2016)
         .iter()

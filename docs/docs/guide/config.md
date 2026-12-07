@@ -262,8 +262,9 @@ package and CPLs it is reported also when the pin agrees with the document,
 so a report always shows the manual choices. For an MXF track file (one
 notice for ST 377-1, ST 377-4 and ST 2067-201) it is reported only when the
 pins change its editions: every ST 2067-2 edition cites the same ST 377
-editions. A Core Constraints namespace listed in a CPL's
-ApplicationIdentification is not a pin and adds no second Core Constraints
+editions. ST 377 editions that come from an assumed ST 2067-201 edition are
+not in it; the `EditionAssumed` notice below names them. A Core Constraints
+namespace listed in a CPL's ApplicationIdentification is not a pin and adds no second Core Constraints
 validator: it is evidence for the CPL's one Core Constraints edition (a pin
 wins over it, and a contradiction is an `EditionConflict`).
 
@@ -297,9 +298,15 @@ wins over it, and a contradiction is an `EditionConflict`).
   ST 377-4:2012 (2013 and 2016 cite "ST 377-4:2011", which never existed; it is read as
   ST 377-4:2012, the only edition then).
   For a track file a CPL IAB Virtual Track references, ST 2067-201 adds its
-  references (2021: ST 377-1:2019; 2026: ST 377-1:2019 and ST 377-4:2021).
-  When these do not leave one edition, the newest is applied, announced for
-  the file when it has findings of that spec. ST 2067-201 rules on a track
+  references (2021: ST 377-1:2019; 2026: ST 377-1:2019 and ST 377-4:2021),
+  also when that ST 2067-201 edition is assumed; the ST 377 editions the
+  assumption changes are announced for the file in one `EditionAssumed`
+  notice. For a track file an ISXD, S-ADM or ADM Virtual Track references,
+  the plug-in adds ST 377-1:2019 (ST 2067-202:2023 and ST 2067-203:2023 cite
+  it; ST 2067-204:2026-05 cites ST 377-1 undated, read as the edition current
+  at its publication, ST 377-1:2019). When these do not leave one edition,
+  the newest is applied, announced for the file only when it has findings of
+  that spec. ST 2067-201 rules on a track
   file (IAB labeling) use the edition the referencing CPL's IAB plug-in
   applies; a file no CPL IAB Virtual Track references gets the newest
   (2026), announced.

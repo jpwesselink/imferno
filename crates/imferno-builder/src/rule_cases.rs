@@ -52,8 +52,9 @@ pub const APP2E_2016_IAB: (&str, u64) = ("app2e2016-iab", 17);
 /// A CPL edit of an `APP2E_2020_IAB` package that makes its IAB edition
 /// ST 2067-201:2026 rather than assumed: the CPL copy of the IAB Essence
 /// Descriptor carries a Max Object Count, an item only 2026 defines (§5.8.2;
-/// 0, the most Object Definitions in the builder's frames). Only then does
-/// the IAB Track File follow ST 377-4:2021, which 2026 cites.
+/// 0, the most Object Definitions in the builder's frames). The IAB Track
+/// File then follows ST 377-4:2021, which 2026 cites, as it does under the
+/// assumed ST 2067-201:2026 without this edit.
 pub const IAB_2026: (&str, &str) = (
     "cpl/0/ReferenceAudioAlignmentLevel#1",
     "insert-after:<ns2:IABMaxObjectCount xmlns:ns2=\"http://www.smpte-ra.org/reg/335/2012\">0</ns2:IABMaxObjectCount>",
@@ -1945,6 +1946,9 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     // Soundfield Label, with the CPL's descriptor naming ST 2067-201:2026
     // (IAB_2026). "REEL" and "ORIGINAL" are ST 377-41:2023 symbols.
     on(APP2E_2020_IAB, "ST377-4:2021:6.3.12/MCAPartitionNumberKindUnpaired", E, &[("trackfile/iab/item/IABSoundfieldLabelSubDescriptor/MCAPartitionKind", "hex:005200450045004c"), IAB_2026]),
+    // The same under an assumed ST 2067-201:2026 (no IAB_2026): the file
+    // is checked against what the assumed edition cites, ST 377-4:2021.
+    on(APP2E_2020_IAB, "ST377-4:2021:6.3.12/MCAPartitionNumberKindUnpaired", E, &[("trackfile/iab/item/IABSoundfieldLabelSubDescriptor/MCAPartitionKind", "hex:005200450045004c")]).named("mca-partition-number-kind-unpaired-iab-assumed"),
     on(APP2E_2020_IAB, "ST377-4:2021:6.3.15/MCAContentWithoutUseClass", E, &[("trackfile/iab/item/IABSoundfieldLabelSubDescriptor/MCAUseClass", "remove"), IAB_2026]),
     on(APP2E_2020_IAB, "ST377-4:2021:6.3.16/MCAUseClassWithoutContent", E, &[("trackfile/iab/item/IABSoundfieldLabelSubDescriptor/MCAContent", "remove"), IAB_2026]),
     on(APP2E_2020_IAB, "ST377-4:2021:6.3.19/SpokenLanguageAttributeWithoutLanguage", E, &[

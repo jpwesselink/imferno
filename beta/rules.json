@@ -8066,19 +8066,19 @@
             {
               "category": "Audio",
               "code": "ST2067-201:2019:5.9/SampleRateNotBitstreamFrameRate",
-              "defaultSeverity": "warn",
+              "defaultSeverity": "error",
               "description": "The Sample Rate item of the IAB Essence Descriptor shall be the frame rate of the code value of the first FrameRate in the Immersive Audio Bitstream (§5.9): the first IA frame is coded another frame rate, or a reserved code."
             },
             {
               "category": "Audio",
               "code": "ST2067-201:2019:5.9/AudioSamplingRateNotBitstream",
-              "defaultSeverity": "warn",
+              "defaultSeverity": "error",
               "description": "The Audio Sampling Rate item of the IAB Essence Descriptor shall be the sampling frequency of the code value of the first SampleRate in the Immersive Audio Bitstream (§5.9): the first IA frame is coded another sampling frequency, or a reserved code."
             },
             {
               "category": "Audio",
               "code": "ST2067-201:2019:5.9/QuantizationBitsNotBitstream",
-              "defaultSeverity": "warn",
+              "defaultSeverity": "error",
               "description": "The Quantization Bits item of the IAB Essence Descriptor shall be the bit depth of the code value of the first BitDepth in the Immersive Audio Bitstream (§5.9): the first IA frame is coded another bit depth, or a reserved code."
             },
             {

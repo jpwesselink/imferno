@@ -1489,13 +1489,13 @@ severity is the default of that edition.
 | [`ST2067-201:2019:5.9/DescriptorNotSingle`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2019:5.9/DescriptorNotSingle) | error |  |
 | [`ST2067-201:2021:5.9/DescriptorNotSingle`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2021:5.9/DescriptorNotSingle) | error |  |
 | [`ST2067-201:2026:5.9/DescriptorNotSingle`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2026:5.9/DescriptorNotSingle) | error |  |
-| [`ST2067-201:2019:5.9/SampleRateNotBitstreamFrameRate`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2019:5.9/SampleRateNotBitstreamFrameRate) | warning |  |
+| [`ST2067-201:2019:5.9/SampleRateNotBitstreamFrameRate`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2019:5.9/SampleRateNotBitstreamFrameRate) | error |  |
 | [`ST2067-201:2021:5.9/SampleRateNotBitstreamFrameRate`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2021:5.9/SampleRateNotBitstreamFrameRate) | error |  |
 | [`ST2067-201:2026:5.9/SampleRateNotBitstreamFrameRate`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2026:5.9/SampleRateNotBitstreamFrameRate) | error |  |
-| [`ST2067-201:2019:5.9/AudioSamplingRateNotBitstream`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2019:5.9/AudioSamplingRateNotBitstream) | warning |  |
+| [`ST2067-201:2019:5.9/AudioSamplingRateNotBitstream`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2019:5.9/AudioSamplingRateNotBitstream) | error |  |
 | [`ST2067-201:2021:5.9/AudioSamplingRateNotBitstream`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2021:5.9/AudioSamplingRateNotBitstream) | error |  |
 | [`ST2067-201:2026:5.9/AudioSamplingRateNotBitstream`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2026:5.9/AudioSamplingRateNotBitstream) | error |  |
-| [`ST2067-201:2019:5.9/QuantizationBitsNotBitstream`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2019:5.9/QuantizationBitsNotBitstream) | warning |  |
+| [`ST2067-201:2019:5.9/QuantizationBitsNotBitstream`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2019:5.9/QuantizationBitsNotBitstream) | error |  |
 | [`ST2067-201:2021:5.9/QuantizationBitsNotBitstream`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2021:5.9/QuantizationBitsNotBitstream) | error |  |
 | [`ST2067-201:2026:5.9/QuantizationBitsNotBitstream`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2026:5.9/QuantizationBitsNotBitstream) | error |  |
 | [`ST2067-201:2019:5.6/BitstreamCharacteristicsChange`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2019:5.6/BitstreamCharacteristicsChange) | error |  |

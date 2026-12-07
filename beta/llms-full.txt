@@ -3483,13 +3483,13 @@ severity is the default of that edition.
 | [`ST2067-201:2019:5.9/DescriptorNotSingle`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2019:5.9/DescriptorNotSingle) | error |  |
 | [`ST2067-201:2021:5.9/DescriptorNotSingle`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2021:5.9/DescriptorNotSingle) | error |  |
 | [`ST2067-201:2026:5.9/DescriptorNotSingle`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2026:5.9/DescriptorNotSingle) | error |  |
-| [`ST2067-201:2019:5.9/SampleRateNotBitstreamFrameRate`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2019:5.9/SampleRateNotBitstreamFrameRate) | warning |  |
+| [`ST2067-201:2019:5.9/SampleRateNotBitstreamFrameRate`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2019:5.9/SampleRateNotBitstreamFrameRate) | error |  |
 | [`ST2067-201:2021:5.9/SampleRateNotBitstreamFrameRate`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2021:5.9/SampleRateNotBitstreamFrameRate) | error |  |
 | [`ST2067-201:2026:5.9/SampleRateNotBitstreamFrameRate`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2026:5.9/SampleRateNotBitstreamFrameRate) | error |  |
-| [`ST2067-201:2019:5.9/AudioSamplingRateNotBitstream`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2019:5.9/AudioSamplingRateNotBitstream) | warning |  |
+| [`ST2067-201:2019:5.9/AudioSamplingRateNotBitstream`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2019:5.9/AudioSamplingRateNotBitstream) | error |  |
 | [`ST2067-201:2021:5.9/AudioSamplingRateNotBitstream`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2021:5.9/AudioSamplingRateNotBitstream) | error |  |
 | [`ST2067-201:2026:5.9/AudioSamplingRateNotBitstream`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2026:5.9/AudioSamplingRateNotBitstream) | error |  |
-| [`ST2067-201:2019:5.9/QuantizationBitsNotBitstream`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2019:5.9/QuantizationBitsNotBitstream) | warning |  |
+| [`ST2067-201:2019:5.9/QuantizationBitsNotBitstream`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2019:5.9/QuantizationBitsNotBitstream) | error |  |
 | [`ST2067-201:2021:5.9/QuantizationBitsNotBitstream`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2021:5.9/QuantizationBitsNotBitstream) | error |  |
 | [`ST2067-201:2026:5.9/QuantizationBitsNotBitstream`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2026:5.9/QuantizationBitsNotBitstream) | error |  |
 | [`ST2067-201:2019:5.6/BitstreamCharacteristicsChange`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2019:5.6/BitstreamCharacteristicsChange) | error |  |
@@ -8021,9 +8021,9 @@ Test packages: 44 of 126 rules have a test package (counted per edition).
 | `ST2067-201:2019:5.5/EssenceElementInvalid` ✓ | error | Interpretation: |  | — |
 | `ST2067-201:2019:5.7/IndexEditRateMismatch` ✓ | error | Interpretation: |  | — |
 | `ST2067-201:2019:5.9/DescriptorNotSingle` ✓ | error | Interpretation: |  | [`mutations/st2067-201-2019/descriptor-not-single`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-201-2019/descriptor-not-single.toml) |
-| `ST2067-201:2019:5.9/SampleRateNotBitstreamFrameRate` ✓ | warning | Interpretation: |  | [`mutations/st2067-201-2019/sample-rate-not-bitstream-frame-rate`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-201-2019/sample-rate-not-bitstream-frame-rate.toml) |
-| `ST2067-201:2019:5.9/AudioSamplingRateNotBitstream` ✓ | warning | Interpretation: |  | — |
-| `ST2067-201:2019:5.9/QuantizationBitsNotBitstream` ✓ | warning | Interpretation: |  | — |
+| `ST2067-201:2019:5.9/SampleRateNotBitstreamFrameRate` ✓ | error | Interpretation: |  | [`mutations/st2067-201-2019/sample-rate-not-bitstream-frame-rate`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-201-2019/sample-rate-not-bitstream-frame-rate.toml) |
+| `ST2067-201:2019:5.9/AudioSamplingRateNotBitstream` ✓ | error | Interpretation: |  | — |
+| `ST2067-201:2019:5.9/QuantizationBitsNotBitstream` ✓ | error | Interpretation: |  | — |
 | `ST2067-201:2019:5.6/BitstreamCharacteristicsChange` ✓ | error | Interpretation: |  | — |
 | `ST2067-201:2019:5.6.1/BitstreamBitDepthNot24` ✓ | error | Interpretation: |  | — |
 | `ST2067-201:2019:5.9/ReferenceItemMissing` ✓ | warning | Interpretation: |  | — |

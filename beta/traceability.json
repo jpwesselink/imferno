@@ -1,13 +1,13 @@
 {
   "counts": {
-    "checkedRequirements": 1062,
+    "checkedRequirements": 1063,
     "checkedRequirementsEditionExplicit": 443,
     "checkedRequirementsWithTests": 928,
     "rules": 752,
     "rulesNegativeOnly": 0,
     "rulesWithTests": 702,
     "rulesWithoutTests": 50,
-    "testFunctions": 2033
+    "testFunctions": 2035
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -16038,7 +16038,7 @@
       "edition": "2013",
       "editionExplicit": true,
       "n": 12,
-      "reason": "ST 378 (OP1a) is not among the texts imferno is checked against; what ST 377-1 §8.3 defines for Single Item and Single Package is checked: one material package Source Clip, as long as the top-level file package, and one top-level file package",
+      "reason": "what ST 377-1 §8.3 defines for Single Item and Single Package is checked: one material package Source Clip, as long as the top-level file package, and one top-level file package; the other package constraints of ST 378:2004 §6.2 (one file package track per essence element, every track of both packages of the same duration) are not checked against ST 378 itself",
       "rules": [
         "ST2067-5:2013:5.3/MaterialPackageSourceClipNotSingle",
         "ST2067-5:2013:5.3/MaterialPackageDurationMismatch",
@@ -17784,7 +17784,7 @@
       "edition": "2020",
       "editionExplicit": true,
       "n": 12,
-      "reason": "ST 378 (OP1a) is not among the texts imferno is checked against; what ST 377-1 §8.3 defines for Single Item and Single Package is checked: one material package Source Clip, as long as the top-level file package, and one top-level file package",
+      "reason": "what ST 377-1 §8.3 defines for Single Item and Single Package is checked: one material package Source Clip, as long as the top-level file package, and one top-level file package; the other package constraints of ST 378:2004 §6.2 (one file package track per essence element, every track of both packages of the same duration) are not checked against ST 378 itself",
       "rules": [
         "ST2067-5:2020:5.3/MaterialPackageSourceClipNotSingle",
         "ST2067-5:2020:5.3/MaterialPackageDurationMismatch",
@@ -31992,7 +31992,6 @@
       "edition": "2026",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the ST 377-4:2021 item rules run when the edition is pinned or the CPL's IAB descriptor shows ST 2067-201:2026 (IABMaxObjectCount or an IABChannelSubDescriptor); under an assumed :2026 the labels are checked against ST 377-4:2012",
       "rules": [
         "ST2067-201:2026:5.10.2/SubDescriptorMissing",
         "ST2067-201:2026:5.10.2/SubDescriptorDuplicate",
@@ -32014,7 +32013,7 @@
         "ST377-4/AdditionalLanguageAttributesCount"
       ],
       "spec": "ST 2067-201",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "An IAB Track File uses the MCA Label framework of ST 377-4 as Annex C extends it",
       "testedInEdition": false,

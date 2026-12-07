@@ -57,7 +57,7 @@ pub use edition::{
     cpl_core_evidence, cpl_edition, cpl_edition_checked_with, cpl_evidence, cpl_iab_edition,
     declared_core_constraints_editions, iab_editions_citing, mxf_editions,
     package_core_edition_with, pinned_choice, pinned_message, resolve as resolve_edition,
-    ApplicationClaim, CorePin, EditionChoice, Evidence, PinOption, PinSource, Pins,
+    ApplicationClaim, CorePin, EditionChoice, Evidence, MxfPlugin, PinOption, PinSource, Pins,
 };
 pub use iab::{AppIabPlugin2019, AppIabPlugin2021, AppIabPlugin2026, URI_2019, URI_2019_SCHEMAS};
 pub use isxd::{AppIsxdPlugin2023, URI_2022};

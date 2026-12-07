@@ -1174,7 +1174,7 @@ pub static CodestreamSubDescriptorMismatch: Rule<E> = Rule {
         absent(E::V2014).verified(),
         absent(E::V2016).verified(),
         checked(E::V2020, "6.1.1", Shall).verified().interpret(every_frame!("Image Track Files conform to ST 422, whose sub-descriptor (ST 422:2014 8.2) holds the values of the codestream's main header: each item present is compared with the SIZ, COD, QCD and CAP marker segments. An item that is absent is not compared."), None),
-        checked(E::V2023, "6.1.1", Shall).verified().interpret(every_frame!("Image Track Files conform to ST 422, whose sub-descriptor (ST 422:2014 8.2) holds the values of the codestream's main header: each item present is compared with the SIZ, COD, QCD and CAP marker segments. An item that is absent is not compared."), None),
+        checked(E::V2023, "6.1.1", Shall).verified().interpret(every_frame!("Image Track Files conform to ST 422:2019, whose sub-descriptor (8.2) holds the values of the codestream's main header: each item present is compared with the SIZ, COD, QCD and CAP marker segments. An item that is absent is not compared."), None),
         checked(E::V2026, "7.1.2", Shall).verified().interpret(every_frame!("Image Track Files conform to ST 422:2019, whose sub-descriptor (8.2) holds the values of the codestream's main header: each item present is compared with the SIZ, COD, QCD and CAP marker segments. An item that is absent is not compared."), None),
     ],
 };

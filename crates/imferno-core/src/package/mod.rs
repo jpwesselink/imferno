@@ -385,6 +385,14 @@ impl ReportMark {
         [r.is_playable, r.is_compliant, r.is_fully_validated] = self.flags;
     }
 
+    /// Whether a finding `pick` picks was added since the mark.
+    fn added_any(&self, r: &ValidationReport, pick: impl Fn(&ValidationIssue) -> bool) -> bool {
+        [&r.critical, &r.errors, &r.warnings, &r.info]
+            .into_iter()
+            .zip(self.lens)
+            .any(|(v, from)| v.iter().skip(from).any(&pick))
+    }
+
     /// Drop the findings added since the mark that `drop` picks; those
     /// before it and the flags are left as they are.
     fn drop_added(&self, r: &mut ValidationReport, drop: impl Fn(&ValidationIssue) -> bool) {
@@ -5449,6 +5457,9 @@ impl Imferno {
         // The File Descriptors of the track files S-ADM / ADM Sequences
         // reference, for the ST 2067-203 / ST 2067-204 Track File checks.
         let sadm_refs = self.sadm_track_file_ids();
+        // The plug-ins (ST 2067-202 / -203 / -204) whose Virtual Tracks
+        // reference each track file, for its ST 377-1 edition.
+        let plugin_refs = self.mxf_plugin_refs();
         // The Track Files AncillaryDataSequence and CDPSequence Resources
         // reference, for the ST 2067-2 §6.3.4 / §6.3.5 Track File checks.
         // (Track File Id, CDP, the first Resource that references it).
@@ -5549,9 +5560,10 @@ impl Imferno {
                 // edition from the CPLs whose IAB Virtual Tracks reference it.
                 // The IAB edition of a file one CPL (or CPLs that agree)
                 // references is that CPL's (the CPL announces it when
-                // assumed); CPLs that disagree are announced on the file. Only
-                // a determined (pinned) edition is evidence for the ST 377
-                // editions.
+                // assumed); CPLs that disagree are announced on the file. The
+                // file is checked against that one IAB edition, so against
+                // the ST 377 editions it cites, also when it is assumed
+                // (then announced on the file when that changes them).
                 let (iab_choice, iab_file_notice) =
                     match self.track_file_iab_edition(&asset.id, &pins) {
                         Some((c, own)) => {
@@ -5560,18 +5572,34 @@ impl Imferno {
                         }
                         None => (None, None),
                     };
-                let iab_ref = iab_choice
-                    .as_ref()
-                    .filter(|c| c.determined)
-                    .map(|c| c.edition);
+                let iab_ref = iab_choice.as_ref().map(|c| (c.edition, c.determined));
                 let subject = "this MXF file";
+                let file_plugins = plugin_refs.get(&asset.id).map_or(&[][..], Vec::as_slice);
                 let (c1, c4) = self.mxf_editions_of(
                     &asset.id,
                     subject,
                     &pins,
-                    iab_ref,
+                    (iab_ref, file_plugins),
                     (file_ed, file_core.determined),
                 );
+                // Which of them an assumed ST 2067-201 edition changes: those
+                // are announced by its EditionAssumed notice (always), not by
+                // the pinned notice; the others' EditionAssumed notice (the
+                // specs disagree, the newest is applied) only when the file
+                // has findings of that spec.
+                let (by_iab1, by_iab4) = match iab_ref {
+                    Some((_, false)) => {
+                        let (p1, p4) = self.mxf_editions_of(
+                            &asset.id,
+                            subject,
+                            &pins,
+                            (None, file_plugins),
+                            (file_ed, file_core.determined),
+                        );
+                        (c1.edition != p1.edition, c4.edition != p4.edition)
+                    }
+                    _ => (false, false),
+                };
                 // A pinned ST 2067-2 edition (or a pinned ST 2067-3 or
                 // ST 2067-201 edition, through the dated references of the
                 // CPLs that reference the file) sets them. Announced only when
@@ -5592,10 +5620,7 @@ impl Imferno {
                     let own_iab_choice = self
                         .track_file_iab_edition(&asset.id, &no_pins)
                         .map(|(c, _)| c);
-                    let own_iab = own_iab_choice
-                        .as_ref()
-                        .filter(|c| c.determined)
-                        .map(|c| c.edition);
+                    let own_iab = own_iab_choice.as_ref().map(|c| (c.edition, c.determined));
                     let (own_core, _, _) = self.track_file_core_edition(
                         &asset.id,
                         &no_pins,
@@ -5605,9 +5630,14 @@ impl Imferno {
                         &asset.id,
                         subject,
                         &no_pins,
-                        own_iab,
+                        (own_iab, file_plugins),
                         (own_core.edition, own_core.determined),
                     );
+                    // An undetermined IAB edition is assumed, not set by the
+                    // pin, and so are the ST 377 editions it changes: they
+                    // are left out here (its EditionAssumed notice names
+                    // them), on both sides of the comparison.
+                    let iab_determined = iab_choice.as_ref().is_some_and(|c| c.determined);
                     let labels = |core: St2067_2Edition,
                                   one: St377_1Edition,
                                   four: St377_4Edition,
@@ -5618,21 +5648,22 @@ impl Imferno {
                         if core_followed {
                             v.push(format!("ST 2067-2:{}", core.label()));
                         }
-                        v.push(format!("ST 377-1:{}", one.label()));
-                        v.push(format!("ST 377-4:{}", four.label()));
-                        if let Some(iab) = iab {
+                        if !by_iab1 {
+                            v.push(format!("ST 377-1:{}", one.label()));
+                        }
+                        if !by_iab4 {
+                            v.push(format!("ST 377-4:{}", four.label()));
+                        }
+                        if let Some(iab) = iab.filter(|_| iab_determined) {
                             v.push(format!("ST 2067-201:{}", iab.label()));
                         }
                         v
                     };
-                    // An undetermined IAB edition is assumed, not set by the
-                    // pin: it is named as such, not as applied by the pin.
-                    let iab_determined = iab_choice.as_ref().filter(|c| c.determined);
                     let applied = labels(
                         file_ed,
                         c1.edition,
                         c4.edition,
-                        iab_determined.map(|c| c.edition),
+                        iab_choice.as_ref().map(|c| c.edition),
                     );
                     let own = labels(
                         own_core.edition,
@@ -5640,12 +5671,7 @@ impl Imferno {
                         o4.edition,
                         own_iab_choice.as_ref().map(|c| c.edition),
                     );
-                    let changed = labels(
-                        file_ed,
-                        c1.edition,
-                        c4.edition,
-                        iab_choice.as_ref().map(|c| c.edition),
-                    ) != own;
+                    let changed = !applied.is_empty() && applied != own;
                     let assumed_iab: Vec<String> = iab_choice
                         .as_ref()
                         .filter(|c| !c.determined)
@@ -6629,10 +6655,20 @@ impl Imferno {
                          know the edition, pin it (iabSpec / --iab-spec)."
                             .to_string()
                     });
+                // The specs that apply disagree on an ST 377 edition (the
+                // newest is applied): announced when the file has findings
+                // of that spec.
+                let has_findings = |spec| before.added_any(report, |i| i.spec == spec);
+                let c1_assumed = c1
+                    .assumed
+                    .filter(|_| by_iab1 || has_findings(crate::diagnostics::Spec::St377_1));
+                let c4_assumed = c4
+                    .assumed
+                    .filter(|_| by_iab4 || has_findings(crate::diagnostics::Spec::St377_4));
                 let notices = [
                     (&imferno::EditionPinned, pinned_notice),
-                    (&imferno::EditionAssumed, c1.assumed),
-                    (&imferno::EditionAssumed, c4.assumed),
+                    (&imferno::EditionAssumed, c1_assumed),
+                    (&imferno::EditionAssumed, c4_assumed),
                     (&imferno::EditionAssumed, iab_assumed),
                     (&imferno::EditionAssumed, file_core.assumed),
                     (&imferno::EditionAssumed, file_core_notice),
@@ -7132,15 +7168,21 @@ impl Imferno {
     /// determined ST 2067-2 editions of the CPLs that reference it (under
     /// `pins`), else the package's (`package`: edition,
     /// determined) when determined; plus the ST 2067-201 edition `iab` of the
-    /// CPL IAB Virtual Tracks that reference it. An assumed edition is not
-    /// evidence ([`crate::validation::mxf_editions`] then uses what every
-    /// ST 2067-2 edition cites).
+    /// CPL IAB Virtual Tracks that reference it (and whether it is
+    /// determined), and the plug-ins whose Virtual Tracks reference it. An
+    /// assumed ST 2067-2 edition is not evidence
+    /// ([`crate::validation::mxf_editions`] then uses what every ST 2067-2
+    /// edition cites).
+    #[allow(clippy::type_complexity)]
     fn mxf_editions_of(
         &self,
         id: &ImfUuid,
         subject: &str,
         pins: &crate::validation::Pins,
-        iab: Option<crate::catalogue::st2067_201::St2067_201Edition>,
+        (iab, plugins): (
+            Option<(crate::catalogue::st2067_201::St2067_201Edition, bool)>,
+            &[crate::validation::MxfPlugin],
+        ),
         package: (St2067_2Edition, bool),
     ) -> (
         crate::validation::EditionChoice<St377_1Edition>,
@@ -7158,7 +7200,40 @@ impl Imferno {
         if cores.is_empty() && package.1 {
             cores.push(package.0);
         }
-        crate::validation::mxf_editions(subject, &cores, iab)
+        crate::validation::mxf_editions(subject, &cores, iab, plugins)
+    }
+
+    /// The plug-ins whose Virtual Tracks reference each track file: an
+    /// ISXDSequence (ST 2067-202), an MGA S-ADM Sequence (ST 2067-203) or an
+    /// ADM Sequence (ST 2067-204) of any CPL.
+    fn mxf_plugin_refs(&self) -> HashMap<ImfUuid, Vec<crate::validation::MxfPlugin>> {
+        use crate::validation::sadm::{track_file_uses, URI_2067_203_2022, URI_2067_204_2022};
+        use crate::validation::MxfPlugin;
+        let mut out: HashMap<ImfUuid, Vec<MxfPlugin>> = HashMap::new();
+        let mut add = |id: ImfUuid, plugin: MxfPlugin| {
+            let v = out.entry(id).or_default();
+            if !v.contains(&plugin) {
+                v.push(plugin);
+            }
+        };
+        for cpl in self.composition_playlists.values() {
+            for segment in &cpl.segment_list.segments {
+                for seq in &segment.sequence_list.isxd_sequences {
+                    for r in &seq.resource_list.resources {
+                        if let Some(id) = r.track_file_id {
+                            add(id, MxfPlugin::Isxd);
+                        }
+                    }
+                }
+            }
+            for u in track_file_uses(cpl, URI_2067_203_2022) {
+                add(u.track_file_id, MxfPlugin::Sadm);
+            }
+            for u in track_file_uses(cpl, URI_2067_204_2022) {
+                add(u.track_file_id, MxfPlugin::Adm);
+            }
+        }
+        out
     }
 
     /// The CPLs any of whose Virtual Tracks reference track file `id`.

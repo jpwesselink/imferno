@@ -105,6 +105,10 @@
     {
       "label": "#223 fix/iab-2026-partitions",
       "path": "/pr-223/"
+    },
+    {
+      "label": "#249 fix/encrypted-iab-and-readme-wording",
+      "path": "/pr-249/"
     }
   ],
   "latest": "/v3.0.1/"

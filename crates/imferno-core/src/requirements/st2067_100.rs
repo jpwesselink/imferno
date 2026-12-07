@@ -60,7 +60,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     nm_part(&["7"], ShallNot, "A Macro does not come before a Macro whose output it uses", "checked on the inputs of the macros imferno knows (ST 2067-101, ST 2067-103); which elements of a macro of another specification are inputs is defined by that specification, not by the files", &["MacroOrder"]),
     // 8 Handles
     nm_part(&["8.1"], Shall, "A Handle is a relative-path reference URI", OTHER_MACROS, &["HandleNotRelativePath"]),
-    c(&["8.1"], ShallNot, "Within its context a Handle names one entity", &["DuplicateMacroName", "DuplicateAlias", "ST2067-103/DuplicateOutputChannelHandle"]),
+    part(&["8.1"], ShallNot, "Within its context a Handle names one entity", "checked for Macro names, Alias values and the output channels of an Audio Routing and Mixing Macro; not for the outputs of macros of other specifications, nor for an ST 2067-103 MCA Handle that matches more than one channel of its Virtual Track (that needs the audio labels of the Track File)", &["DuplicateMacroName", "DuplicateAlias", "ST2067-103/DuplicateOutputChannelHandle"]),
     na(&["8.2.2"], Shall, "The Handle of the CPL is cpl", DEF),
     na(&["8.2.3"], Shall, "The Handle of a Virtual Track is cpl/virtual-tracks/ and its Id", DEF),
     na(&["8.2.4"], Shall, "The Handle of a Macro is macros/ and its Name", DEF),

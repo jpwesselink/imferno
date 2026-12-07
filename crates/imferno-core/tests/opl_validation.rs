@@ -597,6 +597,19 @@ fn a_fill_in_a_2018_crop_is_checked_against_2022() {
 }
 
 #[test]
+fn the_10_bit_xvycc_scheme_is_deprecated_in_2022_too() {
+    // ST 2067-102:2022 §11 deprecates xvYCC-YCbCr-10; it is reported under
+    // the same rule as the 8-bit scheme of §10.
+    let f = fill("crop18", "cs17:xvYCC-YCbCr-10", "64 512 512");
+    let issues = run(&opl("", &crop_in("crop18", "crop-1", &vt(VT_IMAGE), &f)));
+    assert!(
+        has(&issues, "ST2067-102:2022:10/DeprecatedColorScheme"),
+        "{:?}",
+        codes(&issues)
+    );
+}
+
+#[test]
 fn a_2014_scheme_type_in_a_2018_crop_is_flagged() {
     let f = fill("crop18", "cs14:REC709-RGB-10", "64 64 64");
     let issues = run(&opl("", &crop_in("crop18", "crop-1", &vt(VT_IMAGE), &f)));

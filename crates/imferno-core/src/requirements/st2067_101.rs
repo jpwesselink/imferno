@@ -68,9 +68,9 @@ pub(crate) static ENTRIES: &[Entry] = &[
     na(&["9.4", "9.4"], Shall, "The output of an Image Crop is images", OUTPUT),
     // 10 Image Scale Macro
     part(&["10.1", "10.1"], Shall, "An Image Scale Macro has the type ImageScaleMacroType of Table 6", "the required elements and their values are checked, and the Algorithm when it is Lanczos; the order of the elements, elements the Table does not allow, and algorithms of other specifications are not", &["ImageScaleStructure"]),
-    part(&["10.1.1.1", "10.1.1.1"], Shall, "The input Handle of an Image Scale is a Handle that identifies the input image sequence", INPUT_HANDLE, HANDLE_RULES),
-    nm(&["10.1.1.2", "10.1.1.2"], Shall, "The input Annotation of an Image Scale describes the input images", FREE_TEXT),
-    nm(&["10.1.2.1", "10.1.2.1"], Shall, "The output Annotation of an Image Scale describes the output images", FREE_TEXT),
+    part(&["10.1.1.1", "10.1.1.1"], Shall, "The input Handle of an Image Scale identifies a sequence of input reference images", "that the Handle is a relative path naming something in the OPL or its CPL is checked; that what it names is reference images (such as the output of a Pixel Decoder) is not", HANDLE_RULES),
+    nm(&["10.1.1.2", "10.1.1.2"], Shall, "The input Annotation of an Image Scale describes its input (reference) images", FREE_TEXT),
+    nm(&["10.1.2.1", "10.1.2.1"], Shall, "The output Annotation of an Image Scale describes its output (reference) images", FREE_TEXT),
     na(&["10.1.2.4", "10.1.2.4"], Shall, "BoundaryCondition sets the pixel values outside the input image as Table 7 gives them", DEF),
     na(&["10.2", "10.2"], Shall, "An Image Scale turns each input image, in order, into one image of the output Width and Height", PROCESS),
     na(&["10.2", "10.2"], Shall, "The type of Algorithm sets the scaling algorithm", DEF),

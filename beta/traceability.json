@@ -1,13 +1,13 @@
 {
   "counts": {
-    "checkedRequirements": 1070,
-    "checkedRequirementsEditionExplicit": 450,
-    "checkedRequirementsWithTests": 935,
-    "rules": 755,
+    "checkedRequirements": 1083,
+    "checkedRequirementsEditionExplicit": 463,
+    "checkedRequirementsWithTests": 948,
+    "rules": 760,
     "rulesNegativeOnly": 0,
-    "rulesWithTests": 705,
+    "rulesWithTests": 710,
     "rulesWithoutTests": 50,
-    "testFunctions": 2040
+    "testFunctions": 2049
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -29791,27 +29791,37 @@
       "clause": "5.6.1",
       "document": "https://pub.smpte.org/doc/st2067-201/20190619-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "needs the Immersive Audio Bitstream (ST 2098-2) in the essence to be decoded, which imferno does not do",
-      "rules": [],
+      "rules": [
+        "ST2067-201:2019:5.6.1/AudioDataNotPCM"
+      ],
       "spec": "ST 2067-201",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "All AudioData elements are AudioDataPCM elements",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:only_pcm_audio_data"
+      ]
     },
     {
       "clause": "5.6.1",
       "document": "https://pub.smpte.org/doc/st2067-201/20190619-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 3,
-      "reason": "needs the Immersive Audio Bitstream (ST 2098-2) in the essence to be decoded, which imferno does not do",
-      "rules": [],
+      "rules": [
+        "ST2067-201:2019:5.6.1/AudioDataNotPCM"
+      ],
       "spec": "ST 2067-201",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall not",
       "summary": "No AudioDataDLC elements are present",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:only_pcm_audio_data"
+      ]
     },
     {
       "clause": "5.6.2",
@@ -29830,27 +29840,38 @@
       "clause": "5.6.2.1",
       "document": "https://pub.smpte.org/doc/st2067-201/20190619-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "needs the Immersive Audio Bitstream (ST 2098-2) in the essence to be decoded, which imferno does not do",
-      "rules": [],
+      "rules": [
+        "ST2067-201:2019:5.6.2.1/BedCountChanges"
+      ],
       "spec": "ST 2067-201",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "All IAFrames have the same number of BedDefinition elements",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:the_same_beds_in_every_frame"
+      ]
     },
     {
       "clause": "5.6.2.1",
       "document": "https://pub.smpte.org/doc/st2067-201/20190619-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "needs the Immersive Audio Bitstream (ST 2098-2) in the essence to be decoded, which imferno does not do",
-      "rules": [],
+      "rules": [
+        "ST2067-201:2019:5.6.2.1/BedMetaIDNotMatched",
+        "ST2067-201:2019:5.6.2.1/BedCountChanges"
+      ],
       "spec": "ST 2067-201",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "Each BedDefinition has exactly one BedDefinition with the same MetaID in every other IAFrame",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:the_same_beds_in_every_frame"
+      ]
     },
     {
       "clause": "5.6.2.1",
@@ -30708,27 +30729,37 @@
       "clause": "5.6.1",
       "document": "https://pub.smpte.org/doc/st2067-201/20201109-pub/",
       "edition": "2021",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "needs the Immersive Audio Bitstream (ST 2098-2) in the essence to be decoded, which imferno does not do",
-      "rules": [],
+      "rules": [
+        "ST2067-201:2021:5.6.1/AudioDataNotPCM"
+      ],
       "spec": "ST 2067-201",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "All AudioData elements are AudioDataPCM elements",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:only_pcm_audio_data"
+      ]
     },
     {
       "clause": "5.6.1",
       "document": "https://pub.smpte.org/doc/st2067-201/20201109-pub/",
       "edition": "2021",
+      "editionExplicit": true,
       "n": 3,
-      "reason": "needs the Immersive Audio Bitstream (ST 2098-2) in the essence to be decoded, which imferno does not do",
-      "rules": [],
+      "rules": [
+        "ST2067-201:2021:5.6.1/AudioDataNotPCM"
+      ],
       "spec": "ST 2067-201",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall not",
       "summary": "No AudioDataDLC elements are present",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:only_pcm_audio_data"
+      ]
     },
     {
       "clause": "5.6.2",
@@ -30747,27 +30778,38 @@
       "clause": "5.6.2.1",
       "document": "https://pub.smpte.org/doc/st2067-201/20201109-pub/",
       "edition": "2021",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "needs the Immersive Audio Bitstream (ST 2098-2) in the essence to be decoded, which imferno does not do",
-      "rules": [],
+      "rules": [
+        "ST2067-201:2021:5.6.2.1/BedCountChanges"
+      ],
       "spec": "ST 2067-201",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "All IAFrames have the same number of BedDefinition elements",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:the_same_beds_in_every_frame"
+      ]
     },
     {
       "clause": "5.6.2.1",
       "document": "https://pub.smpte.org/doc/st2067-201/20201109-pub/",
       "edition": "2021",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "needs the Immersive Audio Bitstream (ST 2098-2) in the essence to be decoded, which imferno does not do",
-      "rules": [],
+      "rules": [
+        "ST2067-201:2021:5.6.2.1/BedMetaIDNotMatched",
+        "ST2067-201:2021:5.6.2.1/BedCountChanges"
+      ],
       "spec": "ST 2067-201",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "Each BedDefinition has exactly one BedDefinition with the same MetaID in every other IAFrame",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:the_same_beds_in_every_frame"
+      ]
     },
     {
       "clause": "5.6.2.1",
@@ -31621,53 +31663,74 @@
       "clause": "5.6.2",
       "document": "https://pub.smpte.org/doc/st2067-201/20260325-pub/",
       "edition": "2026",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "needs the Immersive Audio Bitstream (ST 2098-2) in the essence to be decoded, which imferno does not do",
-      "rules": [],
+      "rules": [
+        "ST2067-201:2026:5.6.2/AudioDataNotPCM"
+      ],
       "spec": "ST 2067-201",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "All AudioData elements are AudioDataPCM elements",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:only_pcm_audio_data"
+      ]
     },
     {
       "clause": "5.6.2",
       "document": "https://pub.smpte.org/doc/st2067-201/20260325-pub/",
       "edition": "2026",
+      "editionExplicit": true,
       "n": 3,
-      "reason": "needs the Immersive Audio Bitstream (ST 2098-2) in the essence to be decoded, which imferno does not do",
-      "rules": [],
+      "rules": [
+        "ST2067-201:2026:5.6.2/AudioDataNotPCM"
+      ],
       "spec": "ST 2067-201",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall not",
       "summary": "No AudioDataDLC elements are present",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:only_pcm_audio_data"
+      ]
     },
     {
       "clause": "5.6.3.2",
       "document": "https://pub.smpte.org/doc/st2067-201/20260325-pub/",
       "edition": "2026",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "needs the Immersive Audio Bitstream (ST 2098-2) in the essence to be decoded, which imferno does not do",
-      "rules": [],
+      "rules": [
+        "ST2067-201:2026:5.6.3.2/BedCountChanges"
+      ],
       "spec": "ST 2067-201",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "All IAFrames have the same number of BedDefinition elements",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:the_same_beds_in_every_frame"
+      ]
     },
     {
       "clause": "5.6.3.2",
       "document": "https://pub.smpte.org/doc/st2067-201/20260325-pub/",
       "edition": "2026",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "needs the Immersive Audio Bitstream (ST 2098-2) in the essence to be decoded, which imferno does not do",
-      "rules": [],
+      "rules": [
+        "ST2067-201:2026:5.6.3.2/BedMetaIDNotMatched",
+        "ST2067-201:2026:5.6.3.2/BedCountChanges"
+      ],
       "spec": "ST 2067-201",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "Each BedDefinition has exactly one BedDefinition with the same MetaID in every other IAFrame",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:the_same_beds_in_every_frame"
+      ]
     },
     {
       "clause": "5.6.3.2",
@@ -31776,14 +31839,20 @@
       "clause": "5.8.2",
       "document": "https://pub.smpte.org/doc/st2067-201/20260325-pub/",
       "edition": "2026",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "needs the Immersive Audio Bitstream (ST 2098-2) in the essence to be decoded, which imferno does not do",
-      "rules": [],
+      "rules": [
+        "ST2067-201:2026:5.8.2/MaxObjectCountExceeded",
+        "ST2067-201:2026:5.8.2/MaxObjectCountAboveFrames"
+      ],
       "spec": "ST 2067-201",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "Max Object Count, when present, is the most Object Definitions in any IAFrame",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:max_object_count_is_the_most_objects"
+      ]
     },
     {
       "clause": "5.9",
@@ -42539,6 +42608,41 @@
       "negativeTests": [],
       "tests": [
         "crates/imferno-core/src/mxf/iab_bitstream.rs:the_track_files_of_a_virtual_track_are_coded_alike"
+      ]
+    },
+    {
+      "id": "ST2067-201/AudioDataNotPCM",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:only_pcm_audio_data"
+      ]
+    },
+    {
+      "id": "ST2067-201/BedCountChanges",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:the_same_beds_in_every_frame"
+      ]
+    },
+    {
+      "id": "ST2067-201/BedMetaIDNotMatched",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:the_same_beds_in_every_frame"
+      ]
+    },
+    {
+      "id": "ST2067-201/MaxObjectCountExceeded",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:max_object_count_is_the_most_objects"
+      ]
+    },
+    {
+      "id": "ST2067-201/MaxObjectCountAboveFrames",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/iab_bitstream.rs:max_object_count_is_the_most_objects"
       ]
     },
     {

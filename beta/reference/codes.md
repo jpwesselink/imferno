@@ -1513,6 +1513,17 @@ severity is the default of that edition.
 | [`ST2067-201:2019:6.2.1/BitstreamNotHomogeneous`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2019:6.2.1/BitstreamNotHomogeneous) | error |  |
 | [`ST2067-201:2021:6.2.1/BitstreamNotHomogeneous`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2021:6.2.1/BitstreamNotHomogeneous) | error |  |
 | [`ST2067-201:2026:6.2.2/BitstreamNotHomogeneous`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2026:6.2.2/BitstreamNotHomogeneous) | error |  |
+| [`ST2067-201:2019:5.6.1/AudioDataNotPCM`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2019:5.6.1/AudioDataNotPCM) | error |  |
+| [`ST2067-201:2021:5.6.1/AudioDataNotPCM`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2021:5.6.1/AudioDataNotPCM) | error |  |
+| [`ST2067-201:2026:5.6.2/AudioDataNotPCM`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2026:5.6.2/AudioDataNotPCM) | error |  |
+| [`ST2067-201:2019:5.6.2.1/BedCountChanges`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2019:5.6.2.1/BedCountChanges) | error |  |
+| [`ST2067-201:2021:5.6.2.1/BedCountChanges`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2021:5.6.2.1/BedCountChanges) | error |  |
+| [`ST2067-201:2026:5.6.3.2/BedCountChanges`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2026:5.6.3.2/BedCountChanges) | error |  |
+| [`ST2067-201:2019:5.6.2.1/BedMetaIDNotMatched`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2019:5.6.2.1/BedMetaIDNotMatched) | error |  |
+| [`ST2067-201:2021:5.6.2.1/BedMetaIDNotMatched`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2021:5.6.2.1/BedMetaIDNotMatched) | error |  |
+| [`ST2067-201:2026:5.6.3.2/BedMetaIDNotMatched`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2026:5.6.3.2/BedMetaIDNotMatched) | error |  |
+| [`ST2067-201:2026:5.8.2/MaxObjectCountExceeded`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2026:5.8.2/MaxObjectCountExceeded) | error |  |
+| [`ST2067-201:2026:5.8.2/MaxObjectCountAboveFrames`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2026:5.8.2/MaxObjectCountAboveFrames) | warning |  |
 | [`ST2067-201:2019:5.9/ReferenceItemMissing`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2019:5.9/ReferenceItemMissing) | warning |  |
 | [`ST2067-201:2021:5.9/ReferenceItemMissing`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2021:5.9/ReferenceItemMissing) | warning |  |
 | [`ST2067-201:2026:5.9/ReferenceItemMissing`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2026:5.9/ReferenceItemMissing) | warning |  |

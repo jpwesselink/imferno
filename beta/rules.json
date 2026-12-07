@@ -8113,6 +8113,24 @@
             },
             {
               "category": "Audio",
+              "code": "ST2067-201:2019:5.6.1/AudioDataNotPCM",
+              "defaultSeverity": "error",
+              "description": "The audio in an IAB Track File must be plain PCM, not losslessly compressed. An IAFrame holds an AudioDataDLC element (ElementID 200h) where only AudioDataPCM is allowed (§5.6.1; 2026: §5.6.2)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2019:5.6.2.1/BedCountChanges",
+              "defaultSeverity": "error",
+              "description": "The number of beds must not change from frame to frame. An IAFrame holds a different number of BedDefinition elements than the first IAFrame (§5.6.2.1; 2026: §5.6.3.2)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2019:5.6.2.1/BedMetaIDNotMatched",
+              "defaultSeverity": "error",
+              "description": "Every frame must carry the same beds, identified by MetaID. An IAFrame has as many BedDefinitions as the first IAFrame, but their MetaIDs do not pair up one to one with those of the first (§5.6.2.1; 2026: §5.6.3.2)."
+            },
+            {
+              "category": "Audio",
               "code": "ST2067-201:2019:5.9/ReferenceItemMissing",
               "defaultSeverity": "warn",
               "description": "The Reference Image Edit Rate and Reference Audio Alignment Level items (ST 2067-2 Annex F.1.2 and F.1.3; 2020: E.2 and E.3) should be present in the IAB Essence Descriptor (§5.9): one of them is absent."
@@ -8373,6 +8391,24 @@
               "code": "ST2067-201:2021:6.2.1/BitstreamNotHomogeneous",
               "defaultSeverity": "error",
               "description": "BitDepth, FrameRate and SampleRate of the Immersive Audio Bitstream shall remain constant for all IAB Track Files referenced by a given IAB Virtual Track (§6.2.1; 2026: §6.2.2): the IA frames of one of its Track Files are coded other values than those of its first Track File."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2021:5.6.1/AudioDataNotPCM",
+              "defaultSeverity": "error",
+              "description": "The audio in an IAB Track File must be plain PCM, not losslessly compressed. An IAFrame holds an AudioDataDLC element (ElementID 200h) where only AudioDataPCM is allowed (§5.6.1; 2026: §5.6.2)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2021:5.6.2.1/BedCountChanges",
+              "defaultSeverity": "error",
+              "description": "The number of beds must not change from frame to frame. An IAFrame holds a different number of BedDefinition elements than the first IAFrame (§5.6.2.1; 2026: §5.6.3.2)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2021:5.6.2.1/BedMetaIDNotMatched",
+              "defaultSeverity": "error",
+              "description": "Every frame must carry the same beds, identified by MetaID. An IAFrame has as many BedDefinitions as the first IAFrame, but their MetaIDs do not pair up one to one with those of the first (§5.6.2.1; 2026: §5.6.3.2)."
             },
             {
               "category": "Audio",
@@ -8648,6 +8684,36 @@
               "code": "ST2067-201:2026:6.2.2/BitstreamNotHomogeneous",
               "defaultSeverity": "error",
               "description": "BitDepth, FrameRate and SampleRate of the Immersive Audio Bitstream shall remain constant for all IAB Track Files referenced by a given IAB Virtual Track (§6.2.1; 2026: §6.2.2): the IA frames of one of its Track Files are coded other values than those of its first Track File."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2026:5.6.2/AudioDataNotPCM",
+              "defaultSeverity": "error",
+              "description": "The audio in an IAB Track File must be plain PCM, not losslessly compressed. An IAFrame holds an AudioDataDLC element (ElementID 200h) where only AudioDataPCM is allowed (§5.6.1; 2026: §5.6.2)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2026:5.6.3.2/BedCountChanges",
+              "defaultSeverity": "error",
+              "description": "The number of beds must not change from frame to frame. An IAFrame holds a different number of BedDefinition elements than the first IAFrame (§5.6.2.1; 2026: §5.6.3.2)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2026:5.6.3.2/BedMetaIDNotMatched",
+              "defaultSeverity": "error",
+              "description": "Every frame must carry the same beds, identified by MetaID. An IAFrame has as many BedDefinitions as the first IAFrame, but their MetaIDs do not pair up one to one with those of the first (§5.6.2.1; 2026: §5.6.3.2)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2026:5.8.2/MaxObjectCountExceeded",
+              "defaultSeverity": "error",
+              "description": "A frame carries more audio objects than the descriptor says any frame has. An IAFrame holds more ObjectDefinition elements than the IABMaxObjectCount item of the IAB Essence Descriptor (§5.8.2)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2026:5.8.2/MaxObjectCountAboveFrames",
+              "defaultSeverity": "warn",
+              "description": "The descriptor promises more audio objects than any frame carries. The IABMaxObjectCount item of the IAB Essence Descriptor is above the most ObjectDefinition elements any IAFrame holds (§5.8.2)."
             },
             {
               "category": "Audio",

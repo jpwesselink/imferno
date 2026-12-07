@@ -2,7 +2,6 @@
 /* eslint-disable */
 
 import type {
-  ImfReport,
   Imferno,
   RuleInfo,
   ValidateOptions,
@@ -13,7 +12,7 @@ import type {
 export * from "./types";
 export { codes } from "./codes";
 
-/** Options for validating a package on disk (`validatePath`, `buildReportFromPath` and their `…Async` variants). */
+/** Options for validating a package on disk (`validatePackage({ path })` and `validatePackageAsync`). */
 export interface PathValidateOptions extends ValidateOptions {
   /**
    * Skip every disk read: asset presence, size and hash checks and MXF
@@ -39,7 +38,7 @@ export interface S3Credentials {
 }
 
 /**
- * Options for `validateUri` / `buildReportFromUri` (and their `…Async` variants).
+ * Options for `validatePackage({ uri })` (and `validatePackageAsync`).
  * For an `s3://` URI only the XML is read: the disk checks do not run, the
  * result carries an `IMFERNO:Package/DiskChecksNotRun` notice and
  * `isFullyValidated` is false.
@@ -49,10 +48,62 @@ export interface UriValidateOptions extends PathValidateOptions {
   credentials?: S3Credentials | null;
 }
 
+/** A package directory on disk. */
+export interface PathInput {
+  path: string;
+}
+
+/** A package at a URI: `file://`, a bare path, or `s3://bucket/prefix/`. */
+export interface UriInput {
+  uri: string;
+}
+
+/**
+ * What `validatePackage` validates: the package's XML files in memory
+ * (file name to XML text), a package directory (`{ path }`), or a URI
+ * (`{ uri }`).
+ */
+export type PackageInput = Record<string, string> | PathInput | UriInput;
+
+/** What `validateDocument` validates: the XML text of one document, or `{ path }` of its file. */
+export type DocumentInput = string | PathInput;
+
+/** Options for one document (`validateDocument` and the typed document functions): no `with`, which only a package has. */
+export type DocumentValidateOptions = Omit<ValidateOptions, "with">;
+
+/**
+ * Parse and validate an IMF package. Parse failures are findings in
+ * `validation`, not thrown.
+ *
+ * - The XML files in memory: only the XML is checked, so the result
+ *   carries an `IMFERNO:Package/DiskChecksNotRun` notice and
+ *   `isFullyValidated` is false.
+ * - `{ path }`: like the CLI, every asset's presence and size is checked
+ *   and hashed against its Packing List `<Hash>` (unless `skipHashes` or
+ *   `skipDiskChecks`), and the MXF checks run. Hashing blocks until done;
+ *   `validatePackageAsync` keeps the event loop running.
+ * - `{ uri }`: a local package as `{ path }`; an `s3://` package has only
+ *   its XML read (`DiskChecksNotRun`).
+ *
+ * @returns `{ package, validation }` — the full parsed package and all findings.
+ * @throws If the directory or URI cannot be read, or the input or options are invalid (wrong type, unknown key).
+ */
+export declare function validatePackage(files: Record<string, string>, options?: ValidateOptions | undefined | null): ValidationResult;
+export declare function validatePackage(input: PathInput, options?: PathValidateOptions | undefined | null): ValidationResult;
+export declare function validatePackage(input: UriInput, options?: UriValidateOptions | undefined | null): ValidationResult;
+
+/**
+ * `validatePackage` on the libuv thread pool: the event loop keeps running
+ * while the package is read and its assets are hashed. Same result as
+ * `validatePackage`; rejects where it throws.
+ */
+export declare function validatePackageAsync(files: Record<string, string>, options?: ValidateOptions | undefined | null): Promise<ValidationResult>;
+export declare function validatePackageAsync(input: PathInput, options?: PathValidateOptions | undefined | null): Promise<ValidationResult>;
+export declare function validatePackageAsync(input: UriInput, options?: UriValidateOptions | undefined | null): Promise<ValidationResult>;
+
 /** A SARIF 2.1.0 log (https://docs.oasis-open.org/sarif/sarif/v2.1.0/). */
 export interface SarifLog {
   $schema?: string;
   version: "2.1.0";
   runs: Array<Record<string, unknown>>;
 }
-

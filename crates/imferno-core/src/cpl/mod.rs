@@ -3864,13 +3864,21 @@ pub fn is_imf_cpl_namespace(namespace: &CplNamespace) -> bool {
 /// `Unknown("")`). `None` when the root is another element or no start tag
 /// can be read. Used to recognise a CPL that [`parse_cpl`] rejects.
 pub fn cpl_root_namespace(xml: &str) -> Option<CplNamespace> {
+    root_namespace(xml, Some("CompositionPlaylist"))
+}
+
+/// The namespace of the root element of `xml`, as a CPL namespace, when
+/// its local name is `local` (any name for `None`); no namespace is
+/// `Unknown("")`. `None` when the root is another element or no start tag
+/// can be read.
+pub(crate) fn root_namespace(xml: &str, local: Option<&str>) -> Option<CplNamespace> {
     use quick_xml::events::Event;
     use quick_xml::name::ResolveResult;
     let mut reader = quick_xml::NsReader::from_str(xml);
     loop {
         match reader.read_resolved_event().ok()? {
             (ns, Event::Start(e)) | (ns, Event::Empty(e)) => {
-                if e.local_name().as_ref() != "CompositionPlaylist" {
+                if local.is_some_and(|l| e.local_name().as_ref() != l) {
                     return None;
                 }
                 return Some(match ns {

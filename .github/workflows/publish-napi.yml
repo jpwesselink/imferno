@@ -105,7 +105,7 @@ jobs:
           TARGET: ${{ matrix.target }}
         run: |
           # Prebuilt @imferno/node binaries include the aws-s3 feature so
-          # validateUri / buildReportFromUri accept s3:// URIs out of the box.
+          # validatePackage({ uri }) accepts s3:// URIs out of the box.
           if [ "$USE_CROSS" = "true" ]; then
             napi build --release --target "$TARGET" --platform --use-cross --features aws-s3
           else

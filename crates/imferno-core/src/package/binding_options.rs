@@ -15,14 +15,20 @@ use crate::validation::{
 /// Which entry point the options are for; it decides the accepted keys.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OptionScope {
-    /// In-memory XML (`validate`, `buildReport`): no disk, so no disk keys.
+    /// In-memory XML (`validatePackage` given the XML alone, `validateDocument`
+    /// and the typed document functions): no disk, so no disk keys.
     InMemory,
-    /// A package directory (`validatePath`, `buildReportFromPath`):
+    /// A package directory (`validatePackage` given `{ path }`, or in WASM
+    /// the package files):
     /// adds `skipDiskChecks` and `skipHashes`.
     Path,
-    /// A URI (`validateUri`, `buildReportFromUri`): adds `credentials`,
+    /// A URI (`validatePackage` given `{ uri }`): adds `credentials`,
     /// which the binding parses itself.
     Uri,
+    /// One document (`validateDocument` and the typed document
+    /// functions): the in-memory keys without `with`, which only a package
+    /// has.
+    Document,
 }
 
 const COMMON: &[&str] = &[
@@ -37,15 +43,23 @@ const COMMON: &[&str] = &[
 const DISK: &[&str] = &["skipDiskChecks", "skipHashes"];
 
 impl OptionScope {
+    /// Whether the disk keys are taken.
+    fn disk(self) -> bool {
+        matches!(self, OptionScope::Path | OptionScope::Uri)
+    }
+
     fn accepts(self, key: &str) -> bool {
-        COMMON.contains(&key)
-            || (self != OptionScope::InMemory && DISK.contains(&key))
+        (COMMON.contains(&key) && !(self == OptionScope::Document && key == "with"))
+            || (self.disk() && DISK.contains(&key))
             || (self == OptionScope::Uri && key == "credentials")
     }
 
     fn keys(self) -> Vec<&'static str> {
         let mut keys = COMMON.to_vec();
-        if self != OptionScope::InMemory {
+        if self == OptionScope::Document {
+            keys.retain(|k| *k != "with");
+        }
+        if self.disk() {
             keys.extend_from_slice(DISK);
         }
         if self == OptionScope::Uri {
@@ -141,8 +155,8 @@ pub fn parse_binding_options(
         // In-memory XML has no package files: the disk checks cannot run.
         // The report says the files were not given (`DiskChecksNotRun`) and
         // is not fully validated.
-        skip_disk_checks: scope == OptionScope::InMemory || boolean("skipDiskChecks")?,
-        xml_only: scope == OptionScope::InMemory,
+        skip_disk_checks: !scope.disk() || boolean("skipDiskChecks")?,
+        xml_only: !scope.disk(),
         skip_hashes: boolean("skipHashes")?,
         dependencies: dependencies(get("with"))?,
     })
@@ -150,7 +164,7 @@ pub fn parse_binding_options(
 
 /// The `with` option: the packages the validated package depends on, each
 /// a package directory (a string) or its XML files (an object of file name
-/// to XML text, as `validate` takes them). A package that cannot be read is
+/// to XML text, as `validatePackage` takes them). A package that cannot be read is
 /// an error naming it.
 fn dependencies(
     value: Option<&serde_json::Value>,
@@ -200,8 +214,8 @@ fn dependencies(
 
 fn defaults(scope: OptionScope) -> ValidationOptions {
     ValidationOptions {
-        skip_disk_checks: scope == OptionScope::InMemory,
-        xml_only: scope == OptionScope::InMemory,
+        skip_disk_checks: !scope.disk(),
+        xml_only: !scope.disk(),
         ..ValidationOptions::default()
     }
 }
@@ -322,6 +336,25 @@ mod tests {
         }
         let o = parse(json!({"skipDiskChecks": true}), OptionScope::Path).unwrap();
         assert!(o.skip_disk_checks && !o.xml_only);
+    }
+
+    /// One document has no packages it depends on (`with`) and no disk.
+    #[test]
+    fn document_scope_takes_the_in_memory_keys_but_with() {
+        let err = parse(json!({"with": [{}]}), OptionScope::Document).unwrap_err();
+        assert!(err.contains("`with`"), "{err}");
+        assert!(parse(json!({"skipHashes": true}), OptionScope::Document).is_err());
+        let o = parse(
+            json!({"coreSpec": "v2016", "aggregateRepeats": true, "with": null}),
+            OptionScope::Document,
+        )
+        .unwrap();
+        assert!(o.aggregate_repeats && o.skip_disk_checks && o.xml_only);
+        assert!(
+            parse_binding_options(None, OptionScope::Document)
+                .unwrap()
+                .xml_only
+        );
     }
 
     #[test]

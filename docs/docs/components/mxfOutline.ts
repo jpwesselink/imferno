@@ -1,4 +1,4 @@
-// The outline of an MXF file as validatePackageFiles returns it (`mxf` in
+// The outline of an MXF file as validatePackage returns it (`mxf` in
 // its result, one per MXF file), turned into the rows of a collapsible tree:
 // partitions in file order with their header metadata, index tables and
 // essence, then the Random Index Pack. Each row knows the bytes it covers,

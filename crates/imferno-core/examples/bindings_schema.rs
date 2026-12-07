@@ -9,8 +9,6 @@
 //! ```sh
 //! cargo run -p imferno-core --example bindings_schema --features jsonschema
 //! ```
-#![allow(deprecated)] // ImfReport is deprecated but still returned by buildReport*.
-
 use schemars::gen::SchemaSettings;
 use serde_json::{json, Map, Value};
 
@@ -27,10 +25,6 @@ fn main() {
         (
             "Imferno",
             gen.subschema_for::<imferno_core::package::Imferno>(),
-        ),
-        (
-            "ImfReport",
-            gen.subschema_for::<imferno_core::package::ImfReport>(),
         ),
         (
             "RulesConfig",

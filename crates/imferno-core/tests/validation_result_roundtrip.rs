@@ -1,9 +1,9 @@
 //! `ValidationResult` must survive a JSON round trip losslessly: the JS
-//! bindings' `formatReport` deserialises the object `validate()` returned.
+//! bindings' `formatReport` deserialises the object `validate_package()` returned.
 //! Checked over every IMP in `test-data/` (valid and invalid).
 
 use imferno_core::package::{
-    format_validation_result, read_dir, validate, FormatOptions, ValidationOptions,
+    format_validation_result, read_dir, validate_package, FormatOptions, ValidationOptions,
     ValidationResult,
 };
 use std::path::{Path, PathBuf};
@@ -39,7 +39,7 @@ fn validation_result_json_round_trips() {
 
     for dir in packages {
         let files = read_dir(&dir).expect("read package");
-        let result = validate(files, &ValidationOptions::default());
+        let result = validate_package(files, &ValidationOptions::default());
         let json = serde_json::to_value(&result).expect("serialize");
         let back = ValidationResult::from_json(json.clone())
             .unwrap_or_else(|e| panic!("{}: deserialize failed: {e}", dir.display()));

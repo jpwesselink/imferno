@@ -1,218 +1,11 @@
-//! Unified IMF report — the single JSON document for UI consumption.
-//!
-//! Combines package metadata, validation, and structural analysis into one structure.
-//! Also provides `format_report()` for pretty-printing to a terminal.
-//!
-//! Note: `ImfReport`, `build_report()`, and `format_report()` are deprecated in
-//! favour of `ValidationResult` / `validate()` / `format_validation_result()`.
+//! Rendering a [`ValidationResult`] as text, Markdown or CSV
+//! ([`format_validation_result`]), and the JSON form the bindings hand
+//! back ([`format_json_report`]).
 
-#![allow(deprecated)] // This module defines and uses the deprecated types internally.
-
-use crate::assetmap::ImfUuid;
 use crate::cpl::{EssenceDescriptor, SequenceAccess};
 use crate::diagnostics::{Severity, ValidationReport};
-use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
 
 use super::ValidationResult;
-use std::fmt::Write;
-#[cfg(feature = "typescript")]
-use ts_rs::TS;
-
-// ── Report structs ───────────────────────────────────────────────────────────
-
-/// Legacy report summary. Deprecated since v2.3.0.
-///
-/// Use [`ValidationResult`] from [`validate()`](crate::package::validate)
-/// or [`Imferno::parse_and_validate()`] instead. `ImfReport` is a lossy
-/// summary that drops essence descriptors, locales, content versions, and
-/// other parsed data from the package.
-///
-/// # Migration
-///
-/// Before:
-/// ```ignore
-/// let report = build_report(&package, &options, None)?;
-/// for cpl in &report.cpls { /* ... */ }
-/// ```
-///
-/// After:
-/// ```ignore
-/// let result = package.validate(&options);
-/// for (id, cpl) in &package.composition_playlists { /* ... */ }
-/// ```
-#[deprecated(
-    since = "2.3.0",
-    note = "Use `ValidationResult` from `validate()` / `Imferno::parse_and_validate()` instead. \
-            ImfReport is a lossy summary that drops essence descriptors, locales, and other parsed data."
-)]
-#[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(feature = "typescript", derive(TS))]
-#[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
-pub struct ImfReport {
-    pub package: PackageSummary,
-    pub cpls: Vec<CplReport>,
-    pub validation: ValidationReport,
-    /// Keys of the `rules` option that select no rule (typos, unknown
-    /// editions); they were ignored. Absent when every key matched.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    #[cfg_attr(feature = "typescript", ts(skip))]
-    pub rule_warnings: Vec<crate::diagnostics::rules::RuleValidationWarning>,
-}
-
-#[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(feature = "typescript", derive(TS))]
-#[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
-pub struct CplReport {
-    pub id: String,
-    pub title: String,
-    /// Application profile, e.g. "App2E_2021", "App2E_2014", "App5"
-    pub application_profile: Option<String>,
-    /// CPL-level edit rate, e.g. "24000/1001"
-    pub edit_rate: Option<String>,
-    /// Number of segments in this CPL
-    pub segment_count: usize,
-    /// Timecode start address, e.g. "01:00:00:00"
-    pub timecode_start: Option<String>,
-    /// True if this CPL references track files not present in the current package (supplemental IMP)
-    pub is_supplemental: bool,
-    /// Track file UUIDs referenced in this CPL that are not in the current package's AssetMap.
-    /// These must be resolved from an ancestor package.
-    pub unresolved_ancestor_asset_ids: Vec<String>,
-    pub markers: Vec<CplMarker>,
-    /// Virtual tracks (sequences) merged across all segments
-    pub sequences: Vec<CplSequence>,
-}
-
-#[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(feature = "typescript", derive(TS))]
-#[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
-pub struct CplMarker {
-    pub label: String,
-    pub offset: u64,
-    pub annotation: Option<String>,
-}
-
-#[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(feature = "typescript", derive(TS))]
-#[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
-pub struct CplSequence {
-    /// Sequence type: "MainImage", "MainAudio", "Subtitles", etc.
-    pub r#type: String,
-    pub id: String,
-    pub track_id: String,
-    /// RFC 5646 language tag extracted from the essence descriptor (e.g. "en", "fr")
-    pub language: Option<String>,
-    /// Audio channel count (e.g. 2, 6, 8) — only for audio sequences
-    pub channel_count: Option<u32>,
-    /// MCA soundfield label (e.g. "5.1", "7.1", "Atmos") — only for audio sequences
-    pub soundfield: Option<String>,
-    pub resources: Vec<CplResource>,
-}
-
-#[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(feature = "typescript", derive(TS))]
-#[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
-pub struct CplResource {
-    pub id: String,
-    /// Edit rate as "N/D" string, e.g. "24000/1001"
-    pub edit_rate: Option<String>,
-    pub intrinsic_duration: u64,
-    pub source_duration: Option<u64>,
-    pub entry_point: Option<u64>,
-    pub source_encoding: Option<String>,
-    pub track_file_id: Option<String>,
-}
-
-#[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(feature = "typescript", derive(TS))]
-#[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
-pub struct PackageSummary {
-    pub asset_map_id: String,
-    pub volume_index: u32,
-    pub asset_count: usize,
-    pub cpl_count: usize,
-    pub issue_date: String,
-    pub issuer: Option<String>,
-    pub creator: Option<String>,
-    pub pkl_count: usize,
-    pub scm_count: usize,
-    pub sidecar_count: usize,
-    pub unreferenced_assets: Vec<UnreferencedAsset>,
-}
-
-#[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(feature = "typescript", derive(TS))]
-#[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
-pub struct UnreferencedAsset {
-    pub id: String,
-    pub path: String,
-}
-
-// ── build_report ─────────────────────────────────────────────────────────────
-
-/// Map an ApplicationIdentification URL to a friendly profile name
-fn parse_application_profile(url: &str) -> String {
-    // SMPTE ST 2067-21 Application #2 Extended profiles
-    if url.contains("2067-21") {
-        if url.ends_with("2021") || url.contains("/2021") {
-            return "App2E_2021".to_string();
-        }
-        if url.ends_with("2020") || url.contains("/2020") {
-            return "App2E_2020".to_string();
-        }
-        if url.ends_with("2014") || url.contains("/2014") {
-            return "App2E_2014".to_string();
-        }
-        return "App2E".to_string();
-    }
-    // SMPTE ST 2067-20 Application #2
-    if url.contains("2067-20") {
-        return "App2".to_string();
-    }
-    // SMPTE ST 2067-50 Application #5: only its §9.1 Table 15 value, as
-    // one item of the list (an ST 2067-5 Essence Component namespace is
-    // no Application).
-    if url.split_whitespace().any(|uri| {
-        crate::catalogue::st2067_50::St2067_50Edition::from_application_identification(uri)
-            .is_some()
-    }) {
-        return "App5".to_string();
-    }
-    // Fallback: return the URL tail after the last '/'
-    url.rsplit('/').next().unwrap_or(url).to_string()
-}
-
-/// Map a single resource to a CplResource, falling back to the CPL edit rate
-fn map_resource(r: &crate::cpl::Resource, cpl_er: &Option<String>) -> CplResource {
-    CplResource {
-        id: r.id.to_string(),
-        edit_rate: r
-            .edit_rate
-            .as_ref()
-            .map(|er| format!("{}/{}", er.numerator, er.denominator))
-            .or_else(|| cpl_er.clone()),
-        intrinsic_duration: r.intrinsic_duration,
-        source_duration: r.source_duration,
-        entry_point: r.entry_point,
-        source_encoding: r.source_encoding.as_ref().map(|u| u.to_string()),
-        track_file_id: r.track_file_id.as_ref().map(|u| u.to_string()),
-    }
-}
 
 /// Extract the language from an `EssenceDescriptor` by checking audio, timed-text, and IAB sub-descriptors.
 fn language_from_descriptor(ed: &EssenceDescriptor) -> Option<String> {
@@ -257,284 +50,6 @@ fn language_from_descriptor(ed: &EssenceDescriptor) -> Option<String> {
     None
 }
 
-/// Extract the audio channel count from an essence descriptor.
-fn channel_count_from_descriptor(ed: &EssenceDescriptor) -> Option<u32> {
-    if let Some(wave) = &ed.wave_pcm_descriptor {
-        return wave.channel_count;
-    }
-    if let Some(iab) = &ed.iab_essence_descriptor {
-        return iab.channel_count;
-    }
-    None
-}
-
-/// Extract the soundfield label (e.g. "5.1", "7.1", "Atmos") from an essence descriptor.
-fn soundfield_from_descriptor(ed: &EssenceDescriptor) -> Option<String> {
-    if let Some(wave) = &ed.wave_pcm_descriptor {
-        if let Some(subs) = &wave.sub_descriptors {
-            if let Some(sf) = &subs.soundfield_group_label_sub_descriptor {
-                if let Some(mca) = &sf.mca_tag_symbol {
-                    return Some(mca.to_string());
-                }
-                if let Some(name) = &sf.mca_tag_name {
-                    return Some(name.clone());
-                }
-            }
-        }
-    }
-    if let Some(iab) = &ed.iab_essence_descriptor {
-        if let Some(subs) = &iab.sub_descriptors {
-            if let Some(sf) = &subs.iab_soundfield_label_sub_descriptor {
-                if let Some(mca) = &sf.mca_tag_symbol {
-                    return Some(mca.to_string());
-                }
-            }
-        }
-        // IAB without a label is Dolby Atmos
-        return Some("Atmos".to_string());
-    }
-    None
-}
-
-/// Merge a single trait-object sequence into the tracks, which keep the
-/// order the CPL first lists them in
-fn merge_sequences_dyn(
-    tracks: &mut Vec<CplSequence>,
-    type_name: &str,
-    seq: &dyn SequenceAccess,
-    cpl_er: &Option<String>,
-    descriptors: &HashMap<ImfUuid, &EssenceDescriptor>,
-) {
-    let tid = seq.track_id().to_string();
-    let resources: Vec<CplResource> = seq
-        .resource_list()
-        .resources
-        .iter()
-        .map(|r| map_resource(r, cpl_er))
-        .collect();
-    if let Some(existing) = tracks.iter_mut().find(|s| s.track_id == tid) {
-        existing.resources.extend(resources);
-    } else {
-        // Resolve metadata from essence descriptor
-        let ed = seq
-            .resource_list()
-            .resources
-            .first()
-            .and_then(|r| r.source_encoding.as_ref())
-            .and_then(|se| descriptors.get(se).copied());
-        let language = ed.and_then(language_from_descriptor);
-        let channel_count = ed.and_then(channel_count_from_descriptor);
-        let soundfield = ed.and_then(soundfield_from_descriptor);
-        tracks.push(CplSequence {
-            r#type: type_name.to_string(),
-            id: seq.id().to_string(),
-            track_id: tid,
-            language,
-            channel_count,
-            soundfield,
-            resources,
-        });
-    }
-}
-
-/// Extract all virtual tracks from a CPL, merged across segments
-fn extract_sequences(cpl: &crate::cpl::CompositionPlaylist) -> (Option<String>, Vec<CplSequence>) {
-    let edit_rate = cpl
-        .edit_rate
-        .as_ref()
-        .map(|er| format!("{}/{}", er.numerator, er.denominator));
-
-    // Build essence descriptor lookup by ID for language resolution
-    let descriptors: HashMap<ImfUuid, &EssenceDescriptor> =
-        if let Some(edl) = &cpl.essence_descriptor_list {
-            edl.essence_descriptors
-                .iter()
-                .map(|ed| (ed.id, ed))
-                .collect()
-        } else {
-            HashMap::new()
-        };
-
-    let mut tracks: Vec<CplSequence> = Vec::new();
-
-    for seg in &cpl.segment_list.segments {
-        for (seq, type_name) in seg.sequence_list.all_sequences_typed() {
-            merge_sequences_dyn(&mut tracks, type_name, seq, &edit_rate, &descriptors);
-        }
-    }
-
-    (edit_rate, tracks)
-}
-
-/// Collect all TrackFileIds referenced in a CPL across all sequence types
-fn collect_track_file_ids(cpl: &crate::cpl::CompositionPlaylist) -> Vec<String> {
-    let mut ids = Vec::new();
-    for seg in &cpl.segment_list.segments {
-        for seq in seg.sequence_list.all_sequences() {
-            for r in &seq.resource_list().resources {
-                if let Some(ref id) = r.track_file_id {
-                    ids.push(id.to_string());
-                }
-            }
-        }
-    }
-    ids
-}
-
-/// Build a full ImfReport from a package, with optional ancestor package for supplemental IMPs.
-#[deprecated(
-    since = "2.3.0",
-    note = "Use `validate()` or `Imferno::parse_and_validate()` instead, which return a \
-            `ValidationResult` with the full parsed package."
-)]
-pub fn build_report(
-    package: &super::Imferno,
-    options: &super::ValidationOptions,
-    ancestor: Option<&super::Imferno>,
-) -> Result<ImfReport, String> {
-    report_with_validation(package, options, ancestor, package.validate(options))
-}
-
-/// [`build_report`] with the asset hashes computed `concurrency` files at a
-/// time on the tokio runtime (see [`super::Imferno::validate_parallel`]).
-/// Same report as [`build_report`] for the same options.
-#[cfg(feature = "tokio")]
-#[deprecated(
-    note = "Use `validate_parallel()` instead, which returns a `ValidationResult` with the \
-            full parsed package."
-)]
-pub async fn build_report_parallel(
-    package: &super::Imferno,
-    options: &super::ValidationOptions,
-    ancestor: Option<&super::Imferno>,
-    concurrency: usize,
-    progress: std::sync::Arc<super::HashProgressTracker>,
-) -> Result<ImfReport, String> {
-    let validation = package
-        .validate_parallel(options, concurrency, progress)
-        .await;
-    report_with_validation(package, options, ancestor, validation)
-}
-
-fn report_with_validation(
-    package: &super::Imferno,
-    options: &super::ValidationOptions,
-    ancestor: Option<&super::Imferno>,
-    validation: crate::ValidationReport,
-) -> Result<ImfReport, String> {
-    // Unreferenced assets
-    let unreferenced_assets: Vec<UnreferencedAsset> = package
-        .unreferenced_assets()
-        .iter()
-        .map(|a| {
-            let path = a
-                .chunk_list
-                .chunks
-                .first()
-                .map(|c| c.path.as_str())
-                .unwrap_or("")
-                .to_string();
-            UnreferencedAsset {
-                id: a.id.to_string(),
-                path,
-            }
-        })
-        .collect();
-
-    // SCM counts
-    let scm_count = package.sidecar_composition_maps.len();
-    let sidecar_count: usize = package
-        .sidecar_composition_maps
-        .values()
-        .map(|s| s.sidecar_assets.len())
-        .sum();
-
-    let pkg_summary = PackageSummary {
-        asset_map_id: package.asset_map.id.to_string(),
-        volume_index: package.volume_index.index,
-        asset_count: package.asset_map.asset_list.assets.len(),
-        cpl_count: package.composition_playlists.len(),
-        issue_date: package.asset_map.issue_date.clone(),
-        issuer: package.asset_map.issuer.clone(),
-        creator: package.asset_map.creator.clone(),
-        pkl_count: package.packing_lists.len(),
-        scm_count,
-        sidecar_count,
-        unreferenced_assets,
-    };
-
-    // CPL reports
-    let mut cpls = Vec::new();
-    for cpl in package.composition_playlists.values() {
-        let cpl_track_ids = collect_track_file_ids(cpl);
-        let unresolved_ancestor_asset_ids: Vec<String> = cpl_track_ids
-            .iter()
-            .filter(|id| {
-                package.get_asset_path_str(id).is_none()
-                    && ancestor.is_none_or(|a| a.get_asset_path_str(id).is_none())
-                    // A dependency resolves it only through its Packing
-                    // List, as the validation does.
-                    && ImfUuid::parse(id).map_or(true, |u| {
-                        options.dependencies.iter().all(|d| d.pkl_entry(&u).is_none())
-                    })
-            })
-            .cloned()
-            .collect();
-        let is_supplemental = cpl_track_ids
-            .iter()
-            .any(|id| package.get_asset_path_str(id).is_none());
-
-        let markers: Vec<CplMarker> = cpl
-            .segment_list
-            .segments
-            .iter()
-            .flat_map(|seg| seg.sequence_list.marker_sequences.iter())
-            .flat_map(|ms| ms.resource_list.resources.iter())
-            .flat_map(|res| res.markers.iter())
-            .map(|m| CplMarker {
-                label: m.label.to_string(),
-                offset: m.offset,
-                annotation: m.annotation.clone().filter(|a| !a.is_empty()),
-            })
-            .collect();
-
-        let application_profile = cpl
-            .extension_properties
-            .as_ref()
-            .and_then(|ep| ep.application_identification.as_ref())
-            .map(|url| parse_application_profile(url));
-
-        let segment_count = cpl.segment_list.segments.len();
-
-        let timecode_start = cpl
-            .composition_timecode
-            .as_ref()
-            .and_then(|tc| tc.timecode_start_address.clone());
-
-        let (edit_rate, sequences) = extract_sequences(cpl);
-
-        cpls.push(CplReport {
-            id: cpl.id.to_string(),
-            title: cpl.content_title.text.clone(),
-            application_profile,
-            edit_rate,
-            segment_count,
-            timecode_start,
-            is_supplemental,
-            unresolved_ancestor_asset_ids,
-            markers,
-            sequences,
-        });
-    }
-
-    Ok(ImfReport {
-        package: pkg_summary,
-        cpls,
-        validation,
-        rule_warnings: options.rules.validate(),
-    })
-}
-
 // ── ANSI colour helpers ──────────────────────────────────────────────────────
 
 fn ansi(code: &str, text: &str, enabled: bool) -> String {
@@ -562,92 +77,6 @@ fn c_bold(s: &str, on: bool) -> String {
 }
 fn c_dim(s: &str, on: bool) -> String {
     ansi("2", s, on)
-}
-
-// ── format_report ────────────────────────────────────────────────────────────
-
-/// Render an `ImfReport` as a human-readable, optionally ANSI-coloured string.
-#[deprecated(
-    since = "2.3.0",
-    note = "Use `format_validation_result()` instead, which renders the full `ValidationResult`."
-)]
-pub fn format_report(report: &ImfReport, color: bool) -> String {
-    let mut out = String::new();
-    let pkg = &report.package;
-
-    // Package structure
-    let _ = writeln!(out, "  {}  VOLINDEX.xml found", c_green("ok", color));
-    let _ = writeln!(out, "  {}  ASSETMAP.xml found", c_green("ok", color));
-    let _ = writeln!(
-        out,
-        "  {}  {} assets mapped",
-        c_green("ok", color),
-        pkg.asset_count
-    );
-    let _ = writeln!(
-        out,
-        "  {}  {} CPL(s) parsed",
-        c_green("ok", color),
-        pkg.cpl_count
-    );
-
-    // SCMs
-    if pkg.scm_count > 0 {
-        let _ = writeln!(
-            out,
-            "  {}  {} SCM(s) parsed, {} sidecar asset(s) declared",
-            c_green("ok", color),
-            pkg.scm_count,
-            pkg.sidecar_count
-        );
-    }
-
-    // Unreferenced assets
-    if !pkg.unreferenced_assets.is_empty() {
-        let _ = writeln!(
-            out,
-            "  {}  {} unreferenced asset(s)",
-            c_yellow("info", color),
-            pkg.unreferenced_assets.len()
-        );
-        for asset in &pkg.unreferenced_assets {
-            let _ = writeln!(out, "        {}", c_dim(&asset.path, color));
-        }
-    }
-
-    // Timeline / virtual tracks per CPL
-    for cpl in &report.cpls {
-        if !cpl.sequences.is_empty() {
-            let _ = writeln!(
-                out,
-                "{}",
-                c_bold(
-                    &format!("Timeline [CPL:{}]:", &cpl.id[..cpl.id.len().min(8)]),
-                    color,
-                )
-            );
-            for seq in &cpl.sequences {
-                let label = match seq.language.as_deref() {
-                    Some(lang) => format!("{} ({})", seq.r#type, lang),
-                    None => seq.r#type.clone(),
-                };
-                let resource_count = seq.resources.len();
-                let _ = writeln!(
-                    out,
-                    "  {}  {} — {} resource(s)",
-                    c_cyan("track", color),
-                    c_bold(&label, color),
-                    resource_count,
-                );
-            }
-        }
-    }
-
-    // Validation findings
-    format_issues_text(&mut out, &report.validation, color);
-    format_summary_text(&mut out, &report.validation, color);
-
-    out
 }
 
 // ── format_validation_result ────────────────────────────────────────────────
@@ -679,24 +108,15 @@ impl Default for FormatOptions {
     }
 }
 
-/// Format the JSON form of either a [`ValidationResult`] (what `validate()`
-/// returns in the JS bindings) or a legacy [`ImfReport`] (what
-/// `buildReport()` returns) as plain text. The two are told apart by the
-/// `cpls` field, which only `ImfReport` has.
+/// Format the JSON form of a [`ValidationResult`] (what the JS bindings'
+/// `validate*` functions return) as plain text.
 ///
 /// Used by the bindings' `formatReport`.
 pub fn format_json_report(mut value: serde_json::Value) -> Result<String, String> {
     integralize_numbers(&mut value);
-    if value.get("cpls").is_some() {
-        let report: ImfReport =
-            crate::cpl::de_helpers::json_mode(|| crate::js_keys::from_js_json(value))
-                .map_err(|e| format!("Invalid ImfReport: {e}"))?;
-        Ok(format_report(&report, false))
-    } else {
-        let result = ValidationResult::from_json(value)
-            .map_err(|e| format!("Invalid ValidationResult: {e}"))?;
-        Ok(format_validation_result(&result, &FormatOptions::default()))
-    }
+    let result =
+        ValidationResult::from_json(value).map_err(|e| format!("Invalid ValidationResult: {e}"))?;
+    Ok(format_validation_result(&result, &FormatOptions::default()))
 }
 
 /// JS has only doubles: a value that left Rust as a `u64` (e.g. an asset
@@ -723,7 +143,7 @@ fn integralize_numbers(value: &mut serde_json::Value) {
 /// Format a `ValidationResult` (full package + validation) as text, markdown, or CSV.
 ///
 /// This is the recommended formatting function — it reads directly from the
-/// `Imferno` struct and `ValidationReport` without the lossy `ImfReport` intermediate.
+/// `Imferno` struct and `ValidationReport`.
 pub fn format_validation_result(result: &ValidationResult, opts: &FormatOptions) -> String {
     match opts.format {
         ReportFormat::Text => format_text(result, opts.color),
@@ -738,21 +158,31 @@ fn format_text(result: &ValidationResult, color: bool) -> String {
     let pkg = &result.package;
     let v = &result.validation;
 
-    // Package structure
-    let _ = writeln!(
-        out,
-        "  {}  ASSETMAP.xml — {} assets",
-        c_green("ok", color),
-        pkg.asset_map.asset_list.assets.len()
-    );
-    let _ = writeln!(
-        out,
-        "  {}  {} CPL(s), {} PKL(s)",
-        c_green("ok", color),
-        pkg.composition_playlists.len(),
-        pkg.packing_lists.len()
-    );
-    if !pkg.sidecar_composition_maps.is_empty() {
+    // Package structure; a document validated on its own is named instead.
+    if let Some(doc) = &result.document {
+        let _ = writeln!(
+            out,
+            "  {}  {} {} (validated on its own)",
+            c_green("ok", color),
+            doc.kind.title(),
+            doc.name
+        );
+    } else {
+        let _ = writeln!(
+            out,
+            "  {}  ASSETMAP.xml — {} assets",
+            c_green("ok", color),
+            pkg.asset_map.asset_list.assets.len()
+        );
+        let _ = writeln!(
+            out,
+            "  {}  {} CPL(s), {} PKL(s)",
+            c_green("ok", color),
+            pkg.composition_playlists.len(),
+            pkg.packing_lists.len()
+        );
+    }
+    if result.document.is_none() && !pkg.sidecar_composition_maps.is_empty() {
         let _ = writeln!(
             out,
             "  {}  {} SCM(s)",
@@ -848,14 +278,24 @@ fn format_markdown(result: &ValidationResult) -> String {
     let pkg = &result.package;
     let v = &result.validation;
 
-    let _ = writeln!(out, "# IMF Package Validation Report\n");
-    let _ = writeln!(
-        out,
-        "**AssetMap:** {} | **CPLs:** {} | **PKLs:** {}\n",
-        pkg.asset_map.id,
-        pkg.composition_playlists.len(),
-        pkg.packing_lists.len()
-    );
+    if let Some(doc) = &result.document {
+        let _ = writeln!(out, "# IMF Document Validation Report\n");
+        let _ = writeln!(
+            out,
+            "**{}:** `{}` (validated on its own)\n",
+            doc.kind.title(),
+            doc.name.replace('`', "'")
+        );
+    } else {
+        let _ = writeln!(out, "# IMF Package Validation Report\n");
+        let _ = writeln!(
+            out,
+            "**AssetMap:** {} | **CPLs:** {} | **PKLs:** {}\n",
+            pkg.asset_map.id,
+            pkg.composition_playlists.len(),
+            pkg.packing_lists.len()
+        );
+    }
 
     // CPLs
     for (uuid, cpl) in &pkg.composition_playlists {
@@ -1312,33 +752,4 @@ fn language_from_descriptor_lookup(
     let edl = cpl.essence_descriptor_list.as_ref()?;
     let ed = edl.essence_descriptors.iter().find(|e| &e.id == se)?;
     language_from_descriptor(ed)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::parse_application_profile;
-
-    /// Only the ST 2067-50 value of Table 15 names Application #5; an
-    /// ST 2067-5 (Essence Component) namespace does not.
-    #[test]
-    fn application_5_only_from_its_own_value() {
-        assert_eq!(
-            parse_application_profile("http://www.smpte-ra.org/ns/2067-50/2017"),
-            "App5"
-        );
-        for uri in [
-            "http://www.smpte-ra.org/schemas/2067-5/2013",
-            "http://www.smpte-ra.org/ns/2067-5/2020",
-            "http://www.smpte-ra.org/ns/2067-50/2016",
-        ] {
-            assert_ne!(parse_application_profile(uri), "App5", "{uri}");
-        }
-        // ApplicationIdentification is a list: the value may be one item.
-        assert_eq!(
-            parse_application_profile(
-                "http://www.smpte-ra.org/schemas/2067-2/2016 http://www.smpte-ra.org/ns/2067-50/2017"
-            ),
-            "App5"
-        );
-    }
 }

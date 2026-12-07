@@ -4,7 +4,7 @@
  * Walks `test-data/` (the vendored sample IMF corpus), gathers
  * every XML asset inside each package directory (ASSETMAP / PKL / CPL /
  * OPL / SCM / VOLINDEX), and feeds the file map straight into the wasm
- * `validate()` entry point. MXFs are deliberately skipped — those are
+ * `validatePackage()` entry point. MXFs are deliberately skipped — those are
  * heavy binaries we don't need to fetch into the browser, and the
  * structural validators (parsers, XSD pre-pass, CPL/PKL/SCM checks)
  * fire on XML alone.
@@ -16,7 +16,7 @@
  * compliance` because no test exercised the XSD pre-pass on wasm.
  *
  * Test contract per package:
- *   - `validate(files, {})` must not throw `RuntimeError: unreachable`
+ *   - `validatePackage(files, null, {})` must not throw `RuntimeError: unreachable`
  *     (i.e. no rust panic / no `unreachable!()` / no `temp_dir`-shaped
  *     crash). A graceful `Error: …` is OK — it just means the package
  *     legitimately failed to parse (e.g. BadXML directory).
@@ -47,7 +47,7 @@ beforeAll(async () => {
 /**
  * Recursively find every directory beneath `root` that contains at
  * least one `*.xml` file at its top level. Each such directory is one
- * "package" we feed to `validate()`.
+ * "package" we feed to `validatePackage()`.
  */
 function findPackageDirs(root) {
     const out = [];
@@ -78,7 +78,7 @@ function findPackageDirs(root) {
 
 /**
  * Read every `*.xml` at the top level of `dir` into a `{filename:
- * content}` map suitable for handing to the wasm `validate()` API.
+ * content}` map suitable for handing to the wasm `validatePackage()` API.
  * MXFs and other binaries are deliberately skipped.
  */
 function readPackageXmls(dir) {
@@ -116,7 +116,7 @@ describe('Sample corpus — wasm validation smoke tests', () => {
             }
             let result;
             try {
-                result = wasm.validate(files, {});
+                result = wasm.validatePackage(files, null, {});
             } catch (e) {
                 // A graceful `Error: ...` from the wasm boundary is
                 // acceptable (e.g. BadXML / MissingFilesAndAssetMapEntries

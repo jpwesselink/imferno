@@ -55,9 +55,9 @@ const meridian = join(testData, "MERIDIAN_161006");
 
 describe("camelCase keys", () => {
   it.each(findPackages(testData).map((p) => [p.slice(testData.length + 1), p]))(
-    "validatePath(%s) has no snake_case or PascalCase key",
+    "validatePackage({ path: %s }) has no snake_case or PascalCase key",
     (_, dir) => {
-      const result = api.validatePath(dir, { skipHashes: true, aggregateRepeats: true });
+      const result = api.validatePackage({ path: dir }, { skipHashes: true, aggregateRepeats: true });
       expect(badKeys(result)).toEqual([]);
     },
   );
@@ -68,11 +68,11 @@ describe("camelCase keys", () => {
     // suppressed finding with a context.
     const options = { rules: { BogusKey: "off", "ST2067-2/FileNotFound": "off" } };
     for (const [name, value] of [
-      ["validate", api.validate(xml, options)],
-      ["validatePath", api.validatePath(meridian, options)],
-      ["validateUri", api.validateUri(meridian, options)],
-      ["buildReport", api.buildReport(xml, options)],
-      ["buildReportFromPath", api.buildReportFromPath(meridian, options)],
+      ["validatePackage(files)", api.validatePackage(xml, options)],
+      ["validatePackage({ path })", api.validatePackage({ path: meridian }, options)],
+      ["validatePackage({ uri })", api.validatePackage({ uri: meridian }, options)],
+      ["validateDocument", api.validateDocument(xml["ASSETMAP.xml"], options)],
+      ["validateCpl", api.validateCpl({ path: join(meridian, "CPL_0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca85.xml") }, options)],
       ["parsePackage", api.parsePackage(xml)],
       ["parsePackageFromPath", api.parsePackageFromPath(meridian)],
       ["listRules", api.listRules()],
@@ -84,7 +84,7 @@ describe("camelCase keys", () => {
 
 describe("a typical consumer", () => {
   it("validates, reads the verdict and findings, and formats them", async () => {
-    const result = await api.validatePathAsync(meridian);
+    const result = await api.validatePackageAsync({ path: meridian });
     const { validation } = result;
     expect(typeof validation.isCompliant).toBe("boolean");
     expect(typeof validation.isPlayable).toBe("boolean");
@@ -104,9 +104,14 @@ describe("a typical consumer", () => {
   });
 
   it("an issue's context names are camelCase too", () => {
-    const r = api.validatePath(meridian, { rules: { "ST2067-2/FileNotFound": "off" } });
+    // A finding of the MERIDIAN CPL itself (its ContentKind "Test"), there
+    // whether or not the test-data MXF files are.
+    const r = api.validatePackage(
+      { path: meridian },
+      { skipDiskChecks: true, rules: { "ST2067-3/ContentKindUnknown": "off" } },
+    );
     const suppressed = r.validation.suppressed ?? [];
     expect(suppressed.length).toBeGreaterThan(0);
-    expect(suppressed[0].context.suppressedBy).toBe("ST2067-2/FileNotFound");
+    expect(suppressed[0].context.suppressedBy).toBe("ST2067-3/ContentKindUnknown");
   });
 });

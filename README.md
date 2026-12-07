@@ -66,14 +66,17 @@ imferno validate ./my-imp --skip-hashes
 
 # Override rule severity
 imferno validate ./my-imp --rule SegmentDuration=off
+
+# Validate one document on its own (type told from its root element)
+imferno validate ./my-imp/CPL_def.xml
 ```
 
 ### Node.js (native bindings)
 
 ```javascript
-import { validatePath, formatReport } from '@imferno/node';
+import { validatePackage, formatReport } from '@imferno/node';
 
-const result = validatePath('./my-imp');
+const result = validatePackage({ path: './my-imp' });
 console.log(result.validation.isCompliant);
 console.log(formatReport(result));
 ```
@@ -81,9 +84,9 @@ console.log(formatReport(result));
 ### Browser / WASM
 
 ```javascript
-import { validate, formatReport } from '@imferno/wasm';
+import { validatePackage, formatReport } from '@imferno/wasm';
 
-const result = await validate({
+const result = await validatePackage({
   'ASSETMAP.xml': assetmapXml,
   'PKL_abc.xml': pklXml,
   'CPL_def.xml': cplXml,

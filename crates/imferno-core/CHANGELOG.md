@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Validate one document on its own: `validate_document(xml, options)` tells an Asset Map, Packing List, CPL, Volume Index, Output Profile List or Sidecar Composition Map from its root element; `validate_assetmap`, `validate_pkl`, `validate_cpl`, `validate_volindex`, `validate_opl` and `validate_scm` take one type, and `validate_document_named` takes a file name and an optional type. The result is a `ValidationResult` whose package holds just that document, with `document` naming its kind and file. Its schema and its own rules are checked; the checks that need the rest of the package are not. A document of no known type is a `ParseError` finding; a document of another type than the one asked for is validated as that type, with an `IMFERNO:Package/DocumentTypeMismatch` error.
+- `IMFERNO:Package/PackageChecksNotRun` (info): one document was validated on its own. It clears `is_fully_validated`, also when switched off.
+
+### Changed
+
+- [**breaking**] `package::validate` is now `validate_package`, `package::validate_parallel` is now `validate_package_parallel`. No aliases.
+
+### Removed
+
+- [**breaking**] `build_report`, `build_report_parallel`, `format_report` and the `ImfReport` type (deprecated since 2.3.0), with `CplReport`, `PackageSummary` and the other types only it used. Use `validate_package` and `format_validation_result`. `format_json_report` takes a `ValidationResult` only.
+
 ## [3.0.1](https://github.com/jpwesselink/imferno/compare/imferno-core-v3.0.0...imferno-core-v3.0.1) - 2026-06-19
 
 ### Fixed

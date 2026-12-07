@@ -26,6 +26,21 @@ for issue in &report.errors {
 }
 ```
 
+### Validate one document
+
+```rust
+use imferno_core::package::{validate_document, ValidationOptions};
+
+let xml = std::fs::read_to_string("./my-imp/CPL_def.xml")?;
+// The type (Asset Map, Packing List, CPL, ...) is told from the root element.
+let result = validate_document(&xml, &ValidationOptions::default());
+println!("{:?}", result.document); // Some(ValidatedDocument { kind: Cpl, .. })
+```
+
+Only the document's schema and its own rules run; the report carries
+`IMFERNO:Package/PackageChecksNotRun` and is not fully validated.
+`validate_cpl`, `validate_pkl` and the other typed functions take one type.
+
 ### Parse and inspect
 
 ```rust

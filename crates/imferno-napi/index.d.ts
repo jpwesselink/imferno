@@ -2,7 +2,6 @@
 /* eslint-disable */
 
 import type {
-  ImfReport,
   Imferno,
   RuleInfo,
   ValidateOptions,
@@ -13,7 +12,7 @@ import type {
 export * from "./types";
 export { codes } from "./codes";
 
-/** Options for validating a package on disk (`validatePath`, `buildReportFromPath` and their `…Async` variants). */
+/** Options for validating a package on disk (`validatePackage({ path })` and `validatePackageAsync`). */
 export interface PathValidateOptions extends ValidateOptions {
   /**
    * Skip every disk read: asset presence, size and hash checks and MXF
@@ -39,7 +38,7 @@ export interface S3Credentials {
 }
 
 /**
- * Options for `validateUri` / `buildReportFromUri` (and their `…Async` variants).
+ * Options for `validatePackage({ uri })` (and `validatePackageAsync`).
  * For an `s3://` URI only the XML is read: the disk checks do not run, the
  * result carries an `IMFERNO:Package/DiskChecksNotRun` notice and
  * `isFullyValidated` is false.
@@ -49,6 +48,59 @@ export interface UriValidateOptions extends PathValidateOptions {
   credentials?: S3Credentials | null;
 }
 
+/** A package directory on disk. */
+export interface PathInput {
+  path: string;
+}
+
+/** A package at a URI: `file://`, a bare path, or `s3://bucket/prefix/`. */
+export interface UriInput {
+  uri: string;
+}
+
+/**
+ * What `validatePackage` validates: the package's XML files in memory
+ * (file name to XML text), a package directory (`{ path }`), or a URI
+ * (`{ uri }`).
+ */
+export type PackageInput = Record<string, string> | PathInput | UriInput;
+
+/** What `validateDocument` validates: the XML text of one document, or `{ path }` of its file. */
+export type DocumentInput = string | PathInput;
+
+/** Options for one document (`validateDocument` and the typed document functions): no `with`, which only a package has. */
+export type DocumentValidateOptions = Omit<ValidateOptions, "with">;
+
+/**
+ * Parse and validate an IMF package. Parse failures are findings in
+ * `validation`, not thrown.
+ *
+ * - The XML files in memory: only the XML is checked, so the result
+ *   carries an `IMFERNO:Package/DiskChecksNotRun` notice and
+ *   `isFullyValidated` is false.
+ * - `{ path }`: like the CLI, every asset's presence and size is checked
+ *   and hashed against its Packing List `<Hash>` (unless `skipHashes` or
+ *   `skipDiskChecks`), and the MXF checks run. Hashing blocks until done;
+ *   `validatePackageAsync` keeps the event loop running.
+ * - `{ uri }`: a local package as `{ path }`; an `s3://` package has only
+ *   its XML read (`DiskChecksNotRun`).
+ *
+ * @returns `{ package, validation }` — the full parsed package and all findings.
+ * @throws If the directory or URI cannot be read, or the input or options are invalid (wrong type, unknown key).
+ */
+export declare function validatePackage(files: Record<string, string>, options?: ValidateOptions | undefined | null): ValidationResult;
+export declare function validatePackage(input: PathInput, options?: PathValidateOptions | undefined | null): ValidationResult;
+export declare function validatePackage(input: UriInput, options?: UriValidateOptions | undefined | null): ValidationResult;
+
+/**
+ * `validatePackage` on the libuv thread pool: the event loop keeps running
+ * while the package is read and its assets are hashed. Same result as
+ * `validatePackage`; rejects where it throws.
+ */
+export declare function validatePackageAsync(files: Record<string, string>, options?: ValidateOptions | undefined | null): Promise<ValidationResult>;
+export declare function validatePackageAsync(input: PathInput, options?: PathValidateOptions | undefined | null): Promise<ValidationResult>;
+export declare function validatePackageAsync(input: UriInput, options?: UriValidateOptions | undefined | null): Promise<ValidationResult>;
+
 /** A SARIF 2.1.0 log (https://docs.oasis-open.org/sarif/sarif/v2.1.0/). */
 export interface SarifLog {
   $schema?: string;
@@ -57,72 +109,13 @@ export interface SarifLog {
 }
 
 /**
- * Validate an IMF package from in-memory XML strings, returning the legacy
- * `ImfReport` summary. Prefer `validate` for new code.
- *
- * Disk checks are always skipped (there is no package on disk): the MXF
- * Track Files are not read, so the result carries an
- * `IMFERNO:Package/DiskChecksNotRun` notice and `isFullyValidated` is false.
- *
- * @param files - A map of filename to XML content (e.g. `{ "ASSETMAP.xml": "..." }`)
- * @param options - Optional validation options (`coreSpec`, `cplSpec`, `iabSpec`, `app2eSpec`, `rules`, `aggregateRepeats`)
- * @returns An `ImfReport` with `package`, `cpls`, and `validation` fields.
- * @throws If the package cannot be parsed or the options are invalid.
- */
-export declare function buildReport(files: Record<string, string>, options?: ValidateOptions | undefined | null): ImfReport
-
-/**
- * Validate an IMF package directory on disk, returning the legacy
- * `ImfReport` summary. Prefer `validatePath` for new code.
- *
- * Hashes the assets in parallel and blocks until done; see
- * `buildReportFromPathAsync`.
- *
- * @param path - Path to the IMP directory
- * @param options - Optional validation options (`coreSpec`, `cplSpec`, `iabSpec`, `app2eSpec`, `skipDiskChecks`, `skipHashes`, `rules`, `aggregateRepeats`)
- * @returns An `ImfReport` with `package`, `cpls`, and `validation` fields.
- * @throws If the directory cannot be read, the package cannot be parsed, or the options are invalid.
- */
-export declare function buildReportFromPath(path: string, options?: PathValidateOptions | undefined | null): ImfReport
-
-/**
- * `buildReportFromPath` on the libuv thread pool: the event loop keeps
- * running while the assets are hashed.
- *
- * @param path - Path to the IMP directory
- * @param options - Optional validation options, as for `buildReportFromPath`
- * @returns A Promise of the `ImfReport`; rejects where `buildReportFromPath` throws.
- */
-export declare function buildReportFromPathAsync(path: string, options?: PathValidateOptions | undefined | null): Promise<ImfReport>
-
-/**
- * Build the legacy `ImfReport` summary from a URI. Accepts the same URI forms
- * as `validateUri`; prefer `validateUri` for new code.
- *
- * @param uri - Path or URI to the IMP
- * @param options - Optional validation options
- * @returns An `ImfReport` with `package`, `cpls`, and `validation` fields.
- * @throws If the URI cannot be read, the package cannot be parsed, or the options are invalid.
- */
-export declare function buildReportFromUri(uri: string, options?: UriValidateOptions | undefined | null): ImfReport
-
-/**
- * `buildReportFromUri` on the libuv thread pool.
- *
- * @param uri - Path or URI to the IMP
- * @param options - Optional validation options, as for `buildReportFromUri`
- * @returns A Promise of the `ImfReport`; rejects where `buildReportFromUri` throws.
- */
-export declare function buildReportFromUriAsync(uri: string, options?: UriValidateOptions | undefined | null): Promise<ImfReport>
-
-/**
  * Pretty-print a validation result as a human-readable string.
  *
- * @param report - The object returned by `validate*`, or (legacy) by `buildReport*`
+ * @param report - The object returned by `validatePackage*`, `validateDocument` or a typed document function
  * @returns A formatted plain-text report.
- * @throws If `report` is neither a `ValidationResult` nor an `ImfReport`.
+ * @throws If `report` is not a `ValidationResult`.
  */
-export declare function formatReport(report: ValidationResult | ImfReport): string
+export declare function formatReport(report: ValidationResult): string
 
 /** Returns the imferno library version string. */
 export declare function getVersion(): string
@@ -162,78 +155,98 @@ export declare function parsePackageFromPath(path: string): Imferno
  * points at the applied edition's clause in that edition's taxonomy
  * (`ST2067-3:2016`).
  *
- * @param report - The object returned by `validate*` (or its `validation`)
+ * @param report - The object a `validate*` function returned (or its `validation`)
  * @returns A SARIF 2.1.0 log object.
  * @throws If `report` is not a validation result or report.
  */
 export declare function toSarif(report: ValidationResult | ValidationReport): SarifLog
 
 /**
- * Parse and validate an IMF package from in-memory XML strings. This is the
- * recommended entry point.
+ * `validateDocument` for an Asset Map:
+ * a document with another root element is validated as one too (a
+ * `DocumentTypeMismatch` finding says what it is).
  *
- * Parse failures are reported as findings in `validation`, not thrown.
- * Disk checks are always skipped (there is no package on disk): the MXF
- * Track Files are not read, so the result carries an
- * `IMFERNO:Package/DiskChecksNotRun` notice and `isFullyValidated` is false.
- *
- * @param files - A map of filename to XML content
- * @param options - Optional validation options
- * @returns `{ package, validation }` — the full parsed package and all findings.
- * @throws Only if the options are invalid (wrong type, unknown key).
+ * @param input - The XML text, or `{ path }` of the file
+ * @param options - Optional validation options, as for `validateDocument`
+ * @returns `{ package, validation, document }`.
+ * @throws Where `validateDocument` throws.
  */
-export declare function validate(files: Record<string, string>, options?: ValidateOptions | undefined | null): ValidationResult
+export declare function validateAssetMap(input: DocumentInput, options?: DocumentValidateOptions | undefined | null): ValidationResult
 
 /**
- * Parse and validate an IMF package directory on disk.
+ * `validateDocument` for a Composition Playlist:
+ * a document with another root element is validated as one too (a
+ * `DocumentTypeMismatch` finding says what it is).
  *
- * Like the CLI, checks every asset's presence and size and hashes it against
- * its Packing List `<Hash>` unless `skipHashes` (or `skipDiskChecks`) is set.
- * Hashing reads every asset (several at a time) and blocks until done; use
- * `validatePathAsync` to keep the event loop running.
- *
- * @param path - Path to the IMP directory
- * @param options - Optional validation options
- * @returns `{ package, validation }` — the full parsed package and all findings.
- * @throws If the directory cannot be read or the options are invalid
- *   (wrong type, unknown key).
+ * @param input - The XML text, or `{ path }` of the file
+ * @param options - Optional validation options, as for `validateDocument`
+ * @returns `{ package, validation, document }`.
+ * @throws Where `validateDocument` throws.
  */
-export declare function validatePath(path: string, options?: PathValidateOptions | undefined | null): ValidationResult
+export declare function validateCpl(input: DocumentInput, options?: DocumentValidateOptions | undefined | null): ValidationResult
 
 /**
- * `validatePath` on the libuv thread pool: the event loop keeps running
- * while the assets are hashed. Same result as `validatePath`.
+ * Validate one IMF document on its own (an Asset Map, Packing List,
+ * Composition Playlist, Volume Index, Output Profile List or Sidecar
+ * Composition Map), its type told from its root element.
  *
- * @param path - Path to the IMP directory
- * @param options - Optional validation options, as for `validatePath`
- * @returns A Promise of `{ package, validation }`; rejects where `validatePath` throws.
+ * Its schema and its own rules are checked; what needs the rest of the
+ * package (cross-references, Track Files, hashes, MXF) is not, and the
+ * result says so with an `IMFERNO:Package/PackageChecksNotRun` notice
+ * (`isFullyValidated` is false). A document of no known type is a
+ * `ParseError` finding, not thrown.
+ *
+ * @param input - The document's XML text, or `{ path }` of its file
+ * @param options - Optional validation options (`coreSpec`, `cplSpec`, `iabSpec`, `app2eSpec`, `rules`, `aggregateRepeats`)
+ * @returns `{ package, validation, document }`: the package holds just that document.
+ * @throws If the file cannot be read (or is not UTF-8 text), or the input or options are invalid.
  */
-export declare function validatePathAsync(path: string, options?: PathValidateOptions | undefined | null): Promise<ValidationResult>
+export declare function validateDocument(input: DocumentInput, options?: DocumentValidateOptions | undefined | null): ValidationResult
 
 /**
- * Parse and validate an IMF package from a URI.
+ * `validateDocument` for an Output Profile List:
+ * a document with another root element is validated as one too (a
+ * `DocumentTypeMismatch` finding says what it is).
  *
- * Accepts `file://` URIs, bare filesystem paths, and (when built with the
- * `aws-s3` feature, as the prebuilt npm binaries are) `s3://bucket/prefix/`.
- * Local packages get the disk checks of `validatePath`. An `s3://` package
- * has only its XML read: presence, size and hash checks are not run, the
- * result says so with an `IMFERNO:Package/DiskChecksNotRun` notice, and
- * `isFullyValidated` is false.
- *
- * @param uri - Path or URI to the IMP
- * @param options - Optional validation options (plus `credentials` for S3)
- * @returns `{ package, validation }` — the full parsed package and all findings.
- * @throws If the URI cannot be read or the options are invalid.
+ * @param input - The XML text, or `{ path }` of the file
+ * @param options - Optional validation options, as for `validateDocument`
+ * @returns `{ package, validation, document }`.
+ * @throws Where `validateDocument` throws.
  */
-export declare function validateUri(uri: string, options?: UriValidateOptions | undefined | null): ValidationResult
+export declare function validateOpl(input: DocumentInput, options?: DocumentValidateOptions | undefined | null): ValidationResult
 
 /**
- * `validateUri` on the libuv thread pool: the event loop keeps running
- * while the package is read and its assets are hashed. Same result as
- * `validateUri`.
+ * `validateDocument` for a Packing List:
+ * a document with another root element is validated as one too (a
+ * `DocumentTypeMismatch` finding says what it is).
  *
- * @param uri - Path or URI to the IMP
- * @param options - Optional validation options (plus `credentials` for S3)
- * @returns A Promise of `{ package, validation }`; rejects where `validateUri` throws.
+ * @param input - The XML text, or `{ path }` of the file
+ * @param options - Optional validation options, as for `validateDocument`
+ * @returns `{ package, validation, document }`.
+ * @throws Where `validateDocument` throws.
  */
-export declare function validateUriAsync(uri: string, options?: UriValidateOptions | undefined | null): Promise<ValidationResult>
+export declare function validatePkl(input: DocumentInput, options?: DocumentValidateOptions | undefined | null): ValidationResult
+
+/**
+ * `validateDocument` for a Sidecar Composition Map: a document with another
+ * root element is validated as one too (a `DocumentTypeMismatch` finding says
+ * what it is).
+ *
+ * @param input - The XML text, or `{ path }` of the file
+ * @param options - Optional validation options, as for `validateDocument`
+ * @returns `{ package, validation, document }`.
+ * @throws Where `validateDocument` throws.
+ */
+export declare function validateScm(input: DocumentInput, options?: DocumentValidateOptions | undefined | null): ValidationResult
+
+/**
+ * `validateDocument` for a Volume Index:
+ * a document with another root element is validated as one too (a
+ * `DocumentTypeMismatch` finding says what it is).
+ *
+ * @param input - The XML text, or `{ path }` of the file
+ * @param options - Optional validation options, as for `validateDocument`
+ * @returns `{ package, validation, document }`.
+ * @throws Where `validateDocument` throws.
+ */
+export declare function validateVolIndex(input: DocumentInput, options?: DocumentValidateOptions | undefined | null): ValidationResult

@@ -120,8 +120,10 @@ fn sadm_notice_switched_off_is_still_not_fully_validated() {
 /// was not fully validated.
 #[test]
 fn sadm_summary_says_not_fully_validated() {
-    use imferno_core::package::{format_validation_result, validate, FormatOptions, ReportFormat};
-    let result = validate(xml_files(PKG), &Default::default());
+    use imferno_core::package::{
+        format_validation_result, validate_package, FormatOptions, ReportFormat,
+    };
+    let result = validate_package(xml_files(PKG), &Default::default());
     assert!(result.validation.is_compliant);
     assert!(!fully_validated_without(&result.validation, OTHER_NOTICES));
     for format in [ReportFormat::Text, ReportFormat::Markdown] {

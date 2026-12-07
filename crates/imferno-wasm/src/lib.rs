@@ -1,17 +1,18 @@
 //! IMF WASM — WebAssembly bindings for imferno.
 //!
-//! ## v2 API
+//! The main functions:
 //!
-//! The WASM module exposes two main functions:
-//!
-//! - [`build_report`] — parse and validate an IMF package from in-memory files.
-//! - [`format_report_js`] — render a `ValidationResult` (or legacy `ImfReport`) as text.
+//! - [`validate_package_js`] (`validatePackage`) — parse and validate an IMF
+//!   package from its XML, and with its files read by random access.
+//! - [`validate_document_js`] (`validateDocument`) and the typed
+//!   `validateAssetMap`, `validatePkl`, `validateCpl`, `validateVolIndex`,
+//!   `validateOpl`, `validateScm` — validate one document on its own.
+//! - [`format_report_js`] (`formatReport`) — render a result as text.
 
 use imferno_core::diagnostics::rules::RulesConfig;
-#[allow(deprecated)]
 use imferno_core::package::{
-    build_report, format_json_report, parse_binding_options, validate as validate_package, Imferno,
-    OptionScope, ValidationOptions,
+    format_json_report, parse_binding_options, validate_document_named, validate_package,
+    DocumentKind, Imferno, OptionScope, ValidationOptions,
 };
 use serde::Serialize;
 use wasm_bindgen::prelude::*;
@@ -39,52 +40,13 @@ pub fn get_version() -> String {
 }
 
 // =============================================================================
-// BUILD REPORT — structured ImfReport (package + validation + CPL analysis)
-// =============================================================================
-
-/// Build a structured report from an IMF package.
-///
-/// Pass all XML files as a plain JS object where each key is the filename
-/// and each value is the file's text content.
-///
-/// Returns an `ImfReport` containing package metadata, CPL analysis, and
-/// validation results. This is the same JSON that the CLI `export` command produces.
-///
-/// Options (all optional):
-/// - `coreSpec`: `"auto"` | `"v2013"` | `"v2016"` | `"v2020"` (ST 2067-2; a
-///   pin also pins the editions it cites: ST 2067-3, ST 2067-201, ST 377-1/-4)
-/// - `cplSpec`: `"auto"` | `"v2013"` | `"v2016"` | `"v2020"` (ST 2067-3; wins
-///   over the edition `coreSpec` implies)
-/// - `iabSpec`: `"auto"` | `"v2019"` | `"v2021"` | `"v2026"` (ST 2067-201; wins
-///   over the edition `coreSpec` implies)
-/// - `app2eSpec`: `"auto"` | `"none"` | `"v2014"` | `"v2016"` | `"v2020"` | `"v2023"` | `"v2026"`
-/// - `rules`: ESLint-style rules configuration object
-#[allow(deprecated)]
-#[wasm_bindgen(js_name = "buildReport")]
-pub fn build_report_js(
-    #[wasm_bindgen(js_name = "files")] files_js: JsValue,
-    #[wasm_bindgen(js_name = "options")] options_js: JsValue,
-) -> Result<JsValue, JsValue> {
-    let files: std::collections::HashMap<String, String> = serde_wasm_bindgen::from_value(files_js)
-        .map_err(|e| JsValue::from_str(&format!("Invalid files argument: {}", e)))?;
-
-    let options = parse_options(&options_js)?;
-
-    let package = Imferno::parse(files)
-        .map_err(|e| JsValue::from_str(&format!("Failed to parse IMF package: {}", e)))?;
-
-    let report = build_report(&package, &options, None).map_err(|e| JsValue::from_str(&e))?;
-
-    to_js_value(&report)
-}
-
-// =============================================================================
-// FORMAT REPORT — pretty-print an ImfReport as a human-readable string
+// FORMAT REPORT — pretty-print a ValidationResult as a human-readable string
 // =============================================================================
 
 /// Format a validation result as a human-readable string.
 ///
-/// Pass the object returned by `validate()`, or (legacy) by `buildReport()`.
+/// Pass the object `validatePackage`, `validateDocument` or a typed
+/// document function returned.
 #[wasm_bindgen(js_name = "formatReport")]
 pub fn format_report_js(
     #[wasm_bindgen(js_name = "report")] report_js: JsValue,
@@ -147,8 +109,8 @@ pub fn format_rules_config_js(
 
 /// Parse an IMF package from in-memory files, returning the full parsed package.
 ///
-/// Unlike `buildReport` which returns a summary, this returns the complete
-/// `Imferno` struct with all essence descriptors, locales, content versions, etc.
+/// Returns the complete `Imferno` struct with all essence descriptors,
+/// locales, content versions, etc., without validating it.
 #[wasm_bindgen(js_name = "parsePackage")]
 pub fn parse_package_js(
     #[wasm_bindgen(js_name = "files")] files_js: JsValue,
@@ -163,30 +125,141 @@ pub fn parse_package_js(
 }
 
 // =============================================================================
-// VALIDATE — parse + validate, returns { package, validation }
+// VALIDATE PACKAGE — parse + validate, returns { package, validation }
 // =============================================================================
 
-/// Parse and validate an IMF package in one call.
+/// Parse and validate an IMF package. This is the recommended entry point
+/// for a package.
 ///
-/// Returns `{ package, validation }` where `package` is the full `Imferno`
-/// struct and `validation` is the `ValidationReport` with all findings.
-/// Only the XML is checked: the MXF Track Files are not read, so the report
+/// `xml` maps each XML file of the package to its text. Without `files`,
+/// only the XML is checked: the MXF Track Files are not read, so the report
 /// carries an `IMFERNO:Package/DiskChecksNotRun` notice and is not fully
-/// validated (`validatePackageFiles` reads them).
+/// validated. With `files` (every file of the package, read by random
+/// access, as `{ size, read(offset, length) }`), the disk and MXF checks run
+/// too, as the CLI runs them on a package folder.
 ///
-/// This is the recommended entry point.
-#[wasm_bindgen(js_name = "validate")]
-pub fn validate_js(
+/// Options: `coreSpec`, `cplSpec`, `iabSpec`, `app2eSpec`, `rules`,
+/// `aggregateRepeats`, `with`; with `files` also `skipHashes` and
+/// `skipDiskChecks`.
+#[wasm_bindgen(js_name = "validatePackage")]
+pub fn validate_package_js(
+    #[wasm_bindgen(js_name = "xml")] xml_js: JsValue,
     #[wasm_bindgen(js_name = "files")] files_js: JsValue,
     #[wasm_bindgen(js_name = "options")] options_js: JsValue,
 ) -> Result<JsValue, JsValue> {
-    let files: std::collections::HashMap<String, String> = serde_wasm_bindgen::from_value(files_js)
-        .map_err(|e| JsValue::from_str(&format!("Invalid files argument: {}", e)))?;
+    if !(files_js.is_null() || files_js.is_undefined()) {
+        return validate_package_files(xml_js, files_js, options_js);
+    }
+    let xml: std::collections::HashMap<String, String> = serde_wasm_bindgen::from_value(xml_js)
+        .map_err(|e| JsValue::from_str(&format!("Invalid xml argument: {}", e)))?;
 
     let options = parse_options(&options_js)?;
 
-    let result = validate_package(files, &options);
+    let result = validate_package(xml, &options);
     to_js_value(&result)
+}
+
+#[cfg(not(feature = "mxf"))]
+fn validate_package_files(
+    _xml_js: JsValue,
+    _files_js: JsValue,
+    _options_js: JsValue,
+) -> Result<JsValue, JsValue> {
+    Err(JsValue::from_str(
+        "This build of imferno has no MXF checks, so it reads no package files: \
+         call validatePackage(xml) without files.",
+    ))
+}
+
+// =============================================================================
+// VALIDATE DOCUMENT — one XML document on its own
+// =============================================================================
+
+/// Validate one IMF document on its own (an Asset Map, Packing List,
+/// Composition Playlist, Volume Index, Output Profile List or Sidecar
+/// Composition Map), its type told from its root element.
+///
+/// Its schema and its own rules are checked; what needs the rest of the
+/// package (cross-references, Track Files, hashes, MXF) is not, and the
+/// report says so with `IMFERNO:Package/PackageChecksNotRun`
+/// (`isFullyValidated` is false). Returns `{ package, validation, document }`:
+/// the package holds just that document. A document of no known type is a
+/// `ParseError` finding. A typed function validates the document as its
+/// type also when the root element is another: a `DocumentTypeMismatch`
+/// finding says what it is, and the schema and reader of that type report
+/// what is wrong with it.
+///
+/// Options: `coreSpec`, `cplSpec`, `iabSpec`, `app2eSpec`, `rules`,
+/// `aggregateRepeats`.
+#[wasm_bindgen(js_name = "validateDocument")]
+pub fn validate_document_js(
+    #[wasm_bindgen(js_name = "xml")] xml: String,
+    #[wasm_bindgen(js_name = "options")] options_js: JsValue,
+) -> Result<JsValue, JsValue> {
+    document(&xml, None, &options_js)
+}
+
+/// `validateDocument` for an Asset Map.
+#[wasm_bindgen(js_name = "validateAssetMap")]
+pub fn validate_assetmap_js(
+    #[wasm_bindgen(js_name = "xml")] xml: String,
+    #[wasm_bindgen(js_name = "options")] options_js: JsValue,
+) -> Result<JsValue, JsValue> {
+    document(&xml, Some(DocumentKind::AssetMap), &options_js)
+}
+
+/// `validateDocument` for a Packing List.
+#[wasm_bindgen(js_name = "validatePkl")]
+pub fn validate_pkl_js(
+    #[wasm_bindgen(js_name = "xml")] xml: String,
+    #[wasm_bindgen(js_name = "options")] options_js: JsValue,
+) -> Result<JsValue, JsValue> {
+    document(&xml, Some(DocumentKind::Pkl), &options_js)
+}
+
+/// `validateDocument` for a Composition Playlist.
+#[wasm_bindgen(js_name = "validateCpl")]
+pub fn validate_cpl_js(
+    #[wasm_bindgen(js_name = "xml")] xml: String,
+    #[wasm_bindgen(js_name = "options")] options_js: JsValue,
+) -> Result<JsValue, JsValue> {
+    document(&xml, Some(DocumentKind::Cpl), &options_js)
+}
+
+/// `validateDocument` for a Volume Index.
+#[wasm_bindgen(js_name = "validateVolIndex")]
+pub fn validate_volindex_js(
+    #[wasm_bindgen(js_name = "xml")] xml: String,
+    #[wasm_bindgen(js_name = "options")] options_js: JsValue,
+) -> Result<JsValue, JsValue> {
+    document(&xml, Some(DocumentKind::VolIndex), &options_js)
+}
+
+/// `validateDocument` for an Output Profile List.
+#[wasm_bindgen(js_name = "validateOpl")]
+pub fn validate_opl_js(
+    #[wasm_bindgen(js_name = "xml")] xml: String,
+    #[wasm_bindgen(js_name = "options")] options_js: JsValue,
+) -> Result<JsValue, JsValue> {
+    document(&xml, Some(DocumentKind::Opl), &options_js)
+}
+
+/// `validateDocument` for a Sidecar Composition Map.
+#[wasm_bindgen(js_name = "validateScm")]
+pub fn validate_scm_js(
+    #[wasm_bindgen(js_name = "xml")] xml: String,
+    #[wasm_bindgen(js_name = "options")] options_js: JsValue,
+) -> Result<JsValue, JsValue> {
+    document(&xml, Some(DocumentKind::Scm), &options_js)
+}
+
+fn document(
+    xml: &str,
+    kind: Option<DocumentKind>,
+    options_js: &JsValue,
+) -> Result<JsValue, JsValue> {
+    let options = parse_scoped_options(options_js, OptionScope::Document)?;
+    to_js_value(&validate_document_named(None, xml, kind, &options))
 }
 
 // =============================================================================
@@ -253,9 +326,10 @@ fn absolute(key: &str) -> String {
 }
 
 #[cfg(feature = "mxf")]
-/// Parse and validate an IMF package whose files the caller reads by
-/// random access, as the CLI validates a package folder: the XML as
-/// `validate` takes it, plus every file of the package (XML and MXF) as
+/// `validatePackage` given the package files: parse and validate an IMF
+/// package whose files the caller reads by random access, as the CLI
+/// validates a package folder: the XML, plus every file of the package
+/// (XML and MXF) as
 /// `{ size, read(offset, length) }`, so asset presence and size, the MXF
 /// checks and (unless `skipHashes`) the hashes run. The MXF checks read
 /// only the parts of each file they need (partition packs, header
@@ -264,18 +338,17 @@ fn absolute(key: &str) -> String {
 /// relative to one folder (`MyPackage/ASSETMAP.xml`), the same in both
 /// maps.
 ///
-/// Options: those of `validate`, plus `skipHashes` and `skipDiskChecks`.
+/// Options: those of the XML alone, plus `skipHashes` and `skipDiskChecks`.
 /// Returns `{ package, validation, reads, mxf, mxfErrors }`; `reads` gives
 /// per file the bytes and reads the checks made and the bytes hashed; `mxf`
 /// the outline of each MXF Track File the checks read (partitions, header
 /// metadata, index tables, essence, Random Index Pack), built from what
 /// they read: what they did not read is marked as not read. An outline
 /// that cannot be handed over is left out, its reason in `mxfErrors`.
-#[wasm_bindgen(js_name = "validatePackageFiles")]
-pub fn validate_package_files_js(
-    #[wasm_bindgen(js_name = "xml")] xml_js: JsValue,
-    #[wasm_bindgen(js_name = "files")] files_js: JsValue,
-    #[wasm_bindgen(js_name = "options")] options_js: JsValue,
+fn validate_package_files(
+    xml_js: JsValue,
+    files_js: JsValue,
+    options_js: JsValue,
 ) -> Result<JsValue, JsValue> {
     use imferno_core::storage::package_files::{with_package_files, PackageFiles};
 
@@ -365,7 +438,8 @@ fn to_js_value<T: Serialize>(value: &T) -> Result<JsValue, JsValue> {
 }
 
 #[cfg(feature = "mxf")]
-/// The options of `validatePackageFiles`: those of a package folder.
+/// The options of `validatePackage` given the package files: those of a
+/// package folder.
 fn parse_path_options(options_js: &JsValue) -> Result<ValidationOptions, JsValue> {
     let opts: Option<serde_json::Value> = if options_js.is_null() || options_js.is_undefined() {
         None
@@ -383,11 +457,18 @@ fn parse_path_options(options_js: &JsValue) -> Result<ValidationOptions, JsValue
 /// keys are errors, never silently ignored. WASM has no disk, so only the
 /// in-memory keys are accepted.
 fn parse_options(options_js: &JsValue) -> Result<ValidationOptions, JsValue> {
+    parse_scoped_options(options_js, OptionScope::InMemory)
+}
+
+/// [`parse_options`] for the entry points of `scope`.
+fn parse_scoped_options(
+    options_js: &JsValue,
+    scope: OptionScope,
+) -> Result<ValidationOptions, JsValue> {
     if options_js.is_null() || options_js.is_undefined() {
-        return parse_binding_options(None, OptionScope::InMemory)
-            .map_err(|e| JsValue::from_str(&e));
+        return parse_binding_options(None, scope).map_err(|e| JsValue::from_str(&e));
     }
     let opts: serde_json::Value = serde_wasm_bindgen::from_value(options_js.clone())
         .map_err(|e| JsValue::from_str(&format!("Invalid options argument: {}", e)))?;
-    parse_binding_options(Some(&opts), OptionScope::InMemory).map_err(|e| JsValue::from_str(&e))
+    parse_binding_options(Some(&opts), scope).map_err(|e| JsValue::from_str(&e))
 }

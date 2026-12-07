@@ -34,7 +34,19 @@ imferno validate ./my-imp --rule SegmentDuration=off --rule FileNotFound=critica
 
 # Use a custom rules config
 imferno validate ./my-imp --rules-config rules.json
+
+# Validate one document on its own; its type is told from its root element
+imferno validate ./my-imp/CPL_def.xml
+# ... or named: package | assetmap | pkl | cpl | volindex | opl | scm
+imferno validate ./my-imp/CPL_def.xml --as cpl
 ```
+
+A single document gets its schema and its own rules checked, not the checks
+that need the rest of the package. The report says so
+(`IMFERNO:Package/PackageChecksNotRun`) and is not fully validated. Without
+`--as`, a file of no known type exits 2; with `--as`, the file is validated
+as that type, and a root element of another type is reported
+(`IMFERNO:Package/DocumentTypeMismatch`).
 
 The npm-distributed CLI ships with S3 support enabled — no extra build flags
 needed. `cargo install imferno` defaults to FS-only; pass

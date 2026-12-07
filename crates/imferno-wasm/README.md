@@ -17,10 +17,10 @@ The package ships a prebuilt `.wasm` binary -- no build step required.
 ## Usage
 
 ```javascript
-import { validate, formatReport, codes, getVersion } from '@imferno/wasm';
+import { validatePackage, formatReport, codes, getVersion } from '@imferno/wasm';
 
 // Validate a full IMF package (pass all XML files as a map)
-const result = await validate({
+const result = await validatePackage({
     'ASSETMAP.xml': assetmapXml,
     'PKL_abc.xml': pklXml,
     'CPL_def.xml': cplXml,
@@ -48,14 +48,15 @@ console.log(await getVersion());
 ### Validate with options
 
 ```javascript
-import { buildReport, codes } from '@imferno/wasm';
+import { validatePackage, codes } from '@imferno/wasm';
 
-const report = await buildReport(
+const result = await validatePackage(
     {
         'ASSETMAP.xml': assetmapXml,
         'PKL_abc.xml': pklXml,
         'CPL_def.xml': cplXml,
     },
+    null,
     {
         coreSpec: 'v2020',
         app2eSpec: 'v2023',
@@ -67,17 +68,40 @@ const report = await buildReport(
 );
 ```
 
+### Validate one document
+
+`validateDocument` validates one document on its own: an Asset Map, Packing
+List, Composition Playlist, Volume Index, Output Profile List or Sidecar
+Composition Map. Its type is told from its root element.
+
+```javascript
+import { validateDocument, validateCpl } from '@imferno/wasm';
+
+const result = await validateDocument(cplXml);
+console.log(result.document); // { kind: 'cpl', name: 'CPL.xml' }
+
+// As a CPL, whatever its root element: a misnamed root element is a
+// DocumentTypeMismatch finding, and the CPL checks still run.
+const cpl = await validateCpl(cplXml);
+```
+
+The document's schema and its own rules are checked. What needs the rest of
+the package is not: the references between the documents, the Track Files a
+CPL uses, presence, size and hashes, and the MXF checks. The result says so
+with an `IMFERNO:Package/PackageChecksNotRun` notice, and `isFullyValidated`
+is `false`. The package in the result holds just that document.
+
 WASM initialization is handled automatically on first call.
 
 ## API
 
 | Export | Description |
 |--------|-------------|
-| `validate(files, options?)` | Parse and validate an IMF package, returns `{ package, validation }` (`ValidationResult`) |
-| `validatePackageFiles(xml, files, options?)` | Validate a package folder as the CLI does: `files` gives every file of the package (XML and MXF) as `{ size, read(offset, length) }`, a synchronous random-access read (in a browser worker: `FileReaderSync` over `file.slice()`). Asset presence and size and the MXF checks run, reading only the partitions, header metadata, index tables and Random Index Pack of each MXF file (at most 64 MiB of a file); hashes too unless `skipHashes`. Returns `{ package, validation, reads }` |
+| `validatePackage(xml, files?, options?)` | Parse and validate an IMF package from its XML files, returns `{ package, validation }` (`ValidationResult`). With `files`, validate it as the CLI validates a package folder: `files` gives every file of the package (XML and MXF) as `{ size, read(offset, length) }`, a synchronous random-access read (in a browser worker: `FileReaderSync` over `file.slice()`). Asset presence and size and the MXF checks run, reading only the partitions, header metadata, index tables and Random Index Pack of each MXF file (at most 64 MiB of a file); hashes too unless `skipHashes`. The result then also has `reads`, `mxf` and `mxfErrors` |
+| `validateDocument(xml, options?)` | Validate one document on its own, its type told from its root element (returns `ValidationResult`) |
+| `validateAssetMap`, `validatePkl`, `validateCpl`, `validateVolIndex`, `validateOpl`, `validateScm` | `validateDocument` for one document type |
 | `parsePackage(files)` | Parse without validating, returns the full package (`Imferno`) |
-| `buildReport(files, options?)` | Legacy: parse and validate, returns an `ImfReport` summary |
-| `formatReport(result)` | Render a `ValidationResult` (or legacy `ImfReport`) as a human-readable string |
+| `formatReport(result)` | Render a `ValidationResult` as a human-readable string |
 | `codes` | Typed validation code constants for use in `rules` config |
 | `getVersion()` | Get library version |
 | `init(wasmBytes?)` | Optional explicit initialisation |
@@ -86,29 +110,11 @@ All value types (`ValidationResult`, `ValidationIssue`, `ValidateOptions`, ...) 
 
 All exports are **async** (WASM must be initialized before use).
 
-### ImfReport shape
+### ValidationResult shape
 
 ```json
 {
-    "package": {
-        "assetMapId": "...",
-        "cplCount": 1,
-        "pklCount": 1,
-        "assetCount": 5,
-        "unreferencedAssets": []
-    },
-    "cpls": [
-        {
-            "id": "...",
-            "title": "...",
-            "applicationProfile": "App2E_2023",
-            "editRate": "24000/1001",
-            "segmentCount": 1,
-            "isSupplemental": false,
-            "sequences": [],
-            "markers": []
-        }
-    ],
+    "package": { "...": "the full parsed package (Imferno)" },
     "validation": {
         "isCompliant": true,
         "isPlayable": true,
@@ -121,9 +127,10 @@ All exports are **async** (WASM must be initialized before use).
 }
 ```
 
-`validate` and `buildReport` check the XML only: the MXF files are not read,
-so the report carries `IMFERNO:Package/DiskChecksNotRun` and
-`isFullyValidated` is `false`. `validatePackageFiles` reads the files too.
+`validatePackage` without `files` checks the XML only: the MXF files are not
+read, so the report carries `IMFERNO:Package/DiskChecksNotRun` and
+`isFullyValidated` is `false`. Given `files`, it reads them too. For one
+document the result also has `document: { kind, name }`.
 
 Every field name is camelCase (`isCompliant`, `ruleWarnings`,
 `location.cplId`, `contentTitle`). Map keys, rule codes and enum values keep
@@ -139,6 +146,9 @@ their spelling. The CLI's `--format json` keeps the Rust field names
 | `iabSpec` | `"auto"`, `"v2019"`, `"v2021"`, `"v2026"` (ST 2067-201; wins over the one `coreSpec` implies) | auto-detect |
 | `app2eSpec` | `"auto"`, `"none"`, `"v2014"`, `"v2016"`, `"v2020"`, `"v2023"`, `"v2026"` | auto-detect |
 | `rules` | ESLint-style rules object (`{ [code]: severity }`) | all enabled |
+| `aggregateRepeats` | Collapse repeated findings into one issue with `additionalInstances` | `false` |
+| `with` | Packages this one depends on (`validatePackage` only) | none |
+| `skipHashes`, `skipDiskChecks` | `validatePackage` with `files` only | `false` |
 
 Rule severities: `"critical"`, `"error"`, `"warning"`, `"info"`, `"off"`.
 

@@ -1909,6 +1909,8 @@ IMFERNO/EditionPinned | - | IMFERNO:Package/EditionPinned | Info | may | unverif
 IMFERNO/PinNotApplied | - | IMFERNO:Package/PinNotApplied | Warning | should | unverified
 IMFERNO/DeliveryNotChecked | - | IMFERNO:Package/DeliveryNotChecked | Info | may | unverified
 IMFERNO/DiskChecksNotRun | - | IMFERNO:Package/DiskChecksNotRun | Info | may | unverified
+IMFERNO/PackageChecksNotRun | - | IMFERNO:Package/PackageChecksNotRun | Info | may | unverified
+IMFERNO/DocumentTypeMismatch | - | IMFERNO:Package/DocumentTypeMismatch | Error | shall | unverified
 IMFERNO/EssenceChecksNotRun | - | IMFERNO:Mxf/EssenceChecksNotRun | Info | may | unverified
 IMFERNO/OpenFailed | - | IMFERNO:Mxf/OpenFailed | Critical | shall | unverified
 IMFERNO/PartitionPackParseFailed | - | IMFERNO:Mxf/PartitionPackParseFailed | Critical | shall | unverified

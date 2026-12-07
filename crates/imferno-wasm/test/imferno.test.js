@@ -40,90 +40,39 @@ describe('getVersion', () => {
     });
 });
 
-// ─── buildReport ─────────────────────────────────────────────────────────────
-describe('buildReport', () => {
-    it('builds a report from a valid package', () => {
-        const result = wasm.buildReport(packageFiles);
-        expect(result).toBeDefined();
+// ─── validatePackage ─────────────────────────────────────────────────────────
+describe('validatePackage', () => {
+    it('validates a package from its XML', () => {
+        const result = wasm.validatePackage(packageFiles);
         expect(result).toHaveProperty('package');
-        expect(result).toHaveProperty('cpls');
         expect(result).toHaveProperty('validation');
-    });
-
-    it('package summary has expected fields', () => {
-        const result = wasm.buildReport(packageFiles);
-        const pkg = result.package;
-        expect(pkg.assetMapId).toBe('aa8669d7-6ebc-4839-9855-b5d7f9aa7f21');
-        expect(pkg.assetCount).toBe(5);
-        expect(pkg.cplCount).toBeGreaterThan(0);
-        expect(pkg.pklCount).toBeGreaterThan(0);
-    });
-
-    it('returns CPL reports with sequences', () => {
-        const result = wasm.buildReport(packageFiles);
-        expect(Array.isArray(result.cpls)).toBe(true);
-        expect(result.cpls.length).toBeGreaterThan(0);
-        const cpl = result.cpls[0];
-        expect(cpl).toHaveProperty('id');
-        expect(cpl).toHaveProperty('title');
-        expect(cpl).toHaveProperty('segmentCount');
-        expect(cpl).toHaveProperty('sequences');
-        expect(Array.isArray(cpl.sequences)).toBe(true);
-    });
-
-    it('sequences have resources with durations', () => {
-        const result = wasm.buildReport(packageFiles);
-        const cpl = result.cpls[0];
-        if (cpl.sequences.length > 0) {
-            const seq = cpl.sequences[0];
-            expect(seq).toHaveProperty('type');
-            expect(seq).toHaveProperty('id');
-            expect(seq).toHaveProperty('trackId');
-            expect(Array.isArray(seq.resources)).toBe(true);
-            if (seq.resources.length > 0) {
-                const res = seq.resources[0];
-                expect(res).toHaveProperty('id');
-                expect(res).toHaveProperty('intrinsicDuration');
-            }
-        }
+        expect(result.document).toBeUndefined();
+        expect(result.package.assetMap.id).toBe('aa8669d7-6ebc-4839-9855-b5d7f9aa7f21');
+        expect(Object.keys(result.package.compositionPlaylists).length).toBeGreaterThan(0);
+        expect(Object.keys(result.package.packingLists).length).toBeGreaterThan(0);
     });
 
     it('validation report has expected shape', () => {
-        const result = wasm.buildReport(packageFiles);
-        const v = result.validation;
-        expect(v).toHaveProperty('errors');
-        expect(v).toHaveProperty('warnings');
-        expect(v).toHaveProperty('info');
+        const v = wasm.validatePackage(packageFiles).validation;
         expect(Array.isArray(v.errors)).toBe(true);
+        expect(Array.isArray(v.warnings)).toBe(true);
+        expect(Array.isArray(v.info)).toBe(true);
     });
 
-    it('throws on missing ASSETMAP', () => {
-        const files = { 'random.xml': '<foo/>' };
-        expect(() => wasm.buildReport(files)).toThrow();
+    it('a package without an Asset Map is a ParseError finding, not thrown', () => {
+        const { validation } = wasm.validatePackage({ 'random.xml': '<foo/>' });
+        expect(validation.critical.map((i) => i.code)).toEqual(['IMFERNO:Package/ParseError']);
     });
 
-    it('accepts coreSpec option', () => {
-        const result = wasm.buildReport(packageFiles, {
-            coreSpec: 'v2020',
-        });
-        expect(result).toBeDefined();
-        expect(result.validation).toHaveProperty('errors');
-    });
-
-    it('accepts app2eSpec option', () => {
-        const result = wasm.buildReport(packageFiles, {
-            app2eSpec: 'v2023',
-        });
-        expect(result).toBeDefined();
-    });
-
-    it('accepts rules option', () => {
-        const result = wasm.buildReport(packageFiles, { rules: {} });
-        expect(result).toBeDefined();
+    it('takes the options with files null or undefined', () => {
+        for (const files of [null, undefined]) {
+            const result = wasm.validatePackage(packageFiles, files, { coreSpec: 'v2020', app2eSpec: 'v2023', rules: {} });
+            expect(result.validation).toHaveProperty('errors');
+        }
     });
 
     it('rejects invalid coreSpec', () => {
-        expect(() => wasm.buildReport(packageFiles, { coreSpec: 'v9999' })).toThrow();
+        expect(() => wasm.validatePackage(packageFiles, null, { coreSpec: 'v9999' })).toThrow();
     });
 
     // MERIDIAN: 2013 namespaces, App #2E 2016 ApplicationIdentification.
@@ -141,13 +90,13 @@ describe('buildReport', () => {
         ['critical', 'errors', 'warnings', 'info'].flatMap((k) => r.validation[k] ?? []);
 
     it('coreSpec pins the ST 2067-3 edition it cites unless cplSpec pins it', () => {
-        const pinned = findings(wasm.buildReport(meridianFiles, { coreSpec: 'v2016' }));
+        const pinned = findings(wasm.validatePackage(meridianFiles, null, { coreSpec: 'v2016' }));
         expect(pinned.some((i) => i.rule === 'IMFERNO/EditionConflict')).toBe(false);
         const cpl = pinned.filter((i) => i.spec === 'ST2067-3');
         expect(cpl.length).toBeGreaterThan(0);
         for (const i of cpl) expect(i.edition, i.code).toBe('2016');
         const both = findings(
-            wasm.buildReport(meridianFiles, { coreSpec: 'v2016', cplSpec: 'v2013' }),
+            wasm.validatePackage(meridianFiles, null, { coreSpec: 'v2016', cplSpec: 'v2013' }),
         );
         for (const i of both.filter((i) => i.spec === 'ST2067-3')) {
             expect(i.edition, i.code).toBe('2013');
@@ -156,7 +105,7 @@ describe('buildReport', () => {
 
     it('announces every pinned edition (EditionPinned)', () => {
         const pinned = (opts) =>
-            findings(wasm.buildReport(meridianFiles, opts)).filter(
+            findings(wasm.validatePackage(meridianFiles, null, opts)).filter(
                 (i) => i.rule === 'IMFERNO/EditionPinned',
             );
         expect(pinned({})).toHaveLength(0);
@@ -166,19 +115,62 @@ describe('buildReport', () => {
     });
 });
 
-// ─── formatReport ────────────────────────────────────────────────────────────
-describe('formatReport', () => {
-    it('formats a report as a string', () => {
-        const report = wasm.buildReport(packageFiles);
-        const formatted = wasm.formatReport(report);
-        expect(typeof formatted).toBe('string');
-        expect(formatted.length).toBeGreaterThan(0);
+// ─── validateDocument ────────────────────────────────────────────────────────
+describe('validateDocument', () => {
+    const scm = fixture('SCM/SidecarIMP/SCM_a0000000-0000-4000-8000-000000000004.xml');
+    const documents = [
+        ['assetmap', 'validateAssetMap', assetmapXml],
+        ['pkl', 'validatePkl', pklXml],
+        ['cpl', 'validateCpl', cplXml],
+        ['volindex', 'validateVolIndex', volindexXml],
+        ['opl', 'validateOpl', fixture('MERIDIAN_161006/OPL_8cf83c32-4949-4f00-b081-01e12b18932f.xml')],
+        ['scm', 'validateScm', scm],
+    ];
+    const codes = (r) =>
+        ['critical', 'errors', 'warnings', 'info'].flatMap((k) => r.validation[k] ?? []).map((i) => i.code);
+
+    it.each(documents)('tells a %s from its root element; the typed function agrees', (kind, typed, xml) => {
+        const r = wasm.validateDocument(xml);
+        expect(r.document.kind).toBe(kind);
+        expect(r.validation.isFullyValidated).toBe(false);
+        expect(codes(r)).toContain('IMFERNO:Package/PackageChecksNotRun');
+        expect(codes(r).some((c) => /\/(DiskChecksNotRun|NoPackingList|FileNotFound|VolindexMissing)$/.test(c))).toBe(false);
+        expect(codes(wasm[typed](xml))).toEqual(codes(r));
     });
 
-    it('output contains validation info', () => {
-        const report = wasm.buildReport(packageFiles);
-        const formatted = wasm.formatReport(report);
+    it('a typed function given another type validates it as that type and says what it is', () => {
+        const r = wasm.validateCpl(pklXml);
+        expect(r.document.kind).toBe('cpl');
+        const mismatch = r.validation.errors.find((i) => i.code === 'IMFERNO:Package/DocumentTypeMismatch');
+        expect(mismatch.message).toContain('is a Packing List, not a Composition Playlist');
+        // Read as a CPL: what the CPL reader says about it.
+        expect(codes(r).some((c) => /NotImfCompositionPlaylist|CplUnparseable/.test(c))).toBe(true);
+        expect(r.validation.isFullyValidated).toBe(false);
+    });
+
+    it('a document of no known type is a ParseError finding', () => {
+        const r = wasm.validateDocument('<foo/>');
+        expect(r.validation.critical.map((i) => i.code)).toEqual(['IMFERNO:Package/ParseError']);
+    });
+
+    it('takes the in-memory options, without with', () => {
+        expect(() => wasm.validateDocument(cplXml, { cplSpec: 'v2016', rules: {} })).not.toThrow();
+        expect(() => wasm.validateDocument(cplXml, { with: [packageFiles] })).toThrow(/with/);
+        expect(() => wasm.validateDocument(cplXml, { skipHashes: true })).toThrow(/skipHashes/);
+    });
+});
+
+// ─── formatReport ────────────────────────────────────────────────────────────
+describe('formatReport', () => {
+    it('formats a result as a string', () => {
+        const formatted = wasm.formatReport(wasm.validatePackage(packageFiles));
+        expect(typeof formatted).toBe('string');
         expect(formatted).toMatch(/ok|error|warning|valid/i);
+    });
+
+    it('formats a document result', () => {
+        const formatted = wasm.formatReport(wasm.validateDocument(cplXml));
+        expect(formatted).toContain('Composition Playlist CPL.xml (validated on its own)');
     });
 });
 
@@ -188,7 +180,7 @@ describe('report timestamp', () => {
     // digits: the shape chrono's to_rfc3339() produced, kept after jiff.
     // Also guards the wasm clock: std's SystemTime::now() panics here.
     it('is RFC 3339 UTC in the pinned shape', () => {
-        const result = wasm.validate(packageFiles);
+        const result = wasm.validatePackage(packageFiles);
         expect(result.validation.timestamp).toMatch(
             /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{3}|\.\d{6}|\.\d{9})?\+00:00$/,
         );
@@ -197,7 +189,7 @@ describe('report timestamp', () => {
 
 describe('toSarif', () => {
     it('returns a SARIF 2.1.0 log with one result per finding', () => {
-        const result = wasm.validate(packageFiles);
+        const result = wasm.validatePackage(packageFiles);
         const log = wasm.toSarif(result);
         expect(log.version).toBe('2.1.0');
         const v = result.validation;
@@ -210,7 +202,7 @@ describe('toSarif', () => {
     });
 
     it('reports unknown rules keys as ruleWarnings', () => {
-        const result = wasm.validate(packageFiles, { rules: { BogusKey: 'off' } });
+        const result = wasm.validatePackage(packageFiles, null, { rules: { BogusKey: 'off' } });
         expect(result.ruleWarnings).toEqual([
             { key: 'BogusKey', reason: { kind: 'matches_nothing' } },
         ]);
@@ -242,7 +234,7 @@ describe('schema validation', () => {
 
     it('all schemas compile without errors', () => {
         const names = [
-            'imf-report', 'validation-report',
+            'validation-result', 'validation-report',
             'rules-config',
         ];
         for (const name of names) {
@@ -255,8 +247,8 @@ describe('schema validation', () => {
     // field names); what this package returns has camelCase field names and
     // is checked against its own types.d.ts in types-contract.test.js.
 
-    it('rejects invalid data against imf-report schema', () => {
-        const schema = loadSchema('imf-report');
+    it('rejects invalid data against validation-result schema', () => {
+        const schema = loadSchema('validation-result');
         const validate = ajv.compile(schema);
         expect(validate({ bogus: true })).toBe(false);
         expect(validate.errors.length).toBeGreaterThan(0);
@@ -283,17 +275,26 @@ describe('auto-init wrapper (index.js)', () => {
         wrapper = await import('../index.js');
     });
 
-    it('buildReport works through wrapper', async () => {
-        const result = await wrapper.buildReport(packageFiles);
+    it('validatePackage works through wrapper', async () => {
+        const result = await wrapper.validatePackage(packageFiles);
         expect(result).toHaveProperty('package');
-        expect(result).toHaveProperty('cpls');
         expect(result).toHaveProperty('validation');
-        expect(result.package.assetMapId).toBe('aa8669d7-6ebc-4839-9855-b5d7f9aa7f21');
+        expect(result.package.assetMap.id).toBe('aa8669d7-6ebc-4839-9855-b5d7f9aa7f21');
+    });
+
+    it('validateDocument and the typed functions work through wrapper', async () => {
+        expect((await wrapper.validateDocument(cplXml)).document.kind).toBe('cpl');
+        expect((await wrapper.validateCpl(cplXml)).document.kind).toBe('cpl');
+        expect((await wrapper.validateAssetMap(assetmapXml)).document.kind).toBe('assetmap');
+        expect((await wrapper.validatePkl(pklXml)).document.kind).toBe('pkl');
+        expect((await wrapper.validateVolIndex(volindexXml)).document.kind).toBe('volindex');
+        expect(typeof wrapper.validateOpl).toBe('function');
+        expect(typeof wrapper.validateScm).toBe('function');
     });
 
     it('formatReport works through wrapper', async () => {
-        const report = await wrapper.buildReport(packageFiles);
-        const formatted = await wrapper.formatReport(report);
+        const result = await wrapper.validatePackage(packageFiles);
+        const formatted = await wrapper.formatReport(result);
         expect(typeof formatted).toBe('string');
         expect(formatted.length).toBeGreaterThan(0);
     });
@@ -303,8 +304,8 @@ describe('auto-init wrapper (index.js)', () => {
         expect(version).toMatch(/^\d+\.\d+\.\d+/);
     });
 
-    it('buildReport with options works through wrapper', async () => {
-        const result = await wrapper.buildReport(packageFiles, { coreSpec: 'auto' });
+    it('validatePackage with options works through wrapper', async () => {
+        const result = await wrapper.validatePackage(packageFiles, null, { coreSpec: 'auto' });
         expect(result).toHaveProperty('package');
     });
 });
@@ -321,25 +322,25 @@ describe('malformed options are errors', () => {
         [{ appSpec: 'v2020' }, /appSpec/],
         [{ skipHashes: true }, /skipHashes/],
         [{ skipDiskChecks: true }, /skipDiskChecks/],
-    ])('validate(files, %j) throws', (opts, re) => {
-        expect(() => wasm.validate(packageFiles, opts)).toThrow(re);
-        expect(() => wasm.buildReport(packageFiles, opts)).toThrow(re);
+    ])('validatePackage(files, null, %j) and validateDocument throw', (opts, re) => {
+        expect(() => wasm.validatePackage(packageFiles, null, opts)).toThrow(re);
+        expect(() => wasm.validateDocument(cplXml, opts)).toThrow(re);
     });
 
     it('null and undefined mean not set', () => {
-        expect(() => wasm.validate(packageFiles, { coreSpec: null, app2eSpec: undefined })).not.toThrow();
+        expect(() => wasm.validatePackage(packageFiles, null, { coreSpec: null, app2eSpec: undefined })).not.toThrow();
     });
 
     // A known disk key WASM does not take is fine as null.
     it('null means not set for every known key', () => {
-        expect(() => wasm.validate(packageFiles, { skipHashes: null, skipDiskChecks: null })).not.toThrow();
-        expect(() => wasm.buildReport(packageFiles, { skipHashes: null, credentials: null })).not.toThrow();
+        expect(() => wasm.validatePackage(packageFiles, null, { skipHashes: null, skipDiskChecks: null })).not.toThrow();
+        expect(() => wasm.validateDocument(cplXml, { skipHashes: null, credentials: null })).not.toThrow();
     });
 
     // An unknown key is an error even when null: a typo does not pass silently.
     it('an unknown key is an error even when null', () => {
-        expect(() => wasm.validate(packageFiles, { skipHash: null })).toThrow(/skipHash/);
-        expect(() => wasm.buildReport(packageFiles, { core_spec: null })).toThrow(/core_spec/);
+        expect(() => wasm.validatePackage(packageFiles, null, { skipHash: null })).toThrow(/skipHash/);
+        expect(() => wasm.validateDocument(cplXml, { core_spec: null })).toThrow(/core_spec/);
     });
 });
 
@@ -347,7 +348,7 @@ describe('in-memory input has no disk', () => {
     // Only the XML is checked and the MXF Track Files are not read: the
     // report says so and is not fully validated.
     it('reports DiskChecksNotRun and is not fully validated', () => {
-        for (const { validation } of [wasm.validate(packageFiles), wasm.buildReport(packageFiles)]) {
+        for (const { validation } of [wasm.validatePackage(packageFiles)]) {
             const notice = validation.info.filter((i) => i.code.endsWith('/DiskChecksNotRun'));
             expect(notice).toHaveLength(1);
             expect(notice[0].message).toMatch(/only the XML was/);
@@ -357,24 +358,26 @@ describe('in-memory input has no disk', () => {
 
     // Switching the notice off hides the message, not the fact.
     it('keeps the flag false with the notice switched off', () => {
-        const { validation } = wasm.validate(packageFiles, { rules: { DiskChecksNotRun: 'off' } });
+        const { validation } = wasm.validatePackage(packageFiles, null, { rules: { DiskChecksNotRun: 'off' } });
         expect(validation.info.filter((i) => i.code.endsWith('/DiskChecksNotRun'))).toEqual([]);
         expect(validation.suppressed.filter((i) => i.code.endsWith('/DiskChecksNotRun'))).toHaveLength(1);
         expect(validation.isFullyValidated).toBe(false);
     });
 });
 
-describe('buildReport keeps rule warnings', () => {
-    it('returns ruleWarnings for a rules key that matches nothing', () => {
-        const r = wasm.buildReport(packageFiles, { rules: { SegmentDurations: 'off' } });
-        expect(r.ruleWarnings?.map((w) => w.key)).toEqual(['SegmentDurations']);
+describe('rule warnings', () => {
+    it('are returned for a rules key that matches nothing', () => {
+        const opts = { rules: { SegmentDurations: 'off' } };
+        for (const r of [wasm.validatePackage(packageFiles, null, opts), wasm.validateDocument(cplXml, opts)]) {
+            expect(r.ruleWarnings?.map((w) => w.key)).toEqual(['SegmentDurations']);
+        }
     });
 });
 
 describe('an unloaded package is not fully validated', () => {
     it('says so, also when the rules turn ParseError off', () => {
         for (const rules of [undefined, { ParseError: 'off' }]) {
-            const { validation } = wasm.validate({}, rules ? { rules } : undefined);
+            const { validation } = wasm.validatePackage({}, null, rules ? { rules } : undefined);
             expect(validation.isFullyValidated).toBe(false);
             expect(validation.isCompliant).toBe(rules !== undefined);
         }

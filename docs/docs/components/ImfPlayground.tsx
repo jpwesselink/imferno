@@ -157,9 +157,9 @@ function makeUid() {
     return Math.random().toString(36).slice(2);
 }
 
-// ─── map validate() result → IMFPackageViewer data ───────────────────────────
+// ─── map validatePackage() result → IMFPackageViewer data ────────────────────
 //
-// validate() returns { package: Imferno, validation: ValidationReport }, with
+// validatePackage() returns { package: Imferno, validation: ValidationReport }, with
 // camelCase field names throughout (see types.d.ts in @imferno/wasm).
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -582,7 +582,7 @@ export default function ImfPlayground() {
         const mod = getWasmModule();
         if (!mod || Object.keys(xmlMapRef.current).length === 0) return;
         try {
-            const result = mod.validate(xmlMapRef.current, { rules: rulesConfig });
+            const result = mod.validatePackage(xmlMapRef.current, null, { rules: rulesConfig });
             setRawResult(result);
             setPackageData(mapValidateResult(result));
             setParseError(null);
@@ -654,7 +654,7 @@ export default function ImfPlayground() {
         const mod = getWasmModule();
         if (mod && Object.keys(xmlMap).length > 0) {
             try {
-                const result = mod.validate(xmlMap, { rules: rulesConfigRef.current });
+                const result = mod.validatePackage(xmlMap, null, { rules: rulesConfigRef.current });
                 setRawResult(result);
                 setPackageData(mapValidateResult(result));
             } catch (e) {

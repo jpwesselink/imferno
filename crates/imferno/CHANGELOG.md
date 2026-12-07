@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `imferno validate <file>` validates one XML document on its own (Asset Map, Packing List, CPL, Volume Index, Output Profile List or Sidecar Composition Map), its type told from its root element. `--as package|assetmap|pkl|cpl|volindex|opl|scm` names what the path is. The report carries `IMFERNO:Package/PackageChecksNotRun` and is not fully validated, so `--require-full-validation` exits 4. With `--as`, a file is validated as that type also when its root element is another (an `IMFERNO:Package/DocumentTypeMismatch` error says what it is). Without `--as` a file of no known type, and a file that is not UTF-8 XML, `--as <document>` on a directory, `--as package` on a file, a URI that names a file and `--with` with a document exit 2. A directory is validated as a package, as before.
+
 ## [2.4.0](https://github.com/jpwesselink/imferno/compare/imferno-v2.3.0...imferno-v2.4.0) - 2026-05-11
 
 ### Added

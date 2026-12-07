@@ -11,7 +11,7 @@ repository = "https://github.com/jpwesselink/imferno"
 crate-type = ["cdylib"]
 
 [features]
-# The MXF checks and `validatePackageFiles`. Without it (the docs site's
+# The MXF checks and `validatePackage` with the package files. Without it (the docs site's
 # main-thread build) the module validates XML only and is smaller.
 default = ["mxf"]
 mxf = ["imferno-core/mxf"]

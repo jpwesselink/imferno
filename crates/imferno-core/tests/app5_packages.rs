@@ -23,7 +23,7 @@
 
 use std::path::{Path, PathBuf};
 
-use imferno_core::package::{read_dir, validate, ValidationOptions, ValidationResult};
+use imferno_core::package::{read_dir, validate_package, ValidationOptions, ValidationResult};
 use imferno_core::ValidationIssue;
 
 fn package(name: &str) -> ValidationResult {
@@ -34,7 +34,7 @@ fn package(name: &str) -> ValidationResult {
 }
 
 fn run(dir: &Path) -> ValidationResult {
-    validate(
+    validate_package(
         read_dir(dir).expect("package reads"),
         &ValidationOptions::default(),
     )

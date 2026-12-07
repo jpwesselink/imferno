@@ -78,7 +78,7 @@ beforeAll(() => {
   const schema = generator.createSchema("*");
   ajv = new Ajv({ strict: false, allErrors: true });
   ajv.addSchema(schema, "api");
-  for (const t of ["ValidationResult", "Imferno", "ImfReport", "RuleInfo", "ValidateOptions", "UriValidateOptions"]) {
+  for (const t of ["ValidationResult", "Imferno", "RuleInfo", "ValidateOptions", "UriValidateOptions", "DocumentValidateOptions"]) {
     validators[t] = ajv.getSchema(`api#/definitions/${t}`);
     if (!validators[t]) throw new Error(`type ${t} not found in index.d.ts`);
   }
@@ -122,6 +122,10 @@ describe("hand-written option types match what the shared option parser accepts"
     expect(declaredKeys("ValidateOptions")).toEqual([...list("COMMON")].sort());
   });
 
+  it("NAPI: DocumentValidateOptions declares exactly the keys a document entry point accepts", () => {
+    expect(declaredKeys("DocumentValidateOptions")).toEqual(list("COMMON").filter((k) => k !== "with").sort());
+  });
+
   const literals = (t, prop) => {
     const s = ajv.getSchema(`api#/definitions/${t}`).schema.properties[prop];
     const target = s.$ref ? ajv.getSchema(`api${s.$ref}`).schema : s;
@@ -133,19 +137,19 @@ describe("hand-written option types match what the shared option parser accepts"
     const core = literals("ValidateOptions", "coreSpec");
     const cpl = literals("ValidateOptions", "cplSpec");
     expect(cpl).toContain("auto");
-    for (const cplSpec of cpl) expect(() => api.validatePath(meridian, { skipDiskChecks: true, cplSpec }), cplSpec).not.toThrow();
-    expect(() => api.validatePath(meridian, { skipDiskChecks: true, cplSpec: "v2019" })).toThrow(/cplSpec/);
+    for (const cplSpec of cpl) expect(() => api.validatePackage({ path: meridian }, { skipDiskChecks: true, cplSpec }), cplSpec).not.toThrow();
+    expect(() => api.validatePackage({ path: meridian }, { skipDiskChecks: true, cplSpec: "v2019" })).toThrow(/cplSpec/);
     const iab = literals("ValidateOptions", "iabSpec");
     expect(iab).toContain("auto");
-    for (const iabSpec of iab) expect(() => api.validatePath(meridian, { skipDiskChecks: true, iabSpec }), iabSpec).not.toThrow();
-    expect(() => api.validatePath(meridian, { skipDiskChecks: true, iabSpec: "v2020" })).toThrow(/iabSpec/);
+    for (const iabSpec of iab) expect(() => api.validatePackage({ path: meridian }, { skipDiskChecks: true, iabSpec }), iabSpec).not.toThrow();
+    expect(() => api.validatePackage({ path: meridian }, { skipDiskChecks: true, iabSpec: "v2020" })).toThrow(/iabSpec/);
     const app = literals("ValidateOptions", "app2eSpec");
     expect(core).toContain("auto");
     expect(app).toContain("none");
-    for (const coreSpec of core) expect(() => api.validatePath(meridian, { skipDiskChecks: true, coreSpec }), coreSpec).not.toThrow();
-    for (const app2eSpec of app) expect(() => api.validatePath(meridian, { skipDiskChecks: true, app2eSpec }), app2eSpec).not.toThrow();
-    expect(() => api.validatePath(meridian, { skipDiskChecks: true, coreSpec: "v2019" })).toThrow(/coreSpec/);
-    expect(() => api.validatePath(meridian, { skipDiskChecks: true, app2eSpec: "v2021" })).toThrow(/app2eSpec/);
+    for (const coreSpec of core) expect(() => api.validatePackage({ path: meridian }, { skipDiskChecks: true, coreSpec }), coreSpec).not.toThrow();
+    for (const app2eSpec of app) expect(() => api.validatePackage({ path: meridian }, { skipDiskChecks: true, app2eSpec }), app2eSpec).not.toThrow();
+    expect(() => api.validatePackage({ path: meridian }, { skipDiskChecks: true, coreSpec: "v2019" })).toThrow(/coreSpec/);
+    expect(() => api.validatePackage({ path: meridian }, { skipDiskChecks: true, app2eSpec: "v2021" })).toThrow(/app2eSpec/);
   });
 
   it("every declared rule severity is accepted by the engine", () => {
@@ -154,8 +158,8 @@ describe("hand-written option types match what the shared option parser accepts"
     const ref = ap.$ref ?? ap.anyOf.find((s) => s.$ref).$ref;
     const sev = ajv.getSchema(`api${ref}`).schema.enum;
     expect(sev.length).toBeGreaterThan(0);
-    for (const s of sev) expect(() => api.validatePath(meridian, { skipDiskChecks: true, rules: { SegmentDuration: s } }), s).not.toThrow();
-    expect(() => api.validatePath(meridian, { skipDiskChecks: true, rules: { SegmentDuration: "fatal" } })).toThrow(/rules/);
+    for (const s of sev) expect(() => api.validatePackage({ path: meridian }, { skipDiskChecks: true, rules: { SegmentDuration: s } }), s).not.toThrow();
+    expect(() => api.validatePackage({ path: meridian }, { skipDiskChecks: true, rules: { SegmentDuration: "fatal" } })).toThrow(/rules/);
   });
 });
 
@@ -163,7 +167,7 @@ describe("report timestamp", () => {
   // RFC 3339 UTC, `+00:00` offset (never `Z`), fraction absent or 3/6/9
   // digits: the shape chrono's to_rfc3339() produced, kept after jiff.
   it("is RFC 3339 UTC in the pinned shape", () => {
-    const r = api.validatePath(join(testData, "MERIDIAN_161006"));
+    const r = api.validatePackage({ path: join(testData, "MERIDIAN_161006") });
     expect(r.validation.timestamp).toMatch(
       /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{3}|\.\d{6}|\.\d{9})?\+00:00$/,
     );
@@ -181,17 +185,31 @@ describe("runtime outputs conform to their declared types", () => {
   const heavy = { timeout: 30_000 };
 
   describe.each(packages.map((p) => [p.slice(testData.length + 1), p]))("%s", (_name, dir) => {
-    it("validatePath / validateUri / validate → ValidationResult", heavy, () => {
-      check("ValidationResult", api.validatePath(dir), "validatePath");
-      check("ValidationResult", api.validatePath(dir, { aggregateRepeats: true, skipDiskChecks: true }), "validatePath(opts)");
-      check("ValidationResult", api.validateUri(pathToFileURL(dir).href), "validateUri");
-      const inMemory = api.validate(readXmlFiles(dir));
-      check("ValidationResult", inMemory, "validate");
+    it("validatePackage({ path } / { uri } / files) → ValidationResult", heavy, () => {
+      check("ValidationResult", api.validatePackage({ path: dir }), "validatePackage({ path })");
+      check(
+        "ValidationResult",
+        api.validatePackage({ path: dir }, { aggregateRepeats: true, skipDiskChecks: true }),
+        "validatePackage({ path }, opts)",
+      );
+      check("ValidationResult", api.validatePackage({ uri: pathToFileURL(dir).href }), "validatePackage({ uri })");
+      const inMemory = api.validatePackage(readXmlFiles(dir));
+      check("ValidationResult", inMemory, "validatePackage(files)");
       // formatReport accepts what validate* returns.
       expect(api.formatReport(inMemory)).toMatch(/CPL|ASSETMAP|error|ok/);
     });
 
-    it("parsePackage* → Imferno, buildReport* → ImfReport (when they don't throw)", heavy, () => {
+    it("validateDocument → ValidationResult for each XML document", heavy, () => {
+      for (const [name, xml] of Object.entries(readXmlFiles(dir))) {
+        const r = api.validateDocument({ path: join(dir, name) });
+        check("ValidationResult", r, `validateDocument(${name})`);
+        check("ValidationResult", api.validateDocument(xml), `validateDocument(text of ${name})`);
+        expect(r.validation.isFullyValidated, name).toBe(false);
+        expect(typeof api.formatReport(r)).toBe("string");
+      }
+    });
+
+    it("parsePackage* → Imferno (when they don't throw)", heavy, () => {
       let parsed;
       try {
         parsed = api.parsePackageFromPath(dir);
@@ -202,48 +220,42 @@ describe("runtime outputs conform to their declared types", () => {
         check("Imferno", parsed, "parsePackageFromPath");
         check("Imferno", api.parsePackage(readXmlFiles(dir)), "parsePackage");
       }
-      let report;
-      try {
-        report = api.buildReportFromPath(dir);
-      } catch (e) {
-        expect(e).toBeInstanceOf(Error);
-      }
-      if (report !== undefined) {
-        check("ImfReport", report, "buildReportFromPath");
-        check("ImfReport", api.buildReport(readXmlFiles(dir)), "buildReport");
-        check("ImfReport", api.buildReportFromUri(dir), "buildReportFromUri");
-        expect(typeof api.formatReport(report)).toBe("string");
-      }
     });
   });
 
   it("degenerate inputs (no files, garbage XML) still return a ValidationResult", () => {
-    check("ValidationResult", api.validate({}), "validate({})");
-    check("ValidationResult", api.validate({ "ASSETMAP.xml": "<not-xml" }), "validate(garbage)");
-    check("ValidationResult", api.validate({ "ASSETMAP.xml": "<AssetMap/>", "CPL.xml": "<x/>" }), "validate(empty AssetMap)");
+    check("ValidationResult", api.validatePackage({}), "validatePackage({})");
+    check("ValidationResult", api.validatePackage({ "ASSETMAP.xml": "<not-xml" }), "validatePackage(garbage)");
+    check(
+      "ValidationResult",
+      api.validatePackage({ "ASSETMAP.xml": "<AssetMap/>", "CPL.xml": "<x/>" }),
+      "validatePackage(empty AssetMap)",
+    );
+    check("ValidationResult", api.validateDocument("<not-xml"), "validateDocument(garbage)");
+    check("ValidationResult", api.validateCpl("<AssetMap/>"), "validateCpl(an Asset Map)");
   });
 
   it("suppressed findings (rules: off) keep the declared shape", () => {
     const dir = join(testData, "MERIDIAN_161006");
-    const all = api.validatePath(dir).validation;
+    const all = api.validatePackage({ path: dir }).validation;
     const first = [...all.critical, ...all.errors, ...all.warnings, ...all.info][0];
     expect(first, "fixture should produce at least one finding").toBeDefined();
-    const r = api.validatePath(dir, { rules: { [first.code]: "off" } });
-    check("ValidationResult", r, "validatePath(rules off)");
+    const r = api.validatePackage({ path: dir }, { rules: { [first.code]: "off" } });
+    check("ValidationResult", r, "validatePackage({ path }, rules off)");
     expect(r.validation.suppressed?.length ?? 0).toBeGreaterThan(0);
   });
 
   it("the SCM fixture exercises the SidecarCompositionMap shape", () => {
-    const r = api.validatePath(join(testData, "SCM/SidecarIMP"));
-    check("ValidationResult", r, "validatePath(SCM)");
+    const r = api.validatePackage({ path: join(testData, "SCM/SidecarIMP") });
+    check("ValidationResult", r, "validatePackage({ path }) of the SCM fixture");
     const scms = Object.values(r.package.sidecarCompositionMaps);
     expect(scms).toHaveLength(1);
     expect(scms[0].sidecarAssets[0].cplIds).toHaveLength(1);
   });
 
   it("the S-ADM fixture exercises the ExtensionSequence shape", () => {
-    const r = api.validatePath(join(testData, "SADM/ST2067-203_audio_track_file__compliant"));
-    check("ValidationResult", r, "validatePath(SADM)");
+    const r = api.validatePackage({ path: join(testData, "SADM/ST2067-203_audio_track_file__compliant") });
+    check("ValidationResult", r, "validatePackage({ path }) of the S-ADM fixture");
     const [cpl] = Object.values(r.package.compositionPlaylists);
     const ext = cpl.segmentList.segments[0].sequenceList.extensionSequences;
     expect(ext).toHaveLength(1);
@@ -291,10 +303,10 @@ describe("runtime outputs conform to their declared types", () => {
   });
 
   it("unknown rules keys come back as ruleWarnings", () => {
-    const r = api.validatePath(join(testData, "MERIDIAN_161006"), {
+    const r = api.validatePackage({ path: join(testData, "MERIDIAN_161006") }, {
       rules: { BogusKey: "off", "ST2067-3/SegmentDuration": "warn" },
     });
-    check("ValidationResult", r, "validatePath(rule warnings)");
+    check("ValidationResult", r, "validatePackage({ path }, rule warnings)");
     expect(r.ruleWarnings).toEqual([{ key: "BogusKey", reason: { kind: "matches_nothing" } }]);
   });
 
@@ -302,13 +314,13 @@ describe("runtime outputs conform to their declared types", () => {
     const dir = join(testData, "MERIDIAN_161006");
     const findings = (r) =>
       ["critical", "errors", "warnings", "info"].flatMap((k) => r.validation[k] ?? []);
-    const pinned = findings(api.validatePath(dir, { coreSpec: "v2016", skipDiskChecks: true }));
+    const pinned = findings(api.validatePackage({ path: dir }, { coreSpec: "v2016", skipDiskChecks: true }));
     expect(pinned.some((i) => i.rule === "IMFERNO/EditionConflict")).toBe(false);
     const cpl = pinned.filter((i) => i.spec === "ST2067-3");
     expect(cpl.length).toBeGreaterThan(0);
     for (const i of cpl) expect(i.edition, i.code).toBe("2016");
     const both = findings(
-      api.validatePath(dir, { coreSpec: "v2016", cplSpec: "v2013", skipDiskChecks: true }),
+      api.validatePackage({ path: dir }, { coreSpec: "v2016", cplSpec: "v2013", skipDiskChecks: true }),
     );
     for (const i of both.filter((i) => i.spec === "ST2067-3")) expect(i.edition, i.code).toBe("2013");
   });
@@ -317,7 +329,7 @@ describe("runtime outputs conform to their declared types", () => {
     const dir = join(testData, "MERIDIAN_161006");
     const pinned = (opts) =>
       ["critical", "errors", "warnings", "info"]
-        .flatMap((k) => api.validatePath(dir, { skipDiskChecks: true, ...opts }).validation[k] ?? [])
+        .flatMap((k) => api.validatePackage({ path: dir }, { skipDiskChecks: true, ...opts }).validation[k] ?? [])
         .filter((i) => i.rule === "IMFERNO/EditionPinned");
     expect(pinned({})).toHaveLength(0);
     const notices = pinned({ coreSpec: "v2016" });
@@ -330,7 +342,7 @@ describe("runtime outputs conform to their declared types", () => {
   });
 
   it("toSarif → a SARIF 2.1.0 log of the findings", () => {
-    const r = api.validatePath(join(testData, "MERIDIAN_161006"));
+    const r = api.validatePackage({ path: join(testData, "MERIDIAN_161006") });
     const log = api.toSarif(r);
     expect(log.version).toBe("2.1.0");
     const results = log.runs[0].results;
@@ -347,7 +359,7 @@ describe("runtime outputs conform to their declared types", () => {
 
 describe("the guard itself", () => {
   it("rejects a value with an undeclared field or a wrong-typed field", () => {
-    const r = api.validate({});
+    const r = api.validatePackage({});
     expect(validators.ValidationResult({ ...r, extra: 1 })).toBe(false);
     expect(validators.ValidationResult({ ...r, validation: { ...r.validation, isCompliant: "yes" } })).toBe(false);
   });

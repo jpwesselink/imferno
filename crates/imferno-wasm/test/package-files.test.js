@@ -1,4 +1,4 @@
-// validatePackageFiles: a package folder validated through random access to
+// validatePackage with the package files: a package folder validated through random access to
 // its files (as the playground reads a dropped folder), against the command
 // line tool on the same folder. Runs on the packages present: the builder
 // cases in test-data/generated (cargo xtask build-case --all) and a real
@@ -38,7 +38,7 @@ function walk(dir, rel = '') {
 }
 
 /**
- * The package folder `dir` as validatePackageFiles takes it, keyed
+ * The package folder `dir` as validatePackage takes it with its files, keyed
  * `<name>/<path>`: the files and XML the playground selects from it when
  * the folder is dropped (`selectPackage`, shared with the playground: a
  * folder of volumes, two packages side by side).
@@ -152,12 +152,12 @@ const cases = existsSync(generated)
     ? readdirSync(generated, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name)
     : [];
 
-describe('validatePackageFiles', () => {
+describe('validatePackage with the package files', () => {
     it('reads the package through the files given, with the disk checks', async () => {
         const dir = path.join(testData, 'Application5/App5Test');
         const { xml, files } = await packageOf(dir);
         for (const k of Object.keys(files)) if (k.endsWith('.mxf')) delete files[k];
-        const result = wasm.validatePackageFiles(xml, files, { skipHashes: true });
+        const result = wasm.validatePackage(xml, files, { skipHashes: true });
         const codes = findings(result.validation).join('\n');
         // Its MXF files are not in the folder: missing, as on disk.
         expect(codes).toContain('FileNotFound');
@@ -170,7 +170,7 @@ describe('validatePackageFiles', () => {
     it('with skipDiskChecks is not fully validated', async () => {
         const { xml, files } = await packageOf(path.join(testData, 'Application5/App5Test'));
         for (const rules of [undefined, { DiskChecksNotRun: 'off' }]) {
-            const { validation } = wasm.validatePackageFiles(xml, files, { skipDiskChecks: true, rules });
+            const { validation } = wasm.validatePackage(xml, files, { skipDiskChecks: true, rules });
             const notice = validation.info.filter((i) => i.code.endsWith('/DiskChecksNotRun'));
             if (rules) {
                 expect(notice).toEqual([]);
@@ -193,7 +193,7 @@ describe('validatePackageFiles', () => {
             size: bytes.length,
             read: (offset, length) => bytes.slice(offset, offset + length),
         };
-        const result = wasm.validatePackageFiles(xml, files, { skipHashes: true });
+        const result = wasm.validatePackage(xml, files, { skipHashes: true });
         expect(Object.keys(result.mxf)).toEqual(['App5Test/reel1.mxf']);
         const o = result.mxf['App5Test/reel1.mxf'];
         expect(o.fileSize).toBe(bytes.length);
@@ -231,7 +231,7 @@ describe('validatePackageFiles', () => {
             size: bytes.length,
             read: (offset, length) => bytes.slice(offset, offset + length),
         };
-        const result = wasm.validatePackageFiles(xml, files, { skipHashes: true });
+        const result = wasm.validatePackage(xml, files, { skipHashes: true });
         expect(result.validation).toBeTypeOf('object');
         expect(result.mxfErrors).toEqual({});
         const o = result.mxf['App5Test/reel1.mxf'];
@@ -249,7 +249,7 @@ describe('validatePackageFiles', () => {
         const dir = path.join(testData, 'Application5/App5Test');
         const { xml, files } = await packageOf(dir);
         for (const k of Object.keys(files)) if (k.endsWith('.mxf')) delete files[k];
-        const result = wasm.validatePackageFiles(xml, files, { skipHashes: true });
+        const result = wasm.validatePackage(xml, files, { skipHashes: true });
         expect(result.mxf).toEqual({});
     });
 
@@ -257,7 +257,7 @@ describe('validatePackageFiles', () => {
         for (const name of cases.slice(0, 10)) {
             const dir = path.join(generated, name);
             const { xml, files } = await packageOf(dir);
-            const result = wasm.validatePackageFiles(xml, files, { skipHashes: true });
+            const result = wasm.validatePackage(xml, files, { skipHashes: true });
             for (const k of Object.keys(files).filter((f) => f.endsWith('.mxf'))) {
                 const o = result.mxf[k];
                 expect(o, `${name}: ${k}`).toBeTypeOf('object');
@@ -269,7 +269,7 @@ describe('validatePackageFiles', () => {
     }, 120_000);
 
     it('rejects a file without a read function', async () => {
-        expect(() => wasm.validatePackageFiles({}, { 'a.mxf': { size: 1 } }, null)).toThrow(/read/);
+        expect(() => wasm.validatePackage({}, { 'a.mxf': { size: 1 } }, null)).toThrow(/read/);
     });
 
     it.skipIf(cases.length === 0 || !cli)('gives the findings of the CLI on every generated package', async () => {
@@ -277,7 +277,7 @@ describe('validatePackageFiles', () => {
         for (const name of cases) {
             const dir = path.join(generated, name);
             const { xml, files } = await packageOf(dir);
-            const wasmResult = wasm.validatePackageFiles(xml, files, { skipHashes: true });
+            const wasmResult = wasm.validatePackage(xml, files, { skipHashes: true });
             const a = findings(cliValidation(dir), dir);
             const b = findings(wasmResult.validation);
             if (JSON.stringify(a) !== JSON.stringify(b)) {
@@ -296,7 +296,7 @@ describe('validatePackageFiles', () => {
         const ready = existsSync(large) && readdirSync(large).filter((f) => f.endsWith('.mxf')).length >= mxfCount;
         it.skipIf(!ready)(`reads a small part of the MXF files of ${rel}`, async () => {
             const { xml, files, read } = await packageOf(large);
-            const result = wasm.validatePackageFiles(xml, files, { skipHashes: true });
+            const result = wasm.validatePackage(xml, files, { skipHashes: true });
             let mxf = 0;
             let total = 0;
             for (const [k, f] of Object.entries(files)) {
@@ -310,7 +310,13 @@ describe('validatePackageFiles', () => {
             if (cli) {
                 const a = findings(cliValidation(large), large);
                 const b = findings(result.validation);
-                const notRun = b.filter((x) => x.includes('EssenceChecksNotRun'));
+                // The checks that do not run on a file read by random
+                // access, and say so.
+                const notRun = b.filter((x) =>
+                    ['EssenceChecksNotRun', 'IabFramesNotChecked', 'CodestreamNotChecked'].some((n) =>
+                        x.includes(`IMFERNO:Mxf/${n}`),
+                    ),
+                );
                 expect(b.filter((x) => !notRun.includes(x) && !a.includes(x))).toEqual([]);
                 const missing = a.filter((x) => !b.includes(x));
                 if (missing.length > 0) {
@@ -359,7 +365,7 @@ describe('a dropped folder of volumes', () => {
         for (const name of volumeCases) {
             const dir = path.join(volumesDir, name);
             const { xml, files } = await packageOf(dir);
-            const { validation } = wasm.validatePackageFiles(xml, files, {});
+            const { validation } = wasm.validatePackage(xml, files, {});
             expect(countsOf(validation), name).toEqual(expectedOf(name));
             expect(validation.isFullyValidated, name).toBe(true);
         }
@@ -378,7 +384,7 @@ describe('a dropped folder of volumes', () => {
                 const names = vols.map((_, n) => `disk-${'abcdefghijklmnop'[(n + vols.length - 1) % vols.length]}`);
                 vols.forEach((v, n) => cpSync(path.join(src, v), path.join(dir, names[n]), { recursive: true }));
                 const { xml, files } = await packageOf(dir);
-                const { validation } = wasm.validatePackageFiles(xml, files, {});
+                const { validation } = wasm.validatePackage(xml, files, {});
                 expect(countsOf(validation), name).toEqual(expectedOf(name));
                 expect(validation.isFullyValidated, name).toBe(true);
             } finally {

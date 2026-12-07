@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 
 use imferno_core::diagnostics::to_sarif;
 use imferno_core::package::{
-    format_validation_result, read_dir, validate, FormatOptions, ValidationOptions,
+    format_validation_result, read_dir, validate_package, FormatOptions, ValidationOptions,
     ValidationResult,
 };
 use imferno_core::ValidationIssue;
@@ -53,9 +53,9 @@ fn render(result: &mut ValidationResult) -> [String; 3] {
 }
 
 fn assert_same_every_run(dir: &Path, options: &ValidationOptions) {
-    let first = render(&mut validate(shuffled_files(dir, 0), options));
+    let first = render(&mut validate_package(shuffled_files(dir, 0), options));
     for run in 1..RUNS {
-        let next = render(&mut validate(shuffled_files(dir, run), options));
+        let next = render(&mut validate_package(shuffled_files(dir, run), options));
         for (form, (a, b)) in ["JSON", "SARIF", "text"]
             .iter()
             .zip(first.iter().zip(&next))
@@ -112,7 +112,7 @@ fn findings_in_report_order() {
             aggregate_repeats: false,
             ..ValidationOptions::default()
         };
-        let result = validate(read_dir(test_data(name)).expect("read package"), &options);
+        let result = validate_package(read_dir(test_data(name)).expect("read package"), &options);
         let v = &result.validation;
         assert!(v.total_issues() > 1, "{name}: too few findings to test");
         for bucket in [&v.critical, &v.errors, &v.warnings, &v.info] {

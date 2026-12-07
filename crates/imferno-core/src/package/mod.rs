@@ -5,8 +5,14 @@
 //!
 //! ## Key entry points
 //!
-//! - [`build_report`] — parse and validate an IMF package, returning an [`ImfReport`].
-//! - [`format_report`] — render an [`ImfReport`] as a human-readable string.
+//! - [`validate_package`] — parse and validate an IMF package, returning a
+//!   [`ValidationResult`].
+//! - [`validate_document`] — validate one document (Asset Map, Packing
+//!   List, CPL, Volume Index, OPL, SCM) on its own; typed variants
+//!   [`validate_assetmap`], [`validate_pkl`], [`validate_cpl`],
+//!   [`validate_volindex`], [`validate_opl`], [`validate_scm`].
+//! - [`format_validation_result`] — render a [`ValidationResult`] as text,
+//!   Markdown or CSV.
 
 use crate::assetmap::ImfUuid;
 use crate::catalogue::imferno::{self, ImfernoEdition};
@@ -24,18 +30,16 @@ use std::path::{Path, PathBuf};
 use thiserror::Error;
 
 pub mod binding_options;
+mod document;
 mod pkl_form;
 pub mod report;
 mod volumes;
 
-#[cfg(feature = "tokio")]
-#[allow(deprecated)]
-pub use self::report::build_report_parallel;
-#[allow(deprecated)]
-pub use self::report::{
-    build_report, format_json_report, format_report, format_validation_result, FormatOptions,
-    ImfReport, ReportFormat,
+pub use self::document::{
+    detect_document, validate_assetmap, validate_cpl, validate_document, validate_document_named,
+    validate_opl, validate_pkl, validate_scm, validate_volindex, DocumentKind, ValidatedDocument,
 };
+pub use self::report::{format_json_report, format_validation_result, FormatOptions, ReportFormat};
 pub use crate::assetmap::{Asset, AssetMap, PackingList, PklAsset, VolumeIndex};
 pub use crate::cpl::{CompositionPlaylist, Resource as CplResource};
 pub use crate::diagnostics::{
@@ -58,6 +62,12 @@ pub struct ValidationResult {
     /// editions); they were ignored. Absent when every key matched.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub rule_warnings: Vec<crate::diagnostics::rules::RuleValidationWarning>,
+    /// The one document validated on its own ([`validate_document`]): its
+    /// kind and file name. `package` then holds just that document, and the
+    /// checks that need the rest of the package did not run
+    /// (`IMFERNO:Package/PackageChecksNotRun`). Absent for a package.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub document: Option<ValidatedDocument>,
 }
 
 impl ValidationResult {
@@ -107,26 +117,28 @@ impl ValidationResult {
             package: Imferno::empty(),
             validation: validation.apply_rules(&options.rules),
             rule_warnings: options.rules.validate(),
+            document: None,
         }
     }
 }
 
 /// Parse and validate an IMF package in one call.
 ///
-/// This is the recommended entry point. Returns the full parsed package
-/// plus all validation findings.
+/// This is the recommended entry point for a package. Returns the full
+/// parsed package plus all validation findings. To validate one document
+/// on its own, see [`validate_document`].
 ///
 /// ```no_run
-/// use imferno_core::package::{validate, read_dir, ValidationOptions};
+/// use imferno_core::package::{validate_package, read_dir, ValidationOptions};
 ///
 /// let files = read_dir("./my-imp").unwrap();
-/// let result = validate(files, &ValidationOptions::default());
+/// let result = validate_package(files, &ValidationOptions::default());
 /// println!("Compliant: {}", result.validation.is_compliant);
 /// for cpl in result.package.composition_playlists.values() {
 ///     println!("CPL: {}", cpl.content_title.text);
 /// }
 /// ```
-pub fn validate(
+pub fn validate_package(
     files: std::collections::HashMap<String, String>,
     options: &ValidationOptions,
 ) -> ValidationResult {
@@ -137,17 +149,18 @@ pub fn validate(
                 package,
                 validation,
                 rule_warnings: options.rules.validate(),
+                document: None,
             }
         }
         Err(e) => ValidationResult::load_failure(e.to_string(), options),
     }
 }
 
-/// [`validate()`] with the asset hashes computed `concurrency` files at a
-/// time on the tokio runtime, reporting progress to `progress`. Same
-/// findings as [`validate()`] for the same options.
+/// [`validate_package()`] with the asset hashes computed `concurrency`
+/// files at a time on the tokio runtime, reporting progress to `progress`.
+/// Same findings as [`validate_package()`] for the same options.
 #[cfg(feature = "tokio")]
-pub async fn validate_parallel(
+pub async fn validate_package_parallel(
     files: std::collections::HashMap<String, String>,
     options: &ValidationOptions,
     concurrency: usize,
@@ -162,6 +175,7 @@ pub async fn validate_parallel(
                 package,
                 validation,
                 rule_warnings: options.rules.validate(),
+                document: None,
             }
         }
         Err(e) => ValidationResult::load_failure(e.to_string(), options),
@@ -1578,6 +1592,23 @@ fn in_file(issues: Vec<ValidationIssue>, file: &str) -> Vec<ValidationIssue> {
         .collect()
 }
 
+/// An Output Profile List or Sidecar Composition Map validated on its own
+/// as that kind ([`document`]) that its parser could not read.
+fn forced_unreadable(what: &str, basename: &str, err: &str) -> ValidationIssue {
+    ValidationIssue::from_rule(
+        &imferno::XmlAssetParseError,
+        ImfernoEdition::Current,
+        format!(
+            "Skipped the {what} checks of '{}': imferno could not read it as one.",
+            crate::diagnostics::short_name(basename)
+        ),
+    )
+    .with_detail(format!(
+        "{err}. Any schema errors in it are reported separately."
+    ))
+    .with_file(basename)
+}
+
 /// A `CompositionPlaylist` outside the ST 2067-3 namespaces that
 /// [`crate::cpl::parse_cpl`] rejected (see [`Imferno::unread_non_imf_cpls`]).
 #[derive(Debug, Clone)]
@@ -2026,6 +2057,17 @@ impl Imferno {
     /// Lookup is case-insensitive on the file basename, so both
     /// `"ASSETMAP.xml"` and `"assetmap.xml"` resolve correctly.
     fn from_file_map(all_files: &BTreeMap<String, String>) -> Result<Self> {
+        Self::load_file_map(all_files, None)
+    }
+
+    /// [`Self::from_file_map`], with the one document of a kind the caller
+    /// named (`forced`, see [`document`]) read as that kind whatever its
+    /// root element: a Packing List whose root element is another, a CPL,
+    /// OPL or SCM by its own parser only and whatever its file name.
+    fn load_file_map(
+        all_files: &BTreeMap<String, String>,
+        forced: Option<DocumentKind>,
+    ) -> Result<Self> {
         // A folder of volumes (vol1/, vol2/): the package is read from the
         // volume of the lowest Index given, its other volumes by their Index.
         let layout = volumes::detect(all_files);
@@ -2605,6 +2647,7 @@ impl Imferno {
                     .and_then(|f| f.to_str())
                     .unwrap_or(&chunk.path);
                 match crate::assetmap::root_element_name(&xml) {
+                    Some(_) if forced == Some(DocumentKind::Pkl) => {}
                     Some(root) if root == "PackingList" => {}
                     Some(root) => {
                         flagged_not_pkl.insert(asset.id);
@@ -2697,7 +2740,7 @@ impl Imferno {
                 continue;
             }
             for chunk in &asset.chunk_list.chunks {
-                if !chunk.path.ends_with(".xml") {
+                if forced.is_none() && !chunk.path.ends_with(".xml") {
                     continue;
                 }
                 let is_candidate = if !xml_asset_ids.is_empty() {
@@ -2733,7 +2776,15 @@ impl Imferno {
                 };
                 if let Some(xml) = doc {
                     let xml = xml.as_ref();
-                    match crate::cpl::parse_cpl(xml) {
+                    // A document named as an OPL or SCM is not read as a
+                    // CPL, nor one named as a CPL as another document.
+                    let read_as = |k: DocumentKind| forced.is_none_or(|f| f == k);
+                    let cpl_parsed = if read_as(DocumentKind::Cpl) {
+                        crate::cpl::parse_cpl(xml).map_err(Some)
+                    } else {
+                        Err(None)
+                    };
+                    match cpl_parsed {
                         Ok(mut cpl) => {
                             cpl.not_utf8 = not_utf8;
                             cpl.utf16 = utf16;
@@ -2757,13 +2808,17 @@ impl Imferno {
                         }
                         Err(cpl_err) => {
                             xml_texts.insert(chunk.path.clone(), XmlText::Own(xml.to_string()));
-                            if let Ok(opl) = crate::assetmap::parse_opl(xml) {
+                            let opl =
+                                read_as(DocumentKind::Opl).then(|| crate::assetmap::parse_opl(xml));
+                            let scm = (read_as(DocumentKind::Scm) && !matches!(opl, Some(Ok(_))))
+                                .then(|| crate::scm::parse_scm(xml));
+                            if let Some(Ok(opl)) = opl {
                                 parse_issues
                                     .extend(in_file(crate::xsd::validate_opl_xml(xml), basename));
                                 opl_xml_content
                                     .insert(asset.id, (basename.to_string(), xml.to_string()));
                                 output_profile_lists.insert(asset.id, opl);
-                            } else if let Ok(scm) = crate::scm::parse_scm(xml) {
+                            } else if let Some(Ok(scm)) = scm {
                                 parse_issues
                                     .extend(in_file(crate::xsd::validate_scm_xml(xml), basename));
                                 if let Err(e) = crate::assetmap::check_well_formed(xml) {
@@ -2795,10 +2850,35 @@ impl Imferno {
                                     ));
                                 }
                                 sidecar_composition_maps.insert(asset.id, scm);
-                            } else if let Some(namespace) = crate::cpl::cpl_root_namespace(xml) {
+                            } else if let Some(Err(e)) = opl.filter(|_| forced.is_some()) {
+                                // Named as an OPL: its schema and why it
+                                // could not be read.
+                                parse_issues
+                                    .extend(in_file(crate::xsd::validate_opl_xml(xml), basename));
+                                parse_issues.push(forced_unreadable(
+                                    "Output Profile List",
+                                    basename,
+                                    &e.to_string(),
+                                ));
+                            } else if let Some(Err(e)) = scm.filter(|_| forced.is_some()) {
+                                parse_issues
+                                    .extend(in_file(crate::xsd::validate_scm_xml(xml), basename));
+                                parse_issues.push(forced_unreadable(
+                                    "Sidecar Composition Map",
+                                    basename,
+                                    &e.to_string(),
+                                ));
+                            } else if let Some((namespace, cpl_err)) = if forced.is_some() {
+                                // Named as a CPL: whatever its root element.
+                                crate::cpl::root_namespace(xml, None)
+                            } else {
+                                crate::cpl::cpl_root_namespace(xml)
+                            }
+                            .zip(cpl_err.as_ref())
+                            {
                                 if crate::cpl::is_imf_cpl_namespace(&namespace) {
                                     parse_issues.extend(unparseable_cpl_issues(
-                                        xml, &namespace, basename, asset.id, &cpl_err,
+                                        xml, &namespace, basename, asset.id, cpl_err,
                                     ));
                                 } else {
                                     unread_non_imf_cpls.push(UnreadNonImfCpl {
@@ -2819,7 +2899,11 @@ impl Imferno {
                                             crate::diagnostics::short_name(basename)
                                         ),
                                     )
-                                    .with_detail(format!("Asset Id {}: {cpl_err}", asset.id))
+                                    .with_detail(format!(
+                                        "Asset Id {}: {}",
+                                        asset.id,
+                                        cpl_err.as_ref().map_or(String::new(), |e| e.to_string())
+                                    ))
                                     .with_file(basename),
                                 );
                             }
@@ -4517,15 +4601,24 @@ impl Imferno {
     /// to 5); so is a Packing List's GroupId, an element 2016 and 2020
     /// §7.3.3 define (2013 takes the Packing List from ST 429-8). The CPL's
     /// own Ids are checked by the CPL validator.
-    fn uuid_form_issues(&self, spec_ed: St2067_2Edition) -> Vec<ValidationIssue> {
-        let mut ids: Vec<(String, ImfUuid)> = vec![("Asset Map Id".into(), self.asset_map.id)];
-        ids.extend(
-            self.asset_map
-                .asset_list
-                .assets
-                .iter()
-                .map(|a| (format!("Asset Map {} asset", self.asset_map.id), a.id)),
-        );
+    /// `with_asset_map`: whether the Asset Map's Ids are checked too (not
+    /// when a Packing List is validated on its own).
+    fn uuid_form_issues(
+        &self,
+        spec_ed: St2067_2Edition,
+        with_asset_map: bool,
+    ) -> Vec<ValidationIssue> {
+        let mut ids: Vec<(String, ImfUuid)> = Vec::new();
+        if with_asset_map {
+            ids.push(("Asset Map Id".into(), self.asset_map.id));
+            ids.extend(
+                self.asset_map
+                    .asset_list
+                    .assets
+                    .iter()
+                    .map(|a| (format!("Asset Map {} asset", self.asset_map.id), a.id)),
+            );
+        }
         let mut pkls: Vec<_> = self.packing_lists.values().collect();
         pkls.sort_by_key(|pkl| pkl.id.to_string());
         for pkl in pkls {
@@ -4708,26 +4801,8 @@ impl Imferno {
         // still not an IMF Composition Playlist (ST 2067-2 §6.1, ST 2067-3
         // §5.1), against the package's ST 2067-2 edition; the ST 2067-3
         // schema does not apply to it.
-        for cpl in &self.unread_non_imf_cpls {
-            if let Some(mut issue) = pkg_issue(
-                &st2067_2::NotImfCompositionPlaylist,
-                spec_ed,
-                format!(
-                    "'{}' is not an IMF Composition Playlist, so no IMF rules were applied to it.",
-                    cpl.basename,
-                ),
-            ) {
-                issue = issue
-                    .with_detail(format!(
-                        "Asset Id {}: it has {}. It could not be read either ({}).",
-                        cpl.asset_id,
-                        crate::validation::not_imf_namespace_phrase(&cpl.namespace),
-                        cpl.reason,
-                    ))
-                    .with_context("asset_uuid", cpl.asset_id.to_string());
-                issue.location.file = Some(PathBuf::from(&cpl.basename));
-                report.add(issue);
-            }
+        for issue in self.non_imf_cpl_issues(spec_ed) {
+            report.add(issue);
         }
         // ST 2067-2:2013 §7.1: "An Interoperable Master Package (IMP) shall
         // consist of one Packing List". The 2016/2020 delivery reports an
@@ -4857,7 +4932,7 @@ impl Imferno {
         for issue in self.asset_id_version_issues(spec_ed) {
             report.add(issue);
         }
-        for issue in self.uuid_form_issues(spec_ed) {
+        for issue in self.uuid_form_issues(spec_ed, true) {
             report.add(issue);
         }
 
@@ -4927,6 +5002,35 @@ impl Imferno {
         // ApplicationCplMismatch leads its severity: see
         // `ValidationReport::sort_findings`.
         report
+    }
+
+    /// `ST2067-2/NotImfCompositionPlaylist` for each CPL outside the ST
+    /// 2067-3 namespaces that could not be read, against ST 2067-2 edition
+    /// `spec_ed`.
+    fn non_imf_cpl_issues(&self, spec_ed: St2067_2Edition) -> Vec<ValidationIssue> {
+        let mut issues = Vec::new();
+        for cpl in &self.unread_non_imf_cpls {
+            if let Some(mut issue) = pkg_issue(
+                &st2067_2::NotImfCompositionPlaylist,
+                spec_ed,
+                format!(
+                    "'{}' is not an IMF Composition Playlist, so no IMF rules were applied to it.",
+                    cpl.basename,
+                ),
+            ) {
+                issue = issue
+                    .with_detail(format!(
+                        "Asset Id {}: it has {}. It could not be read either ({}).",
+                        cpl.asset_id,
+                        crate::validation::not_imf_namespace_phrase(&cpl.namespace),
+                        cpl.reason,
+                    ))
+                    .with_context("asset_uuid", cpl.asset_id.to_string());
+                issue.location.file = Some(PathBuf::from(&cpl.basename));
+                issues.push(issue);
+            }
+        }
+        issues
     }
 
     /// ST 2067-3 §6.12.4 (2016, 2020): a CPL Resource Hash "shall contain the
@@ -9788,7 +9892,7 @@ mod tests {
         files.insert("ASSETMAP.xml".to_string(), assetmap_xml.to_string());
         let package = Imferno::parse(files).expect("parse");
         assert!(package.root_path.as_os_str().is_empty());
-        // Same call the WASM `validate` / `buildReport` entry points make.
+        // Same call the WASM `validatePackage` entry point makes.
         let report = package.validate(&ValidationOptions::default());
         let found: Vec<_> = report
             .errors
@@ -9813,7 +9917,7 @@ mod tests {
             HashMap::new(),
             HashMap::from([("ASSETMAP.xml".to_string(), "<AssetMap><Id>".to_string())]),
         ] {
-            let result = validate(files, &ValidationOptions::default());
+            let result = validate_package(files, &ValidationOptions::default());
             let hint = result
                 .validation
                 .critical
@@ -10650,7 +10754,7 @@ mod tests {
             if off {
                 options.rules.set(&imferno::ParseError, RuleSeverity::Off);
             }
-            let result = validate(HashMap::new(), &options);
+            let result = validate_package(HashMap::new(), &options);
             assert!(!result.validation.is_fully_validated, "off: {off}");
             let report = Imferno::parse_and_validate(HashMap::new(), &options);
             assert!(!report.is_fully_validated, "off: {off}");
@@ -10712,7 +10816,7 @@ mod tests {
                 if off {
                     options.rules.set_raw(rule.clone(), RuleSeverity::Off);
                 }
-                let result = validate(files.clone(), &options);
+                let result = validate_package(files.clone(), &options);
                 let v = &result.validation;
                 let found = if off {
                     v.suppressed.iter().any(|i| i.rule.0 == rule)
@@ -10757,34 +10861,25 @@ mod tests {
         );
     }
 
-    #[allow(deprecated)]
     #[test]
     fn sequence_language_extracted_from_descriptors() {
         let test_path = test_data("MERIDIAN_161006");
         let files = read_dir(test_path).unwrap();
-        let package = Imferno::parse(files).unwrap();
-        let report =
-            crate::package::report::build_report(&package, &ValidationOptions::default(), None)
-                .unwrap();
-        for cpl in &report.cpls {
-            let audio_seqs: Vec<_> = cpl
-                .sequences
-                .iter()
-                .filter(|s| s.r#type == "MainAudio")
-                .collect();
+        let result = validate_package(files, &ValidationOptions::default());
+        let text = format_validation_result(&result, &FormatOptions::default());
+        let audio: Vec<&str> = text
+            .lines()
+            .filter(|l| l.contains("track") && l.contains("Audio"))
+            .collect();
+        assert!(
+            !audio.is_empty(),
+            "should have at least one audio track:\n{text}"
+        );
+        for line in audio {
             assert!(
-                !audio_seqs.is_empty(),
-                "should have at least one audio sequence"
+                line.contains("(en)"),
+                "MERIDIAN audio should have language 'en': {line}"
             );
-            for seq in &audio_seqs {
-                eprintln!("Audio seq {} language: {:?}", seq.track_id, seq.language);
-                assert_eq!(
-                    seq.language.as_deref(),
-                    Some("en"),
-                    "MERIDIAN audio should have language 'en', got {:?}",
-                    seq.language,
-                );
-            }
         }
     }
 

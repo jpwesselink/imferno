@@ -246,7 +246,7 @@ export interface ValidateOptions {
   aggregateRepeats?: boolean;
   /**
    * Packages this one depends on, such as the original package of a
-   * supplemental package: ${target === "wasm" ? "each its XML files, as \`validate\` takes them" : "each a package directory or its XML files, as \`validate\` takes them"}.
+   * supplemental package: ${target === "wasm" ? "each its XML files, as \`validatePackage\` takes them" : "each a package directory or its XML files, as \`validatePackage\` takes them"}.
    * CPL track files are looked up in this package first, then in each of
    * these in order: the first package whose Packing List lists the track
    * file is used. Findings about those packages themselves are not

@@ -14,14 +14,14 @@ npm install @imferno/schema
 
 ```js
 import Ajv from "ajv";
-import { imfReport } from "@imferno/schema";
+import { validationResult } from "@imferno/schema";
 
 const ajv = new Ajv();
-const validate = ajv.compile(imfReport);
+const validate = ajv.compile(validationResult);
 
 const data = JSON.parse(imfernoOutput);
 if (validate(data)) {
-  console.log("Valid IMF report");
+  console.log("Valid imferno result");
 } else {
   console.error(validate.errors);
 }
@@ -33,7 +33,6 @@ if (validate(data)) {
 |--------|-------------|
 | `validationResult` | `{ package, validation }`, as `imferno validate --format json` prints it |
 | `imfernoPackage` | Full parsed package |
-| `imfReport` | Full IMF package report (metadata + validation + CPL analysis) |
 | `validationReport` | Validation issues and diagnostics |
 | `compositionPlaylist` | SMPTE ST 2067-3 Composition Playlist |
 | `assetMap` | SMPTE ST 2067-2 Asset Map |
@@ -45,7 +44,7 @@ All schemas are also available via the `schemas` named export:
 
 ```js
 import { schemas } from "@imferno/schema";
-// schemas.imfReport, schemas.assetMap, etc.
+// schemas.validationResult, schemas.assetMap, etc.
 ```
 
 ## License

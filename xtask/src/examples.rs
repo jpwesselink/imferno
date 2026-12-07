@@ -21,7 +21,7 @@ use imferno_builder::rule_cases::{
     RULE_MUTATIONS, UNPLAYED_PRESETS,
 };
 use imferno_builder::{Imp, Recipe};
-use imferno_core::package::{parse_binding_options, validate, OptionScope};
+use imferno_core::package::{parse_binding_options, validate_package, OptionScope};
 use imferno_core::storage::package_files::{with_package_files, PackageFiles, RandomAccessFile};
 use imferno_core::{Severity, ValidationIssue, ValidationReport};
 use serde_json::{json, Value};
@@ -51,11 +51,11 @@ impl RandomAccessFile for Mem {
 }
 
 /// The package `files` of example `id` (a case name), validated as the
-/// playground validates it (`validatePackageFiles` in a worker): in the
+/// playground validates it (`validatePackage` with the package files, in a worker): in the
 /// folder `<id>/`, every file given by random access, the default rules of
 /// a package folder, and the hashes verified.
 pub fn playground_report(id: &str, files: &[(String, Vec<u8>)]) -> ValidationReport {
-    // The playground names a file `<id>/<name>`; `validatePackageFiles`
+    // The playground names a file `<id>/<name>`; `validatePackage`
     // gives the validator each key from the root, `/<id>/<name>`, as this
     // does (a path that is not absolute has no package root).
     let path = |name: &str| absolute(&format!("{id}/{name}"));
@@ -76,10 +76,10 @@ pub fn playground_report(id: &str, files: &[(String, Vec<u8>)]) -> ValidationRep
         OptionScope::Path,
     )
     .expect("playground options");
-    with_package_files(package, || validate(xml, &options).validation).0
+    with_package_files(package, || validate_package(xml, &options).validation).0
 }
 
-/// A file key as `validatePackageFiles` gives it to the validator: from
+/// A file key as `validatePackage` (with the package files) gives it to the validator: from
 /// the root.
 fn absolute(key: &str) -> String {
     if key.starts_with('/') {

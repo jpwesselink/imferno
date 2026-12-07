@@ -6374,6 +6374,18 @@ impl Imferno {
                                                         iab_ed,
                                                     ),
                                                 )
+                                                // §5.6.1, §5.6.2.1, 2026
+                                                // §5.8.2: the sub-elements.
+                                                .chain(
+                                                    crate::mxf::iab_bitstream::check_iab_sub_elements(
+                                                        f,
+                                                        raw.as_ref()
+                                                            .and_then(|r| r.iab_max_object_count),
+                                                        Some(h.descriptor.set()),
+                                                        path,
+                                                        iab_ed,
+                                                    ),
+                                                )
                                                 .collect::<Vec<_>>()
                                             })
                                             .unwrap_or_default()

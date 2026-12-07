@@ -693,6 +693,23 @@ pub struct RawSets {
     /// The most ConformsToSpecifications items one Preface set carries
     /// (the RegXML keeps only the first).
     pub preface_conforms_to: usize,
+    /// The IABMaxObjectCount item of the first IAB Essence Descriptor that
+    /// has one (ST 2067-201:2026 §5.8 Table 3; the registers do not list
+    /// it, so the RegXML leaves it out).
+    pub iab_max_object_count: Option<u16>,
+}
+
+/// The IABMaxObjectCount item (ST 2067-201:2026 Table 3):
+/// 060e2b34.0101010x.0402030c.05000000.
+const IAB_MAX_OBJECT_COUNT: [u8; 16] = [
+    0x06, 0x0e, 0x2b, 0x34, 0x01, 0x01, 0x01, 0x00, 0x04, 0x02, 0x03, 0x0c, 0x05, 0x00, 0x00, 0x00,
+];
+
+/// The IAB Essence Descriptor set (ST 2067-201 §5.8 Table 4):
+/// 060e2b34.02xx01xx.0d010101.01017b00.
+fn is_iab_essence_descriptor(key: &[u8; 16]) -> bool {
+    key[..4] == [0x06, 0x0e, 0x2b, 0x34]
+        && key[8..] == [0x0d, 0x01, 0x01, 0x01, 0x01, 0x01, 0x7b, 0x00]
 }
 
 /// The ConformsToSpecifications item: 060e2b34.0101010x.01020210.02040000.
@@ -1339,6 +1356,13 @@ fn raw_sets_of(dict: &MetaDictionary, sets: &[LocalSet]) -> RawSets {
                 })
                 .count();
             out.preface_conforms_to = out.preface_conforms_to.max(n);
+        }
+        if is_iab_essence_descriptor(&key) && out.iab_max_object_count.is_none() {
+            out.iab_max_object_count = set.items.iter().find_map(|i| {
+                let k = auid_bytes(&i.key)?;
+                let v = <[u8; 2]>::try_from(&i.value[..]).ok()?;
+                (unversioned(&k) == IAB_MAX_OBJECT_COUNT).then(|| u16::from_be_bytes(v))
+            });
         }
         let has_generation = set
             .items

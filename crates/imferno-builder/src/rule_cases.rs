@@ -1955,6 +1955,32 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     // Bytes after the last IA frame that are no frame.
     on(APP2E_2020_IAB, "ST2067-201:2026:5.3/BitstreamFrameInvalid", E, &[("trackfile/iab/essence_element/0", "append:hex:00ff00000000")]),
     on(APP2E_2016_IAB, "ST2067-201:2019:5.3/BitstreamFrameInvalid", E, &[("trackfile/iab/essence_element/0", "append:hex:00ff00000000")]),
+    // PCM audio in every IA frame, and a DLC element in frame 2.
+    on(APP2E_2020_IAB, "ST2067-201:2026:5.6.2/AudioDataNotPCM", E, &[("trackfile/iab/iab_frame/insert", "pcm:1"), ("trackfile/iab/iab_frame#1/insert", "dlc:2")]),
+    on(APP2E_2016_IAB, "ST2067-201:2019:5.6.1/AudioDataNotPCM", E, &[("trackfile/iab/iab_frame/insert", "pcm:1"), ("trackfile/iab/iab_frame#1/insert", "dlc:2")]),
+    // A bed in IA frame 1 only.
+    on(APP2E_2020_IAB, "ST2067-201:2026:5.6.3.2/BedCountChanges", E, &[("trackfile/iab/iab_frame#0/insert", "bed:1")]),
+    on(APP2E_2016_IAB, "ST2067-201:2019:5.6.2.1/BedCountChanges", E, &[("trackfile/iab/iab_frame#0/insert", "bed:1")]),
+    // A bed in every IA frame, with MetaID 2 in frame 2 and 1 in the others.
+    on(APP2E_2020_IAB, "ST2067-201:2026:5.6.3.2/BedMetaIDNotMatched", E, &[
+        ("trackfile/iab/iab_frame/insert", "bed:1"),
+        ("trackfile/iab/iab_frame#1/remove", "bed:1"),
+        ("trackfile/iab/iab_frame#1/insert", "bed:2"),
+    ]),
+    on(APP2E_2016_IAB, "ST2067-201:2019:5.6.2.1/BedMetaIDNotMatched", E, &[
+        ("trackfile/iab/iab_frame/insert", "bed:1"),
+        ("trackfile/iab/iab_frame#1/remove", "bed:1"),
+        ("trackfile/iab/iab_frame#1/insert", "bed:2"),
+    ]),
+    // IABMaxObjectCount 1 (ST 2067-201:2026 Table 3), two objects in IA
+    // frame 1.
+    on(APP2E_2020_IAB, "ST2067-201:2026:5.8.2/MaxObjectCountExceeded", E, &[
+        ("trackfile/iab/item/descriptor/060e2b34.0101010e.0402030c.05000000", "u16:1"),
+        ("trackfile/iab/iab_frame#0/insert", "object:1"),
+        ("trackfile/iab/iab_frame#0/insert", "object:2"),
+    ]),
+    // IABMaxObjectCount 2, no object in any IA frame.
+    on(APP2E_2020_IAB, "ST2067-201:2026:5.8.2/MaxObjectCountAboveFrames", W, &[("trackfile/iab/item/descriptor/060e2b34.0101010e.0402030c.05000000", "u16:2")]),
     on(APP2E_2020_IAB, "ST2067-201:2026:5.9/ReferenceItemMissing", W, &[("trackfile/iab/item/descriptor/ReferenceImageEditRate", "remove")]),
     on(APP2E_2020_IAB, "ST2067-201:2026:5.10.3/SoundfieldLabelItemMissing", W, &[("trackfile/iab/item/IABSoundfieldLabelSubDescriptor/MCATitle", "remove")]),
     on(APP2E_2020_IAB, "ST2067-201:2026:5.10.3/MCAContentInvalid", E, &[("trackfile/iab/item/IABSoundfieldLabelSubDescriptor/MCAContent", "hex:005100510051")]),

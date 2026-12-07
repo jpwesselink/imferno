@@ -2018,8 +2018,15 @@ pub fn set_iab_frame_code(
             break;
         };
         // Tag 02h, length, ElementID, ElementSize, Version, the codes.
-        let codes = frame + 5 + 3;
-        if next > bytes.len() || codes >= next {
+        if next > bytes.len() {
+            break;
+        }
+        let mut k = frame + 5;
+        if plex8(bytes, &mut k).is_none() || plex8(bytes, &mut k).is_none() {
+            break;
+        }
+        let codes = k + 1;
+        if codes >= next {
             break;
         }
         if only.is_none_or(|k| k == n) {
@@ -2029,6 +2036,242 @@ pub fn set_iab_frame_code(
         pos = next;
     }
     n
+}
+
+/// Plex(8) (ST 2098-2 §5.2) from `b` at `*i`: 8 bits, widened to 16 and
+/// then 32 by an all-ones escape code.
+fn plex8(b: &[u8], i: &mut usize) -> Option<u32> {
+    let v = *b.get(*i)?;
+    *i += 1;
+    if v != 0xff {
+        return Some(u32::from(v));
+    }
+    let v = u16::from_be_bytes(b.get(*i..*i + 2)?.try_into().ok()?);
+    *i += 2;
+    if v != 0xffff {
+        return Some(u32::from(v));
+    }
+    let v = u32::from_be_bytes(b.get(*i..*i + 4)?.try_into().ok()?);
+    *i += 4;
+    Some(v)
+}
+
+/// `v` coded Plex(8), in its shortest form.
+fn plex8_bytes(v: u32) -> Vec<u8> {
+    match v {
+        0..=0xfe => vec![v as u8],
+        0xff..=0xfffe => {
+            let mut b = vec![0xff];
+            b.extend((v as u16).to_be_bytes());
+            b
+        }
+        _ => {
+            let mut b = vec![0xff, 0xff, 0xff];
+            b.extend(v.to_be_bytes());
+            b
+        }
+    }
+}
+
+/// A sub-element of an IAFrame (ST 2098-2:2019 and :2022 §9, ElementIDs
+/// of §10.1.1 Table 14) as the builder writes it: the field after the
+/// ElementSize that tells elements of one kind apart (the MetaID of a
+/// definition, the AudioDataID of audio data), the rest opaque or silent.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum IabElement {
+    /// A BedDefinition (10h) with this MetaID: not conditional, no
+    /// channels, Reserved 180h, no AudioDescription, no sub-elements
+    /// (§9.2 Table 6).
+    Bed(u32),
+    /// An ObjectDefinition (40h) with this MetaID and AudioDataID 0, the
+    /// rest 8 zero bytes: opaque, not a whole ObjectDefinition (§9.4).
+    Object(u32),
+    /// An AudioDataPCM (400h) with this AudioDataID: silence, as many
+    /// samples as the frame's SampleRate and FrameRate give (§9.7, §10.2.4
+    /// Table 18), of its BitDepth.
+    Pcm(u32),
+    /// An AudioDataDLC (200h) with this AudioDataID, the rest 4 zero
+    /// bytes: opaque (§9.6).
+    Dlc(u32),
+}
+
+impl IabElement {
+    /// `bed:<MetaID>`, `object:<MetaID>`, `pcm:<AudioDataID>` or
+    /// `dlc:<AudioDataID>`.
+    pub fn parse(s: &str) -> Option<Self> {
+        let (kind, n) = s.split_once(':')?;
+        let n: u32 = n.parse().ok().filter(|n| *n < 0xffff_ffff)?;
+        Some(match kind {
+            "bed" => IabElement::Bed(n),
+            "object" => IabElement::Object(n),
+            "pcm" => IabElement::Pcm(n),
+            "dlc" => IabElement::Dlc(n),
+            _ => return None,
+        })
+    }
+
+    fn element_id(self) -> u32 {
+        match self {
+            IabElement::Bed(_) => 0x10,
+            IabElement::Object(_) => 0x40,
+            IabElement::Dlc(_) => 0x200,
+            IabElement::Pcm(_) => 0x400,
+        }
+    }
+
+    fn id(self) -> u32 {
+        match self {
+            IabElement::Bed(n)
+            | IabElement::Object(n)
+            | IabElement::Pcm(n)
+            | IabElement::Dlc(n) => n,
+        }
+    }
+
+    /// Its value, in a frame coded `codes` (SampleRate, BitDepth,
+    /// FrameRate in one byte).
+    fn value(self, codes: u8) -> Vec<u8> {
+        let mut v = plex8_bytes(self.id());
+        match self {
+            // ConditionalBed 0, ChannelCount 0 (Plex(4)), Reserved 180h,
+            // AlignBits: 0000 0011 0000 0000; AudioDescription 0;
+            // SubElementCount 0.
+            IabElement::Bed(_) => v.extend([0x03, 0x00, 0x00, 0x00]),
+            IabElement::Object(_) => {
+                v.push(0x00);
+                v.extend([0x00; 8]);
+            }
+            IabElement::Pcm(_) => {
+                // Table 18, SampleCount48; twice as many at 96 kHz.
+                let at48: usize = match codes & 0x0f {
+                    0 => 2000,
+                    1 => 1920,
+                    2 => 1600,
+                    3 => 1000,
+                    4 => 960,
+                    5 => 800,
+                    6 => 500,
+                    7 => 480,
+                    8 => 400,
+                    9 => 2002,
+                    _ => 2000,
+                };
+                let samples = if codes >> 6 == 1 { 2 * at48 } else { at48 };
+                let bytes = if (codes >> 4) & 0x03 == 0 { 2 } else { 3 };
+                v.extend(vec![0u8; samples * bytes]);
+            }
+            IabElement::Dlc(_) => v.extend([0x00; 4]),
+        }
+        v
+    }
+}
+
+/// A change to the sub-elements of an IAFrame.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum IabSubEdit {
+    /// Adds the element after the others.
+    Insert(IabElement),
+    /// Removes the first sub-element of that kind with that MetaID or
+    /// AudioDataID.
+    Remove(IabElement),
+}
+
+/// Applies `edit` to the IAFrame of each IA frame of the bitstream `bytes`
+/// (only frame `only` when given), walking the frames by their lengths.
+/// SubElementCount, the IAFrame ElementSize and IAFrameLength follow, and
+/// MaxRendered becomes the number of ObjectDefinitions (the builder's
+/// beds have no channels). Returns how many bytes each frame walked grew
+/// by (negative: shrank). `Err` names a frame that cannot be edited: not
+/// one the builder can read, or with no such element to remove.
+pub fn edit_iab_sub_elements(
+    bytes: &mut Vec<u8>,
+    only: Option<usize>,
+    edit: IabSubEdit,
+) -> Result<Vec<i64>, String> {
+    let len = |b: &[u8], at: usize| -> Option<usize> {
+        Some(u32::from_be_bytes(b.get(at..at + 4)?.try_into().ok()?) as usize)
+    };
+    let mut out = Vec::new();
+    let mut pos = 0usize;
+    let mut n = 0usize;
+    while pos < bytes.len() {
+        let bad = |why: &str| format!("IA frame {n}: {why}");
+        let frame = len(bytes, pos + 1)
+            .map(|p| pos + 5 + p)
+            .ok_or_else(|| bad("no Preamble"))?;
+        let next = len(bytes, frame + 1)
+            .map(|f| frame + 5 + f)
+            .filter(|next| *next <= bytes.len())
+            .ok_or_else(|| bad("no IAFrame segment"))?;
+        if only.is_some_and(|k| k != n) {
+            out.push(0);
+            n += 1;
+            pos = next;
+            continue;
+        }
+        // The IAFrame element: ElementID, ElementSize, Version, the codes,
+        // MaxRendered, SubElementCount, the sub-elements.
+        let seg = &bytes[frame + 5..next];
+        let mut k = 0;
+        let fields = (|| {
+            (plex8(seg, &mut k)? == 0x08).then_some(())?;
+            plex8(seg, &mut k)?;
+            let (version, codes) = (*seg.get(k)?, *seg.get(k + 1)?);
+            k += 2;
+            plex8(seg, &mut k)?;
+            let count = plex8(seg, &mut k)?;
+            let mut subs = Vec::new();
+            for _ in 0..count {
+                let id = plex8(seg, &mut k)?;
+                let size = plex8(seg, &mut k)? as usize;
+                subs.push((id, seg.get(k..k + size)?.to_vec()));
+                k += size;
+            }
+            Some((version, codes, subs))
+        })();
+        let (version, codes, mut subs) =
+            fields.ok_or_else(|| bad("not an IAFrame the builder can read"))?;
+        match edit {
+            IabSubEdit::Insert(e) => subs.push((e.element_id(), e.value(codes))),
+            IabSubEdit::Remove(e) => {
+                let at = subs
+                    .iter()
+                    .position(|(id, v)| {
+                        let mut m = 0;
+                        *id == e.element_id() && plex8(v, &mut m) == Some(e.id())
+                    })
+                    .ok_or_else(|| bad(&format!("no {e:?} to remove")))?;
+                subs.remove(at);
+            }
+        }
+        let objects = subs.iter().filter(|(id, _)| *id == 0x40).count() as u32;
+        let mut value = vec![version, codes];
+        value.extend(plex8_bytes(objects));
+        value.extend(plex8_bytes(subs.len() as u32));
+        for (id, v) in &subs {
+            value.extend(plex8_bytes(*id));
+            value.extend(plex8_bytes(v.len() as u32));
+            value.extend(v);
+        }
+        let mut segment = vec![0x02];
+        let mut element = plex8_bytes(0x08);
+        element.extend(plex8_bytes(value.len() as u32));
+        element.extend(value);
+        segment.extend((element.len() as u32).to_be_bytes());
+        segment.extend(element);
+        let grew = segment.len() as i64 - (next - frame) as i64;
+        bytes.splice(frame..next, segment);
+        out.push(grew);
+        n += 1;
+        pos = (next as i64 + grew) as usize;
+    }
+    if only.is_some_and(|k| k >= n) || n == 0 {
+        return Err(format!(
+            "the IAB element has no frame {}",
+            only.unwrap_or_default()
+        ));
+    }
+    Ok(out)
 }
 
 /// The BER length form of the IAB essence element.
@@ -2063,11 +2306,11 @@ impl IabBuilder {
         self.index_with_kl(with_kl)
     }
 
-    /// IA frame `i`: Preamble tag 01h, length 0; IAFrame tag 02h, its
-    /// length, then the IAFrame element (ElementID 08h, ElementSize,
+    /// An IA frame: Preamble tag 01h, length 0; IAFrame tag 02h, its
+    /// length, then the IAFrame element (ElementID 08h, ElementSize 4,
     /// Version 1, SampleRate 0 (48 kHz) / BitDepth 1 (24 bits) / FrameRate,
-    /// MaxRendered 0, SubElementCount 0) and one byte of frame number.
-    fn frame(&self, i: u64) -> Vec<u8> {
+    /// MaxRendered 0, SubElementCount 0).
+    fn frame(&self) -> Vec<u8> {
         let rate_code = match (self.edit_rate.num, self.edit_rate.den) {
             (24, 1) => 0,
             (25, 1) => 1,
@@ -2078,15 +2321,7 @@ impl IabBuilder {
             (24000, 1001) => 9,
             _ => 0x0f,
         };
-        let element = [
-            0x08,
-            6,
-            0x01,
-            0x10 | rate_code,
-            0x00,
-            0x00,
-            (i & 0xff) as u8,
-        ];
+        let element = [0x08, 4, 0x01, 0x10 | rate_code, 0x00, 0x00];
         let mut f = vec![0x01, 0, 0, 0, 0, 0x02];
         f.extend((element.len() as u32).to_be_bytes());
         f.extend(element);
@@ -2164,7 +2399,7 @@ impl IabBuilder {
                 val::ul_batch(&[reg.label("IMF_IABTrackFileLevel0")]),
             );
         }
-        let frames: Vec<Vec<u8>> = (0..self.frames).map(|i| self.frame(i)).collect();
+        let frames: Vec<Vec<u8>> = (0..self.frames).map(|_| self.frame()).collect();
         let kl = if self.index_with_kl {
             16 + crate::klv::ber(0, IAB_LENGTH).len() as u64
         } else {
@@ -2820,5 +3055,88 @@ MIT License.<br/>https://github.com/jpwesselink/imferno</p>"
         let aces = TrackFile::aces().build();
         assert_eq!(aces.model.generic_streams.len(), 1);
         assert!(aces.model.sets("TargetFrameSubDescriptor").next().is_some());
+    }
+
+    fn iab_frames(n: usize) -> Vec<u8> {
+        let b = TrackFile::iab();
+        (0..n).flat_map(|_| b.frame()).collect()
+    }
+
+    /// The sub-elements of IAFrame `n` (ElementID, first field), walking
+    /// the frames by their lengths and the sub-elements by their sizes.
+    fn sub_elements(bytes: &[u8], n: usize) -> Vec<(u32, u32)> {
+        let len = |at: usize| u32::from_be_bytes(bytes[at..at + 4].try_into().unwrap()) as usize;
+        let mut pos = 0;
+        for _ in 0..n {
+            let p = len(pos + 1);
+            pos += 10 + p + len(pos + 6 + p);
+        }
+        let mut k = pos + 10;
+        assert_eq!(plex8(bytes, &mut k), Some(0x08));
+        plex8(bytes, &mut k).unwrap();
+        k += 2;
+        plex8(bytes, &mut k).unwrap();
+        let count = plex8(bytes, &mut k).unwrap();
+        (0..count)
+            .map(|_| {
+                let id = plex8(bytes, &mut k).unwrap();
+                let size = plex8(bytes, &mut k).unwrap() as usize;
+                let mut m = k;
+                let first = plex8(bytes, &mut m).unwrap();
+                k += size;
+                (id, first)
+            })
+            .collect()
+    }
+
+    #[test]
+    fn iab_sub_elements_are_inserted_and_removed() {
+        let mut b = iab_frames(3);
+        // A minimal IAFrame element: ElementSize 4, the four fields.
+        assert_eq!(&b[10..16], [0x08, 4, 0x01, 0x10, 0x00, 0x00]);
+        let grew =
+            edit_iab_sub_elements(&mut b, None, IabSubEdit::Insert(IabElement::Pcm(1))).unwrap();
+        // 6000 bytes of silence (2000 24-bit samples at 24 fps), the
+        // AudioDataID, a 3-byte ElementID and ElementSize, and the IAFrame
+        // ElementSize widened from 1 to 3 bytes.
+        assert_eq!(grew, [6000 + 1 + 3 + 3 + 2; 3]);
+        edit_iab_sub_elements(&mut b, Some(1), IabSubEdit::Insert(IabElement::Bed(300))).unwrap();
+        edit_iab_sub_elements(&mut b, Some(1), IabSubEdit::Insert(IabElement::Dlc(2))).unwrap();
+        assert_eq!(sub_elements(&b, 0), [(0x400, 1)]);
+        assert_eq!(sub_elements(&b, 1), [(0x400, 1), (0x10, 300), (0x200, 2)]);
+        assert_eq!(sub_elements(&b, 2), [(0x400, 1)]);
+        let grew = edit_iab_sub_elements(&mut b, Some(1), IabSubEdit::Remove(IabElement::Bed(300)))
+            .unwrap();
+        assert_eq!(grew[0], 0);
+        assert!(grew[1] < 0);
+        assert_eq!(sub_elements(&b, 1), [(0x400, 1), (0x200, 2)]);
+        // Nothing to remove, or no such frame.
+        assert!(
+            edit_iab_sub_elements(&mut b, None, IabSubEdit::Remove(IabElement::Bed(1))).is_err()
+        );
+        assert!(
+            edit_iab_sub_elements(&mut b, Some(3), IabSubEdit::Insert(IabElement::Bed(1))).is_err()
+        );
+        // The header codes are found behind a wide ElementSize.
+        assert_eq!(
+            set_iab_frame_code(&mut b, Some(2), IabField::FrameRate, 1),
+            3
+        );
+        assert_eq!(sub_elements(&b, 2), [(0x400, 1)]);
+        // An object counts in MaxRendered.
+        let mut b = iab_frames(1);
+        edit_iab_sub_elements(&mut b, None, IabSubEdit::Insert(IabElement::Object(5))).unwrap();
+        assert_eq!(b[14], 1);
+        assert_eq!(sub_elements(&b, 0), [(0x40, 5)]);
+    }
+
+    #[test]
+    fn iab_elements_parse_from_recipe_values() {
+        assert_eq!(IabElement::parse("bed:3"), Some(IabElement::Bed(3)));
+        assert_eq!(IabElement::parse("object:0"), Some(IabElement::Object(0)));
+        assert_eq!(IabElement::parse("pcm:1"), Some(IabElement::Pcm(1)));
+        assert_eq!(IabElement::parse("dlc:2"), Some(IabElement::Dlc(2)));
+        assert_eq!(IabElement::parse("remap:1"), None);
+        assert_eq!(IabElement::parse("bed"), None);
     }
 }

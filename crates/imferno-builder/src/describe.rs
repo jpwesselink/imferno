@@ -820,6 +820,25 @@ fn track_change(role: &str, field: &str, value: &str) -> Said {
         .map(|(n, f)| (Some(n), f))
         .or_else(|| field.strip_prefix("iab_frame/").map(|f| (None, f)))
     {
+        let each = only.map_or_else(
+            || "every IA frame".to_string(),
+            |n| format!("IA frame {}", n + 1),
+        );
+        if f == "insert" || f == "remove" {
+            let (kind, n) = v.split_once(':').unwrap_or((v, ""));
+            let what = match kind {
+                "bed" => format!("a BedDefinition with MetaID {n}"),
+                "object" => format!("an ObjectDefinition with MetaID {n}"),
+                "pcm" => format!("an AudioDataPCM element with AudioDataID {n}"),
+                "dlc" => format!("an AudioDataDLC element with AudioDataID {n}"),
+                _ => v.to_string(),
+            };
+            return track(if f == "insert" {
+                format!("{what} is added to {each} of the bitstream")
+            } else {
+                format!("{what} is removed from {each} of the bitstream")
+            });
+        }
         let code: u8 = v.trim_start_matches("u8:").parse().unwrap_or(u8::MAX);
         let (name, meaning) = match f {
             "sample_rate" => (
@@ -856,10 +875,6 @@ fn track_change(role: &str, field: &str, value: &str) -> Said {
                 .to_string(),
             ),
         };
-        let each = only.map_or_else(
-            || "every IA frame".to_string(),
-            |n| format!("IA frame {}", n + 1),
-        );
         return track(format!(
             "the {name} code of {each} of the bitstream is set to {code} ({meaning})"
         ));

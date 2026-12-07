@@ -1,0 +1,34 @@
+format = 5
+name = "audio-data-not-pcm"
+case = "mutations/st2067-201-2026/audio-data-not-pcm"
+seed = 16
+description = 'The App #2E 2020 "app2e2020-iab" package with these changes: in the IAB Track File, an AudioDataPCM element with AudioDataID 1 is added to every IA frame of the bitstream; an AudioDataDLC element with AudioDataID 2 is added to IA frame 2 of the bitstream. This breaks ST 2067-201:2026 §5.6.2 (audio data not PCM), reported as an error.'
+expect = "ST2067-201:2026:5.6.2/AudioDataNotPCM Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[track_file]]
+role = "iab"
+kind = "iab"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text", "iab"]
+
+[[mutation]]
+target = "trackfile/iab/iab_frame/insert"
+value = "pcm:1"
+
+[[mutation]]
+target = "trackfile/iab/iab_frame#1/insert"
+value = "dlc:2"

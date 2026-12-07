@@ -474,7 +474,10 @@ pub struct CplRecipe {
 ///   `iab_frame/<field>` or `iab_frame#<n>/<field>` (`u8:<code>`: the
 ///   SampleRate, BitDepth or FrameRate code, `<field>` `sample_rate`,
 ///   `bit_depth` or `frame_rate`, of every IA frame of an IAB Track File,
-///   or of frame n, from 0),
+///   or of frame n, from 0; `<field>` `insert` or `remove` with
+///   `bed:<MetaID>`, `object:<MetaID>`, `pcm:<AudioDataID>` or
+///   `dlc:<AudioDataID>`: that sub-element added to the IAFrame, or the
+///   first such removed, the sizes, counts and index following),
 ///   `content` (`text:<s>`: the file holds that text in place of
 ///   the MXF bytes, a file that is not MXF),
 ///   `omit` (`true`: the Track File is left out of the package
@@ -1492,6 +1495,9 @@ enum Change {
     /// A header code of every IA frame of an IAB Track File, or of frame
     /// `.0` only: SampleRate, BitDepth or FrameRate set to `.2`.
     IabFrame(Option<usize>, crate::track_file::IabField, u8),
+    /// A change to the sub-elements of every IAFrame, or of frame `.0`
+    /// only.
+    IabSub(Option<usize>, crate::track_file::IabSubEdit),
     /// A new sub-descriptor of class `.0` with the items of the first
     /// `.1` set, its own InstanceID (and MCALinkID), added to the File
     /// Descriptor's SubDescriptors.
@@ -1968,11 +1974,26 @@ fn parse_mutation(m: &MutationSpec, r: &Recipe) -> Result<Mutation, RecipeError>
                 }
                 None => (None, &f["iab_frame/".len()..]),
             };
+            if field == "insert" || field == "remove" {
+                use crate::track_file::{IabElement, IabSubEdit};
+                let e = IabElement::parse(v).ok_or_else(|| {
+                    bad("bed:<MetaID>, object:<MetaID>, pcm:<AudioDataID> or dlc:<AudioDataID>")
+                })?;
+                let edit = if field == "insert" {
+                    IabSubEdit::Insert(e)
+                } else {
+                    IabSubEdit::Remove(e)
+                };
+                return Ok(Mutation::Track(
+                    role.to_string(),
+                    Change::IabSub(only, edit),
+                ));
+            }
             let field = match field {
                 "sample_rate" => IabField::SampleRate,
                 "bit_depth" => IabField::BitDepth,
                 "frame_rate" => IabField::FrameRate,
-                _ => return Err(bad("sample_rate, bit_depth or frame_rate")),
+                _ => return Err(bad("sample_rate, bit_depth, frame_rate, insert or remove")),
             };
             let code = v
                 .strip_prefix("u8:")
@@ -2733,6 +2754,23 @@ fn apply(tf: &mut TrackFile, change: Change) -> Result<(), RecipeError> {
                     "iab_frame: the IAB element has no frame {}",
                     only.unwrap_or_default()
                 )));
+            }
+        }
+        Change::IabSub(only, edit) => {
+            let bytes = model.essence.elements.first_mut().ok_or_else(|| {
+                invalid("iab_frame: the Track File has no essence element".to_string())
+            })?;
+            let grew = crate::track_file::edit_iab_sub_elements(bytes, only, edit)
+                .map_err(|why| invalid(format!("iab_frame: {why}")))?;
+            // The Index Entries of the frames after one that grew move.
+            if let Some(crate::mxf::IndexTable::VbrUnits { offsets, .. }) = &mut model.index {
+                let mut by = 0i64;
+                for (o, g) in offsets.iter_mut().zip(grew) {
+                    *o = o.checked_add_signed(by).ok_or_else(|| {
+                        invalid("iab_frame: an index offset out of range".to_string())
+                    })?;
+                    by += g;
+                }
             }
         }
         Change::Codestream(only, e) => {

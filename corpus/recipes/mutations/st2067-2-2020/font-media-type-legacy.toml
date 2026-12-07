@@ -2,7 +2,7 @@ format = 5
 name = "font-media-type-legacy"
 case = "mutations/st2067-2-2020/font-media-type-legacy"
 seed = 5
-description = 'The App #2E 2020 base package with these changes: in the timed text Track File, a font resource for the family "JetBrains Mono" (as application/x-font-opentype) is added; in the essence, "<p begin=" is replaced with "<p tts:fontFamily="JetBrains Mono" begin=". This goes against the recommendation of ST 2067-2:2020 §5.4.6 (font media type legacy); imferno reports it as a notice.'
+description = 'The App #2E 2020 base package with these changes: in the timed text Track File, a font resource for the family "JetBrains Mono" (as application/x-font-opentype) is added; in the essence, "<p begin=" is replaced with "<p tts:fontFamily="JetBrains Mono" begin=". This goes against ST 2067-2:2020 §5.4.6 (font media type legacy); imferno reports it as a notice.'
 expect = "ST2067-2:2020:5.4.6/FontMediaTypeLegacy Info"
 
 [[track_file]]

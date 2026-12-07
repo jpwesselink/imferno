@@ -2,7 +2,7 @@ format = 5
 name = "j2k-bcp-resolution"
 case = "mutations/st2067-21-2020/j2k-bcp-resolution"
 seed = 5
-description = "The App #2E 2020 base package with these changes: in the picture Track File, the frame height is set to 2200 pixels; the PictureCompression of the File Descriptor is set to the UL 060e2b34.0401010d.04010202.03010115; bytes 1 to 2 of the body of the SIZ marker segment of each JPEG 2000 codestream are set to 01 05; the Rsiz of the JPEG2000SubDescriptor is set to the bytes 0105. This goes against the recommendation of ST 2067-21:2020 §5.5.2 (J2K bcp resolution); imferno reports it as a warning."
+description = "The App #2E 2020 base package with these changes: in the picture Track File, the frame height is set to 2200 pixels; the PictureCompression of the File Descriptor is set to the UL 060e2b34.0401010d.04010202.03010115; bytes 1 to 2 of the body of the SIZ marker segment of each JPEG 2000 codestream are set to 01 05; the Rsiz of the JPEG2000SubDescriptor is set to the bytes 0105. This goes against ST 2067-21:2020 §5.5.2 (J2K bcp resolution); imferno reports it as a warning."
 expect = "ST2067-21:2020:5.5.2/J2KBcpResolution Warning"
 
 [[track_file]]

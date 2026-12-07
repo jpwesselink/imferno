@@ -2,7 +2,7 @@ format = 5
 name = "rfc5646-spoken-language-missing"
 case = "mutations/st2067-2-2020/rfc5646-spoken-language-missing"
 seed = 5
-description = "The App #2E 2020 base package with one change: in the audio Track File, the RFC5646SpokenLanguage of the SoundfieldGroupLabelSubDescriptor is removed. This goes against the recommendation of ST 2067-2:2020 §5.3.6.5 (RFC5646 spoken language missing); imferno reports it as a warning."
+description = "The App #2E 2020 base package with one change: in the audio Track File, the RFC5646SpokenLanguage of the SoundfieldGroupLabelSubDescriptor is removed. This goes against ST 2067-2:2020 §5.3.6.5 (RFC5646 spoken language missing); imferno reports it as a warning."
 expect = "ST2067-2:2020:5.3.6.5/RFC5646SpokenLanguageMissing Warning"
 
 [[track_file]]

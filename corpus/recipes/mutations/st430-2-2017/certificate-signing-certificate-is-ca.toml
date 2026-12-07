@@ -2,7 +2,7 @@ format = 5
 name = "certificate-signing-certificate-is-ca"
 case = "mutations/st430-2-2017/certificate-signing-certificate-is-ca"
 seed = 24
-description = 'The App #2E 2020 "app2e2020-signed-cpl" package with these changes: the signer certificate of the chain that signs the CPL is a CA with a path length of 0; the signer certificate of the chain that signs the CPL has the key usage keyCertSign. This goes against the recommendation of ST 430-2:2017 Annex B (certificate signing certificate is ca); imferno reports it as a notice.'
+description = 'The App #2E 2020 "app2e2020-signed-cpl" package with these changes: the signer certificate of the chain that signs the CPL is a CA with a path length of 0; the signer certificate of the chain that signs the CPL has the key usage keyCertSign. This goes against ST 430-2:2017 Annex B (certificate signing certificate is ca); imferno reports it as a notice.'
 expect = "ST430-2:2017:B/CertificateSigningCertificateIsCa Info"
 signed = ["cpl"]
 

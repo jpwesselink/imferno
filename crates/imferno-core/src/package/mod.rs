@@ -6329,6 +6329,12 @@ impl Imferno {
                                         &mut r, no_cipher, stop,
                                     )
                                 });
+                                // An encrypted file whose frames were read
+                                // is checked: not in EncryptedEssenceNotChecked
+                                // (frames left unread get their own notice).
+                                if encrypted && frames.as_ref().is_some_and(|f| f.read > 0) {
+                                    encrypted_essence.retain(|(id, _)| *id != asset.id);
+                                }
                                 let found: Vec<ValidationIssue> = found
                                     .chain(frames.iter().flat_map(|f| {
                                         header

@@ -323,7 +323,7 @@ pub const PRESET_DESCRIPTIONS: &[(&str, &str)] = &[
     ),
     (
         "app2e2020-index-rate-mismatch",
-        "The App #2E 2020 base package with the picture's index table at an edit rate of 25/1 while the track runs at 24/1. This goes against the recommendation of ST 377-1:2011 §11.2.3 (index edit rate not track edit rate); imferno reports it as a warning.",
+        "The App #2E 2020 base package with the picture's index table at an edit rate of 25/1 while the track runs at 24/1. This goes against ST 377-1:2011 §11.2.3 (index edit rate not track edit rate); imferno reports it as a warning.",
     ),
     (
         "app2e2020-mcatitle-missing",
@@ -500,8 +500,8 @@ fn app_label(preset: &str) -> String {
 
 /// The description of a rule mutation: what it starts from, what it
 /// changes (every change, see [`crate::describe`]) and what that does: an
-/// error breaks the rule's clause; a warning or a notice goes against a
-/// recommendation of it.
+/// error breaks the rule's clause; a warning or a notice goes against it
+/// (a recommendation, or a requirement imferno does not report as an error).
 pub fn mutation_description(m: &RuleMutation) -> String {
     let changes = crate::describe::changes(m.base, m.mutations);
     let one = if m.mutations.len() == 1 {
@@ -526,11 +526,11 @@ pub fn mutation_description(m: &RuleMutation) -> String {
 pub fn consequence(code: &str, severity: &str) -> String {
     match severity {
         "Warning" => format!(
-            "This goes against the recommendation of {}; imferno reports it as a warning.",
+            "This goes against {}; imferno reports it as a warning.",
             rule_ref(code)
         ),
         "Info" => format!(
-            "This goes against the recommendation of {}; imferno reports it as a notice.",
+            "This goes against {}; imferno reports it as a notice.",
             rule_ref(code)
         ),
         _ => format!("This breaks {}, reported as an error.", rule_ref(code)),
@@ -766,8 +766,8 @@ mod tests {
         assert!(text.contains("`corpus/recipes/mutations/st429-8-2007/type-not-mime.toml`"));
     }
 
-    /// A warning or a notice goes against a recommendation; only an error
-    /// breaks its clause.
+    /// A warning or a notice goes against its rule; only an error breaks
+    /// its clause.
     #[test]
     fn warnings_and_notices_do_not_break_the_rule() {
         for m in crate::rule_cases::RULE_MUTATIONS {

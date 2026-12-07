@@ -2,7 +2,7 @@ format = 5
 name = "reference-image-edit-rate-missing"
 case = "mutations/st2067-2-2020/reference-image-edit-rate-missing"
 seed = 5
-description = "The App #2E 2020 base package with one change: in the audio Track File, the ReferenceImageEditRate of the File Descriptor is removed. This goes against the recommendation of ST 2067-2:2020 §5.3.5 (reference image edit rate missing); imferno reports it as a warning."
+description = "The App #2E 2020 base package with one change: in the audio Track File, the ReferenceImageEditRate of the File Descriptor is removed. This goes against ST 2067-2:2020 §5.3.5 (reference image edit rate missing); imferno reports it as a warning."
 expect = "ST2067-2:2020:5.3.5/ReferenceImageEditRateMissing Warning"
 
 [[track_file]]

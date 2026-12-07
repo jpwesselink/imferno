@@ -2,7 +2,7 @@ format = 5
 name = "display-f2-offset-progressive"
 case = "mutations/st2067-21-2023/display-f2-offset-progressive"
 seed = 8
-description = "The App #2E 2023 base package with one change: in the picture Track File, the DisplayF2Offset of the File Descriptor is set to the bytes 00000000. This goes against the recommendation of ST 2067-21:2023 §6.2.1 (display f 2 offset progressive); imferno reports it as a warning."
+description = "The App #2E 2023 base package with one change: in the picture Track File, the DisplayF2Offset of the File Descriptor is set to the bytes 00000000. This goes against ST 2067-21:2023 §6.2.1 (display f 2 offset progressive); imferno reports it as a warning."
 expect = "ST2067-21:2023:6.2.1/DisplayF2OffsetProgressive Warning"
 
 [[track_file]]

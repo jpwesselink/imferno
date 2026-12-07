@@ -2,7 +2,7 @@ format = 5
 name = "cpl-not-found"
 case = "mutations/st2067-9-2018/cpl-not-found"
 seed = 13
-description = 'The App #2E 2020 "app2e2020-scm" package with one change: the CPLId of the SidecarAsset in the Sidecar Composition Map is set to "urn:uuid:5d1e3c0a-7b2f-4e6a-9c4d-2a8b1f0e6d73". This goes against the recommendation of ST 2067-9:2018 §7.3.1.1 (CPL not found); imferno reports it as a warning.'
+description = 'The App #2E 2020 "app2e2020-scm" package with one change: the CPLId of the SidecarAsset in the Sidecar Composition Map is set to "urn:uuid:5d1e3c0a-7b2f-4e6a-9c4d-2a8b1f0e6d73". This goes against ST 2067-9:2018 §7.3.1.1 (CPL not found); imferno reports it as a warning.'
 expect = "ST2067-9:2018:7.3.1.1/CplNotFound Warning"
 
 [[track_file]]

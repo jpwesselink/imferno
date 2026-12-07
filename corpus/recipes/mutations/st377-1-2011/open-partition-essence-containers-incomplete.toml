@@ -2,7 +2,7 @@ format = 5
 name = "open-partition-essence-containers-incomplete"
 case = "mutations/st377-1-2011/open-partition-essence-containers-incomplete"
 seed = 5
-description = "The App #2E 2020 base package with these changes: in the picture Track File, the header partition is marked open and incomplete; the essence containers of the header partition are set to the UL 060e2b34.04010102.0d010301.02046001. This goes against the recommendation of ST 377-1:2011 §7.1 (open partition essence containers incomplete); imferno reports it as a warning."
+description = "The App #2E 2020 base package with these changes: in the picture Track File, the header partition is marked open and incomplete; the essence containers of the header partition are set to the UL 060e2b34.04010102.0d010301.02046001. This goes against ST 377-1:2011 §7.1 (open partition essence containers incomplete); imferno reports it as a warning."
 expect = "ST377-1:2011:7.1/OpenPartitionEssenceContainersIncomplete Warning"
 
 [[track_file]]

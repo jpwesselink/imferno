@@ -2,7 +2,7 @@ format = 5
 name = "jpeg2000-sub-descriptor"
 case = "mutations/st2067-20-2016/jpeg2000-sub-descriptor"
 seed = 2
-description = "The App #2 2016 base package with one change: in the picture Track File, the SubDescriptors of the File Descriptor is set to an empty list. This goes against the recommendation of ST 2067-20:2016 §6.1.2.4.1 (jpeg 2000 sub descriptor); imferno reports it as a warning."
+description = "The App #2 2016 base package with one change: in the picture Track File, the SubDescriptors of the File Descriptor is set to an empty list. This goes against ST 2067-20:2016 §6.1.2.4.1 (jpeg 2000 sub descriptor); imferno reports it as a warning."
 expect = "ST2067-20:2016:6.1.2.4.1/Jpeg2000SubDescriptor Warning"
 
 [[track_file]]

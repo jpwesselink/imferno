@@ -2,7 +2,7 @@ format = 5
 name = "additional-language-attributes-count"
 case = "mutations/st377-4-2021/additional-language-attributes-count"
 seed = 16
-description = 'The App #2E 2020 "app2e2020-iab" package with these changes: in the IAB Track File, the RFC5646AdditionalSpokenLanguages and MCAAdditionalLanguageAttributes of the IABSoundfieldLabelSubDescriptor are set to "fr de" and "ORIGINAL"; the ReferenceAudioAlignmentLevel of the IABEssenceDescriptor of EssenceDescriptor 4 in the CPL gets an IABMaxObjectCount element with the text "0" after it. This goes against the recommendation of ST 377-4:2021 §6.3.21 (additional language attributes count); imferno reports it as a warning.'
+description = 'The App #2E 2020 "app2e2020-iab" package with these changes: in the IAB Track File, the RFC5646AdditionalSpokenLanguages and MCAAdditionalLanguageAttributes of the IABSoundfieldLabelSubDescriptor are set to "fr de" and "ORIGINAL"; the ReferenceAudioAlignmentLevel of the IABEssenceDescriptor of EssenceDescriptor 4 in the CPL gets an IABMaxObjectCount element with the text "0" after it. This goes against ST 377-4:2021 §6.3.21 (additional language attributes count); imferno reports it as a warning.'
 expect = "ST377-4:2021:6.3.21/AdditionalLanguageAttributesCount Warning"
 
 [[track_file]]

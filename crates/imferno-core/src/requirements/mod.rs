@@ -44,6 +44,7 @@
 //! list; the requirements it brings in are counted under their own
 //! standard, not again here.
 
+pub mod imsc1;
 pub mod st2065_5;
 pub mod st2067_100;
 pub mod st2067_101;
@@ -63,8 +64,10 @@ pub mod st2067_8;
 pub mod st2067_9;
 pub mod st377_4;
 pub mod st382;
+pub mod st429_6;
 pub mod st429_8;
 pub mod st429_9;
+pub mod st430_2;
 
 use crate::catalogue;
 use crate::diagnostics::rule::{AnyRule, Spec};
@@ -469,6 +472,9 @@ pub const SPECS_COVERED: &[Spec] = &[
     Spec::St2067_8,
     Spec::St382,
     Spec::St377_4,
+    Spec::St429_6,
+    Spec::St430_2,
+    Spec::Imsc1,
 ];
 
 fn table(spec: Spec) -> Option<(&'static [Entry], &'static [Uncounted])> {
@@ -494,6 +500,9 @@ fn table(spec: Spec) -> Option<(&'static [Entry], &'static [Uncounted])> {
         Spec::St2067_8 => (st2067_8::ENTRIES, st2067_8::UNCOUNTED),
         Spec::St382 => (st382::ENTRIES, st382::UNCOUNTED),
         Spec::St377_4 => (st377_4::ENTRIES, st377_4::UNCOUNTED),
+        Spec::St429_6 => (st429_6::ENTRIES, st429_6::UNCOUNTED),
+        Spec::St430_2 => (st430_2::ENTRIES, st430_2::UNCOUNTED),
+        Spec::Imsc1 => (imsc1::ENTRIES, imsc1::UNCOUNTED),
         _ => return None,
     })
 }

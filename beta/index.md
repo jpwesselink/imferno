@@ -113,10 +113,16 @@ Per edition: shall and should requirements covered, of those that can be checked
 | [ST 430-2](/imferno/beta/reference/requirements/st430-2) | D-Cinema Operations — Digital Certificate | [2006](/imferno/beta/reference/requirements/st430-2#2006) | 26 / 29 | — | 10 |
 | [2017](/imferno/beta/reference/requirements/st430-2#2017) | 26 / 29 | — | 10 |
 | [ST 429-6](/imferno/beta/reference/requirements/st429-6) | D-Cinema Packaging — MXF Track File Essence Encryption | [2006](/imferno/beta/reference/requirements/st429-6#2006) | 3 / 38 | 1 / 2 | 0 |
+| [ST 429-5](/imferno/beta/reference/requirements/st429-5) | D-Cinema Packaging — Timed Text Track File | 2009, 2017 | Partial |
+| [ST 433](/imferno/beta/reference/requirements/st433) | D-Cinema — XML Data Types | 2008, 2008-Am1 | Partial |
 | [ST 382](/imferno/beta/reference/requirements/st382) | Material Exchange Format — Mapping AES3 and Broadcast Wave Audio into the MXF Generic Container | [2007](/imferno/beta/reference/requirements/st382#2007) | 0 / 30 | 1 / 11 | 19 |
 | [2007-Am1-Am2](/imferno/beta/reference/requirements/st382#2007-Am1-Am2) | 0 / 31 | 1 / 11 | 17 |
 | [2023](/imferno/beta/reference/requirements/st382#2023) | 0 / 31 | 1 / 11 | 17 |
 | [ST 2067-8](/imferno/beta/reference/requirements/st2067-8) | Common Audio Labels | [2013](/imferno/beta/reference/requirements/st2067-8#2013) | 0 / 3 | — | 0 |
+| [ST 2098-2](/imferno/beta/reference/requirements/st2098-2) | Immersive Audio Bitstream Specification | 2019, 2022 | Partial |
+| [ST 2127-1](/imferno/beta/reference/requirements/st2127-1) | Mapping Metadata-Guided Audio (MGA) signals into the MXF Constrained Generic Container | 2022 | Partial |
+| [ST 2127-10](/imferno/beta/reference/requirements/st2127-10) | Mapping Metadata-Guided Audio (MGA) signals with S-ADM Metadata into the MXF Constrained Generic Container | 2022 | Partial |
+| [ST 2131](/imferno/beta/reference/requirements/st2131) | Mapping Audio Definition Model (ADM) and other audio metadata RIFF Chunks to MXF | 2026-05 | Partial |
 | [W3C IMSC1](/imferno/beta/reference/requirements/w3c-imsc1) | TTML Profiles for Internet Media Subtitles and Captions (1.0 for ST 2067-2:2016, 1.1 for 2020) | [1.0](/imferno/beta/reference/requirements/w3c-imsc1#1.0) | 19 / 85 | 0 / 13 | 2 |
 | [1.1](/imferno/beta/reference/requirements/w3c-imsc1#1.1) | 3 / 116 | 0 / 8 | 4 |
 | [ST 377-1](/imferno/beta/reference/requirements/st377-1) | Material Exchange Format (MXF) — File Format Specification | [2011](/imferno/beta/reference/requirements/st377-1#2011) | 9 / 500 | 0 / 38 | 42 |
@@ -124,10 +130,20 @@ Per edition: shall and should requirements covered, of those that can be checked
 | [2019](/imferno/beta/reference/requirements/st377-1#2019) | 9 / 513 | 0 / 41 | 44 |
 | [ST 377-4](/imferno/beta/reference/requirements/st377-4) | MXF Multichannel Audio Labeling Framework | [2012](/imferno/beta/reference/requirements/st377-4#2012) | 2 / 24 | 0 / 2 | 18 |
 | [2021](/imferno/beta/reference/requirements/st377-4#2021) | 2 / 31 | 0 / 5 | 18 |
-| [ST 377-41](/imferno/beta/reference/requirements/st377-41) | MXF Multichannel Audio Controlled Vocabulary: Content Property Values | — | Not checked |
-| [ST 379-2](/imferno/beta/reference/requirements/st379-2) | MXF Constrained Generic Container | — | Not checked |
-| [ST 422](/imferno/beta/reference/requirements/st422) | Mapping JPEG 2000 Codestreams into the MXF Generic Container | — | Not checked |
+| [ST 377-41](/imferno/beta/reference/requirements/st377-41) | MXF Multichannel Audio Controlled Vocabulary: Content Property Values | 2023 | Partial |
+| [ST 377-42](/imferno/beta/reference/requirements/st377-42) | MCA Label Controlled Vocabulary | 2021 | Not checked |
+| [ST 378](/imferno/beta/reference/requirements/st378) | Material Exchange Format (MXF) — Operational pattern 1A (Single Item, Single Package) | 2004 | Partial |
+| [ST 379-1](/imferno/beta/reference/requirements/st379-1) | Material Exchange Format (MXF) — MXF Generic Container | 2009 | Not checked |
+| [ST 379-2](/imferno/beta/reference/requirements/st379-2) | MXF Constrained Generic Container | 2010 | Partial |
+| [ST 410](/imferno/beta/reference/requirements/st410) | Material Exchange Format — Generic Stream Partition | 2008 | Not checked |
+| [RP 2057](/imferno/beta/reference/requirements/rp-2057) | Text-Based Metadata Carriage in MXF | 2011-Am1 | Not checked |
+| [ST 2001-1](/imferno/beta/reference/requirements/st2001-1) | XML Representation of SMPTE Registered Data (Reg-XML) — Mapping Rules | 2013, 2015 | Partial |
+| [ST 436-1](/imferno/beta/reference/requirements/st436-1) | MXF Mappings for VI Lines and Ancillary Data Packets | 2013 | Partial |
+| [ST 334-1](/imferno/beta/reference/requirements/st334-1) | Vertical Ancillary Data Mapping of Caption Data and Other Related Data | 2007, 2015 | Partial |
+| [ST 422](/imferno/beta/reference/requirements/st422) | Mapping JPEG 2000 Codestreams into the MXF Generic Container | 2013, 2014, 2019 | Partial |
+| [ISO/IEC 15444-1](/imferno/beta/reference/requirements/iso-iec-15444-1) | Information technology — JPEG 2000 image coding system: Core coding system | 2004-Amd3, 2004-Amd7, 2016, 2019 | Partial |
 | [ST 2065-5](/imferno/beta/reference/requirements/st2065-5) | Material Exchange Format — Mapping ACES Image Sequences into the MXF Generic Container | [2016](/imferno/beta/reference/requirements/st2065-5#2016) | 31 / 45 | — | 0 |
+| [ST 12-1](/imferno/beta/reference/requirements/st12-1) | Time and Control Code | 2008, 2014 | Partial |
 
 If imferno is useful to your workflow, consider [sponsoring the project](https://github.com/sponsors/jpwesselink).
 

@@ -52,10 +52,16 @@ check; n/m\* counts those no software can check from the files.
 | [ST 430-2 Digital Certificate](/imferno/beta/reference/requirements/st430-2) | [2006](/imferno/beta/reference/requirements/st430-2#2006) | 26 / 29 | — | 10 |
 | [2017](/imferno/beta/reference/requirements/st430-2#2017) | 26 / 29 | — | 10 |
 | [ST 429-6 Track File Encryption](/imferno/beta/reference/requirements/st429-6) | [2006](/imferno/beta/reference/requirements/st429-6#2006) | 3 / 38 | 1 / 2 | 0 |
+| [ST 429-5 Timed Text Track File](/imferno/beta/reference/requirements/st429-5) | 2009, 2017 | Partial |
+| [ST 433 XML Data Types](/imferno/beta/reference/requirements/st433) | 2008, 2008-Am1 | Partial |
 | [ST 382 AES3 and BWF in MXF](/imferno/beta/reference/requirements/st382) | [2007](/imferno/beta/reference/requirements/st382#2007) | 0 / 30 | 1 / 11 | 19 |
 | [2007-Am1-Am2](/imferno/beta/reference/requirements/st382#2007-Am1-Am2) | 0 / 31 | 1 / 11 | 17 |
 | [2023](/imferno/beta/reference/requirements/st382#2023) | 0 / 31 | 1 / 11 | 17 |
 | [ST 2067-8 Common Audio Labels](/imferno/beta/reference/requirements/st2067-8) | [2013](/imferno/beta/reference/requirements/st2067-8#2013) | 0 / 3 | — | 0 |
+| [ST 2098-2 Immersive Audio Bitstream](/imferno/beta/reference/requirements/st2098-2) | 2019, 2022 | Partial |
+| [ST 2127-1 MGA in MXF](/imferno/beta/reference/requirements/st2127-1) | 2022 | Partial |
+| [ST 2127-10 MGA with S-ADM in MXF](/imferno/beta/reference/requirements/st2127-10) | 2022 | Partial |
+| [ST 2131 ADM in MXF](/imferno/beta/reference/requirements/st2131) | 2026-05 | Partial |
 | [W3C IMSC1](/imferno/beta/reference/requirements/w3c-imsc1) | [1.0](/imferno/beta/reference/requirements/w3c-imsc1#1.0) | 19 / 85 | 0 / 13 | 2 |
 | [1.1](/imferno/beta/reference/requirements/w3c-imsc1#1.1) | 3 / 116 | 0 / 8 | 4 |
 | [ST 377-1 MXF File Format](/imferno/beta/reference/requirements/st377-1) | [2011](/imferno/beta/reference/requirements/st377-1#2011) | 9 / 500 | 0 / 38 | 42 |
@@ -63,10 +69,20 @@ check; n/m\* counts those no software can check from the files.
 | [2019](/imferno/beta/reference/requirements/st377-1#2019) | 9 / 513 | 0 / 41 | 44 |
 | [ST 377-4 MXF Audio Labeling](/imferno/beta/reference/requirements/st377-4) | [2012](/imferno/beta/reference/requirements/st377-4#2012) | 2 / 24 | 0 / 2 | 18 |
 | [2021](/imferno/beta/reference/requirements/st377-4#2021) | 2 / 31 | 0 / 5 | 18 |
-| [ST 377-41 MXF Audio Label Vocabulary](/imferno/beta/reference/requirements/st377-41) | — | Not checked |
-| [ST 379-2 Constrained Generic Container](/imferno/beta/reference/requirements/st379-2) | — | Not checked |
-| [ST 422 JPEG 2000 in MXF](/imferno/beta/reference/requirements/st422) | — | Not checked |
+| [ST 377-41 MXF Audio Label Vocabulary](/imferno/beta/reference/requirements/st377-41) | 2023 | Partial |
+| [ST 377-42 MCA Label Vocabulary](/imferno/beta/reference/requirements/st377-42) | 2021 | Not checked |
+| [ST 378 Operational Pattern 1a](/imferno/beta/reference/requirements/st378) | 2004 | Partial |
+| [ST 379-1 Generic Container](/imferno/beta/reference/requirements/st379-1) | 2009 | Not checked |
+| [ST 379-2 Constrained Generic Container](/imferno/beta/reference/requirements/st379-2) | 2010 | Partial |
+| [ST 410 Generic Stream Partition](/imferno/beta/reference/requirements/st410) | 2008 | Not checked |
+| [RP 2057 Text-Based Metadata in MXF](/imferno/beta/reference/requirements/rp-2057) | 2011-Am1 | Not checked |
+| [ST 2001-1 RegXML](/imferno/beta/reference/requirements/st2001-1) | 2013, 2015 | Partial |
+| [ST 436-1 VI Lines and Ancillary Data in MXF](/imferno/beta/reference/requirements/st436-1) | 2013 | Partial |
+| [ST 334-1 Caption Data in VANC](/imferno/beta/reference/requirements/st334-1) | 2007, 2015 | Partial |
+| [ST 422 JPEG 2000 in MXF](/imferno/beta/reference/requirements/st422) | 2013, 2014, 2019 | Partial |
+| [ISO/IEC 15444-1 JPEG 2000 Core Coding](/imferno/beta/reference/requirements/iso-iec-15444-1) | 2004-Amd3, 2004-Amd7, 2016, 2019 | Partial |
 | [ST 2065-5 ACES in MXF](/imferno/beta/reference/requirements/st2065-5) | [2016](/imferno/beta/reference/requirements/st2065-5#2016) | 31 / 45 | — | 0 |
+| [ST 12-1 Time and Control Code](/imferno/beta/reference/requirements/st12-1) | 2008, 2014 | Partial |
 
 
 

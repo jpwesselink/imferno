@@ -694,6 +694,7 @@ severity is the default of that edition.
 | [`ST2067-2:2020:5.4.2/TimedTextImscParameterMissing`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2020:5.4.2/TimedTextImscParameterMissing) | error |  |
 | [`ST2067-2:2016:5.4.2/TimedTextImscImageProfileText`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2016:5.4.2/TimedTextImscImageProfileText) | error |  |
 | [`ST2067-2:2020:5.4.2/TimedTextImscImageProfileText`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2020:5.4.2/TimedTextImscImageProfileText) | error |  |
+| [`ST2067-2:2013:5.4.2/TimedTextDocumentNotWellFormed`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2013:5.4.2/TimedTextDocumentNotWellFormed) | error |  |
 
 
 
@@ -1749,6 +1750,19 @@ severity is the default of that edition.
 | [`ST2067-103:2021:6.2.1/DuplicateOutputChannelHandle`](/imferno/beta/reference/requirements/st2067-103#ST2067-103:2021:6.2.1/DuplicateOutputChannelHandle) | error |  |
 | [`ST2067-103:2014:6.3.3/DuplicateInputEntityHandle`](/imferno/beta/reference/requirements/st2067-103#ST2067-103:2014:6.3.3/DuplicateInputEntityHandle) | error |  |
 | [`ST2067-103:2021:6.3.3/DuplicateInputEntityHandle`](/imferno/beta/reference/requirements/st2067-103#ST2067-103:2021:6.3.3/DuplicateInputEntityHandle) | error |  |
+
+
+
+## W3C IMSC1 — TTML Profiles for Internet Media Subtitles and Captions
+
+| Code | Severity | Reports |
+| --- | --- | --- |
+| [`IMSC1:1.0:4/DocumentNotWellFormed`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.0:4/DocumentNotWellFormed) | error |  |
+| [`IMSC1:1.1:7.1/DocumentNotWellFormed`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:7.1/DocumentNotWellFormed) | error |  |
+| [`IMSC1:1.1:7.1/EntityDeclaredOrReferenced`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:7.1/EntityDeclaredOrReferenced) | warning |  |
+| [`IMSC1:1.1:9.4.5.1/ImageNotPng`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:9.4.5.1/ImageNotPng) | error |  |
+| [`IMSC1:1.0:8.3/ImagePixelsNotSquare`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.0:8.3/ImagePixelsNotSquare) | error |  |
+| [`IMSC1:1.1:9.3/ImagePixelsNotSquare`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:9.3/ImagePixelsNotSquare) | error |  |
 
 
 

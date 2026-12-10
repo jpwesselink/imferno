@@ -170,9 +170,9 @@ shall not |  | Not covered |  |
 | 6 #66
 shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 7.1 #1
-shall |  | Not covered | Tests: [7 tests](#tests-per-rule) |
+shall |  | Not covered | Tests: [8 tests](#tests-per-rule) |
 | 7.1 #2
-should not |  | Not covered |  |
+should not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 7.4 #1
 should |  | Not machine-checkable (n/m*) |  |
 | 7.8.1 #1
@@ -256,7 +256,7 @@ shall not |  | Not covered |  |
 | 9.2.2 #1
 shall |  | Not covered |  |
 | 9.3 #1
-shall |  | Not covered |  |
+shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 9.4.1 #1
 shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 9.4.2 #1
@@ -272,7 +272,7 @@ shall |  | Not covered |  |
 | 9.4.4 #4
 should |  | Not covered |  |
 | 9.4.4 #5
-shall |  | Not covered |  |
+shall |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 9.4.4 #6
 shall |  | Not covered |  |
 | 9.4.4 #7
@@ -282,7 +282,7 @@ shall |  | Not covered |  |
 | 9.4.5.1 #2
 should |  | Not covered |  |
 | 9.4.5.1 #3
-shall |  | Not covered |  |
+shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 9.4.5.1 #4
 shall not |  | Not covered |  |
 | 9.4.5.2 #1
@@ -417,9 +417,9 @@ shall |  | Not covered |  |
 | 8.3 #2
 should |  | Not covered |  |
 | 8.3 #3
-shall |  | Not covered | Tests: [1 test, edition not named](#tests-per-rule) |
+shall |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 8.3 #4
-shall |  | Not covered |  |
+shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 8.4 #1
 shall not |  | Not covered |  |
 | 8.4 #2
@@ -517,6 +517,15 @@ Not listed: 56 sentences that define a term or a value, or that are requirements
 
 
 
+## Rules without a requirement
+
+These rules check something the standard states without a "shall" in some
+edition, so no requirement of that edition names them.
+
+| Rule | Why |
+| --- | --- |
+| [`IMSC1/DocumentNotWellFormed`](#IMSC1/DocumentNotWellFormed) |  |
+
 
 
 ## Rules
@@ -531,6 +540,24 @@ package with exactly that fault (see
 suspected to be wrong. [Rule Codes](/imferno/beta/reference/codes.md) lists every code of
 every standard.
 
+Test packages: 6 of 6 rules have a test package (counted per edition).
+
+### [#](#1.1-rules)1.1 rules
+
+| Rule | Severity | Reports | Requirements | Test package |
+| --- | --- | --- | --- | --- |
+| `IMSC1:1.1:7.1/DocumentNotWellFormed` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-1/document-not-well-formed`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-1/document-not-well-formed.toml) |
+| `IMSC1:1.1:7.1/EntityDeclaredOrReferenced` ✓ | warning | Interpretation: |  | [`mutations/imsc1-1-1/entity-declared-or-referenced`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-1/entity-declared-or-referenced.toml) |
+| `IMSC1:1.1:9.4.5.1/ImageNotPng` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-1/image-not-png`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-1/image-not-png.toml) |
+| `IMSC1:1.1:9.3/ImagePixelsNotSquare` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-1/image-pixels-not-square`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-1/image-pixels-not-square.toml) |
+
+### [#](#1.0-rules)1.0 rules
+
+| Rule | Severity | Reports | Requirements | Test package |
+| --- | --- | --- | --- | --- |
+| `IMSC1:1.0:4/DocumentNotWellFormed` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-0/document-not-well-formed`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-0/document-not-well-formed.toml) |
+| `IMSC1:1.0:8.3/ImagePixelsNotSquare` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-0/image-pixels-not-square`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-0/image-pixels-not-square.toml) |
+
 
 
 ## Tests per rule
@@ -538,9 +565,26 @@ every standard.
 The tests that assert each rule named above fires, in any edition. Which
 edition a test names is in [traceability.json](../../traceability.json).
 
-`ST2067-2/TimedTextImageNotPng`: 1 test
+[`IMSC1/DocumentNotWellFormed`](#IMSC1/DocumentNotWellFormed): 1 test
+
+`crates/imferno-core/src/mxf/ttml.rs:a_document_that_is_not_well_formed_is_reported_once`
+
+[`IMSC1/EntityDeclaredOrReferenced`](#IMSC1/EntityDeclaredOrReferenced): 1 test
+
+`crates/imferno-core/src/mxf/ttml.rs:entities_are_reported_under_imsc_1_1_only`
+
+[`IMSC1/ImageNotPng`](#IMSC1/ImageNotPng): 1 test
+
+`crates/imferno-core/src/mxf/ttml.rs:images_the_document_shows_are_png_under_imsc_1_1`
+
+[`IMSC1/ImagePixelsNotSquare`](#IMSC1/ImagePixelsNotSquare): 1 test
+
+`crates/imferno-core/src/mxf/ttml.rs:images_the_document_shows_have_square_pixels`
+
+`ST2067-2/TimedTextImageNotPng`: 2 tests
 
 `crates/imferno-core/src/mxf/ttml.rs:image_resources_are_png_files_in_2013_and_2016`
+`crates/imferno-core/src/mxf/ttml.rs:images_the_document_shows_are_png_under_imsc_1_1`
 
 `ST2067-2/TimedTextImscImageProfileText`: 1 test
 

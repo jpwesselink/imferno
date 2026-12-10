@@ -1,13 +1,13 @@
 {
   "counts": {
     "checkedRequirements": 1224,
-    "checkedRequirementsEditionExplicit": 538,
-    "checkedRequirementsWithTests": 1083,
-    "rules": 770,
+    "checkedRequirementsEditionExplicit": 545,
+    "checkedRequirementsWithTests": 1090,
+    "rules": 775,
     "rulesNegativeOnly": 0,
-    "rulesWithTests": 720,
-    "rulesWithoutTests": 50,
-    "testFunctions": 2086
+    "rulesWithTests": 726,
+    "rulesWithoutTests": 49,
+    "testFunctions": 2094
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -912,10 +912,11 @@
       "edition": "2013",
       "editionExplicit": false,
       "n": 2,
-      "reason": "the encoding is checked and the following clauses are listed one by one; conformance of the document to SMPTE-TT needs a TTML validator, which imferno does not include",
+      "reason": "the encoding and that the document is well-formed XML are checked, and the following clauses are listed one by one; conformance of the document to SMPTE-TT needs a TTML validator, which imferno does not include",
       "rules": [
         "ST2067-2:2013:5.4.2/TimedTextUCSEncodingNotUTF8",
-        "ST2067-2:2013:4.3/XmlDocumentNotUtf8"
+        "ST2067-2:2013:4.3/XmlDocumentNotUtf8",
+        "ST2067-2:2013:5.4.2/TimedTextDocumentNotWellFormed"
       ],
       "spec": "ST 2067-2",
       "status": "Not covered",
@@ -923,6 +924,7 @@
       "summary": "The resource is one SMPTE-TT document, UTF-8 encoded, meeting the following clauses",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:a_document_that_is_not_well_formed_is_reported_once",
         "crates/imferno-core/src/package/document.rs:an_opl_or_scm_not_declared_utf8_is_reported",
         "crates/imferno-core/src/package/loading_tests.rs:cpl_whose_bytes_are_not_utf8_is_read_and_reported",
         "crates/imferno-core/src/package/loading_tests.rs:opl_not_in_utf8_is_reported",
@@ -947,6 +949,7 @@
       "summary": "The document head holds one TimedTextResourceID element",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:entities_are_reported_under_imsc_1_1_only",
         "crates/imferno-core/src/mxf/ttml.rs:resource_id_rules_per_edition"
       ]
     },
@@ -1037,7 +1040,7 @@
       "clause": "5.4.5",
       "document": "https://pub.smpte.org/doc/st2067-2/20130829-pub/",
       "edition": "2013",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 1,
       "rules": [
         "ST2067-2:2013:5.4.5/TimedTextImageResourceMissing"
@@ -1046,8 +1049,10 @@
       "status": "Covered",
       "strength": "shall",
       "summary": "Each referenced image is carried as an Ancillary Resource of the same Track File",
-      "testedInEdition": false,
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:an_image_without_a_resource_is_reported_in_2013_and_2016"
+      ]
     },
     {
       "clause": "5.4.5",
@@ -1101,13 +1106,15 @@
       "strength": "shall",
       "summary": "The MIME type of an image resource is image/png",
       "testedInEdition": false,
-      "tests": []
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:an_image_without_a_resource_is_reported_in_2013_and_2016"
+      ]
     },
     {
       "clause": "5.4.5",
       "document": "https://pub.smpte.org/doc/st2067-2/20130829-pub/",
       "edition": "2013",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 5,
       "rules": [
         "ST2067-2:2013:5.4.5/TimedTextImageResourceMissing"
@@ -1116,8 +1123,10 @@
       "status": "Covered",
       "strength": "shall",
       "summary": "An image resource's AncillaryResourceID is a Type 5 UUID of its URI",
-      "testedInEdition": false,
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:an_image_without_a_resource_is_reported_in_2013_and_2016"
+      ]
     },
     {
       "clause": "5.4.6",
@@ -3519,11 +3528,15 @@
       "edition": "2016",
       "editionExplicit": true,
       "n": 2,
-      "reason": "the parameters both profiles prohibit (clock, drop and marker mode, pixel aspect ratio, sub-frame rate, a time base other than media), the frame rate, tick rate and root extent the document needs, and the absence of text under an Image Profile designator are checked; the other features and their values, the layout and the Hypothetical Render Model need a full IMSC validator, which imferno does not include",
+      "reason": "the parameters both profiles prohibit (clock, drop and marker mode, pixel aspect ratio, sub-frame rate, a time base other than media), the frame rate, tick rate and root extent the document needs, and the absence of text under an Image Profile designator are checked, and the IMSC rules check that the document is well-formed XML, its entities and the images it references; the other features and their values, the layout and the Hypothetical Render Model need a full IMSC validator, which imferno does not include",
       "rules": [
         "ST2067-2:2016:5.4.2/TimedTextImscProhibitedParameter",
         "ST2067-2:2016:5.4.2/TimedTextImscParameterMissing",
-        "ST2067-2:2016:5.4.2/TimedTextImscImageProfileText"
+        "ST2067-2:2016:5.4.2/TimedTextImscImageProfileText",
+        "IMSC1/DocumentNotWellFormed",
+        "IMSC1/EntityDeclaredOrReferenced",
+        "IMSC1/ImageNotPng",
+        "IMSC1/ImagePixelsNotSquare"
       ],
       "spec": "ST 2067-2",
       "status": "Not covered",
@@ -3531,6 +3544,10 @@
       "summary": "The resource is one document of the IMSC Text or Image profile (IMSC 1.0 in 2016, 1.1 in 2020)",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:a_document_that_is_not_well_formed_is_reported_once",
+        "crates/imferno-core/src/mxf/ttml.rs:entities_are_reported_under_imsc_1_1_only",
+        "crates/imferno-core/src/mxf/ttml.rs:images_the_document_shows_are_png_under_imsc_1_1",
+        "crates/imferno-core/src/mxf/ttml.rs:images_the_document_shows_have_square_pixels",
         "crates/imferno-core/src/mxf/ttml.rs:imsc_image_profile_documents_hold_no_text",
         "crates/imferno-core/src/mxf/ttml.rs:imsc_parameters_are_checked_from_2016"
       ]
@@ -3646,7 +3663,7 @@
       "clause": "5.4.5",
       "document": "https://pub.smpte.org/doc/st2067-2/20160518-pub/",
       "edition": "2016",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 1,
       "rules": [
         "ST2067-2:2016:5.4.5/TimedTextImageResourceMissing"
@@ -3655,8 +3672,10 @@
       "status": "Covered",
       "strength": "shall",
       "summary": "Each referenced image is carried as an Ancillary Resource of the same Track File",
-      "testedInEdition": false,
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:an_image_without_a_resource_is_reported_in_2013_and_2016"
+      ]
     },
     {
       "clause": "5.4.5",
@@ -3680,7 +3699,7 @@
       "clause": "5.4.5",
       "document": "https://pub.smpte.org/doc/st2067-2/20160518-pub/",
       "edition": "2016",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 3,
       "reason": "the PNG signature and the IHDR chunk at the start of each image/png Ancillary Resource are checked; the rest of the file (its other chunks, the compressed image data and their CRCs) is not",
       "rules": [
@@ -3692,14 +3711,15 @@
       "summary": "Images are PNG as ST 2052-1 specifies",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/ttml.rs:image_resources_are_png_files_in_2013_and_2016"
+        "crates/imferno-core/src/mxf/ttml.rs:image_resources_are_png_files_in_2013_and_2016",
+        "crates/imferno-core/src/mxf/ttml.rs:images_the_document_shows_are_png_under_imsc_1_1"
       ]
     },
     {
       "clause": "5.4.5",
       "document": "https://pub.smpte.org/doc/st2067-2/20160518-pub/",
       "edition": "2016",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 4,
       "rules": [
         "ST2067-2:2016:5.4.5/TimedTextResourceMIMETypeUnsupported",
@@ -3709,16 +3729,17 @@
       "status": "Covered",
       "strength": "shall",
       "summary": "The MIME type of an image resource is image/png",
-      "testedInEdition": false,
+      "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/timed_text.rs:flags_unsupported_resource_mime_type"
+        "crates/imferno-core/src/mxf/timed_text.rs:flags_unsupported_resource_mime_type",
+        "crates/imferno-core/src/mxf/ttml.rs:an_image_without_a_resource_is_reported_in_2013_and_2016"
       ]
     },
     {
       "clause": "5.4.5",
       "document": "https://pub.smpte.org/doc/st2067-2/20160518-pub/",
       "edition": "2016",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 5,
       "rules": [
         "ST2067-2:2016:5.4.5/TimedTextImageResourceMissing"
@@ -3727,8 +3748,10 @@
       "status": "Covered",
       "strength": "shall",
       "summary": "An image resource's AncillaryResourceID is a Type 5 UUID of its URI",
-      "testedInEdition": false,
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:an_image_without_a_resource_is_reported_in_2013_and_2016"
+      ]
     },
     {
       "clause": "5.4.6",
@@ -6691,11 +6714,15 @@
       "edition": "2020",
       "editionExplicit": true,
       "n": 2,
-      "reason": "the parameters both profiles prohibit (clock, drop and marker mode, pixel aspect ratio, sub-frame rate, a time base other than media), the frame rate, tick rate and root extent the document needs, and the absence of text under an Image Profile designator are checked; the other features and their values, the layout and the Hypothetical Render Model need a full IMSC validator, which imferno does not include",
+      "reason": "the parameters both profiles prohibit (clock, drop and marker mode, pixel aspect ratio, sub-frame rate, a time base other than media), the frame rate, tick rate and root extent the document needs, and the absence of text under an Image Profile designator are checked, and the IMSC rules check that the document is well-formed XML, its entities and the images it references; the other features and their values, the layout and the Hypothetical Render Model need a full IMSC validator, which imferno does not include",
       "rules": [
         "ST2067-2:2020:5.4.2/TimedTextImscProhibitedParameter",
         "ST2067-2:2020:5.4.2/TimedTextImscParameterMissing",
-        "ST2067-2:2020:5.4.2/TimedTextImscImageProfileText"
+        "ST2067-2:2020:5.4.2/TimedTextImscImageProfileText",
+        "IMSC1/DocumentNotWellFormed",
+        "IMSC1/EntityDeclaredOrReferenced",
+        "IMSC1/ImageNotPng",
+        "IMSC1/ImagePixelsNotSquare"
       ],
       "spec": "ST 2067-2",
       "status": "Not covered",
@@ -6703,6 +6730,10 @@
       "summary": "The resource is one document of the IMSC Text or Image profile (IMSC 1.0 in 2016, 1.1 in 2020)",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:a_document_that_is_not_well_formed_is_reported_once",
+        "crates/imferno-core/src/mxf/ttml.rs:entities_are_reported_under_imsc_1_1_only",
+        "crates/imferno-core/src/mxf/ttml.rs:images_the_document_shows_are_png_under_imsc_1_1",
+        "crates/imferno-core/src/mxf/ttml.rs:images_the_document_shows_have_square_pixels",
         "crates/imferno-core/src/mxf/ttml.rs:imsc_image_profile_documents_hold_no_text",
         "crates/imferno-core/src/mxf/ttml.rs:imsc_parameters_are_checked_from_2016"
       ]
@@ -6818,7 +6849,7 @@
       "clause": "5.4.5",
       "document": "https://pub.smpte.org/doc/st2067-2/20200407-pub/",
       "edition": "2020",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 1,
       "rules": [
         "ST2067-2:2020:5.4.5/TimedTextImageResourceMissing"
@@ -6827,8 +6858,10 @@
       "status": "Covered",
       "strength": "shall",
       "summary": "Each referenced image is carried as an Ancillary Resource of the same Track File",
-      "testedInEdition": false,
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:image_elements_reference_images_in_2020"
+      ]
     },
     {
       "clause": "5.4.5",
@@ -6864,13 +6897,15 @@
       "strength": "shall",
       "summary": "The MIME type of an image resource is image/png",
       "testedInEdition": false,
-      "tests": []
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:image_elements_reference_images_in_2020"
+      ]
     },
     {
       "clause": "5.4.5",
       "document": "https://pub.smpte.org/doc/st2067-2/20200407-pub/",
       "edition": "2020",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 4,
       "rules": [
         "ST2067-2:2020:5.4.5/TimedTextImageResourceMissing"
@@ -6879,8 +6914,10 @@
       "status": "Covered",
       "strength": "shall",
       "summary": "An image resource's AncillaryResourceID is a Type 5 UUID of its URI",
-      "testedInEdition": false,
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:image_elements_reference_images_in_2020"
+      ]
     },
     {
       "clause": "5.4.6",
@@ -9517,7 +9554,7 @@
       "edition": "2013",
       "editionExplicit": false,
       "n": 4,
-      "reason": "the range is taken from the ST 12-1 timecode of Clause 8; above a TimecodeRate of 60 Clause 8 defines no timecode, so the text sets no range there; which addresses a drop-frame timecode skips is defined only in ST 12-1, which is not in the spec texts imferno is built from",
+      "reason": "the range is taken from the ST 12-1 timecode of Clause 8; above a TimecodeRate of 60 Clause 8 defines no timecode, so the text sets no range there; the addresses a drop-frame timecode skips are not checked: 2013 and 2016 cite ST 12-1:2008 and 2020 cites ST 12-1:2014, and §5.2.2 of both editions says the same, that frame numbers 00 and 01 are left out at the start of every minute except minutes 00, 10, 20, 30, 40 and 50 (30-frame counting; both say the same counting may be applied to the frame pairs of 60/1.001), so checking it would take comparing a drop-frame TimecodeStartAddress with those addresses",
       "rules": [
         "ST2067-3:2013:8/TimecodeStartAddressOutOfRange"
       ],
@@ -11553,7 +11590,7 @@
       "edition": "2016",
       "editionExplicit": false,
       "n": 4,
-      "reason": "the range is taken from the ST 12-1 timecode of Clause 8; above a TimecodeRate of 60 Clause 8 defines no timecode, so the text sets no range there; which addresses a drop-frame timecode skips is defined only in ST 12-1, which is not in the spec texts imferno is built from",
+      "reason": "the range is taken from the ST 12-1 timecode of Clause 8; above a TimecodeRate of 60 Clause 8 defines no timecode, so the text sets no range there; the addresses a drop-frame timecode skips are not checked: 2013 and 2016 cite ST 12-1:2008 and 2020 cites ST 12-1:2014, and §5.2.2 of both editions says the same, that frame numbers 00 and 01 are left out at the start of every minute except minutes 00, 10, 20, 30, 40 and 50 (30-frame counting; both say the same counting may be applied to the frame pairs of 60/1.001), so checking it would take comparing a drop-frame TimecodeStartAddress with those addresses",
       "rules": [
         "ST2067-3:2016:8/TimecodeStartAddressOutOfRange"
       ],
@@ -13622,7 +13659,7 @@
       "edition": "2020",
       "editionExplicit": false,
       "n": 4,
-      "reason": "the range is taken from the ST 12-1 timecode of Clause 8; above a TimecodeRate of 60 Clause 8 defines no timecode, so the text sets no range there; which addresses a drop-frame timecode skips is defined only in ST 12-1, which is not in the spec texts imferno is built from",
+      "reason": "the range is taken from the ST 12-1 timecode of Clause 8; above a TimecodeRate of 60 Clause 8 defines no timecode, so the text sets no range there; the addresses a drop-frame timecode skips are not checked: 2013 and 2016 cite ST 12-1:2008 and 2020 cites ST 12-1:2014, and §5.2.2 of both editions says the same, that frame numbers 00 and 01 are left out at the start of every minute except minutes 00, 10, 20, 30, 40 and 50 (30-frame counting; both say the same counting may be applied to the frame pairs of 60/1.001), so checking it would take comparing a drop-frame TimecodeStartAddress with those addresses",
       "rules": [
         "ST2067-3:2020:8/TimecodeStartAddressOutOfRange"
       ],
@@ -19018,7 +19055,7 @@
       "document": "https://pub.smpte.org/doc/st2067-20/20130829-pub/",
       "edition": "2013",
       "n": 2,
-      "reason": "needs ISO/IEC 15444-1 Amd 3 text: which profile and level a codestream's Rsiz names, and the codestream constraints of the Broadcast Contribution profiles, are those of ISO/IEC 15444-1:2004/Amd 3, which this edition cites and imferno does not have; the table is read as the profiles a file is expected to use, as the ST 2067-21 tables from 2020 on",
+      "reason": "not checked: the profiles are those of ISO/IEC 15444-1:2004/Amd 3, which this edition cites; its text is in the spec texts as its free twin ITU-T T.800, folded into the 11/2015 edition (Rsiz in Table A.10, the Broadcast Contribution profiles and levels in Tables A.48 to A.50). Checking it would take reading the profile and Mainlevel from the Rsiz of each codestream and comparing them with Table 5, and the codestream restrictions of Table A.48, as CodestreamProfileNotListed and CodestreamProfileConstraints of ST 2067-21 do from 2020 on; the table is read as the profiles a file is expected to use, as the ST 2067-21 tables from 2020 on",
       "rules": [],
       "spec": "ST 2067-20",
       "status": "Not covered",
@@ -19515,7 +19552,7 @@
       "edition": "2013",
       "editionExplicit": true,
       "n": 1,
-      "reason": "a JPEG 2000 label that names no profile or level is reported; whether the label matches the codestream's Rsiz needs ISO/IEC 15444-1 Amd 3 text (ISO/IEC 15444-1:2004/Amd 3, which this edition cites and imferno does not have)",
+      "reason": "a JPEG 2000 label that names no profile or level is reported; whether the label matches the codestream's Rsiz is not checked: ISO/IEC 15444-1:2004/Amd 3, which this edition cites, is in the spec texts as ITU-T T.800 (11/2015), and checking it would take mapping each Broadcast Contribution label to the profile and Mainlevel the Rsiz gives (Table A.10), as PictureEssenceCodingRsiz of ST 2067-21 does from 2020 on",
       "rules": [
         "ST2067-20:2013:6.1.2.1.8/PictureEssenceCoding"
       ],
@@ -20369,7 +20406,7 @@
       "document": "https://pub.smpte.org/doc/st2067-20/20160518-pub/",
       "edition": "2016",
       "n": 2,
-      "reason": "needs ISO/IEC 15444-1 Amd 3 text: which profile and level a codestream's Rsiz names, and the codestream constraints of the Broadcast Contribution profiles, are those of ISO/IEC 15444-1:2004/Amd 3, which this edition cites and imferno does not have; the table is read as the profiles a file is expected to use, as the ST 2067-21 tables from 2020 on",
+      "reason": "not checked: the profiles are those of ISO/IEC 15444-1:2004/Amd 3, which this edition cites; its text is in the spec texts as its free twin ITU-T T.800, folded into the 11/2015 edition (Rsiz in Table A.10, the Broadcast Contribution profiles and levels in Tables A.48 to A.50). Checking it would take reading the profile and Mainlevel from the Rsiz of each codestream and comparing them with Table 5, and the codestream restrictions of Table A.48, as CodestreamProfileNotListed and CodestreamProfileConstraints of ST 2067-21 do from 2020 on; the table is read as the profiles a file is expected to use, as the ST 2067-21 tables from 2020 on",
       "rules": [],
       "spec": "ST 2067-20",
       "status": "Not covered",
@@ -20859,7 +20896,7 @@
       "edition": "2016",
       "editionExplicit": false,
       "n": 1,
-      "reason": "a JPEG 2000 label that names no profile or level is reported; whether the label matches the codestream's Rsiz needs ISO/IEC 15444-1 Amd 3 text (ISO/IEC 15444-1:2004/Amd 3, which this edition cites and imferno does not have)",
+      "reason": "a JPEG 2000 label that names no profile or level is reported; whether the label matches the codestream's Rsiz is not checked: ISO/IEC 15444-1:2004/Amd 3, which this edition cites, is in the spec texts as ITU-T T.800 (11/2015), and checking it would take mapping each Broadcast Contribution label to the profile and Mainlevel the Rsiz gives (Table A.10), as PictureEssenceCodingRsiz of ST 2067-21 does from 2020 on",
       "rules": [
         "ST2067-20:2016:6.1.2.1.8/PictureEssenceCoding"
       ],
@@ -21652,7 +21689,7 @@
       "document": "https://pub.smpte.org/doc/st2067-21/20160518-pub/",
       "edition": "2016",
       "n": 1,
-      "reason": "needs ISO/IEC 15444-1 Amd 7 text: which profile, level and sublevel a codestream's Rsiz names, and the codestream constraints of the profiles, are those of ISO/IEC 15444-1:2004/Amd 7, which this edition cites and imferno does not have",
+      "reason": "not checked: the profiles are those of ISO/IEC 15444-1:2004/Amd 7, which this edition cites; its text is in the spec texts as ITU-T T.800 (11/2015), which folds in its Amendment 7 (the IMF profiles, levels and sublevels in Tables A.51 to A.54). Checking it would take applying CodestreamProfileNotListed and CodestreamProfileConstraints, which read those tables from 2020 on, to this edition with its Table 5",
       "rules": [],
       "spec": "ST 2067-21",
       "status": "Not covered",
@@ -21729,7 +21766,7 @@
       "edition": "2016",
       "editionExplicit": false,
       "n": 1,
-      "reason": "a JPEG 2000 label that names no profile or level is reported; whether the label matches the codestream's Rsiz needs ISO/IEC 15444-1 Amd 7 text (ISO/IEC 15444-1:2004/Amd 7, which this edition cites and imferno does not have)",
+      "reason": "a JPEG 2000 label that names no profile or level is reported; whether the label matches the codestream's Rsiz is not checked: ISO/IEC 15444-1:2004/Amd 7, which this edition cites, is in the spec texts as ITU-T T.800 (11/2015), which folds in its Amendment 7; checking it would take applying PictureEssenceCodingRsiz, which reads the Rsiz by Table A.10 of that text from 2020 on, to this edition too",
       "rules": [
         "ST2067-21:2016:6.1.4/PictureEssenceCoding"
       ],
@@ -48191,7 +48228,7 @@
       "document": "https://pub.smpte.org/doc/st377-4/20120314-pub/",
       "edition": "2012",
       "n": 1,
-      "reason": "not checked: the value is not compared with RP 428-4, which is not in imferno's spec cache (so whether it gives a closed list of values is not known here)",
+      "reason": "not checked: RP 428-4:2010 gives no list of values to compare with, only examples of the content of an audio file (dialog, music, effects, narration, commentary, time code); checking it would take judging whether the words of the value describe the audio, which the files do not show",
       "rules": [],
       "spec": "ST 377-4",
       "status": "Not covered",
@@ -48204,7 +48241,7 @@
       "document": "https://pub.smpte.org/doc/st377-4/20120314-pub/",
       "edition": "2012",
       "n": 1,
-      "reason": "not checked: the value is not compared with RP 428-4, which is not in imferno's spec cache (so whether it gives a closed list of values is not known here)",
+      "reason": "not checked: RP 428-4:2010 gives no list of values to compare with, only examples of the type of an audio file (printmaster, stem, music and effects, composite mix, visually or hearing impaired); checking it would take judging whether the words of the value describe the audio, which the files do not show",
       "rules": [],
       "spec": "ST 377-4",
       "status": "Not covered",
@@ -53145,7 +53182,7 @@
       "clause": "8.3",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 3,
       "reason": "the Ancillary Resources of the Track File are checked to start with the PNG signature and header; the image is not decoded, and an image embedded in the document is not checked",
       "rules": [
@@ -53157,21 +53194,28 @@
       "summary": "smpte:backgroundImage references a PNG datastream",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/ttml.rs:image_resources_are_png_files_in_2013_and_2016"
+        "crates/imferno-core/src/mxf/ttml.rs:image_resources_are_png_files_in_2013_and_2016",
+        "crates/imferno-core/src/mxf/ttml.rs:images_the_document_shows_are_png_under_imsc_1_1"
       ]
     },
     {
       "clause": "8.3",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 4,
-      "reason": "the pHYs chunk of the images is not read",
-      "rules": [],
+      "reason": "the pHYs chunk of the Ancillary Resource of each image referenced by smpte:backgroundImage (and, under 1.1, by the src of an image element) is read; an image embedded in the document (a fragment, or a data: URL in src) is not checked",
+      "rules": [
+        "IMSC1:1.0:8.3/ImagePixelsNotSquare"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "A pHYs chunk, where present, gives square pixels",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:images_the_document_shows_have_square_pixels"
+      ]
     },
     {
       "clause": "8.4",
@@ -55175,9 +55219,10 @@
       "edition": "1.1",
       "editionExplicit": true,
       "n": 1,
-      "reason": "the UTF-8 encoding is checked; a document that is not well-formed XML is not reported",
+      "reason": "the UTF-8 encoding, the markup, end tags, the single root element, the XML declaration and document type declaration (place, count, form), the characters, the names (XML 1.0 productions [4] to [5]), the white space between attributes, ']]>' in text, processing instruction targets and the references are checked; not checked: the declarations of the internal DTD subset beyond their entity names, the replacement text of entities (whether it is well-formed, and whether an entity refers to itself), references to unparsed entities, a standalone=\"yes\" document that refers to entities declared outside its internal subset, and Namespaces in XML (undeclared prefixes, two attributes with the same expanded name)",
       "rules": [
-        "ST2067-2/XmlDocumentNotUtf8"
+        "ST2067-2/XmlDocumentNotUtf8",
+        "IMSC1:1.1:7.1/DocumentNotWellFormed"
       ],
       "spec": "IMSC1",
       "status": "Not covered",
@@ -55186,6 +55231,7 @@
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/mxf/ttml.rs:a_document_not_in_utf8_is_reported",
+        "crates/imferno-core/src/mxf/ttml.rs:a_document_that_is_not_well_formed_is_reported_once",
         "crates/imferno-core/src/package/document.rs:an_opl_or_scm_not_declared_utf8_is_reported",
         "crates/imferno-core/src/package/loading_tests.rs:cpl_whose_bytes_are_not_utf8_is_read_and_reported",
         "crates/imferno-core/src/package/loading_tests.rs:opl_not_in_utf8_is_reported",
@@ -55198,14 +55244,20 @@
       "clause": "7.1",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "the document type declaration and entity references are not read",
-      "rules": [],
+      "reason": "entity declarations of the internal DTD subset (not those in comments or literals), general entity references in text and attribute values, and parameter entity references in the internal subset are reported; not checked: declarations in an external DTD subset, which is not carried in the Track File",
+      "rules": [
+        "IMSC1:1.1:7.1/EntityDeclaredOrReferenced"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "should not",
       "summary": "A document holds no entity declarations and no references to entities other than the predefined ones",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:entities_are_reported_under_imsc_1_1_only"
+      ]
     },
     {
       "clause": "7.2",
@@ -56006,14 +56058,20 @@
       "clause": "9.3",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "the pHYs chunk of the images is not read",
-      "rules": [],
+      "reason": "the pHYs chunk of the Ancillary Resource of each image referenced by smpte:backgroundImage (and, under 1.1, by the src of an image element) is read; an image embedded in the document (a fragment, or a data: URL in src) is not checked",
+      "rules": [
+        "IMSC1:1.1:9.3/ImagePixelsNotSquare"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "A pHYs chunk, where present, gives square pixels",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:images_the_document_shows_have_square_pixels"
+      ]
     },
     {
       "clause": "9.4.1",
@@ -56116,14 +56174,22 @@
       "clause": "9.4.4",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 5,
-      "reason": "the image element and the metadata of div elements are not read",
-      "rules": [],
+      "reason": "the Ancillary Resource a src names is checked to start with the PNG signature and header, and its pHYs chunk to give square pixels; not checked: that every image element has a src, and an image a src carries or names inside the document (a data: URL or a fragment)",
+      "rules": [
+        "IMSC1:1.1:9.4.5.1/ImageNotPng",
+        "IMSC1:1.1:9.3/ImagePixelsNotSquare"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "image has a src that references an image resource as 9.3 defines it",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:images_the_document_shows_are_png_under_imsc_1_1",
+        "crates/imferno-core/src/mxf/ttml.rs:images_the_document_shows_have_square_pixels"
+      ]
     },
     {
       "clause": "9.4.4",
@@ -56181,14 +56247,20 @@
       "clause": "9.4.5.1",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 3,
-      "reason": "under ST 2067-2:2020 the image resources are checked for their colour space, not for being PNG",
-      "rules": [],
+      "reason": "the Ancillary Resource of each referenced image is checked to start with the PNG signature and header; the image is not decoded, and an image embedded in the document is not checked",
+      "rules": [
+        "IMSC1:1.1:9.4.5.1/ImageNotPng"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "smpte:backgroundImage references an image resource as 9.3 defines it, a PNG datastream",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:images_the_document_shows_are_png_under_imsc_1_1"
+      ]
     },
     {
       "clause": "9.4.5.1",
@@ -96718,8 +96790,11 @@
     },
     {
       "id": "ST2067-2/TimedTextResourceIdMissing",
-      "negativeTests": [],
+      "negativeTests": [
+        "crates/imferno-core/src/mxf/ttml.rs:the_internal_subset_is_read_past_comments_and_literals"
+      ],
       "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:entities_are_reported_under_imsc_1_1_only",
         "crates/imferno-core/src/mxf/ttml.rs:resource_id_rules_per_edition"
       ]
     },
@@ -96768,7 +96843,10 @@
     {
       "id": "ST2067-2/TimedTextImageResourceMissing",
       "negativeTests": [],
-      "tests": []
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:an_image_without_a_resource_is_reported_in_2013_and_2016",
+        "crates/imferno-core/src/mxf/ttml.rs:image_elements_reference_images_in_2020"
+      ]
     },
     {
       "id": "ST2067-2/TimedTextFontResourceMissing",
@@ -96789,7 +96867,8 @@
       "id": "ST2067-2/TimedTextImageNotPng",
       "negativeTests": [],
       "tests": [
-        "crates/imferno-core/src/mxf/ttml.rs:image_resources_are_png_files_in_2013_and_2016"
+        "crates/imferno-core/src/mxf/ttml.rs:image_resources_are_png_files_in_2013_and_2016",
+        "crates/imferno-core/src/mxf/ttml.rs:images_the_document_shows_are_png_under_imsc_1_1"
       ]
     },
     {
@@ -96983,6 +97062,13 @@
       "negativeTests": [],
       "tests": [
         "crates/imferno-core/src/mxf/ttml.rs:imsc_image_profile_documents_hold_no_text"
+      ]
+    },
+    {
+      "id": "ST2067-2/TimedTextDocumentNotWellFormed",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:a_document_that_is_not_well_formed_is_reported_once"
       ]
     },
     {
@@ -100522,6 +100608,34 @@
       ]
     },
     {
+      "id": "IMSC1/DocumentNotWellFormed",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:a_document_that_is_not_well_formed_is_reported_once"
+      ]
+    },
+    {
+      "id": "IMSC1/EntityDeclaredOrReferenced",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:entities_are_reported_under_imsc_1_1_only"
+      ]
+    },
+    {
+      "id": "IMSC1/ImageNotPng",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:images_the_document_shows_are_png_under_imsc_1_1"
+      ]
+    },
+    {
+      "id": "IMSC1/ImagePixelsNotSquare",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:images_the_document_shows_have_square_pixels"
+      ]
+    },
+    {
       "id": "XSD/ElementMissing",
       "negativeTests": [],
       "tests": [
@@ -101267,7 +101381,6 @@
     "ST2067-2/FrameIntegrityMicAlgorithm",
     "ST2067-2/FrameIntegrityKeyId",
     "ST2067-2/TimedTextResourceIdMismatch",
-    "ST2067-2/TimedTextImageResourceMissing",
     "ST2067-20/ApplicationIdentification",
     "ST2067-20/FrameLayout",
     "ST2067-20/CodingStyle",

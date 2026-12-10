@@ -19,10 +19,10 @@ one row in a traceability matrix: standard, edition, clause, requirement, the
 rules that check it, and the tests of those rules.
 
 - 6148 requirement rows, for 48 editions of 25 standards.
-- 1224 requirements are checked by rules. For 1083 of them, each of
+- 1224 requirements are checked by rules. For 1090 of them, each of
   their rules has a test that asserts the rule fires. A test that only shows a
   rule stays silent does not count.
-- 720 of the 770 rules have such a test. The rest are listed in
+- 726 of the 775 rules have such a test. The rest are listed in
   `xtask/known-untested.txt`, which may only shrink.
 
 The counts are per edition: a test that names a rule in another edition does
@@ -53,7 +53,7 @@ under `test-data/generated/`; the last part of the name is enough when no
 other case ends the same way. The package's README and CPL Annotation carry the
 case name, the recipe hash and the builder format, so they say which recipe
 made the bytes. The same recipe and builder format give the same bytes: the
-745 recipes are committed with the SHA-256 of each
+753 recipes are committed with the SHA-256 of each
 package's files, and a test fails when those bytes change while the recipe
 and the builder format did not.
 
@@ -134,15 +134,15 @@ thing and must give exactly the findings expected.
 
 
 
-**One fault, one rule.** 670 rule cases each start from the
+**One fault, one rule.** 678 rule cases each start from the
 `app2e2020-base` preset and change exactly one thing. Each must raise exactly its
-rule, with its severity, and nothing else. 624 of the 770
-checks have such a sample package (655 of the 1673 rule codes,
+rule, with its severity, and nothing else. 629 of the 775
+checks have such a sample package (662 of the 1680 rule codes,
 counting each edition of a check separately). More are added with every
 release: first the checks on CPL, Packing List and Asset Map XML, then the
 MXF header metadata items, then the package kinds the builder cannot make yet.
 The Rules section of each standard's page links the package, for example
-[`mutations/st2065-5-2016/image-size-not-constant`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2065-5-2016/image-size-not-constant.toml).
+[`mutations/imsc1-1-0/document-not-well-formed`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-0/document-not-well-formed.toml).
 
 | Standard | Rules (per edition) | With a test package |
 | --- | --- | --- |
@@ -153,7 +153,7 @@ The Rules section of each standard's page links the package, for example
 | [SMPTE ST 429-9 — Asset Mapping and File Segmentation](/imferno/beta/reference/requirements/st429-9#rules) | 24 | 18 |
 | [SMPTE ST 430-2 — Digital Certificate](/imferno/beta/reference/requirements/st430-2#rules) | 36 | 18 |
 | [SMPTE ST 2065-5 — ACES in the MXF Generic Container](/imferno/beta/reference/requirements/st2065-5#rules) | 2 | 2 |
-| [SMPTE ST 2067-2 — Core Constraints](/imferno/beta/reference/requirements/st2067-2#rules) | 405 | 127 |
+| [SMPTE ST 2067-2 — Core Constraints](/imferno/beta/reference/requirements/st2067-2#rules) | 406 | 128 |
 | [SMPTE ST 2067-3 — Composition Playlist](/imferno/beta/reference/requirements/st2067-3#rules) | 144 | 35 |
 | [SMPTE ST 2067-5 — Essence Component](/imferno/beta/reference/requirements/st2067-5#rules) | 92 | 48 |
 | [SMPTE ST 2067-9 — Sidecar Composition Map](/imferno/beta/reference/requirements/st2067-9#rules) | 11 | 10 |
@@ -168,6 +168,7 @@ The Rules section of each standard's page links the package, for example
 | [SMPTE ST 2067-101 — OPL Common Image Definitions and Macros](/imferno/beta/reference/requirements/st2067-101#rules) | 12 | 6 |
 | [SMPTE ST 2067-102 — Common Image Pixel Color Schemes](/imferno/beta/reference/requirements/st2067-102#rules) | 4 | 2 |
 | [SMPTE ST 2067-103 — OPL Common Audio Definition and Macros](/imferno/beta/reference/requirements/st2067-103#rules) | 6 | 3 |
+| [W3C IMSC1 — TTML Profiles for Internet Media Subtitles and Captions](/imferno/beta/reference/requirements/w3c-imsc1#rules) | 6 | 6 |
 
 
 
@@ -266,20 +267,20 @@ seed once the crash is fixed, so every such pull request checks it again.
 Rules are edition-exact. Each rule lists, per edition of its standard, the
 clause it comes from, or that the edition does not contain it. A finding's
 code names the edition that was applied, for example
-`ST2067-3:2016:7.2/SegmentDuration`. There are 1673 rule codes, one per
-rule and edition; 1573 of them have been checked against that edition's
+`ST2067-3:2016:7.2/SegmentDuration`. There are 1680 rule codes, one per
+rule and edition; 1580 of them have been checked against that edition's
 text (marked `✓` in the Rules sections).
 
 Where a standard is unclear, or two clauses contradict each other, the rule
 records an interpretation: what imferno does and why. It is shown as
 "Interpretation" under the rule in the Rules section of the standard's page,
 for example [ST 2067-2](/imferno/beta/reference/requirements/st2067-2.md#rules).
-1021 rule codes carry one. 0 clauses known or suspected to be
+1028 rule codes carry one. 0 clauses known or suspected to be
 wrong are marked `†` until they are corrected.
 
 ## Reproduce
 
-Any case name from the list, such as `mutations/st2065-5-2016/image-size-not-constant`, builds one package.
+Any case name from the list, such as `mutations/imsc1-1-0/document-not-well-formed`, builds one package.
 
 ```sh
 cargo xtask build-case --list                  # every case name

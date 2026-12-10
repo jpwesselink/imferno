@@ -18,8 +18,8 @@ Every requirement of every edition of a standard with a requirement list is
 one row in a traceability matrix: standard, edition, clause, requirement, the
 rules that check it, and the tests of those rules.
 
-- 2545 requirement rows, for 34 editions of 18 standards.
-- 1112 requirements are checked by rules. For 977 of them, each of
+- 2997 requirement rows, for 40 editions of 21 standards.
+- 1119 requirements are checked by rules. For 984 of them, each of
   their rules has a test that asserts the rule fires. A test that only shows a
   rule stays silent does not count.
 - 720 of the 770 rules have such a test. The rest are listed in
@@ -133,6 +133,7 @@ thing and must give exactly the findings expected.
 | `app2e2020-mcatitle-missing` |  | exactly its findings |
 
 
+
 **One fault, one rule.** 670 rule cases each start from the
 `app2e2020-base` preset and change exactly one thing. Each must raise exactly its
 rule, with its severity, and nothing else. 624 of the 770
@@ -167,6 +168,7 @@ The Rules section of each standard's page links the package, for example
 | [SMPTE ST 2067-101 — OPL Common Image Definitions and Macros](/imferno/beta/reference/requirements/st2067-101#rules) | 12 | 6 |
 | [SMPTE ST 2067-102 — Common Image Pixel Color Schemes](/imferno/beta/reference/requirements/st2067-102#rules) | 4 | 2 |
 | [SMPTE ST 2067-103 — OPL Common Audio Definition and Macros](/imferno/beta/reference/requirements/st2067-103#rules) | 6 | 3 |
+
 
 
 ## Hostile packages
@@ -247,6 +249,7 @@ they are fixed.
 | `volumes-count-huge` |  |  |
 | `volumes-count-zero` |  |  |
 | `volumes-many-folders` |  |  |
+
 
 
 ## Fuzzing

@@ -136,10 +136,10 @@ are not downloaded, so the disk checks do not run (see below).
 
 The trait abstracts package I/O. Built-in implementations:
 
-| Backend     | URI scheme               | Feature gate     |
-| ----------- | ------------------------ | ---------------- |
+| Backend | URI scheme | Feature gate |
+| - | - | - |
 | `FsStorage` | `file://` and bare paths | always available |
-| `S3Storage` | `s3://bucket/prefix/`    | `aws-s3`         |
+| `S3Storage` | `s3://bucket/prefix/` | `aws-s3` |
 
 The `Storage` trait itself is sync. `S3Storage` wraps the async AWS SDK in a
 private tokio runtime; for callers that already run inside a tokio runtime
@@ -393,13 +393,13 @@ imferno validates with sensible defaults, but every rule can be tuned via a rule
 
 ## Available severities
 
-| Severity   | Meaning                                               |
-| ---------- | ----------------------------------------------------- |
-| `off`      | Rule is disabled entirely                             |
-| `info`     | Informational — logged but does not affect compliance |
-| `warn`     | Spec deviation that may still work in practice        |
-| `error`    | Spec non-conformance                                  |
-| `critical` | Package cannot be used                                |
+| Severity | Meaning |
+| - | - |
+| `off` | Rule is disabled entirely |
+| `info` | Informational — logged but does not affect compliance |
+| `warn` | Spec deviation that may still work in practice |
+| `error` | Spec non-conformance |
+| `critical` | Package cannot be used |
 
 ## Rules config
 
@@ -407,14 +407,14 @@ Every finding names a rule and the edition of the spec that was applied
 (`ST2067-3:2016:7.2/SegmentDuration`). A rules config maps keys to
 severities; when several keys match a finding, the most specific wins:
 
-| Key                             | Selects                                                                                                            |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Key | Selects |
+| - | - |
 | `ST2067-3:2016/SegmentDuration` | the rule in one edition (a full code such as `ST2067-3:2016:7.2/SegmentDuration`, copied from a report, works too) |
-| `ST2067-3/SegmentDuration`      | the rule in every edition (the rule id)                                                                            |
-| `SegmentDuration`               | every rule with that name, in any spec                                                                             |
-| `ST2067-3:2016:*`               | every rule of one spec edition                                                                                     |
-| `ST2067-3:*`                    | every rule of a spec                                                                                               |
-| `source:XsdLayer`               | every finding of a source (`XsdLayer`, `ProseRule`, `EngineInternal`)                                              |
+| `ST2067-3/SegmentDuration` | the rule in every edition (the rule id) |
+| `SegmentDuration` | every rule with that name, in any spec |
+| `ST2067-3:2016:*` | every rule of one spec edition |
+| `ST2067-3:*` | every rule of a spec |
+| `source:XsdLayer` | every finding of a source (`XsdLayer`, `ProseRule`, `EngineInternal`) |
 
 No other wildcards are supported. Keys that select nothing (typos, an edition
 the rule does not have) are reported: as a warning on stderr by the CLI, and
@@ -836,19 +836,19 @@ the package that matches _where your code runs_, not how it's distributed.
 The source of truth. Use these directly when your application is itself in
 Rust, or when you want to embed validation in another native tool.
 
-| Crate                                                   | When to reach for it                                                                                                                                                    |
-| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Crate | When to reach for it |
+| - | - |
 | [`imferno-core`](https://crates.io/crates/imferno-core) | Library — call from any Rust app: parse, validate, inspect, generate JSON reports. The `Storage` trait lets you point it at local FS or S3 (with the `aws-s3` feature). |
-| [`imferno`](https://crates.io/crates/imferno)           | Command-line tool installable via `cargo install imferno`. Same code as the npm CLI, just built from source on your machine.                                            |
+| [`imferno`](https://crates.io/crates/imferno) | Command-line tool installable via `cargo install imferno`. Same code as the npm CLI, just built from source on your machine. |
 
 ### Node.js
 
 For server-side validation pipelines, ingest gates, CI hooks, and CLI use.
 NAPI gives you native speed without a child-process boundary.
 
-| Package                                                        | When to reach for it                                                                                                                                                                                                                                                      |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`imferno`](https://www.npmjs.com/package/imferno) (npm)       | Drop-in CLI: `npm install -g imferno` ships prebuilt binaries for Linux/macOS/Windows on x64 + arm64. Perfect for CI and shell scripts that don't want a Rust toolchain.                                                                                                  |
+| Package | When to reach for it |
+| - | - |
+| [`imferno`](https://www.npmjs.com/package/imferno) (npm) | Drop-in CLI: `npm install -g imferno` ships prebuilt binaries for Linux/macOS/Windows on x64 + arm64. Perfect for CI and shell scripts that don't want a Rust toolchain. |
 | [`@imferno/node`](https://www.npmjs.com/package/@imferno/node) | Native NAPI bindings - call `validatePackage` (a directory, a URI or XML in memory) or `validateDocument` (one document) from JS/TS in-process. Filesystem access, hash verification, S3 input (with the `aws-s3` build). The fastest way to validate from a Node server. |
 
 ### Browser / WebAssembly
@@ -856,14 +856,14 @@ NAPI gives you native speed without a child-process boundary.
 Anywhere JS runs and you can't load a native binary — browsers, edge runtimes,
 bundlers, sandboxed serverless platforms.
 
-| Package                                                        | When to reach for it                                                                                                                                                                                                                                                     |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Package | When to reach for it |
+| - | - |
 | [`@imferno/wasm`](https://www.npmjs.com/package/@imferno/wasm) | Pure-WASM build of the same engine. Pass XML strings in, get a validation report out. No filesystem access (it's a sandboxed runtime), so callers fetch the manifest XMLs themselves and hand them to `validatePackage({})`, or one document to `validateDocument(xml)`. |
 
 ### Schemas (runtime-agnostic)
 
-| Package                                                            | When to reach for it                                                                                                                                                                               |
-| ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Package | When to reach for it |
+| - | - |
 | [`@imferno/schema`](https://www.npmjs.com/package/@imferno/schema) | JSON Schema definitions for every type the engine emits — `ValidationReport`, `Imferno`, CPL, AssetMap, PKL, etc. Use to type-check imferno's output in any language with a JSON Schema validator. |
 
 ### How they relate
@@ -999,13 +999,13 @@ imferno validate ./dutch-vf --with ./original-ov
 
 `--with` is repeatable. In the APIs: `ValidationOptions::dependencies` (Rust), the `with` option (Node: package directories or file maps; WASM: file maps, as `validatePackage` takes them). Each CPL TrackFileId is then looked up in this package first (its file is here when both its Packing List and its Asset Map list it), then in each `--with` package in the order given: the first package whose Packing List lists the track file is used. A track file this package's Packing List lists without its Asset Map has no file here, so it is read from a `--with` package too; without one, it is named in the not-validated notice (2016 and 2020 also report it as `UnresolvedUuid`). A track file only in a given package's Asset Map, this package's included, and not in its Packing List, is not part of that package: it is named in the not-validated notice. With them, imferno checks:
 
-| What                                                                                                                                                                                                                           | Rule                                                                                                                                                                                                                                                                                                      | Clause                                      |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| A track file that is in none of the packages                                                                                                                                                                                   | `TrackFileNotInPackage` (info) and the not-validated notice                                                                                                                                                                                                                                               | ST 2067-2:2013 §7.6, 2016 §7.2.3, 2020 §7.2 |
-| Two Packing Lists that give the same asset Id another size, or another hash for the same algorithm: this package's and one of a package it depends on, or two of the packages it depends on for a track file this package uses | `PackingListsDisagreeOnAsset`: error for 2013 (§7.2, the Id shall uniquely identify the asset, with ST 429-8 §6.3, the Hash is the digest of the asset); warning for 2016 and 2020, where only uniqueness within one Packing List is required (§7.3.1) and agreement across Packing Lists is an inference | ST 2067-2:2013 §7.2, 2016/2020 §7.3.1       |
-| The CPL TrackFileId against the Top-level File Package UID of the original's track file                                                                                                                                        | `TrackFileIdPackageUidMismatch` (error)                                                                                                                                                                                                                                                                   | ST 2067-2 §6.5                              |
-| The CPL's EssenceDescriptor against the File Descriptor of the original's track file                                                                                                                                           | `EssenceDescriptorDiffersFromTrackFile` (error), with the other ST 2067-2 §6.3 checks of the core Resources against their track files                                                                                                                                                                     | ST 2067-2 §6.8                              |
-| Audio across the Composition's track files, the original's included                                                                                                                                                            | the ST 2067-2 §6.2.1 / §6.3.2 audio rules                                                                                                                                                                                                                                                                 | ST 2067-2                                   |
+| What | Rule | Clause |
+| - | - | - |
+| A track file that is in none of the packages | `TrackFileNotInPackage` (info) and the not-validated notice | ST 2067-2:2013 §7.6, 2016 §7.2.3, 2020 §7.2 |
+| Two Packing Lists that give the same asset Id another size, or another hash for the same algorithm: this package's and one of a package it depends on, or two of the packages it depends on for a track file this package uses | `PackingListsDisagreeOnAsset`: error for 2013 (§7.2, the Id shall uniquely identify the asset, with ST 429-8 §6.3, the Hash is the digest of the asset); warning for 2016 and 2020, where only uniqueness within one Packing List is required (§7.3.1) and agreement across Packing Lists is an inference | ST 2067-2:2013 §7.2, 2016/2020 §7.3.1 |
+| The CPL TrackFileId against the Top-level File Package UID of the original's track file | `TrackFileIdPackageUidMismatch` (error) | ST 2067-2 §6.5 |
+| The CPL's EssenceDescriptor against the File Descriptor of the original's track file | `EssenceDescriptorDiffersFromTrackFile` (error), with the other ST 2067-2 §6.3 checks of the core Resources against their track files | ST 2067-2 §6.8 |
+| Audio across the Composition's track files, the original's included | the ST 2067-2 §6.2.1 / §6.3.2 audio rules | ST 2067-2 |
 
 The original's track files are read from its folder (MXF header metadata, and the document of a timed text track file for its duration check; not hashed); a track file that cannot be read there, or that is read by random access past its read limits, is named in the not-validated notice. Findings about the original package itself (its own Packing List, its files' structure and hashes) are not reported: validate it on its own. A track file present in several packages is allowed (ST 2067-2:2013 §7.1; the informative §7.1 of 2016/2020: an asset can be in several IMPs). When their Packing Lists disagree on it, imferno cannot tell which one is wrong, and says so.
 
@@ -1015,11 +1015,11 @@ To tell a supplemental package from the report: each track file that is in none 
 
 A CPL names the Application it conforms to in its `ApplicationIdentification` element, and imferno selects the Application's rules from it. imferno validates:
 
-| Application           | Standard   | Editions                     |
-| --------------------- | ---------- | ---------------------------- |
-| Application #2        | ST 2067-20 | 2013, 2016                   |
-| Application #2E       | ST 2067-21 | 2014, 2016, 2020, 2023, 2026 |
-| Application #5 (ACES) | ST 2067-50 | 2018 (in part)               |
+| Application | Standard | Editions |
+| - | - | - |
+| Application #2 | ST 2067-20 | 2013, 2016 |
+| Application #2E | ST 2067-21 | 2014, 2016, 2020, 2023, 2026 |
+| Application #5 (ACES) | ST 2067-50 | 2018 (in part) |
 
 Application #2 uses JPEG 2000 images up to HD (1920 pixels wide). Application #2E extends it to larger images (up to 3840 pixels wide in the 2014 edition, 4096 from 2016 to 2023, 8192 in 2026) and more colorimetries, including, from the 2016 edition, high dynamic range (ST 2084). ST 2067-21:2014 and 2016 apply ST 2067-20 except where they say otherwise, so the coverage of those editions includes the ST 2067-20 edition they apply. Application #5 carries ACES images (ST 2065-4) for archiving. imferno checks what the CPL shows of it: the ApplicationIdentification, the image descriptor items ST 2065-5 sets, the ACES Picture and Target Frame sub-descriptors, constant image characteristics and Segment durations. It does not read the ACES images or Target Frames inside the track files, so an Application #5 package is always reported as not fully validated. Other Applications, such as Application #3 (ST 2067-30) and Application #4 (ST 2067-40), are not validated: their CPLs are checked against the core constraints only, and the report says so. [Standards](/imferno/beta/reference/standards.md) gives the coverage of each Application per edition.
 
@@ -1284,8 +1284,8 @@ Every requirement of every edition of a standard with a requirement list is
 one row in a traceability matrix: standard, edition, clause, requirement, the
 rules that check it, and the tests of those rules.
 
-- 2545 requirement rows, for 34 editions of 18 standards.
-- 1112 requirements are checked by rules. For 977 of them, each of
+- 2997 requirement rows, for 40 editions of 21 standards.
+- 1119 requirements are checked by rules. For 984 of them, each of
   their rules has a test that asserts the rule fires. A test that only shows a
   rule stays silent does not count.
 - 720 of the 770 rules have such a test. The rest are listed in
@@ -1399,6 +1399,7 @@ thing and must give exactly the findings expected.
 | `app2e2020-mcatitle-missing` |  | exactly its findings |
 
 
+
 **One fault, one rule.** 670 rule cases each start from the
 `app2e2020-base` preset and change exactly one thing. Each must raise exactly its
 rule, with its severity, and nothing else. 624 of the 770
@@ -1433,6 +1434,7 @@ The Rules section of each standard's page links the package, for example
 | [SMPTE ST 2067-101 — OPL Common Image Definitions and Macros](/imferno/beta/reference/requirements/st2067-101#rules) | 12 | 6 |
 | [SMPTE ST 2067-102 — Common Image Pixel Color Schemes](/imferno/beta/reference/requirements/st2067-102#rules) | 4 | 2 |
 | [SMPTE ST 2067-103 — OPL Common Audio Definition and Macros](/imferno/beta/reference/requirements/st2067-103#rules) | 6 | 3 |
+
 
 
 ## Hostile packages
@@ -1515,6 +1517,7 @@ they are fixed.
 | `volumes-many-folders` |  |  |
 
 
+
 ## Fuzzing
 
 There are 4 fuzz targets in `fuzz/`: `parse_xml`, `validate_package`, `mxf_header`, `signature`. Every night,
@@ -1575,12 +1578,12 @@ The verdict answers three questions:
 
 Each finding has a severity:
 
-| Severity   | What it means for a delivery                                     | What to do                   |
-| ---------- | ---------------------------------------------------------------- | ---------------------------- |
-| `critical` | The package is broken: it cannot be played or loaded as it is.   | Fix before delivery.         |
-| `error`    | The package breaks a rule of a standard, so it is not compliant. | Fix before delivery.         |
-| `warning`  | Allowed, but likely to cause trouble or not what you meant.      | Read it and decide.          |
-| `info`     | A note, for example that some checks did not run.                | Read it once; no fix needed. |
+| Severity | What it means for a delivery | What to do |
+| - | - | - |
+| `critical` | The package is broken: it cannot be played or loaded as it is. | Fix before delivery. |
+| `error` | The package breaks a rule of a standard, so it is not compliant. | Fix before delivery. |
+| `warning` | Allowed, but likely to cause trouble or not what you meant. | Read it and decide. |
+| `info` | A note, for example that some checks did not run. | Read it once; no fix needed. |
 
 Start with the critical findings and errors, at the location each one gives. If the package is not fully validated, look for the notice that says which part was skipped. You can change the severity of a rule, or switch it off, in the [configuration](/imferno/beta/guide/config.md).
 
@@ -1590,14 +1593,14 @@ In the API the verdict is three flags on the report: `isCompliant` (`false` when
 
 The `location` of a finding says where it is, as precisely as imferno knows:
 
-| Field                                 | Meaning                                                                                                                                                                                                                                                                                                    |
-| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `file`                                | The file in the package, relative to its root: the CPL, Packing List, Asset Map, Volume Index, OPL, SCM or MXF track file.                                                                                                                                                                                 |
-| `line`, `column`                      | Line and column (1-based) of the element's start tag in an XML file.                                                                                                                                                                                                                                       |
-| `path`                                | Element path in the XML file, by local names, with `[n]` for the n-th of several elements of one name: `CompositionPlaylist/LocaleList/Locale[1]/RegionList/Region[1]`. In an MXF file, the header metadata set the finding is about, by its class: `CDCIDescriptor`, `AudioChannelLabelSubDescriptor[2]`. |
-| `offset`                              | Byte offset in an MXF file of what the finding is about: the key of the header metadata set, partition pack, index table segment, essence item or Random Index Pack. When the set cannot be found in the file, the start of the header metadata.                                                           |
-| `cplId`, `cplFilename`, `cplTitle`    | The CPL the finding is about.                                                                                                                                                                                                                                                                              |
-| `segment`, `sequenceId`, `resourceId` | The place in the composition: the Segment (0-based), the Sequence Id, and the Resource (0-based index or Id).                                                                                                                                                                                              |
+| Field | Meaning |
+| - | - |
+| `file` | The file in the package, relative to its root: the CPL, Packing List, Asset Map, Volume Index, OPL, SCM or MXF track file. |
+| `line`, `column` | Line and column (1-based) of the element's start tag in an XML file. |
+| `path` | Element path in the XML file, by local names, with `[n]` for the n-th of several elements of one name: `CompositionPlaylist/LocaleList/Locale[1]/RegionList/Region[1]`. In an MXF file, the header metadata set the finding is about, by its class: `CDCIDescriptor`, `AudioChannelLabelSubDescriptor[2]`. |
+| `offset` | Byte offset in an MXF file of what the finding is about: the key of the header metadata set, partition pack, index table segment, essence item or Random Index Pack. When the set cannot be found in the file, the start of the header metadata. |
+| `cplId`, `cplFilename`, `cplTitle` | The CPL the finding is about. |
+| `segment`, `sequenceId`, `resourceId` | The place in the composition: the Segment (0-based), the Sequence Id, and the Resource (0-based index or Id). |
 
 These are the JavaScript names; Rust and the CLI's JSON spell them in snake_case (`cpl_id`, `sequence_id`).
 
@@ -1830,11 +1833,14 @@ Per edition: shall and should requirements covered, of those that can be checked
 | [ST 429-8](/imferno/beta/reference/requirements/st429-8) | D-Cinema Packaging — Packing List | [2007](/imferno/beta/reference/requirements/st429-8#2007) | 26 / 26 | — | 4 |
 | [ST 430-2](/imferno/beta/reference/requirements/st430-2) | D-Cinema Operations — Digital Certificate | 2006, 2017 | Partial |
 | [ST 429-6](/imferno/beta/reference/requirements/st429-6) | D-Cinema Packaging — MXF Track File Essence Encryption | 2006 | Partial |
-| [ST 382](/imferno/beta/reference/requirements/st382) | Material Exchange Format — Mapping AES3 and Broadcast Wave Audio into the MXF Generic Container | 2007 | Partial |
-| [ST 2067-8](/imferno/beta/reference/requirements/st2067-8) | Common Audio Labels | 2013 | Partial |
+| [ST 382](/imferno/beta/reference/requirements/st382) | Material Exchange Format — Mapping AES3 and Broadcast Wave Audio into the MXF Generic Container | [2007](/imferno/beta/reference/requirements/st382#2007) | 0 / 30 | 1 / 11 | 19 |
+| [2007-Am1-Am2](/imferno/beta/reference/requirements/st382#2007-Am1-Am2) | 0 / 31 | 1 / 11 | 17 |
+| [2023](/imferno/beta/reference/requirements/st382#2023) | 0 / 31 | 1 / 11 | 17 |
+| [ST 2067-8](/imferno/beta/reference/requirements/st2067-8) | Common Audio Labels | [2013](/imferno/beta/reference/requirements/st2067-8#2013) | 0 / 3 | — | 0 |
 | [W3C IMSC1](/imferno/beta/reference/requirements/w3c-imsc1) | TTML Profiles for Internet Media Subtitles and Captions (1.0 for ST 2067-2:2016, 1.1 for 2020) | — | Partial |
 | [ST 377-1](/imferno/beta/reference/requirements/st377-1) | Material Exchange Format (MXF) — File Format Specification | 2011, 2019 | Partial |
-| [ST 377-4](/imferno/beta/reference/requirements/st377-4) | MXF Multichannel Audio Labeling Framework | 2012, 2021 | Partial |
+| [ST 377-4](/imferno/beta/reference/requirements/st377-4) | MXF Multichannel Audio Labeling Framework | [2012](/imferno/beta/reference/requirements/st377-4#2012) | 2 / 24 | 0 / 2 | 18 |
+| [2021](/imferno/beta/reference/requirements/st377-4#2021) | 2 / 31 | 0 / 5 | 18 |
 | [ST 377-41](/imferno/beta/reference/requirements/st377-41) | MXF Multichannel Audio Controlled Vocabulary: Content Property Values | — | Not checked |
 | [ST 379-2](/imferno/beta/reference/requirements/st379-2) | MXF Constrained Generic Container | — | Not checked |
 | [ST 422](/imferno/beta/reference/requirements/st422) | Mapping JPEG 2000 Codestreams into the MXF Generic Container | — | Not checked |
@@ -1894,22 +1900,22 @@ imferno validate file:///abs/path/to/my-imp
 imferno validate s3://my-bucket/path/to/imp/
 ```
 
-| Option                      | Description                                                                                                                                                                                                                                                                                                                                                                                                      |
-| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--as <TYPE>`               | What the path is: `package`, `assetmap`, `pkl`, `cpl`, `volindex`, `opl` or `scm`. Default: a directory is a package, a file is the document its root element names. A file is validated as the type given, also when its root element is another: a `DocumentTypeMismatch` error says what it is (see [One document](#one-document))                                                                            |
-| `--with <PATH>`             | A package this one depends on (repeatable), such as the original package of a supplemental package. Track files its CPLs use are looked up in this package first, then in each `--with` package in the order given: the first package whose Packing List lists the track file is used; see [Supplemental packages](/imferno/beta/guide/packages.md#supplemental-packages). A package that cannot be read exits 2 |
-| `--skip-hashes`             | Skip SHA-1/SHA-256 hash verification (hashes are verified by default). Presence and size are still checked                                                                                                                                                                                                                                                                                                       |
-| `--hash-concurrency <N>`    | Number of files to hash in parallel (default: 8)                                                                                                                                                                                                                                                                                                                                                                 |
-| `--rule <RULE=SEVERITY>`    | Inline rule severity override (repeatable). Severity: `off`, `info`, `warn`, `error`, `critical`                                                                                                                                                                                                                                                                                                                 |
-| `--format <FORMAT>`         | Output format: `summary` (default), `markdown`, `csv`, `json`, `sarif`                                                                                                                                                                                                                                                                                                                                           |
-| `--core-spec <SPEC>`        | Core spec version: `auto` (default), `v2013`, `v2016`, `v2020`                                                                                                                                                                                                                                                                                                                                                   |
-| `--cpl-spec <SPEC>`         | Composition Playlist (ST 2067-3) edition: `auto` (default), `v2013`, `v2016`, `v2020`                                                                                                                                                                                                                                                                                                                            |
-| `--iab-spec <SPEC>`         | IAB plug-in (ST 2067-201) edition: `auto` (default, newest, announced), `v2019`, `v2021`, `v2026`                                                                                                                                                                                                                                                                                                                |
-| `--app2e-spec <SPEC>`       | App profile: `auto` (default), `none`, `v2014`, `v2016`, `v2020`, `v2023`, `v2026`                                                                                                                                                                                                                                                                                                                               |
-| `--skip-disk-checks`        | Skip every disk read: asset existence, size and hash checks and MXF header checks (implies `--skip-hashes`; validates the XML documents only). The report then carries `IMFERNO:Package/DiskChecksNotRun` and `is_fully_validated` is `false`                                                                                                                                                                    |
-| `--exit-zero`               | Exit 0 even when validation finds errors or the package cannot be loaded (report-only CI jobs). Invalid arguments still exit 2                                                                                                                                                                                                                                                                                   |
-| `--require-full-validation` | Exit 4 when the package has no errors but was not fully validated (`is_fully_validated` is false, e.g. an S-ADM Extension Sequence was not checked, the MXF files were not read: S3 input, `--skip-disk-checks`, or one document was validated on its own). Errors still exit 1; `--exit-zero` still forces 0                                                                                                    |
-| `--rules-config <PATH>`     | Path to a JSON rules config file                                                                                                                                                                                                                                                                                                                                                                                 |
+| Option | Description |
+| - | - |
+| `--as <TYPE>` | What the path is: `package`, `assetmap`, `pkl`, `cpl`, `volindex`, `opl` or `scm`. Default: a directory is a package, a file is the document its root element names. A file is validated as the type given, also when its root element is another: a `DocumentTypeMismatch` error says what it is (see [One document](#one-document)) |
+| `--with <PATH>` | A package this one depends on (repeatable), such as the original package of a supplemental package. Track files its CPLs use are looked up in this package first, then in each `--with` package in the order given: the first package whose Packing List lists the track file is used; see [Supplemental packages](/imferno/beta/guide/packages.md#supplemental-packages). A package that cannot be read exits 2 |
+| `--skip-hashes` | Skip SHA-1/SHA-256 hash verification (hashes are verified by default). Presence and size are still checked |
+| `--hash-concurrency <N>` | Number of files to hash in parallel (default: 8) |
+| `--rule <RULE=SEVERITY>` | Inline rule severity override (repeatable). Severity: `off`, `info`, `warn`, `error`, `critical` |
+| `--format <FORMAT>` | Output format: `summary` (default), `markdown`, `csv`, `json`, `sarif` |
+| `--core-spec <SPEC>` | Core spec version: `auto` (default), `v2013`, `v2016`, `v2020` |
+| `--cpl-spec <SPEC>` | Composition Playlist (ST 2067-3) edition: `auto` (default), `v2013`, `v2016`, `v2020` |
+| `--iab-spec <SPEC>` | IAB plug-in (ST 2067-201) edition: `auto` (default, newest, announced), `v2019`, `v2021`, `v2026` |
+| `--app2e-spec <SPEC>` | App profile: `auto` (default), `none`, `v2014`, `v2016`, `v2020`, `v2023`, `v2026` |
+| `--skip-disk-checks` | Skip every disk read: asset existence, size and hash checks and MXF header checks (implies `--skip-hashes`; validates the XML documents only). The report then carries `IMFERNO:Package/DiskChecksNotRun` and `is_fully_validated` is `false` |
+| `--exit-zero` | Exit 0 even when validation finds errors or the package cannot be loaded (report-only CI jobs). Invalid arguments still exit 2 |
+| `--require-full-validation` | Exit 4 when the package has no errors but was not fully validated (`is_fully_validated` is false, e.g. an S-ADM Extension Sequence was not checked, the MXF files were not read: S3 input, `--skip-disk-checks`, or one document was validated on its own). Errors still exit 1; `--exit-zero` still forces 0 |
+| `--rules-config <PATH>` | Path to a JSON rules config file |
 
 ### Examples
 
@@ -2056,8 +2062,8 @@ Show detailed CPL information.
 imferno cpl <PATH> [OPTIONS]
 ```
 
-| Option          | Description                                 |
-| --------------- | ------------------------------------------- |
+| Option | Description |
+| - | - |
 | `--uuid <UUID>` | CPL UUID (shows first CPL if not specified) |
 
 ### Examples
@@ -2074,13 +2080,13 @@ imferno cpl ./my-imp --uuid urn:uuid:abcd1234-...
 The exit code is the same in every output format (`summary`, `markdown`,
 `csv`, `json`, `sarif`), so CI can gate on it whatever it reads.
 
-| Code | Meaning                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `0`  | No errors or critical issues (warnings and info do not count), or `--exit-zero` was given. A package that was not fully validated (`is_fully_validated: false`, shown as `valid, not fully validated` in the summary) also exits 0 unless `--require-full-validation` is given                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `1`  | Validation failed: at least one error or critical issue after `--rule` / `--rules-config` overrides. A package that cannot be read or parsed counts too: it is reported as a critical `IMFERNO:Package/ParseError` finding (in `json` / `sarif` as a normal report; in the text formats as `Error: …` with a hint on stderr). If the rules turn `ParseError` off or below error, the text formats print a warning instead and the exit code follows the findings. For `imferno cpl`: the CPL file or package cannot be read or parsed, or the package has no CPLs                                                                                                                                                       |
-| `2`  | Invalid invocation: invalid arguments, an unknown or malformed `--rule`, an unreadable or invalid `--rules-config` file, a `--with` package that cannot be read or parsed; for one document, a file that is no UTF-8 XML document, or without `--as` of no type imferno knows, `--as` that does not fit the path, a URI, or `--with` (see [One document](#one-document)); for `imferno cpl`, a `--uuid` that names no CPL in the package                                                                                                                                                                                                                                                                                |
-| `3`  | The output could not be written (for example stdout is on a full disk), or the report could not be serialised                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `4`  | Validation incomplete, only with `--require-full-validation`: no errors or critical issues, but the package was not fully validated (`is_fully_validated` is false, for example an ST 2067-203 S-ADM Extension Sequence imferno does not validate, the package files were not read (S3 input, `--skip-disk-checks`), or one document was validated on its own (`PackageChecksNotRun`); turning the notice `off` does not change this). Also given when the package, or one of its documents, could not be parsed and the rules turned that finding (`ParseError`, `PklParseError`) below error: the report says `is_fully_validated: false`. Errors and critical issues take precedence (`1`); `--exit-zero` forces `0` |
+| Code | Meaning |
+| - | - |
+| `0` | No errors or critical issues (warnings and info do not count), or `--exit-zero` was given. A package that was not fully validated (`is_fully_validated: false`, shown as `valid, not fully validated` in the summary) also exits 0 unless `--require-full-validation` is given |
+| `1` | Validation failed: at least one error or critical issue after `--rule` / `--rules-config` overrides. A package that cannot be read or parsed counts too: it is reported as a critical `IMFERNO:Package/ParseError` finding (in `json` / `sarif` as a normal report; in the text formats as `Error: …` with a hint on stderr). If the rules turn `ParseError` off or below error, the text formats print a warning instead and the exit code follows the findings. For `imferno cpl`: the CPL file or package cannot be read or parsed, or the package has no CPLs |
+| `2` | Invalid invocation: invalid arguments, an unknown or malformed `--rule`, an unreadable or invalid `--rules-config` file, a `--with` package that cannot be read or parsed; for one document, a file that is no UTF-8 XML document, or without `--as` of no type imferno knows, `--as` that does not fit the path, a URI, or `--with` (see [One document](#one-document)); for `imferno cpl`, a `--uuid` that names no CPL in the package |
+| `3` | The output could not be written (for example stdout is on a full disk), or the report could not be serialised |
+| `4` | Validation incomplete, only with `--require-full-validation`: no errors or critical issues, but the package was not fully validated (`is_fully_validated` is false, for example an ST 2067-203 S-ADM Extension Sequence imferno does not validate, the package files were not read (S3 input, `--skip-disk-checks`), or one document was validated on its own (`PackageChecksNotRun`); turning the notice `off` does not change this). Also given when the package, or one of its documents, could not be parsed and the rules turned that finding (`ParseError`, `PklParseError`) below error: the report says `is_fully_validated: false`. Errors and critical issues take precedence (`1`); `--exit-zero` forces `0` |
 
 A reader that stops early is not an output error: in
 `imferno validate ./my-imp -f json | head -1`, once `head` closes the pipe
@@ -2128,17 +2134,16 @@ interpretation and the requirements it checks. Use the rule ids and codes to
 <SPEC>:<EDITION>:<CLAUSE>/<Name>
 ```
 
-| Part      | Meaning                                                                                                                                  |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `SPEC`    | SMPTE document, e.g. `ST2067-2`, `ST429-9`. `IMFERNO` for engine checks with no SMPTE source; `XSD` for schema validation.               |
+| Part | Meaning |
+| - | - |
+| `SPEC` | SMPTE document, e.g. `ST2067-2`, `ST429-9`. `IMFERNO` for engine checks with no SMPTE source; `XSD` for schema validation. |
 | `EDITION` | The edition of the spec that was **applied** (`2013`, `2016`, `2020`, …). For `XSD` the schema used (`CPL-2016`); omitted for `IMFERNO`. |
-| `CLAUSE`  | Clause of that edition the rule comes from (`7.2.2`, `A.2`). For `IMFERNO` a group (`Package`, `Mxf`).                                   |
-| `Name`    | The rule's name, unique within the spec.                                                                                                 |
+| `CLAUSE` | Clause of that edition the rule comes from (`7.2.2`, `A.2`). For `IMFERNO` a group (`Package`, `Mxf`). |
+| `Name` | The rule's name, unique within the spec. |
 
 Each rule has a stable **rule id** `SPEC/Name` (e.g. `ST2067-3/SegmentDuration`)
 that does not change when a clause is corrected. Below, one row per code: the
 severity is the default of that edition.
-
 
 ## SMPTE ST 377-1 — MXF File Format
 
@@ -2208,6 +2213,7 @@ severity is the default of that edition.
 | [`ST377-1:2019:6.3.1/KlvLengthOverrun`](/imferno/beta/reference/requirements/st377-1#ST377-1:2019:6.3.1/KlvLengthOverrun) | error |  |
 
 
+
 ## SMPTE ST 377-4 — MXF Multichannel Audio Labeling
 
 | Code | Severity | Reports |
@@ -2234,6 +2240,7 @@ severity is the default of that edition.
 | [`ST377-4:2021:6.3.21/AdditionalLanguageAttributesCount`](/imferno/beta/reference/requirements/st377-4#ST377-4:2021:6.3.21/AdditionalLanguageAttributesCount) | warning |  |
 
 
+
 ## SMPTE ST 429-6 — MXF Track File Essence Encryption
 
 | Code | Severity | Reports |
@@ -2254,6 +2261,7 @@ severity is the default of that edition.
 | [`ST429-6:2006:7.9/SequenceNumberNotIncrementing`](/imferno/beta/reference/requirements/st429-6#ST429-6:2006:7.9/SequenceNumberNotIncrementing) | error |  |
 | [`ST429-6:2006:7.9/SequenceNumberFirstNotOne`](/imferno/beta/reference/requirements/st429-6#ST429-6:2006:7.9/SequenceNumberFirstNotOne) | warning |  |
 | [`ST429-6:2006:7.10/MicKeyDerivation`](/imferno/beta/reference/requirements/st429-6#ST429-6:2006:7.10/MicKeyDerivation) | warning |  |
+
 
 
 ## SMPTE ST 429-8 — Packing List
@@ -2280,6 +2288,7 @@ severity is the default of that edition.
 | [`ST429-8:2007:5.10/SignatureMethod`](/imferno/beta/reference/requirements/st429-8#ST429-8:2007:5.10/SignatureMethod) | error |  |
 | [`ST429-8:2007:5.10/SignatureX509Data`](/imferno/beta/reference/requirements/st429-8#ST429-8:2007:5.10/SignatureX509Data) | error |  |
 | [`ST429-8:2007:6.5/TypeNotMime`](/imferno/beta/reference/requirements/st429-8#ST429-8:2007:6.5/TypeNotMime) | error |  |
+
 
 
 ## SMPTE ST 429-9 — Asset Mapping and File Segmentation
@@ -2310,6 +2319,7 @@ severity is the default of that edition.
 | [`ST429-9:2014:5/MultipleAssetMaps`](/imferno/beta/reference/requirements/st429-9#ST429-9:2014:5/MultipleAssetMaps) | error |  |
 | [`ST429-9:2014:A.2/PathCase`](/imferno/beta/reference/requirements/st429-9#ST429-9:2014:A.2/PathCase) | error |  |
 | [`ST429-9:2014:A.3/AssetMapNotUtf8`](/imferno/beta/reference/requirements/st429-9#ST429-9:2014:A.3/AssetMapNotUtf8) | error |  |
+
 
 
 ## SMPTE ST 430-2 — Digital Certificate
@@ -2354,12 +2364,14 @@ severity is the default of that edition.
 | [`ST430-2:2017:5.2/CertificateNotUnique`](/imferno/beta/reference/requirements/st430-2#ST430-2:2017:5.2/CertificateNotUnique) | warning |  |
 
 
+
 ## SMPTE ST 2065-5 — ACES in the MXF Generic Container
 
 | Code | Severity | Reports |
 | --- | --- | --- |
 | [`ST2065-5:2016:7.1/PictureElementKey`](/imferno/beta/reference/requirements/st2065-5#ST2065-5:2016:7.1/PictureElementKey) | error |  |
 | [`ST2065-5:2016:6/ImageSizeNotConstant`](/imferno/beta/reference/requirements/st2065-5#ST2065-5:2016:6/ImageSizeNotConstant) | error |  |
+
 
 
 ## SMPTE ST 2067-2 — Core Constraints
@@ -2773,6 +2785,7 @@ severity is the default of that edition.
 | [`ST2067-2:2020:5.4.2/TimedTextImscImageProfileText`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2020:5.4.2/TimedTextImscImageProfileText) | error |  |
 
 
+
 ## SMPTE ST 2067-3 — Composition Playlist
 
 | Code | Severity | Reports |
@@ -2923,6 +2936,7 @@ severity is the default of that edition.
 | [`ST2067-3:2020:6.11.3/ResourceEditRateZero`](/imferno/beta/reference/requirements/st2067-3#ST2067-3:2020:6.11.3/ResourceEditRateZero) | error |  |
 
 
+
 ## SMPTE ST 2067-5 — Essence Component
 
 | Code | Severity | Reports |
@@ -3021,6 +3035,7 @@ severity is the default of that edition.
 | [`ST2067-5:2020:5.3/EssenceDescriptorMissing`](/imferno/beta/reference/requirements/st2067-5#ST2067-5:2020:5.3/EssenceDescriptorMissing) | error |  |
 
 
+
 ## SMPTE ST 2067-9 — Sidecar Composition Map
 
 | Code | Severity | Reports |
@@ -3036,6 +3051,7 @@ severity is the default of that edition.
 | [`ST2067-9:2018:8/SidecarAssetNotFound`](/imferno/beta/reference/requirements/st2067-9#ST2067-9:2018:8/SidecarAssetNotFound) | error |  |
 | [`ST2067-9:2018:7.3.1.1/CplNotFound`](/imferno/beta/reference/requirements/st2067-9#ST2067-9:2018:7.3.1.1/CplNotFound) | warning |  |
 | [`ST2067-9:2018:7.3.1.1/DuplicateCplId`](/imferno/beta/reference/requirements/st2067-9#ST2067-9:2018:7.3.1.1/DuplicateCplId) | error |  |
+
 
 
 ## SMPTE ST 2067-20 — Application #2
@@ -3147,6 +3163,7 @@ severity is the default of that edition.
 | [`ST2067-20:2016:6.1.2/CodestreamSubDescriptorMismatch`](/imferno/beta/reference/requirements/st2067-20#ST2067-20:2016:6.1.2/CodestreamSubDescriptorMismatch) | error |  |
 | [`ST2067-20:2013:6.1.2.3.1/ComponentDepthValue`](/imferno/beta/reference/requirements/st2067-20#ST2067-20:2013:6.1.2.3.1/ComponentDepthValue) | error |  |
 | [`ST2067-20:2016:6.1.2.3.1/ComponentDepthValue`](/imferno/beta/reference/requirements/st2067-20#ST2067-20:2016:6.1.2.3.1/ComponentDepthValue) | error |  |
+
 
 
 ## SMPTE ST 2067-21 — Application #2E
@@ -3464,6 +3481,7 @@ severity is the default of that edition.
 | [`ST2067-21:2026:B.2/MasteringDisplayPrimariesOrder`](/imferno/beta/reference/requirements/st2067-21#ST2067-21:2026:B.2/MasteringDisplayPrimariesOrder) | warning |  |
 
 
+
 ## SMPTE ST 2067-50 — Application #5 ACES
 
 | Code | Severity | Reports |
@@ -3498,6 +3516,7 @@ severity is the default of that edition.
 | [`ST2067-50:2018:B.2/TargetFramePng`](/imferno/beta/reference/requirements/st2067-50#ST2067-50:2018:B.2/TargetFramePng) | error |  |
 | [`ST2067-50:2018:C.1/TargetFrameTiffHeader`](/imferno/beta/reference/requirements/st2067-50#ST2067-50:2018:C.1/TargetFrameTiffHeader) | error |  |
 | [`ST2067-50:2018:C.2/TargetFrameTiffFields`](/imferno/beta/reference/requirements/st2067-50#ST2067-50:2018:C.2/TargetFrameTiffFields) | error |  |
+
 
 
 ## SMPTE ST 2067-201 — IAB Level 0 Plug-in
@@ -3672,6 +3691,7 @@ severity is the default of that edition.
 | [`ST2067-201:2026:B/ConformsToSpecificationsRepeated`](/imferno/beta/reference/requirements/st2067-201#ST2067-201:2026:B/ConformsToSpecificationsRepeated) | error |  |
 
 
+
 ## SMPTE ST 2067-202 — ISXD Plug-in
 
 | Code | Severity | Reports |
@@ -3691,6 +3711,7 @@ severity is the default of that edition.
 | [`ST2067-202:2023:5.3/DocumentNotXml`](/imferno/beta/reference/requirements/st2067-202#ST2067-202:2023:5.3/DocumentNotXml) | error |  |
 | [`ST2067-202:2023:5.3/DocumentRootNotIdentical`](/imferno/beta/reference/requirements/st2067-202#ST2067-202:2023:5.3/DocumentRootNotIdentical) | error |  |
 | [`ST2067-202:2023:8.3/DocumentNamespaceMismatch`](/imferno/beta/reference/requirements/st2067-202#ST2067-202:2023:8.3/DocumentNamespaceMismatch) | error |  |
+
 
 
 ## SMPTE ST 2067-203 — MGA S-ADM Audio Plug-in
@@ -3737,6 +3758,7 @@ severity is the default of that edition.
 | [`ST2067-203:2023:7.2.2/OperationalModeALabelItems`](/imferno/beta/reference/requirements/st2067-203#ST2067-203:2023:7.2.2/OperationalModeALabelItems) | error |  |
 
 
+
 ## SMPTE ST 2067-204 — Audio with ADM Metadata Plug-in
 
 | Code | Severity | Reports |
@@ -3760,6 +3782,7 @@ severity is the default of that edition.
 | [`ST2067-204:2026-05:6.3.3/AudioSampleRateNotHomogeneous`](/imferno/beta/reference/requirements/st2067-204#ST2067-204:2026-05:6.3.3/AudioSampleRateNotHomogeneous) | error |  |
 
 
+
 ## SMPTE ST 2067-100 — Output Profile List
 
 | Code | Severity | Reports |
@@ -3772,6 +3795,7 @@ severity is the default of that edition.
 | [`ST2067-100:2014:8.1/HandleNotRelativePath`](/imferno/beta/reference/requirements/st2067-100#ST2067-100:2014:8.1/HandleNotRelativePath) | error |  |
 | [`ST2067-100:2014:8.2/HandleUnresolved`](/imferno/beta/reference/requirements/st2067-100#ST2067-100:2014:8.2/HandleUnresolved) | error |  |
 | [`ST2067-100:2014:B/PresetNotAlone`](/imferno/beta/reference/requirements/st2067-100#ST2067-100:2014:B/PresetNotAlone) | error |  |
+
 
 
 ## SMPTE ST 2067-101 — OPL Common Image Definitions and Macros
@@ -3792,6 +3816,7 @@ severity is the default of that edition.
 | [`ST2067-101:2018:9.2.4.3/FillColorUnknown`](/imferno/beta/reference/requirements/st2067-101#ST2067-101:2018:9.2.4.3/FillColorUnknown) | error |  |
 
 
+
 ## SMPTE ST 2067-102 — Common Image Pixel Color Schemes
 
 | Code | Severity | Reports |
@@ -3800,6 +3825,7 @@ severity is the default of that edition.
 | [`ST2067-102:2017:4.2/PixelValueOutOfRange`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2017:4.2/PixelValueOutOfRange) | error |  |
 | [`ST2067-102:2022:4.2/PixelValueOutOfRange`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:4.2/PixelValueOutOfRange) | error |  |
 | [`ST2067-102:2022:10/DeprecatedColorScheme`](/imferno/beta/reference/requirements/st2067-102#ST2067-102:2022:10/DeprecatedColorScheme) | warning |  |
+
 
 
 ## SMPTE ST 2067-103 — OPL Common Audio Definition and Macros
@@ -3812,6 +3838,7 @@ severity is the default of that edition.
 | [`ST2067-103:2021:6.2.1/DuplicateOutputChannelHandle`](/imferno/beta/reference/requirements/st2067-103#ST2067-103:2021:6.2.1/DuplicateOutputChannelHandle) | error |  |
 | [`ST2067-103:2014:6.3.3/DuplicateInputEntityHandle`](/imferno/beta/reference/requirements/st2067-103#ST2067-103:2014:6.3.3/DuplicateInputEntityHandle) | error |  |
 | [`ST2067-103:2021:6.3.3/DuplicateInputEntityHandle`](/imferno/beta/reference/requirements/st2067-103#ST2067-103:2021:6.3.3/DuplicateInputEntityHandle) | error |  |
+
 
 
 ## XML Schema validation
@@ -3873,6 +3900,7 @@ severity is the default of that edition.
 | [`XSD:AM-2014:11/ValidationAborted`](/imferno/beta/reference/requirements/imferno-checks#XSD:AM-2014:11/ValidationAborted) | critical |  |
 | [`XSD:custom/ValidationAborted`](/imferno/beta/reference/requirements/imferno-checks#XSD:custom/ValidationAborted) | critical |  |
 | [`XSD:NoSchema/NotValidated`](/imferno/beta/reference/requirements/imferno-checks#XSD:NoSchema/NotValidated) | info |  |
+
 
 
 ## imferno engine
@@ -4059,18 +4087,18 @@ const result = validatePackage({ path: './my-imp' }, {
 });
 ```
 
-| Option             | Type                                                                      | Default       | Description                                                                                                                                                                                                                                                                                               |
-| ------------------ | ------------------------------------------------------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `coreSpec`         | `"auto" \| "v2013" \| "v2016" \| "v2020"`                                 | `"auto"`      | Core constraints spec version                                                                                                                                                                                                                                                                             |
-| `cplSpec`          | `"auto" \| "v2013" \| "v2016" \| "v2020"`                                 | `"auto"`      | Composition Playlist (ST 2067-3) edition                                                                                                                                                                                                                                                                  |
-| `iabSpec`          | `"auto" \| "v2019" \| "v2021" \| "v2026"`                                 | `"auto"`      | IAB plug-in (ST 2067-201) edition                                                                                                                                                                                                                                                                         |
-| `app2eSpec`        | `"auto" \| "none" \| "v2014" \| "v2016" \| "v2020" \| "v2023" \| "v2026"` | `"auto"`      | Application #2E (ST 2067-21) edition                                                                                                                                                                                                                                                                      |
-| `skipDiskChecks`   | `boolean`                                                                 | `false`       | Skip every disk read: asset existence, size and hash checks and MXF header checks (`{ path }` / `{ uri }` input only). The result then carries `IMFERNO:Package/DiskChecksNotRun` and `isFullyValidated` is `false`                                                                                       |
-| `skipHashes`       | `boolean`                                                                 | `false`       | Skip hashing the assets against the PKL; existence and size are still checked (`{ path }` / `{ uri }` input only)                                                                                                                                                                                         |
-| `aggregateRepeats` | `boolean`                                                                 | `false`       | Collapse repeated identical findings into one issue                                                                                                                                                                                                                                                       |
-| `rules`            | `Record<string, string>`                                                  | `{}`          | ESLint-style severity overrides                                                                                                                                                                                                                                                                           |
-| `with`             | `Array<string \| Record<string, string>>`                                 | none          | `validatePackage` only. Packages this one depends on, such as the original package of a supplemental package: package directories, or file maps as `validatePackage` takes them. See [Supplemental packages](/imferno/beta/guide/packages.md#supplemental-packages). A package that cannot be read throws |
-| `credentials`      | `S3Credentials \| null`                                                   | default chain | Explicit S3 credentials (`{ uri }` input only)                                                                                                                                                                                                                                                            |
+| Option | Type | Default | Description |
+| - | - | - | - |
+| `coreSpec` | `"auto" \| "v2013" \| "v2016" \| "v2020"` | `"auto"` | Core constraints spec version |
+| `cplSpec` | `"auto" \| "v2013" \| "v2016" \| "v2020"` | `"auto"` | Composition Playlist (ST 2067-3) edition |
+| `iabSpec` | `"auto" \| "v2019" \| "v2021" \| "v2026"` | `"auto"` | IAB plug-in (ST 2067-201) edition |
+| `app2eSpec` | `"auto" \| "none" \| "v2014" \| "v2016" \| "v2020" \| "v2023" \| "v2026"` | `"auto"` | Application #2E (ST 2067-21) edition |
+| `skipDiskChecks` | `boolean` | `false` | Skip every disk read: asset existence, size and hash checks and MXF header checks (`{ path }` / `{ uri }` input only). The result then carries `IMFERNO:Package/DiskChecksNotRun` and `isFullyValidated` is `false` |
+| `skipHashes` | `boolean` | `false` | Skip hashing the assets against the PKL; existence and size are still checked (`{ path }` / `{ uri }` input only) |
+| `aggregateRepeats` | `boolean` | `false` | Collapse repeated identical findings into one issue |
+| `rules` | `Record<string, string>` | `{}` | ESLint-style severity overrides |
+| `with` | `Array<string \| Record<string, string>>` | none | `validatePackage` only. Packages this one depends on, such as the original package of a supplemental package: package directories, or file maps as `validatePackage` takes them. See [Supplemental packages](/imferno/beta/guide/packages.md#supplemental-packages). A package that cannot be read throws |
+| `credentials` | `S3Credentials \| null` | default chain | Explicit S3 credentials (`{ uri }` input only) |
 
 `validatePackage({ path })` and `validatePackage({ uri })` verify asset
 hashes by default, like the CLI; hashing reads every asset and blocks until
@@ -4292,6 +4320,7 @@ Test packages: 0 of 45 rules have a test package (counted per edition).
 | `IMFERNO:Engine/RuleNotInEdition` | warning |  |  | — |
 
 
+
 ## XML Schema validation
 
 Test packages: 0 of 55 rules have a test package (counted per edition).
@@ -4410,13 +4439,13 @@ url: /imferno/beta/reference/requirements/st2065-5.md
 
 > For AI agents: the complete documentation index is available at /imferno/beta/llms.txt, the full documentation bundle is available at /imferno/beta/llms-full.txt.
 
-
 # ST 2065-5 ACES in MXF
-
 
 Material Exchange Format — Mapping ACES Image Sequences into the MXF Generic Container.
 
 - [2016](#2016): 31 of 45 checkable covered
+
+
 
 
 
@@ -4434,8 +4463,8 @@ Each rule a requirement names links to the rule under [Rules](#rules).
 
 
 
-
 ## [#](#2016)2016
+
 
 
 Shall and shall not: 31 of 45 checkable requirements covered (31 by rules, 0 by the schema), 14 not covered, 0 not machine-checkable.
@@ -4539,6 +4568,10 @@ shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
 
 
 
+
+
+
+
 ## Rules
 
 Every rule imferno reports for this standard, per edition: its code, the
@@ -4559,6 +4592,7 @@ Test packages: 2 of 2 rules have a test package (counted per edition).
 | --- | --- | --- | --- | --- |
 | `ST2065-5:2016:7.1/PictureElementKey` ✓ | error | Interpretation: |  | [`mutations/st2065-5-2016/picture-element-key`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2065-5-2016/picture-element-key.toml) |
 | `ST2065-5:2016:6/ImageSizeNotConstant` ✓ | error | Interpretation: |  | [`mutations/st2065-5-2016/image-size-not-constant`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2065-5-2016/image-size-not-constant.toml) |
+
 
 
 ## Tests per rule
@@ -4644,13 +4678,13 @@ url: /imferno/beta/reference/requirements/st2067-100.md
 
 > For AI agents: the complete documentation index is available at /imferno/beta/llms.txt, the full documentation bundle is available at /imferno/beta/llms-full.txt.
 
-
 # ST 2067-100 Output Profile List
-
 
 Interoperable Master Format — Output Profile List.
 
 - [2014](#2014): 10 of 24 checkable covered · 9 not machine-checkable
+
+
 
 
 
@@ -4668,8 +4702,8 @@ Each rule a requirement names links to the rule under [Rules](#rules).
 
 
 
-
 ## [#](#2014)2014
+
 
 
 Shall and shall not: 10 of 24 checkable requirements covered (6 by rules, 4 by the schema), 14 not covered, 9 not machine-checkable.
@@ -4748,10 +4782,9 @@ shall |  | Not machine-checkable (n/m*) |  |
 
 
 
-Not listed:&#x20;
 
-14
-&#x20;sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
+Not listed: 14 sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
+
 
 
 
@@ -4782,6 +4815,7 @@ Test packages: 8 of 8 rules have a test package (counted per edition).
 | `ST2067-100:2014:8.1/HandleNotRelativePath` ✓ | error | Interpretation: |  | [`mutations/st2067-100-2014/handle-not-relative-path`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-100-2014/handle-not-relative-path.toml) |
 | `ST2067-100:2014:8.2/HandleUnresolved` ✓ | error | Interpretation: |  | [`mutations/st2067-100-2014/handle-unresolved`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-100-2014/handle-unresolved.toml) |
 | `ST2067-100:2014:B/PresetNotAlone` ✓ | error |  |  | [`mutations/st2067-100-2014/preset-not-alone`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-100-2014/preset-not-alone.toml) |
+
 
 
 ## Tests per rule
@@ -4901,14 +4935,14 @@ url: /imferno/beta/reference/requirements/st2067-101.md
 
 > For AI agents: the complete documentation index is available at /imferno/beta/llms.txt, the full documentation bundle is available at /imferno/beta/llms-full.txt.
 
-
 # ST 2067-101 OPL Image Macros
-
 
 Interoperable Master Format — Output Profile List — Common Image Definitions and Macros.
 
 - [2014](#2014): 0 of 9 checkable covered · 10 not machine-checkable
 - [2018](#2018): 0 of 9 checkable covered · 10 not machine-checkable
+
+
 
 
 
@@ -4926,8 +4960,8 @@ Each rule a requirement names links to the rule under [Rules](#rules).
 
 
 
-
 ## [#](#2018)2018
+
 
 
 Shall and shall not: 0 of 9 checkable requirements covered (0 by rules, 0 by the schema), 9 not covered, 10 not machine-checkable.
@@ -4978,15 +5012,11 @@ shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
 
 
 
-Not listed:&#x20;
 
-28
-&#x20;sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
-
-
-
+Not listed: 28 sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
 
 ## [#](#2014)2014
+
 
 
 Shall and shall not: 0 of 9 checkable requirements covered (0 by rules, 0 by the schema), 9 not covered, 10 not machine-checkable.
@@ -5037,10 +5067,9 @@ shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
 
 
 
-Not listed:&#x20;
 
-28
-&#x20;sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
+Not listed: 28 sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
+
 
 
 
@@ -5080,6 +5109,7 @@ Test packages: 6 of 12 rules have a test package (counted per edition).
 | `ST2067-101:2014:10.1/ImageScaleStructure` ✓ | error | Interpretation: |  | [`mutations/st2067-101-2014/image-scale-structure`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-101-2014/image-scale-structure.toml) |
 | `ST2067-101:2014:8.1.2.2/ColorEncodingUnknown` ✓ | error | Interpretation: |  | [`mutations/st2067-101-2014/color-encoding-unknown`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-101-2014/color-encoding-unknown.toml) |
 | `ST2067-101:2014:9.2.4.3/FillColorUnknown` ✓ | error | Interpretation: |  | [`mutations/st2067-101-2014/fill-color-unknown`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-101-2014/fill-color-unknown.toml) |
+
 
 
 ## Tests per rule
@@ -5135,15 +5165,15 @@ url: /imferno/beta/reference/requirements/st2067-102.md
 
 > For AI agents: the complete documentation index is available at /imferno/beta/llms.txt, the full documentation bundle is available at /imferno/beta/llms-full.txt.
 
-
 # ST 2067-102 Pixel Color Schemes
-
 
 Interoperable Master Format — Common Image Pixel Color Schemes.
 
 - [2014](#2014): 0 of 2 checkable covered · 4 not machine-checkable
 - [2017](#2017): 0 of 4 checkable covered · 28 not machine-checkable
 - [2022](#2022): 0 of 4 checkable covered · 49 not machine-checkable
+
+
 
 
 
@@ -5161,8 +5191,8 @@ Each rule a requirement names links to the rule under [Rules](#rules).
 
 
 
-
 ## [#](#2022)2022
+
 
 
 Shall and shall not: 0 of 4 checkable requirements covered (0 by rules, 0 by the schema), 4 not covered, 49 not machine-checkable.
@@ -5285,15 +5315,11 @@ shall |  | Not machine-checkable (n/m*) |  |
 
 
 
-Not listed:&#x20;
 
-54
-&#x20;sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
-
-
-
+Not listed: 54 sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
 
 ## [#](#2017)2017
+
 
 
 Shall and shall not: 0 of 4 checkable requirements covered (0 by rules, 0 by the schema), 4 not covered, 28 not machine-checkable.
@@ -5370,15 +5396,11 @@ shall |  | Not machine-checkable (n/m*) |  |
 
 
 
-Not listed:&#x20;
 
-33
-&#x20;sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
-
-
-
+Not listed: 33 sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
 
 ## [#](#2014)2014
+
 
 
 Shall and shall not: 0 of 2 checkable requirements covered (0 by rules, 0 by the schema), 2 not covered, 4 not machine-checkable.
@@ -5403,10 +5425,9 @@ shall |  | Not machine-checkable (n/m*) |  |
 
 
 
-Not listed:&#x20;
 
-9
-&#x20;sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
+Not listed: 9 sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
+
 
 
 
@@ -5445,6 +5466,7 @@ Test packages: 2 of 4 rules have a test package (counted per edition).
 | `ST2067-102:2014:4.2/PixelValueOutOfRange` ✓ | error | Interpretation: |  | [`mutations/st2067-102-2014/pixel-value-out-of-range`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-102-2014/pixel-value-out-of-range.toml) |
 
 
+
 ## Tests per rule
 
 The tests that assert each rule named above fires, in any edition. Which
@@ -5469,14 +5491,14 @@ url: /imferno/beta/reference/requirements/st2067-103.md
 
 > For AI agents: the complete documentation index is available at /imferno/beta/llms.txt, the full documentation bundle is available at /imferno/beta/llms-full.txt.
 
-
 # ST 2067-103 OPL Audio Macros
-
 
 Interoperable Master Format — Output Profile List — Common Audio Definition and Macros.
 
 - [2014](#2014): 3 of 9 checkable covered · 1 not machine-checkable
 - [2021](#2021): 3 of 9 checkable covered · 1 not machine-checkable
+
+
 
 
 
@@ -5494,8 +5516,8 @@ Each rule a requirement names links to the rule under [Rules](#rules).
 
 
 
-
 ## [#](#2021)2021
+
 
 
 Shall and shall not: 3 of 9 checkable requirements covered (3 by rules, 0 by the schema), 6 not covered, 1 not machine-checkable.
@@ -5528,15 +5550,11 @@ shall |  | Not covered | Tests: [8 tests](#tests-per-rule) |
 
 
 
-Not listed:&#x20;
 
-9
-&#x20;sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
-
-
-
+Not listed: 9 sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
 
 ## [#](#2014)2014
+
 
 
 Shall and shall not: 3 of 9 checkable requirements covered (3 by rules, 0 by the schema), 6 not covered, 1 not machine-checkable.
@@ -5569,10 +5587,9 @@ shall |  | Not covered | Tests: [8 tests](#tests-per-rule) |
 
 
 
-Not listed:&#x20;
 
-9
-&#x20;sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
+Not listed: 9 sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
+
 
 
 
@@ -5606,6 +5623,7 @@ Test packages: 3 of 6 rules have a test package (counted per edition).
 | `ST2067-103:2014:6.2/AudioRoutingStructure` ✓ | error | Interpretation: |  | — |
 | `ST2067-103:2014:6.2.1/DuplicateOutputChannelHandle` ✓ | error |  |  | — |
 | `ST2067-103:2014:6.3.3/DuplicateInputEntityHandle` ✓ | error |  |  | — |
+
 
 
 ## Tests per rule
@@ -5648,15 +5666,15 @@ url: /imferno/beta/reference/requirements/st2067-2.md
 
 > For AI agents: the complete documentation index is available at /imferno/beta/llms.txt, the full documentation bundle is available at /imferno/beta/llms-full.txt.
 
-
 # ST 2067-2 Core Constraints
-
 
 Interoperable Master Format — Core Constraints.
 
 - [2013](#2013): 69 of 87 checkable covered · 17 not machine-checkable (+ ST 2067-5:2013 via §5.1.1: 42 of 65)
 - [2016](#2016): 94 of 115 checkable covered · 17 not machine-checkable (+ ST 2067-5:2013 via §5.1.1: 42 of 65)
 - [2020](#2020): 93 of 113 checkable covered · 17 not machine-checkable (+ ST 2067-5:2020 via §5.1.1: 46 of 68)
+
+
 
 
 
@@ -5674,8 +5692,8 @@ Each rule a requirement names links to the rule under [Rules](#rules).
 
 
 
-
 ## [#](#2020)2020
+
 
 
 Shall and shall not: 93 of 113 checkable requirements covered (91 by rules, 2 by the schema), 20 not covered, 17 not machine-checkable.
@@ -5964,15 +5982,11 @@ shall not |  | Covered | Tests: [1 test](#tests-per-rule) |
 
 
 
-Not listed:&#x20;
 
-33
-&#x20;sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
-
-
-
+Not listed: 33 sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
 
 ## [#](#2016)2016
+
 
 
 Shall and shall not: 94 of 115 checkable requirements covered (92 by rules, 2 by the schema), 21 not covered, 17 not machine-checkable.
@@ -6265,15 +6279,11 @@ shall not |  | Covered | Tests: [1 test](#tests-per-rule) |
 
 
 
-Not listed:&#x20;
 
-31
-&#x20;sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
-
-
-
+Not listed: 31 sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
 
 ## [#](#2013)2013
+
 
 
 Shall and shall not: 69 of 87 checkable requirements covered (68 by rules, 1 by the schema), 18 not covered, 17 not machine-checkable.
@@ -6502,10 +6512,8 @@ shall |  | Covered | Tests: [2 tests, edition not named](#tests-per-rule) |
 
 
 
-Not listed:&#x20;
 
-25
-&#x20;sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
+Not listed: 25 sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
 
 
 
@@ -6524,6 +6532,7 @@ edition, so no requirement of that edition names them.
 | [`ST2067-2/VirtualTrackEditRate`](#ST2067-2/VirtualTrackEditRate) |  |
 | [`ST2067-2/SoundEssenceCodingPresent`](#ST2067-2/SoundEssenceCodingPresent) |  |
 | [`ST2067-2/PackingListsDisagreeOnAsset`](#ST2067-2/PackingListsDisagreeOnAsset) |  |
+
 
 
 ## Rules
@@ -6959,6 +6968,7 @@ Test packages: 127 of 405 rules have a test package (counted per edition).
 | `ST2067-2:2013:5.3.3/SoundEssenceCodingPresent` ✓ | warning | Interpretation: |  | — |
 | `ST2067-2:2013:5.3.6.6/MCALabelNotPerTable8` ✓ | error | Interpretation: |  | — |
 | `ST2067-2:2013:5.3.6.6/SoundfieldGroupChannelNotMember` ✓ | error | Interpretation: |  | — |
+
 
 
 ## Tests per rule
@@ -7719,14 +7729,14 @@ url: /imferno/beta/reference/requirements/st2067-20.md
 
 > For AI agents: the complete documentation index is available at /imferno/beta/llms.txt, the full documentation bundle is available at /imferno/beta/llms-full.txt.
 
-
 # ST 2067-20 Application #2
-
 
 Interoperable Master Format — Application #2.
 
 - [2013](#2013): 46 of 63 checkable covered · 6 not machine-checkable (+ ST 2067-2:2013 via §4.1: 69 of 87)
 - [2016](#2016): 47 of 63 checkable covered · 6 not machine-checkable (+ ST 2067-2:2016 via §4.1: 94 of 115)
+
+
 
 
 
@@ -7744,8 +7754,8 @@ Each rule a requirement names links to the rule under [Rules](#rules).
 
 
 
-
 ## [#](#2016)2016
+
 
 
 Shall and shall not: 47 of 63 checkable requirements covered (47 by rules, 0 by the schema), 16 not covered, 6 not machine-checkable.
@@ -7896,15 +7906,11 @@ shall |  | Covered | Tests: [1 test](#tests-per-rule) |
 
 
 
-Not listed:&#x20;
 
-11
-&#x20;sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
-
-
-
+Not listed: 11 sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
 
 ## [#](#2013)2013
+
 
 
 Shall and shall not: 46 of 63 checkable requirements covered (46 by rules, 0 by the schema), 17 not covered, 6 not machine-checkable.
@@ -8055,10 +8061,9 @@ shall |  | Covered | Tests: [2 tests](#tests-per-rule) |
 
 
 
-Not listed:&#x20;
 
-11
-&#x20;sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
+Not listed: 11 sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
+
 
 
 
@@ -8191,6 +8196,7 @@ Test packages: 50 of 105 rules have a test package (counted per edition).
 | `ST2067-20:2013:5.1.4.1/FrameNotOneCodestream` ✓ | error | Interpretation: |  | [`mutations/st2067-20-2013/frame-not-one-codestream`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-20-2013/frame-not-one-codestream.toml) |
 | `ST2067-20:2013:6.1.2/CodestreamSubDescriptorMismatch` ✓ | error | Interpretation: |  | — |
 | `ST2067-20:2013:6.1.2.3.1/ComponentDepthValue` ✓ | error | Interpretation: |  | [`mutations/st2067-20-2013/component-depth-value`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-20-2013/component-depth-value.toml) |
+
 
 
 ## Tests per rule
@@ -8422,15 +8428,15 @@ url: /imferno/beta/reference/requirements/st2067-201.md
 
 > For AI agents: the complete documentation index is available at /imferno/beta/llms.txt, the full documentation bundle is available at /imferno/beta/llms-full.txt.
 
-
 # ST 2067-201 IAB
-
 
 Interoperable Master Format — Immersive Audio Bitstream Level 0 Plug-in.
 
 - [2019](#2019): 36 of 37 checkable covered · 3 not machine-checkable
 - [2021](#2021): 35 of 36 checkable covered · 3 not machine-checkable
 - [2026](#2026): 40 of 41 checkable covered · 3 not machine-checkable
+
+
 
 
 
@@ -8448,8 +8454,8 @@ Each rule a requirement names links to the rule under [Rules](#rules).
 
 
 
-
 ## [#](#2026)2026
+
 
 
 Shall and shall not: 40 of 41 checkable requirements covered (40 by rules, 0 by the schema), 1 not covered, 3 not machine-checkable.
@@ -8566,15 +8572,11 @@ should |  | Covered | Tests: [1 test](#tests-per-rule) |
 
 
 
-Not listed:&#x20;
 
-7
-&#x20;sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
-
-
-
+Not listed: 7 sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
 
 ## [#](#2021)2021
+
 
 
 Shall and shall not: 35 of 36 checkable requirements covered (35 by rules, 0 by the schema), 1 not covered, 3 not machine-checkable.
@@ -8677,15 +8679,11 @@ shall not |  | Covered | Tests: [1 test, edition not named](#tests-per-rule) |
 
 
 
-Not listed:&#x20;
 
-8
-&#x20;sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
-
-
-
+Not listed: 8 sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
 
 ## [#](#2019)2019
+
 
 
 Shall and shall not: 36 of 37 checkable requirements covered (36 by rules, 0 by the schema), 1 not covered, 3 not machine-checkable.
@@ -8790,10 +8788,9 @@ shall not |  | Covered | Tests: [1 test, edition not named](#tests-per-rule) |
 
 
 
-Not listed:&#x20;
 
-7
-&#x20;sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
+Not listed: 7 sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
+
 
 
 
@@ -8992,6 +8989,7 @@ Test packages: 71 of 166 rules have a test package (counted per edition).
 | `ST2067-201:2019:5.9/ReferenceItemMissing` ✓ | warning | Interpretation: |  | — |
 | `ST2067-201:2019:5.10.3/SoundfieldLabelItemMissing` ✓ | warning | Interpretation: |  | — |
 | `ST2067-201:2019:B/ConformsToSpecificationsRepeated` ✓ | error | Interpretation: |  | — |
+
 
 
 ## Tests per rule
@@ -9316,13 +9314,13 @@ url: /imferno/beta/reference/requirements/st2067-202.md
 
 > For AI agents: the complete documentation index is available at /imferno/beta/llms.txt, the full documentation bundle is available at /imferno/beta/llms-full.txt.
 
-
 # ST 2067-202 ISXD
-
 
 Interoperable Master Format — Isochronous Stream of XML Documents (ISXD) Plug-in.
 
 - [2023](#2023): 14 of 31 checkable covered
+
+
 
 
 
@@ -9340,8 +9338,8 @@ Each rule a requirement names links to the rule under [Rules](#rules).
 
 
 
-
 ## [#](#2023)2023
+
 
 
 Shall and shall not: 14 of 31 checkable requirements covered (14 by rules, 0 by the schema), 17 not covered, 0 not machine-checkable.
@@ -9416,10 +9414,9 @@ shall |  | Not covered |  |
 
 
 
-Not listed:&#x20;
 
-5
-&#x20;sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
+Not listed: 5 sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
+
 
 
 
@@ -9457,6 +9454,7 @@ Test packages: 12 of 15 rules have a test package (counted per edition).
 | `ST2067-202:2023:5.3/DocumentNotXml` ✓ | error | Interpretation: |  | [`mutations/st2067-202-2023/document-not-xml`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-202-2023/document-not-xml.toml) |
 | `ST2067-202:2023:5.3/DocumentRootNotIdentical` ✓ | error | Interpretation: |  | [`mutations/st2067-202-2023/document-root-not-identical`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-202-2023/document-root-not-identical.toml) |
 | `ST2067-202:2023:8.3/DocumentNamespaceMismatch` ✓ | error | Interpretation: |  | [`mutations/st2067-202-2023/document-namespace-mismatch`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-202-2023/document-namespace-mismatch.toml) |
+
 
 
 ## Tests per rule
@@ -9538,13 +9536,13 @@ url: /imferno/beta/reference/requirements/st2067-203.md
 
 > For AI agents: the complete documentation index is available at /imferno/beta/llms.txt, the full documentation bundle is available at /imferno/beta/llms-full.txt.
 
-
 # ST 2067-203 S-ADM
-
 
 Interoperable Master Format — Audio with Frame-based S-ADM Metadata Plug-in.
 
 - [2023](#2023): 31 of 54 checkable covered · 2 not machine-checkable
+
+
 
 
 
@@ -9562,8 +9560,8 @@ Each rule a requirement names links to the rule under [Rules](#rules).
 
 
 
-
 ## [#](#2023)2023
+
 
 
 Shall and shall not: 31 of 54 checkable requirements covered (31 by rules, 0 by the schema), 23 not covered, 2 not machine-checkable.
@@ -9704,10 +9702,8 @@ shall not |  | Covered | Tests: [2 tests](#tests-per-rule) |
 
 
 
-Not listed:&#x20;
 
-15
-&#x20;sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
+Not listed: 15 sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
 
 
 
@@ -9720,6 +9716,7 @@ edition, so no requirement of that edition names them.
 | --- | --- |
 | [`ST2067-203/ContainerConstraintsSubDescriptorMissing`](#ST2067-203/ContainerConstraintsSubDescriptorMissing) |  |
 | [`ST2067-203/SADMSubDescriptorMismatch`](#ST2067-203/SADMSubDescriptorMismatch) |  |
+
 
 
 ## Rules
@@ -9778,6 +9775,7 @@ Test packages: 37 of 38 rules have a test package (counted per edition).
 | `ST2067-203:2023:6.3.3/AudioSampleRateNotHomogeneous` ✓ | error | Interpretation: |  | [`mutations/st2067-203-2023/audio-sample-rate-not-homogeneous`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-203-2023/audio-sample-rate-not-homogeneous.toml) |
 | `ST2067-203:2023:6.3.5.3/SoundfieldGroupLinkIdNotInTrackFile` ✓ | error | Interpretation: |  | [`mutations/st2067-203-2023/soundfield-group-link-id-not-in-track-file`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-203-2023/soundfield-group-link-id-not-in-track-file.toml) |
 | `ST2067-203:2023:7.2.2/OperationalModeALabelItems` ✓ | error | Interpretation: |  | [`mutations/st2067-203-2023/operational-mode-a-label-items`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-203-2023/operational-mode-a-label-items.toml) |
+
 
 
 ## Tests per rule
@@ -9945,13 +9943,13 @@ url: /imferno/beta/reference/requirements/st2067-204.md
 
 > For AI agents: the complete documentation index is available at /imferno/beta/llms.txt, the full documentation bundle is available at /imferno/beta/llms-full.txt.
 
-
 # ST 2067-204 ADM
-
 
 Interoperable Master Format — Audio with ADM Metadata Plug-in.
 
 - [2026-05](#2026-05): 16 of 39 checkable covered · 2 not machine-checkable
+
+
 
 
 
@@ -9969,8 +9967,8 @@ Each rule a requirement names links to the rule under [Rules](#rules).
 
 
 
-
 ## [#](#2026-05)2026-05
+
 
 
 Shall and shall not: 16 of 39 checkable requirements covered (16 by rules, 0 by the schema), 23 not covered, 2 not machine-checkable.
@@ -10077,10 +10075,9 @@ shall not |  | Not covered |  |
 
 
 
-Not listed:&#x20;
 
-15
-&#x20;sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
+Not listed: 15 sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
+
 
 
 
@@ -10120,6 +10117,7 @@ Test packages: 14 of 17 rules have a test package (counted per edition).
 | `ST2067-204:2026-05:5.4.1/ForbiddenMCASubDescriptor` ✓ | error | Interpretation: |  | [`mutations/st2067-204-2026-05/forbidden-mca-sub-descriptor`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-204-2026-05/forbidden-mca-sub-descriptor.toml) |
 | `ST2067-204:2026-05:6.3.2/ResourceEditRateNotTrackFile` ✓ | error | Interpretation: |  | [`mutations/st2067-204-2026-05/resource-edit-rate-not-track-file`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-204-2026-05/resource-edit-rate-not-track-file.toml) |
 | `ST2067-204:2026-05:6.3.3/AudioSampleRateNotHomogeneous` ✓ | error | Interpretation: |  | — |
+
 
 
 ## Tests per rule
@@ -10196,9 +10194,7 @@ url: /imferno/beta/reference/requirements/st2067-21.md
 
 > For AI agents: the complete documentation index is available at /imferno/beta/llms.txt, the full documentation bundle is available at /imferno/beta/llms-full.txt.
 
-
 # ST 2067-21 Application #2E
-
 
 Interoperable Master Format — Application #2E.
 
@@ -10207,6 +10203,8 @@ Interoperable Master Format — Application #2E.
 - [2020](#2020): 60 of 67 checkable covered · 14 not machine-checkable (+ ST 2067-2:2020 via §4.1: 93 of 113)
 - [2023](#2023): 78 of 88 checkable covered · 14 not machine-checkable (+ ST 2067-2:2020 via §4.1: 93 of 113)
 - [2026](#2026): 77 of 87 checkable covered · 14 not machine-checkable (+ ST 2067-2:2020 via §5.1: 93 of 113)
+
+
 
 
 
@@ -10224,8 +10222,8 @@ Each rule a requirement names links to the rule under [Rules](#rules).
 
 
 
-
 ## [#](#2026)2026
+
 
 
 Shall and shall not: 77 of 87 checkable requirements covered (76 by rules, 1 by the schema), 10 not covered, 14 not machine-checkable.
@@ -10448,15 +10446,11 @@ should |  | Covered | Tests: [2 tests](#tests-per-rule) |
 
 
 
-Not listed:&#x20;
 
-15
-&#x20;sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
-
-
-
+Not listed: 15 sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
 
 ## [#](#2023)2023
+
 
 
 Shall and shall not: 78 of 88 checkable requirements covered (77 by rules, 1 by the schema), 10 not covered, 14 not machine-checkable.
@@ -10679,15 +10673,11 @@ shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
 
 
 
-Not listed:&#x20;
 
-15
-&#x20;sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
-
-
-
+Not listed: 15 sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
 
 ## [#](#2020)2020
+
 
 
 Shall and shall not: 60 of 67 checkable requirements covered (59 by rules, 1 by the schema), 7 not covered, 14 not machine-checkable.
@@ -10866,15 +10856,11 @@ shall |  | Not machine-checkable (n/m*) |  |
 
 
 
-Not listed:&#x20;
 
-15
-&#x20;sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
-
-
-
+Not listed: 15 sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
 
 ## [#](#2016)2016
+
 
 
 Shall and shall not: 12 of 17 checkable requirements covered (11 by rules, 1 by the schema), 5 not covered, 5 not machine-checkable.
@@ -10935,15 +10921,11 @@ shall |  | Not machine-checkable (n/m*) |  |
 
 
 
-Not listed:&#x20;
 
-9
-&#x20;sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
-
-
-
+Not listed: 9 sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
 
 ## [#](#2014)2014
+
 
 
 Shall and shall not: 5 of 6 checkable requirements covered (5 by rules, 0 by the schema), 1 not covered, 0 not machine-checkable.
@@ -10968,10 +10950,9 @@ shall |  | Covered | Tests: [3 tests, edition not named](#tests-per-rule) |
 
 
 
-Not listed:&#x20;
 
-3
-&#x20;sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
+Not listed: 3 sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
+
 
 
 
@@ -11323,6 +11304,7 @@ Test packages: 90 of 309 rules have a test package (counted per edition).
 | `ST2067-21:2014:6.1.4/ColorRange` ✓ | error |  |  | — |
 | `ST2067-21:2014:7/ApplicationIdentification` ✓ | error |  |  | — |
 | `ST2067-21:2014:7/AppIdMismatch` ✓ | warning | Interpretation: |  | — |
+
 
 
 ## Tests per rule
@@ -11800,15 +11782,15 @@ url: /imferno/beta/reference/requirements/st2067-3.md
 
 > For AI agents: the complete documentation index is available at /imferno/beta/llms.txt, the full documentation bundle is available at /imferno/beta/llms-full.txt.
 
-
 # ST 2067-3 Composition Playlist
-
 
 Interoperable Master Format — Composition Playlist.
 
 - [2013](#2013): 38 of 49 checkable covered · 21 not machine-checkable
 - [2016](#2016): 40 of 50 checkable covered · 21 not machine-checkable
 - [2020](#2020): 42 of 51 checkable covered · 22 not machine-checkable
+
+
 
 
 
@@ -11826,8 +11808,8 @@ Each rule a requirement names links to the rule under [Rules](#rules).
 
 
 
-
 ## [#](#2020)2020
+
 
 
 Shall and shall not: 42 of 51 checkable requirements covered (37 by rules, 5 by the schema), 9 not covered, 22 not machine-checkable.
@@ -11988,15 +11970,11 @@ should |  | Not covered |  |
 
 
 
-Not listed:&#x20;
 
-63
-&#x20;sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
-
-
-
+Not listed: 63 sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
 
 ## [#](#2016)2016
+
 
 
 Shall and shall not: 40 of 50 checkable requirements covered (35 by rules, 5 by the schema), 10 not covered, 21 not machine-checkable.
@@ -12153,15 +12131,11 @@ should |  | Not covered |  |
 
 
 
-Not listed:&#x20;
 
-61
-&#x20;sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
-
-
-
+Not listed: 61 sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
 
 ## [#](#2013)2013
+
 
 
 Shall and shall not: 38 of 49 checkable requirements covered (33 by rules, 5 by the schema), 11 not covered, 21 not machine-checkable.
@@ -12316,10 +12290,9 @@ should |  | Not covered |  |
 
 
 
-Not listed:&#x20;
 
-63
-&#x20;sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
+Not listed: 63 sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
+
 
 
 
@@ -12496,6 +12469,7 @@ Test packages: 35 of 144 rules have a test package (counted per edition).
 | `ST2067-3:2013:6.12.3/KeyIdMissing` ✓ | error | Interpretation: |  | — |
 | `ST2067-3:2013:6.1.12/CompositionEditRateZero` ✓ | error | Interpretation: |  | — |
 | `ST2067-3:2013:6.11.3/ResourceEditRateZero` ✓ | error | Interpretation: |  | — |
+
 
 
 ## Tests per rule
@@ -12794,14 +12768,14 @@ url: /imferno/beta/reference/requirements/st2067-5.md
 
 > For AI agents: the complete documentation index is available at /imferno/beta/llms.txt, the full documentation bundle is available at /imferno/beta/llms-full.txt.
 
-
 # ST 2067-5 Essence Component
-
 
 Interoperable Master Format — Essence Component.
 
 - [2013](#2013): 42 of 65 checkable covered · 2 not machine-checkable
 - [2020](#2020): 46 of 68 checkable covered · 2 not machine-checkable
+
+
 
 
 
@@ -12819,8 +12793,8 @@ Each rule a requirement names links to the rule under [Rules](#rules).
 
 
 
-
 ## [#](#2020)2020
+
 
 
 Shall and shall not: 46 of 68 checkable requirements covered (46 by rules, 0 by the schema), 22 not covered, 2 not machine-checkable.
@@ -12985,15 +12959,11 @@ shall |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 
 
 
-Not listed:&#x20;
 
-25
-&#x20;sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
-
-
-
+Not listed: 25 sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
 
 ## [#](#2013)2013
+
 
 
 Shall and shall not: 42 of 65 checkable requirements covered (42 by rules, 0 by the schema), 23 not covered, 2 not machine-checkable.
@@ -13152,10 +13122,9 @@ shall |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 
 
 
-Not listed:&#x20;
 
-20
-&#x20;sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
+Not listed: 20 sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
+
 
 
 
@@ -13275,6 +13244,7 @@ Test packages: 48 of 92 rules have a test package (counted per edition).
 | `ST2067-5:2013:5.3/MaterialPackageSourceClipNotSingle` ✓ | error | Interpretation: |  | — |
 | `ST2067-5:2013:5.3/MaterialPackageDurationMismatch` ✓ | error | Interpretation: |  | — |
 | `ST2067-5:2013:5.3/EssenceDescriptorMissing` ✓ | error | Interpretation: |  | — |
+
 
 
 ## Tests per rule
@@ -13566,13 +13536,13 @@ url: /imferno/beta/reference/requirements/st2067-50.md
 
 > For AI agents: the complete documentation index is available at /imferno/beta/llms.txt, the full documentation bundle is available at /imferno/beta/llms-full.txt.
 
-
 # ST 2067-50 Application #5 ACES
-
 
 Interoperable Master Format — Application #5 ACES.
 
 - [2018](#2018): 30 of 47 checkable covered · 7 not machine-checkable (+ ST 2067-2:2016 via §5.1: 94 of 115) (+ ST 2065-5:2016 via §5.2: 31 of 45)
+
+
 
 
 
@@ -13590,8 +13560,8 @@ Each rule a requirement names links to the rule under [Rules](#rules).
 
 
 
-
 ## [#](#2018)2018
+
 
 
 Shall and shall not: 30 of 47 checkable requirements covered (30 by rules, 0 by the schema), 17 not covered, 7 not machine-checkable.
@@ -13712,10 +13682,9 @@ shall |  | Covered | Tests: [1 test](#tests-per-rule) |
 
 
 
-Not listed:&#x20;
 
-20
-&#x20;sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
+Not listed: 20 sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
+
 
 
 
@@ -13768,6 +13737,7 @@ Test packages: 26 of 30 rules have a test package (counted per edition).
 | `ST2067-50:2018:B.2/TargetFramePng` ✓ | error | Interpretation: |  | [`mutations/st2067-50-2018/target-frame-png`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-50-2018/target-frame-png.toml) |
 | `ST2067-50:2018:C.1/TargetFrameTiffHeader` ✓ | error | Interpretation: |  | [`mutations/st2067-50-2018/target-frame-tiff-header`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-50-2018/target-frame-tiff-header.toml) |
 | `ST2067-50:2018:C.2/TargetFrameTiffFields` ✓ | error | Interpretation: |  | [`mutations/st2067-50-2018/target-frame-tiff-fields`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-50-2018/target-frame-tiff-fields.toml) |
+
 
 
 ## Tests per rule
@@ -13921,21 +13891,79 @@ url: /imferno/beta/reference/requirements/st2067-8.md
 
 > For AI agents: the complete documentation index is available at /imferno/beta/llms.txt, the full documentation bundle is available at /imferno/beta/llms-full.txt.
 
-
 # ST 2067-8 Common Audio Labels
-
 
 Interoperable Master Format — Common Audio Labels.
 
-
-Editions: 2013. **Partial.** 
-
-There is no requirement list for this standard yet, so its requirements are not counted.
+- [2013](#2013): 0 of 3 checkable covered
 
 
 
 
 
+
+
+Below, every requirement of each edition of ST 2067-8, counted as described under
+[Requirement coverage](/imferno/beta/reference/standards.md#requirement-coverage), and how
+imferno covers it. The descriptions are imferno's own short summaries;
+the standard is the authority. The Tests line under the rules counts the tests that
+assert the requirement's rules fire, naming that edition or no edition;
+[Tests per rule](#tests-per-rule) lists them (see
+[How to verify](/imferno/beta/reference/standards.md#how-to-verify)). n/m\* = not machine-checkable:
+no software can check it from the delivered files, so it is not counted as checkable.
+Each rule a requirement names links to the rule under [Rules](#rules).
+
+
+
+## [#](#2013)2013
+
+
+
+Shall and shall not: 0 of 3 checkable requirements covered (0 by rules, 0 by the schema), 3 not covered, 0 not machine-checkable.
+Should and should not: 0 of 0 checkable covered, 0 not covered, 0 not machine-checkable.
+Tests: 0 of 0 requirements checked by rules have a test that asserts each of their rules fires; in 0 of them the tests name this edition. The document: [ST 2067-8:2013 on pub.smpte.org](https://pub.smpte.org/doc/st2067-8/20130829-pub/).
+
+| Clause | Requirement | Status | Rules or reason |
+| --- | --- | --- | --- |
+| 5.2 #1
+shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
+| 6 #2
+shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
+| 7 #2
+shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
+
+
+
+
+
+Not listed: 7 sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
+
+
+
+
+
+## Rules
+
+Every rule imferno reports for this standard, per edition: its code, the
+severity it has unless [configured](/imferno/beta/guide/config.md) otherwise, what it
+reports, and the requirements above that it checks (or of the other
+standards that name it), and its test package: the recipe of a generated
+package with exactly that fault (see
+[How imferno is tested](/imferno/beta/guide/testing.md#test-packages)), or why it has none.
+`✓` marks a rule checked against that edition's text; `†` a clause known or
+suspected to be wrong. [Rule Codes](/imferno/beta/reference/codes.md) lists every code of
+every standard.
+
+
+
+## Tests per rule
+
+The tests that assert each rule named above fires, in any edition. Which
+edition a test names is in [traceability.json](../../traceability.json).
+
+`ST2067-2/MCALabelNotPerTable8`: 1 test
+
+`crates/imferno-core/src/mxf/audio_mca.rs:st2067_8_labels_follow_table_8`
 
 
 ---
@@ -13944,13 +13972,13 @@ url: /imferno/beta/reference/requirements/st2067-9.md
 
 > For AI agents: the complete documentation index is available at /imferno/beta/llms.txt, the full documentation bundle is available at /imferno/beta/llms-full.txt.
 
-
 # ST 2067-9 Sidecar Composition Map
-
 
 Interoperable Master Format — Sidecar Composition Map.
 
 - [2018](#2018): 13 of 14 checkable covered · 5 not machine-checkable
+
+
 
 
 
@@ -13968,8 +13996,8 @@ Each rule a requirement names links to the rule under [Rules](#rules).
 
 
 
-
 ## [#](#2018)2018
+
 
 
 Shall and shall not: 13 of 14 checkable requirements covered (11 by rules, 2 by the schema), 1 not covered, 5 not machine-checkable.
@@ -14024,10 +14052,9 @@ shall |  | Covered | Tests: [2 tests](#tests-per-rule) |
 
 
 
-Not listed:&#x20;
 
-3
-&#x20;sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
+Not listed: 3 sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
+
 
 
 
@@ -14061,6 +14088,7 @@ Test packages: 10 of 11 rules have a test package (counted per edition).
 | `ST2067-9:2018:8/SidecarAssetNotFound` ✓ | error | Interpretation: |  | [`mutations/st2067-9-2018/sidecar-asset-not-found`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-9-2018/sidecar-asset-not-found.toml) |
 | `ST2067-9:2018:7.3.1.1/CplNotFound` ✓ | warning |  |  | [`mutations/st2067-9-2018/cpl-not-found`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-9-2018/cpl-not-found.toml) |
 | `ST2067-9:2018:7.3.1.1/DuplicateCplId` ✓ | error |  |  | [`mutations/st2067-9-2018/duplicate-cpl-id`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-9-2018/duplicate-cpl-id.toml) |
+
 
 
 ## Tests per rule
@@ -14132,16 +14160,17 @@ url: /imferno/beta/reference/requirements/st377-1.md
 
 > For AI agents: the complete documentation index is available at /imferno/beta/llms.txt, the full documentation bundle is available at /imferno/beta/llms-full.txt.
 
-
 # ST 377-1 MXF File Format
 
-
 Material Exchange Format (MXF) — File Format Specification.
+
 
 
 Editions: 2011, 2019. **Partial.** 
 
 There is no requirement list for this standard yet, so its requirements are not counted.
+
+
 
 
 
@@ -14235,22 +14264,278 @@ Test packages: 30 of 62 rules have a test package (counted per edition).
 
 
 
+
 ---
 url: /imferno/beta/reference/requirements/st377-4.md
 ---
 
 > For AI agents: the complete documentation index is available at /imferno/beta/llms.txt, the full documentation bundle is available at /imferno/beta/llms-full.txt.
 
-
 # ST 377-4 MXF Audio Labeling
-
 
 MXF Multichannel Audio Labeling Framework.
 
+- [2012](#2012): 2 of 24 checkable covered · 16 not machine-checkable
+- [2021](#2021): 2 of 31 checkable covered · 15 not machine-checkable
 
-Editions: 2012, 2021. **Partial.** 
 
-There is no requirement list for this standard yet, so its requirements are not counted.
+
+
+
+
+
+Below, every requirement of each edition of ST 377-4, counted as described under
+[Requirement coverage](/imferno/beta/reference/standards.md#requirement-coverage), and how
+imferno covers it. The descriptions are imferno's own short summaries;
+the standard is the authority. The Tests line under the rules counts the tests that
+assert the requirement's rules fire, naming that edition or no edition;
+[Tests per rule](#tests-per-rule) lists them (see
+[How to verify](/imferno/beta/reference/standards.md#how-to-verify)). n/m\* = not machine-checkable:
+no software can check it from the delivered files, so it is not counted as checkable.
+Each rule a requirement names links to the rule under [Rules](#rules).
+
+
+
+## [#](#2021)2021
+
+
+
+Shall and shall not: 2 of 31 checkable requirements covered (2 by rules, 0 by the schema), 29 not covered, 15 not machine-checkable.
+Should and should not: 0 of 5 checkable covered, 5 not covered, 3 not machine-checkable.
+Tests: 2 of 2 requirements checked by rules have a test that asserts each of their rules fires; in 1 of them the tests name this edition. The document: [ST 377-4:2021 on pub.smpte.org](https://pub.smpte.org/doc/st377-4/20210205-pub/).
+
+| Clause | Requirement | Status | Rules or reason |
+| --- | --- | --- | --- |
+| 5.1.1.1 #1
+shall |  | Not machine-checkable (n/m*) |  |
+| 5.1.1.1 #2
+shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
+| 5.1.1.1 #3
+shall |  | Not machine-checkable (n/m*) | Tests: [1 test](#tests-per-rule) |
+| 5.1.1.1 #4
+shall not |  | Not machine-checkable (n/m*) |  |
+| 5.1.1.1 #5
+shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
+| 5.1.2.1 #1
+shall |  | Not machine-checkable (n/m*) |  |
+| 5.1.2.1 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 5.1.2.1 #3
+shall |  | Not machine-checkable (n/m*) |  |
+| 5.1.2.1 #4
+shall not |  | Not machine-checkable (n/m*) |  |
+| 5.1.2.1 #5
+shall |  | Covered | Tests: [1 test](#tests-per-rule) |
+| 5.1.3.1 #1
+should |  | Not machine-checkable (n/m*) |  |
+| 5.1.3.1 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 5.1.3.1 #3
+shall |  | Not covered |  |
+| 6.1 #1
+shall |  | Not covered |  |
+| 6.1 #2
+shall |  | Not covered |  |
+| 6.1 #3
+shall |  | Not covered |  |
+| 6.1 #4
+shall |  | Not covered | Tests: [2 tests, edition not named](#tests-per-rule) |
+| 6.2 #1
+shall |  | Not covered |  |
+| 6.2 #2
+shall |  | Not covered |  |
+| 6.2 #3
+shall |  | Not covered |  |
+| 6.3 #1
+shall |  | Not covered | Tests: [None](#tests-per-rule) |
+| 6.3 #2
+shall |  | Not covered | Tests: [4 tests](#tests-per-rule) |
+| 6.3 #3
+shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
+| 6.3.1 #1
+shall |  | Not covered | Tests: [2 tests](#tests-per-rule) |
+| 6.3.2 #1
+shall |  | Not covered | Tests: [1 test, edition not named](#tests-per-rule) |
+| 6.3.3 #1
+shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
+| 6.3.3 #2
+should |  | Not machine-checkable (n/m*) |  |
+| 6.3.5 #1
+shall |  | Not machine-checkable (n/m*) | Tests: [1 test](#tests-per-rule) |
+| 6.3.6 #1
+should |  | Not machine-checkable (n/m*) |  |
+| 6.3.6 #2
+shall not |  | Not machine-checkable (n/m*) |  |
+| 6.3.8 #1
+should |  | Not covered | Tests: [1 test, not for every rule](#tests-per-rule) |
+| 6.3.9 #1
+should |  | Not covered |  |
+| 6.3.12 #1
+shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
+| 6.3.12 #2
+should |  | Not covered |  |
+| 6.3.13 #1
+should not |  | Not covered |  |
+| 6.3.13 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 6.3.14 #1
+should not |  | Not covered |  |
+| 6.3.14 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 6.3.15 #1
+shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
+| 6.3.16 #1
+shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
+| 6.3.18 #1
+shall |  | Not machine-checkable (n/m*) |  |
+| 6.3.19 #1
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
+| 6.3.20 #1
+shall |  | Not machine-checkable (n/m*) |  |
+| 6.3.20 #2
+shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
+| 6.3.20 #3
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
+| 6.3.21 #1
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
+| 6.3.21 #2
+shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
+| 6.3.21 #3
+shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
+| 6.4 #1
+shall |  | Not covered | Tests: [4 tests](#tests-per-rule) |
+| 6.4.1 #1
+shall |  | Not machine-checkable (n/m*) | Tests: [1 test](#tests-per-rule) |
+| 6.4.1 #2
+shall |  | Covered | Tests: [2 tests, edition not named](#tests-per-rule) |
+| 6.5 #1
+shall |  | Not covered | Tests: [4 tests](#tests-per-rule) |
+| 6.5.1 #1
+shall |  | Not covered |  |
+| 6.6 #1
+shall |  | Not covered | Tests: [4 tests](#tests-per-rule) |
+
+
+
+
+
+Not listed: 10 sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
+
+## [#](#2012)2012
+
+
+
+Shall and shall not: 2 of 24 checkable requirements covered (2 by rules, 0 by the schema), 22 not covered, 16 not machine-checkable.
+Should and should not: 0 of 2 checkable covered, 2 not covered, 2 not machine-checkable.
+Tests: 2 of 2 requirements checked by rules have a test that asserts each of their rules fires; in 0 of them the tests name this edition. The document: [ST 377-4:2012 on pub.smpte.org](https://pub.smpte.org/doc/st377-4/20120314-pub/).
+
+| Clause | Requirement | Status | Rules or reason |
+| --- | --- | --- | --- |
+| 5.1.1 #1
+shall |  | Not machine-checkable (n/m*) |  |
+| 5.1.1 #2
+shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
+| 5.1.1 #3
+shall |  | Not machine-checkable (n/m*) | Tests: [1 test](#tests-per-rule) |
+| 5.1.2 #1
+shall |  | Not machine-checkable (n/m*) |  |
+| 5.1.2 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 5.1.2 #3
+shall |  | Not machine-checkable (n/m*) |  |
+| 5.1.2 #4
+shall |  | Covered | Tests: [1 test, edition not named](#tests-per-rule) |
+| 5.1.3 #1
+should |  | Not machine-checkable (n/m*) |  |
+| 5.1.3 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 5.1.3 #3
+shall |  | Not covered |  |
+| 6.1 #1
+shall |  | Not covered |  |
+| 6.1 #2
+shall |  | Not covered |  |
+| 6.1 #3
+shall |  | Not covered |  |
+| 6.1 #4
+shall |  | Not covered | Tests: [2 tests, edition not named](#tests-per-rule) |
+| 6.2 #1
+shall |  | Not covered |  |
+| 6.2 #2
+shall |  | Not covered |  |
+| 6.2 #3
+shall |  | Not covered |  |
+| 6.3 #1
+shall |  | Not covered | Tests: [None](#tests-per-rule) |
+| 6.3 #2
+shall |  | Not covered | Tests: [3 tests](#tests-per-rule) |
+| 6.3 #3
+shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
+| 6.3.1 #1
+shall |  | Not covered | Tests: [2 tests](#tests-per-rule) |
+| 6.3.2 #1
+shall |  | Not covered | Tests: [1 test, edition not named](#tests-per-rule) |
+| 6.3.3 #1
+shall |  | Not covered | Tests: [2 tests](#tests-per-rule) |
+| 6.3.3 #2
+should |  | Not machine-checkable (n/m*) |  |
+| 6.3.4 #1
+shall |  | Not machine-checkable (n/m*) |  |
+| 6.3.5 #1
+shall |  | Not machine-checkable (n/m*) | Tests: [1 test](#tests-per-rule) |
+| 6.3.6 #1
+shall |  | Not covered | Tests: [2 tests](#tests-per-rule) |
+| 6.3.7 #1
+shall |  | Not machine-checkable (n/m*) |  |
+| 6.3.8 #1
+shall |  | Not machine-checkable (n/m*) |  |
+| 6.3.8 #2
+should |  | Not covered | Tests: [1 test, not for every rule](#tests-per-rule) |
+| 6.3.9 #1
+shall |  | Not machine-checkable (n/m*) |  |
+| 6.3.9 #2
+should |  | Not covered |  |
+| 6.3.10 #1
+shall |  | Not machine-checkable (n/m*) |  |
+| 6.3.10 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 6.3.11 #1
+shall |  | Not machine-checkable (n/m*) |  |
+| 6.3.12 #1
+shall |  | Not machine-checkable (n/m*) |  |
+| 6.3.13 #1
+shall |  | Not covered |  |
+| 6.3.14 #1
+shall |  | Not covered |  |
+| 6.4 #1
+shall |  | Not covered | Tests: [3 tests](#tests-per-rule) |
+| 6.4.1 #1
+shall |  | Not machine-checkable (n/m*) | Tests: [1 test](#tests-per-rule) |
+| 6.4.1 #2
+shall |  | Covered | Tests: [2 tests, edition not named](#tests-per-rule) |
+| 6.5 #1
+shall |  | Not covered | Tests: [3 tests](#tests-per-rule) |
+| 6.5.1 #1
+shall |  | Not covered |  |
+| 6.6 #1
+shall |  | Not covered | Tests: [3 tests](#tests-per-rule) |
+
+
+
+
+
+Not listed: 7 sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
+
+
+
+## Rules without a requirement
+
+These rules check something the standard states without a "shall" in some
+edition, so no requirement of that edition names them.
+
+| Rule | Why |
+| --- | --- |
+| [`ST377-4/RFC5646SpokenLanguageSyntax`](#ST377-4/RFC5646SpokenLanguageSyntax) |  |
 
 
 
@@ -14300,6 +14585,100 @@ Test packages: 14 of 20 rules have a test package (counted per edition).
 
 
 
+## Tests per rule
+
+The tests that assert each rule named above fires, in any edition. Which
+edition a test names is in [traceability.json](../../traceability.json).
+
+`ST2067-2/GroupOfSoundfieldGroupsMissingMCATitleVersion`: no test
+
+`ST2067-2/MCAChannelIDConflict`: 1 test
+
+`crates/imferno-core/src/mxf/audio_mca.rs:flags_two_labels_on_one_channel_and_a_channel_out_of_range`
+
+`ST2067-2/MCALabelNotPerTable8`: 1 test
+
+`crates/imferno-core/src/mxf/audio_mca.rs:st2067_8_labels_follow_table_8`
+
+`ST2067-2/SoundfieldGroupLinkIDMissing`: 1 test
+
+`crates/imferno-core/src/mxf/audio_mca.rs:flags_channel_label_without_soundfield_group_link`
+
+`ST2067-2/SoundfieldGroupMissingMCATitleVersion`: 1 test
+
+`crates/imferno-core/src/mxf/audio_mca.rs:soundfield_group_without_mca_title_version_is_reported`
+
+`ST2067-201/MCALabelDictionaryIDInvalid`: 1 test
+
+`crates/corpus-tests/tests/app2e_iab.rs:iab2021_invalid_wrong_subdescriptor_values`
+
+`ST2067-201/MCALabelDictionaryIDMissing`: no test
+
+`ST2067-201/MCATagSymbolMissing`: 1 test
+
+`crates/corpus-tests/tests/app2e_iab.rs:iab2021_invalid_wrong_subdescriptor_values`
+
+[`ST377-4/AdditionalLanguageAttributesCount`](#ST377-4/AdditionalLanguageAttributesCount): 1 test
+
+`crates/imferno-core/src/mxf/audio_mca.rs:st377_4_2021_item_pairs_are_checked_in_2021_only`
+
+[`ST377-4/AdditionalLanguageAttributesWithoutLanguages`](#ST377-4/AdditionalLanguageAttributesWithoutLanguages): 1 test
+
+`crates/imferno-core/src/mxf/audio_mca.rs:st377_4_2021_item_pairs_are_checked_in_2021_only`
+
+[`ST377-4/AdditionalSpokenLanguagesSyntax`](#ST377-4/AdditionalSpokenLanguagesSyntax): 1 test
+
+`crates/imferno-core/src/mxf/audio_mca.rs:st377_4_2021_item_pairs_are_checked_in_2021_only`
+
+[`ST377-4/AdditionalSpokenLanguagesWithoutLanguage`](#ST377-4/AdditionalSpokenLanguagesWithoutLanguage): 1 test
+
+`crates/imferno-core/src/mxf/audio_mca.rs:st377_4_2021_item_pairs_are_checked_in_2021_only`
+
+[`ST377-4/MCAContentWithoutUseClass`](#ST377-4/MCAContentWithoutUseClass): 1 test
+
+`crates/imferno-core/src/mxf/audio_mca.rs:st377_4_2021_item_pairs_are_checked_in_2021_only`
+
+[`ST377-4/MCALinkIDMissing`](#ST377-4/MCALinkIDMissing): 4 tests
+
+`crates/imferno-core/src/mxf/audio_mca.rs:flags_missing_mca_link_ids`
+`crates/imferno-core/src/mxf/audio_mca.rs:gosg_link_id_does_not_hide_a_channel_without_one`
+`crates/imferno-core/src/mxf/audio_mca.rs:iab_soundfield_label_without_mca_link_id_fires`
+`crates/imferno-core/src/mxf/audio_mca.rs:st377_4_label_rules_run_on_the_iab_soundfield_label`
+
+[`ST377-4/MCALinkIDNotUnique`](#ST377-4/MCALinkIDNotUnique): 1 test
+
+`crates/imferno-core/src/mxf/audio_mca.rs:flags_duplicate_mca_link_id`
+
+[`ST377-4/MCAPartitionNumberKindUnpaired`](#ST377-4/MCAPartitionNumberKindUnpaired): 1 test
+
+`crates/imferno-core/src/mxf/audio_mca.rs:st377_4_2021_item_pairs_are_checked_in_2021_only`
+
+[`ST377-4/MCATagSymbolSyntax`](#ST377-4/MCATagSymbolSyntax): 2 tests
+
+`crates/imferno-core/src/mxf/audio_mca.rs:flags_malformed_mca_tag_symbol`
+`crates/imferno-core/src/mxf/audio_mca.rs:st377_4_label_rules_run_on_the_iab_soundfield_label`
+
+[`ST377-4/MCAUseClassWithoutContent`](#ST377-4/MCAUseClassWithoutContent): 1 test
+
+`crates/imferno-core/src/mxf/audio_mca.rs:st377_4_2021_item_pairs_are_checked_in_2021_only`
+
+[`ST377-4/RFC5646SpokenLanguageSyntax`](#ST377-4/RFC5646SpokenLanguageSyntax): 2 tests
+
+`crates/imferno-core/src/mxf/audio_mca.rs:flags_malformed_spoken_language`
+`crates/imferno-core/src/mxf/audio_mca.rs:st377_4_label_rules_run_on_the_iab_soundfield_label`
+
+[`ST377-4/SoundfieldGroupLinkIDMismatch`](#ST377-4/SoundfieldGroupLinkIDMismatch): 2 tests
+
+`crates/imferno-core/src/mxf/audio_mca.rs:flags_soundfield_group_link_id_mismatch`
+`crates/imferno-core/src/mxf/audio_mca.rs:link_to_unknown_soundfield_group_fires_after_the_group_too`
+
+[`ST377-4/SoundfieldGroupUnreferenced`](#ST377-4/SoundfieldGroupUnreferenced): 1 test
+
+`crates/imferno-core/src/mxf/audio_mca.rs:flags_unreferenced_soundfield_group`
+
+[`ST377-4/SpokenLanguageAttributeWithoutLanguage`](#ST377-4/SpokenLanguageAttributeWithoutLanguage): 1 test
+
+`crates/imferno-core/src/mxf/audio_mca.rs:st377_4_2021_item_pairs_are_checked_in_2021_only`
 
 
 ---
@@ -14308,16 +14687,18 @@ url: /imferno/beta/reference/requirements/st377-41.md
 
 > For AI agents: the complete documentation index is available at /imferno/beta/llms.txt, the full documentation bundle is available at /imferno/beta/llms-full.txt.
 
-
 # ST 377-41 MXF Audio Label Vocabulary
 
-
 MXF Multichannel Audio Controlled Vocabulary: Content Property Values.
+
 
 
 **Not checked.** 
 
 There is no requirement list for this standard yet, so its requirements are not counted.
+
+
+
 
 
 
@@ -14331,16 +14712,18 @@ url: /imferno/beta/reference/requirements/st379-2.md
 
 > For AI agents: the complete documentation index is available at /imferno/beta/llms.txt, the full documentation bundle is available at /imferno/beta/llms-full.txt.
 
-
 # ST 379-2 Constrained Generic Container
 
-
 MXF Constrained Generic Container.
+
 
 
 **Not checked.** 
 
 There is no requirement list for this standard yet, so its requirements are not counted.
+
+
+
 
 
 
@@ -14354,21 +14737,504 @@ url: /imferno/beta/reference/requirements/st382.md
 
 > For AI agents: the complete documentation index is available at /imferno/beta/llms.txt, the full documentation bundle is available at /imferno/beta/llms-full.txt.
 
-
 # ST 382 AES3 and BWF in MXF
-
 
 Material Exchange Format — Mapping AES3 and Broadcast Wave Audio into the MXF Generic Container.
 
-
-Editions: 2007. **Partial.** 
-
-There is no requirement list for this standard yet, so its requirements are not counted.
-
+- [2007](#2007): 0 of 30 checkable covered · 15 not machine-checkable
+- [2007-Am1-Am2](#2007-Am1-Am2): 0 of 31 checkable covered · 13 not machine-checkable
+- [2023](#2023): 0 of 31 checkable covered · 13 not machine-checkable
 
 
 
 
+
+
+
+Below, every requirement of each edition of ST 382, counted as described under
+[Requirement coverage](/imferno/beta/reference/standards.md#requirement-coverage), and how
+imferno covers it. The descriptions are imferno's own short summaries;
+the standard is the authority. The Tests line under the rules counts the tests that
+assert the requirement's rules fire, naming that edition or no edition;
+[Tests per rule](#tests-per-rule) lists them (see
+[How to verify](/imferno/beta/reference/standards.md#how-to-verify)). n/m\* = not machine-checkable:
+no software can check it from the delivered files, so it is not counted as checkable.
+Each rule a requirement names links to the rule under [Rules](#rules).
+
+
+
+## [#](#2023)2023
+
+
+
+Shall and shall not: 0 of 31 checkable requirements covered (0 by rules, 0 by the schema), 31 not covered, 13 not machine-checkable.
+Should and should not: 1 of 11 checkable covered, 10 not covered, 4 not machine-checkable.
+Tests: 1 of 1 requirements checked by rules have a test that asserts each of their rules fires; in 1 of them the tests name this edition. The document: [ST 382:2023 on pub.smpte.org](https://pub.smpte.org/doc/st382/20220608-pub/).
+
+| Clause | Requirement | Status | Rules or reason |
+| --- | --- | --- | --- |
+| 6 #1
+shall |  | Not covered |  |
+| 6 #2
+shall |  | Not covered | Tests: [2 tests](#tests-per-rule) |
+| 6 #3
+shall |  | Not covered |  |
+| 6 #4
+should |  | Not covered | Tests: [2 tests, edition not named](#tests-per-rule) |
+| 6.2 #1
+shall |  | Not covered |  |
+| 6.2 #2
+shall |  | Not covered |  |
+| 6.2 #3
+shall |  | Not covered |  |
+| 6.4 #1
+shall |  | Not covered | Tests: [4 tests](#tests-per-rule) |
+| 6.4 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 6.4 #3
+shall |  | Not covered |  |
+| 6.4 #4
+shall |  | Not covered |  |
+| 6.5.4 #1
+shall |  | Not covered |  |
+| 6.5.5 #1
+shall |  | Not covered |  |
+| 6.5.5 #2
+shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
+| 6.5.5 #3
+shall |  | Not covered |  |
+| 6.5.6 #1
+shall |  | Not covered | Tests: [4 tests](#tests-per-rule) |
+| 6.5.6 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 6.5.6 #3
+should |  | Not machine-checkable (n/m*) |  |
+| 6.6 #1
+shall |  | Not covered | Tests: [2 tests](#tests-per-rule) |
+| 7.1 #1
+shall |  | Not machine-checkable (n/m*) |  |
+| 7.1 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 7.2 #3
+shall |  | Not covered |  |
+| 7.2 #4
+should |  | Not covered | Tests: [1 test](#tests-per-rule) |
+| 7.2.1 #1
+should |  | Covered | Tests: [1 test](#tests-per-rule) |
+| 7.2.1 #2
+shall |  | Not covered |  |
+| 7.3 #3
+shall |  | Not machine-checkable (n/m*) |  |
+| 7.3 #4
+shall |  | Not machine-checkable (n/m*) |  |
+| 7.4.1 #1
+shall |  | Not machine-checkable (n/m*) |  |
+| 7.4.1 #3
+shall not |  | Not covered |  |
+| 7.4.2 #1
+shall |  | Not covered |  |
+| 7.4.2 #2
+shall not |  | Not machine-checkable (n/m*) |  |
+| 7.4.4 #1
+should |  | Not machine-checkable (n/m*) |  |
+| 7.4.4 #2
+should |  | Not machine-checkable (n/m*) |  |
+| 7.4.4 #3
+shall |  | Not covered |  |
+| 8 #1
+should |  | Not covered |  |
+| 8 #2
+should |  | Not covered |  |
+| 8 #3
+should |  | Not covered |  |
+| 8 #4
+shall |  | Not covered |  |
+| 8 #5
+shall |  | Not covered |  |
+| 8 #6
+shall |  | Not covered |  |
+| 8 #7
+shall |  | Not covered |  |
+| 8 #8
+shall not |  | Not machine-checkable (n/m*) |  |
+| 8 #9
+shall not |  | Not covered |  |
+| 9.2 #1
+shall |  | Not machine-checkable (n/m*) |  |
+| 9.4 #1
+shall |  | Not machine-checkable (n/m*) |  |
+| 9.4 #2
+shall |  | Not covered |  |
+| A.2 #1
+shall |  | Not machine-checkable (n/m*) |  |
+| D.2 #5
+should |  | Not covered |  |
+| D.3 #25
+shall |  | Not covered |  |
+| D.3 #26
+shall |  | Not machine-checkable (n/m*) |  |
+| D.3 #27
+should |  | Not machine-checkable (n/m*) |  |
+| F.1 #1
+shall |  | Not covered |  |
+| F.1 #2
+shall |  | Not covered |  |
+| F.1 #3
+shall |  | Not covered |  |
+| G.1 #1
+should |  | Not covered |  |
+| H.1 #1
+should |  | Not covered |  |
+| H.1 #2
+shall |  | Not covered |  |
+| H.1 #3
+should |  | Not covered |  |
+| H.1 #4
+should |  | Not covered |  |
+
+
+
+
+
+Not listed: 49 sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
+
+## [#](#2007-Am1-Am2)2007-Am1-Am2
+
+
+
+Shall and shall not: 0 of 31 checkable requirements covered (0 by rules, 0 by the schema), 31 not covered, 13 not machine-checkable.
+Should and should not: 1 of 11 checkable covered, 10 not covered, 4 not machine-checkable.
+Tests: 1 of 1 requirements checked by rules have a test that asserts each of their rules fires; in 1 of them the tests name this edition. The document: [ST 382:2007-Am1-Am2 on pub.smpte.org](https://pub.smpte.org/doc/st382/).
+
+| Clause | Requirement | Status | Rules or reason |
+| --- | --- | --- | --- |
+| 6 #1
+shall |  | Not covered |  |
+| 6 #2
+shall |  | Not covered | Tests: [2 tests](#tests-per-rule) |
+| 6 #3
+shall |  | Not covered |  |
+| 6 #4
+should |  | Not covered | Tests: [2 tests, edition not named](#tests-per-rule) |
+| 6.2 #1
+shall |  | Not covered |  |
+| 6.2 #2
+shall |  | Not covered |  |
+| 6.2 #3
+shall |  | Not covered |  |
+| 6.4 #1
+shall |  | Not covered | Tests: [4 tests](#tests-per-rule) |
+| 6.4 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 6.4 #3
+shall |  | Not covered |  |
+| 6.4 #4
+shall |  | Not covered |  |
+| 6.5.4 #1
+shall |  | Not covered |  |
+| 6.5.5 #1
+shall |  | Not covered |  |
+| 6.5.5 #2
+shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
+| 6.5.5 #3
+shall |  | Not covered |  |
+| 6.5.6 #1
+shall |  | Not covered | Tests: [4 tests](#tests-per-rule) |
+| 6.5.6 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 6.5.6 #3
+should |  | Not machine-checkable (n/m*) |  |
+| 6.6 #1
+shall |  | Not covered | Tests: [2 tests](#tests-per-rule) |
+| 7.1 #1
+shall |  | Not machine-checkable (n/m*) |  |
+| 7.1 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 7.2 #3
+shall |  | Not covered |  |
+| 7.2 #4
+should |  | Not covered | Tests: [1 test](#tests-per-rule) |
+| 7.2.1 #1
+should |  | Covered | Tests: [1 test](#tests-per-rule) |
+| 7.2.1 #2
+shall |  | Not covered |  |
+| 7.3 #3
+shall |  | Not machine-checkable (n/m*) |  |
+| 7.3 #4
+shall |  | Not machine-checkable (n/m*) |  |
+| 7.4.1 #1
+shall |  | Not machine-checkable (n/m*) |  |
+| 7.4.1 #3
+shall not |  | Not covered |  |
+| 7.4.2 #1
+shall |  | Not covered |  |
+| 7.4.2 #2
+shall not |  | Not machine-checkable (n/m*) |  |
+| 7.4.4 #1
+should |  | Not machine-checkable (n/m*) |  |
+| 7.4.4 #2
+should |  | Not machine-checkable (n/m*) |  |
+| 7.4.4 #3
+shall |  | Not covered |  |
+| 8 #1
+should |  | Not covered |  |
+| 8 #2
+should |  | Not covered |  |
+| 8 #3
+should |  | Not covered |  |
+| 8 #4
+shall |  | Not covered |  |
+| 8 #5
+shall |  | Not covered |  |
+| 8 #6
+shall |  | Not covered |  |
+| 8 #7
+shall |  | Not covered |  |
+| 8 #8
+shall not |  | Not machine-checkable (n/m*) |  |
+| 8 #9
+shall not |  | Not covered |  |
+| 9.2 #1
+shall |  | Not machine-checkable (n/m*) |  |
+| 9.4 #1
+shall |  | Not machine-checkable (n/m*) |  |
+| 9.4 #2
+shall |  | Not covered |  |
+| A.2 #1
+shall |  | Not machine-checkable (n/m*) |  |
+| D.2 #5
+should |  | Not covered |  |
+| D.3 #25
+shall |  | Not covered |  |
+| D.3 #26
+shall |  | Not machine-checkable (n/m*) |  |
+| D.3 #27
+should |  | Not machine-checkable (n/m*) |  |
+| F.1 #1
+shall |  | Not covered |  |
+| F.1 #2
+shall |  | Not covered |  |
+| F.1 #3
+shall |  | Not covered |  |
+| G.1 #1
+should |  | Not covered |  |
+| H.1 #1
+should |  | Not covered |  |
+| H.1 #2
+shall |  | Not covered |  |
+| H.1 #3
+should |  | Not covered |  |
+| H.1 #4
+should |  | Not covered |  |
+
+
+
+
+
+Not listed: 49 sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
+
+## [#](#2007)2007
+
+
+
+Shall and shall not: 0 of 30 checkable requirements covered (0 by rules, 0 by the schema), 30 not covered, 15 not machine-checkable.
+Should and should not: 1 of 11 checkable covered, 10 not covered, 4 not machine-checkable.
+Tests: 1 of 1 requirements checked by rules have a test that asserts each of their rules fires; in 1 of them the tests name this edition. The document: [ST 382:2007 on pub.smpte.org](https://pub.smpte.org/doc/st382/20070710-pub/).
+
+| Clause | Requirement | Status | Rules or reason |
+| --- | --- | --- | --- |
+| 6 #1
+shall |  | Not covered |  |
+| 6 #2
+shall |  | Not covered | Tests: [2 tests](#tests-per-rule) |
+| 6 #3
+shall |  | Not covered |  |
+| 6 #4
+should |  | Not covered | Tests: [2 tests, edition not named](#tests-per-rule) |
+| 6.2 #1
+shall |  | Not covered |  |
+| 6.2 #2
+shall |  | Not covered |  |
+| 6.2 #3
+shall |  | Not covered |  |
+| 6.4 #1
+shall |  | Not covered | Tests: [4 tests](#tests-per-rule) |
+| 6.4 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 6.5.4 #1
+shall |  | Not covered |  |
+| 6.5.5 #1
+shall |  | Not covered |  |
+| 6.5.5 #2
+shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
+| 6.5.5 #3
+shall |  | Not covered |  |
+| 6.5.6 #1
+shall |  | Not covered | Tests: [4 tests](#tests-per-rule) |
+| 6.5.6 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 6.5.6 #3
+should |  | Not machine-checkable (n/m*) |  |
+| 6.6 #1
+shall |  | Not covered | Tests: [2 tests](#tests-per-rule) |
+| 7.1 #1
+shall |  | Not machine-checkable (n/m*) |  |
+| 7.1 #2
+shall |  | Not machine-checkable (n/m*) |  |
+| 7.2 #3
+shall |  | Not covered |  |
+| 7.2 #4
+should |  | Not covered | Tests: [1 test](#tests-per-rule) |
+| 7.2.1 #1
+should |  | Covered | Tests: [1 test](#tests-per-rule) |
+| 7.2.1 #2
+shall |  | Not covered |  |
+| 7.3 #3
+shall |  | Not machine-checkable (n/m*) |  |
+| 7.3 #4
+shall |  | Not machine-checkable (n/m*) |  |
+| 7.4.1 #1
+shall |  | Not machine-checkable (n/m*) |  |
+| 7.4.1 #3
+shall not |  | Not covered |  |
+| 7.4.2 #1
+shall |  | Not covered |  |
+| 7.4.2 #2
+shall not |  | Not machine-checkable (n/m*) |  |
+| 7.4.4 #1
+should |  | Not machine-checkable (n/m*) |  |
+| 7.4.4 #2
+should |  | Not machine-checkable (n/m*) |  |
+| 7.4.4 #3
+shall |  | Not covered |  |
+| 8 #1
+should |  | Not covered |  |
+| 8 #2
+should |  | Not covered |  |
+| 8 #3
+should |  | Not covered |  |
+| 8 #4
+shall |  | Not covered |  |
+| 8 #5
+shall |  | Not covered |  |
+| 8 #6
+shall |  | Not covered |  |
+| 8 #7
+shall |  | Not covered |  |
+| 8 #8
+shall not |  | Not machine-checkable (n/m*) |  |
+| 8 #9
+shall not |  | Not covered |  |
+| 9.2 #1
+shall |  | Not machine-checkable (n/m*) |  |
+| 9.4 #1
+shall |  | Not machine-checkable (n/m*) |  |
+| 9.4 #2
+shall |  | Not covered |  |
+| A.2 #1
+shall |  | Not machine-checkable (n/m*) |  |
+| D.2 #5
+should |  | Not covered |  |
+| D.3 #25
+shall |  | Not covered |  |
+| D.3 #26
+shall |  | Not machine-checkable (n/m*) |  |
+| D.3 #27
+should |  | Not machine-checkable (n/m*) |  |
+| E.1 #1
+shall |  | Not machine-checkable (n/m*) |  |
+| E.2 #1
+shall |  | Not machine-checkable (n/m*) |  |
+| E.2 #2
+shall not |  | Not covered |  |
+| F.1 #1
+shall |  | Not covered |  |
+| F.1 #2
+shall |  | Not covered |  |
+| F.1 #3
+shall |  | Not covered |  |
+| G.1 #1
+should |  | Not covered |  |
+| H.1 #1
+should |  | Not covered |  |
+| H.1 #2
+shall |  | Not covered |  |
+| H.1 #3
+should |  | Not covered |  |
+| H.1 #4
+should |  | Not covered |  |
+
+
+
+
+
+Not listed: 51 sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
+
+
+
+
+
+## Rules
+
+Every rule imferno reports for this standard, per edition: its code, the
+severity it has unless [configured](/imferno/beta/guide/config.md) otherwise, what it
+reports, and the requirements above that it checks (or of the other
+standards that name it), and its test package: the recipe of a generated
+package with exactly that fault (see
+[How imferno is tested](/imferno/beta/guide/testing.md#test-packages)), or why it has none.
+`✓` marks a rule checked against that edition's text; `†` a clause known or
+suspected to be wrong. [Rule Codes](/imferno/beta/reference/codes.md) lists every code of
+every standard.
+
+
+
+## Tests per rule
+
+The tests that assert each rule named above fires, in any edition. Which
+edition a test names is in [traceability.json](../../traceability.json).
+
+`ST2067-2/AudioElementNotClipWrapped`: 2 tests
+
+`crates/imferno-core/src/mxf/partitions.rs:st382_sound_elements_are_wave_clip_wrapped`
+`crates/imferno-core/src/mxf/partitions.rs:st382_wave_clip_audio_is_one_element`
+
+`ST2067-2/ChannelAssignmentMissing`: 1 test
+
+`crates/imferno-core/src/mxf/audio_mca.rs:flags_missing_channel_assignment`
+
+`ST2067-2/ChannelAssignmentNotMCA`: 1 test
+
+`crates/imferno-core/src/mxf/audio_mca.rs:flags_non_mca_channel_assignment_ul`
+
+`ST2067-2/SampleRateNotAudioSampleRate`: 1 test
+
+`crates/imferno-core/tests/core_constraints.rs:sample_rate_differing_from_audio_sample_rate_is_reported_under_2020_only`
+
+`ST2067-2/SoundEssenceCodingPresent`: 1 test
+
+`crates/imferno-core/src/mxf/audio_mca.rs:st382_sound_essence_coding_is_checked`
+
+`ST2067-2/WaveBlockAlign`: 1 test
+
+`crates/imferno-core/src/mxf/audio_mca.rs:st382_block_align_and_data_rate_are_checked`
+
+`ST2067-2/WaveClipLengthNotEightBytes`: 1 test
+
+`crates/imferno-core/src/mxf/partitions.rs:st382_wave_clip_elements_have_an_8_byte_length`
+
+`ST2067-2/WaveClipNotWholeSamples`: 1 test
+
+`crates/imferno-core/src/mxf/partitions.rs:st382_wave_clip_elements_hold_whole_sample_frames`
+
+`ST2067-5/AudioEssenceNotClipWrapped`: 2 tests
+
+`crates/imferno-core/src/mxf/partitions.rs:st2067_5_audio_in_more_than_one_element_is_not_clip_wrapped`
+`crates/imferno-core/src/mxf/partitions.rs:st2067_5_clip_wrapped_pcm_layout`
+
+`ST2067-5/KagSizeNotOne`: 2 tests
+
+`crates/imferno-core/src/mxf/essence.rs:kag_size_not_one`
+`crates/imferno-core/tests/mxf_structure.rs:kag_size_not_one_is_reported`
 
 
 ---
@@ -14377,16 +15243,18 @@ url: /imferno/beta/reference/requirements/st422.md
 
 > For AI agents: the complete documentation index is available at /imferno/beta/llms.txt, the full documentation bundle is available at /imferno/beta/llms-full.txt.
 
-
 # ST 422 JPEG 2000 in MXF
 
-
 Mapping JPEG 2000 Codestreams into the MXF Generic Container.
+
 
 
 **Not checked.** 
 
 There is no requirement list for this standard yet, so its requirements are not counted.
+
+
+
 
 
 
@@ -14400,16 +15268,17 @@ url: /imferno/beta/reference/requirements/st429-6.md
 
 > For AI agents: the complete documentation index is available at /imferno/beta/llms.txt, the full documentation bundle is available at /imferno/beta/llms-full.txt.
 
-
 # ST 429-6 Track File Encryption
 
-
 D-Cinema Packaging — MXF Track File Essence Encryption.
+
 
 
 Editions: 2006. **Partial.** 
 
 There is no requirement list for this standard yet, so its requirements are not counted.
+
+
 
 
 
@@ -14452,19 +15321,20 @@ Test packages: 16 of 16 rules have a test package (counted per edition).
 
 
 
+
 ---
 url: /imferno/beta/reference/requirements/st429-8.md
 ---
 
 > For AI agents: the complete documentation index is available at /imferno/beta/llms.txt, the full documentation bundle is available at /imferno/beta/llms-full.txt.
 
-
 # ST 429-8 Packing List
-
 
 D-Cinema Packaging — Packing List.
 
 - [2007](#2007): 26 of 26 checkable covered · 4 not machine-checkable
+
+
 
 
 
@@ -14482,8 +15352,8 @@ Each rule a requirement names links to the rule under [Rules](#rules).
 
 
 
-
 ## [#](#2007)2007
+
 
 
 Shall and shall not: 26 of 26 checkable requirements covered (19 by rules, 7 by the schema), 0 not covered, 4 not machine-checkable.
@@ -14556,10 +15426,8 @@ shall |  | Covered | Tests: [4 tests](#tests-per-rule) |
 
 
 
-Not listed:&#x20;
 
-14
-&#x20;sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
+Not listed: 14 sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
 
 
 
@@ -14571,6 +15439,7 @@ edition, so no requirement of that edition names them.
 | Rule | Why |
 | --- | --- |
 | [`ST429-8/SizeMismatch`](#ST429-8/SizeMismatch) |  |
+
 
 
 ## Rules
@@ -14611,6 +15480,7 @@ Test packages: 18 of 20 rules have a test package (counted per edition).
 | `ST429-8:2007:5.10/SignatureMethod` ✓ | error | Interpretation: |  | [`mutations/st429-8-2007/signature-method`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st429-8-2007/signature-method.toml) |
 | `ST429-8:2007:5.10/SignatureX509Data` ✓ | error | Interpretation: |  | [`mutations/st429-8-2007/signature-x509-data`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st429-8-2007/signature-x509-data.toml) |
 | `ST429-8:2007:6.5/TypeNotMime` ✓ | error | Interpretation: |  | [`mutations/st429-8-2007/type-not-mime`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st429-8-2007/type-not-mime.toml) |
+
 
 
 ## Tests per rule
@@ -14729,13 +15599,13 @@ url: /imferno/beta/reference/requirements/st429-9.md
 
 > For AI agents: the complete documentation index is available at /imferno/beta/llms.txt, the full documentation bundle is available at /imferno/beta/llms-full.txt.
 
-
 # ST 429-9 Asset Map
-
 
 D-Cinema Packaging — Asset Mapping and File Segmentation.
 
 - [2014](#2014): 18 of 21 checkable covered
+
+
 
 
 
@@ -14753,8 +15623,8 @@ Each rule a requirement names links to the rule under [Rules](#rules).
 
 
 
-
 ## [#](#2014)2014
+
 
 
 Shall and shall not: 18 of 21 checkable requirements covered (18 by rules, 0 by the schema), 3 not covered, 0 not machine-checkable.
@@ -14811,10 +15681,8 @@ shall |  | Covered | Tests: [2 tests](#tests-per-rule) |
 
 
 
-Not listed:&#x20;
 
-13
-&#x20;sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
+Not listed: 13 sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.
 
 
 
@@ -14829,6 +15697,7 @@ edition, so no requirement of that edition names them.
 | [`ST429-9/AssetMapMalformedXml`](#ST429-9/AssetMapMalformedXml) |  |
 | [`ST429-9/VolindexMissing`](#ST429-9/VolindexMissing) |  |
 | [`ST429-9/MalformedXml`](#ST429-9/MalformedXml) |  |
+
 
 
 ## Rules
@@ -14873,6 +15742,7 @@ Test packages: 18 of 24 rules have a test package (counted per edition).
 | `ST429-9:2014:5/MultipleAssetMaps` ✓ | error | Interpretation: |  | [`mutations/st429-9-2014/multiple-asset-maps`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st429-9-2014/multiple-asset-maps.toml) |
 | `ST429-9:2014:A.2/PathCase` ✓ | error | Interpretation: |  | [`mutations/st429-9-2014/path-case`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st429-9-2014/path-case.toml) |
 | `ST429-9:2014:A.3/AssetMapNotUtf8` ✓ | error | Interpretation: |  | [`mutations/st429-9-2014/asset-map-not-utf8`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st429-9-2014/asset-map-not-utf8.toml) |
+
 
 
 ## Tests per rule
@@ -14994,16 +15864,17 @@ url: /imferno/beta/reference/requirements/st430-2.md
 
 > For AI agents: the complete documentation index is available at /imferno/beta/llms.txt, the full documentation bundle is available at /imferno/beta/llms-full.txt.
 
-
 # ST 430-2 Digital Certificate
 
-
 D-Cinema Operations — Digital Certificate.
+
 
 
 Editions: 2006, 2017. **Partial.** 
 
 There is no requirement list for this standard yet, so its requirements are not counted.
+
+
 
 
 
@@ -15071,22 +15942,25 @@ Test packages: 18 of 36 rules have a test package (counted per edition).
 
 
 
+
 ---
 url: /imferno/beta/reference/requirements/w3c-imsc1.md
 ---
 
 > For AI agents: the complete documentation index is available at /imferno/beta/llms.txt, the full documentation bundle is available at /imferno/beta/llms-full.txt.
 
-
 # W3C IMSC1
 
-
 TTML Profiles for Internet Media Subtitles and Captions (1.0 for ST 2067-2:2016, 1.1 for 2020).
+
 
 
 **Partial.** 
 
 There is no requirement list for this standard yet, so its requirements are not counted.
+
+
+
 
 
 
@@ -15151,15 +16025,19 @@ check; n/m\* counts those no software can check from the files.
 | [ST 429-8 Packing List](/imferno/beta/reference/requirements/st429-8) | [2007](/imferno/beta/reference/requirements/st429-8#2007) | 26 / 26 | — | 4 |
 | [ST 430-2 Digital Certificate](/imferno/beta/reference/requirements/st430-2) | 2006, 2017 | Partial |
 | [ST 429-6 Track File Encryption](/imferno/beta/reference/requirements/st429-6) | 2006 | Partial |
-| [ST 382 AES3 and BWF in MXF](/imferno/beta/reference/requirements/st382) | 2007 | Partial |
-| [ST 2067-8 Common Audio Labels](/imferno/beta/reference/requirements/st2067-8) | 2013 | Partial |
+| [ST 382 AES3 and BWF in MXF](/imferno/beta/reference/requirements/st382) | [2007](/imferno/beta/reference/requirements/st382#2007) | 0 / 30 | 1 / 11 | 19 |
+| [2007-Am1-Am2](/imferno/beta/reference/requirements/st382#2007-Am1-Am2) | 0 / 31 | 1 / 11 | 17 |
+| [2023](/imferno/beta/reference/requirements/st382#2023) | 0 / 31 | 1 / 11 | 17 |
+| [ST 2067-8 Common Audio Labels](/imferno/beta/reference/requirements/st2067-8) | [2013](/imferno/beta/reference/requirements/st2067-8#2013) | 0 / 3 | — | 0 |
 | [W3C IMSC1](/imferno/beta/reference/requirements/w3c-imsc1) | — | Partial |
 | [ST 377-1 MXF File Format](/imferno/beta/reference/requirements/st377-1) | 2011, 2019 | Partial |
-| [ST 377-4 MXF Audio Labeling](/imferno/beta/reference/requirements/st377-4) | 2012, 2021 | Partial |
+| [ST 377-4 MXF Audio Labeling](/imferno/beta/reference/requirements/st377-4) | [2012](/imferno/beta/reference/requirements/st377-4#2012) | 2 / 24 | 0 / 2 | 18 |
+| [2021](/imferno/beta/reference/requirements/st377-4#2021) | 2 / 31 | 0 / 5 | 18 |
 | [ST 377-41 MXF Audio Label Vocabulary](/imferno/beta/reference/requirements/st377-41) | — | Not checked |
 | [ST 379-2 Constrained Generic Container](/imferno/beta/reference/requirements/st379-2) | — | Not checked |
 | [ST 422 JPEG 2000 in MXF](/imferno/beta/reference/requirements/st422) | — | Not checked |
 | [ST 2065-5 ACES in MXF](/imferno/beta/reference/requirements/st2065-5) | [2016](/imferno/beta/reference/requirements/st2065-5#2016) | 31 / 45 | — | 0 |
+
 
 
 A standard not in this table is not checked. A CPL of an Application
@@ -15184,7 +16062,7 @@ only, and the report says that its Application was not validated.
 
 ## Requirement coverage
 
-For ST 2067-2, ST 2067-3, ST 2067-5, ST 2067-9, ST 2067-20, ST 2067-21, ST 429-8, ST 429-9, ST 2067-201, ST 2067-202, ST 2067-203, ST 2067-204, ST 2067-50, ST 2065-5, ST 2067-100, ST 2067-101, ST 2067-102 and ST 2067-103 every requirement of every
+For ST 2067-2, ST 2067-3, ST 2067-5, ST 2067-9, ST 2067-20, ST 2067-21, ST 429-8, ST 429-9, ST 2067-201, ST 2067-202, ST 2067-203, ST 2067-204, ST 2067-50, ST 2065-5, ST 2067-100, ST 2067-101, ST 2067-102, ST 2067-103, ST 2067-8, ST 382 and ST 377-4 every requirement of every
 edition is listed, so the table gives numbers per edition: the
 "shall" requirements covered (by a rule, or by the XML schema imferno
 validates against) of all the checkable ones, the same for the "should"
@@ -15279,6 +16157,13 @@ How requirements are counted:
 | [ST 2067-102](/imferno/beta/reference/requirements/st2067-102) | 2022 | 53 | 0 | 0 | 4 | 49 | 0 of 4 | 2 of 2 |
 | [ST 2067-103](/imferno/beta/reference/requirements/st2067-103) | 2014 | 10 | 3 | 0 | 6 | 1 | 3 of 9 | 0 of 0 |
 | [ST 2067-103](/imferno/beta/reference/requirements/st2067-103) | 2021 | 10 | 3 | 0 | 6 | 1 | 3 of 9 | 0 of 0 |
+| [ST 2067-8](/imferno/beta/reference/requirements/st2067-8) | 2013 | 3 | 0 | 0 | 3 | 0 | 0 of 3 | 0 of 0 |
+| [ST 382](/imferno/beta/reference/requirements/st382) | 2007 | 45 | 0 | 0 | 30 | 15 | 0 of 30 | 1 of 11 |
+| [ST 382](/imferno/beta/reference/requirements/st382) | 2007-Am1-Am2 | 44 | 0 | 0 | 31 | 13 | 0 of 31 | 1 of 11 |
+| [ST 382](/imferno/beta/reference/requirements/st382) | 2023 | 44 | 0 | 0 | 31 | 13 | 0 of 31 | 1 of 11 |
+| [ST 377-4](/imferno/beta/reference/requirements/st377-4) | 2012 | 40 | 2 | 0 | 22 | 16 | 2 of 24 | 0 of 2 |
+| [ST 377-4](/imferno/beta/reference/requirements/st377-4) | 2021 | 46 | 2 | 0 | 29 | 15 | 2 of 31 | 0 of 5 |
+
 
 
 ## How to verify
@@ -15312,10 +16197,10 @@ What is measured, and what is not:
   have at least one positive test. The other 50 are listed in
   `xtask/known-untested.txt`, which may only shrink. A rule whose tests
   are all negative counts as untested (0 such rules now).
-- **Requirements**: of the 1112 requirements checked by rules,
-  977 have a positive test for each of their rules. A test
+- **Requirements**: of the 1119 requirements checked by rules,
+  984 have a positive test for each of their rules. A test
   that names a rule without an edition counts for every edition of that
-  rule. In 492 of them each rule's test names the edition:
+  rule. In 496 of them each rule's test names the edition:
   the rule's code in that edition, or its id when the rule exists in one
   edition only.
 
@@ -15427,16 +16312,16 @@ const result = await validatePackage(files, null, {
 });
 ```
 
-| Option                         | Type                                                                      | Default  | Description                                                                                                                                                                                                                                                        |
-| ------------------------------ | ------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `coreSpec`                     | `"auto" \| "v2013" \| "v2016" \| "v2020"`                                 | `"auto"` | Core constraints spec version                                                                                                                                                                                                                                      |
-| `cplSpec`                      | `"auto" \| "v2013" \| "v2016" \| "v2020"`                                 | `"auto"` | Composition Playlist (ST 2067-3) edition                                                                                                                                                                                                                           |
-| `iabSpec`                      | `"auto" \| "v2019" \| "v2021" \| "v2026"`                                 | `"auto"` | IAB plug-in (ST 2067-201) edition                                                                                                                                                                                                                                  |
-| `app2eSpec`                    | `"auto" \| "none" \| "v2014" \| "v2016" \| "v2020" \| "v2023" \| "v2026"` | `"auto"` | Application #2E (ST 2067-21) edition                                                                                                                                                                                                                               |
-| `rules`                        | `Record<string, string>`                                                  | `{}`     | ESLint-style severity overrides                                                                                                                                                                                                                                    |
-| `aggregateRepeats`             | `boolean`                                                                 | `false`  | Collapse repeated identical findings into one issue                                                                                                                                                                                                                |
-| `skipHashes`, `skipDiskChecks` | `boolean`                                                                 | `false`  | With `files` only: skip hashing, or every file check (the result then carries `IMFERNO:Package/DiskChecksNotRun`)                                                                                                                                                  |
-| `with`                         | `Array<Record<string, string>>`                                           | none     | `validatePackage` only. Packages this one depends on, such as the original package of a supplemental package, as file maps like `xml`. See [Supplemental packages](/imferno/beta/guide/packages.md#supplemental-packages). A package that cannot be parsed rejects |
+| Option | Type | Default | Description |
+| - | - | - | - |
+| `coreSpec` | `"auto" \| "v2013" \| "v2016" \| "v2020"` | `"auto"` | Core constraints spec version |
+| `cplSpec` | `"auto" \| "v2013" \| "v2016" \| "v2020"` | `"auto"` | Composition Playlist (ST 2067-3) edition |
+| `iabSpec` | `"auto" \| "v2019" \| "v2021" \| "v2026"` | `"auto"` | IAB plug-in (ST 2067-201) edition |
+| `app2eSpec` | `"auto" \| "none" \| "v2014" \| "v2016" \| "v2020" \| "v2023" \| "v2026"` | `"auto"` | Application #2E (ST 2067-21) edition |
+| `rules` | `Record<string, string>` | `{}` | ESLint-style severity overrides |
+| `aggregateRepeats` | `boolean` | `false` | Collapse repeated identical findings into one issue |
+| `skipHashes`, `skipDiskChecks` | `boolean` | `false` | With `files` only: skip hashing, or every file check (the result then carries `IMFERNO:Package/DiskChecksNotRun`) |
+| `with` | `Array<Record<string, string>>` | none | `validatePackage` only. Packages this one depends on, such as the original package of a supplemental package, as file maps like `xml`. See [Supplemental packages](/imferno/beta/guide/packages.md#supplemental-packages). A package that cannot be parsed rejects |
 
 ***
 

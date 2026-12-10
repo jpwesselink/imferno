@@ -132,10 +132,10 @@ are not downloaded, so the disk checks do not run (see below).
 
 The trait abstracts package I/O. Built-in implementations:
 
-| Backend     | URI scheme               | Feature gate     |
-| ----------- | ------------------------ | ---------------- |
+| Backend | URI scheme | Feature gate |
+| - | - | - |
 | `FsStorage` | `file://` and bare paths | always available |
-| `S3Storage` | `s3://bucket/prefix/`    | `aws-s3`         |
+| `S3Storage` | `s3://bucket/prefix/` | `aws-s3` |
 
 The `Storage` trait itself is sync. `S3Storage` wraps the async AWS SDK in a
 private tokio runtime; for callers that already run inside a tokio runtime

@@ -51,15 +51,19 @@ check; n/m\* counts those no software can check from the files.
 | [ST 429-8 Packing List](/imferno/beta/reference/requirements/st429-8) | [2007](/imferno/beta/reference/requirements/st429-8#2007) | 26 / 26 | — | 4 |
 | [ST 430-2 Digital Certificate](/imferno/beta/reference/requirements/st430-2) | 2006, 2017 | Partial |
 | [ST 429-6 Track File Encryption](/imferno/beta/reference/requirements/st429-6) | 2006 | Partial |
-| [ST 382 AES3 and BWF in MXF](/imferno/beta/reference/requirements/st382) | 2007 | Partial |
-| [ST 2067-8 Common Audio Labels](/imferno/beta/reference/requirements/st2067-8) | 2013 | Partial |
+| [ST 382 AES3 and BWF in MXF](/imferno/beta/reference/requirements/st382) | [2007](/imferno/beta/reference/requirements/st382#2007) | 0 / 30 | 1 / 11 | 19 |
+| [2007-Am1-Am2](/imferno/beta/reference/requirements/st382#2007-Am1-Am2) | 0 / 31 | 1 / 11 | 17 |
+| [2023](/imferno/beta/reference/requirements/st382#2023) | 0 / 31 | 1 / 11 | 17 |
+| [ST 2067-8 Common Audio Labels](/imferno/beta/reference/requirements/st2067-8) | [2013](/imferno/beta/reference/requirements/st2067-8#2013) | 0 / 3 | — | 0 |
 | [W3C IMSC1](/imferno/beta/reference/requirements/w3c-imsc1) | — | Partial |
 | [ST 377-1 MXF File Format](/imferno/beta/reference/requirements/st377-1) | 2011, 2019 | Partial |
-| [ST 377-4 MXF Audio Labeling](/imferno/beta/reference/requirements/st377-4) | 2012, 2021 | Partial |
+| [ST 377-4 MXF Audio Labeling](/imferno/beta/reference/requirements/st377-4) | [2012](/imferno/beta/reference/requirements/st377-4#2012) | 2 / 24 | 0 / 2 | 18 |
+| [2021](/imferno/beta/reference/requirements/st377-4#2021) | 2 / 31 | 0 / 5 | 18 |
 | [ST 377-41 MXF Audio Label Vocabulary](/imferno/beta/reference/requirements/st377-41) | — | Not checked |
 | [ST 379-2 Constrained Generic Container](/imferno/beta/reference/requirements/st379-2) | — | Not checked |
 | [ST 422 JPEG 2000 in MXF](/imferno/beta/reference/requirements/st422) | — | Not checked |
 | [ST 2065-5 ACES in MXF](/imferno/beta/reference/requirements/st2065-5) | [2016](/imferno/beta/reference/requirements/st2065-5#2016) | 31 / 45 | — | 0 |
+
 
 
 A standard not in this table is not checked. A CPL of an Application
@@ -84,7 +88,7 @@ only, and the report says that its Application was not validated.
 
 ## Requirement coverage
 
-For ST 2067-2, ST 2067-3, ST 2067-5, ST 2067-9, ST 2067-20, ST 2067-21, ST 429-8, ST 429-9, ST 2067-201, ST 2067-202, ST 2067-203, ST 2067-204, ST 2067-50, ST 2065-5, ST 2067-100, ST 2067-101, ST 2067-102 and ST 2067-103 every requirement of every
+For ST 2067-2, ST 2067-3, ST 2067-5, ST 2067-9, ST 2067-20, ST 2067-21, ST 429-8, ST 429-9, ST 2067-201, ST 2067-202, ST 2067-203, ST 2067-204, ST 2067-50, ST 2065-5, ST 2067-100, ST 2067-101, ST 2067-102, ST 2067-103, ST 2067-8, ST 382 and ST 377-4 every requirement of every
 edition is listed, so the table gives numbers per edition: the
 "shall" requirements covered (by a rule, or by the XML schema imferno
 validates against) of all the checkable ones, the same for the "should"
@@ -179,6 +183,13 @@ How requirements are counted:
 | [ST 2067-102](/imferno/beta/reference/requirements/st2067-102) | 2022 | 53 | 0 | 0 | 4 | 49 | 0 of 4 | 2 of 2 |
 | [ST 2067-103](/imferno/beta/reference/requirements/st2067-103) | 2014 | 10 | 3 | 0 | 6 | 1 | 3 of 9 | 0 of 0 |
 | [ST 2067-103](/imferno/beta/reference/requirements/st2067-103) | 2021 | 10 | 3 | 0 | 6 | 1 | 3 of 9 | 0 of 0 |
+| [ST 2067-8](/imferno/beta/reference/requirements/st2067-8) | 2013 | 3 | 0 | 0 | 3 | 0 | 0 of 3 | 0 of 0 |
+| [ST 382](/imferno/beta/reference/requirements/st382) | 2007 | 45 | 0 | 0 | 30 | 15 | 0 of 30 | 1 of 11 |
+| [ST 382](/imferno/beta/reference/requirements/st382) | 2007-Am1-Am2 | 44 | 0 | 0 | 31 | 13 | 0 of 31 | 1 of 11 |
+| [ST 382](/imferno/beta/reference/requirements/st382) | 2023 | 44 | 0 | 0 | 31 | 13 | 0 of 31 | 1 of 11 |
+| [ST 377-4](/imferno/beta/reference/requirements/st377-4) | 2012 | 40 | 2 | 0 | 22 | 16 | 2 of 24 | 0 of 2 |
+| [ST 377-4](/imferno/beta/reference/requirements/st377-4) | 2021 | 46 | 2 | 0 | 29 | 15 | 2 of 31 | 0 of 5 |
+
 
 
 ## How to verify
@@ -212,10 +223,10 @@ What is measured, and what is not:
   have at least one positive test. The other 50 are listed in
   `xtask/known-untested.txt`, which may only shrink. A rule whose tests
   are all negative counts as untested (0 such rules now).
-- **Requirements**: of the 1112 requirements checked by rules,
-  977 have a positive test for each of their rules. A test
+- **Requirements**: of the 1119 requirements checked by rules,
+  984 have a positive test for each of their rules. A test
   that names a rule without an edition counts for every edition of that
-  rule. In 492 of them each rule's test names the edition:
+  rule. In 496 of them each rule's test names the edition:
   the rule's code in that edition, or its id when the rule exists in one
   edition only.
 

@@ -14,12 +14,12 @@ The verdict answers three questions:
 
 Each finding has a severity:
 
-| Severity   | What it means for a delivery                                     | What to do                   |
-| ---------- | ---------------------------------------------------------------- | ---------------------------- |
-| `critical` | The package is broken: it cannot be played or loaded as it is.   | Fix before delivery.         |
-| `error`    | The package breaks a rule of a standard, so it is not compliant. | Fix before delivery.         |
-| `warning`  | Allowed, but likely to cause trouble or not what you meant.      | Read it and decide.          |
-| `info`     | A note, for example that some checks did not run.                | Read it once; no fix needed. |
+| Severity | What it means for a delivery | What to do |
+| - | - | - |
+| `critical` | The package is broken: it cannot be played or loaded as it is. | Fix before delivery. |
+| `error` | The package breaks a rule of a standard, so it is not compliant. | Fix before delivery. |
+| `warning` | Allowed, but likely to cause trouble or not what you meant. | Read it and decide. |
+| `info` | A note, for example that some checks did not run. | Read it once; no fix needed. |
 
 Start with the critical findings and errors, at the location each one gives. If the package is not fully validated, look for the notice that says which part was skipped. You can change the severity of a rule, or switch it off, in the [configuration](/imferno/beta/guide/config.md).
 
@@ -29,14 +29,14 @@ In the API the verdict is three flags on the report: `isCompliant` (`false` when
 
 The `location` of a finding says where it is, as precisely as imferno knows:
 
-| Field                                 | Meaning                                                                                                                                                                                                                                                                                                    |
-| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `file`                                | The file in the package, relative to its root: the CPL, Packing List, Asset Map, Volume Index, OPL, SCM or MXF track file.                                                                                                                                                                                 |
-| `line`, `column`                      | Line and column (1-based) of the element's start tag in an XML file.                                                                                                                                                                                                                                       |
-| `path`                                | Element path in the XML file, by local names, with `[n]` for the n-th of several elements of one name: `CompositionPlaylist/LocaleList/Locale[1]/RegionList/Region[1]`. In an MXF file, the header metadata set the finding is about, by its class: `CDCIDescriptor`, `AudioChannelLabelSubDescriptor[2]`. |
-| `offset`                              | Byte offset in an MXF file of what the finding is about: the key of the header metadata set, partition pack, index table segment, essence item or Random Index Pack. When the set cannot be found in the file, the start of the header metadata.                                                           |
-| `cplId`, `cplFilename`, `cplTitle`    | The CPL the finding is about.                                                                                                                                                                                                                                                                              |
-| `segment`, `sequenceId`, `resourceId` | The place in the composition: the Segment (0-based), the Sequence Id, and the Resource (0-based index or Id).                                                                                                                                                                                              |
+| Field | Meaning |
+| - | - |
+| `file` | The file in the package, relative to its root: the CPL, Packing List, Asset Map, Volume Index, OPL, SCM or MXF track file. |
+| `line`, `column` | Line and column (1-based) of the element's start tag in an XML file. |
+| `path` | Element path in the XML file, by local names, with `[n]` for the n-th of several elements of one name: `CompositionPlaylist/LocaleList/Locale[1]/RegionList/Region[1]`. In an MXF file, the header metadata set the finding is about, by its class: `CDCIDescriptor`, `AudioChannelLabelSubDescriptor[2]`. |
+| `offset` | Byte offset in an MXF file of what the finding is about: the key of the header metadata set, partition pack, index table segment, essence item or Random Index Pack. When the set cannot be found in the file, the start of the header metadata. |
+| `cplId`, `cplFilename`, `cplTitle` | The CPL the finding is about. |
+| `segment`, `sequenceId`, `resourceId` | The place in the composition: the Segment (0-based), the Sequence Id, and the Resource (0-based index or Id). |
 
 These are the JavaScript names; Rust and the CLI's JSON spell them in snake_case (`cpl_id`, `sequence_id`).
 

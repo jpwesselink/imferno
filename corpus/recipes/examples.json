@@ -488,14 +488,14 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with the picture's index table at an edit rate of 25/1 while the track runs at 24/1. This goes against ST 377-1:2011 §11.2.3 (index edit rate not track edit rate); imferno reports it as a warning.",
+      "description": "The App #2E 2020 base package with the picture's index table at an edit rate of 25/1 while the track runs at 24/1. This breaks ST 377-1:2011 §11.2.3 (index edit rate not track edit rate), reported as an error.",
       "expected": {
         "code": "ST377-1:2011:11.2.3/IndexEditRateNotTrackEditRate",
-        "severity": "Warning"
+        "severity": "Error"
       },
       "kind": "mutation",
       "name": "presets/app2e2020-index-rate-mismatch",
-      "rule": "The Index Edit Rate of an Index Table Segment is the Edit Rate copied from the Essence Tracks of the Essence Container (§11.2.3 Table 26): a segment of the file gives another rate than the Essence Track of the top-level File Package.",
+      "rule": "The Edit Rate of an Index Table Segment shall be that of every Track it indexes, and all segments of one IndexSID shall share it (§11.2.3, condition 7 under Table 26): a segment of the file gives another rate than the Essence Track of the top-level File Package.",
       "standard": "ST 377-1:2011",
       "title": "Picture index edit rate 25/1, track 24/1 (preset app2e2020-index-rate-mismatch)"
     },
@@ -1172,14 +1172,14 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with one change: in the picture Track File, the index table's IndexEditRate is set to 25/1. This goes against ST 377-1:2011 §11.2.3 (index edit rate not track edit rate); imferno reports it as a warning.",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the index table's IndexEditRate is set to 25/1. This breaks ST 377-1:2011 §11.2.3 (index edit rate not track edit rate), reported as an error.",
       "expected": {
         "code": "ST377-1:2011:11.2.3/IndexEditRateNotTrackEditRate",
-        "severity": "Warning"
+        "severity": "Error"
       },
       "kind": "mutation",
       "name": "mutations/st377-1-2011/index-edit-rate-not-track-edit-rate",
-      "rule": "The Index Edit Rate of an Index Table Segment is the Edit Rate copied from the Essence Tracks of the Essence Container (§11.2.3 Table 26): a segment of the file gives another rate than the Essence Track of the top-level File Package.",
+      "rule": "The Edit Rate of an Index Table Segment shall be that of every Track it indexes, and all segments of one IndexSID shall share it (§11.2.3, condition 7 under Table 26): a segment of the file gives another rate than the Essence Track of the top-level File Package.",
       "standard": "ST 377-1:2011",
       "title": "Index edit rate not track edit rate (rule case; same package as preset app2e2020-index-rate-mismatch)"
     },

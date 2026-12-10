@@ -282,10 +282,7 @@ pub const PRESET_FAULTS: &[(&str, u64, Option<Finding>)] = &[
     (
         "app2e2020-index-rate-mismatch",
         5,
-        Some((
-            "ST377-1:2011:11.2.3/IndexEditRateNotTrackEditRate",
-            "Warning",
-        )),
+        Some(("ST377-1:2011:11.2.3/IndexEditRateNotTrackEditRate", "Error")),
     ),
     (
         "app2e2020-mcatitle-missing",
@@ -989,7 +986,7 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     ),
     m(
         "ST377-1:2011:11.2.3/IndexEditRateNotTrackEditRate",
-        W,
+        E,
         &[("trackfile/picture/index_edit_rate", "25/1")],
     ),
     // The picture file holds text: nothing in it can be read, so imferno

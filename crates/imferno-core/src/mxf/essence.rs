@@ -1184,7 +1184,8 @@ fn format_ul(bytes: &[u8; 16]) -> String {
 mod tests {
     use super::*;
 
-    /// The checks under ST 377-1:2011, the edition every ST 2067-2 cites.
+    /// The checks under ST 377-1:2011, the edition ST 2067-2:2016 and
+    /// :2020 cite.
     fn validate_mxf_essence(path: &Path, spec_ed: St2067_2Edition) -> Vec<ValidationIssue> {
         super::validate_mxf_essence(path, spec_ed, St377_1Edition::V2011)
     }

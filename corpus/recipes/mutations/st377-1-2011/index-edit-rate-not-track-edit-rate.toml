@@ -2,8 +2,8 @@ format = 5
 name = "index-edit-rate-not-track-edit-rate"
 case = "mutations/st377-1-2011/index-edit-rate-not-track-edit-rate"
 seed = 5
-description = "The App #2E 2020 base package with one change: in the picture Track File, the index table's IndexEditRate is set to 25/1. This goes against ST 377-1:2011 §11.2.3 (index edit rate not track edit rate); imferno reports it as a warning."
-expect = "ST377-1:2011:11.2.3/IndexEditRateNotTrackEditRate Warning"
+description = "The App #2E 2020 base package with one change: in the picture Track File, the index table's IndexEditRate is set to 25/1. This breaks ST 377-1:2011 §11.2.3 (index edit rate not track edit rate), reported as an error."
+expect = "ST377-1:2011:11.2.3/IndexEditRateNotTrackEditRate Error"
 
 [[track_file]]
 role = "picture"

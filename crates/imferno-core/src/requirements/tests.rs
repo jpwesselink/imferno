@@ -400,6 +400,11 @@ fn clauses_in_text(text: &str) -> BTreeMap<String, usize> {
         if !(first.is_alphabetic() || first == '(' || first == '<') {
             return None;
         }
+        // A sentence that wraps after "Section" ("... in Section\n9.5 of
+        // this specification") starts its next line with a number too.
+        if ["of", "and", "or", "to", "in", "for", "the", "is", "are"].contains(&rest) {
+            return None;
+        }
         // A row of a UL structure table ("6 Registry Designator 01h ...",
         // "15 Set Kind (2) See below ...") reads like a heading: its byte
         // column is a number and its name a title. The value column gives
@@ -411,7 +416,17 @@ fn clauses_in_text(text: &str) -> BTreeMap<String, usize> {
                     && w.starts_with("0x")
                     && w[2..].chars().all(|c| c.is_ascii_hexdigit()))
         };
-        if s.split_whitespace().skip(1).any(hex_byte)
+        // A byte the table leaves open ("8 Version Number vvh"), and a hex
+        // byte the extraction splits from its "h" ("01 h").
+        let open_byte = |w: &str| {
+            w.len() == 3 && w.ends_with('h') && w[..2].chars().all(|c| "vxyzn".contains(c))
+        };
+        let words: Vec<&str> = s.split_whitespace().skip(1).collect();
+        let split_byte = words
+            .windows(2)
+            .any(|p| p[1] == "h" && p[0].len() == 2 && p[0].chars().all(|c| c.is_ascii_hexdigit()));
+        if words.iter().any(|w| hex_byte(w) || open_byte(w))
+            || split_byte
             || s.contains("See below")
             || s.contains("See Table")
         {
@@ -435,6 +450,13 @@ fn clauses_in_text(text: &str) -> BTreeMap<String, usize> {
     let mut annex_inf = false;
     let mut inf = false;
     let mut in_note = false;
+    // Whether the last line read ended a sentence.
+    let mut note_ended = false;
+    let starts_sentence = |s: &str| {
+        s.starts_with(|c: char| c.is_uppercase())
+            || s.split_once(". ")
+                .is_some_and(|(n, _)| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()))
+    };
     let mut paras: Vec<(String, String)> = Vec::new();
     let mut buf = String::new();
     let mut buf_clause = String::new();
@@ -488,6 +510,34 @@ fn clauses_in_text(text: &str) -> BTreeMap<String, usize> {
             inf = true;
             continue;
         }
+        // The extraction can glue the number to the title ("B.11Filler"),
+        // or put the title on the line after a number alone ("9.4.3").
+        let glued = s
+            .char_indices()
+            .skip(1)
+            .find(|(_, c)| c.is_ascii_uppercase())
+            .map(|(p, _)| p)
+            .filter(|&p| {
+                p > 0
+                    && s[..p].contains('.')
+                    && s[..p].ends_with(|c: char| c.is_ascii_digit())
+                    && !s[..p].contains(char::is_whitespace)
+            })
+            .map(|p| format!("{} {}", &s[..p], &s[p..]));
+        let alone = (words.len() == 1 && words[0].contains('.'))
+            .then(|| {
+                lines[i + 1..]
+                    .iter()
+                    .take(2)
+                    .map(|n| n.trim())
+                    .find(|n| !n.is_empty())
+                    .filter(|n| n.starts_with(|c: char| c.is_ascii_uppercase()))
+                    .map(|n| format!("{s} {n}"))
+            })
+            .flatten();
+        let line = s;
+        let s_head = glued.or(alone).unwrap_or_else(|| s.to_string());
+        let s = s_head.as_str();
         if let Some(num) = is_heading(s) {
             let short = collapse(s).len() < 100;
             if short && !s.contains("....") && !s.contains("shall") {
@@ -520,13 +570,20 @@ fn clauses_in_text(text: &str) -> BTreeMap<String, usize> {
                 }
             }
         }
+        let s = line;
         if ["NOTE", "Note", "EXAMPLE", "Example"]
             .iter()
             .any(|p| s.starts_with(p))
         {
             flush(&mut buf, &buf_clause, &mut paras);
             in_note = true;
+        } else if in_note && note_ended && starts_sentence(s) {
+            // The extraction can run the text after a note into it with no
+            // blank line: a line that starts a sentence (or a numbered
+            // item) after a line that ended one leaves the note.
+            in_note = false;
         }
+        note_ended = s.ends_with('.');
         if s.is_empty() {
             flush(&mut buf, &buf_clause, &mut paras);
             in_note = false;
@@ -553,6 +610,46 @@ fn clauses_in_text(text: &str) -> BTreeMap<String, usize> {
                 lower = lower.replace(&format!("{d}{w}"), &format!("{d} {w}"));
             }
         }
+        // It can also break the word itself apart ("shal l", "s hall").
+        let words: Vec<&str> = lower.split(' ').collect();
+        let mut joined: Vec<String> = Vec::with_capacity(words.len());
+        let mut k = 0;
+        while k < words.len() {
+            if let Some(next) = words.get(k + 1) {
+                let tail = next.trim_end_matches(|c: char| !c.is_alphanumeric());
+                let both = format!("{}{tail}", words[k]);
+                if !words[k].is_empty() && !tail.is_empty() && (both == "shall" || both == "should")
+                {
+                    joined.push(format!("{}{next}", words[k]));
+                    k += 2;
+                    continue;
+                }
+            }
+            joined.push(words[k].to_string());
+            k += 1;
+        }
+        lower = joined.join(" ");
+        // Or glue the word to the next one ("shoulduse", "shallbe"); the
+        // English words that start the same way stay as they are.
+        lower = lower
+            .split(' ')
+            .map(|w| {
+                for (verb, words) in [
+                    ("should", &["shoulder"][..]),
+                    ("shall", &["shallow", "shallot"][..]),
+                ] {
+                    if let Some(rest) = w.strip_prefix(verb) {
+                        if rest.starts_with(|c: char| c.is_ascii_lowercase())
+                            && !words.iter().any(|x| w.starts_with(x))
+                        {
+                            return format!("{verb} {rest}");
+                        }
+                    }
+                }
+                w.to_string()
+            })
+            .collect::<Vec<_>>()
+            .join(" ");
         let n = lower
             .split(". ")
             .filter(|s| {
@@ -596,16 +693,52 @@ struct Amended {
     added: &'static [(&'static str, usize)],
 }
 
-const AMENDED: &[Amended] = &[Amended {
-    spec: Spec::St382,
-    edition: "2007-Am1-Am2",
-    text: "2007",
-    // Am1:2012 replaces the title and body of Annex E.
-    replaced: &["E"],
-    // Am1: the Channel ID reading of Annex E; Am2:2013: constant duration
-    // custom wrapping at the end of 6.4.
-    added: &[("E", 1), ("6.4", 2)],
-}];
+const AMENDED: &[Amended] = &[
+    Amended {
+        spec: Spec::St382,
+        edition: "2007-Am1-Am2",
+        text: "2007",
+        // Am1:2012 replaces the title and body of Annex E.
+        replaced: &["E"],
+        // Am1: the Channel ID reading of Annex E; Am2:2013: constant duration
+        // custom wrapping at the end of 6.4.
+        added: &[("E", 1), ("6.4", 2)],
+    },
+    Amended {
+        spec: Spec::St377_1,
+        edition: "2011-Am1-Am2",
+        text: "2011",
+        // Am2:2012 moves 5.2.3 to 6.5 and renumbers 6.5 (Run-In) to 6.6,
+        // replaces the Active Format Descriptor (G.2.5) and the external
+        // essence index rules (11.5.2.2), and strikes the Closed and Open
+        // cases of the FooterPartition of the header and body partition
+        // packs (7.2.2, 7.3.2: one sentence fewer each).
+        replaced: &["5.2.3", "6.5", "7.2.2", "7.3.2", "G.2.5", "11.5.2.2"],
+        added: &[
+            ("6.5", 2),
+            ("6.6", 3),
+            ("7.2.2", 7),
+            ("7.3.2", 6),
+            // Am2: Start Timecode values.
+            ("9.9", 3),
+            // Am2: three Table 26 rows and conditions 16 and 17.
+            ("11.2.3", 5),
+            ("11.5.2.2", 6),
+            // Am2: Is RIP Present.
+            ("A.2", 2),
+            // Am2: three Essence Container Data rows, Singular Partition Usage.
+            ("A.5", 3),
+            ("A.5.1", 3),
+            // Am1: Channel IDs and Mono Source Track IDs.
+            ("B.23", 1),
+            ("B.23.1", 2),
+            ("B.23.2", 2),
+            // Am2: no RP 224 node in the Picture Essence Coding UL.
+            ("F.4.1", 1),
+            ("G.2.5", 9),
+        ],
+    },
+];
 
 /// Clauses whose only "shall" sentence the text extraction runs into the
 /// note before it (no blank line between them), so the reading above

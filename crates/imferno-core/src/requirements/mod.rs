@@ -59,7 +59,10 @@ pub mod st2067_21;
 pub mod st2067_3;
 pub mod st2067_5;
 pub mod st2067_50;
+pub mod st2067_8;
 pub mod st2067_9;
+pub mod st377_4;
+pub mod st382;
 pub mod st429_8;
 pub mod st429_9;
 
@@ -463,6 +466,9 @@ pub const SPECS_COVERED: &[Spec] = &[
     Spec::St2067_101,
     Spec::St2067_102,
     Spec::St2067_103,
+    Spec::St2067_8,
+    Spec::St382,
+    Spec::St377_4,
 ];
 
 fn table(spec: Spec) -> Option<(&'static [Entry], &'static [Uncounted])> {
@@ -485,6 +491,9 @@ fn table(spec: Spec) -> Option<(&'static [Entry], &'static [Uncounted])> {
         Spec::St2067_101 => (st2067_101::ENTRIES, st2067_101::UNCOUNTED),
         Spec::St2067_102 => (st2067_102::ENTRIES, st2067_102::UNCOUNTED),
         Spec::St2067_103 => (st2067_103::ENTRIES, st2067_103::UNCOUNTED),
+        Spec::St2067_8 => (st2067_8::ENTRIES, st2067_8::UNCOUNTED),
+        Spec::St382 => (st382::ENTRIES, st382::UNCOUNTED),
+        Spec::St377_4 => (st377_4::ENTRIES, st377_4::UNCOUNTED),
         _ => return None,
     })
 }
@@ -492,11 +501,7 @@ fn table(spec: Spec) -> Option<(&'static [Entry], &'static [Uncounted])> {
 /// The editions of `spec` imferno knows, oldest first (from the rule
 /// catalogue).
 pub fn editions(spec: Spec) -> Vec<&'static str> {
-    catalogue::tables()
-        .into_iter()
-        .find(|(s, _)| *s == spec)
-        .and_then(|(_, rules)| rules.first().map(|r| r.edition_labels()))
-        .unwrap_or_default()
+    catalogue::editions(spec)
 }
 
 /// Sort key of a clause: numbers numerically, annex letters after them.

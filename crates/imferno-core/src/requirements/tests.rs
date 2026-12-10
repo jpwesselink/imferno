@@ -9,12 +9,31 @@ fn all_editions() -> impl Iterator<Item = (Spec, &'static str, Vec<Req>)> {
     })
 }
 
+/// Covered specs with no rules of their own, by design: what they ask of
+/// IMF files is checked by the rules of the standards that cite them.
+const NO_RULES: &[Spec] = &[Spec::St2067_8, Spec::St382];
+
 fn rules_of(spec: Spec) -> &'static [&'static dyn AnyRule] {
-    catalogue::tables()
+    let rules = catalogue::tables()
         .into_iter()
         .find(|(s, _)| *s == spec)
-        .map(|(_, r)| r)
-        .unwrap()
+        .map(|(_, r)| r);
+    match rules {
+        Some(rules) => {
+            assert!(
+                !NO_RULES.contains(&spec),
+                "{spec} has rules now; take it off NO_RULES"
+            );
+            rules
+        }
+        None => {
+            assert!(
+                NO_RULES.contains(&spec),
+                "{spec} is not in the rule catalogue"
+            );
+            &[]
+        }
+    }
 }
 
 /// The clause of `rule` in edition `ed`, when the edition has the rule.
@@ -377,7 +396,25 @@ fn clauses_in_text(text: &str) -> BTreeMap<String, usize> {
         let num = it.next()?;
         let rest = it.next()?;
         let first = rest.chars().next()?;
-        if !(first.is_alphabetic() || first == '(') {
+        // "7.2 <fmt> Chunk" names a chunk in its title.
+        if !(first.is_alphabetic() || first == '(' || first == '<') {
+            return None;
+        }
+        // A row of a UL structure table ("6 Registry Designator 01h ...",
+        // "15 Set Kind (2) See below ...") reads like a heading: its byte
+        // column is a number and its name a title. The value column gives
+        // it away.
+        let hex_byte = |w: &str| {
+            let w = w.trim_end_matches([',', ';', ':']);
+            (w.len() == 3 && w.ends_with('h') && w[..2].chars().all(|c| c.is_ascii_hexdigit()))
+                || (w.len() > 2
+                    && w.starts_with("0x")
+                    && w[2..].chars().all(|c| c.is_ascii_hexdigit()))
+        };
+        if s.split_whitespace().skip(1).any(hex_byte)
+            || s.contains("See below")
+            || s.contains("See Table")
+        {
             return None;
         }
         let parts: Vec<&str> = num.split('.').collect();
@@ -411,7 +448,13 @@ fn clauses_in_text(text: &str) -> BTreeMap<String, usize> {
         if s.starts_with("Page ") || s.starts_with('©') || s.starts_with("Copyright") {
             continue;
         }
-        let words: Vec<&str> = s.split_whitespace().collect();
+        let mut words: Vec<&str> = s.split_whitespace().collect();
+        // Text extraction can break the word apart ("An ne x B").
+        if let Some(rest) = s.strip_prefix("An ne x ") {
+            words = std::iter::once("Annex")
+                .chain(rest.split_whitespace())
+                .collect();
+        }
         if words.len() >= 2
             && words[0] == "Annex"
             && words[1].len() == 1
@@ -420,6 +463,11 @@ fn clauses_in_text(text: &str) -> BTreeMap<String, usize> {
                 && words
                     .get(2)
                     .is_some_and(|w| w.starts_with(|c: char| c.is_uppercase())))
+                // "Annex A   (Normative)", the title on the next line.
+                || words.get(2).is_some_and(|w| {
+                    let w = w.to_lowercase();
+                    w == "(normative)" || w == "(informative)"
+                })
                 // HTML editions: "Annex B" alone, the title on the next line.
                 || (words.len() == 2
                     && lines
@@ -446,6 +494,9 @@ fn clauses_in_text(text: &str) -> BTreeMap<String, usize> {
                 let top = num.split('.').next().unwrap().to_string();
                 let ctop = cur.split('.').next().unwrap().to_string();
                 let ok = match (top.parse::<u32>(), ctop.parse::<u32>()) {
+                    // A clause heading comes once: a top-level number equal
+                    // to the current one is a table row or a running head.
+                    (Ok(t), Ok(c)) if !num.contains('.') => t == c + 1,
                     (Ok(t), Ok(c)) => t == c || t == c + 1,
                     (Err(_), Err(_)) => top == ctop || ctop == "?",
                     (Ok(_), Err(_)) => ctop == "?",
@@ -530,6 +581,32 @@ const NUMBERS_LOST: &[(Spec, &str)] = &[
     (Spec::St2067_21, "2023"),
 ];
 
+/// An edition that is an earlier text as amendments change it, with no
+/// text of its own.
+struct Amended {
+    spec: Spec,
+    edition: &'static str,
+    /// The edition whose text is read.
+    text: &'static str,
+    /// Clauses (with their subclauses) whose text the amendments replace.
+    replaced: &'static [&'static str],
+    /// Clauses the amendments add "shall"/"should" sentences to, with how
+    /// many (read off the amendment texts, whose headings are
+    /// instructions, not clauses).
+    added: &'static [(&'static str, usize)],
+}
+
+const AMENDED: &[Amended] = &[Amended {
+    spec: Spec::St382,
+    edition: "2007-Am1-Am2",
+    text: "2007",
+    // Am1:2012 replaces the title and body of Annex E.
+    replaced: &["E"],
+    // Am1: the Channel ID reading of Annex E; Am2:2013: constant duration
+    // custom wrapping at the end of 6.4.
+    added: &[("E", 1), ("6.4", 2)],
+}];
+
 /// Clauses whose only "shall" sentence the text extraction runs into the
 /// note before it (no blank line between them), so the reading above
 /// drops it as part of the note; compared with the documents by hand.
@@ -541,12 +618,21 @@ fn requirement_clauses_match_the_spec_texts() {
         return;
     };
     let dir = std::path::PathBuf::from(dir);
+    let mut errors = Vec::new();
     for (spec, ed, reqs) in all_editions() {
-        let file = dir.join(format!("{}-{ed}.txt", spec.id().to_lowercase()));
+        let amended = AMENDED.iter().find(|a| a.spec == spec && a.edition == ed);
+        let text_ed = amended.map_or(ed, |a| a.text);
+        let file = dir.join(format!("{}-{text_ed}.txt", spec.id().to_lowercase()));
         let text = std::fs::read(&file).unwrap_or_else(|e| panic!("{}: {e}", file.display()));
         // Texts made from the HTML editions mark headings with a link sign.
         let text = String::from_utf8_lossy(&text).replace('\u{1f517}', "");
-        let in_text = clauses_in_text(&text);
+        let mut in_text = clauses_in_text(&text);
+        if let Some(a) = amended {
+            in_text.retain(|c, _| !a.replaced.iter().any(|r| within(c, r)));
+            for (c, n) in a.added {
+                *in_text.entry(c.to_string()).or_insert(0) += n;
+            }
+        }
         let mut listed: BTreeMap<&str, usize> = BTreeMap::new();
         for r in &reqs {
             *listed.entry(r.clause).or_insert(0) += 1;
@@ -571,11 +657,13 @@ fn requirement_clauses_match_the_spec_texts() {
         if NUMBERS_LOST.contains(&(spec, ed)) {
             continue;
         }
-        assert!(
-            missing.is_empty() && extra.is_empty(),
-            "{spec}:{ed}: clauses with shall/should in the text but not listed: {missing:?}; listed but without shall/should in the text: {extra:?}"
-        );
+        if !(missing.is_empty() && extra.is_empty()) {
+            errors.push(format!(
+                "{spec}:{ed}: clauses with shall/should in the text but not listed: {missing:?}; listed but without shall/should in the text: {extra:?}"
+            ));
+        }
     }
+    assert!(errors.is_empty(), "{}", errors.join("\n"));
 }
 
 /// Incorporation is transitive: ST 2067-50 §5.1 brings in ST 2067-2:2016,

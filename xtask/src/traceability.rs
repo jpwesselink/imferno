@@ -25,6 +25,11 @@ const DOCUMENTS: &[(Spec, &str, &str)] = &[
     (Spec::St377_1, "2019", "st377-1/20191128-pub"),
     (Spec::St377_4, "2012", "st377-4/20120314-pub"),
     (Spec::St377_4, "2021", "st377-4/20210205-pub"),
+    (Spec::St382, "2007", "st382/20070710-pub"),
+    // The 2007 text with Amendment 1:2012 and Amendment 2:2013, three
+    // documents: the standard's page lists them all.
+    (Spec::St382, "2007-Am1-Am2", "st382"),
+    (Spec::St382, "2023", "st382/20220608-pub"),
     (Spec::St429_6, "2006", "st429-6/20061003-pub"),
     (Spec::St429_8, "2007", "st429-8/20070625-pub"),
     (Spec::St429_9, "2014", "st429-9/20141124-pub"),
@@ -39,6 +44,7 @@ const DOCUMENTS: &[(Spec, &str, &str)] = &[
     (Spec::St2067_3, "2020", "st2067-3/20200407-pub"),
     (Spec::St2067_5, "2013", "st2067-5/20130221-pub"),
     (Spec::St2067_5, "2020", "st2067-5/20200407-pub"),
+    (Spec::St2067_8, "2013", "st2067-8/20130829-pub"),
     (Spec::St2067_9, "2018", "st2067-9/20180522-pub"),
     (Spec::St2067_20, "2013", "st2067-20/20130829-pub"),
     (Spec::St2067_20, "2016", "st2067-20/20160518-pub"),
@@ -488,17 +494,21 @@ mod tests {
         assert!(listed.len() <= EDITION_CEILING);
     }
 
-    /// Every edition of every catalogued standard links to its document.
+    /// Every edition of every catalogued or covered standard links to its
+    /// document, also of a standard without rules of its own.
     #[test]
     fn every_edition_has_a_document() {
-        for (spec, rules) in catalogue::tables() {
-            if matches!(spec, Spec::Xsd | Spec::Imferno) {
-                continue;
-            }
-            for rule in rules {
-                for ed in rule.edition_labels() {
-                    assert!(document_url(spec, ed).is_some(), "{spec} {ed}");
-                }
+        let specs: BTreeSet<Spec> = catalogue::tables()
+            .into_iter()
+            .map(|(spec, _)| spec)
+            .chain(requirements::SPECS_COVERED.iter().copied())
+            .filter(|spec| !matches!(spec, Spec::Xsd | Spec::Imferno))
+            .collect();
+        for spec in specs {
+            let editions = catalogue::editions(spec);
+            assert!(!editions.is_empty(), "{spec} has no editions");
+            for ed in editions {
+                assert!(document_url(spec, ed).is_some(), "{spec} {ed}");
             }
         }
     }

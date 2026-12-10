@@ -149,14 +149,14 @@ const ROWS: &[Row] = &[
     },
     Row {
         doc: "ST 382",
-        spec: None,
-        editions: "2007",
+        spec: Some(Spec::St382),
+        editions: "",
         title: "Material Exchange Format — Mapping AES3 and Broadcast Wave Audio into the MXF Generic Container",
     },
     Row {
         doc: "ST 2067-8",
-        spec: None,
-        editions: "2013",
+        spec: Some(Spec::St2067_8),
+        editions: "",
         title: "Interoperable Master Format — Common Audio Labels",
     },
     Row {
@@ -234,14 +234,9 @@ fn editions(row: &Row) -> String {
     let Some(spec) = row.spec else {
         return row.editions.to_string();
     };
-    let (_, rules) = catalogue::tables()
-        .into_iter()
-        .find(|(s, _)| *s == spec)
-        .unwrap_or_else(|| panic!("{} has no rule catalogue", row.doc));
-    let first = rules
-        .first()
-        .unwrap_or_else(|| panic!("{} has no rules", row.doc));
-    first.edition_labels().join(", ")
+    let editions = catalogue::editions(spec);
+    assert!(!editions.is_empty(), "{} has no editions", row.doc);
+    editions.join(", ")
 }
 
 fn cell(s: &str) -> String {
@@ -439,10 +434,13 @@ fn incorporated_json(spec: Spec, edition: &str) -> Vec<serde_json::Value> {
 /// requirement rows it checks and its test package. The rule's id is an
 /// anchor too, on its first row, for links that do not name an edition.
 fn rules_data(spec: Spec, covers: &BTreeMap<String, Vec<Cover>>) -> serde_json::Value {
-    let (_, rules) = catalogue::tables()
+    // A spec with editions but no rules of its own yet (ST 382, ST 2067-8)
+    // has no table.
+    let rules = catalogue::tables()
         .into_iter()
         .find(|(s, _)| *s == spec)
-        .expect("spec has a rule catalogue");
+        .map(|(_, rules)| rules)
+        .unwrap_or_default();
     let packages = crate::testing::test_packages();
     let (with, all) = crate::testing::package_counts(spec, &packages);
     let mut editions = Vec::new();

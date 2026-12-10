@@ -38,7 +38,7 @@
 - [ST 2067-50 Application](/imferno/beta/reference/requirements/st2067-50.md): What imferno checks of ST 2067-50, and every requirement of each edition.
 - [ST 2067-8 Common Audio Labels](/imferno/beta/reference/requirements/st2067-8.md): What imferno checks of ST 2067-8, and every requirement of each edition.
 - [ST 2067-9 Sidecar Composition Map](/imferno/beta/reference/requirements/st2067-9.md): What imferno checks of ST 2067-9, and every requirement of each edition.
-- [ST 377-1 MXF File Format](/imferno/beta/reference/requirements/st377-1.md): What imferno checks of ST 377-1.
+- [ST 377-1 MXF File Format](/imferno/beta/reference/requirements/st377-1.md): What imferno checks of ST 377-1, and every requirement of each edition.
 - [ST 377-4 MXF Audio Labeling](/imferno/beta/reference/requirements/st377-4.md): What imferno checks of ST 377-4, and every requirement of each edition.
 - [ST 377-41 MXF Audio Label Vocabulary](/imferno/beta/reference/requirements/st377-41.md): What imferno checks of ST 377-41.
 - [ST 379-2 Constrained Generic Container](/imferno/beta/reference/requirements/st379-2.md): What imferno checks of ST 379-2.

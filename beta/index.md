@@ -119,7 +119,9 @@ Per edition: shall and should requirements covered, of those that can be checked
 | [ST 2067-8](/imferno/beta/reference/requirements/st2067-8) | Common Audio Labels | [2013](/imferno/beta/reference/requirements/st2067-8#2013) | 0 / 3 | — | 0 |
 | [W3C IMSC1](/imferno/beta/reference/requirements/w3c-imsc1) | TTML Profiles for Internet Media Subtitles and Captions (1.0 for ST 2067-2:2016, 1.1 for 2020) | [1.0](/imferno/beta/reference/requirements/w3c-imsc1#1.0) | 19 / 85 | 0 / 13 | 2 |
 | [1.1](/imferno/beta/reference/requirements/w3c-imsc1#1.1) | 3 / 116 | 0 / 8 | 4 |
-| [ST 377-1](/imferno/beta/reference/requirements/st377-1) | Material Exchange Format (MXF) — File Format Specification | 2011, 2019 | Partial |
+| [ST 377-1](/imferno/beta/reference/requirements/st377-1) | Material Exchange Format (MXF) — File Format Specification | [2011](/imferno/beta/reference/requirements/st377-1#2011) | 9 / 500 | 0 / 38 | 42 |
+| [2011-Am1-Am2](/imferno/beta/reference/requirements/st377-1#2011-Am1-Am2) | 9 / 513 | 0 / 41 | 44 |
+| [2019](/imferno/beta/reference/requirements/st377-1#2019) | 9 / 513 | 0 / 41 | 44 |
 | [ST 377-4](/imferno/beta/reference/requirements/st377-4) | MXF Multichannel Audio Labeling Framework | [2012](/imferno/beta/reference/requirements/st377-4#2012) | 2 / 24 | 0 / 2 | 18 |
 | [2021](/imferno/beta/reference/requirements/st377-4#2021) | 2 / 31 | 0 / 5 | 18 |
 | [ST 377-41](/imferno/beta/reference/requirements/st377-41) | MXF Multichannel Audio Controlled Vocabulary: Content Property Values | — | Not checked |

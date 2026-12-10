@@ -18,8 +18,8 @@ Every requirement of every edition of a standard with a requirement list is
 one row in a traceability matrix: standard, edition, clause, requirement, the
 rules that check it, and the tests of those rules.
 
-- 3494 requirement rows, for 45 editions of 24 standards.
-- 1197 requirements are checked by rules. For 1056 of them, each of
+- 6148 requirement rows, for 48 editions of 25 standards.
+- 1224 requirements are checked by rules. For 1083 of them, each of
   their rules has a test that asserts the rule fires. A test that only shows a
   rule stays silent does not count.
 - 720 of the 770 rules have such a test. The rest are listed in
@@ -137,7 +137,7 @@ thing and must give exactly the findings expected.
 **One fault, one rule.** 670 rule cases each start from the
 `app2e2020-base` preset and change exactly one thing. Each must raise exactly its
 rule, with its severity, and nothing else. 624 of the 770
-checks have such a sample package (655 of the 1642 rule codes,
+checks have such a sample package (655 of the 1673 rule codes,
 counting each edition of a check separately). More are added with every
 release: first the checks on CPL, Packing List and Asset Map XML, then the
 MXF header metadata items, then the package kinds the builder cannot make yet.
@@ -146,7 +146,7 @@ The Rules section of each standard's page links the package, for example
 
 | Standard | Rules (per edition) | With a test package |
 | --- | --- | --- |
-| [SMPTE ST 377-1 — MXF File Format](/imferno/beta/reference/requirements/st377-1#rules) | 62 | 30 |
+| [SMPTE ST 377-1 — MXF File Format](/imferno/beta/reference/requirements/st377-1#rules) | 93 | 30 |
 | [SMPTE ST 377-4 — MXF Multichannel Audio Labeling](/imferno/beta/reference/requirements/st377-4#rules) | 20 | 14 |
 | [SMPTE ST 429-6 — MXF Track File Essence Encryption](/imferno/beta/reference/requirements/st429-6#rules) | 16 | 16 |
 | [SMPTE ST 429-8 — Packing List](/imferno/beta/reference/requirements/st429-8#rules) | 20 | 18 |
@@ -266,15 +266,15 @@ seed once the crash is fixed, so every such pull request checks it again.
 Rules are edition-exact. Each rule lists, per edition of its standard, the
 clause it comes from, or that the edition does not contain it. A finding's
 code names the edition that was applied, for example
-`ST2067-3:2016:7.2/SegmentDuration`. There are 1642 rule codes, one per
-rule and edition; 1542 of them have been checked against that edition's
+`ST2067-3:2016:7.2/SegmentDuration`. There are 1673 rule codes, one per
+rule and edition; 1573 of them have been checked against that edition's
 text (marked `✓` in the Rules sections).
 
 Where a standard is unclear, or two clauses contradict each other, the rule
 records an interpretation: what imferno does and why. It is shown as
 "Interpretation" under the rule in the Rules section of the standard's page,
 for example [ST 2067-2](/imferno/beta/reference/requirements/st2067-2.md#rules).
-992 rule codes carry one. 0 clauses known or suspected to be
+1021 rule codes carry one. 0 clauses known or suspected to be
 wrong are marked `†` until they are corrected.
 
 ## Reproduce

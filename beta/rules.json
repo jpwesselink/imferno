@@ -157,8 +157,8 @@
             {
               "category": "Container",
               "code": "ST377-1:2011:11.2.3/IndexEditRateNotTrackEditRate",
-              "defaultSeverity": "warn",
-              "description": "The Index Edit Rate of an Index Table Segment is the Edit Rate copied from the Essence Tracks of the Essence Container (§11.2.3 Table 26): a segment of the file gives another rate than the Essence Track of the top-level File Package."
+              "defaultSeverity": "error",
+              "description": "The Edit Rate of an Index Table Segment shall be that of every Track it indexes, and all segments of one IndexSID shall share it (§11.2.3, condition 7 under Table 26): a segment of the file gives another rate than the Essence Track of the top-level File Package."
             },
             {
               "category": "Container",
@@ -192,6 +192,197 @@
             }
           ],
           "title": "2011"
+        },
+        {
+          "rules": [
+            {
+              "category": "Asset",
+              "code": "ST377-1:2011-Am1-Am2:6.1.1/NotMxf",
+              "defaultSeverity": "error",
+              "description": "File is not a valid MXF container."
+            },
+            {
+              "category": "Encoding",
+              "code": "ST377-1:2011-Am1-Am2:7.1/NoEssenceContainers",
+              "defaultSeverity": "warn",
+              "description": "MXF file contains no essence containers."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:6.2.5/NonHeaderFirstPartition",
+              "defaultSeverity": "error",
+              "description": "The first partition in an MXF file must be the Header partition."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:6.2.4/HeaderPartitionOpen",
+              "defaultSeverity": "warn",
+              "description": "The header partition is Open and no Closed footer partition carries header metadata, so the MXF file is Open."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:6.1.1/MissingHeaderMetadata",
+              "defaultSeverity": "error",
+              "description": "The header partition must carry header metadata (HeaderByteCount > 0)."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:B.8/StructuralComponentDurationMissing",
+              "defaultSeverity": "error",
+              "description": "A Structural Component on a Timeline Track has no Duration; it is a Best Effort property there and shall be encoded (-1 when unknown)."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:F.2/FileDescriptorEssenceContainerMissing",
+              "defaultSeverity": "error",
+              "description": "File Descriptor: the Essence Container item (ContainerFormat) is a Required property and shall be present (Annex F.2, Req)."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:A.2/PrefaceEssenceContainersIncomplete",
+              "defaultSeverity": "error",
+              "description": "The Preface EssenceContainers batch shall contain all values that appear in the Essence Container property of the File Descriptors of the Top-Level File Packages (Annex A.2)."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:7.1/PartitionEssenceContainersIncomplete",
+              "defaultSeverity": "error",
+              "description": "The EssenceContainers batch of a Closed Partition Pack shall contain all values that appear in the Essence Container property of the File Descriptors of the Top-Level File Packages that describe internal essence (§7.1)."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:7.1/OpenPartitionEssenceContainersIncomplete",
+              "defaultSeverity": "warn",
+              "description": "The EssenceContainers batch of an Open Partition Pack should be complete and correct; it lacks a value that appears in the Essence Container property of a File Descriptor of a Top-Level File Package (§7.1)."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:6.2.7/FooterPartitionMissing",
+              "defaultSeverity": "error",
+              "description": "The MXF file has no Footer Partition; it shall be present unless a Specialized Operational Pattern requires it to be absent or makes it optional (§6.2.7)."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:6.2.1/RunInPresent",
+              "defaultSeverity": "error",
+              "description": "A Run-In precedes the Header Partition; a Run-In shall not be present in Generalized Operational Patterns (§6.2.1)."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:8.3.3/OperationalPatternMarkerBit",
+              "defaultSeverity": "error",
+              "description": "Bit 0 of byte 15 (the qualifier byte) of a Generalized Operational Pattern UL is the marker bit and shall be 1 (§8.3.3 Table 11)."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:B.9/SequenceDurationMismatch",
+              "defaultSeverity": "error",
+              "description": "The Duration of a Sequence strongly referenced from a Timeline Track shall equal the sum of the Durations of all its Structural Components (Annex B.9)."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:B.8/StaticTrackComponentDuration",
+              "defaultSeverity": "error",
+              "description": "If a Structural Component is strongly referenced from a Static Track, its Duration property shall be omitted (Annex B.8)."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:B.27/StaticTrackDmComponentDuration",
+              "defaultSeverity": "error",
+              "description": "DM Source Clips and DM Segments in a Static Track shall not have a Duration property (Annex B.27)."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:9.1/PrimerPackNotFirst",
+              "defaultSeverity": "error",
+              "description": "The Header Metadata shall start with the Primer Pack; at most one KLV Fill item may separate it from the Partition Pack (§9.1)."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:9.5.1/PrefaceNotRoot",
+              "defaultSeverity": "error",
+              "description": "The first Header Metadata Set after the Primer Pack shall be the Preface Set, the root of the strong reference tree that references all other sets (§9.5.1)."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:A.2/ContentStorageMissing",
+              "defaultSeverity": "error",
+              "description": "The Preface shall carry its Content Storage strong reference (Annex A.2, Req)."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:9.5.1/ContentStorageNotSingle",
+              "defaultSeverity": "error",
+              "description": "The Preface shall directly or indirectly strongly reference all other Header Metadata sets (§9.5.1); a second Content Storage set cannot be referenced."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:B.6/TrackSequenceMissing",
+              "defaultSeverity": "error",
+              "description": "A Track shall carry its Sequence, the strong reference to its Sequence set (Annex B.6, Req)."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:9.5.4/SourcePackageDescriptorMissing",
+              "defaultSeverity": "error",
+              "description": "The Source Package shall have a strong reference to a Descriptor to describe Essence (§9.5.4): a Source Package set, File Package or Physical Package, has no Descriptor item."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:4.1/StrongReferenceTargetMissing",
+              "defaultSeverity": "error",
+              "description": "The targets of Strong References shall be contained within the same file (§4.1, Strong Reference): a Strong Reference names an InstanceUID that no header metadata set of the file has."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:7.1/ThisPartitionOffset",
+              "defaultSeverity": "error",
+              "description": "ThisPartition shall specify the byte offset of the start of the partition relative to the start of the Header Partition; in the Header Partition it shall be zero (§7.1)."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:7.2.2/HeaderPreviousPartitionNotZero",
+              "defaultSeverity": "error",
+              "description": "The value of the PreviousPartition property of the Header Partition Pack shall be zero (§7.2.2)."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:11.2.3/IndexEditRateNotTrackEditRate",
+              "defaultSeverity": "error",
+              "description": "The Edit Rate of an Index Table Segment shall be that of every Track it indexes, and all segments of one IndexSID shall share it (§11.2.3, condition 7 under Table 26): a segment of the file gives another rate than the Essence Track of the top-level File Package."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:7.1/PreviousPartitionOffset",
+              "defaultSeverity": "error",
+              "description": "PreviousPartition shall specify the byte offset of the start of the previous Partition relative to the start of the Header Partition (§7.1); Body and Footer Partition Packs shall give it correctly."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:12.2/RandomIndexPackOffset",
+              "defaultSeverity": "error",
+              "description": "The structure of the Random Index Pack value shall be as given in Table 30 (§12.2): each pair relates the Byte Offset of the first byte of the Key of the Partition Pack of a Partition to the BodySID in that Partition, and every Partition shall be indexed if the Random Index Pack exists. A Byte Offset where no valid partition pack starts breaks both."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:12.2/RandomIndexPackIncomplete",
+              "defaultSeverity": "error",
+              "description": "If an MXF file contains N Partitions the RIP Table shall contain N pairs, and every Partition shall be indexed if the Random Index Pack exists (§12.2): a partition pack is missing from the Random Index Pack."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:12.2/RandomIndexPackBodySid",
+              "defaultSeverity": "error",
+              "description": "Each pair of values of the Random Index Pack relates the Byte Offset of the first byte of the Key of the Partition Pack of a Partition to the BodySID in that Partition (§12.2): an entry gives another BodySID than the partition pack at its offset."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:6.3.1/KlvLengthOverrun",
+              "defaultSeverity": "error",
+              "description": "MXF files shall consist of a contiguous sequence of KLV coded data packets; all data within an MXF file (except for the optional Run-In) shall be KLV coded with no gaps (§6.3.1): a KLV item declares a length that runs past the partition pack of the next partition or the end of the file."
+            }
+          ],
+          "title": "2011-Am1-Am2"
         },
         {
           "rules": [
@@ -348,8 +539,8 @@
             {
               "category": "Container",
               "code": "ST377-1:2019:11.2.3/IndexEditRateNotTrackEditRate",
-              "defaultSeverity": "warn",
-              "description": "The Index Edit Rate of an Index Table Segment is the Edit Rate copied from the Essence Tracks of the Essence Container (§11.2.3 Table 26): a segment of the file gives another rate than the Essence Track of the top-level File Package."
+              "defaultSeverity": "error",
+              "description": "The Edit Rate of an Index Table Segment shall be that of every Track it indexes, and all segments of one IndexSID shall share it (§11.2.3, condition 7 under Table 26): a segment of the file gives another rate than the Essence Track of the top-level File Package."
             },
             {
               "category": "Container",

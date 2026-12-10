@@ -20,7 +20,6 @@ ST2067-2/GroupOfSoundfieldGroupsMissingMCATitle
 ST2067-2/GroupOfSoundfieldGroupsMissingMCATitleVersion
 ST2067-2/SoundfieldGroupMissingMCAAudioContentKind
 ST2067-2/SoundfieldGroupMissingMCAAudioElementKind
-ST2067-2/TimedTextImageResourceMissing
 ST2067-2/TimedTextResourceIdMismatch
 ST2067-20/ApplicationIdentification
 ST2067-20/CodingStyle

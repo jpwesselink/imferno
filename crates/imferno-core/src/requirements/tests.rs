@@ -11,7 +11,7 @@ fn all_editions() -> impl Iterator<Item = (Spec, &'static str, Vec<Req>)> {
 
 /// Covered specs with no rules of their own, by design: what they ask of
 /// IMF files is checked by the rules of the standards that cite them.
-const NO_RULES: &[Spec] = &[Spec::St2067_8, Spec::St382, Spec::Imsc1];
+const NO_RULES: &[Spec] = &[Spec::St2067_8, Spec::St382];
 
 fn rules_of(spec: Spec) -> &'static [&'static dyn AnyRule] {
     let rules = catalogue::tables()

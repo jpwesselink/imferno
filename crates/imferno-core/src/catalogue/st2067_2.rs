@@ -1584,7 +1584,7 @@ pub static TimedTextImageResourceMissing: Rule<E> = Rule {
     editions: &[
         checked(E::V2013, "5.4.5", Shall).interpret("Images are the smpte:backgroundImage values of the document that are not fragments; the Ancillary Resources are the DCTimedTextResourceSubDescriptors of the header metadata.", None),
         checked(E::V2016, "5.4.5", Shall).interpret("Images are the smpte:backgroundImage values of the document that are not fragments; the Ancillary Resources are the DCTimedTextResourceSubDescriptors of the header metadata.", None),
-        checked(E::V2020, "5.4.5", Shall).interpret("Images are the smpte:backgroundImage values of the document that are not fragments; the Ancillary Resources are the DCTimedTextResourceSubDescriptors of the header metadata.", None),
+        checked(E::V2020, "5.4.5", Shall).interpret("Images are the smpte:backgroundImage values of the document that are not fragments, and the src values of TTML2 image elements (IMSC 1.1 §9.4.4) that are neither fragments nor data: URLs; the Ancillary Resources are the DCTimedTextResourceSubDescriptors of the header metadata.", None),
     ],
 };
 
@@ -2190,6 +2190,25 @@ pub static TimedTextImscImageProfileText: Rule<E> = Rule {
     ],
 };
 
+/// The timed text document is not well-formed XML (2013 §5.4.2).
+pub static TimedTextDocumentNotWellFormed: Rule<E> = Rule {
+    name: "TimedTextDocumentNotWellFormed",
+    category: Category::Subtitle,
+    description: "The Timed Text Resource shall contain a single SMPTE-TT document (2013 §5.4.2), which ST 2052-1 defines as XML: the timed text document cannot be read as XML, so no other check of the document could run.",
+    example: Some("<p begin=\"0f\" end=\"24f\">Hello</span>"),
+    editions: &[
+        checked(E::V2013, "5.4.2", Shall).interpret(
+            concat!(
+                "§5.4.2: the Timed Text Resource contains a single SMPTE-TT document as ST 2052-1 specifies, and ST 2052-1:2010 §4.1 defines an SMPTE-TT document as an encoding of XML content of the SMPTE-TT document type; bytes that are not well-formed XML are no XML document, so they are no SMPTE-TT document. ",
+                crate::catalogue::imsc1::well_formed_checks!()
+            ),
+            None,
+        ),
+        absent(E::V2016).verified().interpret("Not checked under this rule for a 2016 package: §5.4.2 asks for a document of an IMSC 1.0 profile, and a document that is not well-formed XML is reported against IMSC 1.0 as IMSC1 DocumentNotWellFormed.", None),
+        absent(E::V2020).verified().interpret("Not checked under this rule for a 2020 package: §5.4.2 asks for a document of an IMSC 1.1 profile, and IMSC 1.1 §7.1 asks for well-formed XML; that is reported as IMSC1 DocumentNotWellFormed.", None),
+    ],
+};
+
 /// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[
     &SignatureKeyInfoMissing,
@@ -2342,4 +2361,5 @@ pub static ALL: &[&dyn AnyRule] = &[
     &TimedTextImscProhibitedParameter,
     &TimedTextImscParameterMissing,
     &TimedTextImscImageProfileText,
+    &TimedTextDocumentNotWellFormed,
 ];

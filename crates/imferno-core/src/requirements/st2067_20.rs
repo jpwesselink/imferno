@@ -62,7 +62,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     nc(&["5.1.3.9", "5.1.3.9"], Shall, "In 4:2:2 sampling C'B and C'R are halved horizontally, co-sited with even Y' samples", J2K),
     nm(&["5.1.3.10", "5.1.3.10"], Shall, "The two images of a stereoscopic pair are coincident in time", STEREO_TIME),
     c(&["5.1.4.1", "5.1.4.1"], Shall, "Each frame (progressive) or field (interlaced) is one codestream", &["FrameNotOneCodestream"]),
-    nc(&["5.1.4.1", "5.1.4.1"], Shall, "The JPEG 2000 profile and level are one of Table 5", "needs ISO/IEC 15444-1 Amd 3 text: which profile and level a codestream's Rsiz names, and the codestream constraints of the Broadcast Contribution profiles, are those of ISO/IEC 15444-1:2004/Amd 3, which this edition cites and imferno does not have; the table is read as the profiles a file is expected to use, as the ST 2067-21 tables from 2020 on"),
+    nc(&["5.1.4.1", "5.1.4.1"], Shall, "The JPEG 2000 profile and level are one of Table 5", "not checked: the profiles are those of ISO/IEC 15444-1:2004/Amd 3, which this edition cites; its text is in the spec texts as its free twin ITU-T T.800, folded into the 11/2015 edition (Rsiz in Table A.10, the Broadcast Contribution profiles and levels in Tables A.48 to A.50). Checking it would take reading the profile and Mainlevel from the Rsiz of each codestream and comparing them with Table 5, and the codestream restrictions of Table A.48, as CodestreamProfileNotListed and CodestreamProfileConstraints of ST 2067-21 do from 2020 on; the table is read as the profiles a file is expected to use, as the ST 2067-21 tables from 2020 on"),
     nc(&["5.1.4.2", "5.1.4.2"], Shall, "Codestream components are ordered as Table 6 gives", J2K),
     // 6.1 Image Track Files
     sum(&["6.1.1", "6.1.1"], Shall, "Image Track Files contain image essence that conforms to Clause 5", &["5"]),
@@ -93,7 +93,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     c(&["6.1.2.1.5", "6.1.2.1.5"], Shall, "Transfer Characteristic is the BT.709 label with COLOR.1, COLOR.2 and COLOR.3", &["TransferCharacteristic"]),
     c(&["6.1.2.1.6", "6.1.2.1.6"], Shall, "Coding Equations are BT.601 with COLOR.1 and COLOR.2, BT.709 with COLOR.3", &["CodingEquations"]),
     c(&["6.1.2.1.7", "6.1.2.1.7"], Shall, "Color Primaries are the label of the COLOR system used", &["ColorPrimaries"]),
-    part(&["6.1.2.1.8", "6.1.2.1.8"], Shall, "Picture Essence Coding reflects the JPEG 2000 profile and level used", "a JPEG 2000 label that names no profile or level is reported; whether the label matches the codestream's Rsiz needs ISO/IEC 15444-1 Amd 3 text (ISO/IEC 15444-1:2004/Amd 3, which this edition cites and imferno does not have)", &["PictureEssenceCoding"]),
+    part(&["6.1.2.1.8", "6.1.2.1.8"], Shall, "Picture Essence Coding reflects the JPEG 2000 profile and level used", "a JPEG 2000 label that names no profile or level is reported; whether the label matches the codestream's Rsiz is not checked: ISO/IEC 15444-1:2004/Amd 3, which this edition cites, is in the spec texts as ITU-T T.800 (11/2015), and checking it would take mapping each Broadcast Contribution label to the profile and Mainlevel the Rsiz gives (Table A.10), as PictureEssenceCodingRsiz of ST 2067-21 does from 2020 on", &["PictureEssenceCoding"]),
     na(&["6.1.2.1.9", "6.1.2.1.9"], Shall, "An empty Alternative Center Cuts item is ignored", READERS),
     // Table 9
     c(&["6.1.2.2.1", "6.1.2.2.1"], Shall, "Table 9: ComponentMaxRef is present", &["ComponentMaxRef"]),

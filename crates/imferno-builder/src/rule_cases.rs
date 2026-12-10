@@ -669,12 +669,14 @@ impl RuleMutation {
     }
 
     /// `<spec>-<edition>` in lowercase, e.g. `st2067-5-2020`: the folder
-    /// of the recipe under `corpus/recipes/mutations/`.
+    /// of the recipe under `corpus/recipes/mutations/`. A dot in the
+    /// edition becomes a hyphen (`imsc1-1-1` for IMSC 1.1), as case names
+    /// hold no dots.
     pub fn spec_edition(&self) -> String {
         let mut parts = self.code.split(':');
         let spec = parts.next().expect("spec");
         let edition = parts.next().expect("edition");
-        format!("{spec}-{edition}").to_ascii_lowercase()
+        format!("{spec}-{}", edition.replace('.', "-")).to_ascii_lowercase()
     }
 
     /// The name of its recipe file in `mutations/<spec>-<edition>/`: the
@@ -1663,6 +1665,42 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     m("ST2067-2:2020:5.4.6/TimedTextFontResourceMissing", E, &[("trackfile/timed-text/essence", "replace:<p begin==><p tts:fontFamily=\"JetBrains Mono\" begin=")]),
     // en-! (UTF-16).
     m("ST2067-2:2020:H/TimedTextMalformedLanguageTag", E, &[("trackfile/timed-text/item/descriptor/RFC5646LanguageTagList", "hex:0065006e002d0021")]),
+    // ── Timed text documents that are not well-formed XML: the paragraph
+    // closes with </div> (2013: SMPTE-TT; 2016: IMSC 1.0; 2020: IMSC 1.1) ──
+    on(APP2_2013, "ST2067-2:2013:5.4.2/TimedTextDocumentNotWellFormed", E, &[("trackfile/timed-text/essence", "replace:</p>=></div>")]),
+    on(APP2_2016, "IMSC1:1.0:4/DocumentNotWellFormed", E, &[("trackfile/timed-text/essence", "replace:</p>=></div>")]),
+    m("IMSC1:1.1:7.1/DocumentNotWellFormed", E, &[("trackfile/timed-text/essence", "replace:</p>=></div>")]),
+    // ── IMSC 1.1 §7.1: an entity declaration in the document type
+    // declaration ──
+    m("IMSC1:1.1:7.1/EntityDeclaredOrReferenced", W, &[("trackfile/timed-text/essence", "replace:<tt =><!DOCTYPE tt [<!ENTITY imf \"IMF\">]>\n<tt ")]),
+    // ── IMSC images: the first div shows a.png, carried as an image
+    // resource ──
+    // Its resource holds the start of a JPEG file (2020: IMSC 1.1 §9.4.5.1;
+    // 2016 is ST 2067-2 TimedTextImageNotPng).
+    m("IMSC1:1.1:9.4.5.1/ImageNotPng", E, &[
+        ("trackfile/timed-text/timed_text_resource", "image a.png"),
+        ("trackfile/timed-text/essence", "replace:<div>=><div xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte\" smpte:backgroundImage=\"a.png\">"),
+        ("trackfile/timed-text/generic_stream/0", "hex:ffd8ffe000104a464946000101"),
+    ]),
+    // The same JPEG, shown by a TTML2 image element (IMSC 1.1 §9.4.4).
+    m("IMSC1:1.1:9.4.5.1/ImageNotPng", E, &[
+        ("trackfile/timed-text/timed_text_resource", "image a.png"),
+        ("trackfile/timed-text/essence", "replace:<div>=><div><image src=\"a.png\" type=\"image/png\"/>"),
+        ("trackfile/timed-text/generic_stream/0", "hex:ffd8ffe000104a464946000101"),
+    ])
+    .named("image-not-png-image-element"),
+    // A 1x1 PNG whose pHYs chunk gives 2835 pixels per metre across and
+    // 3780 down.
+    on(APP2_2016, "IMSC1:1.0:8.3/ImagePixelsNotSquare", E, &[
+        ("trackfile/timed-text/timed_text_resource", "image a.png"),
+        ("trackfile/timed-text/essence", "replace:<div>=><div xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte\" smpte:backgroundImage=\"a.png\">"),
+        ("trackfile/timed-text/generic_stream/0", "hex:89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de000000097048597300000b1300000ec401c8280d2b0000000c49444154789c63606060000000040001f61738550000000049454e44ae426082"),
+    ]),
+    m("IMSC1:1.1:9.3/ImagePixelsNotSquare", E, &[
+        ("trackfile/timed-text/timed_text_resource", "image a.png"),
+        ("trackfile/timed-text/essence", "replace:<div>=><div xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte\" smpte:backgroundImage=\"a.png\">"),
+        ("trackfile/timed-text/generic_stream/0", "hex:89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de000000097048597300000b1300000ec401c8280d2b0000000c49444154789c63606060000000040001f61738550000000049454e44ae426082"),
+    ]),
     // ── ST 2067-20:2016 (App #2), picture descriptor ──
     on(APP2_2016, "ST2067-20:2016:6.1.2.1.1/StoredF2Offset", E, &[("trackfile/picture/item/descriptor/StoredF2Offset", "u32:1")]),
     on(APP2_2016, "ST2067-20:2016:6.1.2.1.1/SampledWidth", E, &[("trackfile/picture/item/descriptor/SampledWidth", "u32:1000")]),

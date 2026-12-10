@@ -667,6 +667,9 @@ ST2067-2/TimedTextImscParameterMissing | 2020 | ST2067-2:2020:5.4.2/TimedTextIms
 ST2067-2/TimedTextImscImageProfileText | 2013 | absent
 ST2067-2/TimedTextImscImageProfileText | 2016 | ST2067-2:2016:5.4.2/TimedTextImscImageProfileText | Error | shall | verified
 ST2067-2/TimedTextImscImageProfileText | 2020 | ST2067-2:2020:5.4.2/TimedTextImscImageProfileText | Error | shall | verified
+ST2067-2/TimedTextDocumentNotWellFormed | 2013 | ST2067-2:2013:5.4.2/TimedTextDocumentNotWellFormed | Error | shall | verified
+ST2067-2/TimedTextDocumentNotWellFormed | 2016 | absent
+ST2067-2/TimedTextDocumentNotWellFormed | 2020 | absent
 ST2067-3/SignatureDigestMismatch | 2013 | ST2067-3:2013:6.1.18/SignatureDigestMismatch | Error | shall | verified
 ST2067-3/SignatureDigestMismatch | 2016 | ST2067-3:2016:6.1.18/SignatureDigestMismatch | Error | shall | verified
 ST2067-3/SignatureDigestMismatch | 2020 | ST2067-3:2020:6.1.18/SignatureDigestMismatch | Error | shall | verified
@@ -1854,6 +1857,14 @@ ST2067-103/DuplicateOutputChannelHandle | 2014 | ST2067-103:2014:6.2.1/Duplicate
 ST2067-103/DuplicateOutputChannelHandle | 2021 | ST2067-103:2021:6.2.1/DuplicateOutputChannelHandle | Error | shall | verified
 ST2067-103/DuplicateInputEntityHandle | 2014 | ST2067-103:2014:6.3.3/DuplicateInputEntityHandle | Error | shall | verified
 ST2067-103/DuplicateInputEntityHandle | 2021 | ST2067-103:2021:6.3.3/DuplicateInputEntityHandle | Error | shall | verified
+IMSC1/DocumentNotWellFormed | 1.0 | IMSC1:1.0:4/DocumentNotWellFormed | Error | shall | verified
+IMSC1/DocumentNotWellFormed | 1.1 | IMSC1:1.1:7.1/DocumentNotWellFormed | Error | shall | verified
+IMSC1/EntityDeclaredOrReferenced | 1.0 | absent
+IMSC1/EntityDeclaredOrReferenced | 1.1 | IMSC1:1.1:7.1/EntityDeclaredOrReferenced | Warning | should | verified
+IMSC1/ImageNotPng | 1.0 | absent
+IMSC1/ImageNotPng | 1.1 | IMSC1:1.1:9.4.5.1/ImageNotPng | Error | shall | verified
+IMSC1/ImagePixelsNotSquare | 1.0 | IMSC1:1.0:8.3/ImagePixelsNotSquare | Error | shall | verified
+IMSC1/ImagePixelsNotSquare | 1.1 | IMSC1:1.1:9.3/ImagePixelsNotSquare | Error | shall | verified
 XSD/ElementMissing | CPL-2013 | XSD:CPL-2013:5.1/ElementMissing | Error | shall | unverified
 XSD/ElementMissing | CPL-2016 | XSD:CPL-2016:5.1/ElementMissing | Error | shall | unverified
 XSD/ElementMissing | CPL-2020 | XSD:CPL-2020:5.1/ElementMissing | Error | shall | unverified

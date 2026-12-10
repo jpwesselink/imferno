@@ -7,8 +7,9 @@
 //! cites SMPTE-TT instead. IMSC 1.0.1 and 1.2 are cited by no standard
 //! imferno checks, so they are not listed.
 //!
-//! imferno has no rules of its own for IMSC: the ST 2067-2 rules on the
-//! timed text document check what this list names. Requirements on
+//! The IMSC rules (well-formedness, entities, the images a document
+//! references) and the ST 2067-2 rules on the timed text document check
+//! what this list names. Requirements on
 //! presentation and transformation processors, and the Hypothetical Render
 //! Model's own definitions, are not applicable; what a document must hold
 //! or leave out is a file requirement. IMSC writes its keywords in capitals
@@ -68,8 +69,8 @@ pub(crate) static ENTRIES: &[Entry] = &[
     na(&["", "5.4.2"], Shall, "An ebuttm:conformsToStandard naming one of the listed designators sets the override content profile", READERS),
     // Document encoding, foreign vocabulary, overflow, synchronization
     c(&["6.1", ""], Shall, "A document is encoded in UTF-8", &["ST2067-2/XmlDocumentNotUtf8"]),
-    part(&["", "7.1"], Shall, "A document is well-formed XML 1.0 encoded in UTF-8", "the UTF-8 encoding is checked; a document that is not well-formed XML is not reported", &["ST2067-2/XmlDocumentNotUtf8"]),
-    nc(&["", "7.1"], ShouldNot, "A document holds no entity declarations and no references to entities other than the predefined ones", "the document type declaration and entity references are not read"),
+    part(&["", "7.1"], Shall, "A document is well-formed XML 1.0 encoded in UTF-8", "the UTF-8 encoding, the markup, end tags, the single root element, the XML declaration and document type declaration (place, count, form), the characters, the names (XML 1.0 productions [4] to [5]), the white space between attributes, ']]>' in text, processing instruction targets and the references are checked; not checked: the declarations of the internal DTD subset beyond their entity names, the replacement text of entities (whether it is well-formed, and whether an entity refers to itself), references to unparsed entities, a standalone=\"yes\" document that refers to entities declared outside its internal subset, and Namespaces in XML (undeclared prefixes, two attributes with the same expanded name)", &["ST2067-2/XmlDocumentNotUtf8", "DocumentNotWellFormed"]),
+    part(&["", "7.1"], ShouldNot, "A document holds no entity declarations and no references to entities other than the predefined ones", "entity declarations of the internal DTD subset (not those in comments or literals), general entity references in text and attribute values, and parameter entity references in the internal subset are reported; not checked: declarations in an external DTD subset, which is not carried in the Track File", &["EntityDeclaredOrReferenced"]),
     na(&["6.2", "7.2"], Should, "Transformation processors keep foreign elements and attributes where they can", READERS),
     nm(&["6.4", "7.4"], Should, "Documents are authored on the assumption that content outside its region is clipped", "an assumption of the author; content that overflows its region would show only once the text is laid out with its fonts"),
     na(&["6.6", "7.6"], Shall, "Presentation processors map a media time to the first frame at or after it", READERS),
@@ -246,8 +247,8 @@ pub(crate) static ENTRIES: &[Entry] = &[
     nc(&["8.3", "9.4.5.1"], Shall, "A background image has the pixel size of the px tts:extent of its region", "the size of the image is not compared with the extent of its region"),
     nc(&["8.3", "9.4.5.1"], Should, "A div with a background image has an ittm:altText that is a text alternative of the image", IMAGE),
     part(&["8.3", ""], Shall, "smpte:backgroundImage references a PNG datastream", "the Ancillary Resources of the Track File are checked to start with the PNG signature and header; the image is not decoded, and an image embedded in the document is not checked", &["ST2067-2/TimedTextImageNotPng"]),
-    nc(&["", "9.4.5.1"], Shall, "smpte:backgroundImage references an image resource as 9.3 defines it, a PNG datastream", "under ST 2067-2:2020 the image resources are checked for their colour space, not for being PNG"),
-    nc(&["8.3", "9.3"], Shall, "A pHYs chunk, where present, gives square pixels", "the pHYs chunk of the images is not read"),
+    part(&["", "9.4.5.1"], Shall, "smpte:backgroundImage references an image resource as 9.3 defines it, a PNG datastream", "the Ancillary Resource of each referenced image is checked to start with the PNG signature and header; the image is not decoded, and an image embedded in the document is not checked", &["ImageNotPng"]),
+    part(&["8.3", "9.3"], Shall, "A pHYs chunk, where present, gives square pixels", "the pHYs chunk of the Ancillary Resource of each image referenced by smpte:backgroundImage (and, under 1.1, by the src of an image element) is read; an image embedded in the document (a fragment, or a data: URL in src) is not checked", &["ImagePixelsNotSquare"]),
     part(&["8.4", "9.4.1"], ShallNot, "No p, span or br elements", "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling is not read", &["ST2067-2/TimedTextImscImageProfileText"]),
     nc(&["8.4", "9.4.2"], Shall, "Every region has a tts:extent in px", LAYOUT),
     nc(&["", "9.4.3"], ShallNot, "Negative lengths appear only in tts:disparity", UNITS),
@@ -255,7 +256,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     nc(&["", "9.4.4"], Shall, "image is a child of a div without smpte:backgroundImage", IMAGE),
     nc(&["", "9.4.4"], Shall, "A div has at most one image child", IMAGE),
     nc(&["", "9.4.4"], Should, "A div holding an image child carries an altText named metadata item giving the image in text form", IMAGE),
-    nc(&["", "9.4.4"], Shall, "image has a src that references an image resource as 9.3 defines it", IMAGE),
+    part(&["", "9.4.4"], Shall, "image has a src that references an image resource as 9.3 defines it", "the Ancillary Resource a src names is checked to start with the PNG signature and header, and its pHYs chunk to give square pixels; not checked: that every image element has a src, and an image a src carries or names inside the document (a data: URL or a fragment)", &["ImageNotPng", "ImagePixelsNotSquare"]),
     nc(&["", "9.4.4"], Shall, "image has a type attribute", IMAGE),
     nc(&["", "9.4.4"], Shall, "image has a tts:extent equal to its region's and to the pixel size of the image", IMAGE),
     nc(&["", "9.4.5.1"], ShallNot, "A div with smpte:backgroundImage has no image descendant", IMAGE),
@@ -293,4 +294,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     nm(&["D", "D.1"], Should, "The text alternative of an image subtitle carries all of its essential content", FREE_TEXT),
 ];
 
-pub(crate) static UNCOUNTED: &[Uncounted] = &[];
+pub(crate) static UNCOUNTED: &[Uncounted] = &[Uncounted {
+    rule: "DocumentNotWellFormed",
+    why: "IMSC 1.0 has no sentence of its own that asks for well-formed XML: §4 makes a conforming document a conforming TTML1 Document Instance, which TTML1 §3.1 asks to be a Reduced XML Infoset. The rule cites §4 for 1.0; the 1.1 row is §7.1.",
+}];

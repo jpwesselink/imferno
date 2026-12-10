@@ -291,6 +291,7 @@ export const codes = {
     TimedTextImscProhibitedParameter: "ST2067-2/TimedTextImscProhibitedParameter",
     TimedTextImscParameterMissing: "ST2067-2/TimedTextImscParameterMissing",
     TimedTextImscImageProfileText: "ST2067-2/TimedTextImscImageProfileText",
+    TimedTextDocumentNotWellFormed: "ST2067-2/TimedTextDocumentNotWellFormed",
   },
   ST2067_3: {
     SignatureDigestMismatch: "ST2067-3/SignatureDigestMismatch",
@@ -762,6 +763,12 @@ export const codes = {
     AudioRoutingStructure: "ST2067-103/AudioRoutingStructure",
     DuplicateOutputChannelHandle: "ST2067-103/DuplicateOutputChannelHandle",
     DuplicateInputEntityHandle: "ST2067-103/DuplicateInputEntityHandle",
+  },
+  IMSC1: {
+    DocumentNotWellFormed: "IMSC1/DocumentNotWellFormed",
+    EntityDeclaredOrReferenced: "IMSC1/EntityDeclaredOrReferenced",
+    ImageNotPng: "IMSC1/ImageNotPng",
+    ImagePixelsNotSquare: "IMSC1/ImagePixelsNotSquare",
   },
   XSD: {
     ElementMissing: "XSD/ElementMissing",

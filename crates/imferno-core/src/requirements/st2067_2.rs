@@ -230,6 +230,6 @@ pub(crate) static UNCOUNTED: &[Uncounted] = &[
     Uncounted { rule: "NotImfCompositionPlaylist", why: "stops validation of a CPL that is not an IMF CPL" },
     Uncounted { rule: "ApplicationCplMismatch", why: "reports an Application whose references lead to another CPL edition" },
     Uncounted { rule: "VirtualTrackEditRate", why: "the Resources of one Virtual Track share an edit rate, as §6.3 lays out the tracks; no single shall sentence" },
-    Uncounted { rule: "SoundEssenceCodingPresent", why: "§5.3.3 packs audio as §7.2.1 of ST 382 specifies, whose 'should be absent' for uncompressed PCM this reports; ST 2067-2 has no sentence of its own for it" },
+    Uncounted { rule: "SoundEssenceCodingPresent", why: "§5.3.3 packs audio as §7.2.1 of ST 382 specifies, whose 'should be absent' for uncompressed PCM this reports; ST 2067-2 has no sentence of its own for it (the ST 382 list counts it, at §7.2.1)" },
     Uncounted { rule: "PackingListsDisagreeOnAsset", why: "two Packing Lists of one delivery give one asset different sizes or hashes; no single shall sentence covers it" },
 ];

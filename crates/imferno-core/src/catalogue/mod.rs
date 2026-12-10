@@ -22,9 +22,11 @@ pub mod st2067_21;
 pub mod st2067_3;
 pub mod st2067_5;
 pub mod st2067_50;
+pub mod st2067_8;
 pub mod st2067_9;
 pub mod st377_1;
 pub mod st377_4;
+pub mod st382;
 pub mod st429_6;
 pub mod st429_8;
 pub mod st429_9;
@@ -32,6 +34,27 @@ pub mod st430_2;
 pub mod xsd;
 
 use crate::diagnostics::rule::{AnyRule, Edition, RuleInfo, Spec};
+
+/// The editions of `spec` imferno knows, oldest first: from its rule
+/// table, or, for a spec with editions but no rules of its own yet, from
+/// its edition type.
+pub fn editions(spec: Spec) -> Vec<&'static str> {
+    fn labels<E: Edition>() -> Vec<&'static str> {
+        E::all().iter().map(|e| e.label()).collect()
+    }
+    let from_rules = tables()
+        .into_iter()
+        .find(|(s, _)| *s == spec)
+        .and_then(|(_, rules)| rules.first().map(|r| r.edition_labels()));
+    if let Some(editions) = from_rules {
+        return editions;
+    }
+    match spec {
+        Spec::St2067_8 => labels::<st2067_8::St2067_8Edition>(),
+        Spec::St382 => labels::<st382::St382Edition>(),
+        _ => Vec::new(),
+    }
+}
 
 impl Edition for crate::validation::App2Edition {
     const SPEC: Spec = Spec::St2067_20;

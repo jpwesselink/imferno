@@ -198,6 +198,7 @@ export type Strength = "shall" | "should" | "may" | "deprecated";
 export type Spec =
   | "ST377-1"
   | "ST377-4"
+  | "ST382"
   | "ST429-6"
   | "ST429-8"
   | "ST429-9"
@@ -206,6 +207,7 @@ export type Spec =
   | "ST2067-2"
   | "ST2067-3"
   | "ST2067-5"
+  | "ST2067-8"
   | "ST2067-9"
   | "ST2067-20"
   | "ST2067-21"

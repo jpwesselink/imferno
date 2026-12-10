@@ -53,6 +53,10 @@ pub enum Spec {
     /// SMPTE ST 377-4 — MXF Multichannel Audio Labeling.
     #[serde(rename = "ST377-4")]
     St377_4,
+    /// SMPTE ST 382 — Mapping AES3 and Broadcast Wave Audio into the MXF
+    /// Generic Container.
+    #[serde(rename = "ST382")]
+    St382,
     /// SMPTE ST 429-6 — MXF Track File Essence Encryption.
     #[serde(rename = "ST429-6")]
     St429_6,
@@ -78,6 +82,9 @@ pub enum Spec {
     /// SMPTE ST 2067-5 — IMF Essence Component.
     #[serde(rename = "ST2067-5")]
     St2067_5,
+    /// SMPTE ST 2067-8 — IMF Common Audio Labels.
+    #[serde(rename = "ST2067-8")]
+    St2067_8,
     /// SMPTE ST 2067-9 — IMF Sidecar Composition Map.
     #[serde(rename = "ST2067-9")]
     St2067_9,
@@ -129,6 +136,7 @@ impl Spec {
     pub const ALL: &'static [Spec] = &[
         Spec::St377_1,
         Spec::St377_4,
+        Spec::St382,
         Spec::St429_6,
         Spec::St429_8,
         Spec::St429_9,
@@ -137,6 +145,7 @@ impl Spec {
         Spec::St2067_2,
         Spec::St2067_3,
         Spec::St2067_5,
+        Spec::St2067_8,
         Spec::St2067_9,
         Spec::St2067_20,
         Spec::St2067_21,
@@ -158,6 +167,7 @@ impl Spec {
         match self {
             Spec::St377_1 => "ST377-1",
             Spec::St377_4 => "ST377-4",
+            Spec::St382 => "ST382",
             Spec::St429_6 => "ST429-6",
             Spec::St429_8 => "ST429-8",
             Spec::St429_9 => "ST429-9",
@@ -166,6 +176,7 @@ impl Spec {
             Spec::St2067_2 => "ST2067-2",
             Spec::St2067_3 => "ST2067-3",
             Spec::St2067_5 => "ST2067-5",
+            Spec::St2067_8 => "ST2067-8",
             Spec::St2067_9 => "ST2067-9",
             Spec::St2067_20 => "ST2067-20",
             Spec::St2067_21 => "ST2067-21",
@@ -188,6 +199,7 @@ impl Spec {
         match self {
             Spec::St377_1 => "SMPTE ST 377-1 — MXF File Format",
             Spec::St377_4 => "SMPTE ST 377-4 — MXF Multichannel Audio Labeling",
+            Spec::St382 => "SMPTE ST 382 — AES3 and Broadcast Wave Audio in MXF",
             Spec::St429_6 => "SMPTE ST 429-6 — MXF Track File Essence Encryption",
             Spec::St429_8 => "SMPTE ST 429-8 — Packing List",
             Spec::St429_9 => "SMPTE ST 429-9 — Asset Mapping and File Segmentation",
@@ -196,6 +208,7 @@ impl Spec {
             Spec::St2067_2 => "SMPTE ST 2067-2 — Core Constraints",
             Spec::St2067_3 => "SMPTE ST 2067-3 — Composition Playlist",
             Spec::St2067_5 => "SMPTE ST 2067-5 — Essence Component",
+            Spec::St2067_8 => "SMPTE ST 2067-8 — Common Audio Labels",
             Spec::St2067_9 => "SMPTE ST 2067-9 — Sidecar Composition Map",
             Spec::St2067_20 => "SMPTE ST 2067-20 — Application #2",
             Spec::St2067_21 => "SMPTE ST 2067-21 — Application #2E",

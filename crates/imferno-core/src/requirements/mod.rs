@@ -62,6 +62,7 @@ pub mod st2067_5;
 pub mod st2067_50;
 pub mod st2067_8;
 pub mod st2067_9;
+pub mod st377_1;
 pub mod st377_4;
 pub mod st382;
 pub mod st429_6;
@@ -475,6 +476,7 @@ pub const SPECS_COVERED: &[Spec] = &[
     Spec::St429_6,
     Spec::St430_2,
     Spec::Imsc1,
+    Spec::St377_1,
 ];
 
 fn table(spec: Spec) -> Option<(&'static [Entry], &'static [Uncounted])> {
@@ -503,6 +505,7 @@ fn table(spec: Spec) -> Option<(&'static [Entry], &'static [Uncounted])> {
         Spec::St429_6 => (st429_6::ENTRIES, st429_6::UNCOUNTED),
         Spec::St430_2 => (st430_2::ENTRIES, st430_2::UNCOUNTED),
         Spec::Imsc1 => (imsc1::ENTRIES, imsc1::UNCOUNTED),
+        Spec::St377_1 => (st377_1::ENTRIES, st377_1::UNCOUNTED),
         _ => return None,
     })
 }

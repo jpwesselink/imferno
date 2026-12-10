@@ -23,6 +23,9 @@ use crate::test_scan::{Scan, TestId};
 /// rule catalogue labels them.
 const DOCUMENTS: &[(Spec, &str, &str)] = &[
     (Spec::St377_1, "2011", "st377-1/20110607-pub"),
+    // The 2011 text with Amendment 1:2012 and Amendment 2:2012, three
+    // documents: the standard's page lists them all.
+    (Spec::St377_1, "2011-Am1-Am2", "st377-1"),
     (Spec::St377_1, "2019", "st377-1/20191128-pub"),
     (Spec::St377_4, "2012", "st377-4/20120314-pub"),
     (Spec::St377_4, "2021", "st377-4/20210205-pub"),

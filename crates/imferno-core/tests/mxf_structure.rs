@@ -392,3 +392,86 @@ fn asset_path(package: &str, suffix: &str) -> String {
         .unwrap_or_else(|| panic!("no asset ending in {suffix} in {package}"))
         .to_string()
 }
+
+// ST 377-1 edition of a track file: ST 2067-2:2013 cites ST 377-1:2011 with
+// Amendments 1 and 2; ST 2067-2:2016 and :2020 cite it without them.
+
+/// The ST 377-1 edition each ST 2067-2 edition cites, and the edition in
+/// the findings of a track file checked under it.
+const ST377_1_OF_CORE: [(CoreSpecTarget, &str); 3] = [
+    (CoreSpecTarget::St2067_2_2013, "ST377-1:2011-Am1-Am2:"),
+    (CoreSpecTarget::St2067_2_2016, "ST377-1:2011:"),
+    (CoreSpecTarget::St2067_2_2020, "ST377-1:2011:"),
+];
+
+/// The header partition pack key turned into a body partition pack key
+/// (byte 14, 02h to 03h): the file starts with a body partition (§6.2.5),
+/// reported in the ST 377-1 edition the package's ST 2067-2 edition cites.
+#[test]
+fn first_partition_not_header_follows_the_cited_st377_1_edition() {
+    let Some(mut bytes) = fixture(&format!("{TT_PACKAGE}/{TT_IMAGE}")) else {
+        return;
+    };
+    assert_eq!(bytes[13], 0x02, "fixture starts with a header partition");
+    bytes[13] = 0x03;
+    let pkg = package_with(TT_PACKAGE, TT_IMAGE, &bytes);
+    for (core, edition) in ST377_1_OF_CORE {
+        let (issues, _) = validate_as(pkg.path(), Some(core));
+        let code = format!("{edition}6.2.5/NonHeaderFirstPartition");
+        assert_eq!(
+            findings(&issues, &code, TT_IMAGE).len(),
+            1,
+            "{core:?}: {issues:#?}"
+        );
+    }
+    // ST377-1:2011-Am1-Am2:6.2.5/NonHeaderFirstPartition under 2013 and
+    // ST377-1:2011:6.2.5/NonHeaderFirstPartition under 2016 and 2020.
+    let (issues, _) = validate_as(pkg.path(), Some(CoreSpecTarget::St2067_2_2013));
+    assert!(issues
+        .iter()
+        .any(|i| i.code == "ST377-1:2011-Am1-Am2:6.2.5/NonHeaderFirstPartition"));
+    let (issues, _) = validate_as(pkg.path(), Some(CoreSpecTarget::St2067_2_2020));
+    assert!(issues
+        .iter()
+        .any(|i| i.code == "ST377-1:2011:6.2.5/NonHeaderFirstPartition"));
+}
+
+/// The Primer Pack key of the header partition overwritten with the KLV
+/// Fill key: the header metadata does not start with the Primer Pack (§9.1),
+/// reported in the ST 377-1 edition the package's ST 2067-2 edition cites.
+#[test]
+fn primer_pack_not_first_follows_the_cited_st377_1_edition() {
+    let Some(mut bytes) = fixture(&format!("{TT_PACKAGE}/{TT_IMAGE}")) else {
+        return;
+    };
+    const PRIMER: [u8; 14] = [
+        0x06, 0x0e, 0x2b, 0x34, 0x02, 0x05, 0x01, 0x01, 0x0d, 0x01, 0x02, 0x01, 0x01, 0x05,
+    ];
+    const FILL: [u8; 16] = [
+        0x06, 0x0e, 0x2b, 0x34, 0x01, 0x01, 0x01, 0x02, 0x03, 0x01, 0x02, 0x10, 0x01, 0x00, 0x00,
+        0x00,
+    ];
+    let at = bytes
+        .windows(PRIMER.len())
+        .position(|w| w == PRIMER)
+        .expect("a Primer Pack");
+    assert!(at < 1024, "the header partition's Primer Pack");
+    bytes[at..at + 16].copy_from_slice(&FILL);
+    let pkg = package_with(TT_PACKAGE, TT_IMAGE, &bytes);
+    for (core, edition) in ST377_1_OF_CORE {
+        let (issues, _) = validate_as(pkg.path(), Some(core));
+        let code = format!("{edition}9.1/PrimerPackNotFirst");
+        assert!(
+            !findings(&issues, &code, TT_IMAGE).is_empty(),
+            "{core:?}: {issues:#?}"
+        );
+    }
+    let (issues, _) = validate_as(pkg.path(), Some(CoreSpecTarget::St2067_2_2013));
+    assert!(issues
+        .iter()
+        .any(|i| i.code == "ST377-1:2011-Am1-Am2:9.1/PrimerPackNotFirst"));
+    let (issues, _) = validate_as(pkg.path(), Some(CoreSpecTarget::St2067_2_2016));
+    assert!(issues
+        .iter()
+        .any(|i| i.code == "ST377-1:2011:9.1/PrimerPackNotFirst"));
+}

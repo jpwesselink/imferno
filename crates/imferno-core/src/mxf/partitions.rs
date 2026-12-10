@@ -2801,8 +2801,8 @@ pub fn check_index_edit_rate(
         ),
     )
     .with_detail(format!(
-        "MXF {}: Index Edit Rate {}, Essence Track Edit Rate {t}; ST 377-1:{} §11.2.3 Table 26: \
-         the Index Edit Rate is the Edit Rate copied from the Essence Tracks of the Essence Container",
+        "MXF {}: Index Edit Rate {}, Essence Track Edit Rate {t}; ST 377-1:{} §11.2.3, condition 7 \
+         under Table 26: the Edit Rate of an index table segment is that of the tracks it indexes",
         path.display(),
         off.join(", "),
         ed.label()
@@ -5270,9 +5270,9 @@ mod tests {
         }
     }
 
-    /// ST 377-1 §11.2.3: an Index Edit Rate other than the Essence Track's
-    /// is reported, as a Warning, in both editions; equal rates (also
-    /// unreduced) and unknown rates are not.
+    /// ST 377-1 §11.2.3 (condition 7 under Table 26): an Index Edit Rate
+    /// other than the Essence Track's is reported, as an Error, in every
+    /// edition; equal rates (also unreduced) and unknown rates are not.
     #[test]
     fn st377_1_index_edit_rate_follows_the_essence_track() {
         let index = |rates: Vec<(i64, i64)>| IndexSummary {
@@ -5290,6 +5290,10 @@ mod tests {
                 "ST377-1:2011:11.2.3/IndexEditRateNotTrackEditRate",
             ),
             (
+                St377_1Edition::V2011Am1Am2,
+                "ST377-1:2011-Am1-Am2:11.2.3/IndexEditRateNotTrackEditRate",
+            ),
+            (
                 St377_1Edition::V2019,
                 "ST377-1:2019:11.2.3/IndexEditRateNotTrackEditRate",
             ),
@@ -5299,7 +5303,7 @@ mod tests {
                 found.iter().map(|i| i.code.as_str()).collect::<Vec<_>>(),
                 [code]
             );
-            assert_eq!(found[0].severity, crate::Severity::Warning);
+            assert_eq!(found[0].severity, crate::Severity::Error);
             assert!(found[0].message.contains("24/1"), "{}", found[0].message);
         }
         let ed = St377_1Edition::V2019;

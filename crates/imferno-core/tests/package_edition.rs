@@ -418,20 +418,44 @@ fn every_pinned_edition_is_announced() {
     assert_eq!(notices.len(), 3, "{notices:#?}");
 
     // MXF track files: announced only when the pins change their editions
-    // (JP). Every ST 2067-2 edition cites ST 377-1:2011 / ST 377-4:2012, so
-    // MERIDIAN's files stay as they are under a core pin.
+    // (JP). MERIDIAN is a 2013 package: ST 2067-2:2013 cites ST 377-1:2011
+    // with Amendments 1 and 2, :2016 cites it without them, so a :2016 pin
+    // changes the ST 377-1 edition of its files (both editions cite
+    // ST 377-4:2012, which the notice names along).
+    let is_mxf = |n: &ValidationIssue| {
+        n.location
+            .file
+            .as_deref()
+            .is_some_and(|f| f.extension().is_some_and(|e| e == "mxf"))
+    };
     let notices = pinned(ValidationOptions {
         core_spec: Some(CoreSpecTarget::St2067_2_2016),
         ..Default::default()
     });
-    assert!(
-        !notices.iter().any(|n| n
-            .location
-            .file
-            .as_deref()
-            .is_some_and(|f| f.extension().is_some_and(|e| e == "mxf"))),
-        "{notices:#?}"
-    );
+    let mxf: Vec<String> = notices
+        .iter()
+        .filter(|n| is_mxf(n))
+        .map(|n| n.full_text())
+        .collect();
+    assert!(!mxf.is_empty(), "{notices:#?}");
+    for m in &mxf {
+        assert!(
+            m.starts_with(
+                "ST 377-1:2011 and ST 377-4:2012 applied: follow from the ST 2067-2:2016 pin"
+            ),
+            "{m}"
+        );
+        assert!(
+            m.contains("gives ST 377-1:2011-Am1-Am2 and ST 377-4:2012"),
+            "{m}"
+        );
+    }
+    // A ST 2067-2:2013 pin cites the editions the files already have.
+    let notices = pinned(ValidationOptions {
+        core_spec: Some(CoreSpecTarget::St2067_2_2013),
+        ..Default::default()
+    });
+    assert!(!notices.iter().any(is_mxf), "{notices:#?}");
     // The IAB file of IAB/CompleteIMP is ST 2067-201:2019 on its own
     // (ST 377-1:2011); pinning ST 2067-201:2021 makes it ST 377-1:2019.
     use imferno_core::validation::IabSpecTarget;

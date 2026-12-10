@@ -5715,9 +5715,9 @@ impl Imferno {
                 // CPLs that reference the file) sets them. Announced only when
                 // the pins change the file's editions (ST 2067-2 when set by a
                 // cplSpec / iabSpec pin, ST 377-1, ST 377-4, ST 2067-201) from
-                // what it gives without pins (JP): every ST 2067-2 edition
-                // cites the same ST 377 editions, so a core pin alone rarely
-                // does.
+                // what it gives without pins (JP): a core pin changes them
+                // only between ST 2067-2:2013 (ST 377-1:2011 with its
+                // amendments) and :2016 or :2020 (ST 377-1:2011 without).
                 let iab_pinned = iab_choice.as_ref().is_some_and(|c| c.pinned.is_some());
                 let core_followed = !file_core_pins.is_empty();
                 let pinned_notice = if let (true, Some(own_pkg)) = (
@@ -7352,8 +7352,8 @@ impl Imferno {
     /// CPL IAB Virtual Tracks that reference it (and whether it is
     /// determined), and the plug-ins whose Virtual Tracks reference it. An
     /// assumed ST 2067-2 edition is not evidence
-    /// ([`crate::validation::mxf_editions`] then uses what every ST 2067-2
-    /// edition cites).
+    /// ([`crate::validation::mxf_editions`] then uses what ST 2067-2:2016
+    /// and :2020 cite).
     #[allow(clippy::type_complexity)]
     fn mxf_editions_of(
         &self,

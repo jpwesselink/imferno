@@ -323,7 +323,7 @@ pub const PRESET_DESCRIPTIONS: &[(&str, &str)] = &[
     ),
     (
         "app2e2020-index-rate-mismatch",
-        "The App #2E 2020 base package with the picture's index table at an edit rate of 25/1 while the track runs at 24/1. This goes against ST 377-1:2011 §11.2.3 (index edit rate not track edit rate); imferno reports it as a warning.",
+        "The App #2E 2020 base package with the picture's index table at an edit rate of 25/1 while the track runs at 24/1. This breaks ST 377-1:2011 §11.2.3 (index edit rate not track edit rate), reported as an error.",
     ),
     (
         "app2e2020-mcatitle-missing",

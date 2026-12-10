@@ -1,6 +1,26 @@
 //! Rule table: SMPTE ST 377-1 (MXF File Format).
 //!
 //! Every row checked against the text of its edition (C1/C4; 2019 rows C17).
+//!
+//! Which edition the documents imferno checks cite:
+//!
+//! - the 2011 edition with its Amendment 1:2012 and Amendment 2:2012
+//!   (`2011-Am1-Am2`): ST 2067-2:2013, ST 2067-20:2013, ST 2065-5:2016 and
+//!   ST 2067-101:2014;
+//! - the 2011 edition without them: ST 2067-2:2016 and :2020, every
+//!   edition of ST 2067-3, ST 2067-5:2013 and :2020, ST 2067-21:2020,
+//!   :2023 and :2026, ST 2067-50:2018, ST 2067-101:2018, ST 2067-201:2019
+//!   and ST 377-4:2021;
+//! - the 2019 edition: ST 2067-201:2021 and :2026, ST 2067-202,
+//!   ST 2067-203 and ST 2065-5:2023 (ST 2067-204 cites ST 377-1 undated,
+//!   read as the 2019 edition, current at its publication).
+//!
+//! The amendments leave the sentences these rules check as they are, so
+//! each rule's `2011-Am1-Am2` row is its 2011 row. The validator applies
+//! the edition the ST 2067-2 edition of the file's CPLs cites
+//! (`2011-Am1-Am2` under ST 2067-2:2013, 2011 under :2016 and :2020), or
+//! the 2019 edition where a plug-in or ST 2067-201 edition cites it
+//! (`validation::edition`).
 
 #![allow(non_upper_case_globals)]
 
@@ -12,6 +32,9 @@ crate::diagnostics::rule::editions! {
     /// Editions of SMPTE ST 377-1 (MXF File Format) imferno knows.
     pub enum St377_1Edition for Spec::St377_1 {
         V2011 => "2011",
+        /// The 2011 edition as Amendment 1:2012 and Amendment 2:2012
+        /// change it.
+        V2011Am1Am2 => "2011-Am1-Am2",
         V2019 => "2019",
     }
 }
@@ -26,11 +49,12 @@ pub static NotMxf: Rule<E> = Rule {
     example: Some("An asset declared in the PKL with MIME `application/mxf` whose header doesn't carry the MXF run-in / partition pack key."),
     editions: &[
         checked(E::V2011, "6.1.1", Shall).interpret(NOT_MXF, None),
+        checked(E::V2011Am1Am2, "6.1.1", Shall).interpret(NOT_MXF, None),
         checked(E::V2019, "6.1.1", Shall).interpret(NOT_MXF, None),
     ],
 };
 
-const NOT_MXF: &str = "Reported when the file does not start with the key of a partition pack, after a Run-In of at most 65535 bytes (§6.5): it has no File Header with a Header Partition Pack at its start. A file that starts with the partition pack of another kind of partition has no File Header at its start either; that is the same fault seen from the order of the partitions, and is reported as NonHeaderFirstPartition (§6.2.5) instead. The partition packs and header metadata of a file that is not MXF are not read, so imferno does not also report that it could not read them; what stays is that the file was not checked against its IDs (TrackFileIdentityNotValidated).";
+const NOT_MXF: &str = "Reported when the file does not start with the key of a partition pack, after a Run-In of at most 65535 bytes (§6.5 of 2011, §6.6 after Amendment 2 and in 2019): it has no File Header with a Header Partition Pack at its start. A file that starts with the partition pack of another kind of partition has no File Header at its start either; that is the same fault seen from the order of the partitions, and is reported as NonHeaderFirstPartition (§6.2.5) instead. The partition packs and header metadata of a file that is not MXF are not read, so imferno does not also report that it could not read them; what stays is that the file was not checked against its IDs (TrackFileIdentityNotValidated).";
 
 /// MXF file contains no essence containers.
 pub static NoEssenceContainers: Rule<E> = Rule {
@@ -40,6 +64,7 @@ pub static NoEssenceContainers: Rule<E> = Rule {
     example: Some("An MXF file whose header metadata declares no EssenceContainer ULs — the body has no decodable essence."),
     editions: &[
         checked(E::V2011, "7.1", Shall).severity(Severity::Warning).reason("§7.1 relaxes completeness to should while the Partition is Open, and the check does not test the partition status or whether the file carries internal essence."),
+        checked(E::V2011Am1Am2, "7.1", Shall).severity(Severity::Warning).reason("§7.1 relaxes completeness to should while the Partition is Open, and the check does not test the partition status or whether the file carries internal essence."),
         checked(E::V2019, "7.1", Shall).severity(Severity::Warning).reason("§7.1 relaxes completeness to should while the Partition is Open, and the check does not test the partition status or whether the file carries internal essence."),
     ],
 };
@@ -52,6 +77,7 @@ pub static NonHeaderFirstPartition: Rule<E> = Rule {
     example: Some("An authoring tool wrote a Body partition before the Header partition, violating ST 377-1 ordering."),
     editions: &[
         checked(E::V2011, "6.2.5", Shall).interpret(NON_HEADER_FIRST, None),
+        checked(E::V2011Am1Am2, "6.2.5", Shall).interpret(NON_HEADER_FIRST, None),
         checked(E::V2019, "6.2.5", Shall).interpret(NON_HEADER_FIRST, None),
     ],
 };
@@ -66,6 +92,7 @@ pub static HeaderPartitionOpen: Rule<E> = Rule {
     example: Some("A live-streaming export shipped an OpenIncomplete Header partition and no Closed Footer partition with header metadata."),
     editions: &[
         checked(E::V2011, "6.2.4", Shall).severity(Severity::Warning).reason("§6.2.4 lets a file be Open while it is being created or received, which a validator cannot tell from the file.").interpret("The header metadata is read from a Closed footer partition when the header is Open; only a file with neither is Open.", Some("https://github.com/cinecert/asdcplib/issues/158")),
+        checked(E::V2011Am1Am2, "6.2.4", Shall).severity(Severity::Warning).reason("§6.2.4 lets a file be Open while it is being created or received, which a validator cannot tell from the file.").interpret("The header metadata is read from a Closed footer partition when the header is Open; only a file with neither is Open.", Some("https://github.com/cinecert/asdcplib/issues/158")),
         checked(E::V2019, "6.2.4", Shall).severity(Severity::Warning).reason("§6.2.4 lets a file be Open while it is being created or received, which a validator cannot tell from the file.").interpret("The header metadata is read from a Closed footer partition when the header is Open; only a file with neither is Open.", Some("https://github.com/cinecert/asdcplib/issues/158")),
     ],
 };
@@ -78,6 +105,7 @@ pub static MissingHeaderMetadata: Rule<E> = Rule {
     example: Some("An MXF file whose Header partition advertises HeaderByteCount = 0 — no metadata sets follow the partition pack."),
     editions: &[
         checked(E::V2011, "6.1.1", Shall),
+        checked(E::V2011Am1Am2, "6.1.1", Shall),
         checked(E::V2019, "6.1.1", Shall),
     ],
 };
@@ -90,6 +118,7 @@ pub static StructuralComponentDurationMissing: Rule<E> = Rule {
     example: Some("A timed-text track file whose Source Clip on the Timeline Track carries no Duration item."),
     editions: &[
         checked(E::V2011, "B.8", Shall).interpret("Duration is a Best Effort property on a Timeline Track (encoders shall encode it, -1 when unknown); the editorial issue on its Opt marking is open.", Some("https://github.com/SMPTE/ST377-1-full-revision/issues/18")),
+        checked(E::V2011Am1Am2, "B.8", Shall).interpret("Duration is a Best Effort property on a Timeline Track (encoders shall encode it, -1 when unknown); the editorial issue on its Opt marking is open.", Some("https://github.com/SMPTE/ST377-1-full-revision/issues/18")),
         checked(E::V2019, "B.8", Shall).interpret("Duration is a Best Effort property on a Timeline Track (encoders shall encode it, -1 when unknown); the editorial issue on its Opt marking is open.", Some("https://github.com/SMPTE/ST377-1-full-revision/issues/18")),
     ],
 };
@@ -102,6 +131,7 @@ pub static StrongReferenceTargetMissing: Rule<E> = Rule {
     example: Some("A Source Package whose Descriptor item names a File Descriptor set that the header metadata does not hold."),
     editions: &[
         checked(E::V2011, "4.1", Shall).interpret(STRONG_REF, None),
+        checked(E::V2011Am1Am2, "4.1", Shall).interpret(STRONG_REF, None),
         checked(E::V2019, "4.1", Shall).interpret(STRONG_REF, None),
     ],
 };
@@ -116,6 +146,7 @@ pub static FileDescriptorEssenceContainerMissing: Rule<E> = Rule {
     example: Some("An ISXD Track File whose ISXDDataEssenceDescriptor carries no ContainerFormat item."),
     editions: &[
         checked(E::V2011, "F.2", Shall).interpret("Annex F.2 marks Essence Container Req, which §4.4 Table 3 defines as \"Shall encode\". Checked on the ISXDDataEssenceDescriptor of ISXD Track Files.", None),
+        checked(E::V2011Am1Am2, "F.2", Shall).interpret("Annex F.2 marks Essence Container Req, which §4.4 Table 3 defines as \"Shall encode\". Checked on the ISXDDataEssenceDescriptor of ISXD Track Files.", None),
         checked(E::V2019, "F.2", Shall).interpret("Annex F.2 marks Essence Container Req, which §4.4 Table 3 defines as \"Shall encode\". Checked on the ISXDDataEssenceDescriptor of ISXD Track Files.", None),
     ],
 };
@@ -128,6 +159,7 @@ pub static PrefaceEssenceContainersIncomplete: Rule<E> = Rule {
     example: Some("An ISXD Track File whose descriptor carries the Frame Wrapped ISXD Container UL but whose Preface EssenceContainers batch lists only another container UL."),
     editions: &[
         checked(E::V2011, "A.2", Shall).interpret(PREFACE_BATCH, None),
+        checked(E::V2011Am1Am2, "A.2", Shall).interpret(PREFACE_BATCH, None),
         checked(E::V2019, "A.2", Shall).interpret(PREFACE_BATCH, None),
     ],
 };
@@ -142,6 +174,7 @@ pub static PartitionEssenceContainersIncomplete: Rule<E> = Rule {
     example: Some("A Closed header partition whose batch lists the generic JPEG 2000 container while the RGBADescriptor's ContainerFormat is a different JPEG 2000 frame-wrapped UL."),
     editions: &[
         checked(E::V2011, "7.1", Shall).interpret(PARTITION_BATCH, None),
+        checked(E::V2011Am1Am2, "7.1", Shall).interpret(PARTITION_BATCH, None),
         checked(E::V2019, "7.1", Shall).interpret(PARTITION_BATCH, None),
     ],
 };
@@ -156,6 +189,7 @@ pub static OpenPartitionEssenceContainersIncomplete: Rule<E> = Rule {
     example: Some("An Open header partition whose batch is missing the descriptor's frame-wrapped container UL."),
     editions: &[
         checked(E::V2011, "7.1", Should).interpret(OPEN_PARTITION_BATCH, None),
+        checked(E::V2011Am1Am2, "7.1", Should).interpret(OPEN_PARTITION_BATCH, None),
         checked(E::V2019, "7.1", Should).interpret(OPEN_PARTITION_BATCH, None),
     ],
 };
@@ -170,6 +204,7 @@ pub static FooterPartitionMissing: Rule<E> = Rule {
     example: Some("An OP1a track file whose header partition is followed by essence but whose footer partition and Random Index Pack were cut off in transfer."),
     editions: &[
         checked(E::V2011, "6.2.7", Shall).interpret(FOOTER, None),
+        checked(E::V2011Am1Am2, "6.2.7", Shall).interpret(FOOTER, None),
         checked(E::V2019, "6.2.7", Shall).interpret(FOOTER, None),
     ],
 };
@@ -184,6 +219,7 @@ pub static RunInPresent: Rule<E> = Rule {
     example: Some("An OP1a track file whose header partition pack starts at byte 512, after 512 bytes of run-in."),
     editions: &[
         checked(E::V2011, "6.2.1", Shall).interpret(RUN_IN, None),
+        checked(E::V2011Am1Am2, "6.2.1", Shall).interpret(RUN_IN, None),
         checked(E::V2019, "6.2.1", Shall).interpret(RUN_IN, None),
     ],
 };
@@ -198,6 +234,7 @@ pub static OperationalPatternMarkerBit: Rule<E> = Rule {
     example: Some("Operational Pattern UL 060e2b34.04010102.0d010201.01010000: qualifier 00h clears the marker bit."),
     editions: &[
         checked(E::V2011, "8.3.3", Shall).interpret(MARKER, None),
+        checked(E::V2011Am1Am2, "8.3.3", Shall).interpret(MARKER, None),
         checked(E::V2019, "8.3.3", Shall).interpret(MARKER, None),
     ],
 };
@@ -212,6 +249,7 @@ pub static SequenceDurationMismatch: Rule<E> = Rule {
     example: Some("A Sequence with Duration 1000 on the essence Timeline Track holding a single Source Clip with Duration 999."),
     editions: &[
         checked(E::V2011, "B.9", Shall).interpret(SEQUENCE_SUM, None),
+        checked(E::V2011Am1Am2, "B.9", Shall).interpret(SEQUENCE_SUM, None),
         checked(E::V2019, "B.9", Shall).interpret(SEQUENCE_SUM, None),
     ],
 };
@@ -226,6 +264,7 @@ pub static StaticTrackComponentDuration: Rule<E> = Rule {
     example: Some("A Static Track whose Sequence carries Duration 0."),
     editions: &[
         checked(E::V2011, "B.8", Shall).interpret(STATIC, None),
+        checked(E::V2011Am1Am2, "B.8", Shall).interpret(STATIC, None),
         checked(E::V2019, "B.8", Shall).interpret(STATIC, None),
     ],
 };
@@ -240,6 +279,7 @@ pub static StaticTrackDmComponentDuration: Rule<E> = Rule {
     example: Some("A DM Segment with Duration 240 in the Sequence of a Static Track carrying Dolby audio metadata."),
     editions: &[
         checked(E::V2011, "B.27", Shall).interpret(STATIC_DM, None),
+        checked(E::V2011Am1Am2, "B.27", Shall).interpret(STATIC_DM, None),
         checked(E::V2019, "B.27", Shall).interpret(STATIC_DM, None),
     ],
 };
@@ -254,6 +294,7 @@ pub static PrimerPackNotFirst: Rule<E> = Rule {
     example: Some("A header partition whose partition pack is followed directly by the Preface set, with no Primer Pack."),
     editions: &[
         checked(E::V2011, "9.1", Shall).interpret(PRIMER, None),
+        checked(E::V2011Am1Am2, "9.1", Shall).interpret(PRIMER, None),
         checked(E::V2019, "9.1", Shall).interpret(PRIMER, None),
     ],
 };
@@ -268,6 +309,7 @@ pub static PrefaceNotRoot: Rule<E> = Rule {
     example: Some("Header metadata whose first set after the Primer Pack is an Identification set, or that holds two Preface sets."),
     editions: &[
         checked(E::V2011, "9.5.1", Shall).interpret(PREFACE, None),
+        checked(E::V2011Am1Am2, "9.5.1", Shall).interpret(PREFACE, None),
         checked(E::V2019, "9.5.1", Shall).interpret(PREFACE, None),
     ],
 };
@@ -282,6 +324,7 @@ pub static ContentStorageMissing: Rule<E> = Rule {
     example: Some("A Preface without a Content Storage item, or header metadata without a Content Storage set."),
     editions: &[
         checked(E::V2011, "A.2", Shall).interpret(CONTENT_STORAGE_MISSING, None),
+        checked(E::V2011Am1Am2, "A.2", Shall).interpret(CONTENT_STORAGE_MISSING, None),
         checked(E::V2019, "A.2", Shall).interpret(CONTENT_STORAGE_MISSING, None),
     ],
 };
@@ -296,6 +339,7 @@ pub static ContentStorageNotSingle: Rule<E> = Rule {
     example: Some("Header metadata with two Content Storage sets."),
     editions: &[
         checked(E::V2011, "9.5.1", Shall).interpret(CONTENT_STORAGE, None),
+        checked(E::V2011Am1Am2, "9.5.1", Shall).interpret(CONTENT_STORAGE, None),
         checked(E::V2019, "9.5.1", Shall).interpret(CONTENT_STORAGE, None),
     ],
 };
@@ -310,6 +354,7 @@ pub static TrackSequenceMissing: Rule<E> = Rule {
     example: Some("A Timeline Track of the material package without a Sequence item."),
     editions: &[
         checked(E::V2011, "B.6", Shall).interpret(TRACK_SEQUENCE, None),
+        checked(E::V2011Am1Am2, "B.6", Shall).interpret(TRACK_SEQUENCE, None),
         checked(E::V2019, "B.6", Shall).interpret(TRACK_SEQUENCE, None),
     ],
 };
@@ -324,6 +369,7 @@ pub static SourcePackageDescriptorMissing: Rule<E> = Rule {
     example: Some("A File Package without a Descriptor item."),
     editions: &[
         checked(E::V2011, "9.5.4", Shall).interpret(SOURCE_PACKAGE_DESCRIPTOR, None),
+        checked(E::V2011Am1Am2, "9.5.4", Shall).interpret(SOURCE_PACKAGE_DESCRIPTOR, None),
         checked(E::V2019, "9.5.4", Shall).interpret(SOURCE_PACKAGE_DESCRIPTOR, None),
     ],
 };
@@ -338,6 +384,7 @@ pub static ThisPartitionOffset: Rule<E> = Rule {
     example: Some("A footer partition pack at byte 10 485 760 whose ThisPartition is 10 485 248."),
     editions: &[
         checked(E::V2011, "7.1", Shall).interpret(THIS_PARTITION, None),
+        checked(E::V2011Am1Am2, "7.1", Shall).interpret(THIS_PARTITION, None),
         checked(E::V2019, "7.1", Shall).interpret(THIS_PARTITION, None),
     ],
 };
@@ -352,6 +399,7 @@ pub static HeaderPreviousPartitionNotZero: Rule<E> = Rule {
     example: Some("A header partition pack whose PreviousPartition is 16384."),
     editions: &[
         checked(E::V2011, "7.2.2", Shall).interpret(HEADER_PREVIOUS, None),
+        checked(E::V2011Am1Am2, "7.2.2", Shall).interpret(HEADER_PREVIOUS, None),
         checked(E::V2019, "7.2.2", Shall).interpret(HEADER_PREVIOUS, None),
     ],
 };
@@ -362,17 +410,16 @@ const HEADER_PREVIOUS: &str = "Checked on the header partition pack when the par
 pub static IndexEditRateNotTrackEditRate: Rule<E> = Rule {
     name: "IndexEditRateNotTrackEditRate",
     category: Category::Container,
-    description: "The Index Edit Rate of an Index Table Segment is the Edit Rate copied from the Essence Tracks of the Essence Container (§11.2.3 Table 26): a segment of the file gives another rate than the Essence Track of the top-level File Package.",
+    description: "The Edit Rate of an Index Table Segment shall be that of every Track it indexes, and all segments of one IndexSID shall share it (§11.2.3, condition 7 under Table 26): a segment of the file gives another rate than the Essence Track of the top-level File Package.",
     example: Some("An index table segment with IndexEditRate 24/1 in a file whose Essence Track has EditRate 25/1."),
     editions: &[
-        checked(E::V2011, "11.2.3", Shall).severity(Severity::Warning).reason(INDEX_RATE_WHY).interpret(INDEX_RATE, None),
-        checked(E::V2019, "11.2.3", Shall).severity(Severity::Warning).reason(INDEX_RATE_WHY).interpret(INDEX_RATE, None),
+        checked(E::V2011, "11.2.3", Shall).interpret(INDEX_RATE, None),
+        checked(E::V2011Am1Am2, "11.2.3", Shall).interpret(INDEX_RATE, None),
+        checked(E::V2019, "11.2.3", Shall).interpret(INDEX_RATE, None),
     ],
 };
 
-const INDEX_RATE_WHY: &str = "Table 26 marks the Index Edit Rate Req and gives its meaning as the Edit Rate copied from the Essence Tracks; the text states no shall on the value itself.";
-
-const INDEX_RATE: &str = "Checked on the distinct Index Edit Rates of all index table segments found, against the EditRate of the Essence Track of the top-level File Package (the Timeline Track the File Descriptor's LinkedTrackID names). Not checked on IAB Track Files, where ST 2067-201 states the same constraint as a shall (IndexEditRateMismatch), nor when the rates cannot be read.";
+const INDEX_RATE: &str = "Condition 7 under Table 26 asks the Index Edit Rate of a segment to equal the Edit Rate of the tracks it indexes, and the segments of one IndexSID to share one rate. Checked on the distinct Index Edit Rates of all index table segments found, against the EditRate of the Essence Track of the top-level File Package (the Timeline Track the File Descriptor's LinkedTrackID names); the Timecode Track and the Material Package tracks are not compared, nor the segments with each other except through that rate. Not checked on IAB Track Files, which ST 2067-201's IndexEditRateMismatch checks instead, nor when the rates cannot be read.";
 
 /// The PreviousPartition of a body or footer partition pack is not the
 /// offset of the partition before it (§7.1; §7.3.2 and §7.4.2 ask for it
@@ -384,6 +431,7 @@ pub static PreviousPartitionOffset: Rule<E> = Rule {
     example: Some("A footer partition pack at byte 18 000 whose PreviousPartition is 18 000 (itself) instead of the body partition at byte 9 000."),
     editions: &[
         checked(E::V2011, "7.1", Shall).interpret(PREVIOUS_PARTITION, None),
+        checked(E::V2011Am1Am2, "7.1", Shall).interpret(PREVIOUS_PARTITION, None),
         checked(E::V2019, "7.1", Shall).interpret(PREVIOUS_PARTITION, None),
     ],
 };
@@ -399,6 +447,7 @@ pub static RandomIndexPackOffset: Rule<E> = Rule {
     example: Some("A Random Index Pack whose second entry gives byte offset 7, inside the header partition pack, where no partition pack key starts."),
     editions: &[
         checked(E::V2011, "12.2", Shall).interpret(RIP_OFFSET, None),
+        checked(E::V2011Am1Am2, "12.2", Shall).interpret(RIP_OFFSET, None),
         checked(E::V2019, "12.2", Shall).interpret(RIP_OFFSET, None),
     ],
 };
@@ -413,6 +462,7 @@ pub static RandomIndexPackIncomplete: Rule<E> = Rule {
     example: Some("A Random Index Pack listing the header and footer partitions of a file with a body partition at byte 9 000 between them."),
     editions: &[
         checked(E::V2011, "12.2", Shall).interpret(RIP_INCOMPLETE, None),
+        checked(E::V2011Am1Am2, "12.2", Shall).interpret(RIP_INCOMPLETE, None),
         checked(E::V2019, "12.2", Shall).interpret(RIP_INCOMPLETE, None),
     ],
 };
@@ -428,6 +478,7 @@ pub static RandomIndexPackBodySid: Rule<E> = Rule {
     example: Some("A Random Index Pack whose entry for the essence partition gives BodySID 0 while that partition pack gives BodySID 1."),
     editions: &[
         checked(E::V2011, "12.2", Shall).interpret(RIP_BODY_SID, None),
+        checked(E::V2011Am1Am2, "12.2", Shall).interpret(RIP_BODY_SID, None),
         checked(E::V2019, "12.2", Shall).interpret(RIP_BODY_SID, None),
     ],
 };
@@ -443,6 +494,7 @@ pub static KlvLengthOverrun: Rule<E> = Rule {
     example: Some("A Primer Pack whose BER length says 2^63-1 bytes in a 20 KiB file."),
     editions: &[
         checked(E::V2011, "6.3.1", Shall).interpret(KLV_OVERRUN, None),
+        checked(E::V2011Am1Am2, "6.3.1", Shall).interpret(KLV_OVERRUN, None),
         checked(E::V2019, "6.3.1", Shall).interpret(KLV_OVERRUN, None),
     ],
 };

@@ -1008,7 +1008,11 @@ impl<E: Edition + Ord> Cites<E> {
     /// file: ST 2067-202:2023 cites it and ST 2067-2:2020 cites :2011; the
     /// newer is used.`).
     fn resolve(&self, subject: &str) -> EditionChoice<E> {
-        let mut choice = resolve(subject, "", E::all(), &self.evidence());
+        // Only the cited editions are candidates: when the citations
+        // disagree the newest cited one is applied, not the newest edition
+        // that exists.
+        let cited: Vec<E> = self.by.iter().map(|(_, e)| *e).collect();
+        let mut choice = resolve(subject, "", &cited, &self.evidence());
         if choice.determined {
             return choice;
         }
@@ -1061,9 +1065,11 @@ impl<E: Edition + Ord> Cites<E> {
 /// The ST 377-1 and ST 377-4 editions applied to an MXF track file.
 ///
 /// MXF carries no namespace; the editions come from the dated normative
-/// references of the specs whose rules apply to the file: ST 2067-2 (every
-/// edition references ST 377-1:2011; 2020 references ST 377-4:2012, 2013
-/// and 2016 reference "ST 377-4:2011", read as ST 377-4:2012), for an IAB
+/// references of the specs whose rules apply to the file: ST 2067-2 (2013
+/// references ST 377-1:2011 with its Amendments 1 and 2, `2011-Am1-Am2`;
+/// 2016 and 2020 reference ST 377-1:2011 without them; 2020 references
+/// ST 377-4:2012, 2013 and 2016 reference "ST 377-4:2011", read as
+/// ST 377-4:2012), for an IAB
 /// track file ST 2067-201 (2019: 377-1:2011 and 377-4:2012; 2021:
 /// 377-1:2019 and 377-4:2012; 2026: 377-1:2019 and 377-4:2021), and for an
 /// ISXD, S-ADM or ADM track file its plug-in ([`MxfPlugin`]: 377-1:2019).
@@ -1089,9 +1095,12 @@ pub fn mxf_editions(
     let mut e1 = Cites::new();
     let mut e4 = Cites::new();
     if cores.is_empty() {
-        // No determined ST 2067-2 edition is known, but the file is in an
-        // IMP and every ST 2067-2 edition cites the same editions.
-        e1.add("every ST 2067-2 edition", St377_1Edition::V2011);
+        // No determined ST 2067-2 edition is known. A CPL in the 2013
+        // namespace always determines ST 2067-2:2013 (its namespace names
+        // no other edition), so an undetermined one is 2016 or 2020, which
+        // both cite ST 377-1:2011 without its amendments; every edition
+        // cites (read as) ST 377-4:2012.
+        e1.add("ST 2067-2:2016 and :2020", St377_1Edition::V2011);
         e4.add("every ST 2067-2 edition", St377_4Edition::V2012);
         e4.notes.push(
             "ST 2067-2:2013 and :2016 cite \"ST 377-4:2011\", read as ST 377-4:2012".to_string(),
@@ -1103,7 +1112,14 @@ pub fn mxf_editions(
     // as ST 377-4:2012 (JP, C17). It determines the edition; no notice.
     for core in cores {
         let by = format!("ST 2067-2:{}", core.label());
-        e1.add(by.clone(), St377_1Edition::V2011);
+        // ST 2067-2:2013 §2 cites ST 377-1:2011 with Amendment 1:2012 and
+        // Amendment 2:2012; :2016 and :2020 cite ST 377-1:2011 alone.
+        let one = if core == St2067_2Edition::V2013 {
+            St377_1Edition::V2011Am1Am2
+        } else {
+            St377_1Edition::V2011
+        };
+        e1.add(by.clone(), one);
         e4.add(by.clone(), St377_4Edition::V2012);
         if core != St2067_2Edition::V2020 {
             e4.notes.push(format!(
@@ -2185,11 +2201,22 @@ mod tests {
     #[test]
     fn mxf_editions_follow_the_dated_references() {
         use St2067_201Edition as Iab;
-        // Every ST 2067-2 edition references ST 377-1:2011; 2020 references
+        // ST 2067-2:2016 and :2020 reference ST 377-1:2011; 2020 references
         // ST 377-4:2012.
+        for core in [St2067_2Edition::V2016, St2067_2Edition::V2020] {
+            let (one, _) = mxf_editions("f", &[core], None, &[]);
+            assert_eq!((one.edition, one.assumed), (St377_1Edition::V2011, None));
+            assert!(one.determined);
+        }
         let (one, four) = mxf_editions("f", &[St2067_2Edition::V2020], None, &[]);
         assert_eq!((one.edition, one.assumed), (St377_1Edition::V2011, None));
         assert_eq!((four.edition, four.assumed), (St377_4Edition::V2012, None));
+        // ST 2067-2:2013 references ST 377-1:2011 with Amendments 1 and 2.
+        let (one, _) = mxf_editions("f", &[St2067_2Edition::V2013], None, &[]);
+        assert_eq!(
+            (one.edition, one.assumed, one.determined),
+            (St377_1Edition::V2011Am1Am2, None, true)
+        );
         // 2013 and 2016 cite "ST 377-4:2011", read as ST 377-4:2012 (JP):
         // determined, no notice.
         for core in [St2067_2Edition::V2013, St2067_2Edition::V2016] {
@@ -2229,8 +2256,10 @@ mod tests {
         );
         assert_eq!((one.edition, one.assumed), (St377_1Edition::V2011, None));
         assert_eq!((four.edition, four.assumed), (St377_4Edition::V2012, None));
-        // No determined ST 2067-2 edition: every edition cites ST 377-1:2011
-        // and (read as) ST 377-4:2012, so the file's editions are still known.
+        // No determined ST 2067-2 edition: a 2013 CPL always determines
+        // 2013, so it is 2016 or 2020, which cite ST 377-1:2011; every
+        // edition cites (read as) ST 377-4:2012, so the file's editions are
+        // still known.
         let (one, four) = mxf_editions("f", &[], None, &[]);
         assert_eq!((one.edition, one.determined), (St377_1Edition::V2011, true));
         assert_eq!(
@@ -2238,14 +2267,22 @@ mod tests {
             (St377_4Edition::V2012, true)
         );
         // Referenced by CPLs of several ST 2067-2 editions: they all cite
-        // ST 377-1:2011 and (read as) ST 377-4:2012.
+        // (read as) ST 377-4:2012, but 2013 cites ST 377-1:2011 with its
+        // amendments and 2016 and 2020 without: the amended text, announced.
         let all = [
             St2067_2Edition::V2013,
             St2067_2Edition::V2016,
             St2067_2Edition::V2020,
         ];
         let (one, four) = mxf_editions("f", &all, None, &[]);
-        assert_eq!((one.edition, one.assumed), (St377_1Edition::V2011, None));
+        assert_eq!(one.edition, St377_1Edition::V2011Am1Am2);
+        assert_eq!(
+            one.assumed.as_deref(),
+            Some(
+                "ST 377-1:2011-Am1-Am2 applied to f: ST 2067-2:2013 cites it and \
+                 ST 2067-2:2016 and ST 2067-2:2020 cite :2011; the newer is used."
+            )
+        );
         assert_eq!((four.edition, four.assumed), (St377_4Edition::V2012, None));
     }
 

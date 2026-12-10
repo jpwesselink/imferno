@@ -148,6 +148,18 @@ const ROWS: &[Row] = &[
         title: "D-Cinema Packaging — MXF Track File Essence Encryption",
     },
     Row {
+        doc: "ST 429-5",
+        spec: None,
+        editions: "2009, 2017",
+        title: "D-Cinema Packaging — Timed Text Track File",
+    },
+    Row {
+        doc: "ST 433",
+        spec: None,
+        editions: "2008, 2008-Am1",
+        title: "D-Cinema — XML Data Types",
+    },
+    Row {
         doc: "ST 382",
         spec: Some(Spec::St382),
         editions: "",
@@ -158,6 +170,30 @@ const ROWS: &[Row] = &[
         spec: Some(Spec::St2067_8),
         editions: "",
         title: "Interoperable Master Format — Common Audio Labels",
+    },
+    Row {
+        doc: "ST 2098-2",
+        spec: None,
+        editions: "2019, 2022",
+        title: "Immersive Audio Bitstream Specification",
+    },
+    Row {
+        doc: "ST 2127-1",
+        spec: None,
+        editions: "2022",
+        title: "Mapping Metadata-Guided Audio (MGA) signals into the MXF Constrained Generic Container",
+    },
+    Row {
+        doc: "ST 2127-10",
+        spec: None,
+        editions: "2022",
+        title: "Mapping Metadata-Guided Audio (MGA) signals with S-ADM Metadata into the MXF Constrained Generic Container",
+    },
+    Row {
+        doc: "ST 2131",
+        spec: None,
+        editions: "2026-05",
+        title: "Mapping Audio Definition Model (ADM) and other audio metadata RIFF Chunks to MXF",
     },
     Row {
         doc: "W3C IMSC1",
@@ -180,26 +216,86 @@ const ROWS: &[Row] = &[
     Row {
         doc: "ST 377-41",
         spec: None,
-        editions: "—",
+        editions: "2023",
         title: "MXF Multichannel Audio Controlled Vocabulary: Content Property Values",
+    },
+    Row {
+        doc: "ST 377-42",
+        spec: None,
+        editions: "2021",
+        title: "MCA Label Controlled Vocabulary",
+    },
+    Row {
+        doc: "ST 378",
+        spec: None,
+        editions: "2004",
+        title: "Material Exchange Format (MXF) — Operational pattern 1A (Single Item, Single Package)",
+    },
+    Row {
+        doc: "ST 379-1",
+        spec: None,
+        editions: "2009",
+        title: "Material Exchange Format (MXF) — MXF Generic Container",
     },
     Row {
         doc: "ST 379-2",
         spec: None,
-        editions: "—",
+        editions: "2010",
         title: "MXF Constrained Generic Container",
+    },
+    Row {
+        doc: "ST 410",
+        spec: None,
+        editions: "2008",
+        title: "Material Exchange Format — Generic Stream Partition",
+    },
+    Row {
+        doc: "RP 2057",
+        spec: None,
+        editions: "2011-Am1",
+        title: "Text-Based Metadata Carriage in MXF",
+    },
+    Row {
+        doc: "ST 2001-1",
+        spec: None,
+        editions: "2013, 2015",
+        title: "XML Representation of SMPTE Registered Data (Reg-XML) — Mapping Rules",
+    },
+    Row {
+        doc: "ST 436-1",
+        spec: None,
+        editions: "2013",
+        title: "MXF Mappings for VI Lines and Ancillary Data Packets",
+    },
+    Row {
+        doc: "ST 334-1",
+        spec: None,
+        editions: "2007, 2015",
+        title: "Vertical Ancillary Data Mapping of Caption Data and Other Related Data",
     },
     Row {
         doc: "ST 422",
         spec: None,
-        editions: "—",
+        editions: "2013, 2014, 2019",
         title: "Mapping JPEG 2000 Codestreams into the MXF Generic Container",
+    },
+    Row {
+        doc: "ISO/IEC 15444-1",
+        spec: None,
+        editions: "2004-Amd3, 2004-Amd7, 2016, 2019",
+        title: "Information technology — JPEG 2000 image coding system: Core coding system",
     },
     Row {
         doc: "ST 2065-5",
         spec: Some(Spec::St2065_5),
         editions: "",
         title: "Material Exchange Format — Mapping ACES Image Sequences into the MXF Generic Container",
+    },
+    Row {
+        doc: "ST 12-1",
+        spec: None,
+        editions: "2008, 2014",
+        title: "Time and Control Code",
     },
 ];
 
@@ -243,12 +339,12 @@ fn cell(s: &str) -> String {
     s.replace('|', "\\|").replace('\n', " ")
 }
 
-/// File name of a standard's page (`st2067-2`, `w3c-imsc1`).
+/// File name of a standard's page (`st2067-2`, `w3c-imsc1`, `iso-iec-15444-1`).
 fn slug(row: &Row) -> String {
     row.doc
         .to_lowercase()
         .replacen("st ", "st", 1)
-        .replace(' ', "-")
+        .replace([' ', '/'], "-")
 }
 
 /// A standard's page (`/reference/requirements/st2067-2`). The path is
@@ -713,6 +809,22 @@ fn sidebar_label(row: &Row) -> &'static str {
         "ST 377-41" => "MXF Audio Label Vocabulary",
         "ST 379-2" => "Constrained Generic Container",
         "ST 422" => "JPEG 2000 in MXF",
+        "ST 429-5" => "Timed Text Track File",
+        "ST 433" => "XML Data Types",
+        "ST 2098-2" => "Immersive Audio Bitstream",
+        "ST 2127-1" => "MGA in MXF",
+        "ST 2127-10" => "MGA with S-ADM in MXF",
+        "ST 2131" => "ADM in MXF",
+        "ST 377-42" => "MCA Label Vocabulary",
+        "ST 378" => "Operational Pattern 1a",
+        "ST 379-1" => "Generic Container",
+        "ST 410" => "Generic Stream Partition",
+        "RP 2057" => "Text-Based Metadata in MXF",
+        "ST 2001-1" => "RegXML",
+        "ST 436-1" => "VI Lines and Ancillary Data in MXF",
+        "ST 334-1" => "Caption Data in VANC",
+        "ISO/IEC 15444-1" => "JPEG 2000 Core Coding",
+        "ST 12-1" => "Time and Control Code",
         "W3C IMSC1" => "",
         _ => short_title(row),
     }

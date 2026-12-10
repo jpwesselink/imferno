@@ -110,13 +110,15 @@ Per edition: shall and should requirements covered, of those that can be checked
 | [2021](/imferno/beta/reference/requirements/st2067-103#2021) | 3 / 9 | — | 1 |
 | [ST 429-9](/imferno/beta/reference/requirements/st429-9) | D-Cinema Packaging — Asset Mapping and File Segmentation | [2014](/imferno/beta/reference/requirements/st429-9#2014) | 18 / 21 | 1 / 1 | 0 |
 | [ST 429-8](/imferno/beta/reference/requirements/st429-8) | D-Cinema Packaging — Packing List | [2007](/imferno/beta/reference/requirements/st429-8#2007) | 26 / 26 | — | 4 |
-| [ST 430-2](/imferno/beta/reference/requirements/st430-2) | D-Cinema Operations — Digital Certificate | 2006, 2017 | Partial |
-| [ST 429-6](/imferno/beta/reference/requirements/st429-6) | D-Cinema Packaging — MXF Track File Essence Encryption | 2006 | Partial |
+| [ST 430-2](/imferno/beta/reference/requirements/st430-2) | D-Cinema Operations — Digital Certificate | [2006](/imferno/beta/reference/requirements/st430-2#2006) | 26 / 29 | — | 10 |
+| [2017](/imferno/beta/reference/requirements/st430-2#2017) | 26 / 29 | — | 10 |
+| [ST 429-6](/imferno/beta/reference/requirements/st429-6) | D-Cinema Packaging — MXF Track File Essence Encryption | [2006](/imferno/beta/reference/requirements/st429-6#2006) | 3 / 38 | 1 / 2 | 0 |
 | [ST 382](/imferno/beta/reference/requirements/st382) | Material Exchange Format — Mapping AES3 and Broadcast Wave Audio into the MXF Generic Container | [2007](/imferno/beta/reference/requirements/st382#2007) | 0 / 30 | 1 / 11 | 19 |
 | [2007-Am1-Am2](/imferno/beta/reference/requirements/st382#2007-Am1-Am2) | 0 / 31 | 1 / 11 | 17 |
 | [2023](/imferno/beta/reference/requirements/st382#2023) | 0 / 31 | 1 / 11 | 17 |
 | [ST 2067-8](/imferno/beta/reference/requirements/st2067-8) | Common Audio Labels | [2013](/imferno/beta/reference/requirements/st2067-8#2013) | 0 / 3 | — | 0 |
-| [W3C IMSC1](/imferno/beta/reference/requirements/w3c-imsc1) | TTML Profiles for Internet Media Subtitles and Captions (1.0 for ST 2067-2:2016, 1.1 for 2020) | — | Partial |
+| [W3C IMSC1](/imferno/beta/reference/requirements/w3c-imsc1) | TTML Profiles for Internet Media Subtitles and Captions (1.0 for ST 2067-2:2016, 1.1 for 2020) | [1.0](/imferno/beta/reference/requirements/w3c-imsc1#1.0) | 19 / 85 | 0 / 13 | 2 |
+| [1.1](/imferno/beta/reference/requirements/w3c-imsc1#1.1) | 3 / 116 | 0 / 8 | 4 |
 | [ST 377-1](/imferno/beta/reference/requirements/st377-1) | Material Exchange Format (MXF) — File Format Specification | 2011, 2019 | Partial |
 | [ST 377-4](/imferno/beta/reference/requirements/st377-4) | MXF Multichannel Audio Labeling Framework | [2012](/imferno/beta/reference/requirements/st377-4#2012) | 2 / 24 | 0 / 2 | 18 |
 | [2021](/imferno/beta/reference/requirements/st377-4#2021) | 2 / 31 | 0 / 5 | 18 |

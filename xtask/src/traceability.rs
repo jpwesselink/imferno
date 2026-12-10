@@ -19,7 +19,8 @@ use imferno_core::requirements::{self, Coverage, Req};
 use crate::test_scan::{Scan, TestId};
 
 /// The page of each edition on pub.smpte.org (the document itself is
-/// behind it). Editions as the rule catalogue labels them.
+/// behind it), or the full address of a W3C document. Editions as the
+/// rule catalogue labels them.
 const DOCUMENTS: &[(Spec, &str, &str)] = &[
     (Spec::St377_1, "2011", "st377-1/20110607-pub"),
     (Spec::St377_1, "2019", "st377-1/20191128-pub"),
@@ -68,14 +69,32 @@ const DOCUMENTS: &[(Spec, &str, &str)] = &[
     (Spec::St2067_202, "2023", "st2067-202/20221124-pub"),
     (Spec::St2067_203, "2023", "st2067-203/20230927-pub"),
     (Spec::St2067_204, "2026-05", "st2067-204/20260527-pub"),
+    // W3C Recommendations, by their full address on w3.org.
+    (
+        Spec::Imsc1,
+        "1.0",
+        "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
+    ),
+    (
+        Spec::Imsc1,
+        "1.1",
+        "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
+    ),
 ];
 
-/// The page of `spec`'s `edition` on pub.smpte.org.
+/// The page of `spec`'s `edition` on pub.smpte.org, or on w3.org for a W3C
+/// document.
 pub fn document_url(spec: Spec, edition: &str) -> Option<String> {
     DOCUMENTS
         .iter()
         .find(|(s, e, _)| *s == spec && *e == edition)
-        .map(|(_, _, path)| format!("https://pub.smpte.org/doc/{path}/"))
+        .map(|(_, _, path)| {
+            if path.starts_with("https://") {
+                path.to_string()
+            } else {
+                format!("https://pub.smpte.org/doc/{path}/")
+            }
+        })
 }
 
 /// Rules without a test, one rule id per line (`#` starts a comment).

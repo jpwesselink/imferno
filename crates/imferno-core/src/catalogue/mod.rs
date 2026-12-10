@@ -7,6 +7,7 @@
 //! [`Rule`]: crate::diagnostics::rule::Rule
 
 pub mod imferno;
+pub mod imsc1;
 pub mod st2065_5;
 pub mod st2067_100;
 pub mod st2067_101;
@@ -52,6 +53,7 @@ pub fn editions(spec: Spec) -> Vec<&'static str> {
     match spec {
         Spec::St2067_8 => labels::<st2067_8::St2067_8Edition>(),
         Spec::St382 => labels::<st382::St382Edition>(),
+        Spec::Imsc1 => labels::<imsc1::Imsc1Edition>(),
         _ => Vec::new(),
     }
 }

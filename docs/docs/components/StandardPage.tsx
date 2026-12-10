@@ -139,7 +139,16 @@ export function RequirementTable({ rows }: { rows: ReqRow[] }) {
   );
 }
 
-/** The document of an edition on pub.smpte.org, when there is a link. */
+/** The site a document link points to: pub.smpte.org, www.w3.org. */
+function siteOf(url: string): string {
+  try {
+    return new URL(url).host;
+  } catch {
+    return url;
+  }
+}
+
+/** The document of an edition on the site that publishes it, when there is a link. */
 export function Document({ document }: { document?: { label: string; url: string } | null }) {
   if (!document) return null;
   return (
@@ -147,7 +156,7 @@ export function Document({ document }: { document?: { label: string; url: string
       {' '}
       The document:{' '}
       <a className="rp-link" href={document.url}>
-        {document.label} on pub.smpte.org
+        {document.label} on {siteOf(document.url)}
       </a>
       .
     </>

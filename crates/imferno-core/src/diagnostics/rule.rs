@@ -121,6 +121,10 @@ pub enum Spec {
     /// SMPTE ST 2067-103 — OPL Common Audio Definition and Macros.
     #[serde(rename = "ST2067-103")]
     St2067_103,
+    /// W3C IMSC1 — TTML Profiles for Internet Media Subtitles and Captions
+    /// (1.0, 1.1).
+    #[serde(rename = "IMSC1")]
+    Imsc1,
     /// The XML Schema layer: findings of the runtime XSD validator against
     /// the vendored schema of a document's namespace.
     #[serde(rename = "XSD")]
@@ -158,6 +162,7 @@ impl Spec {
         Spec::St2067_101,
         Spec::St2067_102,
         Spec::St2067_103,
+        Spec::Imsc1,
         Spec::Xsd,
         Spec::Imferno,
     ];
@@ -189,6 +194,7 @@ impl Spec {
             Spec::St2067_101 => "ST2067-101",
             Spec::St2067_102 => "ST2067-102",
             Spec::St2067_103 => "ST2067-103",
+            Spec::Imsc1 => "IMSC1",
             Spec::Xsd => "XSD",
             Spec::Imferno => "IMFERNO",
         }
@@ -221,6 +227,7 @@ impl Spec {
             Spec::St2067_101 => "SMPTE ST 2067-101 — OPL Common Image Definitions and Macros",
             Spec::St2067_102 => "SMPTE ST 2067-102 — Common Image Pixel Color Schemes",
             Spec::St2067_103 => "SMPTE ST 2067-103 — OPL Common Audio Definition and Macros",
+            Spec::Imsc1 => "W3C IMSC1 — TTML Profiles for Internet Media Subtitles and Captions",
             Spec::Xsd => "XML Schema validation",
             Spec::Imferno => "imferno engine",
         }

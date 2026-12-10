@@ -161,8 +161,8 @@ const ROWS: &[Row] = &[
     },
     Row {
         doc: "W3C IMSC1",
-        spec: None,
-        editions: "—",
+        spec: Some(Spec::Imsc1),
+        editions: "",
         title: "TTML Profiles for Internet Media Subtitles and Captions (1.0 for ST 2067-2:2016, 1.1 for 2020)",
     },
     Row {
@@ -770,9 +770,12 @@ fn reqs(spec: Spec, edition: &str) -> Vec<Req> {
     requirements::requirements(spec, edition).expect("edition with requirements")
 }
 
-/// File name of a spec's requirements page (`st2067-2`).
+/// File name of a spec's requirements page (`st2067-2`, `w3c-imsc1`): its
+/// row's, else its id.
 fn requirements_slug(spec: Spec) -> String {
-    spec.id().to_lowercase()
+    ROWS.iter()
+        .find(|r| r.spec == Some(spec))
+        .map_or_else(|| spec.id().to_lowercase(), slug)
 }
 
 fn doc_of(spec: Spec) -> &'static str {

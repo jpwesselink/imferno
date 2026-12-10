@@ -220,6 +220,7 @@ export type Spec =
   | "ST2067-101"
   | "ST2067-102"
   | "ST2067-103"
+  | "IMSC1"
   | "XSD"
   | "IMFERNO";
 /**

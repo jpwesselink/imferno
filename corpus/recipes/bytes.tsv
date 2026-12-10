@@ -2,6 +2,13 @@
 # the SHA-256 of its files. A test fails when the bytes of a case change while its recipe
 # hash and the builder format did not.
 format	5
+mutations/imsc1-1-0/document-not-well-formed	cc8f1bd4	2fb435d88777ea61d02fd9aa19fbb332788be0498707bd2acf05800f10ce6b49
+mutations/imsc1-1-0/image-pixels-not-square	9dbdb14b	e19507b16ed3a3c6b5527c67c9daf9b5f8e0c99325ee2672ee8cde1ded50fbe6
+mutations/imsc1-1-1/document-not-well-formed	fe4eb413	15e76fc1f7959f6b8601b1e974ffc081420e6b68259b2f99cce09ea9777f25ef
+mutations/imsc1-1-1/entity-declared-or-referenced	1d5c6e2d	8c4f1dae3d0e5248832b80c1f175a33eab7213a8a9aaf1d2d0fed6e763b88fb2
+mutations/imsc1-1-1/image-not-png	80a904a9	b579bfc2b5158896abd45ed4fb70a4eb1ab780f1dcf6caccc92d6877d2d51f13
+mutations/imsc1-1-1/image-not-png-image-element	41378f2a	d089fcfb34436cfe83a9db2da5267b1d4f06e41963fe2d4510d3252afb04f86d
+mutations/imsc1-1-1/image-pixels-not-square	8872e85c	9625174de890e6a49a97074645185d299b8bffa7b5587858bdfb3a972187a29a
 mutations/st2065-5-2016/image-size-not-constant	c8a845df	8fbc8a7223bc1f6b68a100ecd545c63fdf7d05874db32a29d144ac66b78c3712
 mutations/st2065-5-2016/picture-element-key	80cd80e0	497f1bcc79da04c01b8888a170a87441440420f15ca5297e3eb978f4c417ee75
 mutations/st2067-100-2014/duplicate-alias	13ac6e4e	6740fb23a35efa4d7583e49e25d58c41ebefa27cdb163938e45539d6c37e088d
@@ -24,6 +31,7 @@ mutations/st2067-103-2021/audio-routing-structure	88bb6bb4	390b901555f0164c6c182
 mutations/st2067-103-2021/duplicate-input-entity-handle	e88530b5	463d3da9c1d7907f777400b58a5b44e98ae8ce12ac293f3dc58867c5a432f827
 mutations/st2067-103-2021/duplicate-output-channel-handle	1f566ce2	6eeeeb07b92d518b38318d667ab49bfafcb02011958f06fafd1fc27025f5eb41
 mutations/st2067-2-2013/reference-image-edit-rate-mismatch	fb226279	2c14bd5bc98673d0c1e2905027a39d1ef9c1405dfa4f98a92cf474478c6a1a74
+mutations/st2067-2-2013/timed-text-document-not-well-formed	02eaf87f	be6ca1aa33ed0f52998ba461a51334dbcb50dc550ef494572738936cfb46a049
 mutations/st2067-2-2013/timed-text-resource-id-mismatch	aba93526	5a0529377657f49487734c0ec31b2c6a19f4d2394e384431462f5c534d0e64f5
 mutations/st2067-2-2013/timed-text-resource-id-missing	eb104cc2	499e76b126f8f877811ad24e74a9dcfd86e13bf7b266eca286c9fa327411dcef
 mutations/st2067-2-2013/uuid-not-rfc4122	25bba4fc	0759d24e3713c4df8648cd4c17b0f6e32e5eea6e26bd3ef033ef1920088dab0d

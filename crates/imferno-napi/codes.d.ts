@@ -291,6 +291,7 @@ export declare const codes: {
     readonly TimedTextImscProhibitedParameter: "ST2067-2/TimedTextImscProhibitedParameter";
     readonly TimedTextImscParameterMissing: "ST2067-2/TimedTextImscParameterMissing";
     readonly TimedTextImscImageProfileText: "ST2067-2/TimedTextImscImageProfileText";
+    readonly TimedTextDocumentNotWellFormed: "ST2067-2/TimedTextDocumentNotWellFormed";
   };
   readonly ST2067_3: {
     readonly SignatureDigestMismatch: "ST2067-3/SignatureDigestMismatch";
@@ -762,6 +763,12 @@ export declare const codes: {
     readonly AudioRoutingStructure: "ST2067-103/AudioRoutingStructure";
     readonly DuplicateOutputChannelHandle: "ST2067-103/DuplicateOutputChannelHandle";
     readonly DuplicateInputEntityHandle: "ST2067-103/DuplicateInputEntityHandle";
+  };
+  readonly IMSC1: {
+    readonly DocumentNotWellFormed: "IMSC1/DocumentNotWellFormed";
+    readonly EntityDeclaredOrReferenced: "IMSC1/EntityDeclaredOrReferenced";
+    readonly ImageNotPng: "IMSC1/ImageNotPng";
+    readonly ImagePixelsNotSquare: "IMSC1/ImagePixelsNotSquare";
   };
   readonly XSD: {
     readonly ElementMissing: "XSD/ElementMissing";

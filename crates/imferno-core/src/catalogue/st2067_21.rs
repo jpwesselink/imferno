@@ -1117,7 +1117,7 @@ pub static PictureEssenceCoding: Rule<E> = Rule {
     example: Some("<PictureCompression>urn:smpte:ul:060e2b34.04010107.04010202.03010100</PictureCompression>  <!-- JPEG 2000 node label -->"),
     editions: &[
         absent(E::V2014).verified(),
-        checked(E::V2016, "6.1.4", Shall).interpret("2016 has the same SHALL as later editions; only the JPEG 2000 node labels (03010100, 03010800), which name no profile or level, are reported. Whether another JPEG 2000 label names a profile and operating level of Section 5.3, and the one the codestream uses, is not checked: the profiles are those of ISO/IEC 15444-1:2004/Amd 7, which imferno does not have. Such a label is JPEG 2000 and is not reported as another coding.", None),
+        checked(E::V2016, "6.1.4", Shall).interpret("2016 has the same SHALL as later editions; only the JPEG 2000 node labels (03010100, 03010800), which name no profile or level, are reported. Whether another JPEG 2000 label names a profile and operating level of Section 5.3, and the one the codestream uses, is not checked: the profiles are those of ISO/IEC 15444-1:2004/Amd 7, folded into ITU-T T.800 (11/2015), and imferno reads that text for 2020 and later only. Such a label is JPEG 2000 and is not reported as another coding.", None),
         checked(E::V2020, "6.2.5", Shall),
         checked(E::V2023, "6.2.5", Shall),
         checked(E::V2026, "7.2.5", Shall),
@@ -1423,7 +1423,7 @@ pub static HtParameterBBelowTable: Rule<E> = Rule {
 pub static CodestreamProfileNotListed: Rule<E> = Rule {
     name: "CodestreamProfileNotListed",
     category: Category::Encoding,
-    description: "The JPEG 2000 profile, operating level and sublevel the Rsiz of the codestream gives (ITU-T T.800 Table A.10), with the image size of the codestream, are not a combination of the edition's JPEG 2000 table (2020 and 2023 Table 6, 2026 Table 5). In 2023 and 2026 an HT-J2K codestream (Rsiz bit 14, and Pcap15 in the CAP marker segment) is in the HT-J2K entries; an Rsiz with bit 14 set and no CAP marker segment, or one without Pcap15, names extended capabilities other than HT-J2K, which the table does not list. In 2020 an Rsiz with bit 14 set is a value its ITU-T T.800 (11/2015) Table A.10 reserves, and the table has no HT-J2K. Not checked for ST 2067-21:2016, whose profiles are those of ISO/IEC 15444-1:2004/Amd 7, a text imferno does not have.",
+    description: "The JPEG 2000 profile, operating level and sublevel the Rsiz of the codestream gives (ITU-T T.800 Table A.10), with the image size of the codestream, are not a combination of the edition's JPEG 2000 table (2020 and 2023 Table 6, 2026 Table 5). In 2023 and 2026 an HT-J2K codestream (Rsiz bit 14, and Pcap15 in the CAP marker segment) is in the HT-J2K entries; an Rsiz with bit 14 set and no CAP marker segment, or one without Pcap15, names extended capabilities other than HT-J2K, which the table does not list. In 2020 an Rsiz with bit 14 set is a value its ITU-T T.800 (11/2015) Table A.10 reserves, and the table has no HT-J2K. Not checked for ST 2067-21:2016, whose profiles are those of ISO/IEC 15444-1:2004/Amd 7 (folded into ITU-T T.800 (11/2015), which imferno reads for 2020 and later).",
     example: Some("Rsiz 0611h (8k IMF Single Tile Lossy Profile Mainlevel 1 Sublevel 1) in a Track File of an App #2E 2020 CPL"),
     editions: &[
         absent(E::V2014).verified(),
@@ -1438,7 +1438,7 @@ pub static CodestreamProfileNotListed: Rule<E> = Rule {
 pub static CodestreamProfileConstraints: Rule<E> = Rule {
     name: "CodestreamProfileConstraints",
     category: Category::Encoding,
-    description: "The main header or a tile-part header of the codestream breaks a codestream restriction of the Broadcast Contribution or IMF profile its Rsiz names (ITU-T T.800 Tables A.48 to A.54): the operating level or sublevel, image size, tiles, image and tile origin, sub-sampling, number of components, bit depth, RGN, PPM and PPT markers, COD, COC, QCD and QCC outside the main header, decomposition levels, layers, code-block size and style, transform, precincts, progression order, POC marker, tile-parts or TLM marker. The maximum components sampling rate and compressed bit rate of the level are OperatingLevelSamplingRate and OperatingLevelBitRate. Not checked for ST 2067-21:2016, whose profiles are those of ISO/IEC 15444-1:2004/Amd 7, a text imferno does not have.",
+    description: "The main header or a tile-part header of the codestream breaks a codestream restriction of the Broadcast Contribution or IMF profile its Rsiz names (ITU-T T.800 Tables A.48 to A.54): the operating level or sublevel, image size, tiles, image and tile origin, sub-sampling, number of components, bit depth, RGN, PPM and PPT markers, COD, COC, QCD and QCC outside the main header, decomposition levels, layers, code-block size and style, transform, precincts, progression order, POC marker, tile-parts or TLM marker. The maximum components sampling rate and compressed bit rate of the level are OperatingLevelSamplingRate and OperatingLevelBitRate. Not checked for ST 2067-21:2016, whose profiles are those of ISO/IEC 15444-1:2004/Amd 7 (folded into ITU-T T.800 (11/2015), which imferno reads for 2020 and later).",
     example: Some("Rsiz 0436h (2k IMF Single Tile Lossy Profile), COD with progression order RPCL  <!-- the profile has CPRL -->"),
     editions: &[
         absent(E::V2014).verified(),
@@ -1468,7 +1468,7 @@ pub static InterlacedLinesOdd: Rule<E> = Rule {
 pub static OperatingLevelSamplingRate: Rule<E> = Rule {
     name: "OperatingLevelSamplingRate",
     category: Category::Encoding,
-    description: "The components sampling rate of the codestream, its samples times the codestreams per second, is above the maximum of the operating level its Rsiz names (ITU-T T.800 Tables A.49, A.50, A.53). Not checked for ST 2067-21:2016, whose profiles are those of ISO/IEC 15444-1:2004/Amd 7, a text imferno does not have.",
+    description: "The components sampling rate of the codestream, its samples times the codestreams per second, is above the maximum of the operating level its Rsiz names (ITU-T T.800 Tables A.49, A.50, A.53). Not checked for ST 2067-21:2016, whose profiles are those of ISO/IEC 15444-1:2004/Amd 7 (folded into ITU-T T.800 (11/2015), which imferno reads for 2020 and later).",
     example: Some("Rsiz 0411h (2k IMF Mainlevel 1: at most 65 MSamples/s), 1920x1080 4:4:4 at 24 frames per second  <!-- 149.3 MSamples/s -->"),
     editions: &[
         absent(E::V2014).verified(),
@@ -1483,7 +1483,7 @@ pub static OperatingLevelSamplingRate: Rule<E> = Rule {
 pub static OperatingLevelBitRate: Rule<E> = Rule {
     name: "OperatingLevelBitRate",
     category: Category::Encoding,
-    description: "A frame is larger than the operating level of its JPEG 2000 profile allows: the size of its codestream (both codestreams of an interlaced frame) times the frame rate is above the maximum compressed bit rate of the level or sublevel its Rsiz names (ITU-T T.800 Tables A.49, A.50, A.54). Not checked for ST 2067-21:2016, whose profiles are those of ISO/IEC 15444-1:2004/Amd 7, a text imferno does not have.",
+    description: "A frame is larger than the operating level of its JPEG 2000 profile allows: the size of its codestream (both codestreams of an interlaced frame) times the frame rate is above the maximum compressed bit rate of the level or sublevel its Rsiz names (ITU-T T.800 Tables A.49, A.50, A.54). Not checked for ST 2067-21:2016, whose profiles are those of ISO/IEC 15444-1:2004/Amd 7 (folded into ITU-T T.800 (11/2015), which imferno reads for 2020 and later).",
     example: Some("Rsiz 0413h (2k IMF Sublevel 1: at most 200 Mbit/s), a frame of 1 100 000 bytes at 24 frames per second  <!-- at most 1 041 666 bytes -->"),
     editions: &[
         absent(E::V2014).verified(),
@@ -1498,7 +1498,7 @@ pub static OperatingLevelBitRate: Rule<E> = Rule {
 pub static PictureEssenceCodingRsiz: Rule<E> = Rule {
     name: "PictureEssenceCodingRsiz",
     category: Category::Encoding,
-    description: "The Picture Essence Coding of the Track File's image descriptor names a JPEG 2000 profile, operating level or sublevel other than the one the Rsiz of its codestream gives, or names HT-J2K for a codestream that is not HT-J2K (2023, 2026: Rsiz bit 14 with Pcap15 in the CAP marker segment; 2020, which cites no ISO/IEC 15444-15: an Rsiz without bit 14). Not checked for ST 2067-21:2016, whose profiles are those of ISO/IEC 15444-1:2004/Amd 7, a text imferno does not have.",
+    description: "The Picture Essence Coding of the Track File's image descriptor names a JPEG 2000 profile, operating level or sublevel other than the one the Rsiz of its codestream gives, or names HT-J2K for a codestream that is not HT-J2K (2023, 2026: Rsiz bit 14 with Pcap15 in the CAP marker segment; 2020, which cites no ISO/IEC 15444-15: an Rsiz without bit 14). Not checked for ST 2067-21:2016, whose profiles are those of ISO/IEC 15444-1:2004/Amd 7 (folded into ITU-T T.800 (11/2015), which imferno reads for 2020 and later).",
     example: Some("<PictureCompression>urn:smpte:ul:060e2b34.0401010d.04010202.03010212</PictureCompression> (2k IMF Single Tile Lossy Mainlevel 6 Sublevel 3) for a codestream of Rsiz 0426h (Sublevel 2)"),
     editions: &[
         absent(E::V2014).verified(),

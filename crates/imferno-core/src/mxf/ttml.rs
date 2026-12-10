@@ -7,19 +7,28 @@
 //! - **§5.4.3** — the TimedTextResourceID of the head metadata (2013: one
 //!   shall be present) equals the descriptor's Resource ID; with a single
 //!   language, the root `xml:lang` names it.
-//! - **§5.4.5** — each distinct background image URI has an Ancillary
+//! - **§5.4.5** — each distinct background image URI (and, 2020, image
+//!   element src) has an Ancillary
 //!   Resource whose AncillaryResourceID is the Type 5 UUID of the URI
 //!   (NameSpace_URL) and whose MIME type is image/png; (2013, 2016) no two
 //!   image resources share a URI.
 //! - **§5.4.6** — each referenced font family that is not generic has an
 //!   Ancillary Resource whose AncillaryResourceID is the Type 5 UUID of the
 //!   family name (Name Space ID b6cc57a0-87e7-4e75-b1c3-3359f3ae8817).
+//!
+//! And the IMSC rules on the document (IMSC 1.0 under 2016, 1.1 under
+//! 2020; 2013 cites SMPTE-TT): it is well-formed XML (1.0 §4, 1.1 §7.1;
+//! 2013 §5.4.2 under ST 2067-2), and when it is not, nothing else of it is
+//! read; it declares and uses no entities of its own (1.1 §7.1, should);
+//! the images it references are PNG files (1.1 §9.4.5.1) with square
+//! pixels (1.0 §8.3, 1.1 §9.3).
 
 use std::collections::BTreeSet;
 use std::path::Path;
 
 use sha1::Digest;
 
+use crate::catalogue::imsc1;
 use crate::catalogue::st2067_2::{self, St2067_2Edition};
 use crate::diagnostics::{Location, ValidationIssue};
 use crate::mxf::audio_mca::{extract_all_fields, extract_field};
@@ -201,6 +210,9 @@ struct Document {
     /// [`MAX_LANGS`] distinct ones).
     text_langs: BTreeSet<String>,
     resource_ids: Vec<String>,
+    /// The image URIs the document references: smpte:backgroundImage
+    /// values, and (2020) the src of TTML2 image elements; neither a
+    /// fragment nor (src) a data: URL.
     images: BTreeSet<String>,
     fonts: BTreeSet<String>,
     /// Prohibited IMSC parameters found, as `ttp:name="value"`.
@@ -215,29 +227,518 @@ struct Document {
     root_extent: bool,
     /// p, span and br elements of the TTML namespace.
     text_elements: usize,
+    /// Entity declarations (`<!ENTITY name>`) and references to entities
+    /// other than the predefined ones (`&name;`), as written, each once.
+    entities: BTreeSet<String>,
 }
 
-fn read_document(doc: &str, spec_ed: St2067_2Edition) -> Option<Document> {
+/// Why a document is not well-formed XML: the byte offset in the
+/// document where the reader stopped, and what it found there.
+#[derive(Debug, PartialEq)]
+struct NotWellFormed {
+    at: usize,
+    what: String,
+}
+
+impl NotWellFormed {
+    fn new(at: impl TryInto<usize>, what: impl Into<String>) -> Self {
+        NotWellFormed {
+            at: at.try_into().unwrap_or(usize::MAX),
+            what: what.into(),
+        }
+    }
+
+    /// `line L, column C` of the offset in `doc` (both from 1; the column
+    /// counts characters).
+    fn place(&self, doc: &str) -> String {
+        let mut at = self.at.min(doc.len());
+        while !doc.is_char_boundary(at) {
+            at -= 1;
+        }
+        let before = &doc[..at];
+        let line = before.matches('\n').count() + 1;
+        let column = before.rsplit('\n').next().unwrap_or("").chars().count() + 1;
+        format!("line {line}, column {column}")
+    }
+}
+
+/// The five entities XML predefines.
+const PREDEFINED_ENTITIES: [&str; 5] = ["amp", "lt", "gt", "apos", "quot"];
+
+/// Whether `c` is a character XML 1.0 allows (production [2] Char).
+fn xml_char(c: char) -> bool {
+    matches!(c, '\t' | '\n' | '\r') || (c >= ' ' && c != '\u{fffe}' && c != '\u{ffff}')
+}
+
+/// Whether `c` is XML white space (production [3] S: space, tab, CR, LF).
+fn xml_space(c: char) -> bool {
+    matches!(c, ' ' | '\t' | '\r' | '\n')
+}
+
+/// Whether `c` can start an XML name (XML 1.0 Fifth Edition, production
+/// [4] NameStartChar).
+fn name_start_char(c: char) -> bool {
+    matches!(c,
+        ':' | 'A'..='Z' | '_' | 'a'..='z'
+        | '\u{C0}'..='\u{D6}' | '\u{D8}'..='\u{F6}' | '\u{F8}'..='\u{2FF}'
+        | '\u{370}'..='\u{37D}' | '\u{37F}'..='\u{1FFF}' | '\u{200C}'..='\u{200D}'
+        | '\u{2070}'..='\u{218F}' | '\u{2C00}'..='\u{2FEF}' | '\u{3001}'..='\u{D7FF}'
+        | '\u{F900}'..='\u{FDCF}' | '\u{FDF0}'..='\u{FFFD}' | '\u{10000}'..='\u{EFFFF}')
+}
+
+/// Whether `c` can follow the first character of an XML name (production
+/// [4a] NameChar).
+fn name_char(c: char) -> bool {
+    name_start_char(c)
+        || matches!(c,
+            '-' | '.' | '0'..='9' | '\u{B7}' | '\u{300}'..='\u{36F}' | '\u{203F}'..='\u{2040}')
+}
+
+/// Whether `name` is an XML name (production [5] Name).
+fn xml_name(name: &str) -> bool {
+    let mut chars = name.chars();
+    chars.next().is_some_and(name_start_char) && chars.all(name_char)
+}
+
+/// Check the content of an XML declaration (`xml version="1.0" ...`,
+/// between `<?` and `?>`) against productions [23] XMLDecl to [32]
+/// SDDecl: a version of the form 1.n, then optionally an encoding name and
+/// a standalone of yes or no, in that order, each after white space.
+fn check_xml_decl(content: &str) -> Result<(), String> {
+    const PSEUDO: [&str; 3] = ["version", "encoding", "standalone"];
+    let mut rest = content.strip_prefix("xml").unwrap_or(content);
+    let mut next = 0;
+    loop {
+        let after = rest.trim_start_matches(xml_space);
+        let spaced = after.len() < rest.len();
+        rest = after;
+        if rest.is_empty() {
+            break;
+        }
+        let Some(i) = (next..PSEUDO.len()).find(|&i| rest.starts_with(PSEUDO[i])) else {
+            return Err(format!(
+                "the XML declaration holds '{rest}' where it allows no more"
+            ));
+        };
+        if !spaced {
+            return Err(
+                "the XML declaration has no white space before its pseudo-attribute".into(),
+            );
+        }
+        if next == 0 && i != 0 {
+            return Err("the XML declaration does not start with its version".into());
+        }
+        rest = rest[PSEUDO[i].len()..].trim_start_matches(xml_space);
+        let Some(r) = rest.strip_prefix('=') else {
+            return Err(format!(
+                "the XML declaration has no '=' after {}",
+                PSEUDO[i]
+            ));
+        };
+        rest = r.trim_start_matches(xml_space);
+        let quote = match rest.chars().next() {
+            Some(q @ ('"' | '\'')) => q,
+            _ => {
+                return Err(format!(
+                    "the {} of the XML declaration is not quoted",
+                    PSEUDO[i]
+                ))
+            }
+        };
+        let Some((value, r)) = rest[1..].split_once(quote) else {
+            return Err(format!(
+                "the {} of the XML declaration is not closed",
+                PSEUDO[i]
+            ));
+        };
+        rest = r;
+        let valid = match i {
+            0 => value
+                .strip_prefix("1.")
+                .is_some_and(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit())),
+            1 => {
+                let mut c = value.chars();
+                c.next().is_some_and(|c| c.is_ascii_alphabetic())
+                    && c.all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'))
+            }
+            _ => matches!(value, "yes" | "no"),
+        };
+        if !valid {
+            return Err(format!(
+                "the {} \"{value}\" of the XML declaration is not one XML allows",
+                PSEUDO[i]
+            ));
+        }
+        next = i + 1;
+    }
+    if next == 0 {
+        return Err("the XML declaration has no version".into());
+    }
+    Ok(())
+}
+
+/// Check what XML asks of a start or empty-element tag beyond what the
+/// reader checks, `content` being what lies between `<` and `>` (or
+/// `/>`): the element and attribute names are XML names, and white space
+/// separates the attributes (productions [40] STag, [41] Attribute and
+/// [44] EmptyElemTag).
+fn check_tag(content: &str) -> Result<(), String> {
+    let end = content.find(xml_space).unwrap_or(content.len());
+    let name = &content[..end];
+    if !xml_name(name) {
+        return Err(format!("the element name '{name}' is not an XML name"));
+    }
+    let mut rest = &content[end..];
+    loop {
+        let after = rest.trim_start_matches(xml_space);
+        let spaced = after.len() < rest.len();
+        rest = after;
+        if rest.is_empty() {
+            return Ok(());
+        }
+        if !spaced {
+            return Err(format!(
+                "no white space before the attribute '{}' of <{name}>",
+                rest.split(['=', ' ', '\t', '\r', '\n'])
+                    .next()
+                    .unwrap_or(rest)
+            ));
+        }
+        let key_end = rest
+            .find(|c: char| c == '=' || xml_space(c))
+            .unwrap_or(rest.len());
+        let key = &rest[..key_end];
+        if !xml_name(key) {
+            return Err(format!(
+                "the attribute name '{key}' of <{name}> is not an XML name"
+            ));
+        }
+        rest = rest[key_end..].trim_start_matches(xml_space);
+        let Some(r) = rest.strip_prefix('=') else {
+            return Err(format!("the attribute '{key}' of <{name}> has no value"));
+        };
+        rest = r.trim_start_matches(xml_space);
+        let quote = match rest.chars().next() {
+            Some(q @ ('"' | '\'')) => q,
+            _ => {
+                return Err(format!(
+                    "the value of the attribute '{key}' of <{name}> is not quoted"
+                ))
+            }
+        };
+        let Some((_, r)) = rest[1..].split_once(quote) else {
+            return Err(format!(
+                "the value of the attribute '{key}' of <{name}> is not closed"
+            ));
+        };
+        rest = r;
+    }
+}
+
+/// Check the target of a processing instruction: an XML name, and not
+/// `xml` in any case, which XML reserves (production [17] PITarget); an
+/// XML declaration anywhere but at the very start is such a target.
+fn check_pi_target(target: &str) -> Result<(), String> {
+    if target.eq_ignore_ascii_case("xml") {
+        Err(format!(
+            "a processing instruction or XML declaration named '{target}' that is not at the start of the document"
+        ))
+    } else if !xml_name(target) {
+        Err(format!(
+            "the processing instruction target '{target}' is not an XML name"
+        ))
+    } else {
+        Ok(())
+    }
+}
+
+/// Whether a character reference body (`#38`, `#x26`, without `&` and
+/// `;`) names a character XML allows.
+fn char_reference(body: &str) -> bool {
+    let n = match body.strip_prefix("#x") {
+        Some(hex) if !hex.is_empty() && hex.chars().all(|c| c.is_ascii_hexdigit()) => {
+            u32::from_str_radix(hex, 16).ok()
+        }
+        Some(_) => None,
+        None => body
+            .strip_prefix('#')
+            .filter(|d| !d.is_empty() && d.chars().all(|c| c.is_ascii_digit()))
+            .and_then(|d| d.parse().ok()),
+    };
+    n.and_then(char::from_u32).is_some_and(xml_char)
+}
+
+/// What the document type declaration of a document declares: its
+/// general entities, its parameter entities, the parameter entities its
+/// internal subset references (`%name;`), and whether entities may be
+/// declared where imferno does not read them (an external DTD subset, or
+/// a parameter entity reference in the internal subset).
+#[derive(Default, Debug)]
+struct Doctype {
+    general: BTreeSet<String>,
+    parameter: BTreeSet<String>,
+    parameter_references: BTreeSet<String>,
+    external: bool,
+}
+
+/// Read the content of a `<!DOCTYPE ...>` (what follows `<!DOCTYPE` and
+/// its white space): the root element name, which is checked to be an XML
+/// name, an external ID, and the entity declarations and parameter entity
+/// references of the internal subset. Comments, processing instructions
+/// and quoted literals of the internal subset are skipped, so a
+/// declaration inside a comment or an entity value is not taken for one.
+fn read_doctype(content: &str) -> Result<Doctype, String> {
+    let name_end = content
+        .find(|c: char| xml_space(c) || c == '[')
+        .unwrap_or(content.len());
+    let name = &content[..name_end];
+    if !xml_name(name) {
+        return Err(format!(
+            "the document type declaration names '{name}', which is not an XML name"
+        ));
+    }
+    let mut out = Doctype::default();
+    let after_name = content[name_end..].trim_start_matches(xml_space);
+    out.external = after_name.starts_with("SYSTEM") || after_name.starts_with("PUBLIC");
+    // The internal subset starts at the first '[' outside the literals of
+    // the external ID.
+    let mut quote: Option<char> = None;
+    let open = after_name.char_indices().find_map(|(i, c)| {
+        match (quote, c) {
+            (None, '"' | '\'') => quote = Some(c),
+            (Some(q), _) if q == c => quote = None,
+            (None, '[') => return Some(i + 1),
+            _ => {}
+        }
+        None
+    });
+    let Some(open) = open else {
+        return Ok(out);
+    };
+    let subset = &after_name[open..];
+    let mut i = 0;
+    while let Some(c) = subset[i..].chars().next() {
+        let rest = &subset[i..];
+        if rest.starts_with("<!--") {
+            i += rest.find("-->").map_or(rest.len(), |e| e + 3);
+        } else if rest.starts_with("<?") {
+            i += rest.find("?>").map_or(rest.len(), |e| e + 2);
+        } else if c == '"' || c == '\'' {
+            i += rest[1..].find(c).map_or(rest.len(), |e| e + 2);
+        } else if let Some(decl) = rest.strip_prefix("<!ENTITY") {
+            let after = decl.trim_start_matches(xml_space);
+            let (parameter, after) = match after.strip_prefix('%') {
+                Some(a) => (true, a.trim_start_matches(xml_space)),
+                None => (false, after),
+            };
+            let name_len = after
+                .find(|c: char| xml_space(c) || c == '>')
+                .unwrap_or(after.len());
+            let name = &after[..name_len];
+            if !xml_name(name) {
+                return Err(format!(
+                    "the entity declaration names '{name}', which is not an XML name"
+                ));
+            }
+            if parameter {
+                out.parameter.insert(name.to_string());
+            } else {
+                out.general.insert(name.to_string());
+            }
+            i = subset.len() - after.len() + name_len;
+        } else if c == '%' {
+            // A reference to a parameter entity, which may bring in
+            // declarations that are not read.
+            let end = rest.find(';').unwrap_or(rest.len());
+            let name = &rest[1..end];
+            if xml_name(name) && out.parameter_references.len() < MAX_LANGS {
+                out.parameter_references.insert(format!("%{name};"));
+            }
+            out.external = true;
+            i += 1;
+        } else if c == ']' {
+            let tail = &rest[1..];
+            if !tail.chars().all(xml_space) {
+                return Err(format!(
+                    "the document type declaration holds '{}' after its internal subset",
+                    tail.trim_matches(xml_space)
+                ));
+            }
+            break;
+        } else {
+            i += c.len_utf8();
+        }
+    }
+    Ok(out)
+}
+
+/// Check the references of an attribute value as written (`raw`); see
+/// [`entity_reference`].
+fn attribute_references(
+    raw: &str,
+    doctype: &Doctype,
+    entities: &mut BTreeSet<String>,
+) -> Result<(), String> {
+    if raw.contains('<') {
+        return Err("an attribute value holds a '<'".into());
+    }
+    let mut rest = raw;
+    while let Some(i) = rest.find('&') {
+        let after = &rest[i + 1..];
+        let Some(end) = after.find(';') else {
+            return Err("an '&' in an attribute value starts no reference".into());
+        };
+        entity_reference(&after[..end], doctype, entities)?;
+        rest = &after[end + 1..];
+    }
+    Ok(())
+}
+
+/// Check one reference `&body;`: a character reference names a character
+/// XML allows; a reference to an entity that is not predefined is
+/// recorded in `entities`, and is not well-formed when nothing in reach
+/// declares it (XML 1.0 §4.1, Entity Declared).
+fn entity_reference(
+    body: &str,
+    doctype: &Doctype,
+    entities: &mut BTreeSet<String>,
+) -> Result<(), String> {
+    if body.starts_with('#') {
+        return if char_reference(body) {
+            Ok(())
+        } else {
+            Err(format!(
+                "&{body}; is not a reference to a character XML allows"
+            ))
+        };
+    }
+    if !xml_name(body) {
+        return Err(format!("an '&' starts no reference ('&{body}')"));
+    }
+    if PREDEFINED_ENTITIES.contains(&body) {
+        return Ok(());
+    }
+    if entities.len() < MAX_LANGS {
+        entities.insert(format!("&{body};"));
+    }
+    if doctype.general.contains(body) || doctype.external {
+        Ok(())
+    } else {
+        Err(format!(
+            "&{body}; refers to an entity the document does not declare"
+        ))
+    }
+}
+
+/// Read `doc`, or say why it is not well-formed XML.
+fn read_document(doc: &str, spec_ed: St2067_2Edition) -> Result<Document, NotWellFormed> {
     use quick_xml::events::Event;
     use quick_xml::name::ResolveResult;
 
+    if let Some((at, c)) = doc.char_indices().find(|(_, c)| !xml_char(*c)) {
+        return Err(NotWellFormed::new(
+            at,
+            format!("the character U+{:04X} is not allowed in XML", c as u32),
+        ));
+    }
     let mut reader = quick_xml::NsReader::from_str(doc);
+    reader.config_mut().check_comments = true;
     let mut out = Document::default();
+    let mut doctype = Doctype::default();
+    let mut doctypes = 0usize;
+    let mut roots = 0usize;
     let mut path: Vec<String> = Vec::new();
     // The effective xml:lang of each element of `path`.
     let mut lang_stack: Vec<String> = Vec::new();
     let mut in_resource_id = false;
     let mut text = String::new();
     loop {
-        let (element_ns, event) = reader.read_resolved_event().ok()?;
+        let before = reader.buffer_position();
+        let (element_ns, event) = match reader.read_resolved_event() {
+            Ok(read) => read,
+            Err(e) => {
+                let what = e.to_string();
+                return Err(NotWellFormed::new(reader.error_position(), what));
+            }
+        };
+        let here = |what: &str| NotWellFormed::new(before, what);
         let in_tt = matches!(&element_ns, ResolveResult::Bound(n) if n.as_ref() == TT_NS);
         match event {
             Event::Decl(d) => {
+                // Only the very first thing (after a byte order mark, which
+                // the caller strips), so at most once.
+                if before != 0 {
+                    return Err(here(&check_pi_target("xml").unwrap_err()));
+                }
+                check_xml_decl(&d).map_err(|w| here(&w))?;
                 if let Some(Ok(enc)) = d.encoding() {
                     out.encoding = Some(enc.trim().to_string());
                 }
             }
+            Event::PI(ref p) => {
+                check_pi_target(p.target()).map_err(|w| here(&w))?;
+            }
+            Event::DocType(ref d) => {
+                if roots > 0 {
+                    return Err(here("a document type declaration follows the root element"));
+                }
+                doctypes += 1;
+                if doctypes > 1 {
+                    return Err(here("a second document type declaration"));
+                }
+                // The reader takes the keyword in any case; XML has it in
+                // capitals, followed by white space.
+                let keyword = doc.get(before as usize..).unwrap_or_default();
+                if !keyword.starts_with("<!DOCTYPE")
+                    || !keyword["<!DOCTYPE".len()..].starts_with(xml_space)
+                {
+                    return Err(here(
+                        "a document type declaration that does not start with '<!DOCTYPE' and white space",
+                    ));
+                }
+                doctype = read_doctype(d).map_err(|w| here(&w))?;
+                for name in &doctype.general {
+                    out.entities.insert(format!("<!ENTITY {name}>"));
+                }
+                for name in &doctype.parameter {
+                    out.entities.insert(format!("<!ENTITY % {name}>"));
+                }
+                out.entities
+                    .extend(doctype.parameter_references.iter().cloned());
+            }
+            Event::GeneralRef(ref r) => {
+                if path.is_empty() {
+                    return Err(here("a reference outside the root element"));
+                }
+                entity_reference(r, &doctype, &mut out.entities).map_err(|w| here(&w))?;
+                if in_resource_id {
+                    match r.resolve_char_ref() {
+                        Ok(Some(c)) => text.push(c),
+                        _ => {
+                            if let Some(c) = quick_xml::escape::resolve_predefined_entity(r) {
+                                text.push_str(c);
+                            }
+                        }
+                    }
+                }
+            }
+            Event::CData(_) if path.is_empty() => {
+                return Err(here("a CDATA section outside the root element"));
+            }
+            Event::Text(ref t) if path.is_empty() && !t.chars().all(xml_space) => {
+                return Err(here("text outside the root element"));
+            }
+            Event::Text(ref t) if t.contains("]]>") => {
+                return Err(here("']]>' in text"));
+            }
             Event::Start(ref e) | Event::Empty(ref e) => {
+                if path.is_empty() {
+                    roots += 1;
+                    if roots > 1 {
+                        return Err(here("a second root element"));
+                    }
+                }
+                check_tag(e).map_err(|w| here(&w))?;
                 let local = e.local_name().as_ref().to_string();
                 if in_tt && matches!(local.as_str(), "p" | "span" | "br") {
                     out.text_elements += 1;
@@ -247,7 +748,10 @@ fn read_document(doc: &str, spec_ed: St2067_2Edition) -> Option<Document> {
                     || (path.len() == 1 && local == "body");
                 let mut own_lang: Option<String> = None;
                 let mut background_image = false;
-                for a in e.attributes().flatten() {
+                for a in e.attributes() {
+                    let a = a.map_err(|err| here(&format!("a malformed attribute: {err}")))?;
+                    attribute_references(&a.value, &doctype, &mut out.entities)
+                        .map_err(|w| here(&w))?;
                     let (ns, alocal) = reader.resolver().resolve_attribute(a.key);
                     let ns = match ns {
                         ResolveResult::Bound(n) => n.as_ref().to_string(),
@@ -303,6 +807,20 @@ fn read_document(doc: &str, spec_ed: St2067_2Edition) -> Option<Document> {
                                 out.images.insert(v.to_string());
                             }
                         }
+                        // The TTML2 image element (IMSC 1.1 §9.4.4), so 2020
+                        // only. A fragment names data inside the document, a
+                        // data: URL carries the image itself; neither is an
+                        // Ancillary Resource.
+                        ("", "src")
+                            if in_tt && local == "image" && spec_ed == St2067_2Edition::V2020 =>
+                        {
+                            let v = value.trim();
+                            let data_url =
+                                v.get(..5).is_some_and(|s| s.eq_ignore_ascii_case("data:"));
+                            if !v.is_empty() && !v.starts_with('#') && !data_url {
+                                out.images.insert(v.to_string());
+                            }
+                        }
                         (TTS_NS, "fontFamily") => {
                             out.fonts.extend(named_families(&value, spec_ed));
                         }
@@ -336,7 +854,7 @@ fn read_document(doc: &str, spec_ed: St2067_2Edition) -> Option<Document> {
             }
             Event::Text(t) => {
                 if in_resource_id {
-                    text.push_str(&quick_xml::escape::unescape(&t).ok()?);
+                    text.push_str(&t);
                 }
                 if path.get(1).map(String::as_str) == Some("body")
                     && !AsRef::<str>::as_ref(&t).trim().is_empty()
@@ -354,7 +872,19 @@ fn read_document(doc: &str, spec_ed: St2067_2Edition) -> Option<Document> {
                 path.pop();
                 lang_stack.pop();
             }
-            Event::Eof => return Some(out),
+            Event::Eof => {
+                return match (path.last(), roots) {
+                    (Some(open), _) => Err(NotWellFormed::new(
+                        doc.len(),
+                        format!("the document ends before the element <{open}> is closed"),
+                    )),
+                    (None, 0) => Err(NotWellFormed::new(
+                        doc.len(),
+                        "the document has no root element",
+                    )),
+                    (None, _) => Ok(out),
+                };
+            }
             _ => {}
         }
     }
@@ -391,9 +921,45 @@ pub fn check_timed_text_document(
             return issues;
         }
     };
-    let Some(d) = read_document(text.trim_start_matches('\u{feff}'), spec_ed) else {
-        return issues;
+    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
+    let imsc = imsc1::edition_for(spec_ed);
+    let d = match read_document(text, spec_ed) {
+        Ok(d) => d,
+        Err(why) => {
+            // IMSC 1.0 §4 / 1.1 §7.1; 2013 §5.4.2 (SMPTE-TT).
+            let message = "The timed text document of this track file is not well-formed XML, so the other checks of the document could not run.";
+            let issue = match imsc {
+                Some(ed) => ValidationIssue::from_rule(&imsc1::DocumentNotWellFormed, ed, message),
+                None => ValidationIssue::from_rule(
+                    &st2067_2::TimedTextDocumentNotWellFormed,
+                    spec_ed,
+                    message,
+                ),
+            };
+            issues.push(on_file(issue.with_detail(format!(
+                "MXF {file}: {}: {}; not checked: the languages, resource ID, images, fonts and IMSC parameters of the document",
+                why.place(text),
+                why.what
+            ))));
+            return issues;
+        }
     };
+    // IMSC 1.1 §7.1 (should not): entity declarations and references.
+    if let Some(ed) = imsc.filter(|_| !d.entities.is_empty()) {
+        if imsc1::EntityDeclaredOrReferenced.in_edition(ed) {
+            issues.push(on_file(
+                ValidationIssue::from_rule(
+                    &imsc1::EntityDeclaredOrReferenced,
+                    ed,
+                    "The timed text document defines or uses its own XML entities, which IMSC 1.1 recommends against.",
+                )
+                .with_detail(format!(
+                    "MXF {file}: {}",
+                    d.entities.iter().cloned().collect::<Vec<_>>().join(", ")
+                )),
+            ));
+        }
+    }
     if let Some(enc) = d
         .encoding
         .as_deref()
@@ -928,7 +1494,9 @@ const OPENTYPE_TAGS: [[u8; 4]; 4] = [[0, 1, 0, 0], *b"OTTO", *b"ttcf", *b"true"]
 /// When it cannot, the Generic Stream partitions need not be read.
 pub fn checks_resource_formats(regxml: &str, spec_ed: St2067_2Edition) -> bool {
     let png = st2067_2::TimedTextImageNotPng.in_edition(spec_ed)
-        || st2067_2::TimedTextImageNotSrgb.in_edition(spec_ed);
+        || st2067_2::TimedTextImageNotSrgb.in_edition(spec_ed)
+        || imsc_png(spec_ed).is_some()
+        || imsc_phys(spec_ed).is_some();
     let otf = st2067_2::TimedTextFontNotOpenType.in_edition(spec_ed);
     (png || otf)
         && crate::mxf::timed_text::is_timed_text(regxml)
@@ -946,12 +1514,15 @@ pub fn checks_resource_formats(regxml: &str, spec_ed: St2067_2Edition) -> bool {
 
 /// The bytes read from the start of a resource of `mime` to judge it, or
 /// `None` when the edition does not judge such a resource: the PNG
-/// signature and IHDR chunk (33 bytes) of an image in 2013 and 2016; the
-/// chunks before IDAT (up to [`RESOURCE_HEAD`]) of an image in 2020, for
-/// its color space; the sfnt version (4 bytes) of a font in 2020.
-fn bytes_to_read(mime: Option<&str>, png: bool, srgb: bool, otf: bool) -> Option<u64> {
+/// signature and IHDR chunk (33 bytes) of an image whose format is
+/// checked (2013 and 2016, and under IMSC 1.1 an image the document
+/// references); the chunks before IDAT (up to [`RESOURCE_HEAD`]) of an
+/// image whose chunks are read (in 2020 for its color space, and under
+/// IMSC an image the document references, for its pHYs chunk); the sfnt
+/// version (4 bytes) of a font in 2020.
+fn bytes_to_read(mime: Option<&str>, png: bool, chunks: bool, otf: bool) -> Option<u64> {
     match mime {
-        Some("image/png") if srgb => Some(RESOURCE_HEAD),
+        Some("image/png") if chunks => Some(RESOURCE_HEAD),
         Some("image/png") if png => Some(33),
         Some("font/otf" | "application/x-font-opentype") if otf => Some(4),
         _ => None,
@@ -960,7 +1531,10 @@ fn bytes_to_read(mime: Option<&str>, png: bool, srgb: bool, otf: bool) -> Option
 
 /// (2013, 2016 §5.4.5) image resources are PNG files; (2020 §5.4.5)
 /// image resources are in sRGB; (2020 §5.4.6) font resources are OpenType
-/// font files. Each Ancillary Resource is found by its EssenceStreamID
+/// font files; (IMSC 1.1 §9.4.5.1) the images the document references,
+/// whose ids `images` holds ([`referenced_image_ids`]), are PNG files;
+/// (IMSC 1.0 §8.3, 1.1 §9.3) their pHYs chunk gives square pixels. Each
+/// Ancillary Resource is found by its EssenceStreamID
 /// among the Generic Stream partitions `streams` (BodySID, offset and
 /// length of the resource's bytes; the first partition of a BodySID
 /// counts). `read(i, n)` reads the first `n` bytes of `streams[i]`; only
@@ -973,6 +1547,7 @@ pub fn check_ancillary_resource_formats(
     regxml: &str,
     streams: &[(u32, u64, u64)],
     read: &mut dyn FnMut(usize, usize) -> Option<Vec<u8>>,
+    images: Option<&BTreeSet<String>>,
     path: &Path,
     spec_ed: St2067_2Edition,
 ) -> Vec<ValidationIssue> {
@@ -983,6 +1558,11 @@ pub fn check_ancillary_resource_formats(
     let png = st2067_2::TimedTextImageNotPng.in_edition(spec_ed);
     let otf = st2067_2::TimedTextFontNotOpenType.in_edition(spec_ed);
     let srgb = st2067_2::TimedTextImageNotSrgb.in_edition(spec_ed);
+    let (imsc_png, imsc_phys) = (imsc_png(spec_ed), imsc_phys(spec_ed));
+    let referenced = |id: &str| images.is_some_and(|ids| ids.contains(id));
+    let mut imsc_not_png: Vec<String> = Vec::new();
+    let mut not_square: Vec<String> = Vec::new();
+    let (mut imsc_png_at, mut phys_at) = (None, None);
     let mut by_sid: std::collections::HashMap<u32, usize> = std::collections::HashMap::new();
     for (i, (sid, ..)) in streams.iter().enumerate() {
         by_sid.entry(*sid).or_insert(i);
@@ -993,7 +1573,13 @@ pub fn check_ancillary_resource_formats(
     // The partition of the first resource of each kind that is not.
     let (mut png_at, mut otf_at, mut srgb_at) = (None, None, None);
     for (id, mime, sid) in ancillary_resource_streams(regxml) {
-        let Some(want) = bytes_to_read(mime.as_deref(), png, srgb, otf) else {
+        let imsc_image = referenced(&id);
+        let Some(want) = bytes_to_read(
+            mime.as_deref(),
+            png || (imsc_png.is_some() && imsc_image),
+            srgb || (imsc_phys.is_some() && imsc_image),
+            otf,
+        ) else {
             continue;
         };
         let Some(i) = sid.and_then(|sid| by_sid.get(&sid).copied()) else {
@@ -1015,21 +1601,34 @@ pub fn check_ancillary_resource_formats(
                 .collect::<String>()
         };
         match mime.as_deref() {
-            Some("image/png") if png && !head.starts_with(&PNG_SIGNATURE) => {
-                png_at.get_or_insert(*at);
-                not_png.push(format!("urn:uuid:{id} starts with {}", hex()));
-            }
-            Some("image/png") if png && png_header_problem(head).is_some() => {
-                png_at.get_or_insert(*at);
-                not_png.push(format!(
-                    "urn:uuid:{id} {}",
-                    png_header_problem(head).unwrap_or_default()
-                ));
-            }
-            Some("image/png") if srgb && head.starts_with(&PNG_SIGNATURE) => {
-                if let Some(why) = png_not_srgb(head) {
-                    srgb_at.get_or_insert(*at);
-                    not_srgb.push(format!("urn:uuid:{id}: {why}"));
+            Some("image/png") => {
+                let signature = head.starts_with(&PNG_SIGNATURE);
+                let problem = if signature {
+                    png_header_problem(head)
+                } else {
+                    Some(format!("starts with {}", hex()))
+                };
+                if let Some(why) = &problem {
+                    if png {
+                        png_at.get_or_insert(*at);
+                        not_png.push(format!("urn:uuid:{id} {why}"));
+                    }
+                    if imsc_png.is_some() && referenced(&id) {
+                        imsc_png_at.get_or_insert(*at);
+                        imsc_not_png.push(format!("urn:uuid:{id} {why}"));
+                    }
+                }
+                if srgb && signature {
+                    if let Some(why) = png_not_srgb(head) {
+                        srgb_at.get_or_insert(*at);
+                        not_srgb.push(format!("urn:uuid:{id}: {why}"));
+                    }
+                }
+                if imsc_phys.is_some() && signature && referenced(&id) {
+                    if let Some(why) = png_pixels_not_square(head) {
+                        phys_at.get_or_insert(*at);
+                        not_square.push(format!("urn:uuid:{id}: {why}"));
+                    }
                 }
             }
             Some("font/otf" | "application/x-font-opentype")
@@ -1109,7 +1708,101 @@ pub fn check_ancillary_resource_formats(
             .with_location(at(otf_at)),
         );
     }
+    if let (Some(ed), false) = (imsc_png, imsc_not_png.is_empty()) {
+        issues.push(
+            ValidationIssue::from_rule(
+                &imsc1::ImageNotPng,
+                ed,
+                match imsc_not_png.len() {
+                    1 => "An image the timed text document shows is not a PNG file.".to_string(),
+                    n => format!("{n} images the timed text document shows are not PNG files."),
+                },
+            )
+            .with_detail(format!(
+                "MXF {}: image/png Ancillary Resource {}; a PNG file starts with 89504e470d0a1a0a and an IHDR chunk",
+                path.display(),
+                imsc_not_png.join(", ")
+            ))
+            .with_location(at(imsc_png_at)),
+        );
+    }
+    if let (Some(ed), false) = (imsc_phys, not_square.is_empty()) {
+        issues.push(
+            ValidationIssue::from_rule(
+                &imsc1::ImagePixelsNotSquare,
+                ed,
+                match not_square.len() {
+                    1 => "An image the timed text document shows has pixels that are not square, so it would be drawn stretched.".to_string(),
+                    n => format!("{n} images the timed text document shows have pixels that are not square, so they would be drawn stretched."),
+                },
+            )
+            .with_detail(format!(
+                "MXF {}: image/png Ancillary Resource {}",
+                path.display(),
+                not_square.join("; ")
+            ))
+            .with_location(at(phys_at)),
+        );
+    }
     issues
+}
+
+/// Why the pHYs chunk of a PNG file gives pixels that are not square, or
+/// `None`: the chunks before IDAT (as far as `head` holds them) are read
+/// for a pHYs chunk (PNG Second Edition §11.3.5.3), whose pixels per unit
+/// along X and Y are equal for square pixels. A file without one has
+/// square pixels.
+fn png_pixels_not_square(head: &[u8]) -> Option<String> {
+    let mut at = 8usize;
+    while let Some(c) = head.get(at..at + 8) {
+        let len = u32::from_be_bytes([c[0], c[1], c[2], c[3]]) as usize;
+        match &c[4..8] {
+            b"IDAT" | b"IEND" => break,
+            b"pHYs" => {
+                let d = head.get(at + 8..at + 17)?;
+                let x = u32::from_be_bytes([d[0], d[1], d[2], d[3]]);
+                let y = u32::from_be_bytes([d[4], d[5], d[6], d[7]]);
+                let unit = if d[8] == 1 { "metre" } else { "unit" };
+                return (x != y).then(|| {
+                    format!("its pHYs chunk gives {x} pixels per {unit} across and {y} down")
+                });
+            }
+            _ => {}
+        }
+        // Length, type, data and CRC.
+        at = at.checked_add(12)?.checked_add(len)?;
+    }
+    None
+}
+
+/// The AncillaryResourceIDs of the images `doc` references with
+/// smpte:backgroundImage, or (2020) with the src of an image element (the
+/// Type 5 UUIDs of their URIs, ST 2067-2 §5.4.5), for the IMSC checks of
+/// [`check_ancillary_resource_formats`]; `None` when the document is not
+/// UTF-8 or not well-formed, or the edition applies no IMSC image check.
+pub fn referenced_image_ids(doc: &[u8], spec_ed: St2067_2Edition) -> Option<BTreeSet<String>> {
+    imsc_png(spec_ed).or(imsc_phys(spec_ed))?;
+    let text = std::str::from_utf8(doc).ok()?;
+    let d = read_document(text.strip_prefix('\u{feff}').unwrap_or(text), spec_ed).ok()?;
+    Some(
+        d.images
+            .iter()
+            .map(|uri| type5(&NAMESPACE_URL, uri))
+            .collect(),
+    )
+}
+
+/// The IMSC edition in which the images a document references are
+/// checked to be PNG (IMSC 1.1 §9.4.5.1; under IMSC 1.0 ST 2067-2
+/// TimedTextImageNotPng reports it).
+fn imsc_png(spec_ed: St2067_2Edition) -> Option<imsc1::Imsc1Edition> {
+    imsc1::edition_for(spec_ed).filter(|e| imsc1::ImageNotPng.in_edition(*e))
+}
+
+/// The IMSC edition in which the pHYs chunk of the images a document
+/// references is checked (IMSC 1.0 §8.3, 1.1 §9.3).
+fn imsc_phys(spec_ed: St2067_2Edition) -> Option<imsc1::Imsc1Edition> {
+    imsc1::edition_for(spec_ed).filter(|e| imsc1::ImagePixelsNotSquare.in_edition(*e))
 }
 
 #[cfg(test)]
@@ -1125,6 +1818,17 @@ mod tests {
         path: &Path,
         ed: St2067_2Edition,
     ) -> Vec<ValidationIssue> {
+        formats_of(x, streams, None, path, ed)
+    }
+
+    /// [`formats`], with the ids of the images the document references.
+    fn formats_of(
+        x: &str,
+        streams: &[(u32, u64, Vec<u8>)],
+        images: Option<&BTreeSet<String>>,
+        path: &Path,
+        ed: St2067_2Edition,
+    ) -> Vec<ValidationIssue> {
         let meta: Vec<(u32, u64, u64)> = streams
             .iter()
             .map(|(sid, at, b)| (*sid, *at, b.len() as u64))
@@ -1133,6 +1837,7 @@ mod tests {
             x,
             &meta,
             &mut |i, n| Some(streams[i].2[..n].to_vec()),
+            images,
             path,
             ed,
         )
@@ -1474,6 +2179,22 @@ mod tests {
         }
     }
 
+    /// The same check under ST 2067-2:2013 and :2016, named literally so
+    /// the traceability scan sees a test for each edition.
+    #[test]
+    fn an_image_without_a_resource_is_reported_in_2013_and_2016() {
+        let d = doc("en", Some(RID), r#"<div smpte:backgroundImage="a.png"/>"#);
+        let x = regxml("en", &[]);
+        assert_eq!(
+            codes(&d, &x, St2067_2Edition::V2013),
+            ["ST2067-2:2013:5.4.5/TimedTextImageResourceMissing"]
+        );
+        assert_eq!(
+            codes(&d, &x, St2067_2Edition::V2016),
+            ["ST2067-2:2016:5.4.5/TimedTextImageResourceMissing"]
+        );
+    }
+
     #[test]
     fn images_and_fonts_without_resources_are_reported() {
         let d = doc(
@@ -1709,6 +2430,7 @@ mod tests {
                     reads.push((i, n));
                     Some(vec![0; n])
                 },
+                None,
                 Path::new("/tt.mxf"),
                 ed,
             );
@@ -1905,5 +2627,353 @@ mod tests {
         assert!(has_px("10px -2.5px"));
         assert!(!has_px("10% 80%"));
         assert!(!has_px("px"));
+    }
+
+    /// The finding codes of `d` under `ed`, against a descriptor with one
+    /// language tag, en.
+    fn wf_codes(d: &str, ed: St2067_2Edition) -> Vec<String> {
+        codes(d, &regxml("en", &[]), ed)
+    }
+
+    /// covers: ST2067-2:2013:5.4.2/TimedTextDocumentNotWellFormed,
+    /// IMSC1:1.0:4/DocumentNotWellFormed, IMSC1:1.1:7.1/DocumentNotWellFormed
+    #[test]
+    fn a_document_that_is_not_well_formed_is_reported_once() {
+        let ok = doc("en", Some(RID), "<div><p>Hello</p></div>");
+        let with = |body: &str| doc("en", Some(RID), body);
+        let broken = [
+            // Mismatched and missing end tags.
+            with("<div><p>Hello</span></div>"),
+            ok.replace("</tt>", ""),
+            // A second root, text outside the root.
+            format!("{ok}<tt/>"),
+            format!("{ok}stray"),
+            // A duplicate or unquoted attribute, a '<' in a value.
+            with(r#"<div><p begin="1s" begin="2s">Hi</p></div>"#),
+            with("<div><p begin=1s>Hi</p></div>"),
+            with(r#"<div><p tts:color="a<b">Hi</p></div>"#),
+            // A bare '&', an undeclared entity, a bad character reference.
+            with("<div><p>Tom & Jerry</p></div>"),
+            with("<div><p>&nbsp;</p></div>"),
+            with(r#"<div><p tts:color="&nbsp;">Hi</p></div>"#),
+            with("<div><p>&#1;</p></div>"),
+            // A character XML does not allow, and '--' in a comment.
+            with("<div><p>a\u{1}b</p></div>"),
+            with("<div><!-- a -- b --><p>Hi</p></div>"),
+            // No root element at all.
+            r#"<?xml version="1.0" encoding="UTF-8"?>"#.to_string(),
+            // An XML declaration that is not the very first thing, or twice;
+            // a reserved processing instruction target; a declaration
+            // without a version.
+            format!(" {ok}"),
+            ok.replacen("<tt ", "<?xml version=\"1.0\"?>\n<tt ", 1),
+            with("<div><?XML x?><p>Hi</p></div>"),
+            ok.replacen(r#"version="1.0" "#, "", 1),
+            // ']]>' in text; a no-break space (not XML white space) after
+            // the root.
+            with("<div><p>a ]]> b</p></div>"),
+            format!("{ok}\u{a0}"),
+            // Two document type declarations, or one in lower case.
+            ok.replacen("<tt ", "<!DOCTYPE tt>\n<!DOCTYPE tt>\n<tt ", 1),
+            ok.replacen("<tt ", "<!doctype tt>\n<tt ", 1),
+            // No white space between attributes; names that are not XML
+            // names (element, attribute, processing instruction target,
+            // declared entity).
+            with(r#"<div><p begin="1s"end="2s">Hi</p></div>"#),
+            with("<div><1p>Hi</1p></div>"),
+            with(r#"<div><p a×b="x">Hi</p></div>"#),
+            with("<div><?1pi x?><p>Hi</p></div>"),
+            ok.replacen("<tt ", "<!DOCTYPE tt [<!ENTITY 1x \"y\">]>\n<tt ", 1),
+        ];
+        for ed in ALL {
+            assert!(wf_codes(&ok, ed).is_empty(), "{ed:?}");
+            let want = match ed {
+                St2067_2Edition::V2013 => "ST2067-2:2013:5.4.2/TimedTextDocumentNotWellFormed",
+                St2067_2Edition::V2016 => "IMSC1:1.0:4/DocumentNotWellFormed",
+                St2067_2Edition::V2020 => "IMSC1:1.1:7.1/DocumentNotWellFormed",
+            };
+            for d in &broken {
+                assert_eq!(wf_codes(d, ed), [want], "{ed:?}: {d}");
+            }
+        }
+        // The finding says what did not run, and where the reader stopped.
+        let issues = check_timed_text_document(
+            broken[0].as_bytes(),
+            &regxml("en", &[]),
+            Path::new("/tt.mxf"),
+            St2067_2Edition::V2020,
+        );
+        assert!(
+            issues[0].message.contains("could not run"),
+            "{}",
+            issues[0].message
+        );
+        let detail = issues[0].detail.as_deref().unwrap_or_default();
+        assert!(detail.contains("line 3, column "), "{detail}");
+        // The language finding a broken document would have had is not
+        // made from half a document.
+        let fr = doc("fr", None, "<div><p>Bonjour</span></div>");
+        assert_eq!(
+            wf_codes(&fr, St2067_2Edition::V2020),
+            ["IMSC1:1.1:7.1/DocumentNotWellFormed"]
+        );
+    }
+
+    /// covers: IMSC1:1.1:7.1/EntityDeclaredOrReferenced
+    #[test]
+    fn entities_are_reported_under_imsc_1_1_only() {
+        let doctype = |d: String, decl: &str| d.replace("<tt ", &format!("{decl}\n<tt "));
+        let internal = "<!DOCTYPE tt [<!ENTITY nbsp \"&#160;\">]>";
+        let declared = doctype(doc("en", None, "<div><p>a&nbsp;b</p></div>"), internal);
+        let only_declared = doctype(doc("en", None, "<div><p>ab</p></div>"), internal);
+        // An external subset may declare what the document uses.
+        let external = doctype(
+            doc("en", None, "<div><p tts:color=\"&c;\">ab</p></div>"),
+            "<!DOCTYPE tt SYSTEM \"tt.dtd\">",
+        );
+        // Predefined entities, character references and a bare DOCTYPE.
+        let plain = doctype(
+            doc(
+                "en",
+                None,
+                "<div><p tts:color=\"&quot;\">a &amp; b&#160;&#xA0;</p></div>",
+            ),
+            "<!DOCTYPE tt>",
+        );
+        let resource_id_only = |codes: Vec<String>| {
+            codes
+                .iter()
+                .all(|c| c.ends_with("/TimedTextResourceIdMissing"))
+        };
+        for d in [&declared, &only_declared, &external] {
+            assert_eq!(
+                wf_codes(d, St2067_2Edition::V2020),
+                ["IMSC1:1.1:7.1/EntityDeclaredOrReferenced"],
+                "{d}"
+            );
+            assert!(wf_codes(d, St2067_2Edition::V2016).is_empty(), "{d}");
+            assert!(resource_id_only(wf_codes(d, St2067_2Edition::V2013)), "{d}");
+        }
+        for ed in ALL {
+            assert!(resource_id_only(wf_codes(&plain, ed)), "{ed:?}");
+        }
+        let issues = check_timed_text_document(
+            declared.as_bytes(),
+            &regxml("en", &[]),
+            Path::new("/tt.mxf"),
+            St2067_2Edition::V2020,
+        );
+        assert_eq!(issues[0].severity, crate::diagnostics::Severity::Warning);
+        let detail = issues[0].detail.as_deref().unwrap_or_default();
+        assert!(
+            detail.contains("<!ENTITY nbsp>") && detail.contains("&nbsp;"),
+            "{detail}"
+        );
+    }
+
+    #[test]
+    fn names_follow_the_xml_name_productions() {
+        // Valid: an emoji (#x10000-#xEFFFF), U+3001, U+203F and a
+        // combining acute accent after e (decomposed é).
+        for name in ["😀", "a、", "x‿y", "e\u{301}", "tt:p", "_a-b.c·d", "\u{C0}"] {
+            assert!(xml_name(name), "{name}");
+        }
+        // Invalid: empty; a digit, '-', '.', U+B7 or a combining mark
+        // first; U+D7 and U+F7; white space; U+2000; '&' and ';'.
+        for name in [
+            "",
+            "1a",
+            "-a",
+            ".a",
+            "\u{B7}a",
+            "\u{301}e",
+            "a×",
+            "a÷",
+            "a b",
+            "a\u{2000}",
+            "a&",
+            "a;",
+        ] {
+            assert!(!xml_name(name), "{name}");
+        }
+        // Documents with such names are well-formed.
+        let d = doc(
+            "en",
+            None,
+            "<div><p>&😀;&a、;&x‿y;&e\u{301};</p><p x‿y=\"1\">Hi</p></div>",
+        )
+        .replacen(
+            "<tt ",
+            "<!DOCTYPE tt [<!ENTITY 😀 \"a\"><!ENTITY a、 \"b\"><!ENTITY x‿y \"c\"><!ENTITY e\u{301} \"d\">]>\n<tt ",
+            1,
+        );
+        let read = read_document(&d, St2067_2Edition::V2020);
+        assert!(read.is_ok(), "{read:?}");
+        // White space around '=', single quotes, a byte order mark, a
+        // standalone declaration, an xml-stylesheet instruction.
+        let d = format!(
+            "\u{feff}{}",
+            doc(
+                "en",
+                None,
+                "<div><p begin = '1s'>Hi</p><?xml-stylesheet x?></div>"
+            )
+            .replacen("UTF-8\"", "UTF-8\" standalone='yes'", 1)
+        );
+        assert!(wf_codes(&d, St2067_2Edition::V2020)
+            .iter()
+            .all(|c| !c.ends_with("NotWellFormed")));
+    }
+
+    #[test]
+    fn the_internal_subset_is_read_past_comments_and_literals() {
+        let with = |subset: &str| {
+            doc("en", None, "<div><p>ab</p></div>").replacen(
+                "<tt ",
+                &format!("<!DOCTYPE tt [{subset}]>\n<tt "),
+                1,
+            )
+        };
+        let ed = St2067_2Edition::V2020;
+        // A commented-out declaration is none.
+        let commented = with("<!-- <!ENTITY x \"y\"> -->");
+        assert!(wf_codes(&commented, ed)
+            .iter()
+            .all(|c| c.ends_with("/TimedTextResourceIdMissing")));
+        // A declaration inside an entity value is not one either.
+        let d = read_document(&with("<!ENTITY a \"<!ENTITY b 'c'>\">"), ed).unwrap();
+        assert_eq!(
+            d.entities.iter().map(String::as_str).collect::<Vec<_>>(),
+            ["<!ENTITY a>"]
+        );
+        // A parameter entity reference is recorded, and may declare what
+        // the document references.
+        let pe = with("<!ENTITY % p SYSTEM \"p.ent\"> %p;").replace("<p>ab</p>", "<p>&q;</p>");
+        let d = read_document(&pe, ed).unwrap();
+        assert!(d.entities.contains("%p;"), "{:?}", d.entities);
+        assert!(d.entities.contains("<!ENTITY % p>"), "{:?}", d.entities);
+        assert!(d.entities.contains("&q;"), "{:?}", d.entities);
+        // A '[' in the system literal does not open the subset.
+        let d = read_document(
+            &doc("en", None, "<div><p>&q;</p></div>").replacen(
+                "<tt ",
+                "<!DOCTYPE tt SYSTEM \"a[1].dtd\">\n<tt ",
+                1,
+            ),
+            ed,
+        )
+        .unwrap();
+        assert!(d.entities.contains("&q;"));
+    }
+
+    #[test]
+    fn image_elements_reference_images_in_2020() {
+        let d = doc(
+            "en",
+            None,
+            r##"<div><image src="a.png" type="image/png"/></div><div><image src="#x"/></div><div><image src="DATA:image/png;base64,AA=="/></div>"##,
+        );
+        let a: BTreeSet<String> = [type5(&NAMESPACE_URL, "a.png")].into();
+        assert_eq!(
+            referenced_image_ids(d.as_bytes(), St2067_2Edition::V2020),
+            Some(a)
+        );
+        // TTML1 has no image element.
+        assert_eq!(
+            referenced_image_ids(d.as_bytes(), St2067_2Edition::V2016),
+            Some(BTreeSet::new())
+        );
+        // ST 2067-2 §5.4.5 asks for its Ancillary Resource too.
+        assert_eq!(
+            wf_codes(&d, St2067_2Edition::V2020),
+            ["ST2067-2:2020:5.4.5/TimedTextImageResourceMissing"]
+        );
+    }
+
+    #[test]
+    fn images_the_document_shows_are_png_under_imsc_1_1() {
+        let img = type5(&NAMESPACE_URL, "a.png");
+        let other = type5(&NAMESPACE_URL, "b.png");
+        let x = regxml_with_streams(&[(&img, "image/png"), (&other, "image/png")]);
+        let path = Path::new("/tt.mxf");
+        let jpeg = vec![0xff, 0xd8, 0xff, 0xe0, 0, 0x10, b'J', b'F'];
+        let shown: BTreeSet<String> = [img.clone()].into();
+        let streams = [(16, 0, jpeg.clone()), (17, 100, jpeg)];
+        let ed = St2067_2Edition::V2020;
+        let found = formats_of(&x, &streams, Some(&shown), path, ed);
+        let codes: Vec<&str> = found.iter().map(|i| i.code.as_str()).collect();
+        assert_eq!(codes, ["IMSC1:1.1:9.4.5.1/ImageNotPng"]);
+        // Only the image the document shows.
+        let detail = found[0].detail.as_deref().unwrap_or_default();
+        assert!(
+            detail.contains(&img) && !detail.contains(&other),
+            "{detail}"
+        );
+        // A broken IHDR too.
+        let mut first = png_with(&[]);
+        first[12..16].copy_from_slice(b"gAMA");
+        let found = formats_of(&x, &[(16, 0, first)], Some(&shown), path, ed);
+        assert_eq!(found.len(), 1, "{found:#?}");
+        assert!(found[0].code.ends_with("/ImageNotPng"));
+        // A PNG passes; without the document's images nothing is checked.
+        let png = [(16, 0, png_with(&[]))];
+        assert!(formats_of(&x, &png, Some(&shown), path, ed).is_empty());
+        assert!(formats_of(&x, &streams, None, path, ed).is_empty());
+        // Under 2016 ST 2067-2 reports every image resource, once.
+        let found = formats_of(&x, &streams, Some(&shown), path, St2067_2Edition::V2016);
+        let codes: Vec<&str> = found.iter().map(|i| i.code.as_str()).collect();
+        assert_eq!(codes, ["ST2067-2:2016:5.4.5/TimedTextImageNotPng"]);
+    }
+
+    /// covers: IMSC1:1.0:8.3/ImagePixelsNotSquare, IMSC1:1.1:9.3/ImagePixelsNotSquare
+    #[test]
+    fn images_the_document_shows_have_square_pixels() {
+        let img = type5(&NAMESPACE_URL, "a.png");
+        let x = regxml_with_streams(&[(&img, "image/png")]);
+        let path = Path::new("/tt.mxf");
+        let shown: BTreeSet<String> = [img.clone()].into();
+        let phys = |x: u32, y: u32| {
+            let mut d = x.to_be_bytes().to_vec();
+            d.extend_from_slice(&y.to_be_bytes());
+            d.push(1);
+            vec![(16, 0, png_with(&[(b"pHYs", d)]))]
+        };
+        for (ed, want) in [
+            (St2067_2Edition::V2016, "IMSC1:1.0:8.3/ImagePixelsNotSquare"),
+            (St2067_2Edition::V2020, "IMSC1:1.1:9.3/ImagePixelsNotSquare"),
+        ] {
+            assert!(checks_resource_formats(&x, ed));
+            let found = formats_of(&x, &phys(2835, 3780), Some(&shown), path, ed);
+            let codes: Vec<&str> = found.iter().map(|i| i.code.as_str()).collect();
+            assert_eq!(codes, [want], "{ed:?}");
+            let detail = found[0].detail.as_deref().unwrap_or_default();
+            assert!(
+                detail.contains("2835 pixels per metre across and 3780 down"),
+                "{detail}"
+            );
+            assert!(formats_of(&x, &phys(2835, 2835), Some(&shown), path, ed).is_empty());
+            let plain = [(16, 0, png_with(&[]))];
+            assert!(formats_of(&x, &plain, Some(&shown), path, ed).is_empty());
+            // An image the document does not show is not IMSC's.
+            assert!(formats_of(&x, &phys(1, 2), None, path, ed).is_empty());
+        }
+        // 2013 cites SMPTE-TT, not IMSC.
+        let v2013 = St2067_2Edition::V2013;
+        assert!(formats_of(&x, &phys(1, 2), Some(&shown), path, v2013).is_empty());
+        // The ids of the images a document shows.
+        let d = doc(
+            "en",
+            None,
+            r##"<div smpte:backgroundImage="a.png"/><div smpte:backgroundImage="#embedded"/>"##,
+        );
+        assert_eq!(
+            referenced_image_ids(d.as_bytes(), St2067_2Edition::V2020),
+            Some(shown.clone())
+        );
+        assert_eq!(referenced_image_ids(d.as_bytes(), v2013), None);
+        assert_eq!(
+            referenced_image_ids(b"<tt><p></tt>", St2067_2Edition::V2020),
+            None
+        );
     }
 }

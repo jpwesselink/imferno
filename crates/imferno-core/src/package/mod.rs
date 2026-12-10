@@ -6285,6 +6285,14 @@ impl Imferno {
                                     &regxml,
                                     &streams,
                                     &mut read_stream,
+                                    // The images the document shows, for
+                                    // the IMSC checks of their files.
+                                    document
+                                        .as_deref()
+                                        .and_then(|doc| {
+                                            crate::mxf::ttml::referenced_image_ids(doc, file_ed)
+                                        })
+                                        .as_ref(),
                                     path,
                                     file_ed,
                                 ))

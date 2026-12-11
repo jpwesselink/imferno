@@ -25,6 +25,11 @@ use imferno_core::package::{read_dir, Imferno, ValidationOptions};
 const TIME_LIMIT: Duration = Duration::from_secs(5);
 /// CPU time limit of a heavy case.
 const HEAVY_TIME_LIMIT: Duration = Duration::from_secs(120);
+/// A debug build runs about ten times slower than a release build, and the
+/// CI runners about twice as slow again as a developer machine, so a debug
+/// build gives each case this many times its limit. The nightly robustness
+/// workflow runs the light cases in release under the plain limit.
+const DEBUG_TIME_FACTOR: u32 = 4;
 /// A case still running after this many times its CPU time limit of wall
 /// time is killed.
 const WALL_FACTOR: u32 = 6;
@@ -415,6 +420,11 @@ fn run_case(case: &HostileCase, random_access: bool) -> Result<String, String> {
         (HEAVY_TIME_LIMIT, HEAVY_MEMORY_LIMIT)
     } else {
         (TIME_LIMIT, MEMORY_LIMIT)
+    };
+    let time = if cfg!(debug_assertions) {
+        time * DEBUG_TIME_FACTOR
+    } else {
+        time
     };
     // A slower machine may give itself more time.
     let time = std::env::var("IMFERNO_HOSTILE_TIME_LIMIT_SECS")

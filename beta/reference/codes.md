@@ -1101,6 +1101,8 @@ severity is the default of that edition.
 | [`ST2067-5:2020:5.1.7/PictureNotFrameWrapped`](/imferno/beta/reference/requirements/st2067-5#ST2067-5:2020:5.1.7/PictureNotFrameWrapped) | error |  |
 | [`ST2067-5:2013:5.2.3/SystemItemPresent`](/imferno/beta/reference/requirements/st2067-5#ST2067-5:2013:5.2.3/SystemItemPresent) | warning |  |
 | [`ST2067-5:2020:5.2.3/SystemItemPresent`](/imferno/beta/reference/requirements/st2067-5#ST2067-5:2020:5.2.3/SystemItemPresent) | warning |  |
+| [`ST2067-5:2013:5.2.3/SystemItemTimecodeNotInFilePackage`](/imferno/beta/reference/requirements/st2067-5#ST2067-5:2013:5.2.3/SystemItemTimecodeNotInFilePackage) | warning |  |
+| [`ST2067-5:2020:5.2.3/SystemItemTimecodeNotInFilePackage`](/imferno/beta/reference/requirements/st2067-5#ST2067-5:2020:5.2.3/SystemItemTimecodeNotInFilePackage) | warning |  |
 | [`ST2067-5:2013:5.3/FooterNotClosedComplete`](/imferno/beta/reference/requirements/st2067-5#ST2067-5:2013:5.3/FooterNotClosedComplete) | error |  |
 | [`ST2067-5:2020:5.3/FooterNotClosedComplete`](/imferno/beta/reference/requirements/st2067-5#ST2067-5:2020:5.3/FooterNotClosedComplete) | error |  |
 | [`ST2067-5:2013:5.1.1/PrimaryPackageNotFilePackage`](/imferno/beta/reference/requirements/st2067-5#ST2067-5:2013:5.1.1/PrimaryPackageNotFilePackage) | error |  |

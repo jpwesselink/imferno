@@ -3,11 +3,11 @@
     "checkedRequirements": 1291,
     "checkedRequirementsEditionExplicit": 609,
     "checkedRequirementsWithTests": 1157,
-    "rules": 887,
+    "rules": 888,
     "rulesNegativeOnly": 0,
-    "rulesWithTests": 838,
+    "rulesWithTests": 839,
     "rulesWithoutTests": 49,
-    "testFunctions": 2213
+    "testFunctions": 2216
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -161,10 +161,11 @@
       "edition": "2013",
       "editionExplicit": false,
       "n": 1,
-      "reason": "partition spacing and index strategy are checked under 5.1.3 and 5.1.4, the audio and data values under 5.3 to 5.6; sys_item_tc (whether System Item metadata is copied to the header metadata) is not checked",
+      "reason": "partition spacing and index strategy are checked under 5.1.3 and 5.1.4, the audio and data values under 5.3 to 5.6; sys_item_tc only in part: a system item timecode without a timecode track in the file package is reported (ST 2067-5 §5.2.3), but the values are not compared with the track (see that requirement)",
       "rules": [
         "ST2067-2:2013:5.1.3/BodyPartitionSpacing",
-        "ST2067-2:2013:5.1.4/IndexPartitionNotFollowing"
+        "ST2067-2:2013:5.1.4/IndexPartitionNotFollowing",
+        "ST2067-5/SystemItemTimecodeNotInFilePackage"
       ],
       "spec": "ST 2067-2",
       "status": "Not covered",
@@ -172,6 +173,7 @@
       "summary": "Track Files use the shim parameter values of Table 2",
       "testedInEdition": false,
       "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:system_item_timecode_without_a_file_package_timecode_track",
         "crates/imferno-core/src/mxf/partitions.rs:a_segment_that_also_indexes_a_later_partition_does_not_follow_it"
       ]
     },
@@ -2696,10 +2698,11 @@
       "edition": "2016",
       "editionExplicit": true,
       "n": 1,
-      "reason": "partition spacing and index strategy are checked under 5.1.3 and 5.1.4, the audio and data values under 5.3 to 5.6; sys_item_tc (whether System Item metadata is copied to the header metadata) is not checked",
+      "reason": "partition spacing and index strategy are checked under 5.1.3 and 5.1.4, the audio and data values under 5.3 to 5.6; sys_item_tc only in part: a system item timecode without a timecode track in the file package is reported (ST 2067-5 §5.2.3), but the values are not compared with the track (see that requirement)",
       "rules": [
         "ST2067-2:2016:5.1.3/BodyPartitionSpacing",
-        "ST2067-2:2016:5.1.4/IndexPartitionNotFollowing"
+        "ST2067-2:2016:5.1.4/IndexPartitionNotFollowing",
+        "ST2067-5/SystemItemTimecodeNotInFilePackage"
       ],
       "spec": "ST 2067-2",
       "status": "Not covered",
@@ -2707,6 +2710,7 @@
       "summary": "Track Files use the shim parameter values of Table 2",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:system_item_timecode_without_a_file_package_timecode_track",
         "crates/imferno-core/src/mxf/partitions.rs:body_partitions_too_far_apart_are_reported",
         "crates/imferno-core/src/mxf/partitions.rs:real_track_files"
       ]
@@ -5902,10 +5906,11 @@
       "edition": "2020",
       "editionExplicit": false,
       "n": 1,
-      "reason": "partition spacing and index strategy are checked under 5.1.3 and 5.1.4, the audio and data values under 5.3 to 5.6; sys_item_tc (whether System Item metadata is copied to the header metadata) is not checked",
+      "reason": "partition spacing and index strategy are checked under 5.1.3 and 5.1.4, the audio and data values under 5.3 to 5.6; sys_item_tc only in part: a system item timecode without a timecode track in the file package is reported (ST 2067-5 §5.2.3), but the values are not compared with the track (see that requirement)",
       "rules": [
         "ST2067-2:2020:5.1.3/BodyPartitionSpacing",
-        "ST2067-2:2020:5.1.4/IndexPartitionNotFollowing"
+        "ST2067-2:2020:5.1.4/IndexPartitionNotFollowing",
+        "ST2067-5/SystemItemTimecodeNotInFilePackage"
       ],
       "spec": "ST 2067-2",
       "status": "Not covered",
@@ -5913,6 +5918,7 @@
       "summary": "Track Files use the shim parameter values of Table 2",
       "testedInEdition": false,
       "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:system_item_timecode_without_a_file_package_timecode_track",
         "crates/imferno-core/src/mxf/partitions.rs:a_segment_that_also_indexes_a_later_partition_does_not_follow_it",
         "crates/imferno-core/src/mxf/partitions.rs:index_not_in_the_next_partition_is_reported"
       ]
@@ -16039,14 +16045,20 @@
       "clause": "5.2.3",
       "document": "https://pub.smpte.org/doc/st2067-5/20130221-pub/",
       "edition": "2013",
+      "editionExplicit": true,
       "n": 3,
-      "reason": "applies under ST 2067-2, which sets sys_item_tc true; the timecode is in the system item of each content package, in the essence container, and reading it needs the system item to be decoded (ST 385, ST 405), which imferno does not do; a system item is reported (SystemItemPresent)",
-      "rules": [],
+      "reason": "applies under ST 2067-2, which sets sys_item_tc true; the 2013 clause lists the shim parameters as recommendations a shim may apply, so this is a recommendation though the Table 8 definition says shall. A CP-compatible system item whose System Metadata Pack carries an ST 12-1 timecode (stamp type 81h, ST 331:2011 §9.2), in a file whose top-level file package has no timecode track, is reported; an ST 309 date-time stamp (82h) is not a source timecode and is not counted. Not checked: that the values on the track are the system item's, discontinuities included, since that would mean decoding the system item of every content package; and timecode in a GC-compatible system item (ST 394, ST 405). Where the timecode sits is known only from documents cited informatively: ST 377-1:2011 lists ST 385:2004 in its bibliography; ST 2067-2 (all editions) and ST 2067-5:2020 cite ST 436-1:2013 normatively, whose bibliography lists ST 385:2012 and ST 331:2011; and ST 379-1:2009 Table 1 refers to SMPTE 326M informatively. ST 385:2004 and :2012 agree on the key, the bitmap and the places of the time stamps, all that is read",
+      "rules": [
+        "ST2067-5:2013:5.2.3/SystemItemTimecodeNotInFilePackage"
+      ],
       "spec": "ST 2067-5",
       "status": "Not covered",
-      "strength": "shall",
+      "strength": "should",
       "summary": "sys_item_tc true: system item timecode is copied to the file package",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:system_item_timecode_without_a_file_package_timecode_track"
+      ]
     },
     {
       "clause": "5.2.5",
@@ -17769,14 +17781,20 @@
       "clause": "5.2.3",
       "document": "https://pub.smpte.org/doc/st2067-5/20200407-pub/",
       "edition": "2020",
+      "editionExplicit": true,
       "n": 4,
-      "reason": "applies under ST 2067-2, which sets sys_item_tc true; the timecode is in the system item of each content package, in the essence container, and reading it needs the system item to be decoded (ST 385, ST 405), which imferno does not do; a system item is reported (SystemItemPresent)",
-      "rules": [],
+      "reason": "applies under ST 2067-2, which sets sys_item_tc true; reported as a Warning, since ST 2067-2 Table 2 only says the metadata can be copied and the layout comes only from documents cited informatively. A CP-compatible system item whose System Metadata Pack carries an ST 12-1 timecode (stamp type 81h, ST 331:2011 §9.2), in a file whose top-level file package has no timecode track, is reported; an ST 309 date-time stamp (82h) is not a source timecode and is not counted. Not checked: that the values on the track are the system item's, discontinuities included, since that would mean decoding the system item of every content package; and timecode in a GC-compatible system item (ST 394, ST 405). Where the timecode sits is known only from documents cited informatively: ST 377-1:2011 lists ST 385:2004 in its bibliography; ST 2067-2 (all editions) and ST 2067-5:2020 cite ST 436-1:2013 normatively, whose bibliography lists ST 385:2012 and ST 331:2011; and ST 379-1:2009 Table 1 refers to SMPTE 326M informatively. ST 385:2004 and :2012 agree on the key, the bitmap and the places of the time stamps, all that is read",
+      "rules": [
+        "ST2067-5:2020:5.2.3/SystemItemTimecodeNotInFilePackage"
+      ],
       "spec": "ST 2067-5",
       "status": "Not covered",
       "strength": "shall",
       "summary": "sys_item_tc true: system item timecode is copied to the file package",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:system_item_timecode_without_a_file_package_timecode_track"
+      ]
     },
     {
       "clause": "5.2.5",
@@ -103406,6 +103424,13 @@
       "negativeTests": [],
       "tests": [
         "crates/imferno-core/src/mxf/partitions.rs:st2067_5_a_system_item_is_reported"
+      ]
+    },
+    {
+      "id": "ST2067-5/SystemItemTimecodeNotInFilePackage",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:system_item_timecode_without_a_file_package_timecode_track"
       ]
     },
     {

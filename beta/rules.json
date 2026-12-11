@@ -6008,6 +6008,12 @@
             },
             {
               "category": "Container",
+              "code": "ST2067-5:2013:5.2.3/SystemItemTimecodeNotInFilePackage",
+              "defaultSeverity": "warn",
+              "description": "With sys_item_tc true (ST 2067-2 Table 2), a timecode carried in a system item belongs in the file package as well, so that the source timecode is kept, breaks and all (§5.2.3). Reported when a system item carries a timecode and the top-level File Package has no timecode track."
+            },
+            {
+              "category": "Container",
               "code": "ST2067-5:2013:5.3/FooterNotClosedComplete",
               "defaultSeverity": "error",
               "description": "The footer of an essence component file may contain a copy of the header metadata and, when present, it shall be marked closed and complete (§5.3)."
@@ -6286,6 +6292,12 @@
               "code": "ST2067-5:2020:5.2.3/SystemItemPresent",
               "defaultSeverity": "warn",
               "description": "The Generic Container system item may be present but should not be used by IMF Essence Components (§5.2.3)."
+            },
+            {
+              "category": "Container",
+              "code": "ST2067-5:2020:5.2.3/SystemItemTimecodeNotInFilePackage",
+              "defaultSeverity": "warn",
+              "description": "With sys_item_tc true (ST 2067-2 Table 2), a timecode carried in a system item belongs in the file package as well, so that the source timecode is kept, breaks and all (§5.2.3). Reported when a system item carries a timecode and the top-level File Package has no timecode track."
             },
             {
               "category": "Container",

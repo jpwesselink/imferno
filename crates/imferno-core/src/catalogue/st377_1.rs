@@ -748,6 +748,153 @@ rule!(
 
 const CONTAINER_DURATION: &str = "Checked on the File Descriptor of the top-level File Package when it carries ContainerDuration (an Opt item), against the edit units the index tables index (frame-wrapped essence, and clip-wrapped PCM audio by its constant EditUnitByteCount), when the index edit rate is the Edit Rate of the essence track. A count in units of the descriptor's Sample Rate, where that differs from the Edit Rate, is accepted too. When the Sequence Duration of the essence track gives the same value as ContainerDuration, the index tables disagree with both and ST 2067-5 DurationNotAccurate reports it, so this rule does not. Not checked for timed text, IAB and other essence whose index does not count the edit units of the timeline, nor for a Multiple Descriptor.";
 
+/// Where the header metadata rules on tracks, packages and the Primer Pack
+/// look.
+const HM_BOTH: &str = "Checked on the header metadata of the header partition and, when it has some, of the footer partition, each copy on its own.";
+
+rule!(
+    /// A track without a Track ID item (Annex B.7).
+    TrackIdMissing, Shall, "B.7",
+    "The Track ID is always encoded, so that every track of a package can be referenced (Annex B.7): a Timeline, Event or Static Track set has no Track ID item.",
+    "A timecode track of the Material Package written without its Track ID.",
+    "Checked on every Track set of the header metadata of the header partition and, when it has some, of the footer partition, whether a package lists it or not. A track set whose items cannot be read (a local tag the Primer Pack does not list) is not checked."
+);
+
+rule!(
+    /// A track with Track ID 0 (Annex B.7).
+    TrackIdZero, Shall, "B.7",
+    "Encoders do not write Track ID zero (Annex B.7), which is reserved for the end of a chain of source references: a Timeline, Event or Static Track set has Track ID 0.",
+    "A Material Package picture track with Track ID 0.",
+    "Checked on every Track set that carries a Track ID item, in the header metadata of the header partition and, when it has some, of the footer partition. A track without the item is TrackIdMissing."
+);
+
+rule!(
+    /// Two tracks of one package share a Track ID (Annex B.7).
+    PackageTrackIdNotUnique, Shall, "B.7",
+    "The Track ID identifies a track uniquely within its package (Annex B.7): two tracks that one package lists have the same Track ID.",
+    "A Material Package whose timecode track and picture track both have Track ID 1.",
+    "Checked per Material or Source Package, on the tracks its Tracks item lists, in each copy of the header metadata read (header partition, and footer partition when it has some). The same Track ID in two packages is allowed: the scope of a Track ID is its package."
+);
+
+rule!(
+    /// A Source Clip names a track its package does not have (§9.5.7).
+    SourceClipTrackUnresolved, Shall, "9.5.7",
+    "A Source Clip's SourceTrackID identifies the track, within the package its SourcePackageID names, that it references (§9.5.7): the package is in the file but has no track with that Track ID.",
+    "A Material Package Source Clip whose SourceTrackID is 9 while the File Package it names has tracks 1 and 2.",
+    "Checked on the Source Clips of the Sequence of every track of every package (or the Source Clip that is a track's segment), in each copy of the header metadata read (header partition, and footer partition when it has some), when the SourcePackageID is not zero and names a package of that copy. A SourcePackageID that names no package of the file is not this rule: for the Material Package it is ST 2067-5 ContentStoragePackages; for a Source Package it may name a lower-level package kept elsewhere, which ST 377-1 does not forbid. A SourceTrackID of 0 with a package of the file is reported here, as no track may have Track ID 0 (Annex B.7). Not checked when a set of the copy could not be read (a local tag the Primer Pack does not list, or a set of another form) or a track the package lists is not among the sets read: the track named may be that one. Against the amended 2011 edition and the 2019 edition, a Source Clip that carries Mono Source Track IDs is not checked, as Annex B.23.2 (added by Amendment 1:2012) has its SourceTrackID ignored."
+);
+
+rule!(
+    /// A Material Package essence track links to a track that is not an
+    /// essence track (§9.5.3).
+    MaterialPackageClipNotEssence, Shall, "9.5.3",
+    "The Source Clips of an essence track of the Material Package link to an essence track of a top-level Source Package (§9.5.3 item 4): the track the Source Clip names is a timecode, descriptive metadata or other track.",
+    "A Material Package picture track whose Source Clip names the timecode track of the File Package.",
+    "Checked on the Source Clips of the Material Package tracks whose Sequence has a picture, sound or data Data Definition, in each copy of the header metadata read (header partition, and footer partition when it has some): the track the clip names, in a package of the file, has to be a Timeline Track whose Sequence has a picture, sound or data Data Definition. A clip whose track is not found is SourceClipTrackUnresolved; one whose package is not in the file is ST 2067-5 ContentStoragePackages. Not judged when the Sequence of the track named could not be read (its kind is then not known), nor, against the amended 2011 edition and the 2019 edition, for a clip with Mono Source Track IDs (Annex B.23.2). When the track named is a Timeline Track of a package that has no essence track and ST 2067-5 EssenceTrackNotSingle is reported for the Track File, that rule already says the File Package lacks its essence track, and this is not reported."
+);
+
+rule!(
+    /// A Source Clip ends its chain with one zero ID and not the other
+    /// (§9.5.7).
+    SourceClipChainEnd, Shall, "9.5.7",
+    "The chain of source references ends with a Source Clip whose SourcePackageID and SourceTrackID are both zero (§9.5.7): a Source Clip has a zero SourcePackageID and a non-zero SourceTrackID, or SourceTrackID 0 with a SourcePackageID that no package of the file has.",
+    "A File Package Source Clip with a zero SourcePackageID and SourceTrackID 1.",
+    "Checked on the Source Clips of every track of every package, in each copy of the header metadata read (header partition, and footer partition when it has some). A SourceTrackID of 0 with a non-zero SourcePackageID is reported only when the package is not in the file (in the file, it is SourceClipTrackUnresolved), and not for the Material Package (whose package not in the file is ST 2067-5 ContentStoragePackages). The package is known to be absent only when every set of the copy was read. The Start Position, which the Annex B.7 note also names, is not part of the rule: §9.5.7 names only the two IDs. Against the amended 2011 edition and the 2019 edition, a Source Clip that carries Mono Source Track IDs is not checked, as Annex B.23.2 (added by Amendment 1:2012) has its SourceTrackID ignored."
+);
+
+rule!(
+    /// A Material Package track with an Origin other than zero (§9.5.3).
+    MaterialPackageOriginNotZero, Shall, "9.5.3",
+    "The Origin of every essence and timecode track of the Material Package is zero (§9.5.3 item 7): a Material Package Timeline Track has another Origin.",
+    "A Material Package picture track with Origin 10, which shifts the output timeline.",
+    "Checked on the Timeline Tracks of every Material Package whose Sequence has a picture, sound, data or timecode Data Definition, in each copy of the header metadata read (header partition, and footer partition when it has some). The Origin of the top-level File Package tracks is ST 2067-2 TopLevelFilePackageOriginNotZero."
+);
+
+rule!(
+    /// The Material Package has a Descriptor (§9.5.3).
+    MaterialPackageDescriptor, Shall, "9.5.3",
+    "The Material Package has no Descriptor set (§9.5.3 item 8): a Material Package set carries a Descriptor item.",
+    "A Material Package set that strongly references the File Descriptor of the essence.",
+    HM_BOTH
+);
+
+rule!(
+    /// A track that should have Track Number 0 has another (Annex B.6).
+    TrackNumberNotZero, Should, "B.6",
+    "Track Number should be zero on the essence tracks of the Material Package and of lower-level Source Packages and on descriptive metadata tracks (Annex B.6): such a track has another Track Number.",
+    "A Material Package picture track whose Track Number is the essence element number 15010501h of the File Package track.",
+    "Checked in each copy of the header metadata read (header partition, and footer partition when it has some) on the picture, sound and data tracks of a Material Package, on those of Source Packages that no Material Package essence track references (lower-level packages; not judged when no Material Package essence track names a package, one it names is not in the file, or a set of the copy or a part of the Material Package could not be read), and on tracks with the descriptive metadata Data Definition in any package. The other tracks of a Material Package are MaterialPackageTrackNumberNotZero (Annex E.1). Annex B.6 adds that readers treat such a value as dark metadata, so this is a warning."
+);
+
+rule!(
+    /// A Material Package track other than an essence or DM track with a
+    /// Track Number other than 0 (Annex E.1).
+    MaterialPackageTrackNumberNotZero, Should, "E.1",
+    "Following Annex B.6, Annex E.1 has Track Number zero on every track of a Material Package: a timecode or other track of the Material Package has another Track Number.",
+    "A Material Package timecode track with Track Number 2.",
+    "Checked in each copy of the header metadata read (header partition, and footer partition when it has some) on the Material Package tracks that are not picture, sound, data or descriptive metadata tracks (those are TrackNumberNotZero, Annex B.6), when the track's Sequence could be read. Annex B.15 has exactly one of several timecode tracks of a package carry Track Number 1, a shall that comes before this should: Track Number 1 on a timecode track of a Material Package with more than one timecode track is not reported. A warning, as the text says should."
+);
+
+rule!(
+    /// The essence elements do not match the Track Numbers of the
+    /// top-level File Package tracks (§9.5.7).
+    EssenceTrackNumberMismatch, Shall, "9.5.7",
+    "File Package essence tracks have the Track Number the essence container specification defines (§9.5.7), and each essence element has a track of its kind; for the Generic Container that number is bytes 13 to 16 of the element key (ST 379-1 §7.3): an essence element has no top-level File Package track with its number or of its kind, or such a track's number is on no essence element.",
+    "A picture Track File whose elements have key bytes 15.01.05.01 while the File Package picture track gives Track Number 15010601h.",
+    "Checked on the essence elements of the MXF Generic Container (keys 060e2b34.0102010x.0d010301; System Item elements left out), the Source Key of an encrypted triplet read in its place, against the picture, sound and data Timeline Tracks of the top-level File Packages (those a Material Package essence track names), in each copy of the header metadata read (header partition, and footer partition when it has some). The kind of an element is its item type (key byte 13: 05h or 15h picture, 06h or 16h sound, 07h or 17h data; a compound element 18h takes any). The elements are read from the first 8 items of each of the first 64 partitions that hold essence, so an element that first appears later is not seen; a track whose number is on no element is reported only when every item of every partition holding essence was read (no partition had more items than that, and every item and Source Key could be read). Essence in keys of another form (outside the Generic Container) is not checked. Not checked when a set of the copy, or a track, Sequence or Source Clip of the Material Package or a top-level File Package, could not be read. When ST 2067-201 EssenceTrackNotSound is reported for the Track File, an element whose track is not a sound track is not reported again; when ST 2067-5 EssenceTrackNotSingle is, a track whose number is on no element is not reported for a File Package with more than one essence track."
+);
+
+rule!(
+    /// A set uses a local tag the Primer Pack does not list (§9.2.1).
+    LocalTagNotInPrimer, Shall, "9.2.1",
+    "The Primer Pack contains every local tag used in the header metadata sets with 2-byte local tags of its partition (§9.2.1): a set uses a tag the Primer Pack does not list.",
+    "A File Descriptor with an item of local tag FFE0h that the Primer Pack does not map to a UL.",
+    "Checked on every header metadata set with 2-byte local tags and lengths (key byte 6 53h) of the header metadata of the header partition and, when it has some, of the footer partition, against the Primer Pack of the same partition. The items of a set are read up to the first whose length runs past the set. A Primer Pack that lists no tags, or whose Item Length is not 18, is read as the sets are (entries of a 2-byte tag and a 16-byte UL): every tag a set uses that it does not give is reported. Other checks pass over a set with an unlisted tag, as its items cannot be named."
+);
+
+rule!(
+    /// A local tag is listed twice in the Primer Pack (§9.2).
+    LocalTagListedTwice, Shall, "9.2",
+    "There is one entry for each local tag in the Primer Pack (§9.2): the Primer Pack lists a local tag more than once.",
+    "A Primer Pack that maps local tag FFFFh to two different ULs.",
+    "Checked on the Primer Pack of the header partition and, when it has header metadata, of the footer partition, when its Item Length is 18 (as Table 15 gives). Two entries of one tag are reported whether they map to the same UL or not."
+);
+
+rule!(
+    /// One UL has two dynamic local tags in the Primer Pack (§9.2).
+    DynamicLocalTagNotSingle, Shall, "9.2",
+    "For each AUID the Primer Pack lists, there is zero or one dynamically allocated local tag (§9.2): two dynamic tags (8000h and up, §9.2.2) map to the same UL or UUID.",
+    "A Primer Pack whose tags FFFEh and FFFDh both map to the UL of the J2CLayout item.",
+    "Checked on the Primer Pack of the header partition and, when it has header metadata, of the footer partition, when its Item Length is 18. AUIDs are compared on all 16 bytes. A static tag and a dynamic tag for the same AUID are not reported: the text limits only the dynamic ones."
+);
+
+rule!(
+    /// Local tag 0000h is used (§9.2.2).
+    LocalTagZero, Shall, "9.2.2",
+    "Local tag 00.00h is not used (§9.2.2): the Primer Pack lists tag 0000h, or a header metadata set has an item with it.",
+    "A Primer Pack entry of local tag 0000h.",
+    "Checked on the Primer Pack and the header metadata sets with 2-byte local tags and lengths of the header partition and, when it has header metadata, of the footer partition. Every other value lies in one of the ranges of §9.2.2, so this is the one value the ranges exclude; whether a static tag is one that MXF assigns is StaticLocalTagUnknown."
+);
+
+rule!(
+    /// A static local tag that Table H.1 does not list (Annex H).
+    StaticLocalTagUnknown, Shall, "H",
+    "Encoders use no static local tags (00.01h to 7F.FFh) other than those of Table H.1 (Annex H): the Primer Pack lists a static tag the table does not.",
+    "A Primer Pack that maps local tag 7F00h to an item of a private set.",
+    STATIC_TAGS
+);
+
+const STATIC_TAGS: &str = "Checked on the Primer Pack of the header partition and, when it has header metadata, of the footer partition, against Table H.1 of the edition checked: the 2011 edition without its amendments has 349 tags; Amendment 2:2012 adds 3F.11h, 3F.12h and 3F.13h, which the amended 2011 text and the 2019 edition have. A file checked against the 2011 edition that uses one of those three is reported. Only the tags a header metadata set uses are checked: Annex H is on the local tags of the items of sets, and §9.2.1 lets the Primer Pack list tags no set uses.";
+
+rule!(
+    /// A static local tag mapped to another UL than Table H.1 gives
+    /// (Annex H).
+    StaticLocalTagMismatch, Shall, "H",
+    "A static local tag maps to the UL Table H.1 gives it (Annex H): the Primer Pack maps a tag of the table to another UL.",
+    "A Primer Pack that maps local tag 3C.0Ah, the InstanceUID's, to the UL of another item.",
+    "Checked on the Primer Pack of the header partition and, when it has header metadata, of the footer partition, against Table H.1 of the edition checked, for the tags a header metadata set uses (Annex H is on the local tags of the items of sets). The version byte of the UL (byte 8) is not compared: ST 336, as the note in §6.3 says, lets KLV parsers ignore it."
+);
+
 /// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[
     &NotMxf,
@@ -802,4 +949,21 @@ pub static ALL: &[&dyn AnyRule] = &[
     &BodyOffsetDiscontinuous,
     &BodyPartitionNotOnEditUnit,
     &ContainerDurationMismatch,
+    &TrackIdMissing,
+    &TrackIdZero,
+    &PackageTrackIdNotUnique,
+    &SourceClipTrackUnresolved,
+    &MaterialPackageClipNotEssence,
+    &SourceClipChainEnd,
+    &MaterialPackageOriginNotZero,
+    &MaterialPackageDescriptor,
+    &TrackNumberNotZero,
+    &MaterialPackageTrackNumberNotZero,
+    &EssenceTrackNumberMismatch,
+    &LocalTagNotInPrimer,
+    &LocalTagListedTwice,
+    &DynamicLocalTagNotSingle,
+    &LocalTagZero,
+    &StaticLocalTagUnknown,
+    &StaticLocalTagMismatch,
 ];

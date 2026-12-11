@@ -82,6 +82,8 @@ pub(crate) mod places;
 /// ST 2067-203 / ST 2067-204 Track File rules (MGA S-ADM and ADM audio)
 /// applied against RegXML.
 pub mod sadm_track_file;
+/// ST 377-1 Annex H: the static local tags and their ULs.
+pub(crate) mod static_tags;
 /// ST 2067-2 §5.4 timed-text essence rules applied against RegXML.
 /// UCSEncoding=UTF-8, NamespaceURI ∈ IMSC1, MIMEType whitelist.
 ///

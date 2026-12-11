@@ -514,6 +514,12 @@ pub struct CplRecipe {
 ///   (value `entry:<k>`: the two entries change places),
 ///   `index/<segment>/<tag>` (value `remove`: the item of that local tag,
 ///   in hex, left out of that index table segment, from 0), or
+///   `primer/<tag>` (`<tag>` a local tag in hex; value `remove`: the
+///   entry left out of every Primer Pack, the sets still using the tag;
+///   `duplicate`: the entry listed twice; `tag:<hex>`: the entry and every
+///   item of the header metadata sets with it given that tag; `alias:<hex>`:
+///   a second entry of that tag for the same UL; `ul:<UL>`: the entry maps
+///   the tag to that UL), or
 ///   `length/<item>` (value
 ///   `u64:<n>`: the length field of the item says n bytes; `more:<n>`: n
 ///   bytes more than the item holds; `<item>` a set
@@ -1684,6 +1690,8 @@ enum KlvChange {
     /// The item, the length, and whether it is that many bytes more than
     /// the item holds.
     DeclaredLength(String, u64, bool),
+    /// A Primer Pack entry, by its local tag.
+    Primer(u16, crate::edit::PrimerChange),
 }
 
 pub(crate) fn hex(h: &str) -> Option<Vec<u8>> {
@@ -2450,6 +2458,26 @@ fn parse_mutation(m: &MutationSpec, r: &Recipe) -> Result<Mutation, RecipeError>
                         n.parse().map_err(|_| bad("u64:<n> or more:<n>"))?,
                         more,
                     )
+                }
+                p if p.starts_with("primer/") => {
+                    use crate::edit::PrimerChange;
+                    let tag =
+                        |h: &str| u16::from_str_radix(h, 16).map_err(|_| bad("a local tag in hex"));
+                    let at = tag(&p["primer/".len()..])?;
+                    let change = if v == "remove" {
+                        PrimerChange::Remove
+                    } else if v == "duplicate" {
+                        PrimerChange::Duplicate
+                    } else if let Some(t) = v.strip_prefix("tag:") {
+                        PrimerChange::Retag(tag(t)?)
+                    } else if let Some(t) = v.strip_prefix("alias:") {
+                        PrimerChange::Alias(tag(t)?)
+                    } else if let Some(u) = v.strip_prefix("ul:") {
+                        PrimerChange::Ul(Ul::parse_urn(u).ok_or_else(|| bad("not a UL"))?)
+                    } else {
+                        return Err(bad("remove, duplicate, tag:<hex>, alias:<hex> or ul:<UL>"));
+                    };
+                    KlvChange::Primer(at, change)
                 }
                 p if p.starts_with("rip/") => {
                     let n = p["rip/".len()..].parse().map_err(|_| bad("rip/<entry>"))?;
@@ -3357,6 +3385,7 @@ fn apply(tf: &mut TrackFile, change: Change) -> Result<(), RecipeError> {
                 KlvChange::PartitionKey(n, key) => KlvOp::PartitionKey(n, key),
                 KlvChange::DeclaredLength(s, n, false) => KlvOp::DeclaredLength(sel(&s), n),
                 KlvChange::DeclaredLength(s, n, true) => KlvOp::DeclaredLengthMore(sel(&s), n),
+                KlvChange::Primer(tag, change) => KlvOp::PrimerEntry { tag, change },
             };
             tf.klv_ops.push(op);
             // An item, partition or Random Index Pack entry the file does

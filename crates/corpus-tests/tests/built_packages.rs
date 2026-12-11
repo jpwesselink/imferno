@@ -1167,6 +1167,13 @@ fn mxf_places(
                     .filter_map(|p| p.header_metadata.map(|r| range(r.offset, r.length)))
                     .collect(),
                 "length" => of_class(arg),
+                // A Primer Pack entry: every Primer Pack changes, and each
+                // starts the header metadata of its partition.
+                "primer" => o
+                    .partitions
+                    .iter()
+                    .filter_map(|p| p.header_metadata.map(|r| range(r.offset, r.length)))
+                    .collect(),
                 _ => Vec::new(),
             }
         }

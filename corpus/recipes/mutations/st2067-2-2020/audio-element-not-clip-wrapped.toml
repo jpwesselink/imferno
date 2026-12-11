@@ -2,7 +2,7 @@ format = 5
 name = "audio-element-not-clip-wrapped"
 case = "mutations/st2067-2-2020/audio-element-not-clip-wrapped"
 seed = 5
-description = "The App #2E 2020 base package with one change: in the audio Track File, the essence element key is set to the UL 060e2b34.01020101.0d010301.16010101. This breaks ST 2067-2:2020 §5.3.3 (audio element not clip wrapped), reported as an error."
+description = "The App #2E 2020 base package with these changes: in the audio Track File, the essence element key is set to the UL 060e2b34.01020101.0d010301.16010101; the EssenceTrackNumber of TimelineTrack 2 is set to 369164545. This breaks ST 2067-2:2020 §5.3.3 (audio element not clip wrapped), reported as an error."
 expect = "ST2067-2:2020:5.3.3/AudioElementNotClipWrapped Error"
 
 [[track_file]]
@@ -24,3 +24,7 @@ track_files = ["picture", "audio", "timed-text"]
 [[mutation]]
 target = "trackfile/audio/essence_key"
 value = "060e2b34.01020101.0d010301.16010101"
+
+[[mutation]]
+target = "trackfile/audio/item/TimelineTrack#1/EssenceTrackNumber"
+value = "u32:369164545"

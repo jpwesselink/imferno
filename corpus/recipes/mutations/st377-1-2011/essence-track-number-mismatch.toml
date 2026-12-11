@@ -1,0 +1,26 @@
+format = 5
+name = "essence-track-number-mismatch"
+case = "mutations/st377-1-2011/essence-track-number-mismatch"
+seed = 5
+description = "The App #2E 2020 base package with one change: in the picture Track File, the EssenceTrackNumber of TimelineTrack 2 is set to 352389377. This breaks ST 377-1:2011 §9.5.7 (essence track number mismatch), reported as an error."
+expect = "ST377-1:2011:9.5.7/EssenceTrackNumberMismatch Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/item/TimelineTrack#1/EssenceTrackNumber"
+value = "u32:352389377"

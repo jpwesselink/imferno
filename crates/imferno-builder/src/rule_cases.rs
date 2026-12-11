@@ -505,6 +505,24 @@ pub struct RuleMutation {
 /// 16 fps (EditRateNotIntegerMultiple) has frames coded another frame
 /// rate than its descriptor's Sample Rate (§5.9,
 /// SampleRateNotBitstreamFrameRate).
+///
+/// A set that uses a local tag the Primer Pack does not list (ST 377-1
+/// §9.2.1, LocalTagNotInPrimer) cannot be read item by item, so the
+/// readers pass it over: the case leaves out a tag of the Identification
+/// set, whose Generation UID the other sets then name in vain (ST 2067-5
+/// §5.3.1, GenerationIdNotResolved).
+///
+/// A second Source Package that no Material Package references (ST 377-1
+/// §9.5.4, SourcePackageDescriptorMissing, whose case copies the File
+/// Package) is a lower-level package, and its essence track keeps the
+/// element's Track Number, which Annex B.6 says should be zero there
+/// (TrackNumberNotZero).
+///
+/// The base Material Package has no timecode track, so the case for ST
+/// 377-1 Annex E.1 (MaterialPackageTrackNumberNotZero) relabels its one
+/// essence track a timecode track: the Material Package then has no
+/// essence track (ST 2067-5 §5.1.3, EssenceTrackNotSingle) and names no
+/// top-level File Package (ST 2067-5 §5.3, ContentStoragePackages).
 pub const COMPANIONS: &[(&str, &[&str])] = &[
     // ST 2067-201:2026 §5.10.3 recommends both MCA Content and MCA Use
     // Class, so a label with only one of them also misses the other.
@@ -580,6 +598,21 @@ pub const COMPANIONS: &[(&str, &[&str])] = &[
     (
         "ST377-1:2011:7.1/EssenceWithoutBodySid",
         &["IMFERNO:Mxf/CodestreamNotChecked"],
+    ),
+    (
+        "ST377-1:2011:9.2.1/LocalTagNotInPrimer",
+        &["ST2067-5:2020:5.3.1/GenerationIdNotResolved"],
+    ),
+    (
+        "ST377-1:2011:9.5.4/SourcePackageDescriptorMissing",
+        &["ST377-1:2011:B.6/TrackNumberNotZero"],
+    ),
+    (
+        "ST377-1:2011:E.1/MaterialPackageTrackNumberNotZero",
+        &[
+            "ST2067-5:2020:5.1.3/EssenceTrackNotSingle",
+            "ST2067-5:2020:5.3/ContentStoragePackages",
+        ],
     ),
     (
         "ST2067-5:2020:5.1.7/PictureNotFrameWrapped",
@@ -1205,6 +1238,120 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
         E,
         &[("trackfile/picture/dm_track", "event none")],
     ),
+    // The Material Package track (TimelineTrack#0) loses its Track ID.
+    m(
+        "ST377-1:2011:B.7/TrackIdMissing",
+        E,
+        &[("trackfile/picture/item/TimelineTrack#0/TrackID", "remove")],
+    ),
+    m(
+        "ST377-1:2011:B.7/TrackIdZero",
+        E,
+        &[("trackfile/picture/item/TimelineTrack#0/TrackID", "u32:0")],
+    ),
+    // The Cryptographic Framework's Static Track of the File Package takes
+    // the Track ID of the picture track.
+    on(
+        APP2E_2020_ENCRYPTED,
+        "ST377-1:2011:B.7/PackageTrackIdNotUnique",
+        E,
+        &[("trackfile/picture/item/StaticTrack/TrackID", "u32:2")],
+    ),
+    // The Material Package Source Clip names track 9 of the File Package,
+    // which has tracks 2 (picture) and, when encrypted, 3.
+    m(
+        "ST377-1:2011:9.5.7/SourceClipTrackUnresolved",
+        E,
+        &[("trackfile/picture/item/SourceClip#0/SourceTrackID", "u32:9")],
+    ),
+    // The Material Package Source Clip names the Cryptographic Framework's
+    // Static Track.
+    on(
+        APP2E_2020_ENCRYPTED,
+        "ST377-1:2011:9.5.3/MaterialPackageClipNotEssence",
+        E,
+        &[("trackfile/picture/item/SourceClip#0/SourceTrackID", "item-of:StaticTrack#0/TrackID")],
+    ),
+    // The File Package Source Clip ends the chain with a zero
+    // SourcePackageID and SourceTrackID 1.
+    m(
+        "ST377-1:2011:9.5.7/SourceClipChainEnd",
+        E,
+        &[("trackfile/picture/item/SourceClip#1/SourceTrackID", "u32:1")],
+    ),
+    m(
+        "ST377-1:2011:9.5.3/MaterialPackageOriginNotZero",
+        E,
+        &[("trackfile/picture/item/TimelineTrack#0/Origin", "i64:1")],
+    ),
+    // The Material Package references the File Descriptor too.
+    m(
+        "ST377-1:2011:9.5.3/MaterialPackageDescriptor",
+        E,
+        &[("trackfile/picture/item/MaterialPackage/EssenceDescription", "item-of:SourcePackage#0/EssenceDescription")],
+    ),
+    // The Material Package picture track carries the element number
+    // 15010801h.
+    m(
+        "ST377-1:2011:B.6/TrackNumberNotZero",
+        W,
+        &[("trackfile/picture/item/TimelineTrack#0/EssenceTrackNumber", "u32:352389121")],
+    ),
+    // The Material Package track is relabelled a timecode track (its
+    // Sequence's Data Definition) and given Track Number 2.
+    m(
+        "ST377-1:2011:E.1/MaterialPackageTrackNumberNotZero",
+        W,
+        &[
+            ("trackfile/picture/item/Sequence#0/ComponentDataDefinition", "hex:060e2b34040101010103020101000000"),
+            ("trackfile/picture/item/TimelineTrack#0/EssenceTrackNumber", "u32:2"),
+        ],
+    ),
+    // The File Package picture track gives 15010901h; the elements are
+    // 15010801h.
+    m(
+        "ST377-1:2011:9.5.7/EssenceTrackNumberMismatch",
+        E,
+        &[("trackfile/picture/item/TimelineTrack#1/EssenceTrackNumber", "u32:352389377")],
+    ),
+    // The Primer Pack leaves out local tag 3C.01h (the Identification's
+    // CompanyName), which the Identification set still uses.
+    m(
+        "ST377-1:2011:9.2.1/LocalTagNotInPrimer",
+        E,
+        &[("trackfile/picture/klv/primer/3c01", "remove")],
+    ),
+    m(
+        "ST377-1:2011:9.2/LocalTagListedTwice",
+        E,
+        &[("trackfile/picture/klv/primer/3c01", "duplicate")],
+    ),
+    // Dynamic tag FFF0h is a second tag for the item of FFFFh.
+    m(
+        "ST377-1:2011:9.2/DynamicLocalTagNotSingle",
+        E,
+        &[("trackfile/picture/klv/primer/ffff", "alias:fff0")],
+    ),
+    // The item of dynamic tag FFFFh is given tag 0000h, in the Primer Pack
+    // and in the sets.
+    m(
+        "ST377-1:2011:9.2.2/LocalTagZero",
+        E,
+        &[("trackfile/picture/klv/primer/ffff", "tag:0")],
+    ),
+    // The item of dynamic tag FFFFh is given static tag 7F00h, which Table
+    // H.1 does not list.
+    m(
+        "ST377-1:2011:H/StaticLocalTagUnknown",
+        E,
+        &[("trackfile/picture/klv/primer/ffff", "tag:7f00")],
+    ),
+    // Static tag 3C.01h is mapped to a made-up item, not CompanyName.
+    m(
+        "ST377-1:2011:H/StaticLocalTagMismatch",
+        E,
+        &[("trackfile/picture/klv/primer/3c01", "ul:urn:smpte:ul:060e2b34.0101010e.0f000000.00000001")],
+    ),
     // ── ST 2067-2:2020 (Core Constraints), Track Files ──
     m(
         "ST2067-2:2020:5.1.1/OperationalPatternNotOP1A",
@@ -1222,7 +1369,7 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     m(
         "ST2067-2:2020:5.1.7/TopLevelFilePackageOriginNotZero",
         E,
-        &[("trackfile/picture/item/TimelineTrack/Origin", "i64:1")],
+        &[("trackfile/picture/item/TimelineTrack#1/Origin", "i64:1")],
     ),
     m(
         "ST2067-2:2020:6.3.1/MainImageEditRateMismatch",
@@ -1727,7 +1874,9 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     // One byte more than whole sample frames in the audio clip.
     m("ST2067-2:2020:5.3.3/WaveClipNotWholeSamples", E, &[("trackfile/audio/essence_element/0", "append:hex:00")]),
     // Every audio element key says Wave Frame-Wrapped (byte 15 01h).
-    m("ST2067-2:2020:5.3.3/AudioElementNotClipWrapped", E, &[("trackfile/audio/essence_key", "060e2b34.01020101.0d010301.16010101")]),
+    // The File Package track gives the Track Number of the new key
+    // (ST 377-1 §9.5.7), as a writer of such elements would.
+    m("ST2067-2:2020:5.3.3/AudioElementNotClipWrapped", E, &[("trackfile/audio/essence_key", "060e2b34.01020101.0d010301.16010101"), ("trackfile/audio/item/TimelineTrack#1/EssenceTrackNumber", "u32:369164545")]),
     m("ST2067-2:2020:5.3.4.1/ChannelCount", E, &[("trackfile/audio/item/descriptor/ChannelCount", "remove")]),
     // The Uncompressed Sound Coding label, which ST 382 says should be absent.
     m("ST2067-2:2020:5.3.3/SoundEssenceCodingPresent", W, &[("trackfile/audio/item/descriptor/SoundCompression", "hex:060e2b340401010a040202017f000000")]),
@@ -2076,7 +2225,9 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
         ("trackfile/isxd/klv/remove", "ContainerConstraintsSubDescriptor"),
         ("trackfile/isxd/item/descriptor/SubDescriptors", "remove"),
     ]),
-    on(APP2E_2020_ISXD, "ST2067-202:2023:8.1/DataElementKeyInvalid", E, &[("trackfile/isxd/essence_key", "060e2b34.01020101.0d010301.17010b01")]),
+    // The File Package track gives the Track Number of the new key
+    // (ST 377-1 §9.5.7).
+    on(APP2E_2020_ISXD, "ST2067-202:2023:8.1/DataElementKeyInvalid", E, &[("trackfile/isxd/essence_key", "060e2b34.01020101.0d010301.17010b01"), ("trackfile/isxd/item/TimelineTrack#1/EssenceTrackNumber", "u32:385944321")]),
     on(APP2E_2020_ISXD, "ST2067-202:2023:7.4/DataItemNotSingleElement", E, &[("trackfile/isxd/essence_key", "060e2b34.01020105.0e090502.01020101")]),
     on(APP2E_2020_ISXD, "ST2067-202:2023:5.3/DocumentNotXml", E, &[("trackfile/isxd/essence", "replace:</Frame>=>")]),
     on(APP2E_2020_ISXD, "ST2067-202:2023:5.3/DocumentRootNotIdentical", E, &[
@@ -2146,7 +2297,9 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
         ("trackfile/iab/item/TimelineTrack/EditRate", "rational:48/1"),
         ("trackfile/iab/index_edit_rate", "48/1"),
     ]),
-    on(APP2E_2020_IAB, "ST2067-201:2026:5.5/EssenceElementInvalid", E, &[("trackfile/iab/essence_key", "060e2b34.01020101.0d010301.16010101")]),
+    // The File Package track gives the Track Number of the new key
+    // (ST 377-1 §9.5.7).
+    on(APP2E_2020_IAB, "ST2067-201:2026:5.5/EssenceElementInvalid", E, &[("trackfile/iab/essence_key", "060e2b34.01020101.0d010301.16010101"), ("trackfile/iab/item/TimelineTrack#1/EssenceTrackNumber", "u32:369164545")]),
     on(APP2E_2020_IAB, "ST2067-201:2026:5.7.1/IndexEditRateMismatch", E, &[("trackfile/iab/index_edit_rate", "25/1")]),
     on(APP2E_2020_IAB, "ST2067-201:2026:5.7.2/IndexStreamOffsetWithoutKL", E, &[("trackfile/iab/index_offsets", "shift:-24")]),
     // Edit unit 2 and later indexed at their frames, without the key and
@@ -2591,7 +2744,9 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
         ("trackfile/picture2/height", "720"),
     ]),
     // ── ST 2067-50:2018 and ST 2065-5:2016 (App #5 ACES) ──
-    on(APP5, "ST2065-5:2016:7.1/PictureElementKey", E, &[("trackfile/picture/essence_key", "060e2b34.01020101.0d010301.15011301")]),
+    // The File Package track gives the Track Number of the new key
+    // (ST 377-1 §9.5.7).
+    on(APP5, "ST2065-5:2016:7.1/PictureElementKey", E, &[("trackfile/picture/essence_key", "060e2b34.01020101.0d010301.15011301"), ("trackfile/picture/item/TimelineTrack#1/EssenceTrackNumber", "u32:352391937")]),
     on(APP5, "ST2065-5:2016:6/ImageSizeNotConstant", E, &[("trackfile/picture/essence", "replace:v/1=>v/1/")]),
     on(APP5, "ST2067-50:2018:8.2.1/ImageDescriptorNotRgba", E, &[("trackfile/picture/descriptor_class", "CDCIDescriptor")]),
     // The essence container labels of ACES pictures of no wrapping.

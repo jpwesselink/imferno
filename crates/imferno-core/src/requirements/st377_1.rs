@@ -71,6 +71,8 @@ const P1_REWRITE: &str = "whether the file was rewritten from a 2004 file, and w
 const P2_FOUND: &str = "checked on the partition packs imferno finds, through the Random Index Pack or else back from the footer along PreviousPartition; when neither works (no Random Index Pack and no footer found) nothing is checked, and a partition that neither names is not seen";
 /// Header metadata rules read the header and footer copies only.
 const P2_HM_COPIES: &str = "checked on the header metadata of the header partition and of the footer partition; header metadata repeated in body partitions is not read";
+/// The Primer Pack rules read the header and footer copies.
+const P2_PRIMER: &str = "checked on the Primer Pack and the sets with 2-byte local tags and lengths of the header metadata of the header partition and of the footer partition; header metadata repeated in body partitions is not read";
 /// ST 2067-5 header metadata rules read one copy.
 const P2_ONE_COPY: &str = "checked by an IMF rule (ST 2067-5) on the one copy of the header metadata imferno reads (the footer's when there is one, else the header's), with IMF's stricter count; other copies are not read";
 /// One essence track makes a rule on several essence tracks hold.
@@ -306,7 +308,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     nc(&["6.3.9", "6.3.9", "6.3.9"], ShallNot, "Structural and descriptive metadata sets use no recursive grouping", "not checked: items are not checked for nested sets or packs"),
     nc(&["6.3.9", "6.3.9", "6.3.9"], Shall, "Nested objects are coded as separate sets or packs, each with an Instance UID", "not checked: no rule reports a header metadata set without an Instance UID"),
     // 6.3.10 Extending header metadata
-    nc(&["6.3.10", "6.3.10", "6.3.10"], Shall, "Encoders that extend header metadata with local sets give their local tags in the Primer Pack", "not checked: an item whose local tag the Primer Pack does not list is passed over, not reported"),
+    part(&["6.3.10", "6.3.10", "6.3.10"], Shall, "Encoders that extend header metadata with local sets give their local tags in the Primer Pack", P2_PRIMER, &["LocalTagNotInPrimer"]),
     na(&["6.3.10", "6.3.10", "6.3.10"], Shall, "Applications that define 1- or 4-byte local tags define how they map to ULs", SPECS),
     nc(&["6.3.10", "6.3.10", "6.3.10"], Should, "Header metadata extensions use a method an SMPTE document defines", "not checked: sets and items the registers do not know (dark metadata) are not reported"),
     // 6.4 MXF Encoding Requirements
@@ -453,17 +455,17 @@ pub(crate) static ENTRIES: &[Entry] = &[
     na(&["9.2", "9.2", "9.2"], ShallNot, "The Primer Pack does not apply to local sets inside essence containers", READERS),
     nc(&["9.2", "9.2", "9.2"], ShouldNot, "Encoders do not carry Primer Pack entries over from one partition to the next", "not checked: the Primer Pack entries are not compared with the tags the partition uses"),
     na(&["9.2", "9.2", "9.2"], Shall, "The UL or UUID of a Primer entry is stored as an AUID", DEF),
-    nc(&["9.2", "9.2", "9.2"], Shall, "Each local tag has one entry in the Primer Pack", "not checked: a local tag listed twice in the Primer Pack is not reported"),
-    nc(&["9.2", "9.2", "9.2"], Shall, "Each AUID has at most one dynamic local tag in the Primer Pack", "not checked: an AUID with two dynamic tags is not reported"),
+    part(&["9.2", "9.2", "9.2"], Shall, "Each local tag has one entry in the Primer Pack", P2_PRIMER, &["LocalTagListedTwice"]),
+    part(&["9.2", "9.2", "9.2"], Shall, "Each AUID has at most one dynamic local tag in the Primer Pack", P2_PRIMER, &["DynamicLocalTagNotSingle"]),
     // 9.2.1 Primer Pack contents
-    nc(&["9.2.1", "9.2.1", "9.2.1"], Shall, "The Primer Pack lists every 2-byte local tag the partition's header metadata uses", "not checked: a local tag the Primer Pack does not list is not reported (sets with such tags are passed over by some checks)"),
+    part(&["9.2.1", "9.2.1", "9.2.1"], Shall, "The Primer Pack lists every 2-byte local tag the partition's header metadata uses", P2_PRIMER, &["LocalTagNotInPrimer"]),
     // 9.2.2 Local Tag allocation
-    nc(&["9.2.2", "9.2.2", "9.2.2"], Shall, "Local tags lie in the ranges of the allocation table", "not checked: local tag values are not compared with the ranges"),
-    nc(&["9.2.2", "9.2.2", "9.2.2"], ShallNot, "Local tag 00.00h is not used", "not checked: a local tag 00.00h is not reported"),
+    part(&["9.2.2", "9.2.2", "9.2.2"], Shall, "Local tags lie in the ranges of the allocation table", "every value but 00.00h lies in a range, so tag 0000h is reported (LocalTagZero), and a static tag (00.01h to 7F.FFh) of the Primer Pack that Annex H does not assign (StaticLocalTagUnknown); checked on the header metadata of the header partition and of the footer partition, header metadata repeated in body partitions not read", &["LocalTagZero", "StaticLocalTagUnknown"]),
+    part(&["9.2.2", "9.2.2", "9.2.2"], ShallNot, "Local tag 00.00h is not used", P2_PRIMER, &["LocalTagZero"]),
     na(&["9.2.2", "9.2.2", "9.2.2"], Shall, "The tag allocation algorithm meets the constraints of the table", PROCESS),
-    nc(&["9.2.2", "9.2.2", "9.2.2"], Shall, "New MXF set properties use dynamically allocated local tags", "not checked: static tags are not compared with the tags the MXF specifications assign"),
+    part(&["9.2.2", "9.2.2", "9.2.2"], Shall, "New MXF set properties use dynamically allocated local tags", "a static tag of the Primer Pack that Annex H does not assign is reported; whether a property is new is not known, so a new property given a static tag of the table under its own UL shows as StaticLocalTagMismatch; checked on the header metadata of the header partition and of the footer partition", &["StaticLocalTagUnknown", "StaticLocalTagMismatch"]),
     // 9.2.3 Metadata extensions
-    nc(&["9.2.3", "9.2.3", "9.2.3"], Shall, "Extensions to 2-byte tag sets put their tags in the Primer Pack", "not checked: a local tag the Primer Pack does not list is not reported"),
+    part(&["9.2.3", "9.2.3", "9.2.3"], Shall, "Extensions to 2-byte tag sets put their tags in the Primer Pack", P2_PRIMER, &["LocalTagNotInPrimer"]),
     na(&["9.2.3", "9.2.3", "9.2.3"], ShouldNot, "Decoders do not interpret local tags of unknown sets that do not use 2-byte tags", READERS),
     na(&["9.2.3", "9.2.3", "9.2.3"], Should, "Decoders keep dark metadata for later processes", READERS),
     // 9.3 Header Metadata Sets
@@ -510,11 +512,11 @@ pub(crate) static ENTRIES: &[Entry] = &[
     na(&["9.5.3", "9.5.3", "9.5.3"], Shall, "Material Package tracks define the output timeline and playout edit rate", DEF),
     na(&["9.5.3", "9.5.3", "9.5.3"], Shall, "Players use the Material Package edit rates even where a source package differs", READERS),
     na(&["9.5.3", "9.5.3", "9.5.3"], Shall, "The numbers of picture, sound and data tracks are set by the operational pattern and the top-level packages", SPECS),
-    part(&["9.5.3", "9.5.3", "9.5.3"], Shall, "Source Clips of a Material Package essence track link to an essence track of a top-level source package", "an IMF rule (ST 2067-5 ContentStoragePackages) matches the Source Package ID with a package of the file; the Source Track ID is not checked to name an essence track of it", &["ST2067-5/ContentStoragePackages"]),
+    part(&["9.5.3", "9.5.3", "9.5.3"], Shall, "Source Clips of a Material Package essence track link to an essence track of a top-level source package", "an IMF rule (ST 2067-5 ContentStoragePackages) matches the Source Package ID with a package of the file, on the one copy of the header metadata it reads; the SourceTrackID is checked to name a track of that package (SourceClipTrackUnresolved) that is an essence track (MaterialPackageClipNotEssence), on the header metadata of the header partition and of the footer partition", &["ST2067-5/ContentStoragePackages", "SourceClipTrackUnresolved", "MaterialPackageClipNotEssence"]),
     nc(&["9.5.3", "9.5.3", "9.5.3"], Shall, "A Material Package has at most one timecode track", "not checked: the timecode tracks of the Material Package are not counted"),
     nc(&["9.5.3", "9.5.3", "9.5.3"], Shall, "A Material Package timecode track has one Timecode Component", "not checked: the components of the Material Package timecode track are not counted"),
-    nc(&["9.5.3", "9.5.3", "9.5.3"], Shall, "Origin is zero on every essence and timecode track of the Material Package", "not checked: Origin of the Material Package tracks is not read"),
-    nc(&["9.5.3", "9.5.3", "9.5.3"], Shall, "The Material Package has no Descriptor", "not checked: a Descriptor on the Material Package is not reported"),
+    part(&["9.5.3", "9.5.3", "9.5.3"], Shall, "Origin is zero on every essence and timecode track of the Material Package", P2_HM_COPIES, &["MaterialPackageOriginNotZero"]),
+    part(&["9.5.3", "9.5.3", "9.5.3"], Shall, "The Material Package has no Descriptor", P2_HM_COPIES, &["MaterialPackageDescriptor"]),
     part(&["9.5.3", "9.5.3", "9.5.3"], Shall, "No Essence Container Data set is linked to the Material Package", P2_ONE_COPY, &["ST2067-5/EssenceContainerDataNotSingle"]),
     nm(&["9.5.3", "9.5.3", "9.5.3"], Shall, "Descriptive metadata of the Material Package concerns its output timeline", MEANING),
     // 9.5.4 Source Package
@@ -524,10 +526,10 @@ pub(crate) static ENTRIES: &[Entry] = &[
     na(&["9.5.5", "9.5.5", "9.5.5"], Shall, "Top-level File Packages are Source Packages with the semantics listed", DEF),
     na(&["9.5.5", "9.5.5", "9.5.5"], Shall, "The number of top-level File Packages and their descriptors is set by the operational pattern", SPECS),
     na(&["9.5.5", "9.5.5", "9.5.5"], Shall, "Top-level File Package tracks are the input timeline of the file", DEF),
-    nc(&["9.5.5", "9.5.5", "9.5.5"], Shall, "Each picture element has at least one picture track", "not checked: the essence elements of the container are not compared with the tracks of the File Package"),
-    nc(&["9.5.5", "9.5.5", "9.5.5"], Shall, "Each sound element has at least one sound track", "not checked: the essence elements of the container are not compared with the tracks of the File Package"),
-    nc(&["9.5.5", "9.5.5", "9.5.5"], Shall, "Each data element has at least one data track", "not checked: the essence elements of the container are not compared with the tracks of the File Package"),
-    nc(&["9.5.5", "9.5.5", "9.5.5"], Shall, "Each compound element has at least one picture, sound or data track", "not checked: the essence elements of the container are not compared with the tracks of the File Package"),
+    part(&["9.5.5", "9.5.5", "9.5.5"], Shall, "Each picture element has at least one picture track", "compared on the essence elements of the MXF Generic Container that the first 8 items of each of the first 64 partitions holding essence show (the Source Key of an encrypted triplet in its place), against the picture, sound and data tracks of the top-level File Package, in the header metadata of the header partition and of the footer partition; an element that first appears later, and essence outside the Generic Container, are not checked", &["EssenceTrackNumberMismatch"]),
+    part(&["9.5.5", "9.5.5", "9.5.5"], Shall, "Each sound element has at least one sound track", "compared on the essence elements of the MXF Generic Container that the first 8 items of each of the first 64 partitions holding essence show (the Source Key of an encrypted triplet in its place), against the picture, sound and data tracks of the top-level File Package, in the header metadata of the header partition and of the footer partition; an element that first appears later, and essence outside the Generic Container, are not checked", &["EssenceTrackNumberMismatch"]),
+    part(&["9.5.5", "9.5.5", "9.5.5"], Shall, "Each data element has at least one data track", "compared on the essence elements of the MXF Generic Container that the first 8 items of each of the first 64 partitions holding essence show (the Source Key of an encrypted triplet in its place), against the picture, sound and data tracks of the top-level File Package, in the header metadata of the header partition and of the footer partition; an element that first appears later, and essence outside the Generic Container, are not checked", &["EssenceTrackNumberMismatch"]),
+    part(&["9.5.5", "9.5.5", "9.5.5"], Shall, "Each compound element has at least one picture, sound or data track", "compared on the essence elements of the MXF Generic Container that the first 8 items of each of the first 64 partitions holding essence show (the Source Key of an encrypted triplet in its place), against the picture, sound and data tracks of the top-level File Package, in the header metadata of the header partition and of the footer partition; an element that first appears later, and essence outside the Generic Container, are not checked", &["EssenceTrackNumberMismatch"]),
     na(&["9.5.5", "9.5.5", "9.5.5"], Shall, "The track counts are also set by the operational pattern and the essence container", SPECS),
     na(&["9.5.5", "9.5.5", "9.5.5"], Shall, "A top-level File Package may have any number of timecode tracks", DEF),
     nc(&["9.5.5", "9.5.5", "9.5.5"], Shall, "A top-level File Package timecode track has at least one Timecode Component", "not checked: the components of File Package timecode tracks are not counted"),
@@ -561,10 +563,10 @@ pub(crate) static ENTRIES: &[Entry] = &[
     // 9.5.7 Package relationships
     part(&["9.5.7", "9.5.7", "9.5.7"], Shall, "At least one package of the file is a Material Package", P2_ONE_COPY, &["ST2067-5/ContentStoragePackages"]),
     part(&["9.5.7", "9.5.7", "9.5.7"], Shall, "Each track of the Material Package has a Sequence", P2_HM_COPIES, &["TrackSequenceMissing"]),
-    nc(&["9.5.7", "9.5.7", "9.5.7"], Shall, "File Package essence tracks carry the Track Number the essence container specification defines", "not checked: Track Number is not compared with the essence element keys"),
+    part(&["9.5.7", "9.5.7", "9.5.7"], Shall, "File Package essence tracks carry the Track Number the essence container specification defines", "for the Generic Container (ST 379-1 §7.3: bytes 13 to 16 of the element key) on the top-level File Package; lower-level File Packages have no essence to compare with; compared on the essence elements of the MXF Generic Container that the first 8 items of each of the first 64 partitions holding essence show (the Source Key of an encrypted triplet in its place), against the picture, sound and data tracks of the top-level File Package, in the header metadata of the header partition and of the footer partition; an element that first appears later, and essence outside the Generic Container, are not checked", &["EssenceTrackNumberMismatch"]),
     part(&["9.5.7", "9.5.7", "9.5.7"], Shall, "A Source Clip carries a SourcePackageID, a SourceTrackID, a Start Position and a Duration", "a Structural Component on a Timeline Track without Duration is reported, on the header metadata imferno reads (the footer partition's copy when it has one, else the header partition's); SourcePackageID, SourceTrackID and Start Position are not checked to be present", &["StructuralComponentDurationMissing"]),
     na(&["9.5.7", "9.5.7", "9.5.7"], Shall, "Material and source package Source Clips relate to lower timelines by the same mechanism", DEF),
-    nc(&["9.5.7", "9.5.7", "9.5.7"], Shall, "The chain of source references ends with a zero SourcePackageID and SourceTrackID", "not checked: the Source Clips of the File Package are not followed to the end of the chain"),
+    part(&["9.5.7", "9.5.7", "9.5.7"], Shall, "The chain of source references ends with a zero SourcePackageID and SourceTrackID", "a Source Clip with one of the two IDs zero and not the other is reported, and a SourceTrackID that names no track of a package of the file; a chain that ends at a package kept outside the file is not followed; checked on the header metadata of the header partition and of the footer partition", &["SourceClipChainEnd", "SourceClipTrackUnresolved"]),
     // 9.5.8 Essence Container Data
     na(&["9.5.8", "9.5.8", "9.5.8"], Shall, "Decoders treat an Essence Container Data set with zero IndexSID and BodySID as absent", READERS),
     // 9.6 Structural metadata set and group keys
@@ -875,15 +877,15 @@ pub(crate) static ENTRIES: &[Entry] = &[
     na(&["B.4.4", "B.4.4", "B.4.4"], Should, "Decoders try the other RFC 3986 schemes and report those they do not implement", READERS),
     na(&["B.4.4", "B.4.4", "B.4.4"], Should, "Decoders read a string of no RFC 3986 scheme as a plain path", READERS),
     // B.6 Generic Track
-    nc(&["B.6", "B.6", "B.6"], Shall, "Track ID is present and non-zero (table note, after B.7)", "not checked: a track without Track ID, or with Track ID 0, is not reported"),
+    part(&["B.6", "B.6", "B.6"], Shall, "Track ID is present and non-zero (table note, after B.7)", P2_HM_COPIES, &["TrackIdMissing", "TrackIdZero"]),
     nc(&["B.6", "B.6", "B.6"], Shall, "Generic Track is an abstract class", P4_ABSTRACT),
-    nc(&["B.6", "B.6", "B.6"], Should, "Track Number is zero on the essence tracks of the Material Package and lower-level Source Packages and on DM tracks", "not checked: Track Numbers outside the top-level File Package are not looked at"),
+    part(&["B.6", "B.6", "B.6"], Should, "Track Number is zero on the essence tracks of the Material Package and lower-level Source Packages and on DM tracks", "checked on the header metadata of the header partition and of the footer partition; which Source Packages are lower-level is judged only when every package the Material Package essence tracks name is in the file", &["TrackNumberNotZero"]),
     na(&["B.6", "B.6", "B.6"], Should, "Readers treat a non-zero Track Number there as dark metadata", READERS),
     // B.7 Track
-    nc(&["B.7", "B.7", "B.7"], Shall, "Track ID identifies a track uniquely within its package", "not checked: two tracks of one package with the same Track ID are not reported"),
-    nc(&["B.7", "B.7", "B.7"], Shall, "Track ID is always encoded", "not checked: a track without Track ID is not reported"),
+    part(&["B.7", "B.7", "B.7"], Shall, "Track ID identifies a track uniquely within its package", P2_HM_COPIES, &["PackageTrackIdNotUnique"]),
+    part(&["B.7", "B.7", "B.7"], Shall, "Track ID is always encoded", P2_HM_COPIES, &["TrackIdMissing"]),
     na(&["B.7", "B.7", "B.7"], Shall, "Decoders take a missing Track ID as zero", READERS),
-    nc(&["B.7", "B.7", "B.7"], ShallNot, "Encoders do not write Track ID zero", "not checked: a track with Track ID 0 is not reported"),
+    part(&["B.7", "B.7", "B.7"], ShallNot, "Encoders do not write Track ID zero", P2_HM_COPIES, &["TrackIdZero"]),
     // B.8 Structural Component
     nc(&["B.8", "B.8", "B.8"], Shall, "Structural Component is an abstract class", P4_ABSTRACT),
     part(&["B.8", "B.8", "B.8"], Shall, "On a Timeline Track a Structural Component's Duration is Best Effort (-1 when unknown), so always encoded", P4_COPY, &["StructuralComponentDurationMissing"]),
@@ -954,7 +956,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     // E.1 Material Package
     na(&["E.1", "E.1", "E.1"], Shall, "Material Package is a subclass of Generic Package", DEF),
     sum(&["E.1", "E.1", "E.1"], Shall, "A Material Package meets the constraints of 9.5.3", &["9.5.3"]),
-    nc(&["E.1", "E.1", "E.1"], Should, "Every track of a Material Package has Track Number 0", "not checked: the Track Number of Material Package tracks is not read"),
+    part(&["E.1", "E.1", "E.1"], Should, "Every track of a Material Package has Track Number 0", "the essence tracks are reported under Annex B.6 (TrackNumberNotZero), the other tracks under E.1 (MaterialPackageTrackNumberNotZero); Track Number 1 on one of several timecode tracks is left to B.15; checked on the header metadata of the header partition and of the footer partition", &["TrackNumberNotZero", "MaterialPackageTrackNumberNotZero"]),
     // E.2 Source Package
     na(&["E.2", "E.2", "E.2"], Shall, "Source Package is a subclass of Generic Package", DEF),
     sum(&["E.2", "E.2", "E.2"], Shall, "A Source Package meets the constraints of 9.5.6", &["9.5.6"]),
@@ -1224,8 +1226,8 @@ pub(crate) static ENTRIES: &[Entry] = &[
     na(&["G.2.40", "G.2.40", "G.2.40"], Shall, "Codes X, Y and Z mean the ST 428-1 digital cinema colour components", DEF),
     nc(&["G.2.40", "G.2.40", "G.2.40"], Shall, "Once converted and compressed, the data is described by a CDCI Picture Essence Descriptor", "not checked: the descriptor class is not compared with the compressed essence"),
     // H Static local tags
-    nc(&["H", "H", "H"], ShallNot, "Encoders use no static local tags besides those of the table", "not checked: the Primer Pack's static local tags (below 8000h) are not compared with the table"),
-    nc(&["H", "H", "H"], Shall, "A static local tag maps to the UL the table gives it", "not checked: the Primer Pack's mapping of static local tags is not compared with the table"),
+    part(&["H", "H", "H"], ShallNot, "Encoders use no static local tags besides those of the table", "the static tags (00.01h to 7F.FFh) of the Primer Pack are compared with Table H.1 of the edition (3F.11h to 3F.13h only from Amendment 2); only the tags a set uses are compared (Primer Pack entries no set uses are allowed by 9.2.1); a static tag a set uses that the Primer Pack does not list is LocalTagNotInPrimer; checked on the header metadata of the header partition and of the footer partition", &["StaticLocalTagUnknown"]),
+    part(&["H", "H", "H"], Shall, "A static local tag maps to the UL the table gives it", "the Primer Pack's mapping of each static tag of Table H.1 that a set uses is compared with the table, the UL version byte aside; checked on the header metadata of the header partition and of the footer partition", &["StaticLocalTagMismatch"]),
 ];
 
 /// Rules that check what an edition states without a "shall".

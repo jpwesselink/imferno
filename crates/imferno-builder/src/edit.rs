@@ -565,6 +565,73 @@ pub enum KlvOp {
     /// The length field of an item says `n` bytes more than its value
     /// holds.
     DeclaredLengthMore(Selector, u64),
+    /// A change to the entry of local tag `tag` in every Primer Pack.
+    PrimerEntry {
+        tag: u16,
+        change: PrimerChange,
+    },
+}
+
+/// A change to one entry of a Primer Pack (ST 377-1 §9.2).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PrimerChange {
+    /// The entry left out; the sets keep using the tag.
+    Remove,
+    /// The entry listed a second time.
+    Duplicate,
+    /// The entry, and every item of the header metadata sets with that
+    /// tag, given this tag instead.
+    Retag(u16),
+    /// The entry maps the tag to this UL.
+    Ul(Ul),
+    /// A second entry, of this tag, for the same UL.
+    Alias(u16),
+}
+
+/// The entries of a Primer Pack value; `None` when it is not 8 bytes of
+/// count and item length 18 followed by that many entries.
+fn primer_entries(v: &[u8]) -> Option<Vec<(u16, [u8; 16])>> {
+    let count = u32::from_be_bytes(v.get(..4)?.try_into().ok()?) as usize;
+    if v.get(4..8)? != [0, 0, 0, 18] || v.len() != 8 + count.checked_mul(18)? {
+        return None;
+    }
+    Some(
+        v[8..]
+            .as_chunks::<18>()
+            .0
+            .iter()
+            .map(|e| {
+                let mut ul = [0u8; 16];
+                ul.copy_from_slice(&e[2..]);
+                (u16::from_be_bytes([e[0], e[1]]), ul)
+            })
+            .collect(),
+    )
+}
+
+fn primer_value(entries: &[(u16, [u8; 16])]) -> Vec<u8> {
+    let mut v = (entries.len() as u32).to_be_bytes().to_vec();
+    v.extend_from_slice(&18u32.to_be_bytes());
+    for (tag, ul) in entries {
+        v.extend_from_slice(&tag.to_be_bytes());
+        v.extend_from_slice(ul);
+    }
+    v
+}
+
+/// A local set value (2-byte tags and lengths) with every item of tag
+/// `from` given tag `to`.
+fn retag(v: &[u8], from: u16, to: u16) -> Vec<u8> {
+    let mut out = v.to_vec();
+    let mut at = 0;
+    while at + 4 <= out.len() {
+        let len = usize::from(u16::from_be_bytes([out[at + 2], out[at + 3]]));
+        if u16::from_be_bytes([out[at], out[at + 1]]) == from {
+            out[at..at + 2].copy_from_slice(&to.to_be_bytes());
+        }
+        at += 4 + len;
+    }
+    out
 }
 
 impl KlvFile {
@@ -705,6 +772,43 @@ impl KlvFile {
                 let i = self.select(s)?;
                 let length = (self.items[i].value.len() as u64).saturating_add(*n);
                 self.edit(Edit::DeclaredLength(i, length))
+            }
+            KlvOp::PrimerEntry { tag, change } => {
+                let primers = self.find_all(ItemKind::Primer);
+                let mut found = false;
+                for i in primers {
+                    let Some(mut entries) = primer_entries(&self.items[i].value) else {
+                        continue;
+                    };
+                    let Some(at) = entries.iter().position(|(t, _)| t == tag) else {
+                        continue;
+                    };
+                    found = true;
+                    match change {
+                        PrimerChange::Remove => {
+                            entries.remove(at);
+                        }
+                        PrimerChange::Duplicate => entries.insert(at + 1, entries[at]),
+                        PrimerChange::Retag(to) => entries[at].0 = *to,
+                        PrimerChange::Ul(ul) => entries[at].1 = ul.0,
+                        PrimerChange::Alias(to) => entries.push((*to, entries[at].1)),
+                    }
+                    self.edit(Edit::SetValue(i, primer_value(&entries)));
+                }
+                if !found {
+                    return Err(format!(
+                        "KLV edit: no Primer Pack lists local tag {tag:04x}"
+                    ));
+                }
+                if let PrimerChange::Retag(to) = change {
+                    for i in self.find_all(ItemKind::HeaderSet) {
+                        let v = retag(&self.items[i].value, *tag, *to);
+                        if v != self.items[i].value {
+                            self.edit(Edit::SetValue(i, v));
+                        }
+                    }
+                }
+                self
             }
         })
     }

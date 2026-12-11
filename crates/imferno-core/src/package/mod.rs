@@ -5942,17 +5942,31 @@ impl Imferno {
                                         (Some(c), Some(q)) => c.checked_mul(q.div_ceil(8)),
                                         _ => item("BlockAlign"),
                                     };
-                                if let Ok(mut r) = reader() {
-                                    for issue in crate::mxf::partitions::check_wave_clip_lengths(
-                                        &mut r,
-                                        path,
-                                        file_ed,
-                                        block_align,
-                                    ) {
-                                        let issue =
-                                            issue.with_context("asset_uuid", asset.id.to_string());
-                                        report.add(issue);
-                                    }
+                                // One walk of the essence KLV items for
+                                // both (none read: the header rules
+                                // still run).
+                                let klvs = reader()
+                                    .ok()
+                                    .and_then(|mut r| crate::mxf::partitions::essence_klvs(&mut r))
+                                    .unwrap_or_default();
+                                for issue in crate::mxf::partitions::wave_clip_length_issues(
+                                    &klvs,
+                                    path,
+                                    file_ed,
+                                    block_align,
+                                )
+                                .into_iter()
+                                // ST 382 (the edition the ST 2067-2
+                                // edition that applies cites) beyond
+                                // §5.3, and Table 4 on Sample Rate.
+                                .chain(
+                                    crate::mxf::wave::check_wave_track_file(
+                                        &regxml, &klvs, path, file_ed,
+                                    ),
+                                ) {
+                                    let issue =
+                                        issue.with_context("asset_uuid", asset.id.to_string());
+                                    report.add(issue);
                                 }
                             }
                             if sadm_refs.contains(&asset.id) {
@@ -8791,6 +8805,13 @@ mod tests {
         // carry (ST 2067-2 §6.8).
         rules.set_raw(
             "ST2067-2/EssenceDescriptorDiffersFromTrackFile".to_string(),
+            crate::diagnostics::rules::RuleSeverity::Off,
+        );
+        // Its progressive image Track File carries the FU essence container
+        // label, which ST 422:2014 §5.3 (cited by ST 2067-20:2016 §6.1.2)
+        // prohibits in favour of P1.
+        rules.set_raw(
+            "ST2067-20/WrappingNotP1".to_string(),
             crate::diagnostics::rules::RuleSeverity::Off,
         );
         ValidationOptions {

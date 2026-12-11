@@ -23,7 +23,7 @@ const LINK_ONLY_IMF: &str = "ST 2067-2 Table 7 requires the link on every channe
 const DIALOG: &str =
     "whether the content has dialog, and in which languages, is in the audio essence, which imferno does not listen to";
 /// Required items of Table 3 on a subclass.
-const REQUIRED_ITEMS: &str = "of the items Table 3 requires, only the MCA Link ID is checked on the three label kinds of this standard in Wave PCM Audio Track Files, not on the ADM (ST 2131) or MGA (ST 2127-1) soundfield group labels; the MCA Label Dictionary ID and MCA Tag Symbol are checked to be present only on the ST 2067-201 IAB label";
+const REQUIRED_ITEMS: &str = "the items Table 3 requires (MCA Label Dictionary ID, MCA Link ID, MCA Tag Symbol) are checked to be present on the three label kinds of this standard in Wave PCM Audio Track Files and on the ST 2067-201 IAB label, not on the ADM (ST 2131) or MGA (ST 2127-1) soundfield group labels";
 /// The label item rules read the labels of Wave PCM and IAB audio only.
 const ITEM_SCOPE: &str = "checked on every label of Wave PCM Audio Track Files and on the ST 2067-201 IAB Soundfield label; the ADM soundfield group labels of ST 2131 (ADM Audio Track Files) and the MGA soundfield group labels of ST 2127-1 (MGA S-ADM Track Files), subclasses of this standard's soundfield group label, are not read by the rule";
 /// The two channel-association rules of ST 2067-2.
@@ -80,9 +80,9 @@ pub(crate) static ENTRIES: &[Entry] = &[
     nc(&["6.2", "6.2"], Shall, "The set keys are as Table 1 gives them", "not checked: a label set is recognised by its key, so a label written with another key is not read as a label and not reported"),
     nc(&["6.2", "6.2"], Shall, "Bytes 14 and 15 of the set keys are as Table 2 gives them", "not checked: a label set is recognised by its key, so a label written with other bytes 14 and 15 is not read as a label and not reported"),
     // 6.3 MCALabelSubDescriptor
-    part(&["6.3", "6.3"], Shall, "Table 3: every label carries an MCA Label Dictionary ID", "checked only on the ST 2067-201 IAB Soundfield label; a channel, soundfield group or group of soundfield groups label without one is not reported", &["ST2067-201/MCALabelDictionaryIDMissing"]),
+    part(&["6.3", "6.3"], Shall, "Table 3: every label carries an MCA Label Dictionary ID", ITEM_SCOPE, &["MCALabelDictionaryIDMissing", "ST2067-201/MCALabelDictionaryIDMissing"]),
     part(&["6.3", "6.3"], Shall, "Table 3: every label carries an MCA Link ID", ITEM_SCOPE, &["MCALinkIDMissing"]),
-    part(&["6.3", "6.3"], Shall, "Table 3: every label carries an MCA Tag Symbol", "checked only on the ST 2067-201 IAB Soundfield label; a channel, soundfield group or group of soundfield groups label without one is not reported", &["ST2067-201/MCATagSymbolMissing"]),
+    part(&["6.3", "6.3"], Shall, "Table 3: every label carries an MCA Tag Symbol", ITEM_SCOPE, &["MCATagSymbolMissing", "ST2067-201/MCATagSymbolMissing"]),
     part(&["6.3.1", "6.3.1"], Shall, "The MCA Label Dictionary ID is a registered UL that says what the label means", "labels in ST 2067-8's own UL range are compared with its tables (ST 2067-2 §5.3.6.6) and the IAB label with its one UL; other values are not checked to be a UL listed in the SMPTE Labels register; what a label means is the application's", &["ST2067-2/MCALabelNotPerTable8", "ST2067-201/MCALabelDictionaryIDInvalid"]),
     part(&["6.3.2", "6.3.2"], Shall, "The MCA Link ID identifies its label instance uniquely", ITEM_SCOPE, &["MCALinkIDNotUnique"]),
     part(&["6.3.3", "6.3.3"], Shall, "The MCA Tag Symbol is 2 to 8 alphanumeric characters, starting with a letter", ITEM_SCOPE, &["MCATagSymbolSyntax"]),
@@ -121,16 +121,16 @@ pub(crate) static ENTRIES: &[Entry] = &[
     part(&["", "6.3.21"], Shall, "There is an attribute entry for each additional spoken language", "the sentence names the MCA Spoken Language Attribute, which holds the primary language's attribute; it is checked as read for the MCA Additional Spoken Language Attributes (entries counted against the additional languages, reported as a warning), and only when both items are present: a label with Additional Spoken Languages but no Additional Spoken Language Attributes item is not reported; the literal reading is not checked; ADM (ST 2131) and MGA (ST 2127-1) labels are not read", &["AdditionalLanguageAttributesCount"]),
     part(&["", "6.3.21"], Shall, "The attribute entries are separated by white space", "the entries are split at white space and counted; a value with another separator is reported only when the count then differs from the number of additional languages; ADM (ST 2131) and MGA (ST 2127-1) labels are not read", &["AdditionalLanguageAttributesCount"]),
     // 6.4 AudioChannelLabelSubDescriptor
-    part(&["6.4", "6.4"], Shall, "A channel label carries the required items of Table 4", REQUIRED_ITEMS, &["MCALinkIDMissing"]),
+    part(&["6.4", "6.4"], Shall, "A channel label carries the required items of Table 4", REQUIRED_ITEMS, &["MCALinkIDMissing", "MCALabelDictionaryIDMissing", "MCATagSymbolMissing"]),
     nm_part(&["6.4.1", "6.4.1"], Shall, "The label of a channel in a soundfield group carries a SoundfieldGroupLinkID", LINK_ONLY_IMF, &["ST2067-2/SoundfieldGroupLinkIDMissing"]),
     // Channel labels occur only in Wave audio: ST 2067-203 and ST 2067-204
     // forbid them in MGA and ADM files, ST 2067-201 in IAB files.
     c(&["6.4.1", "6.4.1"], Shall, "A SoundfieldGroupLinkID is the MCA Link ID of the channel's soundfield group label", &["SoundfieldGroupLinkIDMismatch"]),
     // 6.5 SoundfieldGroupLabelSubDescriptor
-    part(&["6.5", "6.5"], Shall, "A soundfield group label carries the required items of Table 5", REQUIRED_ITEMS, &["MCALinkIDMissing"]),
+    part(&["6.5", "6.5"], Shall, "A soundfield group label carries the required items of Table 5", REQUIRED_ITEMS, &["MCALinkIDMissing", "MCALabelDictionaryIDMissing", "MCATagSymbolMissing"]),
     nc(&["6.5.1", "6.5.1"], Shall, "A GroupOfSoundfieldGroupsLinkID lists MCA Link IDs of the groups of soundfield groups the group belongs to", "not checked: the listed IDs are not compared with the MCA Link IDs of the file's group of soundfield groups labels"),
     // 6.6 GroupOfSoundfieldGroupsLabelSubDescriptor
-    part(&["6.6", "6.6"], Shall, "A group of soundfield groups label carries the required items of Table 6", REQUIRED_ITEMS, &["MCALinkIDMissing"]),
+    part(&["6.6", "6.6"], Shall, "A group of soundfield groups label carries the required items of Table 6", REQUIRED_ITEMS, &["MCALinkIDMissing", "MCALabelDictionaryIDMissing", "MCATagSymbolMissing"]),
     // 7 Textual representation (2012; removed in 2021)
     na(&["7", ""], Should, "Implementations offer a textual form of the labels", READERS),
     na(&["7", ""], Should, "That textual form is a Unicode string", "concerns a text form implementations offer, which is not in the files"),

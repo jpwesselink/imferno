@@ -252,6 +252,10 @@ ST377-1/IndexEditRatesDiffer | 2011-Am1-Am2 | ST377-1:2011-Am1-Am2:11.2.3/IndexE
 ST377-1/IndexEditRatesDiffer | 2019 | ST377-1:2019:11.2.3/IndexEditRatesDiffer | Error | shall | verified
 ST377-4/MCALinkIDMissing | 2012 | ST377-4:2012:6.3/MCALinkIDMissing | Error | shall | verified
 ST377-4/MCALinkIDMissing | 2021 | ST377-4:2021:6.3/MCALinkIDMissing | Error | shall | verified
+ST377-4/MCALabelDictionaryIDMissing | 2012 | ST377-4:2012:6.3/MCALabelDictionaryIDMissing | Error | shall | verified
+ST377-4/MCALabelDictionaryIDMissing | 2021 | ST377-4:2021:6.3/MCALabelDictionaryIDMissing | Error | shall | verified
+ST377-4/MCATagSymbolMissing | 2012 | ST377-4:2012:6.3/MCATagSymbolMissing | Error | shall | verified
+ST377-4/MCATagSymbolMissing | 2021 | ST377-4:2021:6.3/MCATagSymbolMissing | Error | shall | verified
 ST377-4/SoundfieldGroupLinkIDMismatch | 2012 | ST377-4:2012:6.4.1/SoundfieldGroupLinkIDMismatch | Error | shall | verified
 ST377-4/SoundfieldGroupLinkIDMismatch | 2021 | ST377-4:2021:6.4.1/SoundfieldGroupLinkIDMismatch | Error | shall | verified
 ST377-4/MCALinkIDNotUnique | 2012 | ST377-4:2012:6.3.2/MCALinkIDNotUnique | Error | shall | verified
@@ -278,8 +282,23 @@ ST377-4/AdditionalLanguageAttributesWithoutLanguages | 2012 | absent
 ST377-4/AdditionalLanguageAttributesWithoutLanguages | 2021 | ST377-4:2021:6.3.21/AdditionalLanguageAttributesWithoutLanguages | Error | shall | verified
 ST377-4/AdditionalLanguageAttributesCount | 2012 | absent
 ST377-4/AdditionalLanguageAttributesCount | 2021 | ST377-4:2021:6.3.21/AdditionalLanguageAttributesCount | Warning | shall | verified
+ST382/SoundTrackPerStream | 2007 | ST382:2007:6/SoundTrackPerStream | Error | shall | verified
+ST382/SoundTrackPerStream | 2007-Am1-Am2 | ST382:2007-Am1-Am2:6/SoundTrackPerStream | Error | shall | verified
+ST382/SoundTrackPerStream | 2023 | absent
+ST382/WaveElementNumber | 2007 | ST382:2007:6.5.4/WaveElementNumber | Error | shall | verified
+ST382/WaveElementNumber | 2007-Am1-Am2 | ST382:2007-Am1-Am2:6.5.4/WaveElementNumber | Error | shall | verified
+ST382/WaveElementNumber | 2023 | absent
+ST382/WaveClipShorterThanTrack | 2007 | ST382:2007:6.5.6/WaveClipShorterThanTrack | Warning | shall | verified
+ST382/WaveClipShorterThanTrack | 2007-Am1-Am2 | ST382:2007-Am1-Am2:6.5.6/WaveClipShorterThanTrack | Warning | shall | verified
+ST382/WaveClipShorterThanTrack | 2023 | absent
+ST382/SampleRateNotAudioSamplingRate | 2007 | ST382:2007:7.2/SampleRateNotAudioSamplingRate | Warning | should | verified
+ST382/SampleRateNotAudioSamplingRate | 2007-Am1-Am2 | ST382:2007-Am1-Am2:7.2/SampleRateNotAudioSamplingRate | Warning | should | verified
+ST382/SampleRateNotAudioSamplingRate | 2023 | absent
 ST429-6/EncryptedContainerLabelMissing | 2006 | ST429-6:2006:4/EncryptedContainerLabelMissing | Error | shall | verified
 ST429-6/FileDescriptorContainerEncrypted | 2006 | ST429-6:2006:4/FileDescriptorContainerEncrypted | Error | shall | verified
+ST429-6/PlaintextContainerLabelListed | 2006 | ST429-6:2006:4/PlaintextContainerLabelListed | Error | shall | verified
+ST429-6/FileDescriptorContainerNotSource | 2006 | ST429-6:2006:4/FileDescriptorContainerNotSource | Error | shall | verified
+ST429-6/CryptographicKeyIdNotUuid | 2006 | ST429-6:2006:6.7/CryptographicKeyIdNotUuid | Error | shall | verified
 ST429-6/CryptographicFrameworkLabelMissing | 2006 | ST429-6:2006:5/CryptographicFrameworkLabelMissing | Error | shall | verified
 ST429-6/CryptographicContextMissing | 2006 | ST429-6:2006:5/CryptographicContextMissing | Error | shall | verified
 ST429-6/CipherAlgorithmNotListed | 2006 | ST429-6:2006:6.5/CipherAlgorithmNotListed | Error | shall | verified
@@ -1188,6 +1207,26 @@ ST2067-20/CodestreamSubDescriptorMismatch | 2013 | ST2067-20:2013:6.1.2/Codestre
 ST2067-20/CodestreamSubDescriptorMismatch | 2016 | ST2067-20:2016:6.1.2/CodestreamSubDescriptorMismatch | Error | shall | verified
 ST2067-20/ComponentDepthValue | 2013 | ST2067-20:2013:6.1.2.3.1/ComponentDepthValue | Error | shall | verified
 ST2067-20/ComponentDepthValue | 2016 | ST2067-20:2016:6.1.2.3.1/ComponentDepthValue | Error | shall | verified
+ST2067-20/WrappingNotP1 | 2013 | ST2067-20:2013:6.1.2/WrappingNotP1 | Error | shall | verified
+ST2067-20/WrappingNotP1 | 2016 | ST2067-20:2016:6.1.2/WrappingNotP1 | Error | shall | verified
+ST2067-20/WrappingNotI1 | 2013 | ST2067-20:2013:6.1.2/WrappingNotI1 | Error | shall | verified
+ST2067-20/WrappingNotI1 | 2016 | ST2067-20:2016:6.1.2/WrappingNotI1 | Error | shall | verified
+ST2067-20/PictureElementNumber | 2013 | ST2067-20:2013:6.1.2/PictureElementNumber | Error | shall | verified
+ST2067-20/PictureElementNumber | 2016 | ST2067-20:2016:6.1.2/PictureElementNumber | Error | shall | verified
+ST2067-20/DescriptorNotCdciOrRgba | 2013 | ST2067-20:2013:6.1.2/DescriptorNotCdciOrRgba | Error | shall | verified
+ST2067-20/DescriptorNotCdciOrRgba | 2016 | ST2067-20:2016:6.1.2/DescriptorNotCdciOrRgba | Error | shall | verified
+ST2067-20/Jpeg2000SubDescriptorMissing | 2013 | ST2067-20:2013:6.1.2.4.1/Jpeg2000SubDescriptorMissing | Error | shall | verified
+ST2067-20/Jpeg2000SubDescriptorMissing | 2016 | ST2067-20:2016:6.1.2.4.1/Jpeg2000SubDescriptorMissing | Error | shall | verified
+ST2067-20/InterlacedLinesOdd | 2013 | ST2067-20:2013:5.1.3.3/InterlacedLinesOdd | Error | shall | verified
+ST2067-20/InterlacedLinesOdd | 2016 | ST2067-20:2016:5.1.3.3/InterlacedLinesOdd | Error | shall | verified
+ST2067-20/Sampling444 | 2013 | ST2067-20:2013:5.1.3.9/Sampling444 | Error | shall | verified
+ST2067-20/Sampling444 | 2016 | ST2067-20:2016:5.1.3.9/Sampling444 | Error | shall | verified
+ST2067-20/Sampling422 | 2013 | ST2067-20:2013:5.1.3.9/Sampling422 | Error | shall | verified
+ST2067-20/Sampling422 | 2016 | ST2067-20:2016:5.1.3.9/Sampling422 | Error | shall | verified
+ST2067-20/ComponentOrder | 2013 | ST2067-20:2013:5.1.4.2/ComponentOrder | Error | shall | verified
+ST2067-20/ComponentOrder | 2016 | ST2067-20:2016:5.1.4.2/ComponentOrder | Error | shall | verified
+ST2067-20/RgbaDescriptorSubsampled | 2013 | ST2067-20:2013:6.1.2/RgbaDescriptorSubsampled | Error | shall | verified
+ST2067-20/RgbaDescriptorSubsampled | 2016 | ST2067-20:2016:6.1.2/RgbaDescriptorSubsampled | Error | shall | verified
 ST2067-21/ColorSystem | 2014 | ST2067-21:2014:6.1/ColorSystem | Error | shall | verified
 ST2067-21/ColorSystem | 2016 | ST2067-21:2016:6.1/ColorSystem | Error | shall | verified
 ST2067-21/ColorSystem | 2020 | ST2067-21:2020:6.2/ColorSystem | Error | shall | verified
@@ -1578,6 +1617,11 @@ ST2067-21/WrappingNotI1 | 2016 | absent
 ST2067-21/WrappingNotI1 | 2020 | ST2067-21:2020:6.1.1/WrappingNotI1 | Error | shall | verified
 ST2067-21/WrappingNotI1 | 2023 | ST2067-21:2023:6.1.1/WrappingNotI1 | Error | shall | verified
 ST2067-21/WrappingNotI1 | 2026 | ST2067-21:2026:7.1.2/WrappingNotI1 | Error | shall | verified
+ST2067-21/PictureElementNumber | 2014 | absent
+ST2067-21/PictureElementNumber | 2016 | absent
+ST2067-21/PictureElementNumber | 2020 | ST2067-21:2020:6.1.1/PictureElementNumber | Error | shall | verified
+ST2067-21/PictureElementNumber | 2023 | ST2067-21:2023:6.1.1/PictureElementNumber | Error | shall | verified
+ST2067-21/PictureElementNumber | 2026 | ST2067-21:2026:7.1.2/PictureElementNumber | Error | shall | verified
 ST2067-21/Jpeg2000SubDescriptorMissing | 2014 | absent
 ST2067-21/Jpeg2000SubDescriptorMissing | 2016 | absent
 ST2067-21/Jpeg2000SubDescriptorMissing | 2020 | ST2067-21:2020:6.5.1/Jpeg2000SubDescriptorMissing | Error | shall | verified

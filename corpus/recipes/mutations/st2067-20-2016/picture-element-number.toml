@@ -1,0 +1,30 @@
+format = 5
+name = "picture-element-number"
+case = "mutations/st2067-20-2016/picture-element-number"
+seed = 2
+description = "The App #2 2016 base package with these changes: in the picture Track File, the essence element key is set to the UL 060e2b34.01020101.0d010301.15010881; the EssenceTrackNumber of TimelineTrack 2 is set to 352389249. This breaks ST 2067-20:2016 §6.1.2 (picture element number), reported as an error."
+expect = "ST2067-20:2016:6.1.2/PictureElementNumber Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2016"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/essence_key"
+value = "060e2b34.01020101.0d010301.15010881"
+
+[[mutation]]
+target = "trackfile/picture/item/TimelineTrack#1/EssenceTrackNumber"
+value = "u32:352389249"

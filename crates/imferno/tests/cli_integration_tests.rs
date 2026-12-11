@@ -110,7 +110,9 @@ fn test_cli_validate_success() {
     // which ST 2067-20:2016 Table 7 (applied by ST 2067-21:2016 §4.1)
     // requires. With its MXF files present, its image EssenceDescriptor
     // lists a PHDRMetadataTrackSubDescriptor that the image Track File does
-    // not carry (ST 2067-2 §6.8). Suppress those rules via `--rule` so the
+    // not carry (ST 2067-2 §6.8), and its progressive image Track File is
+    // labelled FU, which ST 422:2014 §5.3 (ST 2067-20:2016 §6.1.2)
+    // prohibits. Suppress those rules via `--rule` so the
     // test verifies the end-to-end CLI flow rather than re-litigating the
     // sample's known findings.
     let (success, stdout, stderr) = run_cli_command(&[
@@ -122,6 +124,8 @@ fn test_cli_validate_success() {
         "ST2067-20/DisplayF2Offset=off",
         "--rule",
         "ST2067-2/EssenceDescriptorDiffersFromTrackFile=off",
+        "--rule",
+        "ST2067-20/WrappingNotP1=off",
     ]);
 
     assert!(success, "CLI validate failed: {}", stderr);
@@ -213,6 +217,8 @@ fn test_cli_performance() {
                 "ST2067-20/DisplayF2Offset=off",
                 "--rule",
                 "ST2067-2/EssenceDescriptorDiffersFromTrackFile=off",
+                "--rule",
+                "ST2067-20/WrappingNotP1=off",
             ]);
         }
         let (success, _stdout, _stderr) = run_cli_command(&args);

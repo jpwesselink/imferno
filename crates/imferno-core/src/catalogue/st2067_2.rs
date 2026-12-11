@@ -1137,7 +1137,7 @@ pub static SampleRateNotAudioSampleRate: Rule<E> = Rule {
     editions: &[
         absent(E::V2013).verified().interpret("Table 4 of 2013 has no Sample Rate row.", None),
         absent(E::V2016).verified().interpret("Table 4 of 2016 has no Sample Rate row.", None),
-        checked(E::V2020, "5.3.4.1", Shall).interpret("Checked on the WAVEPCMDescriptors of the CPL (the copies of the Track Files' sound descriptors, §6.8), compared as rationals. A descriptor that lacks either item is not compared: only two values that are both present can disagree.", None),
+        checked(E::V2020, "5.3.4.1", Shall).interpret("Checked on the WAVEPCMDescriptors of the CPL (the copies of the Track Files' sound descriptors, §6.8) and on the Wave Audio Essence Descriptor of each Wave PCM Audio Track File, compared as rationals. An ADM Audio Track File (ST 2067-204) is checked against this edition whatever the package's edition, as ST 2067-204 §5.1 makes ST 2067-2:2020 §5.3.2 to §5.3.5 apply to it. A descriptor that lacks either item is not compared: only two values that are both present can disagree. On a Track File this finding takes the place of the ST 382 §7.2 warning for the same value.", None),
     ],
 };
 

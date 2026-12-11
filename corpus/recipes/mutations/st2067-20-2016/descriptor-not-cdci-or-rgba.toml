@@ -1,0 +1,26 @@
+format = 5
+name = "descriptor-not-cdci-or-rgba"
+case = "mutations/st2067-20-2016/descriptor-not-cdci-or-rgba"
+seed = 2
+description = "The App #2 2016 base package with one change: in the picture Track File, the File Descriptor is written as a PictureDescriptor. This breaks ST 2067-20:2016 §6.1.2 (descriptor not cdci or rgba), reported as an error."
+expect = "ST2067-20:2016:6.1.2/DescriptorNotCdciOrRgba Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2016"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/descriptor_class"
+value = "PictureDescriptor"

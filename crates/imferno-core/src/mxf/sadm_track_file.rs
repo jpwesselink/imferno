@@ -225,11 +225,11 @@ fn essence_descriptor(top: &Node) -> Node {
     top.clone()
 }
 
-/// Read the File Descriptor of the top-level File Package from `regxml`:
-/// the File Package the Material Package's Source Clips reference, or,
-/// when no reference names one, the only Source Package with an
-/// EssenceDescription. `None` when it cannot be told.
-pub fn read_header(regxml: &str) -> Option<TrackFileHeader> {
+/// The top-level File Package of `regxml`: the one the Material Package's
+/// Source Clips reference, or, when no reference names one, the only
+/// Source Package with an EssenceDescription. `None` when it cannot be
+/// told.
+pub(crate) fn top_file_package(regxml: &str) -> Option<Node> {
     let packages = subtrees(regxml, "SourcePackage")?;
     let sp = match top_level_file_package(regxml) {
         TopLevelPackage::One(umid) => packages
@@ -246,6 +246,15 @@ pub fn read_header(regxml: &str) -> Option<TrackFileHeader> {
         }
         TopLevelPackage::Several(_) => return None,
     };
+    Some(sp.clone())
+}
+
+/// Read the File Descriptor of the top-level File Package from `regxml`:
+/// the File Package the Material Package's Source Clips reference, or,
+/// when no reference names one, the only Source Package with an
+/// EssenceDescription. `None` when it cannot be told.
+pub fn read_header(regxml: &str) -> Option<TrackFileHeader> {
+    let sp = &top_file_package(regxml)?;
     let top = sp.child("EssenceDescription")?.children.first()?.clone();
     let descriptor = essence_descriptor(&top);
     let tracks: Vec<&Node> = sp

@@ -445,3 +445,15 @@ reason = "Reported only when the Edit Rate of the Essence Track cannot be read; 
 ["ST377-1/IndexRepeatBeforeComplete"]
 kind = "mxf-structure"
 reason = "The builder's index layouts never repeat an index table segment before the table is complete, and it has no edit that copies a segment into another partition. Unit tests in mxf/partitions.rs cover it."
+
+["ST382/SoundTrackPerStream"]
+kind = "mxf-structure"
+reason = "The builder writes one sound track and one stream of sound elements per audio Track File, and has no edit that adds a sound track to the File Package or a second stream: renumbering every element keeps one stream. Unit tests in mxf/wave.rs cover it."
+
+["ST382/WaveClipShorterThanTrack"]
+kind = "mxf-structure"
+reason = "The builder sizes the clip-wrapped audio element from the track it writes, and a longer Duration on the File Package track also breaks the Sequence and ContainerDuration rules of ST 377-1 and ST 2067-5. Unit tests in mxf/wave.rs cover it."
+
+["ST429-6/PlaintextContainerLabelListed"]
+kind = "never-alone"
+reason = "In an IMF Track File the plaintext label next to the encrypted one makes two labels, which ST 2067-5 §5.2.2 reports (EssenceContainerLabelNotSingle); in place of the encrypted one it is not reported, as EncryptedContainerLabelMissing is. Unit tests in mxf/encryption.rs cover it."

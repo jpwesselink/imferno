@@ -474,15 +474,18 @@ pub static SegmentDurationMultiple: Rule<E> = Rule {
     ],
 };
 
+/// How StoredSize is compared, in both editions.
+const STORED_SIZE: &str = "Each frame (progressive) or field (interlaced) is one codestream (§5.1.4.1), so StoredWidth and StoredHeight are its image size, Xsiz - XOsiz by Ysiz - YOsiz. Compared twice: on the CPL's descriptor, with the SIZ values its JPEG 2000 sub-descriptor carries (not when the CPL's descriptor has none); and on the File Descriptor of each Image Track File the CPL's Main Image Virtual Track plays, with the SIZ marker segment of the codestream of each of its frames, reported once per Track File at the first frame that differs, with how many do (a frame imferno does not read is named in IMFERNO:Mxf/CodestreamNotChecked, an encrypted Track File whose frames are not plaintext in IMFERNO:Package/EncryptedEssenceNotChecked).";
+
 /// StoredWidth / StoredHeight disagree with the JPEG 2000 image size.
 pub static StoredSize: Rule<E> = Rule {
     name: "StoredSize",
     category: Category::Video,
-    description: "StoredWidth or StoredHeight is not the image size the JPEG 2000 sub-descriptor gives (Xsiz - XOsiz, Ysiz - YOsiz): the frame size for progressive images, the field size for interlaced ones (Table 8).",
+    description: "StoredWidth or StoredHeight is not the image size of the JPEG 2000 codestream (Xsiz - XOsiz, Ysiz - YOsiz): the frame size for progressive images, the field size for interlaced ones (Table 8). Checked on the CPL's descriptor against its JPEG 2000 sub-descriptor, and on the Track File's descriptor against the codestream of each of its frames.",
     example: Some("<FrameLayout>SeparateFields</FrameLayout><StoredHeight>1080</StoredHeight>  <!-- each field codestream is 540 lines -->"),
     editions: &[
-        checked(E::V2013, "6.1.2.1.2", Shall).interpret("Compared with the image size of the JPEG 2000 sub-descriptor (Xsiz - XOsiz by Ysiz - YOsiz), which carries the codestream's SIZ values: each frame (progressive) or field (interlaced) is one codestream (§5.1.4.1). Not reported when the CPL descriptor has no sub-descriptor.", None),
-        checked(E::V2016, "6.1.2.1.2", Shall).interpret("Compared with the image size of the JPEG 2000 sub-descriptor (Xsiz - XOsiz by Ysiz - YOsiz), which carries the codestream's SIZ values: each frame (progressive) or field (interlaced) is one codestream (§5.1.4.1). Not reported when the CPL descriptor has no sub-descriptor.", None),
+        checked(E::V2013, "6.1.2.1.2", Shall).interpret(STORED_SIZE, None),
+        checked(E::V2016, "6.1.2.1.2", Shall).interpret(STORED_SIZE, None),
     ],
 };
 
@@ -529,6 +532,158 @@ pub static ComponentDepthValue: Rule<E> = Rule {
     editions: &[
         checked(E::V2013, "6.1.2.3.1", Shall).verified().interpret(every_frame!("The pixel bit depth used is that of the codestream's components (low 7 bits of Ssiz, plus one); each component is compared."), None),
         checked(E::V2016, "6.1.2.3.1", Shall).verified().interpret(every_frame!("The pixel bit depth used is that of the codestream's components (low 7 bits of Ssiz, plus one); each component is compared."), None),
+    ],
+};
+
+/// How the wrapping rules read the Track File, per ST 422 edition.
+macro_rules! wrapping {
+    ($st422:literal, $mode:literal) => {
+        concat!(
+            "The wrapping mode is read from the essence container label of the Track File's File Descriptor: byte 15 of a JPEG 2000 label (",
+            $st422,
+            " Table 2: 01h FU, 02h Cn, 03h I1, 04h I2, 05h F1, 06h P1). The frame structure is the FrameLayout of that descriptor: FullFrame progressive, SeparateFields interlaced; another FrameLayout is not checked here. ",
+            $mode,
+            " A label that is not a JPEG 2000 label of ",
+            $st422,
+            " (an encrypted container, another mapping) is not checked here. Checked in the header metadata of each JPEG 2000 Image Track File the CPL's Main Image Virtual Track plays, also when imferno does not read its frames and when the essence is encrypted (ST 429-6 leaves the header metadata in the clear)."
+        )
+    };
+}
+
+/// How PictureElementNumber reads the keys, per ST 422 edition.
+macro_rules! element_number {
+    ($st422:literal) => {
+        concat!(
+            "Read from the key of every picture element of each Image Track File the CPL's Main Image Virtual Track plays (not from encrypted triplets, whose plaintext key is not compared here). ",
+            $st422,
+            " gives each element of an item its own number from 00h to 7Fh, the same throughout the container, and in I1 the two elements of one picture element the same number. So the keys carry at most as many different numbers as the item has picture elements: the Essence Element Count (byte 14) in P1 and the other wrappings, half of it in I1 (the wrapping read from the essence container label). The first element that breaks it is named, with how many do. Elements imferno does not reach are named in IMFERNO:Mxf/CodestreamNotChecked."
+        )
+    };
+}
+
+/// What the header rules of the Track File read.
+const TRACK_FILE_HEADER: &str = "Checked in the header metadata of each Image Track File the CPL's Main Image Virtual Track plays whose File Descriptor imferno reads as JPEG 2000 (a JPEG 2000 Picture Essence Coding label, or a JPEG 2000 sub-descriptor), also when imferno does not read its frames and when the essence is encrypted (ST 429-6 leaves the header metadata in the clear).";
+
+/// §6.1.2: progressive essence wrapped in ST 422 mode P1.
+pub static WrappingNotP1: Rule<E> = Rule {
+    name: "WrappingNotP1",
+    category: Category::Encoding,
+    description: "The picture is progressive (FrameLayout FullFrame), but the essence container label of the Image Track File does not name ST 422 wrapping mode P1 (frame-wrapped): it names FU, Cn, I1, I2 or F1.",
+    example: Some("<FrameLayout>FullFrame</FrameLayout><ContainerFormat>urn:smpte:ul:060e2b34.0401010d.0d010301.020c0100</ContainerFormat>  <!-- FU, not P1 (…020c0600) -->"),
+    editions: &[
+        checked(E::V2013, "6.1.2", Shall).verified().interpret(wrapping!("ST 422:2013", "ST 422:2013 §5.3, the edition this one cites, says progressive-scanned frames are labelled P1 and prohibits the FU label, so an FU label is reported too."), None),
+        checked(E::V2016, "6.1.2", Shall).verified().interpret(wrapping!("ST 422:2014", "ST 422:2014 §5.3, the edition this one cites, says progressive-scanned frames are labelled P1 and prohibits the FU label, so an FU label is reported too."), None),
+    ],
+};
+
+/// §6.1.2: interlaced essence wrapped in ST 422 mode I1.
+pub static WrappingNotI1: Rule<E> = Rule {
+    name: "WrappingNotI1",
+    category: Category::Encoding,
+    description: "The picture is interlaced (FrameLayout SeparateFields), but the essence container label of the Image Track File does not name ST 422 wrapping mode I1 (one field per KLV element), or the key of its first picture element counts its elements one per picture element, not two.",
+    example: Some("<FrameLayout>SeparateFields</FrameLayout><ContainerFormat>urn:smpte:ul:060e2b34.0401010d.0d010301.020c0600</ContainerFormat>  <!-- P1, not I1 (…020c0300) -->"),
+    editions: &[
+        checked(E::V2013, "6.1.2", Shall).verified().interpret(wrapping!("ST 422:2013", "With an I1 label, the Essence Element Count (byte 14) of the key of the first picture element is checked to be even: ST 422:2013 §6.1.3 counts two elements for each picture element in I1. The key is not read for encrypted essence, whose elements are encrypted triplets."), None),
+        checked(E::V2016, "6.1.2", Shall).verified().interpret(wrapping!("ST 422:2014", "With an I1 label, the Essence Element Count (byte 14) of the key of the first picture element is checked to be even: ST 422:2014 §6.1.3 counts two elements for each picture element in I1. The key is not read for encrypted essence, whose elements are encrypted triplets."), None),
+    ],
+};
+
+/// §6.1.2: the picture element numbers of ST 422.
+pub static PictureElementNumber: Rule<E> = Rule {
+    name: "PictureElementNumber",
+    category: Category::Encoding,
+    description: "The Essence Element Number (key byte 16) of a JPEG 2000 picture element of the Image Track File is above 7Fh, or the picture elements carry more different numbers than the Essence Element Count (key byte 14) leaves room for, so a number does not stay the same throughout the container.",
+    example: Some("picture element keys …15010801 then …15010802  <!-- one picture element, two numbers -->"),
+    editions: &[
+        checked(E::V2013, "6.1.2", Shall).verified().interpret(element_number!("ST 422:2013 §6.1.3"), None),
+        checked(E::V2016, "6.1.2", Shall).verified().interpret(element_number!("ST 422:2014 §6.1.3"), None),
+    ],
+};
+
+/// What DescriptorNotCdciOrRgba reads.
+const DESCRIPTOR_KIND: &str = "Checked on the class of the File Descriptor of the Top-Level File Package of each Image Track File the CPL's Main Image Virtual Track plays whose File Descriptor imferno reads as JPEG 2000 (a JPEG 2000 Picture Essence Coding label, or a JPEG 2000 sub-descriptor), also when the essence is encrypted, and on the CPL's copy of it, the EssenceDescriptor each MainImageSequence Resource names in SourceEncoding: it is a CDCIDescriptor or an RGBADescriptor (a Multiple Descriptor around one of them, in the Track File, is read as that one). Which of the two the colour components call for is checked as far as the files show it (RgbaDescriptorSubsampled, J2CLayoutValue); whether the pixel values of a 4:4:4 image are R'G'B' or Y'C'BC'R is not recorded in the files and is not checked.";
+
+/// §6.1.2: the Top-Level File Package references a CDCI or RGBA descriptor.
+pub static DescriptorNotCdciOrRgba: Rule<E> = Rule {
+    name: "DescriptorNotCdciOrRgba",
+    category: Category::Video,
+    description: "The File Descriptor of the Image Track File's Top-Level File Package is neither a CDCI Picture Essence Descriptor (Y'C'BC'R) nor an RGBA Picture Essence Descriptor (R'G'B'), for example a Generic Picture Essence Descriptor.",
+    example: Some("GenericPictureEssenceDescriptor with a JPEG2000SubDescriptor  <!-- the File Descriptor of the Top-Level File Package -->"),
+    editions: &[
+        checked(E::V2013, "6.1.2", Shall).verified().interpret(DESCRIPTOR_KIND, None),
+        checked(E::V2016, "6.1.2", Shall).verified().interpret(DESCRIPTOR_KIND, None),
+    ],
+};
+
+/// §6.1.2.4.1: the Track File's descriptor has a JPEG 2000 sub-descriptor.
+pub static Jpeg2000SubDescriptorMissing: Rule<E> = Rule {
+    name: "Jpeg2000SubDescriptorMissing",
+    category: Category::Encoding,
+    description: "The File Descriptor of the Image Track File's Top-Level File Package has no JPEG 2000 Picture Sub Descriptor among its SubDescriptors. (Jpeg2000SubDescriptor checks the CPL's copy of the descriptor.)",
+    example: Some("CDCIDescriptor with SubDescriptors: (empty)  <!-- PictureCompression is a JPEG 2000 label -->"),
+    editions: &[
+        checked(E::V2013, "6.1.2.4.1", Shall).verified().interpret(TRACK_FILE_HEADER, None),
+        checked(E::V2016, "6.1.2.4.1", Shall).verified().interpret(TRACK_FILE_HEADER, None),
+    ],
+};
+
+/// §5.1.3.3: an interlaced frame has an even number of lines.
+pub static InterlacedLinesOdd: Rule<E> = Rule {
+    name: "InterlacedLinesOdd",
+    category: Category::Video,
+    description: "An interlaced frame has an odd number of lines: the image heights (Ysiz - YOsiz) of the codestreams of its two fields add up to an odd number.",
+    example: Some("field 1 Ysiz 540, field 2 Ysiz 539  <!-- a frame of 1079 lines -->"),
+    editions: &[
+        checked(E::V2013, "5.1.3.3", Shall).verified().interpret(every_frame!("The frame's lines are those of its two fields, each one codestream in an I1 Track File (§5.1.4.1, §6.1.2): Ysiz - YOsiz of the first plus that of the second. The descriptor cannot show an odd frame: StoredHeight is the height of a field (Table 8)."), None),
+        checked(E::V2016, "5.1.3.3", Shall).verified().interpret(every_frame!("The frame's lines are those of its two fields, each one codestream in an I1 Track File (§5.1.4.1, §6.1.2): Ysiz - YOsiz of the first plus that of the second. The descriptor cannot show an odd frame: StoredHeight is the height of a field (Table 8)."), None),
+    ],
+};
+
+/// §5.1.3.9: 4:4:4 sampling.
+pub static Sampling444: Rule<E> = Rule {
+    name: "Sampling444",
+    category: Category::Video,
+    description: "The CDCI descriptor of the Image Track File gives 4:4:4 sampling (HorizontalSubsampling 1), but a component of the codestream is sub-sampled: its XRsiz or YRsiz is not 1.",
+    example: Some("<HorizontalSubsampling>1</HorizontalSubsampling>  <!-- the codestream's SIZ has (XRsiz, YRsiz) (1, 1) (2, 1) (2, 1) -->"),
+    editions: &[
+        checked(E::V2013, "5.1.3.9", Shall).verified().interpret(every_frame!("A component sampled once at each pixel has XRsiz = YRsiz = 1 in SIZ (ISO/IEC 15444-1 A.5.1). Applies to a CDCI descriptor with HorizontalSubsampling 1 (§6.1.2.3.2: 01h for 4:4:4). An RGBA descriptor over sub-sampled components is reported as RgbaDescriptorSubsampled."), None),
+        checked(E::V2016, "5.1.3.9", Shall).verified().interpret(every_frame!("A component sampled once at each pixel has XRsiz = YRsiz = 1 in SIZ (ISO/IEC 15444-1 A.5.1). Applies to a CDCI descriptor with HorizontalSubsampling 1 (§6.1.2.3.2: 01h for 4:4:4). An RGBA descriptor over sub-sampled components is reported as RgbaDescriptorSubsampled."), None),
+    ],
+};
+
+/// §5.1.3.9: 4:2:2 sampling.
+pub static Sampling422: Rule<E> = Rule {
+    name: "Sampling422",
+    category: Category::Video,
+    description: "The CDCI descriptor of the Image Track File gives 4:2:2 sampling (HorizontalSubsampling 2), but the codestream does not have one component at every pixel and the others halved horizontally (XRsiz 2, YRsiz 1), or its XOsiz is odd, which puts the colour difference samples on odd-numbered Y' samples.",
+    example: Some("<HorizontalSubsampling>2</HorizontalSubsampling>  <!-- the codestream's SIZ has (XRsiz, YRsiz) (1, 1) (1, 1) (1, 1) -->"),
+    editions: &[
+        checked(E::V2013, "5.1.3.9", Shall).verified().interpret(every_frame!("Applies to a CDCI descriptor with HorizontalSubsampling 2 (§6.1.2.3.2: 02h for 4:2:2). In SIZ (ISO/IEC 15444-1 A.5.1, B.2) one component has XRsiz = YRsiz = 1 (Y') and every other XRsiz = 2, YRsiz = 1 (C'B, C'R). A component with XRsiz 2 has its samples at the even columns of the reference grid; the Y' samples are numbered from XOsiz, so they fall on the even-numbered Y' samples only when XOsiz is even. Which component is Y' is ComponentOrder."), None),
+        checked(E::V2016, "5.1.3.9", Shall).verified().interpret(every_frame!("Applies to a CDCI descriptor with HorizontalSubsampling 2 (§6.1.2.3.2: 02h for 4:2:2). In SIZ (ISO/IEC 15444-1 A.5.1, B.2) one component has XRsiz = YRsiz = 1 (Y') and every other XRsiz = 2, YRsiz = 1 (C'B, C'R). A component with XRsiz 2 has its samples at the even columns of the reference grid; the Y' samples are numbered from XOsiz, so they fall on the even-numbered Y' samples only when XOsiz is even. Which component is Y' is ComponentOrder."), None),
+    ],
+};
+
+/// §5.1.4.2: Y' is component 0.
+pub static ComponentOrder: Rule<E> = Rule {
+    name: "ComponentOrder",
+    category: Category::Encoding,
+    description: "The codestream's components are sampled differently (Y'C'BC'R 4:2:2), but component 0 is not the one sampled at every pixel: Table 6 puts Y' at index 0, before C'B and C'R.",
+    example: Some("SIZ (XRsiz, YRsiz): (2, 1) (1, 1) (2, 1)  <!-- Y' is component 1 -->"),
+    editions: &[
+        checked(E::V2013, "5.1.4.2", Shall).verified().interpret(every_frame!("Table 6. In a codestream whose components do not all have the same XRsiz and YRsiz, Y' is the component sampled at every pixel (§5.1.3.9), so component 0 has the smallest XRsiz and YRsiz. Not checked, as nothing in the files tells it: which component holds which colour when all are sampled alike (R'G'B', or Y'C'BC'R 4:4:4), and whether C'B comes before C'R. SIZ gives only bit depth and sub-sampling per component (ISO/IEC 15444-1 A.5.1), and an MXF picture element carries no JP2 channel definition box."), None),
+        checked(E::V2016, "5.1.4.2", Shall).verified().interpret(every_frame!("Table 6. In a codestream whose components do not all have the same XRsiz and YRsiz, Y' is the component sampled at every pixel (§5.1.3.9), so component 0 has the smallest XRsiz and YRsiz. Not checked, as nothing in the files tells it: which component holds which colour when all are sampled alike (R'G'B', or Y'C'BC'R 4:4:4), and whether C'B comes before C'R. SIZ gives only bit depth and sub-sampling per component (ISO/IEC 15444-1 A.5.1), and an MXF picture element carries no JP2 channel definition box."), None),
+    ],
+};
+
+/// §6.1.2: an RGBA descriptor over sub-sampled components.
+pub static RgbaDescriptorSubsampled: Rule<E> = Rule {
+    name: "RgbaDescriptorSubsampled",
+    category: Category::Video,
+    description: "The Image Track File has an RGBA descriptor (R'G'B'), but a component of its codestream is sub-sampled (XRsiz or YRsiz not 1). Only Y'C'BC'R is sub-sampled (4:2:2), and Y'C'BC'R images have a CDCI descriptor.",
+    example: Some("RGBADescriptor; the codestream's SIZ has (XRsiz, YRsiz) (1, 1) (2, 1) (2, 1)"),
+    editions: &[
+        checked(E::V2013, "6.1.2", Shall).verified().interpret(every_frame!("R'G'B' components are sampled 4:4:4 (§5.1.2 Table 2, §5.1.3.9): every component at every pixel, XRsiz = YRsiz = 1 in SIZ. A sub-sampled component makes the image Y'C'BC'R 4:2:2, which takes a CDCI descriptor. That the J2CLayout codes (R, G, B or Y, U, V) agree with the descriptor class is J2CLayoutValue. Whether the pixel values of a 4:4:4 image are R'G'B' or Y'C'BC'R is not recorded in the files and is not checked."), None),
+        checked(E::V2016, "6.1.2", Shall).verified().interpret(every_frame!("R'G'B' components are sampled 4:4:4 (§5.1.2 Table 2, §5.1.3.9): every component at every pixel, XRsiz = YRsiz = 1 in SIZ. A sub-sampled component makes the image Y'C'BC'R 4:2:2, which takes a CDCI descriptor. That the J2CLayout codes (R, G, B or Y, U, V) agree with the descriptor class is J2CLayoutValue. Whether the pixel values of a 4:4:4 image are R'G'B' or Y'C'BC'R is not recorded in the files and is not checked."), None),
     ],
 };
 
@@ -583,6 +738,16 @@ static SHARED: &[&Rule<E>] = &[
     &FrameNotOneCodestream,
     &CodestreamSubDescriptorMismatch,
     &ComponentDepthValue,
+    &WrappingNotP1,
+    &WrappingNotI1,
+    &PictureElementNumber,
+    &DescriptorNotCdciOrRgba,
+    &Jpeg2000SubDescriptorMissing,
+    &InterlacedLinesOdd,
+    &Sampling444,
+    &Sampling422,
+    &ComponentOrder,
+    &RgbaDescriptorSubsampled,
 ];
 
 /// The ST 2067-20 rule an App #2E check of the same name reports.
@@ -645,4 +810,14 @@ pub static ALL: &[&dyn AnyRule] = &[
     &FrameNotOneCodestream,
     &CodestreamSubDescriptorMismatch,
     &ComponentDepthValue,
+    &WrappingNotP1,
+    &WrappingNotI1,
+    &PictureElementNumber,
+    &DescriptorNotCdciOrRgba,
+    &Jpeg2000SubDescriptorMissing,
+    &InterlacedLinesOdd,
+    &Sampling444,
+    &Sampling422,
+    &ComponentOrder,
+    &RgbaDescriptorSubsampled,
 ];

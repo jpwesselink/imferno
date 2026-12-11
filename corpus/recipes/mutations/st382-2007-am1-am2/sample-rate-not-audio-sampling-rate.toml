@@ -1,0 +1,26 @@
+format = 5
+name = "sample-rate-not-audio-sampling-rate"
+case = "mutations/st382-2007-am1-am2/sample-rate-not-audio-sampling-rate"
+seed = 1
+description = "The App #2 2013 base package with one change: in the audio Track File, the SampleRate of the File Descriptor is set to 24/1. This goes against ST 382:2007-Am1-Am2 §7.2 (sample rate not audio sampling rate); imferno reports it as a warning."
+expect = "ST382:2007-Am1-Am2:7.2/SampleRateNotAudioSamplingRate Warning"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2013"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/audio/item/descriptor/SampleRate"
+value = "rational:24/1"

@@ -33,6 +33,35 @@ pub static MCALinkIDMissing: Rule<E> = Rule {
     ],
 };
 
+/// Which labels the Dictionary ID and Tag Symbol rules read.
+const REQUIRED_ITEM: &str = "Checked on every AudioChannel, SoundfieldGroup and GroupOfSoundfieldGroups label sub-descriptor of a Wave PCM Audio Track File (Tables 4, 5 and 6 take in the items Table 3 requires). The ST 2067-201 IAB Soundfield label, a subclass too, is reported by the ST 2067-201 rule of the same name; the ADM (ST 2131) and MGA (ST 2127-1) soundfield group labels are not read. An item counts as present when the set carries it, whatever its value.";
+/// [`REQUIRED_ITEM`] with the note on the cited 2011 edition.
+const REQUIRED_ITEM_2012: &str = "Checked on every AudioChannel, SoundfieldGroup and GroupOfSoundfieldGroups label sub-descriptor of a Wave PCM Audio Track File (Tables 4, 5 and 6 take in the items Table 3 requires). The ST 2067-201 IAB Soundfield label, a subclass too, is reported by the ST 2067-201 rule of the same name; the ADM (ST 2131) and MGA (ST 2127-1) soundfield group labels are not read. An item counts as present when the set carries it, whatever its value. ST 2067-2:2013 and :2016 cite \"ST 377-4:2011\", which never existed (ST 377-4 was approved on 14 March 2012); the citation is read as this edition.";
+
+/// Every MCA label sub-descriptor shall carry an MCA Label Dictionary ID (§6.3 Table 3, Req).
+pub static MCALabelDictionaryIDMissing: Rule<E> = Rule {
+    name: "MCALabelDictionaryIDMissing",
+    category: Category::Audio,
+    description: "An MCA label sub-descriptor (AudioChannel, SoundfieldGroup or GroupOfSoundfieldGroups) has no MCA Label Dictionary ID, which Table 3 makes required on every label: without it the label does not say what channel or soundfield it is.",
+    example: Some("<AudioChannelLabelSubDescriptor><MCATagSymbol>chL</MCATagSymbol>…</AudioChannelLabelSubDescriptor>  <!-- no <MCALabelDictionaryID> -->"),
+    editions: &[
+        checked(E::V2012, "6.3", Shall).interpret(REQUIRED_ITEM_2012, None),
+        checked(E::V2021, "6.3", Shall).interpret(REQUIRED_ITEM, None),
+    ],
+};
+
+/// Every MCA label sub-descriptor shall carry an MCA Tag Symbol (§6.3 Table 3, Req).
+pub static MCATagSymbolMissing: Rule<E> = Rule {
+    name: "MCATagSymbolMissing",
+    category: Category::Audio,
+    description: "An MCA label sub-descriptor (AudioChannel, SoundfieldGroup or GroupOfSoundfieldGroups) has no MCA Tag Symbol, which Table 3 makes required on every label.",
+    example: Some("<SoundfieldGroupLabelSubDescriptor><MCALabelDictionaryID>…</MCALabelDictionaryID>…</SoundfieldGroupLabelSubDescriptor>  <!-- no <MCATagSymbol> -->"),
+    editions: &[
+        checked(E::V2012, "6.3", Shall).interpret(REQUIRED_ITEM_2012, None),
+        checked(E::V2021, "6.3", Shall).interpret(REQUIRED_ITEM, None),
+    ],
+};
+
 /// AudioChannelLabelSubDescriptor SoundfieldGroupLinkID shall be the MCALinkID of a SoundfieldGroupLabelSubDescriptor (§6.4.1).
 pub static SoundfieldGroupLinkIDMismatch: Rule<E> = Rule {
     name: "SoundfieldGroupLinkIDMismatch",
@@ -198,6 +227,8 @@ pub static AdditionalLanguageAttributesCount: Rule<E> = Rule {
 /// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[
     &MCALinkIDMissing,
+    &MCALabelDictionaryIDMissing,
+    &MCATagSymbolMissing,
     &SoundfieldGroupLinkIDMismatch,
     &MCALinkIDNotUnique,
     &MCATagSymbolSyntax,

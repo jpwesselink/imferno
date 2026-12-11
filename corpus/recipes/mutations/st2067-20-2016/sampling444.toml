@@ -1,0 +1,26 @@
+format = 5
+name = "sampling444"
+case = "mutations/st2067-20-2016/sampling444"
+seed = 2
+description = "The App #2 2016 base package with one change: in the picture Track File, the HorizontalSubsampling of the File Descriptor is set to 1. This breaks ST 2067-20:2016 §5.1.3.9 (sampling 444), reported as an error."
+expect = "ST2067-20:2016:5.1.3.9/Sampling444 Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2016"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/item/descriptor/HorizontalSubsampling"
+value = "u32:1"

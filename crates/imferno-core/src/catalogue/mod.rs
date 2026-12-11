@@ -52,7 +52,6 @@ pub fn editions(spec: Spec) -> Vec<&'static str> {
     }
     match spec {
         Spec::St2067_8 => labels::<st2067_8::St2067_8Edition>(),
-        Spec::St382 => labels::<st382::St382Edition>(),
         _ => Vec::new(),
     }
 }
@@ -87,10 +86,11 @@ impl Edition for crate::validation::App2EEdition {
 }
 
 /// The rule tables of every spec, in catalogue order.
-pub fn tables() -> [(Spec, &'static [&'static dyn AnyRule]); 25] {
+pub fn tables() -> [(Spec, &'static [&'static dyn AnyRule]); 26] {
     [
         (Spec::St377_1, st377_1::ALL),
         (Spec::St377_4, st377_4::ALL),
+        (Spec::St382, st382::ALL),
         (Spec::St429_6, st429_6::ALL),
         (Spec::St429_8, st429_8::ALL),
         (Spec::St429_9, st429_9::ALL),

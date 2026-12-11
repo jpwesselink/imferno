@@ -23,7 +23,6 @@ ST2067-21:2020:6.2.1/RequiredPictureCompression
 ST2067-21:2020:7.2/HomogeneousImageEssence
 ST2067-2:2013:5.3.5/ReferenceImageEditRateMismatch
 ST2067-2:2020:5.3.4.1/ChannelCount
-ST2067-2:2020:5.3.4.1/SampleRateNotAudioSampleRate
 ST2067-2:2020:5.3.5/ReferenceAudioAlignmentLevelMissing
 ST2067-2:2020:5.3.5/ReferenceImageEditRateMissing
 ST2067-2:2020:5.3.6.6/SoundfieldChannelCount
@@ -117,7 +116,6 @@ ST2067-20:2016:6.1.2.1.1/SampledXOffset
 ST2067-20:2016:6.1.2.1.1/SampledYOffset
 ST2067-20:2016:6.1.2.1.1/StoredF2Offset
 ST2067-20:2016:6.1.2.1.1/TransferCharacteristicMissing
-ST2067-20:2016:6.1.2.1.2/StoredSize
 ST2067-20:2016:6.1.2.1.4/FrameLayout
 ST2067-20:2016:6.1.2.1.5/TransferCharacteristic
 ST2067-20:2016:6.1.2.1.6/CodingEquations

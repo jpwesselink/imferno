@@ -1130,8 +1130,9 @@ fn scan_file(
     }
 
     let mut refs: Vec<(usize, String, Option<String>, Polarity)> = Vec::new();
-    let full = Regex::new(r"\b(ST\d+-\d+|IMSC1|XSD|IMFERNO)((?::[A-Za-z0-9.\-]*)*)/([A-Za-z]\w*)")
-        .unwrap();
+    let full =
+        Regex::new(r"\b(ST\d+(?:-\d+)?|IMSC1|XSD|IMFERNO)((?::[A-Za-z0-9.\-]*)*)/([A-Za-z]\w*)")
+            .unwrap();
     let bare = Regex::new(r"^(/?)([A-Z][A-Za-z0-9]+)$").unwrap();
     let suffix = Regex::new(r"^:?([0-9A-Z][0-9A-Za-z.]*)/([A-Z][A-Za-z0-9]+)$").unwrap();
     let full_refs =

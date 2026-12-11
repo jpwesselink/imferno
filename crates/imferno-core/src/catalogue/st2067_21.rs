@@ -1239,6 +1239,32 @@ pub static WrappingNotI1: Rule<E> = Rule {
     ],
 };
 
+/// How PictureElementNumber reads the keys, per ST 422 edition.
+macro_rules! element_number {
+    ($st422:literal) => {
+        concat!(
+            "Read from the key of every picture element of each Image Track File the CPL's Main Image Virtual Track plays (not from encrypted triplets, whose plaintext key is not compared here). ",
+            $st422,
+            " gives each element of an item its own number from 00h to 7Fh, the same throughout the container, and in I1 the two elements of one picture element the same number. So the keys carry at most as many different numbers as the item has picture elements: the Essence Element Count (byte 14) in P1 and the other wrappings, half of it in I1 (the wrapping read from the essence container label). The first element that breaks it is named, with how many do. Elements imferno does not reach are named in IMFERNO:Mxf/CodestreamNotChecked."
+        )
+    };
+}
+
+/// The picture element numbers of ST 422.
+pub static PictureElementNumber: Rule<E> = Rule {
+    name: "PictureElementNumber",
+    category: Category::Encoding,
+    description: "The Essence Element Number (key byte 16) of a JPEG 2000 picture element of the Image Track File is above 7Fh, or the picture elements carry more different numbers than the Essence Element Count (key byte 14) leaves room for, so a number does not stay the same throughout the container.",
+    example: Some("picture element keys …15010801 then …15010802  <!-- one picture element, two numbers -->"),
+    editions: &[
+        absent(E::V2014).verified(),
+        absent(E::V2016).verified(),
+        checked(E::V2020, "6.1.1", Shall).verified().interpret(element_number!("ST 422:2014 §6.1.3"), None),
+        checked(E::V2023, "6.1.1", Shall).verified().interpret(element_number!("ST 422:2019 §6.1.1.3"), None),
+        checked(E::V2026, "7.1.2", Shall).verified().interpret(element_number!("ST 422:2019 §6.1.1.3"), None),
+    ],
+};
+
 /// The Track File header has no JPEG 2000 Picture Sub Descriptor.
 pub static Jpeg2000SubDescriptorMissing: Rule<E> = Rule {
     name: "Jpeg2000SubDescriptorMissing",
@@ -1694,6 +1720,7 @@ pub static ALL: &[&dyn AnyRule] = &[
     &ComponentDepthValue,
     &WrappingNotP1,
     &WrappingNotI1,
+    &PictureElementNumber,
     &Jpeg2000SubDescriptorMissing,
     &DescriptorNotCdciOrRgba,
     &Sampling444,

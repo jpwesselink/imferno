@@ -63,8 +63,9 @@ fn valid_package_sarif_validates_against_the_schema() {
     // App #2E 2016 image descriptor lacks (ST 2067-20:2016 Table 7, applied
     // by ST 2067-21:2016 §4.1) and, with its MXF files present, the
     // PHDRMetadataTrackSubDescriptor its image EssenceDescriptor lists and
-    // its image Track File does not carry (ST 2067-2 §6.8), switched off
-    // here (and reported as suppressed).
+    // its image Track File does not carry (ST 2067-2 §6.8), and the FU
+    // label of its progressive image Track File (ST 2067-20:2016 §6.1.2,
+    // ST 422:2014 §5.3), switched off here (and reported as suppressed).
     let mut rules = RulesConfig::default();
     rules.set_raw("ContentKindUnknown".into(), RuleSeverity::Off);
     rules.set_raw("ST2067-20/DisplayF2Offset".into(), RuleSeverity::Off);
@@ -72,6 +73,7 @@ fn valid_package_sarif_validates_against_the_schema() {
         "ST2067-2/EssenceDescriptorDiffersFromTrackFile".into(),
         RuleSeverity::Off,
     );
+    rules.set_raw("ST2067-20/WrappingNotP1".into(), RuleSeverity::Off);
     let log = sarif_for(
         "MERIDIAN_161006",
         &ValidationOptions {

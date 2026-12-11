@@ -429,3 +429,19 @@ reason = "A segment that holds a fractional number of audio samples cannot end i
 ["ST377-1/NoEssenceContainers"]
 kind = "never-alone"
 reason = "An empty EssenceContainers batch in the header partition pack of an IMF Track File also breaks ST 2067-5 §5.2.2 (one essence container label), which imferno reports in its place (EssenceContainerLabelNotSingle). Both read the same item count from the pack, so this rule shows only when the essence checks cannot read the header partition pack, which they then report too (PartitionPackParseFailed)."
+
+["ST377-1/PartitionItemOrder"]
+kind = "mxf-structure"
+reason = "The builder has no edit that moves an index table segment or header metadata set behind the essence of a partition; a recomputed IndexByteCount would also make ST 2067-5 report the partition as mixed (PartitionMixedContent), which this rule then leaves to it. Unit tests in mxf/partitions.rs cover it."
+
+["ST377-1/CbrIndexSegmentCopiesDiffer"]
+kind = "mxf-structure"
+reason = "The builder writes one constant bit rate index table segment per Track File and has no edit that repeats one in another partition. Unit tests in mxf/partitions.rs cover it."
+
+["ST377-1/IndexEditRatesDiffer"]
+kind = "mxf-structure"
+reason = "Reported only when the Edit Rate of the Essence Track cannot be read; otherwise IndexEditRateNotTrackEditRate reports each segment of another rate. The builder always writes that Edit Rate. Unit tests in mxf/partitions.rs cover it."
+
+["ST377-1/IndexRepeatBeforeComplete"]
+kind = "mxf-structure"
+reason = "The builder's index layouts never repeat an index table segment before the table is complete, and it has no edit that copies a segment into another partition. Unit tests in mxf/partitions.rs cover it."

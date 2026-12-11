@@ -96,6 +96,23 @@ pub(super) struct IndexSegment {
     pub(super) offsets: Vec<u64>,
     /// The Flags byte of each Index Entry, in the order of `offsets`.
     flags: Vec<u8>,
+    /// The items of Table 26 the segment carries (see [`SegmentItems`]).
+    items: SegmentItems,
+    /// The entry count the Index Entry Array gives (NIE), when it has one.
+    declared_entries: Option<u32>,
+}
+
+/// Which of the items of an index table segment (ST 377-1 §11.2.3 Table
+/// 26) it carries, by their static local tags with a value of the right
+/// size.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub(super) struct SegmentItems {
+    pub(super) instance_uid: bool,
+    pub(super) edit_rate: bool,
+    pub(super) start: bool,
+    pub(super) duration: bool,
+    pub(super) edit_unit_byte_count: bool,
+    pub(super) entries: bool,
 }
 
 pub(super) fn read_ber<R: Read>(r: &mut R) -> Option<(u64, u64)> {
@@ -411,14 +428,25 @@ pub(super) fn parse_segment(v: &[u8], partition: u64) -> Option<IndexSegment> {
         let len = usize::from(u16::from_be_bytes([v[at + 2], v[at + 3]]));
         let item = v.get(at + 4..at + 4 + len)?;
         match tag {
+            0x3c0a if len == 16 => s.items.instance_uid = true,
             0x3f0b if len == 8 => {
                 let n = i64::from(i32::from_be_bytes(item[..4].try_into().ok()?));
                 let d = i64::from(i32::from_be_bytes(item[4..].try_into().ok()?));
                 s.rate = Some((n, d));
+                s.items.edit_rate = true;
             }
-            0x3f0c if len == 8 => s.start = i64::from_be_bytes(item.try_into().ok()?),
-            0x3f0d if len == 8 => s.duration = i64::from_be_bytes(item.try_into().ok()?),
-            0x3f05 if len == 4 => s.edit_unit_byte_count = u32_at(item, 0)?,
+            0x3f0c if len == 8 => {
+                s.start = i64::from_be_bytes(item.try_into().ok()?);
+                s.items.start = true;
+            }
+            0x3f0d if len == 8 => {
+                s.duration = i64::from_be_bytes(item.try_into().ok()?);
+                s.items.duration = true;
+            }
+            0x3f05 if len == 4 => {
+                s.edit_unit_byte_count = u32_at(item, 0)?;
+                s.items.edit_unit_byte_count = true;
+            }
             0x3f06 if len == 4 => {
                 s.index_sid = u32_at(item, 0)?;
                 s.has_index_sid = true;
@@ -428,6 +456,8 @@ pub(super) fn parse_segment(v: &[u8], partition: u64) -> Option<IndexSegment> {
                 s.has_body_sid = true;
             }
             0x3f0a if len >= 8 => {
+                s.items.entries = true;
+                s.declared_entries = u32_at(item, 0);
                 let size = u32_at(item, 4)? as usize;
                 if size >= 11 {
                     // The entry count comes from the file: never more
@@ -976,6 +1006,9 @@ pub struct IndexSummary {
     pub first_offset: Option<u64>,
     /// Byte offset of the first segment of each of `rates`.
     pub rate_at: Vec<u64>,
+    /// The distinct (IndexSID, Index Edit Rate) pairs, in file order, with
+    /// the byte offset of the first segment of each.
+    pub sid_rates: Vec<(u32, (i64, i64), u64)>,
     /// Byte offset of the first segment.
     pub first_at: Option<u64>,
     /// Byte offset of the first segment with an Index Entry whose Random
@@ -1004,14 +1037,19 @@ pub fn index_summary<R: Read + Seek>(r: &mut R) -> Option<IndexSummary> {
     let file_len = r.seek(SeekFrom::End(0)).ok()?;
     let packs = partitions(r, header_at, file_len)?;
     let mut out = IndexSummary::default();
+    let mut rates = std::collections::HashSet::new();
+    let mut sid_rates = std::collections::HashSet::new();
     for p in &packs {
         for s in index_segments(r, p, file_len)? {
             out.segments += 1;
             out.first_at.get_or_insert(s.at);
             if let Some(rate) = s.rate {
-                if !out.rates.contains(&rate) {
+                if rates.insert(rate) {
                     out.rates.push(rate);
                     out.rate_at.push(s.at);
+                }
+                if sid_rates.insert((s.index_sid, rate)) {
+                    out.sid_rates.push((s.index_sid, rate, s.at));
                 }
             }
             if s.offsets.is_empty() {
@@ -1419,78 +1457,8 @@ fn partition_essence<R: Read + Seek>(
 /// Most KLV items walked in one file.
 const MAX_ITEMS: usize = 10_000_000;
 
-/// What walking the KLV items of a partition by their lengths found
-/// ([`walk_partitions`]).
-#[derive(Debug, Clone, Copy, Default)]
-struct PartitionWalk {
-    /// The item whose declared length runs past the partition: (item
-    /// offset, declared length, where the partition ends).
-    overrun: Option<(u64, u64, u64)>,
-    /// Whether the items end exactly where the partition ends, with no
-    /// partition pack among them.
-    complete: bool,
-    /// Where the last item that is not KLV Fill ends (the end of the
-    /// partition pack when there is none).
-    data_end: u64,
-}
-
-/// The KLV items of each partition, walked from its partition pack to the
-/// next one (the end of the file after the last). The walk of a partition
-/// stops at bytes that are no SMPTE key, at a length it cannot read and at
-/// an item that runs past the partition; at most [`MAX_ITEMS`] items are
-/// walked in all. Nothing is walked when scans of the essence are off.
-fn walk_partitions<R: Read + Seek>(r: &mut R, packs: &[Pack], file_len: u64) -> Vec<PartitionWalk> {
-    let mut out = vec![PartitionWalk::default(); packs.len()];
-    if !crate::mxf::essence_scans::allowed() {
-        return out;
-    }
-    let mut items = 0usize;
-    for (i, p) in packs.iter().enumerate() {
-        let end = packs.get(i + 1).map_or(file_len, |n| n.at).min(file_len);
-        let w = &mut out[i];
-        let mut pos = p.end;
-        let mut clean = true;
-        w.data_end = p.end;
-        while klv_fits(pos, end) {
-            if items >= MAX_ITEMS {
-                clean = false;
-                break;
-            }
-            items += 1;
-            // Bytes that are no SMPTE key (a gap, zeros after the RIP)
-            // are not walked.
-            let mut key = [0u8; 16];
-            if r.seek(SeekFrom::Start(pos)).is_err()
-                || r.read_exact(&mut key).is_err()
-                || key[..4] != [0x06, 0x0e, 0x2b, 0x34]
-            {
-                clean = false;
-                break;
-            }
-            // A partition pack no Random Index Pack entry named: where this
-            // partition ends is not known.
-            if is_partition_key(&key) {
-                clean = false;
-            }
-            let Some((len, len_size)) = read_ber(r) else {
-                clean = false;
-                break;
-            };
-            let next = (pos + 16 + len_size).checked_add(len);
-            let Some(next) = next.filter(|n| *n <= end) else {
-                w.overrun = Some((pos, len, end));
-                clean = false;
-                break;
-            };
-            if !is_fill_key(&key) {
-                w.data_end = next;
-            }
-            pos = next;
-        }
-        w.complete = clean && pos == end;
-    }
-    out
-}
+mod klv_index;
+use klv_index::{walk_partitions, PartitionWalk};
 
 /// Whether the essence container ULs name a clip-wrapped mapping (see
 /// [`wrapping`]).
@@ -2879,6 +2847,7 @@ fn pack_values(
     l: &Layout,
     walks: &[PartitionWalk],
     file_len: u64,
+    index_count_wrong: &[u64],
     ed: St377_1Edition,
 ) -> Vec<PackFinding> {
     let mut out: Vec<PackFinding> = Vec::new();
@@ -3245,7 +3214,9 @@ fn pack_values(
     // §7.1, §6.2.1: the IndexSID of a partition pack is that of its index
     // table segments, and zero without them.
     let mut other_index: Vec<(u64, String)> = Vec::new();
-    for p in packs {
+    // A partition whose IndexByteCount is IndexByteCountMismatch: the
+    // segments read by it are not those of the partition.
+    for p in packs.iter().filter(|p| !index_count_wrong.contains(&p.at)) {
         let segments: Vec<&IndexSegment> =
             l.segments.iter().filter(|s| s.partition == p.at).collect();
         if segments.is_empty() {
@@ -3748,7 +3719,21 @@ pub fn check_partition_packs<R: Read + Seek>(
     let Some(packs) = found else {
         return issues;
     };
-    let walks = walk_partitions(r, &packs, file_len);
+    // The walk borrows the index table segments the layout read.
+    let known = layout.as_ref().map_or(&[][..], |l| &l.segments[..]);
+    let mut walks = walk_partitions(r, &packs, file_len, known);
+    // §6.3, §6.4 and §7.1 on the items of each partition; §11 on the index
+    // table segments among them.
+    let klv = klv_index::klv_findings(&packs, &walks, header_at);
+    let labels = packs
+        .first()
+        .map(|h| h.essence_containers.clone())
+        .unwrap_or_default();
+    let index = klv_index::index_findings(&packs, &walks, header_at, &labels);
+    // What only those findings need.
+    for w in &mut walks {
+        w.release();
+    }
     let overrun: Vec<(u64, u64, u64)> = walks.iter().filter_map(|w| w.overrun).take(8).collect();
     if let Some((at, ..)) = overrun.first() {
         add(
@@ -3769,8 +3754,11 @@ pub fn check_partition_packs<R: Read + Seek>(
             ),
         );
     }
+    for (at, rule, message, detail) in klv.findings.into_iter().chain(index) {
+        add(at, rule, &message, detail);
+    }
     drop(packs);
-    let Some(l) = layout else {
+    let Some(l) = layout.as_ref() else {
         return issues;
     };
     let wrong: Vec<String> = l
@@ -3859,10 +3847,31 @@ pub fn check_partition_packs<R: Read + Seek>(
             ),
         );
     }
-    for (at, rule, message, detail) in pack_values(&l, &walks, file_len, ed) {
+    for (at, rule, message, detail) in pack_values(l, &walks, file_len, &klv.index_count_wrong, ed)
+    {
         add(at, rule, &message, detail);
     }
     issues
+}
+
+/// The Index Edit Rate rules of ST 377-1 §11.2.3 on a Track File whose
+/// header metadata reads as `regxml` ([`check_index_edit_rate`]): against
+/// the Edit Rate of its Essence Track, or, when that cannot be read, among
+/// the segments of each IndexSID. Not on IAB Track Files (`carries_iab`),
+/// which ST 2067-201 §5.7 checks; `index` reads the index table segments
+/// only when they are needed.
+pub fn check_track_file_index_edit_rate(
+    regxml: &str,
+    carries_iab: bool,
+    index: impl FnOnce() -> Option<IndexSummary>,
+    path: &Path,
+    ed: St377_1Edition,
+) -> Vec<ValidationIssue> {
+    if carries_iab {
+        return Vec::new();
+    }
+    let edit_rate = crate::mxf::sadm_track_file::read_header(regxml).and_then(|h| h.edit_rate);
+    check_index_edit_rate(edit_rate.as_deref(), index().as_ref(), path, ed)
 }
 
 /// ST 377-1 §11.2.3 Table 26: the Index Edit Rate of every index table
@@ -3876,11 +3885,11 @@ pub fn check_index_edit_rate(
     ed: St377_1Edition,
 ) -> Vec<ValidationIssue> {
     use crate::mxf::sadm_track_file::{rational, same_rate};
-    let (Some(t), Some(index)) = (edit_rate, index) else {
+    let Some(index) = index else {
         return Vec::new();
     };
-    let Some(track) = rational(t) else {
-        return Vec::new();
+    let Some((t, track)) = edit_rate.and_then(|t| Some((t, rational(t)?))) else {
+        return index_rates_differ(index, path, ed);
     };
     let off: Vec<(Option<u64>, String)> = index
         .rates
@@ -3922,6 +3931,57 @@ pub fn check_index_edit_rate(
         ed.label()
     ))
     .with_location(location)]
+}
+
+/// ST 377-1 §11.2.3 condition 7 under Table 26: the index table segments
+/// of one IndexSID give one Index Edit Rate. For a file whose Essence
+/// Track Edit Rate cannot be read; otherwise each segment is compared with
+/// that ([`check_index_edit_rate`]).
+fn index_rates_differ(
+    index: &IndexSummary,
+    path: &Path,
+    ed: St377_1Edition,
+) -> Vec<ValidationIssue> {
+    // The rates of each IndexSID, in file order, with the first segment
+    // of each.
+    type Rates = Vec<((i64, i64), u64)>;
+    let mut by_sid: std::collections::BTreeMap<u32, Rates> = std::collections::BTreeMap::new();
+    for (sid, rate, at) in &index.sid_rates {
+        by_sid.entry(*sid).or_default().push((*rate, *at));
+    }
+    let differ: Vec<(u64, String)> = by_sid
+        .into_iter()
+        .filter_map(|(sid, rates)| {
+            let second = rates.get(1)?;
+            Some((
+                second.1,
+                format!(
+                    "IndexSID {sid}: {}",
+                    rates
+                        .iter()
+                        .take(5)
+                        .map(|((n, d), _)| format!("{n}/{d}"))
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                ),
+            ))
+        })
+        .collect();
+    let Some((at, _)) = differ.first() else {
+        return Vec::new();
+    };
+    let list: Vec<String> = differ.iter().map(|(_, s)| s.clone()).collect();
+    vec![ValidationIssue::from_rule(
+        &st377_1::IndexEditRatesDiffer,
+        ed,
+        "The index table segments of one index table of this MXF file give different edit rates.",
+    )
+    .with_detail(format!(
+        "MXF {}: {}; §11.2.3, condition 7 under Table 26: all index table segments of one IndexSID have the same Edit Rate",
+        path.display(),
+        first_five(&list)
+    ))
+    .with_location(Location::at_offset(path, *at))]
 }
 
 /// Apply §5.1.3 and §5.1.4 to the Track File `r` reads.
@@ -4602,11 +4662,15 @@ mod tests {
             );
         }
         // An Open footer with header metadata is ST 2067-5
-        // FooterNotClosedComplete.
+        // FooterNotClosedComplete; its HeaderByteCount of 1 without header
+        // metadata is HeaderByteCountMismatch.
         let mut bytes = small();
         bytes[footer - 20 + 14] = 0x03;
         put64(&mut bytes, footer, 32, 1);
-        assert!(pack_codes(bytes, St377_1Edition::V2019).is_empty());
+        assert_eq!(
+            pack_codes(bytes, St377_1Edition::V2019),
+            ["ST377-1:2019:7.1/HeaderByteCountMismatch"]
+        );
         // A Generic Stream partition pack.
         let mut bytes = small();
         bytes[packs[2] - 20 + 14] = 0x11;
@@ -4849,26 +4913,33 @@ mod tests {
             parts[3].body_offset = offset;
             file(&parts)
         };
+        // The segment IndexByteCount leaves out is IndexByteCountMismatch;
+        // its copy in the index partition after it, followed by the
+        // segment of the next edit units, IndexRepeatBeforeComplete.
         for ed in [
             St377_1Edition::V2011,
             St377_1Edition::V2011Am1Am2,
             St377_1Edition::V2019,
         ] {
-            assert!(
-                pack_codes(with_segment(3 * FRAME), ed).is_empty(),
-                "{}",
-                ed.label()
+            let e = ed.label();
+            assert_eq!(
+                pack_codes(with_segment(3 * FRAME), ed),
+                [
+                    format!("ST377-1:{e}:7.1/IndexByteCountMismatch"),
+                    format!("ST377-1:{e}:11.2.1/IndexRepeatBeforeComplete"),
+                ]
+            );
+            // Still an essence partition: the BodyOffset after it is
+            // checked.
+            assert_eq!(
+                pack_codes(with_segment(2 * FRAME), ed),
+                [
+                    format!("ST377-1:{e}:7.1/IndexByteCountMismatch"),
+                    format!("ST377-1:{e}:11.2.1/IndexRepeatBeforeComplete"),
+                    format!("ST377-1:{e}:7.1/BodyOffsetDiscontinuous"),
+                ]
             );
         }
-        // Still an essence partition: the BodyOffset after it is checked.
-        in_every_edition(
-            &with_segment(2 * FRAME),
-            [
-                "ST377-1:2011:7.1/BodyOffsetDiscontinuous",
-                "ST377-1:2011-Am1-Am2:7.1/BodyOffsetDiscontinuous",
-                "ST377-1:2019:7.1/BodyOffsetDiscontinuous",
-            ],
-        );
         // ST 2067-2 and ST 2067-5 take it as an essence partition too.
         assert_eq!(
             codes(with_segment(3 * FRAME), St2067_2Edition::V2020),
@@ -4877,14 +4948,21 @@ mod tests {
         assert_eq!(ec_codes(with_segment(3 * FRAME)), ec_codes(small()));
         // Items that cannot be walked: whether essence follows is not
         // known, and neither BodySID rule is reported.
+        // The bytes that are no KLV item are KlvNotContiguous only.
         let mut parts = frame_layout(&[3, 2]);
         parts[1].essence = [vec![0xaa; 40], frames(3)].concat();
-        assert!(pack_codes(file(&parts), St377_1Edition::V2019).is_empty());
+        assert_eq!(
+            pack_codes(file(&parts), St377_1Edition::V2019),
+            ["ST377-1:2019:6.3.1/KlvNotContiguous"]
+        );
         let mut parts = frame_layout(&[3, 2]);
         parts[2].essence = vec![0xaa; 40];
         parts[2].body_sid = 1;
         parts[2].body_offset = 3 * FRAME;
-        assert!(pack_codes(file(&parts), St377_1Edition::V2019).is_empty());
+        assert_eq!(
+            pack_codes(file(&parts), St377_1Edition::V2019),
+            ["ST377-1:2019:6.3.1/KlvNotContiguous"]
+        );
     }
 
     /// ST 377-1 §7.1, §6.2.1: the IndexSID of a partition pack is that of
@@ -5074,6 +5152,7 @@ mod tests {
             v.extend_from_slice(&(data.len() as u16).to_be_bytes());
             v.extend_from_slice(data);
         };
+        item(0x3c0a, &[0x5a; 16]);
         item(0x3f0b, &[0, 0, 0, 24, 0, 0, 0, 1]);
         item(0x3f0c, &start.to_be_bytes());
         item(0x3f0d, &(offsets.len() as i64).to_be_bytes());
@@ -5934,6 +6013,7 @@ mod tests {
             v.extend_from_slice(&(data.len() as u16).to_be_bytes());
             v.extend_from_slice(data);
         };
+        item(0x3c0a, &[0x5a; 16]);
         item(0x3f0b, &[0, 0, 0, 24, 0, 0, 0, 1]);
         item(0x3f0c, &0i64.to_be_bytes());
         item(0x3f0d, &duration.to_be_bytes());
@@ -7013,5 +7093,662 @@ mod tests {
         let found = run(Some("24/1"), Some(&index(vec![(24, 1), (25, 1)])), ed);
         assert_eq!(found.len(), 1);
         assert!(found[0].message.contains("25/1"));
+    }
+
+    /// `bytes` gives exactly `rule` (`<clause>/<name>`) in every edition.
+    fn only_in_every_edition(bytes: &[u8], rule: &str) {
+        for ed in [
+            St377_1Edition::V2011,
+            St377_1Edition::V2011Am1Am2,
+            St377_1Edition::V2019,
+        ] {
+            assert_eq!(
+                pack_codes(bytes.to_vec(), ed),
+                [format!("ST377-1:{}:{rule}", ed.label())],
+                "{}",
+                ed.label()
+            );
+        }
+    }
+
+    /// ST 377-1 §6.4: an index table segment after the essence of its
+    /// partition. Not reported where ST 2067-5 PartitionMixedContent is.
+    #[test]
+    fn st377_1_items_of_a_partition_are_in_order() {
+        let mut parts = frame_layout(&[3]);
+        let offsets: Vec<u64> = (0..3).map(|i| i * FRAME).collect();
+        parts[1].essence = [frames(3), segment(0, &offsets)].concat();
+        parts[2].index = Vec::new();
+        only_in_every_edition(&file(&parts), "6.4/PartitionItemOrder");
+        // With IndexByteCount counting it, the partition holds index table
+        // segments and essence: PartitionMixedContent.
+        let mut bytes = file(&parts);
+        let v = pack_values(&bytes)[1];
+        put64(&mut bytes, v, 40, 1);
+        assert!(!pack_codes(bytes, St377_1Edition::V2019)
+            .iter()
+            .any(|c| c.ends_with("/PartitionItemOrder")));
+    }
+
+    /// ST 377-1 §6.3.4: the BER length 80h.
+    #[test]
+    fn st377_1_an_unspecified_length_is_reported() {
+        let mut parts = frame_layout(&[3, 2]);
+        let mut odd = Vec::new();
+        odd.extend_from_slice(&ESSENCE_KEY);
+        odd.push(0x80);
+        parts[3].essence = [frames(2), odd].concat();
+        only_in_every_edition(&file(&parts), "6.3.4/KlvLengthForm");
+    }
+
+    /// A constant bit rate index table segment of BodySID and IndexSID 1.
+    fn cbr_of(eubc: u32, start: i64, duration: i64) -> Vec<u8> {
+        let mut v = Vec::new();
+        let mut item = |tag: u16, data: &[u8]| {
+            v.extend_from_slice(&tag.to_be_bytes());
+            v.extend_from_slice(&(data.len() as u16).to_be_bytes());
+            v.extend_from_slice(data);
+        };
+        item(0x3c0a, &[0x5b; 16]);
+        item(0x3f0b, &[0, 0, 0, 24, 0, 0, 0, 1]);
+        item(0x3f0c, &start.to_be_bytes());
+        item(0x3f0d, &duration.to_be_bytes());
+        item(0x3f05, &eubc.to_be_bytes());
+        item(0x3f06, &1u32.to_be_bytes());
+        item(0x3f07, &1u32.to_be_bytes());
+        let mut out = Vec::new();
+        klv(&mut out, &INDEX_KEY, &v);
+        out
+    }
+
+    /// ST 377-1 §11.1.9: each appearance of a constant-size index table
+    /// segment has the same values.
+    #[test]
+    fn st377_1_copies_of_a_constant_size_segment_agree() {
+        let layout = |footer: Vec<u8>| {
+            file(&[
+                part(0x02, 0, 0, vec![], vec![]),
+                part(0x03, 1, 0, vec![], frames(3)),
+                part(0x03, 0, 0, cbr_of(FRAME as u32, 0, 3), vec![]),
+                part(0x04, 0, 0, footer, vec![]),
+            ])
+        };
+        for ed in [
+            St377_1Edition::V2011,
+            St377_1Edition::V2011Am1Am2,
+            St377_1Edition::V2019,
+        ] {
+            assert!(pack_codes(layout(cbr_of(FRAME as u32, 0, 3)), ed).is_empty());
+        }
+        only_in_every_edition(
+            &layout(cbr_of(FRAME as u32 + 1, 0, 3)),
+            "11.1.9/CbrIndexSegmentCopiesDiffer",
+        );
+    }
+
+    /// ST 377-1 §11.2.1 item 6: an index table repeated, then continued.
+    /// A Warning (contested).
+    #[test]
+    fn st377_1_an_index_table_is_complete_before_it_is_repeated() {
+        let mut parts = frame_layout(&[3, 2]);
+        let first: Vec<u64> = (0..3).map(|i| i * FRAME).collect();
+        let second: Vec<u64> = (3..5).map(|i| i * FRAME).collect();
+        // The footer repeats the whole table: no finding.
+        parts[5].index = [segment(0, &first), segment(3, &second)].concat();
+        for ed in [
+            St377_1Edition::V2011,
+            St377_1Edition::V2011Am1Am2,
+            St377_1Edition::V2019,
+        ] {
+            assert!(pack_codes(file(&parts), ed).is_empty());
+        }
+        // The second index partition repeats the first segment, and the
+        // footer goes on with edit units 3 and 4.
+        let mut parts = frame_layout(&[3, 2]);
+        parts[4].index = segment(0, &first);
+        parts[5].index = segment(3, &second);
+        only_warning_in_every_edition(&file(&parts), "11.2.1/IndexRepeatBeforeComplete");
+    }
+
+    /// ST 377-1 §11.2.3 condition 7: one Index Edit Rate per IndexSID,
+    /// checked when the Essence Track's Edit Rate is not known.
+    ///
+    /// covers: ST377-1/IndexEditRatesDiffer
+    #[test]
+    fn st377_1_segments_of_one_index_table_share_their_edit_rate() {
+        let index = IndexSummary {
+            segments: 2,
+            rates: vec![(24, 1), (25, 1)],
+            sid_rates: vec![(2, (24, 1), 100), (2, (25, 1), 200)],
+            ..IndexSummary::default()
+        };
+        for ed in [
+            St377_1Edition::V2011,
+            St377_1Edition::V2011Am1Am2,
+            St377_1Edition::V2019,
+        ] {
+            let found = check_index_edit_rate(None, Some(&index), Path::new("/v.mxf"), ed);
+            assert_eq!(
+                found.iter().map(|i| i.code.clone()).collect::<Vec<_>>(),
+                [format!(
+                    "ST377-1:{}:11.2.3/IndexEditRatesDiffer",
+                    ed.label()
+                )]
+            );
+            assert_eq!(found[0].location.offset, Some(200));
+        }
+        let ed = St377_1Edition::V2019;
+        // With the track's Edit Rate, each segment is compared with it.
+        let found = check_index_edit_rate(Some("24/1"), Some(&index), Path::new("/v.mxf"), ed);
+        assert_eq!(
+            found.iter().map(|i| i.code.as_str()).collect::<Vec<_>>(),
+            ["ST377-1:2019:11.2.3/IndexEditRateNotTrackEditRate"]
+        );
+        // Two index tables, one rate each.
+        let two = IndexSummary {
+            sid_rates: vec![(2, (24, 1), 100), (3, (25, 1), 200)],
+            ..index
+        };
+        assert!(check_index_edit_rate(None, Some(&two), Path::new("/v.mxf"), ed).is_empty());
+    }
+
+    /// Hostile index table segments: entry counts and lengths past what
+    /// the items hold, durations at the ends of the range. Nothing panics
+    /// and nothing is read past the items.
+    #[test]
+    fn st377_1_hostile_index_values_do_not_panic() {
+        let mut parts = frame_layout(&[3, 2]);
+        let offsets: Vec<u64> = (0..3).map(|i| i * FRAME).collect();
+        let mut seg = segment(i64::MAX - 1, &offsets);
+        // Index Duration i64::MIN, NIE u32::MAX.
+        let at = |seg: &[u8], tag: [u8; 2]| seg.windows(2).position(|w| w == tag).unwrap() + 4;
+        let d = at(&seg, [0x3f, 0x0d]);
+        seg[d..d + 8].copy_from_slice(&i64::MIN.to_be_bytes());
+        let e = at(&seg, [0x3f, 0x0a]);
+        seg[e..e + 4].copy_from_slice(&u32::MAX.to_be_bytes());
+        parts[2].index = seg;
+        for ed in [
+            St377_1Edition::V2011,
+            St377_1Edition::V2011Am1Am2,
+            St377_1Edition::V2019,
+        ] {
+            let _ = pack_codes(file(&parts), ed);
+        }
+    }
+
+    /// The value of local tag `tag` in the index table segment `seg`
+    /// starts here.
+    fn item_at(seg: &[u8], tag: [u8; 2]) -> usize {
+        let mut at = 20;
+        while at + 4 <= seg.len() {
+            if seg[at..at + 2] == tag {
+                return at + 4;
+            }
+            at += 4 + usize::from(u16::from_be_bytes([seg[at + 2], seg[at + 3]]));
+        }
+        panic!("no item {tag:02x?}");
+    }
+
+    /// [`small`] with the first index table segment changed by `f`.
+    fn small_with_segment(f: impl Fn(&mut Vec<u8>)) -> Vec<u8> {
+        let mut parts = frame_layout(&[3, 2]);
+        f(&mut parts[2].index);
+        file(&parts)
+    }
+
+    /// ST 377-1 §7.1: IndexByteCount one byte longer than the segment.
+    #[test]
+    fn st377_1_index_byte_count_counts_the_segments() {
+        let mut bytes = small();
+        let v = pack_values(&bytes)[2];
+        let n = u64::from_be_bytes(bytes[v + 40..v + 48].try_into().unwrap());
+        put64(&mut bytes, v, 40, n + 1);
+        only_in_every_edition(&bytes, "7.1/IndexByteCountMismatch");
+    }
+
+    /// ST 377-1 §6.3.3: two KLV Fill items in a row (a should).
+    #[test]
+    fn st377_1_fill_items_are_not_adjacent() {
+        const FILL: [u8; 16] = [
+            0x06, 0x0e, 0x2b, 0x34, 0x01, 0x01, 0x01, 0x02, 0x03, 0x01, 0x02, 0x10, 0x01, 0x00,
+            0x00, 0x00,
+        ];
+        let mut parts = frame_layout(&[3, 2]);
+        let mut fill = Vec::new();
+        klv(&mut fill, &FILL, &[0; 4]);
+        parts[3].essence = [frames(2), fill.clone(), fill].concat();
+        only_warning_in_every_edition(&file(&parts), "6.3.3/KlvFillAdjacent");
+    }
+
+    /// ST 377-1 §11.2.3 Table 26: an index table segment without its
+    /// Instance UID.
+    #[test]
+    fn st377_1_index_segments_carry_the_required_items() {
+        let bytes = small_with_segment(|seg| {
+            let at = item_at(seg, [0x3c, 0x0a]) - 4;
+            seg[at..at + 2].copy_from_slice(&[0x3c, 0x0b]);
+        });
+        only_in_every_edition(&bytes, "11.2.3/IndexSegmentItemMissing");
+    }
+
+    /// ST 377-1 §11.2.3 condition 2: Index Duration 0 without an Edit Unit
+    /// Byte Count.
+    #[test]
+    fn st377_1_variable_size_index_duration_is_its_entry_count() {
+        let bytes = small_with_segment(|seg| {
+            let at = item_at(seg, [0x3f, 0x0d]);
+            seg[at..at + 8].copy_from_slice(&0i64.to_be_bytes());
+        });
+        only_in_every_edition(&bytes, "11.2.3/IndexDurationMismatch");
+        let bytes = small_with_segment(|seg| {
+            let at = item_at(seg, [0x3f, 0x0d]);
+            seg[at..at + 8].copy_from_slice(&4i64.to_be_bytes());
+        });
+        only_in_every_edition(&bytes, "11.2.3/IndexDurationMismatch");
+    }
+
+    /// ST 377-1 §11.2.3 Table 28 condition vi: JPEG 2000 has no
+    /// inter-frame prediction.
+    #[test]
+    fn st377_1_intra_coding_has_no_prediction_flags() {
+        let bytes = small_with_segment(|seg| {
+            let at = item_at(seg, [0x3f, 0x0a]);
+            seg[at + 8 + 2] = 0xa0;
+        });
+        only_in_every_edition(&bytes, "11.2.3/IndexPredictionFlags");
+    }
+
+    /// ST 377-1 §11.2.1 item 5: one segment twice in one partition.
+    #[test]
+    fn st377_1_segments_of_a_partition_do_not_overlap() {
+        let bytes = small_with_segment(|seg| {
+            let copy = seg.clone();
+            seg.extend(copy);
+        });
+        only_in_every_edition(&bytes, "11.2.1/IndexSegmentsOverlap");
+    }
+
+    /// ST 377-1 §11.2.1 item 4: a repeat in the footer that gives edit
+    /// unit 0 another Stream Offset.
+    #[test]
+    fn st377_1_repeated_entries_give_the_same_offsets() {
+        let mut parts = frame_layout(&[3, 2]);
+        parts[5].index = segment(0, &[5, FRAME, 2 * FRAME]);
+        only_in_every_edition(&file(&parts), "11.2.1/IndexRepeatOffsetMismatch");
+        // The same offsets: no finding.
+        let mut parts = frame_layout(&[3, 2]);
+        parts[5].index = segment(0, &[0, FRAME, 2 * FRAME]);
+        assert!(pack_codes(file(&parts), St377_1Edition::V2019).is_empty());
+    }
+
+    /// ST 377-1 §11.1.9: Index Duration 9 for a clip-wrapped PCM element
+    /// of ten 6-byte edit units.
+    #[test]
+    fn st377_1_constant_size_index_duration_is_the_container_s() {
+        let mut essence = Vec::new();
+        klv(&mut essence, &ESSENCE_KEY, &[0; 60]);
+        only_in_every_edition(
+            &clip_file(WAV_CLIP, essence.clone(), cbr_of(6, 0, 9)),
+            "11.1.9/CbrIndexDurationMismatch",
+        );
+        for duration in [0, 10] {
+            assert!(pack_codes(
+                clip_file(WAV_CLIP, essence.clone(), cbr_of(6, 0, duration)),
+                St377_1Edition::V2019
+            )
+            .is_empty());
+        }
+    }
+
+    const FILL_KEY: [u8; 16] = [
+        0x06, 0x0e, 0x2b, 0x34, 0x01, 0x01, 0x01, 0x02, 0x03, 0x01, 0x02, 0x10, 0x01, 0x00, 0x00,
+        0x00,
+    ];
+    const PRIMER_KEY: [u8; 16] = [
+        0x06, 0x0e, 0x2b, 0x34, 0x02, 0x05, 0x01, 0x01, 0x0d, 0x01, 0x02, 0x01, 0x01, 0x05, 0x01,
+        0x00,
+    ];
+    const PREFACE_KEY: [u8; 16] = [
+        0x06, 0x0e, 0x2b, 0x34, 0x02, 0x53, 0x01, 0x01, 0x0d, 0x01, 0x01, 0x01, 0x01, 0x01, 0x2f,
+        0x00,
+    ];
+    /// A private (dark) KLV item: no 0d01 key.
+    const DARK_KEY: [u8; 16] = [
+        0x06, 0x0e, 0x2b, 0x34, 0x01, 0x01, 0x01, 0x01, 0x0e, 0x09, 0x01, 0x02, 0x03, 0x04, 0x00,
+        0x00,
+    ];
+
+    /// The items `keys` (each with a 4-byte value), back to back.
+    fn items(keys: &[[u8; 16]]) -> Vec<u8> {
+        let mut out = Vec::new();
+        for k in keys {
+            klv(&mut out, k, &[0; 4]);
+        }
+        out
+    }
+
+    /// [`small`] with `header` written after the header partition pack,
+    /// and HeaderByteCount `hbc`.
+    fn small_with_header(header: Vec<u8>, hbc: u64) -> Vec<u8> {
+        let mut parts = frame_layout(&[3, 2]);
+        parts[0].index = header;
+        let mut bytes = file(&parts);
+        let v = pack_values(&bytes)[0];
+        put64(&mut bytes, v, 32, hbc);
+        put64(&mut bytes, v, 40, 0);
+        put32(&mut bytes, v, 48, 0);
+        bytes
+    }
+
+    const EDITIONS: [St377_1Edition; 3] = [
+        St377_1Edition::V2011,
+        St377_1Edition::V2011Am1Am2,
+        St377_1Edition::V2019,
+    ];
+
+    /// `bytes` gives exactly `rule` in every edition, as a Warning.
+    fn only_warning_in_every_edition(bytes: &[u8], rule: &str) {
+        only_in_every_edition(bytes, rule);
+        for ed in EDITIONS {
+            let found =
+                check_partition_packs(&mut Cursor::new(bytes.to_vec()), Path::new("/v.mxf"), ed);
+            assert_eq!(
+                found[0].severity,
+                crate::Severity::Warning,
+                "{}",
+                ed.label()
+            );
+        }
+    }
+
+    /// ST 377-1 §7.1, §6.3.3: two KLV Fill items between the partition
+    /// pack and the Primer Pack. HeaderByteCount counts from the Primer
+    /// Pack; the second Fill is KlvFillAdjacent only. (The dark item is
+    /// header metadata only if the count starts after both.)
+    #[test]
+    fn st377_1_header_byte_count_starts_after_every_leading_fill() {
+        let metadata = items(&[PRIMER_KEY, PREFACE_KEY, DARK_KEY]);
+        let n = metadata.len() as u64;
+        let mut fills = items(&[FILL_KEY]);
+        klv(&mut fills, &FILL_KEY, &[0; 40]);
+        let bytes = small_with_header([fills, metadata.clone()].concat(), n);
+        only_warning_in_every_edition(&bytes, "6.3.3/KlvFillAdjacent");
+        // One Fill: nothing.
+        let metadata = items(&[PRIMER_KEY, PREFACE_KEY]);
+        let n = metadata.len() as u64;
+        let bytes = small_with_header([items(&[FILL_KEY]), metadata].concat(), n);
+        for ed in EDITIONS {
+            assert!(pack_codes(bytes.clone(), ed).is_empty(), "{}", ed.label());
+        }
+    }
+
+    /// ST 377-1 §9.1: a dark KLV item among the header metadata sets is
+    /// header metadata, which HeaderByteCount counts.
+    #[test]
+    fn st377_1_dark_items_count_as_header_metadata() {
+        let metadata = items(&[PRIMER_KEY, DARK_KEY, PREFACE_KEY]);
+        let n = metadata.len() as u64;
+        for ed in EDITIONS {
+            assert!(
+                pack_codes(small_with_header(metadata.clone(), n), ed).is_empty(),
+                "{}",
+                ed.label()
+            );
+        }
+        // A Generic Container essence element there is not.
+        let metadata = items(&[PRIMER_KEY, ESSENCE_KEY, PREFACE_KEY]);
+        let n = metadata.len() as u64;
+        only_in_every_edition(
+            &small_with_header(metadata, n),
+            "7.1/HeaderByteCountMismatch",
+        );
+    }
+
+    /// ST 377-1 §6.4: header metadata after an index table segment.
+    #[test]
+    fn st377_1_header_metadata_after_index_is_out_of_order() {
+        let mut parts = frame_layout(&[3, 2]);
+        parts[2].index.extend(items(&[PREFACE_KEY]));
+        only_in_every_edition(&file(&parts), "6.4/PartitionItemOrder");
+    }
+
+    /// ST 377-1 §11.1.9 against §11.2.1 item 3: a constant-size index
+    /// distributed over two partitions, the first segment from edit unit
+    /// 0 with the duration of its own part only. Not reported.
+    #[test]
+    fn st377_1_distributed_constant_size_index_is_not_a_duration_mismatch() {
+        let mut essence = Vec::new();
+        klv(&mut essence, &ESSENCE_KEY, &[0; 60]);
+        let bytes = file_with(
+            &[
+                part(0x02, 0, 0, vec![], vec![]),
+                part(0x03, 1, 0, vec![], essence),
+                part(0x03, 0, 0, cbr_of(6, 0, 5), vec![]),
+                part(0x04, 0, 0, cbr_of(6, 5, 5), vec![]),
+            ],
+            WAV_CLIP,
+        );
+        for ed in EDITIONS {
+            assert!(pack_codes(bytes.clone(), ed).is_empty(), "{}", ed.label());
+        }
+    }
+
+    /// ST 377-1 §11.1.9: copies compared by Edit Unit Byte Count only, and
+    /// not in an Open or Incomplete partition.
+    #[test]
+    fn st377_1_constant_size_copies_compare_the_edit_unit_size() {
+        let layout = |index: Vec<u8>, footer: Vec<u8>| {
+            file(&[
+                part(0x02, 0, 0, vec![], vec![]),
+                part(0x03, 1, 0, vec![], frames(3)),
+                part(0x03, 0, 0, index, vec![]),
+                part(0x04, 0, 0, footer, vec![]),
+            ])
+        };
+        let copies = |bytes: Vec<u8>, ed| {
+            pack_codes(bytes, ed)
+                .iter()
+                .any(|c| c.ends_with("/CbrIndexSegmentCopiesDiffer"))
+        };
+        let size = FRAME as u32;
+        for ed in EDITIONS {
+            // Index Duration 0 in one copy, 3 in the other: both allowed.
+            assert!(pack_codes(layout(cbr_of(size, 0, 0), cbr_of(size, 0, 3)), ed).is_empty());
+            // Two segments of other Index Start Positions with other sizes
+            // are no copies of each other.
+            assert!(!copies(
+                layout(cbr_of(size, 0, 1), cbr_of(size + 1, 1, 2)),
+                ed
+            ));
+        }
+        // Another size in a copy in an Open partition: not compared.
+        let mut bytes = layout(cbr_of(size + 1, 0, 3), cbr_of(size, 0, 3));
+        let v = pack_values(&bytes)[2];
+        bytes[v - 20 + 14] = 0x03;
+        assert!(!copies(bytes, St377_1Edition::V2019));
+        // Closed and complete: reported.
+        only_in_every_edition(
+            &layout(cbr_of(size + 1, 0, 3), cbr_of(size, 0, 3)),
+            "11.1.9/CbrIndexSegmentCopiesDiffer",
+        );
+    }
+
+    /// ST 377-1 §11.1.9: segments of one index table with two Edit Unit
+    /// Byte Counts are not compared with the container.
+    #[test]
+    fn st377_1_two_edit_unit_sizes_are_not_a_duration_mismatch() {
+        let mut essence = Vec::new();
+        klv(&mut essence, &ESSENCE_KEY, &[0; 60]);
+        let bytes = clip_file(
+            WAV_CLIP,
+            essence,
+            [cbr_of(6, 0, 9), cbr_of(4, 9, 1)].concat(),
+        );
+        assert!(!pack_codes(bytes, St377_1Edition::V2019)
+            .iter()
+            .any(|c| c.ends_with("/CbrIndexDurationMismatch")));
+    }
+
+    /// ST 377-1 §11.2.1 item 6: an index table distributed over the body
+    /// partitions (edit units 0 to 2), then a footer that repeats them and
+    /// goes on with 3 and 4: the footer accumulates the table.
+    #[test]
+    fn st377_1_a_footer_completing_a_distributed_index_is_no_early_repeat() {
+        let first: Vec<u64> = (0..3).map(|i| i * FRAME).collect();
+        let second: Vec<u64> = (3..5).map(|i| i * FRAME).collect();
+        let mut parts = frame_layout(&[3, 2]);
+        parts[4].index = Vec::new();
+        parts[5].index = [segment(0, &first), segment(3, &second)].concat();
+        for ed in EDITIONS {
+            assert!(pack_codes(file(&parts), ed).is_empty(), "{}", ed.label());
+        }
+    }
+
+    /// Index table segments left unread (BER local lengths): the overlap
+    /// and repeat rules stay silent, as a segment between may be missing.
+    #[test]
+    fn st377_1_unread_segments_silence_overlap_and_repeat() {
+        let first: Vec<u64> = (0..3).map(|i| i * FRAME).collect();
+        let second: Vec<u64> = (3..5).map(|i| i * FRAME).collect();
+        let mut parts = frame_layout(&[3, 2]);
+        parts[4].index = segment(0, &first);
+        let mut unread = segment(3, &second);
+        unread[5] = 0x13;
+        parts[5].index = [unread, segment(3, &second)].concat();
+        let codes = pack_codes(file(&parts), St377_1Edition::V2019);
+        assert!(
+            !codes
+                .iter()
+                .any(|c| c.ends_with("/IndexRepeatBeforeComplete")
+                    || c.ends_with("/IndexSegmentsOverlap")),
+            "{codes:?}"
+        );
+    }
+
+    /// Hostile index tables: 100 000 tiny segments, half of one index
+    /// table and half each of its own IndexSID, and 10 000 more. Every pass over them is
+    /// linear (or bounded), so this takes well under the limit even
+    /// unoptimised; a pass that compares each segment with every earlier
+    /// one takes minutes.
+    #[test]
+    fn st377_1_many_index_segments_take_linear_time() {
+        const N: u32 = 50_000;
+        let mut index = Vec::with_capacity(N as usize * 2 * 110);
+        for i in 0..N {
+            index.extend(cbr_of(6, i64::from(i), 1));
+            let mut other = cbr_of(6, 0, 1);
+            let at = item_at(&other, [0x3f, 0x06]);
+            other[at..at + 4].copy_from_slice(&(i + 2).to_be_bytes());
+            let at = item_at(&other, [0x3f, 0x0b]);
+            other[at..at + 4].copy_from_slice(&(i + 1).to_be_bytes());
+            index.extend(other);
+        }
+        // And variable-size segments of one more IndexSID, one entry each,
+        // whose entries are compared pair by pair.
+        let mut vbr = Vec::new();
+        for i in 0..10_000u64 {
+            vbr.extend(segment_of(N + 10, i as i64, &[i * 6]));
+        }
+        index.extend(vbr);
+        let mut essence = Vec::new();
+        klv(&mut essence, &ESSENCE_KEY, &[0; 60]);
+        let bytes = clip_file(WAV_CLIP, essence, index);
+        let started = std::time::Instant::now();
+        let _ = pack_codes(bytes.clone(), St377_1Edition::V2019);
+        let summary = index_summary(&mut Cursor::new(bytes)).unwrap();
+        assert_eq!(summary.segments, 2 * N as usize + 10_000);
+        assert_eq!(summary.sid_rates.len(), N as usize + 2);
+        let found = check_index_edit_rate(
+            None,
+            Some(&summary),
+            Path::new("/v.mxf"),
+            St377_1Edition::V2019,
+        );
+        assert!(found.is_empty());
+        let took = started.elapsed();
+        assert!(took.as_secs() < 10, "took {took:?}");
+    }
+
+    /// ST 377-1 §11.2.3: `index_summary` gives each (IndexSID, Index Edit
+    /// Rate) pair once, with its first segment.
+    #[test]
+    fn index_summary_gives_the_rates_of_each_index_sid() {
+        let rate = |mut seg: Vec<u8>, n: u32| {
+            let at = item_at(&seg, [0x3f, 0x0b]);
+            seg[at..at + 4].copy_from_slice(&n.to_be_bytes());
+            seg
+        };
+        let mut parts = frame_layout(&[3, 2]);
+        let offsets: Vec<u64> = (0..3).map(|i| i * FRAME).collect();
+        // IndexSID 1 at 24/1 (twice), IndexSID 2 at 25/1.
+        parts[2].index = [segment(0, &offsets), rate(segment_of(2, 0, &offsets), 25)].concat();
+        let bytes = file(&parts);
+        let s = index_summary(&mut Cursor::new(bytes.clone())).unwrap();
+        let at: Vec<u64> = s.sid_rates.iter().map(|(.., at)| *at).collect();
+        assert_eq!(
+            s.sid_rates
+                .iter()
+                .map(|(sid, r, _)| (*sid, *r))
+                .collect::<Vec<_>>(),
+            [(1, (24, 1)), (2, (25, 1))]
+        );
+        assert!(at[0] < at[1]);
+        assert_eq!(s.rates, [(24, 1), (25, 1)]);
+        // IndexSID 1 at 24/1 and 25/1.
+        parts[2].index = [segment(0, &offsets), rate(segment(0, &offsets), 25)].concat();
+        let s = index_summary(&mut Cursor::new(file(&parts))).unwrap();
+        assert_eq!(
+            s.sid_rates
+                .iter()
+                .map(|(sid, r, _)| (*sid, *r))
+                .collect::<Vec<_>>(),
+            [(1, (24, 1)), (1, (25, 1))]
+        );
+    }
+
+    /// The Index Edit Rate rules on a Track File: against the Essence
+    /// Track's Edit Rate when it can be read, else among the segments of
+    /// each IndexSID; never on IAB Track Files.
+    #[test]
+    fn track_file_index_edit_rate_falls_back_and_skips_iab() {
+        let regxml = |edit_rate: &str| {
+            format!(
+                r#"<r1:Preface xmlns:r1="http://www.smpte-ra.org/reg/395/2014/13/1/aaf" xmlns:r2="http://www.smpte-ra.org/reg/335/2012"><r2:ContentStorageObject><r1:ContentStorage><r2:Packages>
+                <r1:SourcePackage><r2:PackageTracks><r1:TimelineTrack><r2:TrackID>2</r2:TrackID>{edit_rate}</r1:TimelineTrack></r2:PackageTracks>
+                <r2:EssenceDescription><r1:WAVEPCMDescriptor><r2:LinkedTrackID>2</r2:LinkedTrackID></r1:WAVEPCMDescriptor></r2:EssenceDescription></r1:SourcePackage>
+                </r2:Packages></r1:ContentStorage></r2:ContentStorageObject></r1:Preface>"#
+            )
+        };
+        let index = || {
+            Some(IndexSummary {
+                segments: 2,
+                rates: vec![(24, 1), (25, 1)],
+                rate_at: vec![100, 200],
+                sid_rates: vec![(2, (24, 1), 100), (2, (25, 1), 200)],
+                ..IndexSummary::default()
+            })
+        };
+        let path = Path::new("/v.mxf");
+        for ed in EDITIONS {
+            let codes = |xml: &str, iab: bool| {
+                check_track_file_index_edit_rate(xml, iab, index, path, ed)
+                    .into_iter()
+                    .map(|i| i.code)
+                    .collect::<Vec<_>>()
+            };
+            let label = ed.label();
+            assert_eq!(
+                codes(&regxml("<r2:EditRate>24/1</r2:EditRate>"), false),
+                [format!(
+                    "ST377-1:{label}:11.2.3/IndexEditRateNotTrackEditRate"
+                )]
+            );
+            assert_eq!(
+                codes(&regxml(""), false),
+                [format!("ST377-1:{label}:11.2.3/IndexEditRatesDiffer")]
+            );
+            assert!(codes(&regxml(""), true).is_empty());
+            assert!(codes(&regxml("<r2:EditRate>24/1</r2:EditRate>"), true).is_empty());
+        }
     }
 }

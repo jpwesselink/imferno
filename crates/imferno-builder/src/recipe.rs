@@ -513,7 +513,11 @@ pub struct CplRecipe {
 ///   `rip/<entry>/body_sid` (value `u32:<sid>`), `rip/<entry>/swap`
 ///   (value `entry:<k>`: the two entries change places),
 ///   `index/<segment>/<tag>` (value `remove`: the item of that local tag,
-///   in hex, left out of that index table segment, from 0), or
+///   in hex, left out of that index table segment, from 0; `hex:<bytes>`:
+///   its value replaced; `patch:<offset>:<hex>`: bytes written over its
+///   value from that offset), `ber/<item>` (value `bytes:<n>`: the length
+///   field of the item written in the BER long form of n bytes in all,
+///   2 to 128; `<item>` as for `length/`), or
 ///   `primer/<tag>` (`<tag>` a local tag in hex; value `remove`: the
 ///   entry left out of every Primer Pack, the sets still using the tag;
 ///   `duplicate`: the entry listed twice; `tag:<hex>`: the entry and every
@@ -1686,6 +1690,11 @@ enum KlvChange {
     RipSwap(usize, usize),
     /// Index table segment, local tag.
     IndexItemRemove(usize, u16),
+    /// Index table segment, local tag, and the bytes written over its
+    /// value from an offset (the whole value from 0 with `hex:`).
+    IndexItemPatch(usize, u16, usize, Vec<u8>, bool),
+    /// The item, and the bytes of its BER long-form length field.
+    LongBer(String, u8),
     PartitionKey(Option<usize>, Ul),
     /// The item, the length, and whether it is that many bytes more than
     /// the item holds.
@@ -2448,6 +2457,38 @@ fn parse_mutation(m: &MutationSpec, r: &Recipe) -> Result<Mutation, RecipeError>
                         u16::from_str_radix(tag, 16).map_err(|_| bad("a local tag in hex"))?,
                     )
                 }
+                p if p.starts_with("index/") => {
+                    let (n, tag) = p["index/".len()..]
+                        .split_once('/')
+                        .ok_or_else(|| bad("index/<segment>/<local tag>"))?;
+                    let (at, bytes, whole) = if let Some(h) = v.strip_prefix("hex:") {
+                        (0, hex(h).ok_or_else(|| bad("hex bytes"))?, true)
+                    } else if let Some((at, h)) =
+                        v.strip_prefix("patch:").and_then(|x| x.split_once(':'))
+                    {
+                        (
+                            at.parse().map_err(|_| bad("patch:<offset>:<hex>"))?,
+                            hex(h).ok_or_else(|| bad("hex bytes"))?,
+                            false,
+                        )
+                    } else {
+                        return Err(bad("remove, hex:<bytes> or patch:<offset>:<hex>"));
+                    };
+                    KlvChange::IndexItemPatch(
+                        n.parse().map_err(|_| bad("index table segment number"))?,
+                        u16::from_str_radix(tag, 16).map_err(|_| bad("a local tag in hex"))?,
+                        at,
+                        bytes,
+                        whole,
+                    )
+                }
+                p if p.starts_with("ber/") => KlvChange::LongBer(
+                    symbol(&p["ber/".len()..])?,
+                    v.strip_prefix("bytes:")
+                        .and_then(|x| x.parse().ok())
+                        .filter(|n| (2..=128).contains(n))
+                        .ok_or_else(|| bad("bytes:<2 to 128>"))?,
+                ),
                 p if p.starts_with("length/") => {
                     let (more, n) = match v.strip_prefix("more:") {
                         Some(n) => (true, n),
@@ -3382,6 +3423,16 @@ fn apply(tf: &mut TrackFile, change: Change) -> Result<(), RecipeError> {
                 KlvChange::RipRemove(entry) => KlvOp::RipRemove(entry),
                 KlvChange::RipSwap(a, b) => KlvOp::RipSwap(a, b),
                 KlvChange::IndexItemRemove(segment, tag) => KlvOp::IndexItemRemove { segment, tag },
+                KlvChange::IndexItemPatch(segment, tag, at, bytes, whole) => {
+                    KlvOp::IndexItemPatch {
+                        segment,
+                        tag,
+                        at,
+                        bytes,
+                        whole,
+                    }
+                }
+                KlvChange::LongBer(s, n) => KlvOp::LongBer(sel(&s), n),
                 KlvChange::PartitionKey(n, key) => KlvOp::PartitionKey(n, key),
                 KlvChange::DeclaredLength(s, n, false) => KlvOp::DeclaredLength(sel(&s), n),
                 KlvChange::DeclaredLength(s, n, true) => KlvOp::DeclaredLengthMore(sel(&s), n),

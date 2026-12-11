@@ -558,6 +558,19 @@ pub enum KlvOp {
         segment: usize,
         tag: u16,
     },
+    /// The value of the item of local tag `tag` of index table segment
+    /// `segment` (from 0, in file order): `bytes` written over it from
+    /// byte `at`, or, when `whole`, the value replaced by `bytes`.
+    IndexItemPatch {
+        segment: usize,
+        tag: u16,
+        at: usize,
+        bytes: Vec<u8>,
+        whole: bool,
+    },
+    /// The length field of an item written in the BER long form of this
+    /// many bytes in all.
+    LongBer(Selector, u8),
     /// The key of a partition pack; `None`: the last partition.
     PartitionKey(Option<usize>, Ul),
     /// The length field of an item says `length`.
@@ -759,6 +772,60 @@ impl KlvFile {
                     ));
                 }
                 self.edit(Edit::SetValue(i, out))
+            }
+            KlvOp::IndexItemPatch {
+                segment,
+                tag,
+                at: from,
+                bytes,
+                whole,
+            } => {
+                let i = (0..self.items.len())
+                    .filter(|i| self.items[*i].kind() == ItemKind::IndexSegment)
+                    .nth(*segment)
+                    .ok_or_else(|| {
+                        format!("KLV edit: the file has no index table segment {segment}")
+                    })?;
+                let v = &self.items[i].value;
+                let mut out = Vec::with_capacity(v.len() + bytes.len());
+                let mut at = 0;
+                let mut found = false;
+                while at + 4 <= v.len() {
+                    let len = usize::from(u16::from_be_bytes([v[at + 2], v[at + 3]]));
+                    let end = (at + 4 + len).min(v.len());
+                    if u16::from_be_bytes([v[at], v[at + 1]]) == *tag && !found {
+                        found = true;
+                        let mut value = v[at + 4..end].to_vec();
+                        if *whole {
+                            value = bytes.clone();
+                        } else if from + bytes.len() <= value.len() {
+                            value[*from..from + bytes.len()].copy_from_slice(bytes);
+                        } else {
+                            return Err(format!(
+                                "KLV edit: item {tag:04x} of index table segment {segment} has {} bytes",
+                                value.len()
+                            ));
+                        }
+                        let n = u16::try_from(value.len())
+                            .map_err(|_| "KLV edit: an index item over 65535 bytes".to_string())?;
+                        out.extend_from_slice(&v[at..at + 2]);
+                        out.extend_from_slice(&n.to_be_bytes());
+                        out.extend_from_slice(&value);
+                    } else {
+                        out.extend_from_slice(&v[at..end]);
+                    }
+                    at = end;
+                }
+                if !found {
+                    return Err(format!(
+                        "KLV edit: index table segment {segment} has no item {tag:04x}"
+                    ));
+                }
+                self.edit(Edit::SetValue(i, out))
+            }
+            KlvOp::LongBer(s, n) => {
+                let i = self.select(s)?;
+                self.edit(Edit::LongBer(i, *n))
             }
             KlvOp::PartitionKey(partition, key) => {
                 let i = self.partition(*partition)?;

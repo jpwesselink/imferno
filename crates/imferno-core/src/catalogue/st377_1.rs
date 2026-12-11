@@ -499,7 +499,7 @@ pub static KlvLengthOverrun: Rule<E> = Rule {
     ],
 };
 
-const KLV_OVERRUN: &str = "Checked when the partitions of the file can be found (through the Random Index Pack, else back from the footer along PreviousPartition): the KLV items of each partition are walked by their lengths from the end of the partition pack; an item that ends past the next partition pack (past the end of the file after the last) is reported. The walk of a partition stops at bytes that do not start with an SMPTE key (06.0E.2B.34) and at a length field it cannot read (a BER length over 9 bytes). Items that end short of the next partition, leaving a gap, are not reported. An item of the header metadata or of the index tables that runs into the next partition also leaves the HeaderByteCount or IndexByteCount of its partition pack (§7.1) short of the bytes the items declare, as the counts give the bytes written; imferno does not compare those counts with the items, so that is not reported on its own.";
+const KLV_OVERRUN: &str = "Checked when the partitions of the file can be found (through the Random Index Pack, else back from the footer along PreviousPartition): the KLV items of each partition are walked by their lengths from the end of the partition pack; an item that ends past the next partition pack (past the end of the file after the last) is reported. The walk of a partition stops at bytes that do not start with an SMPTE key (06.0E.2B.34) and at a length field it cannot read (a BER length over 9 bytes). Bytes left after the last item that do not make up an item are KlvNotContiguous. An item of the header metadata or of the index tables that runs into the next partition also leaves the HeaderByteCount or IndexByteCount of its partition pack (§7.1) short of the bytes the items declare, as the counts give the bytes written; that is HeaderByteCountMismatch or IndexByteCountMismatch only when the walk reaches the partition's essence or end, which the overrun stops it from doing.";
 
 /// A rule of the Container category checked at the same clause, with the
 /// same reading, in every edition.
@@ -895,6 +895,147 @@ rule!(
     "Checked on the Primer Pack of the header partition and, when it has header metadata, of the footer partition, against Table H.1 of the edition checked, for the tags a header metadata set uses (Annex H is on the local tags of the items of sets). The version byte of the UL (byte 8) is not compared: ST 336, as the note in §6.3 says, lets KLV parsers ignore it."
 );
 
+rule!(
+    /// Bytes of a partition that are not KLV coded (§6.3.1).
+    KlvNotContiguous, Shall, "6.3.1",
+    "All data within an MXF file, except the optional Run-In, is KLV coded with no gaps (§6.3.1): bytes of a partition are not a KLV item.",
+    "Zero bytes between the end of the last header metadata set and the next partition pack, left where a KLV Fill item was shortened.",
+    "Checked as KlvLengthOverrun is: the walk of a partition stops at bytes that do not start with an SMPTE key (06.0E.2B.34), which are reported, as are fewer than 17 bytes (a key and a one-byte length) left before the next partition pack or the end of the file. An item that runs past the next partition is KlvLengthOverrun instead, and a length field of a form MXF does not allow is KlvLengthForm; the walk of that partition stops there, so bytes after it are not looked at. Bytes before the header partition pack are the Run-In (RunInPresent)."
+);
+
+rule!(
+    /// A BER length of 80h or of a long form over 9 bytes (§6.3.4).
+    KlvLengthForm, Shall, "6.3.4",
+    "MXF encoders do not use a long-form BER length of more than 9 bytes, and do not use the BER length 80h, which means unspecified length (§6.3.4): a KLV item has such a length field.",
+    "A KLV Fill item whose length field is 8Ah followed by ten bytes.",
+    "Checked on every KLV item the walk of each partition reaches (see KlvNotContiguous): the first byte of the length field is 80h, or 89h or above (a long form of more than 8 length bytes after the first). The walk of the partition stops at that item, as its length cannot be read."
+);
+
+rule!(
+    /// Two KLV Fill items next to each other (§6.3.3).
+    KlvFillAdjacent, Should, "6.3.3",
+    "KLV Fill items should not be placed adjacent to each other; contiguous KLV Fill items should be concatenated into one (§6.3.3): a KLV Fill item directly follows another.",
+    "A header partition whose header metadata ends with two KLV Fill items in a row.",
+    "Checked on every KLV item the walk of each partition reaches (see KlvNotContiguous). The fill key is recognised whatever its version byte (byte 8), as §6.3.3 asks of decoders. The single KLV Fill item §6.4 allows after the partition pack, the header metadata and each index table segment is a case of this, and is reported here only."
+);
+
+rule!(
+    /// Items of a partition out of the order of §6.4.
+    PartitionItemOrder, Shall, "6.4",
+    "The items of a Partition follow the order of §6.4: the Partition Pack, header metadata, index table segments, then essence container data: an index table segment follows essence, or header metadata follows an index table segment or essence, in one partition.",
+    "A body partition holding an index table segment after its essence elements.",
+    "Checked on the items the walk of each partition reaches (see KlvNotContiguous). The header metadata is the items HeaderByteCount covers, counted from the first item after the partition pack (after any KLV Fill there); after it, an item is essence when it is not KLV Fill, a partition pack, the Random Index Pack, an index table segment or a set or pack of the MXF file structure, header metadata or descriptive metadata (060e2b34.xxxxxxxx.0d0101, 0d0102, 0d0104). Not reported for a partition whose byte counts and essence make ST 2067-5 PartitionMixedContent report it (two of header metadata, index table segments and essence in one partition), as the item out of order is what mixes it; header metadata that only runs past HeaderByteCount, with nothing between, is HeaderByteCountMismatch."
+);
+
+rule!(
+    /// HeaderByteCount does not count the partition's header metadata
+    /// (§7.1).
+    HeaderByteCountMismatch, Shall, "7.1",
+    "HeaderByteCount is the number of bytes of the header metadata of the Partition, from the first byte of the Primer Pack key to the end of the last header metadata set, a KLV Fill item right after it included, and zero without header metadata (§7.1): a partition pack gives another count.",
+    "A header partition pack whose HeaderByteCount ends at the last header metadata set and leaves out the KLV Fill item right after it.",
+    BYTE_COUNTS
+);
+
+rule!(
+    /// IndexByteCount does not count the partition's index table segments
+    /// (§7.1).
+    IndexByteCountMismatch, Shall, "7.1",
+    "IndexByteCount is the number of bytes of the index table segments of the Partition, from the first byte of the key of the first segment to the end of the last, a KLV Fill item right after it included, and zero without index table segments (§7.1): a partition pack gives another count.",
+    "An index partition pack whose IndexByteCount is one byte more than its index table segment, so that it ends inside the footer partition pack.",
+    BYTE_COUNTS
+);
+
+const BYTE_COUNTS: &str = "Checked on each partition found (through the Random Index Pack, else back from the footer along PreviousPartition) whose items the walk reaches up to its first essence item or its end (see KlvNotContiguous), in the order of §6.4 (else PartitionItemOrder). The header metadata starts at the Primer Pack, after any KLV Fill after the pack (a second one is KlvFillAdjacent); the count has to end where an item starts, take in only header metadata and KLV Fill (within the count, every item but an index table segment, a partition pack, the Random Index Pack and a Generic Container item, 0d0103, is header metadata: §9.1 lets dark items sit among the sets), and stop neither before a header metadata set nor between the last set and a KLV Fill item right after it. A non-zero HeaderByteCount without a Primer Pack after the pack is reported, unless a header metadata set is there (PrimerPackNotFirst). The index table segments start at the first one after the header metadata and any KLV Fill; IndexByteCount is checked in the same way against index table segments and KLV Fill. A partition whose IndexByteCount is reported is not also compared for PartitionIndexSidMismatch, which reads the segments IndexByteCount gives. HeaderByteCount and IndexByteCount are reported together for a partition only through the first: a wrong HeaderByteCount leaves where the index table segments start unknown.";
+
+rule!(
+    /// An index table segment lacks a required item of Table 26
+    /// (§11.2.3).
+    IndexSegmentItemMissing, Shall, "11.2.3",
+    "The Index Table Segment is defined by Table 26, where Instance UID, Index Edit Rate, Index Start Position and Index Duration are required (§11.2.3): a segment lacks one of them.",
+    "An index table segment written without its Instance UID (local tag 3C0A).",
+    concat!("Checked on the index table segments (key 060e2b34.0253.0101.0d010201.0110) among the items the walk of each partition reaches (see KlvNotContiguous), whatever IndexByteCount says; a segment with BER local lengths (key byte 6 13h) is not read. ", "The items are found by their static local tags with a value of the size Table 26 gives (3C0A 16 bytes, 3F0B, 3F0C and 3F0D 8 bytes). IndexSID and BodySID are IndexSegmentStreamIdMissing (§11.2.1); the D/Req items (Edit Unit Byte Count, Slice Count, Index Entry Array, ExtStartOffset, VBEByteCount) are ones a decoder needs and an encoder may leave out, and are not reported.")
+);
+
+rule!(
+    /// A variable bit rate index segment's Index Duration is zero or not
+    /// its entry count (§11.2.3).
+    IndexDurationMismatch, Shall, "11.2.3",
+    "Where Edit Unit Byte Count is zero, Index Duration is the correct, non-zero value for the index table segment (§11.2.3, condition 2 under Table 26): a segment without an Edit Unit Byte Count gives Index Duration 0 or less, or another count than its index entries.",
+    "An index table segment of three index entries, Edit Unit Byte Count 0, whose Index Duration is 0.",
+    "Checked on every segment read (see IndexSegmentItemMissing) that carries Index Duration and no Edit Unit Byte Count, or 0: the duration is not above 0, or, when the segment's Index Entry Array holds the entry count it declares, it differs from that count. Each index entry is for one edit unit, the first for the Index Start Position (condition 8 under Table 26 and §11.1.4), so a segment of n entries indexes n edit units."
+);
+
+rule!(
+    /// A constant bit rate index gives another duration than its essence
+    /// (§11.1.9).
+    CbrIndexDurationMismatch, Shall, "11.1.9",
+    "Where every edit unit has one size and the Index Entry Array is left out, Edit Unit Byte Count is that size and Index Duration is 0 or the number of edit units in the essence container (§11.1.9): the Index Duration of such a segment is another number.",
+    "A clip-wrapped PCM audio Track File of 6 000 edit units of 6 bytes whose index table segment gives Index Duration 5 999.",
+    "Checked on uncompressed PCM audio Track Files (the ST 382 mappings, 060e2b34.0401010x.0d010301.0206), whose edit units have one size, on the segments of an index table that carry an Edit Unit Byte Count and no Index Entry Array, all with the same Edit Unit Byte Count, that start at edit unit 0 and give a non-zero Index Duration. The edit units of the container are the value of its one essence element divided by the Edit Unit Byte Count (clip wrapping), or, with more elements, all its essence bytes, KLV Fill included; not checked when that does not divide evenly (then the essence is not of that size: ST 2067-5 checks the audio), when the essence is encrypted, or when its items cannot be walked whole. Not checked either when another such segment of the index table starts past edit unit 0: §11.2.1 item 3 lets an index table be split into segments over several partitions, and whether the segment from edit unit 0 then gives the duration of the container or of its own part is not settled. Other essence is left to ST 2067-5 (AudioIndexNotVariable, DataNotClipOrFrameWrapped)."
+);
+
+rule!(
+    /// Copies of a constant bit rate index table segment differ (§11.1.9).
+    CbrIndexSegmentCopiesDiffer, Shall, "11.1.9",
+    "Index table segments of a constant edit unit size may appear in any relevant partition, but each appearance has identical values (§11.1.9): two such segments of one index table and one Index Start Position give another Edit Unit Byte Count.",
+    "A header partition index table segment with Edit Unit Byte Count 6 repeated in the footer partition with Edit Unit Byte Count 4.",
+    "Checked on the segments read (see IndexSegmentItemMissing) that carry a non-zero Edit Unit Byte Count and no Index Entry Array: each is compared with the first earlier one of the same IndexSID and Index Start Position. Only the Edit Unit Byte Count, the size of an edit unit, is compared: §11.1.9 itself allows Index Duration 0 or the edit units of the container, so two copies may differ there, and the Index Edit Rate is IndexEditRateNotTrackEditRate or IndexEditRatesDiffer. Segments in an Open or Incomplete partition (partition status 01h to 03h), whose values may still change, are not compared."
+);
+
+rule!(
+    /// Index entries set prediction flags for a coding without
+    /// inter-frame prediction (§11.2.3).
+    IndexPredictionFlags, Shall, "11.2.3",
+    "The forward and backward prediction flags of an Index Entry are set to zero if the compression scheme of the indexed essence does not define inter-frame prediction (§11.2.3, condition vi under Table 28): an index entry of such essence has bit 5 or bit 4 of its Flags set.",
+    "A JPEG 2000 picture Track File whose index entry for edit unit 0 gives Flags A0h (random access, forward prediction).",
+    "Checked on the Index Entries of the segments read (see IndexSegmentItemMissing) when every essence container label of the header partition pack names a coding without inter-frame prediction: JPEG 2000 (ST 422, 0d010301.020c), ACES (0219), ProRes (021c), FFV1 (0223), uncompressed PCM audio (0206), IAB (021d) or timed text (0213). Other codings, and encrypted essence (whose label does not name the coding), are not checked."
+);
+
+rule!(
+    /// Index table segments of one index table overlap within a partition
+    /// (§11.2.1).
+    IndexSegmentsOverlap, Shall, "11.2.1",
+    "The Start Positions of consecutive Index Table Segments increase such that adjacent segments do not overlap, and a repetition of an Index Table starts in a new Partition (§11.2.1, items 5 and 6): in one partition, an index table segment starts before the one before it, of the same IndexSID, ends.",
+    "An index partition holding the same index table segment twice.",
+    "Checked on the segments read (see IndexSegmentItemMissing) that carry Index Start Position and a known extent: Index Duration above 0, or 0 with an Edit Unit Byte Count and no Index Entry Array (every edit unit from the start). Segments in different partitions may index the same edit units again: a repetition of the index table, which IndexRepeatBeforeComplete checks. Not reported when an index table segment of the file could not be read (BER local lengths, more than 256 MiB of segments, or unreadable): the segment between may be the one missing."
+);
+
+/// An index table is continued after a repetition of it began
+/// (§11.2.1); a Warning, as whether one repeated segment starts a
+/// repetition of the index table is not settled.
+pub static IndexRepeatBeforeComplete: Rule<E> = Rule {
+    name: "IndexRepeatBeforeComplete",
+    category: Category::Container,
+    description: "If an Index Table is repeated, the previous Index Table is completed before the repetition starts (§11.2.1, item 6): an index table segment indexes edit units no segment indexed before, after a segment that only repeats edit units already indexed.",
+    example: Some("Index table segments for edit units 0-99 and 100-199, a repetition of 0-199 in the next partition, then a segment for 200-299."),
+    editions: &[
+        checked(E::V2011, "11.2.1", Shall).severity(Severity::Warning).reason(REPEAT_REASON).interpret(REPEAT, None),
+        checked(E::V2011Am1Am2, "11.2.1", Shall).severity(Severity::Warning).reason(REPEAT_REASON).interpret(REPEAT, None),
+        checked(E::V2019, "11.2.1", Shall).severity(Severity::Warning).reason(REPEAT_REASON).interpret(REPEAT, None),
+    ],
+};
+
+const REPEAT_REASON: &str = "Contested: item 6 speaks of repeating the Index Table, while item 1 lets an Index Table Segment be repeated on its own; whether one segment repeated before the table is complete starts a repetition of the table is not settled.";
+
+const REPEAT: &str = "Checked per IndexSID on the segments of IndexSegmentsOverlap, in file order. A segment whose edit units were all indexed before is a repetition; a segment that indexes edit units no earlier segment did after such a repetition shows that the table repeated was not complete. A segment that repeats earlier edit units and goes on past them is not a repetition: item 1 lets a repeated segment accumulate the segments before it. Nor are the segments of one partition that repeat earlier edit units and then go on: the partition accumulates the table (a footer completing an index table distributed over the body partitions). Reported once per repetition; not reported when an index table segment could not be read (see IndexSegmentsOverlap).";
+
+rule!(
+    /// A repeated edit unit gets two byte offsets (§11.2.1).
+    IndexRepeatOffsetMismatch, Shall, "11.2.1",
+    "MXF encoders ensure that, for each repeated edit unit offset within the file, the byte offset of each repeated indexed essence element is identical (§11.2.1, item 4): two index table segments of one IndexSID give one edit unit different Stream Offsets.",
+    "A timed text index table segment repeated in the footer partition whose index entry for edit unit 0 gives Stream Offset 5 where the first gives 0.",
+    "Checked on the Index Entries of the segments of IndexSegmentsOverlap: for each pair of segments of one IndexSID whose edit units overlap, the Stream Offsets of the edit units both give are compared, and the first that differs is reported per pair. Slice offsets and PosTable entries are not read. At most 20 000 000 entries, and pairs of segments, are compared per file."
+);
+
+rule!(
+    /// Index table segments of one IndexSID give different Index Edit
+    /// Rates (§11.2.3).
+    IndexEditRatesDiffer, Shall, "11.2.3",
+    "All Index Table Segments with the same IndexSID have the same Edit Rate (§11.2.3, condition 7 under Table 26): two segments of one IndexSID give different Index Edit Rates.",
+    "Two index table segments of IndexSID 2, one with Index Edit Rate 24/1 and one with 25/1, in a Track File whose essence track gives no Edit Rate.",
+    "Checked only when the Edit Rate of the Essence Track of the top-level File Package cannot be read: otherwise every segment is compared with it (IndexEditRateNotTrackEditRate, or ST 2067-201 IndexEditRateMismatch for IAB Track Files), which reports a segment of another rate, so this rule does not. Not checked on IAB Track Files."
+);
+
 /// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[
     &NotMxf,
@@ -966,4 +1107,19 @@ pub static ALL: &[&dyn AnyRule] = &[
     &LocalTagZero,
     &StaticLocalTagUnknown,
     &StaticLocalTagMismatch,
+    &KlvNotContiguous,
+    &KlvLengthForm,
+    &KlvFillAdjacent,
+    &PartitionItemOrder,
+    &HeaderByteCountMismatch,
+    &IndexByteCountMismatch,
+    &IndexSegmentItemMissing,
+    &IndexDurationMismatch,
+    &CbrIndexDurationMismatch,
+    &CbrIndexSegmentCopiesDiffer,
+    &IndexPredictionFlags,
+    &IndexSegmentsOverlap,
+    &IndexRepeatBeforeComplete,
+    &IndexRepeatOffsetMismatch,
+    &IndexEditRatesDiffer,
 ];

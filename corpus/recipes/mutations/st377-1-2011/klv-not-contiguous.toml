@@ -1,0 +1,26 @@
+format = 5
+name = "klv-not-contiguous"
+case = "mutations/st377-1-2011/klv-not-contiguous"
+seed = 5
+description = "The App #2E 2020 base package with one change: in the picture Track File, the length field of the first KLV Fill item says 8072 bytes. This breaks ST 377-1:2011 §6.3.1 (klv not contiguous), reported as an error."
+expect = "ST377-1:2011:6.3.1/KlvNotContiguous Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/klv/length/fill"
+value = "u64:8072"

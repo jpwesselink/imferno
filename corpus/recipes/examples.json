@@ -1792,6 +1792,149 @@
     },
     {
       "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the HeaderByteCount of the header partition's partition pack is set to 4154. This breaks ST 377-1:2011 §7.1 (header byte count mismatch), reported as an error.",
+      "expected": {
+        "code": "ST377-1:2011:7.1/HeaderByteCountMismatch",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/header-byte-count-mismatch",
+      "rule": "HeaderByteCount is the number of bytes of the header metadata of the Partition, from the first byte of the Primer Pack key to the end of the last header metadata set, a KLV Fill item right after it included, and zero without header metadata (§7.1): a partition pack gives another count.",
+      "standard": "ST 377-1:2011",
+      "title": "Header byte count mismatch"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the IndexByteCount of partition 3's partition pack is set to 174. This breaks ST 377-1:2011 §7.1 (index byte count mismatch), reported as an error.",
+      "expected": {
+        "code": "ST377-1:2011:7.1/IndexByteCountMismatch",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/index-byte-count-mismatch",
+      "rule": "IndexByteCount is the number of bytes of the index table segments of the Partition, from the first byte of the key of the first segment to the end of the last, a KLV Fill item right after it included, and zero without index table segments (§7.1): a partition pack gives another count.",
+      "standard": "ST 377-1:2011",
+      "title": "Index byte count mismatch"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the length field of the first KLV Fill item says 8072 bytes. This breaks ST 377-1:2011 §6.3.1 (klv not contiguous), reported as an error.",
+      "expected": {
+        "code": "ST377-1:2011:6.3.1/KlvNotContiguous",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/klv-not-contiguous",
+      "rule": "All data within an MXF file, except the optional Run-In, is KLV coded with no gaps (§6.3.1): bytes of a partition are not a KLV item.",
+      "standard": "ST 377-1:2011",
+      "title": "Klv not contiguous"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the length field of the first KLV Fill item is written in 10 bytes. This breaks ST 377-1:2011 §6.3.4 (klv length form), reported as an error.",
+      "expected": {
+        "code": "ST377-1:2011:6.3.4/KlvLengthForm",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/klv-length-form",
+      "rule": "MXF encoders do not use a long-form BER length of more than 9 bytes, and do not use the BER length 80h, which means unspecified length (§6.3.4): a KLV item has such a length field.",
+      "standard": "ST 377-1:2011",
+      "title": "Klv length form"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the fill set is written twice. This goes against ST 377-1:2011 §6.3.3 (klv fill adjacent); imferno reports it as a warning.",
+      "expected": {
+        "code": "ST377-1:2011:6.3.3/KlvFillAdjacent",
+        "severity": "Warning"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/klv-fill-adjacent",
+      "rule": "KLV Fill items should not be placed adjacent to each other; contiguous KLV Fill items should be concatenated into one (§6.3.3): a KLV Fill item directly follows another.",
+      "standard": "ST 377-1:2011",
+      "title": "Klv fill adjacent"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the Instance UID item is left out of index table segment 1. This breaks ST 377-1:2011 §11.2.3 (index segment item missing), reported as an error.",
+      "expected": {
+        "code": "ST377-1:2011:11.2.3/IndexSegmentItemMissing",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/index-segment-item-missing",
+      "rule": "The Index Table Segment is defined by Table 26, where Instance UID, Index Edit Rate, Index Start Position and Index Duration are required (§11.2.3): a segment lacks one of them.",
+      "standard": "ST 377-1:2011",
+      "title": "Index segment item missing"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the Index Duration item of index table segment 1 is set to 0000000000000000h. This breaks ST 377-1:2011 §11.2.3 (index duration mismatch), reported as an error.",
+      "expected": {
+        "code": "ST377-1:2011:11.2.3/IndexDurationMismatch",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/index-duration-mismatch",
+      "rule": "Where Edit Unit Byte Count is zero, Index Duration is the correct, non-zero value for the index table segment (§11.2.3, condition 2 under Table 26): a segment without an Edit Unit Byte Count gives Index Duration 0 or less, or another count than its index entries.",
+      "standard": "ST 377-1:2011",
+      "title": "Index duration mismatch"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the audio Track File, the Index Duration item of index table segment 1 is set to 000000000000176fh. This breaks ST 377-1:2011 §11.1.9 (cbr index duration mismatch), reported as an error.",
+      "expected": {
+        "code": "ST377-1:2011:11.1.9/CbrIndexDurationMismatch",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/cbr-index-duration-mismatch",
+      "rule": "Where every edit unit has one size and the Index Entry Array is left out, Edit Unit Byte Count is that size and Index Duration is 0 or the number of edit units in the essence container (§11.1.9): the Index Duration of such a segment is another number.",
+      "standard": "ST 377-1:2011",
+      "title": "Cbr index duration mismatch"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, bytes a0h are written over the Index Entry Array item of index table segment 1 from its byte 10. This breaks ST 377-1:2011 §11.2.3 (index prediction flags), reported as an error.",
+      "expected": {
+        "code": "ST377-1:2011:11.2.3/IndexPredictionFlags",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/index-prediction-flags",
+      "rule": "The forward and backward prediction flags of an Index Entry are set to zero if the compression scheme of the indexed essence does not define inter-frame prediction (§11.2.3, condition vi under Table 28): an index entry of such essence has bit 5 or bit 4 of its Flags set.",
+      "standard": "ST 377-1:2011",
+      "title": "Index prediction flags"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the IndexTableSegment set is written twice. This breaks ST 377-1:2011 §11.2.1 (index segments overlap), reported as an error.",
+      "expected": {
+        "code": "ST377-1:2011:11.2.1/IndexSegmentsOverlap",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/index-segments-overlap",
+      "rule": "The Start Positions of consecutive Index Table Segments increase such that adjacent segments do not overlap, and a repetition of an Index Table starts in a new Partition (§11.2.1, items 5 and 6): in one partition, an index table segment starts before the one before it, of the same IndexSID, ends.",
+      "standard": "ST 377-1:2011",
+      "title": "Index segments overlap"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the timed text Track File, bytes 0000000000000005h are written over the Index Entry Array item of index table segment 2 from its byte 11. This breaks ST 377-1:2011 §11.2.1 (index repeat offset mismatch), reported as an error.",
+      "expected": {
+        "code": "ST377-1:2011:11.2.1/IndexRepeatOffsetMismatch",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/index-repeat-offset-mismatch",
+      "rule": "MXF encoders ensure that, for each repeated edit unit offset within the file, the byte offset of each repeated indexed essence element is identical (§11.2.1, item 4): two index table segments of one IndexSID give one edit unit different Stream Offsets.",
+      "standard": "ST 377-1:2011",
+      "title": "Index repeat offset mismatch"
+    },
+    {
+      "base": "presets/app2e2020-base",
       "description": "The App #2E 2020 base package with one change: in the picture Track File, the operational pattern is set to the UL 060e2b34.04010101.0d010201.01020100. This breaks ST 2067-2:2020 §5.1.1 (operational pattern not OP1A), reported as an error.",
       "expected": {
         "code": "ST2067-2:2020:5.1.1/OperationalPatternNotOP1A",

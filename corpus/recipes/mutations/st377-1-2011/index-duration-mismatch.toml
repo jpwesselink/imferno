@@ -1,0 +1,26 @@
+format = 5
+name = "index-duration-mismatch"
+case = "mutations/st377-1-2011/index-duration-mismatch"
+seed = 5
+description = "The App #2E 2020 base package with one change: in the picture Track File, the Index Duration item of index table segment 1 is set to 0000000000000000h. This breaks ST 377-1:2011 §11.2.3 (index duration mismatch), reported as an error."
+expect = "ST377-1:2011:11.2.3/IndexDurationMismatch Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/klv/index/0/3f0d"
+value = "hex:0000000000000000"

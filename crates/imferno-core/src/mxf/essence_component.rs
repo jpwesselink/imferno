@@ -108,6 +108,8 @@ struct Descriptor {
     sample_rate: Option<String>,
     audio_sample_rate: Option<String>,
     container: Option<String>,
+    /// ContainerDuration (RegXML EssenceLength).
+    container_duration: Option<String>,
     /// FrameLayout is SeparateFields: two fields per content package.
     separate_fields: bool,
 }
@@ -432,12 +434,13 @@ pub fn analyse(regxml: &str) -> HeaderFacts {
                             d.separate_fields = value.trim() == "SeparateFields";
                         }
                     }
-                    "SampleRate" | "AudioSampleRate" | "ContainerFormat"
+                    "SampleRate" | "AudioSampleRate" | "ContainerFormat" | "EssenceLength"
                         if up(&stack, 1) == "EssenceDescription" =>
                     {
                         if let Some(d) = package.as_mut().and_then(|p| p.descriptor.as_mut()) {
                             match name.as_str() {
                                 "SampleRate" => d.sample_rate = Some(value),
+                                "EssenceLength" => d.container_duration = Some(value),
                                 "ContainerFormat" => {
                                     out.labels.push(value.clone());
                                     d.container = Some(value);
@@ -663,6 +666,107 @@ pub fn check_durations(
         );
     }
     issues
+}
+
+/// ST 377-1 §9.5.5: the Container Duration of the File Descriptor of the
+/// top-level File Package counts the edit units of its essence, compared
+/// with the edit units the index tables index (`indexed`: count and
+/// index edit rate, see [`crate::mxf::partitions::indexed_edit_units`])
+/// when the essence track runs at the index edit rate. A count in units
+/// of the descriptor's Sample Rate is accepted too. When the track's
+/// Sequence Duration gives the same value, ST 2067-5 DurationNotAccurate
+/// ([`check_durations`]) reports the index tables instead.
+pub fn check_container_duration(
+    regxml: &str,
+    indexed: Option<(i64, (i64, i64))>,
+    path: &Path,
+    ed: St377_1Edition,
+) -> Vec<ValidationIssue> {
+    let Some((count, (rn, rd))) = indexed else {
+        return Vec::new();
+    };
+    if rn <= 0 || rd <= 0 || count < 0 {
+        return Vec::new();
+    }
+    let index_rate = rational(&format!("{rn}/{rd}"));
+    let facts = analyse(regxml);
+    let Some(p) = facts.top_level().next() else {
+        return Vec::new();
+    };
+    let Some(d) = p
+        .descriptor
+        .as_ref()
+        .filter(|d| d.class != "MultipleDescriptor")
+    else {
+        return Vec::new();
+    };
+    let Some(duration) = d
+        .container_duration
+        .as_deref()
+        .and_then(|v| v.trim().parse::<i64>().ok())
+    else {
+        return Vec::new();
+    };
+    let Some(track) = p
+        .tracks
+        .iter()
+        .find(|t| t.is_essence() && t.edit_rate.as_deref().and_then(rational) == index_rate)
+    else {
+        return Vec::new();
+    };
+    if duration == count {
+        return Vec::new();
+    }
+    // The same count in units of the Sample Rate.
+    if let (Some((sn, sd)), Some((en, ed_))) = (
+        d.sample_rate.as_deref().and_then(rational),
+        track.edit_rate.as_deref().and_then(rational),
+    ) {
+        // Rates too large to scale by are not checked.
+        let Some(scaled) = u128::from(count as u64)
+            .checked_mul(u128::from(sn))
+            .and_then(|v| v.checked_mul(u128::from(ed_)))
+        else {
+            return Vec::new();
+        };
+        let unit = u128::from(sd) * u128::from(en);
+        if unit > 0 && scaled % unit == 0 && u128::try_from(duration).ok() == Some(scaled / unit) {
+            return Vec::new();
+        }
+    }
+    // The track says the same: the index tables are what differ.
+    if track
+        .duration
+        .as_deref()
+        .and_then(|v| v.trim().parse::<i64>().ok())
+        == Some(duration)
+    {
+        return Vec::new();
+    }
+    vec![ValidationIssue::from_rule(
+        &st377_1::ContainerDurationMismatch,
+        ed,
+        format!(
+            "The essence descriptor of this MXF file gives a duration of {duration}, but its index tables index {count} edit units."
+        ),
+    )
+    .with_detail(format!(
+        "MXF file at {}: {} ContainerDuration {duration}; the index tables index {count} edit units at {rn}/{rd}; §9.5.5: Container Duration counts the edit units from the first to the last non-empty essence element",
+        path.display(),
+        d.class
+    ))
+    .with_location(Location::mxf_set(path, named(&d.class, d.instance.as_deref())))]
+}
+
+/// The (BodySID, IndexSID) of every Essence Container Data set of the
+/// RegXML, `None` for a value absent or not a number.
+pub fn essence_container_data_sids(regxml: &str) -> Vec<(Option<u32>, Option<u32>)> {
+    let sid = |s: &Option<String>| s.as_deref().and_then(|v| v.trim().parse::<u32>().ok());
+    analyse(regxml)
+        .essence_data
+        .iter()
+        .map(|d| (sid(&d.body_sid), sid(&d.index_sid)))
+        .collect()
 }
 
 /// Apply the header metadata rules of ST 2067-5 `ed` to the RegXML of the
@@ -3262,6 +3366,76 @@ mod tests {
             ..Doc::default()
         };
         assert_eq!(d.codes(), Vec::<String>::new());
+    }
+
+    /// ST 377-1 §9.5.5: the Container Duration of the File Descriptor
+    /// counts the edit units the index tables index. Every edition.
+    #[test]
+    fn st377_1_container_duration_matches_the_index_tables() {
+        let doc = |rate: &str, duration: &str| Doc {
+            descriptor: format!(
+                "<r0:RGBADescriptor><r1:SampleRate>{rate}</r1:SampleRate>\
+                 <r1:EssenceLength>{duration}</r1:EssenceLength>\
+                 <r1:ContainerFormat>{RGBA_FRAME}</r1:ContainerFormat></r0:RGBADescriptor>"
+            ),
+            ..Doc::default()
+        };
+        let codes = |d: &Doc, indexed, ed| {
+            check_container_duration(&d.xml(), indexed, Path::new("a.mxf"), ed)
+                .into_iter()
+                .map(|i| i.code)
+                .collect::<Vec<_>>()
+        };
+        // The track's Sequence Duration is 24.
+        let index = Some((24, (24, 1)));
+        assert!(codes(&doc("24/1", "24"), index, St377_1Edition::V2011).is_empty());
+        for (ed, code) in [
+            (
+                St377_1Edition::V2011,
+                "ST377-1:2011:9.5.5/ContainerDurationMismatch",
+            ),
+            (
+                St377_1Edition::V2011Am1Am2,
+                "ST377-1:2011-Am1-Am2:9.5.5/ContainerDurationMismatch",
+            ),
+            (
+                St377_1Edition::V2019,
+                "ST377-1:2019:9.5.5/ContainerDurationMismatch",
+            ),
+        ] {
+            assert_eq!(codes(&doc("24/1", "25"), index, ed), [code]);
+        }
+        // The index tables disagree with the Sequence Duration too: that
+        // is ST 2067-5 DurationNotAccurate.
+        assert!(codes(
+            &doc("24/1", "24"),
+            Some((23, (24, 1))),
+            St377_1Edition::V2019
+        )
+        .is_empty());
+        // A count in units of the Sample Rate (two fields per frame).
+        assert!(codes(&doc("48/1", "48"), index, St377_1Edition::V2019).is_empty());
+        // Rates whose product overflows are not checked.
+        let huge = "9223372036854775807/9223372036854775806";
+        let d = Doc {
+            fp_tracks: track(PICTURE, huge),
+            ..doc("18446744073709551615/1", "25")
+        };
+        assert!(codes(
+            &d,
+            Some((i64::MAX, (i64::MAX, i64::MAX - 1))),
+            St377_1Edition::V2019
+        )
+        .is_empty());
+        // No ContainerDuration, or an index at another edit rate.
+        let none = Doc::default();
+        assert!(codes(&none, index, St377_1Edition::V2019).is_empty());
+        assert!(codes(
+            &doc("24/1", "25"),
+            Some((24, (25, 1))),
+            St377_1Edition::V2019
+        )
+        .is_empty());
     }
 
     /// §5.3 Sequence and SourceClip: known durations are accurate.

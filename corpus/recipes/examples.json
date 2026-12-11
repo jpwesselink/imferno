@@ -1146,6 +1146,282 @@
     },
     {
       "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, partition 3's partition pack gets the key of a Closed Complete header partition pack (060e2b34.02050101.0d010201.01020400). This breaks ST 377-1:2011 §6.2.5 (header partition not single), reported as an error.",
+      "expected": {
+        "code": "ST377-1:2011:6.2.5/HeaderPartitionNotSingle",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/header-partition-not-single",
+      "rule": "An MXF file has one Header Partition only (§6.2.5): a partition after the first carries a header partition pack.",
+      "standard": "ST 377-1:2011",
+      "title": "Header partition not single"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, partition 3's partition pack gets the key of a Closed Complete footer partition pack (060e2b34.02050101.0d010201.01040400). This breaks ST 377-1:2011 §6.2.7 (footer partition not last), reported as an error.",
+      "expected": {
+        "code": "ST377-1:2011:6.2.7/FooterPartitionNotLast",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/footer-partition-not-last",
+      "rule": "The Footer Partition, when present, is the last Partition of the file, and a file has at most one (§6.2.7): a footer partition pack is followed by another partition pack.",
+      "standard": "ST 377-1:2011",
+      "title": "Footer partition not last"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, partition 2's partition pack gets the key of a Closed Complete body partition pack (060e2b34.02050101.0d010201.01030401). This breaks ST 377-1:2011 §7.1 (partition pack key invalid), reported as an error.",
+      "expected": {
+        "code": "ST377-1:2011:7.1/PartitionPackKeyInvalid",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/partition-pack-key-invalid",
+      "rule": "The key of a Partition Pack has the value Table 4 gives, with the Partition Status Tables 6 to 8 allow for its kind (§7.1): a partition pack key has another Structure Designator, Partition Status or reserved byte.",
+      "standard": "ST 377-1:2011",
+      "title": "Partition pack key invalid"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, partition 2's partition pack gets the key of the UL 060e2b34.02050101.0d010201.01030500. This goes against ST 377-1:2011 §7.3.1 (partition status unknown); imferno reports it as a warning.",
+      "expected": {
+        "code": "ST377-1:2011:7.3.1/PartitionStatusUnknown",
+        "severity": "Warning"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/partition-status-unknown",
+      "rule": "Byte 15 of a Body Partition Pack key gives the Partition Status, 01h to 04h (§7.3.1 Table 7); by the text under Table 4, other MXF standards that define other types of partitions may define additional values: a body partition pack key gives a value that is neither, as far as imferno knows.",
+      "standard": "ST 377-1:2011",
+      "title": "Partition status unknown"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, entries 2 and 3 of the Random Index Pack change places. This breaks ST 377-1:2011 §12.2 (random index pack order), reported as an error.",
+      "expected": {
+        "code": "ST377-1:2011:12.2/RandomIndexPackOrder",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/random-index-pack-order",
+      "rule": "The pairs of the Random Index Pack are stored in ascending Byte Offset order (§12.2): a pair gives an offset that is not above the one before it.",
+      "standard": "ST 377-1:2011",
+      "title": "Random index pack order"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the Minor Version of partition 3's partition pack is set to 2. This breaks ST 377-1:2011 §7.1 (partition version mismatch), reported as an error.",
+      "expected": {
+        "code": "ST377-1:2011:7.1/PartitionVersionMismatch",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/partition-version-mismatch",
+      "rule": "Major Version and Minor Version are the same in every Partition Pack of a file (§7.1): a partition pack gives another version than the header partition pack.",
+      "standard": "ST 377-1:2011",
+      "title": "Partition version mismatch"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with these changes: in the picture Track File, the Major Version of the header partition's partition pack is set to 2; the Major Version of partition 2's partition pack is set to 2; the Major Version of partition 3's partition pack is set to 2; the Major Version of the last partition's partition pack is set to 2. This breaks ST 377-1:2011 §7.1 (partition major version), reported as an error.",
+      "expected": {
+        "code": "ST377-1:2011:7.1/PartitionMajorVersion",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/partition-major-version",
+      "rule": "The Major Version of a Partition Pack is set to 0001h (§7.1 Table 5): the header partition pack gives another value.",
+      "standard": "ST 377-1:2011",
+      "title": "Partition major version"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with these changes: in the picture Track File, the Minor Version of the header partition's partition pack is set to 2; the Minor Version of partition 2's partition pack is set to 2; the Minor Version of partition 3's partition pack is set to 2; the Minor Version of the last partition's partition pack is set to 2. This goes against ST 377-1:2011 §7.1 (partition minor version); imferno reports it as a warning.",
+      "expected": {
+        "code": "ST377-1:2011:7.1/PartitionMinorVersion",
+        "severity": "Warning"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/partition-minor-version",
+      "rule": "The Minor Version of a Partition Pack is set to 0003h (§7.1 Table 5): the header partition pack gives another value.",
+      "standard": "ST 377-1:2011",
+      "title": "Partition minor version"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the Operational Pattern qualifier (byte 15) of the last partition's partition pack is set to 9. This breaks ST 377-1:2011 §7.1 (partition operational pattern mismatch), reported as an error.",
+      "expected": {
+        "code": "ST377-1:2011:7.1/PartitionOperationalPatternMismatch",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/partition-operational-pattern-mismatch",
+      "rule": "The Operational Pattern item of a Partition Pack is the UL of the Operational Pattern of the file (§7.1): a body or footer partition pack names another one than the header partition pack.",
+      "standard": "ST 377-1:2011",
+      "title": "Partition operational pattern mismatch"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the FooterPartition of the last partition's partition pack is set to 1. This breaks ST 377-1:2011 §7.1 (footer partition offset), reported as an error.",
+      "expected": {
+        "code": "ST377-1:2011:7.1/FooterPartitionOffset",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/footer-partition-offset",
+      "rule": "FooterPartition gives the byte offset of the Footer Partition from the start of the Header Partition, set by the rules for each kind of Partition Pack (§7.1): a partition pack gives another value.",
+      "standard": "ST 377-1:2011",
+      "title": "Footer partition offset"
+    },
+    {
+      "base": "presets/app2v2013-base",
+      "description": "The App #2 2013 base package with one change: in the picture Track File, the FooterPartition of partition 2's partition pack is set to 0. This goes against ST 377-1:2011-Am1-Am2 §6.2.7 (closed partition footer partition zero); imferno reports it as a warning.",
+      "expected": {
+        "code": "ST377-1:2011-Am1-Am2:6.2.7/ClosedPartitionFooterPartitionZero",
+        "severity": "Warning"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011-am1-am2/closed-partition-footer-partition-zero",
+      "rule": "Any Closed Partition Pack indicates the presence and location of the Footer Partition by a non-zero FooterPartition (§6.2.7): a Closed header or body partition pack gives 0 although the file has a footer partition.",
+      "standard": "ST 377-1:2011-Am1-Am2",
+      "title": "Closed partition footer partition zero"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the BodySID of the last partition's partition pack is set to 1. This breaks ST 377-1:2011 §7.4.2 (footer partition body not zero), reported as an error.",
+      "expected": {
+        "code": "ST377-1:2011:7.4.2/FooterPartitionBodyNotZero",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/footer-partition-body-not-zero",
+      "rule": "BodyOffset and BodySID of the Footer Partition Pack are zero, as a footer holds no Essence Container (§7.4.2): the footer partition pack gives another value.",
+      "standard": "ST 377-1:2011",
+      "title": "Footer partition body not zero"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the BodySID of partition 3's partition pack is set to 1. This breaks ST 377-1:2011 §7.1 (body sid without essence), reported as an error.",
+      "expected": {
+        "code": "ST377-1:2011:7.1/BodySidWithoutEssence",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/body-sid-without-essence",
+      "rule": "BodySID is zero when the Partition holds no Essence Container data (§7.1): a header or body partition pack gives a BodySID but no essence follows its header metadata and index table segments.",
+      "standard": "ST 377-1:2011",
+      "title": "Body sid without essence"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the BodySID of partition 2's partition pack is set to 0. This breaks ST 377-1:2011 §7.1 (essence without body sid), reported as an error.",
+      "expected": {
+        "also": [
+          "IMFERNO:Mxf/CodestreamNotChecked"
+        ],
+        "code": "ST377-1:2011:7.1/EssenceWithoutBodySid",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/essence-without-body-sid",
+      "rule": "BodySID gives the Stream ID of the Essence Container in the Partition, non-zero when it holds Essence Container data (§7.1): essence follows a header or body partition pack whose BodySID is 0.",
+      "standard": "ST 377-1:2011",
+      "title": "Essence without body sid"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the IndexSID of partition 3's partition pack is set to 5. This breaks ST 377-1:2011 §7.1 (partition index sid mismatch), reported as an error.",
+      "expected": {
+        "code": "ST377-1:2011:7.1/PartitionIndexSidMismatch",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/partition-index-sid-mismatch",
+      "rule": "IndexSID gives the Stream ID of the Index Table Segments in the Partition and is zero when there are none, so the segments of one Partition share it (§7.1): a partition pack gives another IndexSID than its segments, or one without segments.",
+      "standard": "ST 377-1:2011",
+      "title": "Partition index sid mismatch"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the BodySID item is left out of index table segment 1. This breaks ST 377-1:2011 §11.2.1 (index segment stream Id missing), reported as an error.",
+      "expected": {
+        "code": "ST377-1:2011:11.2.1/IndexSegmentStreamIdMissing",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/index-segment-stream-id-missing",
+      "rule": "Every Index Table Segment gives the IndexSID of the Index Table it is part of and the BodySID of the Essence Container it indexes (§11.2.1): a segment lacks one of the two items.",
+      "standard": "ST 377-1:2011",
+      "title": "Index segment stream ID missing"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the EssenceStreamID of the EssenceData is set to the bytes 00000003. This breaks ST 377-1:2011 §9.4.3 (essence container data sid mismatch), reported as an error.",
+      "expected": {
+        "code": "ST377-1:2011:9.4.3/EssenceContainerDataSidMismatch",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/essence-container-data-sid-mismatch",
+      "rule": "Each EssenceContainerData set has a BodySID that identifies the Partitions holding its Essence Container (§9.4.3): an essence partition uses a BodySID no set gives, or a set's BodySID names no essence partition.",
+      "standard": "ST 377-1:2011",
+      "title": "Essence container data sid mismatch"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the IndexStreamID of the EssenceData is set to the bytes 00000009. This breaks ST 377-1:2011 §6.2.1 (essence container data index sid mismatch), reported as an error.",
+      "expected": {
+        "code": "ST377-1:2011:6.2.1/EssenceContainerDataIndexSidMismatch",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/essence-container-data-index-sid-mismatch",
+      "rule": "The relationship between the Index Table and the Essence Container is defined in the EssenceContainerData set by linking the values of an IndexSID with a BodySID (§6.2.1): an index table segment gives an IndexSID and BodySID that no set links.",
+      "standard": "ST 377-1:2011",
+      "title": "Essence container data index sid mismatch"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the BodyOffset of partition 2's partition pack is set to 7. This breaks ST 377-1:2011 §7.1 (body offset discontinuous), reported as an error.",
+      "expected": {
+        "code": "ST377-1:2011:7.1/BodyOffsetDiscontinuous",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/body-offset-discontinuous",
+      "rule": "BodyOffset gives the byte offset of the Partition's Essence Container segment from the start of the Essence Container with its BodySID, KLV Fill of the container included (§7.1): a partition pack gives another offset than the bytes of that container in the partitions before it.",
+      "standard": "ST 377-1:2011",
+      "title": "Body offset discontinuous"
+    },
+    {
+      "base": "presets/app2e2020-noaudio-nott",
+      "description": "The App #2E 2020 \"app2e2020-noaudio-nott\" package with these changes: in the picture Track File, the Track File holds 2904 frames; the essence is written in 3 body partitions of 1440, 1440 and 24 edit units; the StreamOffset of edit unit 2 and later of the index table is shifted by 5 bytes. This breaks ST 377-1:2011 §6.2.6 (body partition not on edit unit), reported as an error.",
+      "expected": {
+        "code": "ST377-1:2011:6.2.6/BodyPartitionNotOnEditUnit",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/body-partition-not-on-edit-unit",
+      "rule": "Essence Container segments in Body Partitions start and end on the boundaries of Edit Units of the stored Essence (§6.2.6): the essence of a body partition starts at a stream offset where the index tables give no edit unit.",
+      "standard": "ST 377-1:2011",
+      "title": "Body partition not on edit unit"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the EssenceLength of the File Descriptor is set to an empty batch. This breaks ST 377-1:2011 §9.5.5 (container duration mismatch), reported as an error.",
+      "expected": {
+        "code": "ST377-1:2011:9.5.5/ContainerDurationMismatch",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/container-duration-mismatch",
+      "rule": "The Container Duration of a File Descriptor counts the Edit Units from the first to the last non-empty Essence Element its Essence Track describes (§9.5.5): the descriptor of the top-level File Package gives another count than the edit units the index tables index.",
+      "standard": "ST 377-1:2011",
+      "title": "Container duration mismatch"
+    },
+    {
+      "base": "presets/app2e2020-base",
       "description": "The App #2E 2020 base package with one change: in the picture Track File, the Locators of the File Descriptor is set to a batch of one UUID, a1a2a3a4-a5a6-a7a8-a9aa-abacadaeafb0. This breaks ST 377-1:2011 §4.1 (strong reference target missing), reported as an error.",
       "expected": {
         "code": "ST377-1:2011:4.1/StrongReferenceTargetMissing",

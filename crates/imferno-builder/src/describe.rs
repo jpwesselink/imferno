@@ -558,6 +558,9 @@ fn partition(n: &str) -> String {
 /// A partition pack field by its ST 377-1 name.
 fn partition_field(f: &str) -> &str {
     match f {
+        "major_version" => "Major Version",
+        "minor_version" => "Minor Version",
+        "op_qualifier" => "Operational Pattern qualifier (byte 15)",
         "kag_size" => "KAGSize",
         "this" => "ThisPartition",
         "previous" => "PreviousPartition",
@@ -764,6 +767,33 @@ fn track_change(role: &str, field: &str, value: &str) -> Said {
             p if p.starts_with("rip/") && v == "remove" => {
                 let k: usize = p["rip/".len()..].parse().unwrap_or(0);
                 format!("entry {} of the Random Index Pack is left out", k + 1)
+            }
+            p if p.starts_with("rip/") && p.ends_with("/swap") => {
+                let a: usize = p["rip/".len()..p.len() - "/swap".len()]
+                    .parse()
+                    .unwrap_or(0);
+                let b: usize = v
+                    .strip_prefix("entry:")
+                    .and_then(|x| x.parse().ok())
+                    .unwrap_or(0);
+                format!(
+                    "entries {} and {} of the Random Index Pack change places",
+                    a + 1,
+                    b + 1
+                )
+            }
+            p if p.starts_with("index/") => {
+                let (n, tag) = p["index/".len()..].split_once('/').unwrap_or(("0", "?"));
+                let n: usize = n.parse().unwrap_or(0);
+                let item = match tag {
+                    "3f06" => "IndexSID".to_string(),
+                    "3f07" => "BodySID".to_string(),
+                    t => format!("local tag {t}"),
+                };
+                format!(
+                    "the {item} item is left out of index table segment {}",
+                    n + 1
+                )
             }
             p if p.starts_with("length/") => {
                 let item = match &p["length/".len()..] {

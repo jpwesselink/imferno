@@ -369,6 +369,7 @@ fn model(
         element_keys: Vec::new(),
         system_item: false,
         index_units: None,
+        index_shift: None,
         second_container: 0,
         key_id: None,
     }

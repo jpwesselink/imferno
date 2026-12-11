@@ -469,8 +469,9 @@ pub struct CplRecipe {
 ///   elements, such as the timed text document or an ISXD document,
 ///   replaced by `<new>`), `essence_key` (a UL: the key of the essence
 ///   elements), `index_offsets` (`shift:<n>`: `<n>` added to every Stream
-///   Offset of an index of the edit units of a clip, IAB; `index_offsets#<k>`
-///   to those of entry k on, from 0),
+///   Offset of an index of the edit units of a clip, IAB, or of the VBR
+///   index of frame-wrapped essence; `index_offsets#<k>` to those of entry
+///   k on, from 0),
 ///   `iab_frame/<field>` or `iab_frame#<n>/<field>` (`u8:<code>`: the
 ///   SampleRate, BitDepth or FrameRate code, `<field>` `sample_rate`,
 ///   `bit_depth` or `frame_rate`, of every IA frame of an IAB Track File,
@@ -503,12 +504,17 @@ pub struct CplRecipe {
 /// - `trackfile/<role>/klv/<op>`: an edit of the written triplets, lengths
 ///   and offsets recomputed: `remove` or `duplicate` (value: a set symbol,
 ///   `descriptor` or `primer`), `move-after` (value `<A> after <B>`), or
-///   `partition/<n|last>/<field>` (value `u64:<n>`; field `this`,
-///   `previous`, `footer`, `header_byte_count`, `index_byte_count`,
-///   `index_sid`, `body_offset`, `body_sid`, `kag_size`; field `key`, value
-///   a UL: the key of the partition pack), `rip/<entry>`
-///   (value `u64:<offset>`, or `remove`: the entry left out) or
-///   `rip/<entry>/body_sid` (value `u32:<sid>`), or `length/<item>` (value
+///   `partition/<n|last>/<field>` (value `u64:<n>`; field `major_version`,
+///   `minor_version`, `kag_size`, `this`, `previous`, `footer`,
+///   `header_byte_count`, `index_byte_count`, `index_sid`, `body_offset`,
+///   `body_sid`, `op_qualifier` (byte 15 of the Operational Pattern UL);
+///   field `key`, value a UL: the key of the partition pack), `rip/<entry>`
+///   (value `u64:<offset>`, or `remove`: the entry left out),
+///   `rip/<entry>/body_sid` (value `u32:<sid>`), `rip/<entry>/swap`
+///   (value `entry:<k>`: the two entries change places),
+///   `index/<segment>/<tag>` (value `remove`: the item of that local tag,
+///   in hex, left out of that index table segment, from 0), or
+///   `length/<item>` (value
 ///   `u64:<n>`: the length field of the item says n bytes; `more:<n>`: n
 ///   bytes more than the item holds; `<item>` a set
 ///   symbol, `descriptor`, `primer` or `fill`, the first KLV Fill item),
@@ -1671,6 +1677,9 @@ enum KlvChange {
     Rip(usize, u64),
     RipBodySid(usize, u32),
     RipRemove(usize),
+    RipSwap(usize, usize),
+    /// Index table segment, local tag.
+    IndexItemRemove(usize, u16),
     PartitionKey(Option<usize>, Ul),
     /// The item, the length, and whether it is that many bytes more than
     /// the item holds.
@@ -2411,6 +2420,25 @@ fn parse_mutation(m: &MutationSpec, r: &Recipe) -> Result<Mutation, RecipeError>
                 }
                 p if p.starts_with("rip/") && v == "remove" => {
                     KlvChange::RipRemove(p["rip/".len()..].parse().map_err(|_| bad("rip/<entry>"))?)
+                }
+                p if p.starts_with("rip/") && p.ends_with("/swap") => {
+                    let a = p["rip/".len()..p.len() - "/swap".len()]
+                        .parse()
+                        .map_err(|_| bad("rip/<entry>/swap"))?;
+                    let b = v
+                        .strip_prefix("entry:")
+                        .and_then(|x| x.parse().ok())
+                        .ok_or_else(|| bad("entry:<n>"))?;
+                    KlvChange::RipSwap(a, b)
+                }
+                p if p.starts_with("index/") && v == "remove" => {
+                    let (n, tag) = p["index/".len()..]
+                        .split_once('/')
+                        .ok_or_else(|| bad("index/<segment>/<local tag>"))?;
+                    KlvChange::IndexItemRemove(
+                        n.parse().map_err(|_| bad("index table segment number"))?,
+                        u16::from_str_radix(tag, 16).map_err(|_| bad("a local tag in hex"))?,
+                    )
                 }
                 p if p.starts_with("length/") => {
                     let (more, n) = match v.strip_prefix("more:") {
@@ -3293,6 +3321,9 @@ fn apply(tf: &mut TrackFile, change: Change) -> Result<(), RecipeError> {
                     })?;
                 }
             }
+            // A frame-wrapped VBR index, computed from the essence when
+            // written: shifted then.
+            Some(crate::mxf::IndexTable::Vbr { .. }) => model.index_shift = Some((n, from as u64)),
             _ => {
                 return Err(invalid(
                     "index_offsets: the Track File has no per-unit index of a clip",
@@ -3321,6 +3352,8 @@ fn apply(tf: &mut TrackFile, change: Change) -> Result<(), RecipeError> {
                 KlvChange::Rip(entry, offset) => KlvOp::RipOffset { entry, offset },
                 KlvChange::RipBodySid(entry, body_sid) => KlvOp::RipBodySid { entry, body_sid },
                 KlvChange::RipRemove(entry) => KlvOp::RipRemove(entry),
+                KlvChange::RipSwap(a, b) => KlvOp::RipSwap(a, b),
+                KlvChange::IndexItemRemove(segment, tag) => KlvOp::IndexItemRemove { segment, tag },
                 KlvChange::PartitionKey(n, key) => KlvOp::PartitionKey(n, key),
                 KlvChange::DeclaredLength(s, n, false) => KlvOp::DeclaredLength(sel(&s), n),
                 KlvChange::DeclaredLength(s, n, true) => KlvOp::DeclaredLengthMore(sel(&s), n),

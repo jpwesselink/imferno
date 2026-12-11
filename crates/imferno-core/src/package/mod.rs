@@ -6369,14 +6369,28 @@ impl Imferno {
                                 st2067_5_ed,
                             )
                             .into_iter()
-                            .chain(
-                                crate::mxf::essence_component::check_durations(
-                                    &regxml,
-                                    indexed,
+                            .chain(crate::mxf::essence_component::check_durations(
+                                &regxml,
+                                indexed,
+                                path,
+                                st2067_5_ed,
+                            ))
+                            // ST 377-1 §9.5.5 (Container Duration) and
+                            // §9.4.3 (the stream IDs the Essence Container
+                            // Data links).
+                            .chain(crate::mxf::essence_component::check_container_duration(
+                                &regxml, indexed, path, c1.edition,
+                            ))
+                            .chain(reader().ok().into_iter().flat_map(|mut r| {
+                                crate::mxf::partitions::check_essence_container_data_sids(
+                                    &mut r,
+                                    &crate::mxf::essence_component::essence_container_data_sids(
+                                        &regxml,
+                                    ),
                                     path,
-                                    st2067_5_ed,
-                                ),
-                            ) {
+                                    c1.edition,
+                                )
+                            })) {
                                 let issue = issue.with_context("asset_uuid", asset.id.to_string());
                                 report.add(issue);
                             }

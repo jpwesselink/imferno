@@ -1155,6 +1155,8 @@ fn mxf_places(
                         .collect()
                 }
                 "rip" => rip,
+                // An item left out of an index table segment.
+                "index" => index,
                 // The item whose length field lies; the first Primer Pack
                 // and KLV Fill are in the header metadata of the header
                 // partition.

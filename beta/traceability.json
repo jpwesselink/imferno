@@ -7,7 +7,7 @@
     "rulesNegativeOnly": 0,
     "rulesWithTests": 839,
     "rulesWithoutTests": 49,
-    "testFunctions": 2216
+    "testFunctions": 2223
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -1124,7 +1124,7 @@
       "edition": "2013",
       "editionExplicit": false,
       "n": 3,
-      "reason": "the PNG signature and the IHDR chunk at the start of each image/png Ancillary Resource are checked; the rest of the file (its other chunks, the compressed image data and their CRCs) is not",
+      "reason": "the file is read whole up to 64 MiB (of a larger file only the first 64 MiB are checked: image data that does not end within them is not inflated, and the bytes after them are not read) and checked against ISO/IEC 15948: the signature, each chunk's length, type and CRC, IHDR first with valid fields, the chunk order and counts of Table 5.3, PLTE where the colour type asks for it or forbids it, no tRNS for colour types 4 and 6, IDAT present and consecutive, IEND last with nothing after it, and the image data inflated to exactly the size IHDR gives (Adam7 passes included) with a valid filter type on each scanline (image data that inflates to more than 1 GiB is not checked to its end); not checked: the field values of the ancillary chunks, the palette indices of the pixels, and the pixels themselves",
       "rules": [
         "ST2067-2:2013:5.4.5/TimedTextImageNotPng"
       ],
@@ -3811,7 +3811,7 @@
       "edition": "2016",
       "editionExplicit": true,
       "n": 3,
-      "reason": "the PNG signature and the IHDR chunk at the start of each image/png Ancillary Resource are checked; the rest of the file (its other chunks, the compressed image data and their CRCs) is not",
+      "reason": "the file is read whole up to 64 MiB (of a larger file only the first 64 MiB are checked: image data that does not end within them is not inflated, and the bytes after them are not read) and checked against ISO/IEC 15948: the signature, each chunk's length, type and CRC, IHDR first with valid fields, the chunk order and counts of Table 5.3, PLTE where the colour type asks for it or forbids it, no tRNS for colour types 4 and 6, IDAT present and consecutive, IEND last with nothing after it, and the image data inflated to exactly the size IHDR gives (Adam7 passes included) with a valid filter type on each scanline (image data that inflates to more than 1 GiB is not checked to its end); not checked: the field values of the ancillary chunks, the palette indices of the pixels, and the pixels themselves",
       "rules": [
         "ST2067-2:2016:5.4.5/TimedTextImageNotPng"
       ],
@@ -53618,7 +53618,7 @@
       "edition": "1.0",
       "editionExplicit": true,
       "n": 3,
-      "reason": "the Ancillary Resources of the Track File are checked to start with the PNG signature and header; the image is not decoded, and an image embedded in the document is not checked",
+      "reason": "each image/png Ancillary Resource of the Track File is checked (ST 2067-2 §5.4.5): the file is read whole up to 64 MiB (of a larger file only the first 64 MiB are checked: image data that does not end within them is not inflated, and the bytes after them are not read) and checked against ISO/IEC 15948: the signature, each chunk's length, type and CRC, IHDR first with valid fields, the chunk order and counts of Table 5.3, PLTE where the colour type asks for it or forbids it, no tRNS for colour types 4 and 6, IDAT present and consecutive, IEND last with nothing after it, and the image data inflated to exactly the size IHDR gives (Adam7 passes included) with a valid filter type on each scanline (image data that inflates to more than 1 GiB is not checked to its end); not checked: the field values of the ancillary chunks, the palette indices of the pixels, and the pixels themselves, and an image embedded in the document",
       "rules": [
         "ST2067-2/TimedTextImageNotPng"
       ],
@@ -56792,7 +56792,7 @@
       "edition": "1.1",
       "editionExplicit": true,
       "n": 5,
-      "reason": "the Ancillary Resource a src names is checked to start with the PNG signature and header, and its pHYs chunk to give square pixels; not checked: that every image element has a src, and an image a src carries or names inside the document (a data: URL or a fragment)",
+      "reason": "the Ancillary Resource a src names is checked to be a PNG datastream (as for 9.4.5.1), and its pHYs chunk to give square pixels; not checked: that every image element has a src, and an image a src carries or names inside the document (a data: URL or a fragment)",
       "rules": [
         "IMSC1:1.1:9.4.5.1/ImageNotPng",
         "IMSC1:1.1:9.3/ImagePixelsNotSquare"
@@ -56865,7 +56865,7 @@
       "edition": "1.1",
       "editionExplicit": true,
       "n": 3,
-      "reason": "the Ancillary Resource of each referenced image is checked to start with the PNG signature and header; the image is not decoded, and an image embedded in the document is not checked",
+      "reason": "the Ancillary Resource of each referenced image is checked: the file is read whole up to 64 MiB (of a larger file only the first 64 MiB are checked: image data that does not end within them is not inflated, and the bytes after them are not read) and checked against ISO/IEC 15948: the signature, each chunk's length, type and CRC, IHDR first with valid fields, the chunk order and counts of Table 5.3, PLTE where the colour type asks for it or forbids it, no tRNS for colour types 4 and 6, IDAT present and consecutive, IEND last with nothing after it, and the image data inflated to exactly the size IHDR gives (Adam7 passes included) with a valid filter type on each scanline (image data that inflates to more than 1 GiB is not checked to its end); not checked: the field values of the ancillary chunks, the palette indices of the pixels, and the pixels themselves, and an image embedded in the document",
       "rules": [
         "IMSC1:1.1:9.4.5.1/ImageNotPng"
       ],

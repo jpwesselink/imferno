@@ -53,7 +53,7 @@ under `test-data/generated/`; the last part of the name is enough when no
 other case ends the same way. The package's README and CPL Annotation carry the
 case name, the recipe hash and the builder format, so they say which recipe
 made the bytes. The same recipe and builder format give the same bytes: the
-868 recipes are committed with the SHA-256 of each
+872 recipes are committed with the SHA-256 of each
 package's files, and a test fails when those bytes change while the recipe
 and the builder format did not.
 
@@ -134,10 +134,10 @@ thing and must give exactly the findings expected.
 
 
 
-**One fault, one rule.** 793 rule cases each start from the
+**One fault, one rule.** 797 rule cases each start from the
 `app2e2020-base` preset and change exactly one thing. Each must raise exactly its
 rule, with its severity, and nothing else. 726 of the 888
-checks have such a sample package (777 of the 1941 rule codes,
+checks have such a sample package (778 of the 1941 rule codes,
 counting each edition of a check separately). More are added with every
 release: first the checks on CPL, Packing List and Asset Map XML, then the
 MXF header metadata items, then the package kinds the builder cannot make yet.
@@ -156,7 +156,7 @@ The Rules section of each standard's page links the package, for example
 | [SMPTE ST 430-2 — Digital Certificate](/imferno/beta/reference/requirements/st430-2#rules) | 36 | 18 |
 | [SMPTE ST 436-1 — VI Lines and Ancillary Data in MXF](/imferno/beta/reference/requirements/st436-1#rules) | 3 | 3 |
 | [SMPTE ST 2065-5 — ACES in the MXF Generic Container](/imferno/beta/reference/requirements/st2065-5#rules) | 2 | 2 |
-| [SMPTE ST 2067-2 — Core Constraints](/imferno/beta/reference/requirements/st2067-2#rules) | 406 | 128 |
+| [SMPTE ST 2067-2 — Core Constraints](/imferno/beta/reference/requirements/st2067-2#rules) | 406 | 129 |
 | [SMPTE ST 2067-3 — Composition Playlist](/imferno/beta/reference/requirements/st2067-3#rules) | 144 | 35 |
 | [SMPTE ST 2067-5 — Essence Component](/imferno/beta/reference/requirements/st2067-5#rules) | 94 | 50 |
 | [SMPTE ST 2067-9 — Sidecar Composition Map](/imferno/beta/reference/requirements/st2067-9#rules) | 11 | 10 |

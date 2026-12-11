@@ -105,10 +105,6 @@
     {
       "label": "#223 fix/iab-2026-partitions",
       "path": "/pr-223/"
-    },
-    {
-      "label": "#270 feat/system-item-timecode",
-      "path": "/pr-270/"
     }
   ],
   "latest": "/v3.0.1/"

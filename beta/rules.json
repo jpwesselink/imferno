@@ -1753,6 +1753,135 @@
         {
           "rules": [
             {
+              "category": "Container",
+              "code": "ST429-5:2009:6/GenericStreamBodySidNotDistinct",
+              "defaultSeverity": "error",
+              "description": "Each Generic Stream partition shall have a distinct BodySID (§6; 2017 §6.1): two Generic Stream partitions, or a Generic Stream partition and an essence partition, carry the same BodySID."
+            },
+            {
+              "category": "Container",
+              "code": "ST429-5:2009:6/GenericStreamFillBeforeResource",
+              "defaultSeverity": "error",
+              "description": "A Generic Stream partition pack shall be immediately followed by the KLV item of its resource, with no KLV Fill in between (§6; 2017 §6.1)."
+            },
+            {
+              "category": "Container",
+              "code": "ST429-5:2009:6/GenericStreamMoreThanOneItem",
+              "defaultSeverity": "error",
+              "description": "Each Generic Stream partition shall contain exactly one Ancillary Resource, in a single KLV item (§6; 2017 §6.1): the partition holds more than one item that is not KLV Fill."
+            },
+            {
+              "category": "Container",
+              "code": "ST429-5:2009:6/AncillaryResourceKey",
+              "defaultSeverity": "warn",
+              "description": "The Ancillary Resource KLV item shall have the Default Generic Stream Data Element key with Data Arrangement bit 1 zero, bits 3 and 2 one and zero, and Wrapping Signaling bits 1 to 3 zero (§6; 2017 §6.1)."
+            },
+            {
+              "category": "Container",
+              "code": "ST429-5:2009:6.2/GenericStreamIndexed",
+              "defaultSeverity": "error",
+              "description": "Generic Stream data shall not be indexed using MXF index tables (§6.2; 2017 §6.3): a Generic Stream partition holds index table bytes, or an index table segment gives a Generic Stream's BodySID."
+            },
+            {
+              "category": "Container",
+              "code": "ST429-5:2009:7.5/AncillaryResourceStreamMismatch",
+              "defaultSeverity": "error",
+              "description": "The TimedTextDescriptor shall have one TimedTextResource sub-descriptor for each Ancillary Resource, whose EssenceStreamID is the BodySID of the Generic Stream partition holding it (§7.5, Annex A.3): a sub-descriptor names no Generic Stream partition, two sub-descriptors name the same one, or a partition is described by no sub-descriptor."
+            },
+            {
+              "category": "Security",
+              "code": "ST429-5:2009:8/AncillaryResourceEncryptedAlone",
+              "defaultSeverity": "error",
+              "description": "Ancillary Resources shall not be encrypted unless the Timed Text Resource is also encrypted (§8): a Generic Stream resource is an encrypted triplet while the essence is not."
+            },
+            {
+              "category": "Security",
+              "code": "ST429-5:2009:8/AncillaryResourceContextDiffers",
+              "defaultSeverity": "error",
+              "description": "An Ancillary Resource shall be encrypted using the same Cryptographic Context as the Timed Text Resource (§8): its encrypted triplet links another Cryptographic Context."
+            },
+            {
+              "category": "Security",
+              "code": "ST429-5:2009:8/AncillaryResourceSequenceNumber",
+              "defaultSeverity": "error",
+              "description": "When the MIC is present, the Sequence Number of the k-th encrypted Ancillary Resource shall be k greater than that of the Timed Text Resource (§8)."
+            },
+            {
+              "category": "Container",
+              "code": "ST429-5:2009:7/PartitionsTooFew",
+              "defaultSeverity": "error",
+              "description": "A Timed Text Track File shall contain more than three partitions when Ancillary Resources are present (§7 b)."
+            }
+          ],
+          "title": "2009"
+        },
+        {
+          "rules": [
+            {
+              "category": "Container",
+              "code": "ST429-5:2017:6.1/GenericStreamBodySidNotDistinct",
+              "defaultSeverity": "error",
+              "description": "Each Generic Stream partition shall have a distinct BodySID (§6; 2017 §6.1): two Generic Stream partitions, or a Generic Stream partition and an essence partition, carry the same BodySID."
+            },
+            {
+              "category": "Container",
+              "code": "ST429-5:2017:6.1/GenericStreamFillBeforeResource",
+              "defaultSeverity": "error",
+              "description": "A Generic Stream partition pack shall be immediately followed by the KLV item of its resource, with no KLV Fill in between (§6; 2017 §6.1)."
+            },
+            {
+              "category": "Container",
+              "code": "ST429-5:2017:6.1/GenericStreamMoreThanOneItem",
+              "defaultSeverity": "error",
+              "description": "Each Generic Stream partition shall contain exactly one Ancillary Resource, in a single KLV item (§6; 2017 §6.1): the partition holds more than one item that is not KLV Fill."
+            },
+            {
+              "category": "Container",
+              "code": "ST429-5:2017:6.1/AncillaryResourceKey",
+              "defaultSeverity": "error",
+              "description": "The Ancillary Resource KLV item shall have the Default Generic Stream Data Element key with Data Arrangement bit 1 zero, bits 3 and 2 one and zero, and Wrapping Signaling bits 1 to 3 zero (§6; 2017 §6.1)."
+            },
+            {
+              "category": "Container",
+              "code": "ST429-5:2017:6.3/GenericStreamIndexed",
+              "defaultSeverity": "error",
+              "description": "Generic Stream data shall not be indexed using MXF index tables (§6.2; 2017 §6.3): a Generic Stream partition holds index table bytes, or an index table segment gives a Generic Stream's BodySID."
+            },
+            {
+              "category": "Container",
+              "code": "ST429-5:2017:7.5/AncillaryResourceStreamMismatch",
+              "defaultSeverity": "error",
+              "description": "The TimedTextDescriptor shall have one TimedTextResource sub-descriptor for each Ancillary Resource, whose EssenceStreamID is the BodySID of the Generic Stream partition holding it (§7.5, Annex A.3): a sub-descriptor names no Generic Stream partition, two sub-descriptors name the same one, or a partition is described by no sub-descriptor."
+            },
+            {
+              "category": "Security",
+              "code": "ST429-5:2017:8/AncillaryResourceEncryptedAlone",
+              "defaultSeverity": "error",
+              "description": "Ancillary Resources shall not be encrypted unless the Timed Text Resource is also encrypted (§8): a Generic Stream resource is an encrypted triplet while the essence is not."
+            },
+            {
+              "category": "Security",
+              "code": "ST429-5:2017:8/AncillaryResourceContextDiffers",
+              "defaultSeverity": "error",
+              "description": "An Ancillary Resource shall be encrypted using the same Cryptographic Context as the Timed Text Resource (§8): its encrypted triplet links another Cryptographic Context."
+            },
+            {
+              "category": "Security",
+              "code": "ST429-5:2017:8/AncillaryResourceSequenceNumber",
+              "defaultSeverity": "error",
+              "description": "When the MIC is present, the Sequence Number of the k-th encrypted Ancillary Resource shall be k greater than that of the Timed Text Resource (§8)."
+            }
+          ],
+          "title": "2017"
+        }
+      ],
+      "title": "ST429-5"
+    },
+    {
+      "groups": [
+        {
+          "rules": [
+            {
               "category": "Security",
               "code": "ST429-6:2006:4/EncryptedContainerLabelMissing",
               "defaultSeverity": "error",
@@ -2386,6 +2515,34 @@
         }
       ],
       "title": "ST430-2"
+    },
+    {
+      "groups": [
+        {
+          "rules": [
+            {
+              "category": "Data",
+              "code": "ST436-1:2013:7.1/AncElementKeyNotConstant",
+              "defaultSeverity": "error",
+              "description": "The value of the ANC Element Key shall be constant throughout the entire Generic Container (§7.1): an ANC element carries another key than the first."
+            },
+            {
+              "category": "Data",
+              "code": "ST436-1:2013:5.1/StructuresNotInLineOrder",
+              "defaultSeverity": "error",
+              "description": "For progressive images, the VI Structures and ANC Structures of an element shall be in line number sequence (§5.1): a structure has a lower Line Number than the one before it."
+            },
+            {
+              "category": "Data",
+              "code": "ST436-1:2013:7.2/AncPacketSampleCount",
+              "defaultSeverity": "error",
+              "description": "An 8-bit ANC Payload Array shall hold the packet's words from the DID to the last user data word, a 10-bit one from the DID to the checksum (§7.2): the Payload Sample Count is not the Data Count plus 3 (8-bit) or plus 4 (10-bit)."
+            }
+          ],
+          "title": "2013"
+        }
+      ],
+      "title": "ST436-1"
     },
     {
       "groups": [

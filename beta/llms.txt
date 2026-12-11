@@ -57,13 +57,13 @@
 - [ST 382 AES3 and BWF in MXF](/imferno/beta/reference/requirements/st382.md): What imferno checks of ST 382, and every requirement of each edition.
 - [ST 410 Generic Stream Partition](/imferno/beta/reference/requirements/st410.md): What imferno checks of ST 410.
 - [ST 422 JPEG 2000 in MXF](/imferno/beta/reference/requirements/st422.md): What imferno checks of ST 422.
-- [ST 429-5 Timed Text Track File](/imferno/beta/reference/requirements/st429-5.md): What imferno checks of ST 429-5.
+- [ST 429-5 Timed Text Track File](/imferno/beta/reference/requirements/st429-5.md): What imferno checks of ST 429-5, and every requirement of each edition.
 - [ST 429-6 Track File Encryption](/imferno/beta/reference/requirements/st429-6.md): What imferno checks of ST 429-6, and every requirement of each edition.
 - [ST 429-8 Packing List](/imferno/beta/reference/requirements/st429-8.md): What imferno checks of ST 429-8, and every requirement of each edition.
 - [ST 429-9 Asset Map](/imferno/beta/reference/requirements/st429-9.md): What imferno checks of ST 429-9, and every requirement of each edition.
 - [ST 430-2 Digital Certificate](/imferno/beta/reference/requirements/st430-2.md): What imferno checks of ST 430-2, and every requirement of each edition.
 - [ST 433 XML Data Types](/imferno/beta/reference/requirements/st433.md): What imferno checks of ST 433.
-- [ST 436-1 VI Lines and Ancillary Data in MXF](/imferno/beta/reference/requirements/st436-1.md): What imferno checks of ST 436-1.
+- [ST 436-1 VI Lines and Ancillary Data in MXF](/imferno/beta/reference/requirements/st436-1.md): What imferno checks of ST 436-1, and every requirement of each edition.
 - [W3C IMSC1](/imferno/beta/reference/requirements/w3c-imsc1.md): What imferno checks of W3C IMSC1, and every requirement of each edition.
 - [Standards](/imferno/beta/reference/standards.md): Which SMPTE standards imferno checks, which editions, and how much of each.
 - [WASM API](/imferno/beta/reference/wasm.md): @imferno/wasm — WebAssembly bindings for JavaScript and TypeScript.

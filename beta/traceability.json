@@ -1,13 +1,13 @@
 {
   "counts": {
-    "checkedRequirements": 1253,
-    "checkedRequirementsEditionExplicit": 571,
-    "checkedRequirementsWithTests": 1119,
-    "rules": 874,
+    "checkedRequirements": 1291,
+    "checkedRequirementsEditionExplicit": 609,
+    "checkedRequirementsWithTests": 1157,
+    "rules": 887,
     "rulesNegativeOnly": 0,
-    "rulesWithTests": 825,
+    "rulesWithTests": 838,
     "rulesWithoutTests": 49,
-    "testFunctions": 2195
+    "testFunctions": 2213
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -559,15 +559,43 @@
       "document": "https://pub.smpte.org/doc/st2067-2/20130829-pub/",
       "edition": "2013",
       "editionExplicit": false,
+      "incorporates": "ST 377-4:2012",
       "n": 1,
-      "reason": "only the MCA Tag Symbol is checked here; ST 377-4 is covered in its own row",
+      "openClauses": [
+        "5.1.1",
+        "5.1.2",
+        "5.1.3",
+        "6.1",
+        "6.2",
+        "6.3",
+        "6.3.1",
+        "6.3.2",
+        "6.3.3",
+        "6.3.4",
+        "6.3.5",
+        "6.3.6",
+        "6.3.7",
+        "6.3.8",
+        "6.3.9",
+        "6.3.10",
+        "6.3.11",
+        "6.3.12",
+        "6.3.13",
+        "6.3.14",
+        "6.4",
+        "6.4.1",
+        "6.5",
+        "6.5.1",
+        "6.6"
+      ],
+      "reason": "derived from the clauses or the standard it names: not all of their requirements are checked",
       "rules": [
         "ST2067-2:2013:5.3.6.1/MCATagSymbol"
       ],
       "spec": "ST 2067-2",
       "status": "Not covered",
       "strength": "shall",
-      "summary": "An Audio Track File conforms to ST 377-4",
+      "summary": "An Audio Track File conforms to ST 377-4 (the cited \"2011\" edition read as 2012)",
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/validation/mod.rs:soundfield_group_without_mca_tag_symbol_is_reported"
@@ -887,8 +915,24 @@
       "document": "https://pub.smpte.org/doc/st2067-2/20130829-pub/",
       "edition": "2013",
       "editionExplicit": false,
+      "incorporates": "ST 429-5:2009",
       "n": 1,
-      "reason": "the essence container label, the descriptor's sample rate, that the Timed Text Resource is one essence element and that the index table has one entry with EditUnitByteCount 0 are checked",
+      "openClauses": [
+        "6",
+        "6.2",
+        "7",
+        "7.1",
+        "7.2",
+        "7.3",
+        "7.4",
+        "7.5",
+        "7.6.1",
+        "8",
+        "9",
+        "A",
+        "A.3"
+      ],
+      "reason": "derived from the clauses or the standard it names: not all of their requirements are checked",
       "rules": [
         "ST2067-2:2013:5.4.2/TimedTextMappingKindNot0x13",
         "ST2067-2:2013:5.4.2/TimedTextSampleRate",
@@ -1217,8 +1261,26 @@
       "document": "https://pub.smpte.org/doc/st2067-2/20130829-pub/",
       "edition": "2013",
       "editionExplicit": false,
+      "incorporates": "ST 436-1:2013",
       "n": 2,
-      "reason": "the descriptor, the essence container label and the layout of each ANC or VI element (length field, packet structures, codings, payload arrays) are checked; the rest of ST 436-1 is not: that the element key is the same throughout, the descriptor's items, and whether the samples are those of the source lines",
+      "openClauses": [
+        "4.9",
+        "5",
+        "5.1",
+        "5.2",
+        "5.3",
+        "5.4",
+        "5.4.1",
+        "5.4.4",
+        "6.1",
+        "6.2",
+        "7",
+        "7.1",
+        "7.2",
+        "8",
+        "B"
+      ],
+      "reason": "derived from the clauses or the standard it names: not all of their requirements are checked",
       "rules": [
         "ST2067-2:2013:5.5/AncillaryDataContainerLabel",
         "ST2067-2:2013:5.5/AncillaryElementMalformed"
@@ -3169,15 +3231,43 @@
       "document": "https://pub.smpte.org/doc/st2067-2/20160518-pub/",
       "edition": "2016",
       "editionExplicit": false,
+      "incorporates": "ST 377-4:2012",
       "n": 1,
-      "reason": "only the MCA Tag Symbol is checked here; ST 377-4 is covered in its own row",
+      "openClauses": [
+        "5.1.1",
+        "5.1.2",
+        "5.1.3",
+        "6.1",
+        "6.2",
+        "6.3",
+        "6.3.1",
+        "6.3.2",
+        "6.3.3",
+        "6.3.4",
+        "6.3.5",
+        "6.3.6",
+        "6.3.7",
+        "6.3.8",
+        "6.3.9",
+        "6.3.10",
+        "6.3.11",
+        "6.3.12",
+        "6.3.13",
+        "6.3.14",
+        "6.4",
+        "6.4.1",
+        "6.5",
+        "6.5.1",
+        "6.6"
+      ],
+      "reason": "derived from the clauses or the standard it names: not all of their requirements are checked",
       "rules": [
         "ST2067-2:2016:5.3.6.1/MCATagSymbol"
       ],
       "spec": "ST 2067-2",
       "status": "Not covered",
       "strength": "shall",
-      "summary": "An Audio Track File conforms to ST 377-4",
+      "summary": "An Audio Track File conforms to ST 377-4 (the cited \"2011\" edition read as 2012)",
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/validation/mod.rs:soundfield_group_without_mca_tag_symbol_is_reported"
@@ -3502,8 +3592,24 @@
       "document": "https://pub.smpte.org/doc/st2067-2/20160518-pub/",
       "edition": "2016",
       "editionExplicit": false,
+      "incorporates": "ST 429-5:2009",
       "n": 1,
-      "reason": "the essence container label, the descriptor's sample rate, that the Timed Text Resource is one essence element and that the index table has one entry with EditUnitByteCount 0 are checked",
+      "openClauses": [
+        "6",
+        "6.2",
+        "7",
+        "7.1",
+        "7.2",
+        "7.3",
+        "7.4",
+        "7.5",
+        "7.6.1",
+        "8",
+        "9",
+        "A",
+        "A.3"
+      ],
+      "reason": "derived from the clauses or the standard it names: not all of their requirements are checked",
       "rules": [
         "ST2067-2:2016:5.4.2/TimedTextMappingKindNot0x13",
         "ST2067-2:2016:5.4.2/TimedTextSampleRate",
@@ -3850,8 +3956,26 @@
       "document": "https://pub.smpte.org/doc/st2067-2/20160518-pub/",
       "edition": "2016",
       "editionExplicit": false,
+      "incorporates": "ST 436-1:2013",
       "n": 2,
-      "reason": "the descriptor, the essence container label and the layout of each ANC or VI element (length field, packet structures, codings, payload arrays) are checked; the rest of ST 436-1 is not: that the element key is the same throughout, the descriptor's items, and whether the samples are those of the source lines",
+      "openClauses": [
+        "4.9",
+        "5",
+        "5.1",
+        "5.2",
+        "5.3",
+        "5.4",
+        "5.4.1",
+        "5.4.4",
+        "6.1",
+        "6.2",
+        "7",
+        "7.1",
+        "7.2",
+        "8",
+        "B"
+      ],
+      "reason": "derived from the clauses or the standard it names: not all of their requirements are checked",
       "rules": [
         "ST2067-2:2016:5.5/AncillaryDataContainerLabel",
         "ST2067-2:2016:5.5/AncillaryElementMalformed"
@@ -5349,7 +5473,7 @@
       "edition": "2016",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the document is checked against the schema, the asset sizes and hashes against the files, and its Signer and Signature as ST 429-8 requires them (reported under ST 429-8); the rest of ST 429-8 as its own row says",
+      "reason": "the document is checked against the schema, the asset sizes and hashes against the files, and its Signer and Signature as ST 429-8 requires them (reported under ST 429-8); not derived from the ST 429-8:2007 list (leaving out its namespace, §4.1, and SHA-1 hash, §6.3, which this annex replaces): the rows of that list left open ask what its free-text items mean, which the files do not show",
       "rules": [
         "ST2067-2:2016:K/SizeMismatch",
         "ST2067-2:2016:K/ChecksumMismatch"
@@ -6338,8 +6462,36 @@
       "document": "https://pub.smpte.org/doc/st2067-2/20200407-pub/",
       "edition": "2020",
       "editionExplicit": false,
+      "incorporates": "ST 377-4:2012",
       "n": 1,
-      "reason": "only the MCA Tag Symbol is checked here; ST 377-4 is covered in its own row",
+      "openClauses": [
+        "5.1.1",
+        "5.1.2",
+        "5.1.3",
+        "6.1",
+        "6.2",
+        "6.3",
+        "6.3.1",
+        "6.3.2",
+        "6.3.3",
+        "6.3.4",
+        "6.3.5",
+        "6.3.6",
+        "6.3.7",
+        "6.3.8",
+        "6.3.9",
+        "6.3.10",
+        "6.3.11",
+        "6.3.12",
+        "6.3.13",
+        "6.3.14",
+        "6.4",
+        "6.4.1",
+        "6.5",
+        "6.5.1",
+        "6.6"
+      ],
+      "reason": "derived from the clauses or the standard it names: not all of their requirements are checked",
       "rules": [
         "ST2067-2:2020:5.3.6.1/MCATagSymbol"
       ],
@@ -6691,8 +6843,21 @@
       "document": "https://pub.smpte.org/doc/st2067-2/20200407-pub/",
       "edition": "2020",
       "editionExplicit": false,
+      "incorporates": "ST 429-5:2017",
       "n": 1,
-      "reason": "the essence container label, the descriptor's sample rate, that the Timed Text Resource is one essence element and that the index table has one entry with EditUnitByteCount 0 are checked",
+      "openClauses": [
+        "6.1",
+        "6.3",
+        "7.1",
+        "7.2",
+        "7.3",
+        "7.4",
+        "7.5",
+        "8",
+        "A",
+        "A.3"
+      ],
+      "reason": "derived from the clauses or the standard it names: not all of their requirements are checked",
       "rules": [
         "ST2067-2:2020:5.4.2/TimedTextMappingKindNot0x13",
         "ST2067-2:2020:5.4.2/TimedTextSampleRate",
@@ -7054,8 +7219,26 @@
       "document": "https://pub.smpte.org/doc/st2067-2/20200407-pub/",
       "edition": "2020",
       "editionExplicit": false,
+      "incorporates": "ST 436-1:2013",
       "n": 2,
-      "reason": "the descriptor, the essence container label and the layout of each ANC or VI element (length field, packet structures, codings, payload arrays) are checked; the rest of ST 436-1 is not: that the element key is the same throughout, the descriptor's items, and whether the samples are those of the source lines",
+      "openClauses": [
+        "4.9",
+        "5",
+        "5.1",
+        "5.2",
+        "5.3",
+        "5.4",
+        "5.4.1",
+        "5.4.4",
+        "6.1",
+        "6.2",
+        "7",
+        "7.1",
+        "7.2",
+        "8",
+        "B"
+      ],
+      "reason": "derived from the clauses or the standard it names: not all of their requirements are checked",
       "rules": [
         "ST2067-2:2020:5.5/AncillaryDataContainerLabel",
         "ST2067-2:2020:5.5/AncillaryElementMalformed"
@@ -8512,7 +8695,7 @@
       "edition": "2020",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the document is checked against the schema, the asset sizes and hashes against the files, and its Signer and Signature as ST 429-8 requires them (reported under ST 429-8); the rest of ST 429-8 as its own row says",
+      "reason": "the document is checked against the schema, the asset sizes and hashes against the files, and its Signer and Signature as ST 429-8 requires them (reported under ST 429-8); not derived from the ST 429-8:2007 list (leaving out its namespace, §4.1, and SHA-1 hash, §6.3, which this annex replaces): the rows of that list left open ask what its free-text items mean, which the files do not show",
       "rules": [
         "ST2067-2:2020:J/SizeMismatch",
         "ST2067-2:2020:J/ChecksumMismatch"
@@ -96868,6 +97051,2822 @@
       "tests": [
         "crates/imferno-core/src/mxf/essence_component.rs:a_static_tag_mapped_to_another_item_is_reported"
       ]
+    },
+    {
+      "clause": "6",
+      "document": "https://pub.smpte.org/doc/st429-5/20090309-pub/",
+      "edition": "2009",
+      "editionExplicit": true,
+      "n": 1,
+      "reason": "a sub-descriptor whose EssenceStreamID names no Generic Stream partition holding a resource is reported; that the partition's item holds all of the resource's bytes is the resource format's matter and not checked",
+      "rules": [
+        "ST429-5:2009:7.5/AncillaryResourceStreamMismatch"
+      ],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "Each Ancillary Resource is wholly contained in a Generic Stream partition of the same file",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/timed_text_partitions.rs:sub_descriptors_pair_with_partitions"
+      ]
+    },
+    {
+      "clause": "6",
+      "document": "https://pub.smpte.org/doc/st429-5/20090309-pub/",
+      "edition": "2009",
+      "editionExplicit": true,
+      "n": 2,
+      "reason": "more than one item is reported, and a partition without a resource when a sub-descriptor names it; an empty Generic Stream partition that no sub-descriptor names is not",
+      "rules": [
+        "ST429-5:2009:6/GenericStreamMoreThanOneItem",
+        "ST429-5:2009:7.5/AncillaryResourceStreamMismatch"
+      ],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "Each Generic Stream partition contains exactly one Ancillary Resource",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/timed_text_partitions.rs:a_partition_holds_its_resource_alone",
+        "crates/imferno-core/src/mxf/timed_text_partitions.rs:sub_descriptors_pair_with_partitions"
+      ]
+    },
+    {
+      "clause": "6",
+      "document": "https://pub.smpte.org/doc/st429-5/20090309-pub/",
+      "edition": "2009",
+      "editionExplicit": true,
+      "n": 3,
+      "rules": [
+        "ST429-5:2009:6/GenericStreamBodySidNotDistinct"
+      ],
+      "spec": "ST 429-5",
+      "status": "Covered",
+      "strength": "shall",
+      "summary": "Each Generic Stream partition has a distinct BodySID",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/timed_text_partitions.rs:body_sids_are_distinct"
+      ]
+    },
+    {
+      "clause": "6",
+      "document": "https://pub.smpte.org/doc/st429-5/20090309-pub/",
+      "edition": "2009",
+      "editionExplicit": true,
+      "n": 4,
+      "reason": "fill and further items after the pack are reported, index bytes by GenericStreamIndexed; header metadata in the partition is skipped and not reported",
+      "rules": [
+        "ST429-5:2009:6/GenericStreamFillBeforeResource",
+        "ST429-5:2009:6/GenericStreamMoreThanOneItem"
+      ],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "A Generic Stream partition is its pack immediately followed by one KLV item holding all of the resource",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/timed_text_partitions.rs:a_partition_holds_its_resource_alone"
+      ]
+    },
+    {
+      "clause": "6",
+      "document": "https://pub.smpte.org/doc/st429-5/20090309-pub/",
+      "edition": "2009",
+      "editionExplicit": true,
+      "n": 5,
+      "rules": [
+        "ST429-5:2009:6/GenericStreamFillBeforeResource"
+      ],
+      "spec": "ST 429-5",
+      "status": "Covered",
+      "strength": "shall not",
+      "summary": "No KLV Fill between the Generic Stream partition pack and the resource item",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/timed_text_partitions.rs:a_partition_holds_its_resource_alone"
+      ]
+    },
+    {
+      "clause": "6",
+      "document": "https://pub.smpte.org/doc/st429-5/20090309-pub/",
+      "edition": "2009",
+      "editionExplicit": true,
+      "n": 6,
+      "reason": "checked on the first item of each Generic Stream partition that is not fill; the Source Key inside the triplet of an encrypted resource is not compared",
+      "rules": [
+        "ST429-5:2009:6/AncillaryResourceKey"
+      ],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "The resource item has the Default Generic Stream Data Element key",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/timed_text_partitions.rs:the_resource_key_is_a_byte_stream_data_element"
+      ]
+    },
+    {
+      "clause": "6",
+      "document": "https://pub.smpte.org/doc/st429-5/20090309-pub/",
+      "edition": "2009",
+      "editionExplicit": true,
+      "n": 7,
+      "reason": "checked on the first item of each Generic Stream partition that is not fill; the Source Key inside the triplet of an encrypted resource is not compared",
+      "rules": [
+        "ST429-5:2009:6/AncillaryResourceKey"
+      ],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "Data Arrangement bit 1 is zero and bits 3 and 2 are one and zero",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/timed_text_partitions.rs:the_resource_key_is_a_byte_stream_data_element"
+      ]
+    },
+    {
+      "clause": "6",
+      "document": "https://pub.smpte.org/doc/st429-5/20090309-pub/",
+      "edition": "2009",
+      "editionExplicit": true,
+      "n": 8,
+      "reason": "checked on the first item of each Generic Stream partition that is not fill; the Source Key inside the triplet of an encrypted resource is not compared",
+      "rules": [
+        "ST429-5:2009:6/AncillaryResourceKey"
+      ],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "Wrapping Signaling bits 1 to 3 are zero",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/timed_text_partitions.rs:the_resource_key_is_a_byte_stream_data_element"
+      ]
+    },
+    {
+      "clause": "6.1",
+      "document": "https://pub.smpte.org/doc/st429-5/20090309-pub/",
+      "edition": "2009",
+      "editionExplicit": true,
+      "n": 1,
+      "rules": [
+        "ST429-5:2009:6/GenericStreamBodySidNotDistinct"
+      ],
+      "spec": "ST 429-5",
+      "status": "Covered",
+      "strength": "shall not",
+      "summary": "Generic Stream repetition is not used",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/timed_text_partitions.rs:body_sids_are_distinct"
+      ]
+    },
+    {
+      "clause": "6.2",
+      "document": "https://pub.smpte.org/doc/st429-5/20090309-pub/",
+      "edition": "2009",
+      "editionExplicit": true,
+      "n": 1,
+      "rules": [
+        "ST429-5:2009:6.2/GenericStreamIndexed"
+      ],
+      "spec": "ST 429-5",
+      "status": "Covered",
+      "strength": "shall not",
+      "summary": "Generic Stream data is not indexed with MXF index tables",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/timed_text_partitions.rs:generic_streams_are_not_indexed"
+      ]
+    },
+    {
+      "clause": "6.2",
+      "document": "https://pub.smpte.org/doc/st429-5/20090309-pub/",
+      "edition": "2009",
+      "editionExplicit": true,
+      "n": 2,
+      "reason": "a closed and complete Track File without a Random Index Pack is reported by ST 2067-5, and a partition the Random Index Pack leaves out by ST 377-1 when a PreviousPartition names it; a file that is not closed and complete without one is not",
+      "rules": [
+        "ST2067-5/RandomIndexPackMissing",
+        "ST377-1/RandomIndexPackIncomplete"
+      ],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "Generic Stream partitions are listed in the Random Index Pack",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence.rs:footer_missing_or_not_located",
+        "crates/imferno-core/src/mxf/essence.rs:random_index_pack_missing",
+        "crates/imferno-core/src/mxf/partitions.rs:a_partition_missing_from_the_random_index_pack_is_reported"
+      ]
+    },
+    {
+      "clause": "7",
+      "document": "https://pub.smpte.org/doc/st429-5/20090309-pub/",
+      "edition": "2009",
+      "n": 1,
+      "reason": "not checked: ST 429-3:2007, which this makes apply, is not among the spec texts imferno checks against",
+      "rules": [],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "Timed Text Track Files conform to ST 429-3 with the exceptions listed",
+      "tests": []
+    },
+    {
+      "clause": "7",
+      "document": "https://pub.smpte.org/doc/st429-5/20090309-pub/",
+      "edition": "2009",
+      "editionExplicit": true,
+      "n": 2,
+      "reason": "ST 2067-2's TimedTextNotSingleElement reports more than one essence element; the Essence Element Type of the key (0Bh, clip wrapped) is not compared",
+      "rules": [
+        "ST2067-2/TimedTextNotSingleElement"
+      ],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "The Timed Text Resource is clip-wrapped, not frame-wrapped",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:timed_text_is_one_element"
+      ]
+    },
+    {
+      "clause": "7",
+      "document": "https://pub.smpte.org/doc/st429-5/20090309-pub/",
+      "edition": "2009",
+      "editionExplicit": true,
+      "n": 3,
+      "rules": [
+        "ST429-5:2009:7/PartitionsTooFew"
+      ],
+      "spec": "ST 429-5",
+      "status": "Covered",
+      "strength": "shall",
+      "summary": "A file with Ancillary Resources has more than three partitions",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/timed_text_partitions.rs:resources_need_more_than_three_partitions_in_2009"
+      ]
+    },
+    {
+      "clause": "7",
+      "document": "https://pub.smpte.org/doc/st429-5/20090309-pub/",
+      "edition": "2009",
+      "n": 4,
+      "reason": "says which document sets the essence constraints; nothing in the files to check",
+      "rules": [],
+      "spec": "ST 429-5",
+      "status": "Not applicable",
+      "strength": "shall",
+      "summary": "The essence constraints are those of this document",
+      "tests": []
+    },
+    {
+      "clause": "7.1",
+      "document": "https://pub.smpte.org/doc/st429-5/20090309-pub/",
+      "edition": "2009",
+      "editionExplicit": true,
+      "n": 1,
+      "reason": "that the essence element holds a well-formed XML document is checked (ST 2067-2:2013 and IMSC 1); what timing and position information it holds is the document format's",
+      "rules": [
+        "ST2067-2/TimedTextDocumentNotWellFormed",
+        "IMSC1/DocumentNotWellFormed"
+      ],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "The essence container holds the Timed Text Resource, an XML document with all timing and position information",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:a_document_that_is_not_well_formed_is_reported_once"
+      ]
+    },
+    {
+      "clause": "7.1",
+      "document": "https://pub.smpte.org/doc/st429-5/20090309-pub/",
+      "edition": "2009",
+      "editionExplicit": true,
+      "n": 2,
+      "rules": [
+        "ST2067-2/TimedTextNotSingleElement"
+      ],
+      "spec": "ST 429-5",
+      "status": "Covered",
+      "strength": "shall",
+      "summary": "A Timed Text Track File holds exactly one Timed Text Resource",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:timed_text_is_one_element"
+      ]
+    },
+    {
+      "clause": "7.1",
+      "document": "https://pub.smpte.org/doc/st429-5/20090309-pub/",
+      "edition": "2009",
+      "editionExplicit": true,
+      "n": 3,
+      "reason": "ST 2067-2's TimedTextNotSingleElement reports more than one essence element; the item type and Essence Element Type of the key are not compared",
+      "rules": [
+        "ST2067-2/TimedTextNotSingleElement"
+      ],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "The Timed Text Resource is clip-wrapped as one Data Element in one Data Essence Item of a Generic Container",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:timed_text_is_one_element"
+      ]
+    },
+    {
+      "clause": "7.1",
+      "document": "https://pub.smpte.org/doc/st429-5/20090309-pub/",
+      "edition": "2009",
+      "editionExplicit": true,
+      "n": 4,
+      "reason": "how a document references a resource is the document format's; for IMF, ST 2067-2 §5.4.5 and §5.4.6 say it for images and fonts, which ST 2067-2 checks, and every Generic Stream resource is checked to have a sub-descriptor; other kinds of reference are not looked for",
+      "rules": [
+        "ST2067-2/TimedTextImageResourceMissing",
+        "ST2067-2/TimedTextFontResourceMissing",
+        "ST429-5:2009:7.5/AncillaryResourceStreamMismatch"
+      ],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "Every Ancillary Resource the Timed Text Resource references is in the file, each in its own Generic Stream partition",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/timed_text_partitions.rs:sub_descriptors_pair_with_partitions",
+        "crates/imferno-core/src/mxf/ttml.rs:a_font_resource_must_have_a_font_type_of_its_edition",
+        "crates/imferno-core/src/mxf/ttml.rs:an_image_without_a_resource_is_reported_in_2013_and_2016",
+        "crates/imferno-core/src/mxf/ttml.rs:background_images_are_read_in_the_smpte_tt_namespace",
+        "crates/imferno-core/src/mxf/ttml.rs:image_elements_reference_images_in_2020",
+        "crates/imferno-core/src/mxf/ttml.rs:resource_fields_are_paired_within_their_sub_descriptor"
+      ]
+    },
+    {
+      "clause": "7.1",
+      "document": "https://pub.smpte.org/doc/st429-5/20090309-pub/",
+      "edition": "2009",
+      "editionExplicit": true,
+      "n": 5,
+      "reason": "a Generic Stream resource without a sub-descriptor is reported; a described resource the document does not reference is not",
+      "rules": [
+        "ST429-5:2009:7.5/AncillaryResourceStreamMismatch"
+      ],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall not",
+      "summary": "The file holds no resource the Timed Text Resource does not reference",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/timed_text_partitions.rs:sub_descriptors_pair_with_partitions"
+      ]
+    },
+    {
+      "clause": "7.2",
+      "document": "https://pub.smpte.org/doc/st429-5/20090309-pub/",
+      "edition": "2009",
+      "n": 1,
+      "reason": "not checked: which partition holds the index table segment is not looked at, and ST 429-3:2007 is not among the spec texts imferno checks against",
+      "rules": [],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "The footer partition holds the index table, as ST 377M defines it and ST 429-3 constrains it",
+      "tests": []
+    },
+    {
+      "clause": "7.2",
+      "document": "https://pub.smpte.org/doc/st429-5/20090309-pub/",
+      "edition": "2009",
+      "editionExplicit": true,
+      "n": 2,
+      "reason": "ST 2067-2's TimedTextIndexNotSingleEntry reports index tables that index more than one edit unit or give an EditUnitByteCount other than 0; the Delta Entry Array, that the entry points at the start of the element and the number of segments are not compared",
+      "rules": [
+        "ST2067-2/TimedTextIndexNotSingleEntry"
+      ],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "The index table has one entry, pointing at the start of the Data Element holding the Timed Text Resource",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:timed_text_index_is_one_entry"
+      ]
+    },
+    {
+      "clause": "7.2",
+      "document": "https://pub.smpte.org/doc/st429-5/20090309-pub/",
+      "edition": "2009",
+      "editionExplicit": true,
+      "n": 3,
+      "reason": "ST 2067-2's TimedTextIndexNotSingleEntry reports index tables that index more than one edit unit or give an EditUnitByteCount other than 0; the Delta Entry Array, that the entry points at the start of the element and the number of segments are not compared",
+      "rules": [
+        "ST2067-2/TimedTextIndexNotSingleEntry"
+      ],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "The index table is a single Index Table Segment",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:timed_text_index_is_one_entry"
+      ]
+    },
+    {
+      "clause": "7.2",
+      "document": "https://pub.smpte.org/doc/st429-5/20090309-pub/",
+      "edition": "2009",
+      "editionExplicit": true,
+      "n": 4,
+      "reason": "ST 2067-2's TimedTextIndexNotSingleEntry reports index tables that index more than one edit unit or give an EditUnitByteCount other than 0; the Delta Entry Array, that the entry points at the start of the element and the number of segments are not compared",
+      "rules": [
+        "ST2067-2/TimedTextIndexNotSingleEntry"
+      ],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "The segment's Delta Entry Array is empty and its EditUnitByteCount 0",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:timed_text_index_is_one_entry"
+      ]
+    },
+    {
+      "clause": "7.3",
+      "document": "https://pub.smpte.org/doc/st429-5/20090309-pub/",
+      "edition": "2009",
+      "editionExplicit": true,
+      "n": 1,
+      "rules": [
+        "ST2067-2/TimedTextDocumentNotWellFormed",
+        "IMSC1/DocumentNotWellFormed"
+      ],
+      "spec": "ST 429-5",
+      "status": "Covered",
+      "strength": "shall",
+      "summary": "The resource is an XML document",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:a_document_that_is_not_well_formed_is_reported_once"
+      ]
+    },
+    {
+      "clause": "7.3",
+      "document": "https://pub.smpte.org/doc/st429-5/20090309-pub/",
+      "edition": "2009",
+      "editionExplicit": true,
+      "n": 2,
+      "reason": "a requirement on the format of the resource; for IMF that is the TimedTextResourceID of ST 2067-2 §5.4.3, which ST 2067-2:2013 requires and checks; under :2016, where it is optional, a document without it is not reported",
+      "rules": [
+        "ST2067-2/TimedTextResourceIdMissing"
+      ],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "The resource can be identified by an embedded UUID",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:entities_are_reported_under_imsc_1_1_only",
+        "crates/imferno-core/src/mxf/ttml.rs:resource_id_rules_per_edition"
+      ]
+    },
+    {
+      "clause": "7.3",
+      "document": "https://pub.smpte.org/doc/st429-5/20090309-pub/",
+      "edition": "2009",
+      "editionExplicit": true,
+      "n": 3,
+      "reason": "a requirement on the format of the resource; for IMF documents ST 2067-2 §5.4.5 and §5.4.6 turn image URIs and font names into UUIDs, which ST 2067-2 checks; other references are not looked for",
+      "rules": [
+        "ST2067-2/TimedTextImageResourceMissing",
+        "ST2067-2/TimedTextFontResourceMissing"
+      ],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "The resource refers to external resources by UUID",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:a_font_resource_must_have_a_font_type_of_its_edition",
+        "crates/imferno-core/src/mxf/ttml.rs:an_image_without_a_resource_is_reported_in_2013_and_2016",
+        "crates/imferno-core/src/mxf/ttml.rs:background_images_are_read_in_the_smpte_tt_namespace",
+        "crates/imferno-core/src/mxf/ttml.rs:image_elements_reference_images_in_2020",
+        "crates/imferno-core/src/mxf/ttml.rs:resource_fields_are_paired_within_their_sub_descriptor"
+      ]
+    },
+    {
+      "clause": "7.4",
+      "document": "https://pub.smpte.org/doc/st429-5/20090309-pub/",
+      "edition": "2009",
+      "n": 1,
+      "reason": "not checked as a rule of its own: the File and Material Packages of a timed text Track File are read, but their tracks and Source Clips are not counted against this clause",
+      "rules": [],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "A top-level File Package describes the Timed Text Resource",
+      "tests": []
+    },
+    {
+      "clause": "7.4",
+      "document": "https://pub.smpte.org/doc/st429-5/20090309-pub/",
+      "edition": "2009",
+      "n": 2,
+      "reason": "not checked as a rule of its own: the File and Material Packages of a timed text Track File are read, but their tracks and Source Clips are not counted against this clause",
+      "rules": [],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "The File Package has one Data Essence Track with a single Data Source Clip",
+      "tests": []
+    },
+    {
+      "clause": "7.4",
+      "document": "https://pub.smpte.org/doc/st429-5/20090309-pub/",
+      "edition": "2009",
+      "n": 3,
+      "reason": "not checked as a rule of its own: the File and Material Packages of a timed text Track File are read, but their tracks and Source Clips are not counted against this clause",
+      "rules": [],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "One Material Package, with one Data Essence Track whose single Source Clip references the File Package",
+      "tests": []
+    },
+    {
+      "clause": "7.4",
+      "document": "https://pub.smpte.org/doc/st429-5/20090309-pub/",
+      "edition": "2009",
+      "editionExplicit": true,
+      "n": 4,
+      "reason": "the ST 429-6 rules report a missing Cryptographic Framework label or Context when the essence partitions hold encrypted triplets (ST 2067-2:2016 and 2020 only); a file whose only encrypted items are Ancillary Resources is not",
+      "rules": [
+        "ST429-6/CryptographicFrameworkLabelMissing",
+        "ST429-6/CryptographicContextMissing"
+      ],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "With encrypted essence, the header metadata holds a Cryptographic Framework",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/encryption.rs:st429_6_context_without_dm_structure_is_not_fully_validated",
+        "crates/imferno-core/src/mxf/encryption.rs:st429_6_header_labels_and_context_are_checked"
+      ]
+    },
+    {
+      "clause": "7.5",
+      "document": "https://pub.smpte.org/doc/st429-5/20090309-pub/",
+      "edition": "2009",
+      "n": 1,
+      "reason": "not checked as a rule of its own: a Track File without a TimedText Descriptor is not taken as a timed text Track File",
+      "rules": [],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "The primary File Package strongly references a TimedText Descriptor that describes the Timed Text Resource",
+      "tests": []
+    },
+    {
+      "clause": "7.5",
+      "document": "https://pub.smpte.org/doc/st429-5/20090309-pub/",
+      "edition": "2009",
+      "editionExplicit": true,
+      "n": 2,
+      "rules": [
+        "ST429-5:2009:7.5/AncillaryResourceStreamMismatch"
+      ],
+      "spec": "ST 429-5",
+      "status": "Covered",
+      "strength": "shall",
+      "summary": "The TimedText Descriptor has one TimedTextResource sub-descriptor for each Ancillary Resource",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/timed_text_partitions.rs:sub_descriptors_pair_with_partitions"
+      ]
+    },
+    {
+      "clause": "7.6.1",
+      "document": "https://pub.smpte.org/doc/st429-5/20090309-pub/",
+      "edition": "2009",
+      "n": 1,
+      "reason": "not checked: ST 429-3:2007, which this makes apply, is not among the spec texts imferno checks against",
+      "rules": [],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "The header metadata conforms to the Header Metadata Constraints of ST 429-3",
+      "tests": []
+    },
+    {
+      "clause": "8",
+      "document": "https://pub.smpte.org/doc/st429-5/20090309-pub/",
+      "edition": "2009",
+      "n": 1,
+      "reason": "not checked as a rule of its own: encrypted essence shows only as a triplet, whose items the ST 429-6 rules read (ST 2067-2:2016 and 2020)",
+      "rules": [],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "An encrypted Timed Text Resource is in an Encrypted Triplet per ST 429-6",
+      "tests": []
+    },
+    {
+      "clause": "8",
+      "document": "https://pub.smpte.org/doc/st429-5/20090309-pub/",
+      "edition": "2009",
+      "editionExplicit": true,
+      "n": 2,
+      "rules": [
+        "ST429-5:2009:8/AncillaryResourceContextDiffers"
+      ],
+      "spec": "ST 429-5",
+      "status": "Covered",
+      "strength": "shall",
+      "summary": "Encrypted Ancillary Resources use the Timed Text Resource's Cryptographic Context",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/timed_text_partitions.rs:resources_use_the_document_context"
+      ]
+    },
+    {
+      "clause": "8",
+      "document": "https://pub.smpte.org/doc/st429-5/20090309-pub/",
+      "edition": "2009",
+      "editionExplicit": true,
+      "n": 3,
+      "rules": [
+        "ST429-5:2009:8/AncillaryResourceEncryptedAlone"
+      ],
+      "spec": "ST 429-5",
+      "status": "Covered",
+      "strength": "shall not",
+      "summary": "Ancillary Resources are not encrypted unless the Timed Text Resource is",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:an_unreadable_index_leaves_essence_encryption_unknown",
+        "crates/imferno-core/src/mxf/timed_text_partitions.rs:resources_are_encrypted_only_with_the_document"
+      ]
+    },
+    {
+      "clause": "8",
+      "document": "https://pub.smpte.org/doc/st429-5/20090309-pub/",
+      "edition": "2009",
+      "n": 4,
+      "reason": "not checked as a rule of its own: an encrypted resource shows only as a triplet; the Source Key and the items of a Generic Stream triplet are not read by the ST 429-6 rules",
+      "rules": [],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "An encrypted Ancillary Resource's Generic Stream Data Element is in an Encrypted Triplet per ST 429-6",
+      "tests": []
+    },
+    {
+      "clause": "8",
+      "document": "https://pub.smpte.org/doc/st429-5/20090309-pub/",
+      "edition": "2009",
+      "editionExplicit": true,
+      "n": 5,
+      "rules": [
+        "ST429-5:2009:8/AncillaryResourceSequenceNumber"
+      ],
+      "spec": "ST 429-5",
+      "status": "Covered",
+      "strength": "shall",
+      "summary": "With a MIC, the Sequence Numbers of encrypted Ancillary Resources count on by one from the Timed Text Resource's",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/timed_text_partitions.rs:resource_sequence_numbers_follow_the_document"
+      ]
+    },
+    {
+      "clause": "8",
+      "document": "https://pub.smpte.org/doc/st429-5/20090309-pub/",
+      "edition": "2009",
+      "editionExplicit": true,
+      "n": 6,
+      "reason": "the ST 429-6 rules report a missing framework or context and triplets that link different contexts (the essence partitions, ST 2067-2:2016 and 2020), and the Generic Stream triplets are compared with the document's; more than one Cryptographic Context set in the header metadata is not reported",
+      "rules": [
+        "ST429-6/CryptographicFrameworkLabelMissing",
+        "ST429-6/CryptographicContextMissing",
+        "ST429-6/TripletContextsDiffer",
+        "ST429-5:2009:8/AncillaryResourceContextDiffers"
+      ],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "A file with Encrypted Triplets has a Cryptographic Framework and a single Cryptographic Context",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/encryption.rs:st429_6_context_links_are_checked",
+        "crates/imferno-core/src/mxf/encryption.rs:st429_6_context_without_dm_structure_is_not_fully_validated",
+        "crates/imferno-core/src/mxf/encryption.rs:st429_6_header_labels_and_context_are_checked",
+        "crates/imferno-core/src/mxf/timed_text_partitions.rs:resources_use_the_document_context"
+      ]
+    },
+    {
+      "clause": "9",
+      "document": "https://pub.smpte.org/doc/st429-5/20090309-pub/",
+      "edition": "2009",
+      "n": 1,
+      "reason": "a requirement on other specifications, not on the files",
+      "rules": [],
+      "spec": "ST 429-5",
+      "status": "Not applicable",
+      "strength": "shall",
+      "summary": "The definition of the Timed Text Resource specifies its synchronization with other essence",
+      "tests": []
+    },
+    {
+      "clause": "9",
+      "document": "https://pub.smpte.org/doc/st429-5/20090309-pub/",
+      "edition": "2009",
+      "n": 2,
+      "reason": "not checked: the header metadata is not searched for synchronization information (timecode tracks, for example)",
+      "rules": [],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall not",
+      "summary": "The file holds no synchronization information beyond what valid header metadata needs",
+      "tests": []
+    },
+    {
+      "clause": "9",
+      "document": "https://pub.smpte.org/doc/st429-5/20090309-pub/",
+      "edition": "2009",
+      "n": 3,
+      "reason": "a requirement on software that reads the files",
+      "rules": [],
+      "spec": "ST 429-5",
+      "status": "Not applicable",
+      "strength": "shall",
+      "summary": "Decoders ignore synchronization metadata in the header",
+      "tests": []
+    },
+    {
+      "clause": "A",
+      "document": "https://pub.smpte.org/doc/st429-5/20090309-pub/",
+      "edition": "2009",
+      "n": 1,
+      "reason": "not checked: the local tags of the Timed Text descriptors are not compared with the range of dynamically allocated tags",
+      "rules": [],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "The local tags of the descriptors, except InstanceID and GenerationUID, are dynamically allocated",
+      "tests": []
+    },
+    {
+      "clause": "A.3",
+      "document": "https://pub.smpte.org/doc/st429-5/20090309-pub/",
+      "edition": "2009",
+      "n": 1,
+      "reason": "not checked: the local tags of the Timed Text descriptors are not compared with the range of dynamically allocated tags",
+      "rules": [],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "The local tag of the Sub Descriptors item is dynamically allocated",
+      "tests": []
+    },
+    {
+      "clause": "6.1",
+      "document": "https://pub.smpte.org/doc/st429-5/20171227-pub/",
+      "edition": "2017",
+      "editionExplicit": true,
+      "n": 1,
+      "reason": "a sub-descriptor whose EssenceStreamID names no Generic Stream partition holding a resource is reported; that the partition's item holds all of the resource's bytes is the resource format's matter and not checked",
+      "rules": [
+        "ST429-5:2017:7.5/AncillaryResourceStreamMismatch"
+      ],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "Each Ancillary Resource is wholly contained in a Generic Stream partition of the same file",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/timed_text_partitions.rs:sub_descriptors_pair_with_partitions"
+      ]
+    },
+    {
+      "clause": "6.1",
+      "document": "https://pub.smpte.org/doc/st429-5/20171227-pub/",
+      "edition": "2017",
+      "editionExplicit": true,
+      "n": 2,
+      "reason": "more than one item is reported, and a partition without a resource when a sub-descriptor names it; an empty Generic Stream partition that no sub-descriptor names is not",
+      "rules": [
+        "ST429-5:2017:6.1/GenericStreamMoreThanOneItem",
+        "ST429-5:2017:7.5/AncillaryResourceStreamMismatch"
+      ],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "Each Generic Stream partition contains exactly one Ancillary Resource",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/timed_text_partitions.rs:a_partition_holds_its_resource_alone",
+        "crates/imferno-core/src/mxf/timed_text_partitions.rs:sub_descriptors_pair_with_partitions"
+      ]
+    },
+    {
+      "clause": "6.1",
+      "document": "https://pub.smpte.org/doc/st429-5/20171227-pub/",
+      "edition": "2017",
+      "editionExplicit": true,
+      "n": 3,
+      "rules": [
+        "ST429-5:2017:6.1/GenericStreamBodySidNotDistinct"
+      ],
+      "spec": "ST 429-5",
+      "status": "Covered",
+      "strength": "shall",
+      "summary": "Each Generic Stream partition has a distinct BodySID",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/timed_text_partitions.rs:body_sids_are_distinct"
+      ]
+    },
+    {
+      "clause": "6.1",
+      "document": "https://pub.smpte.org/doc/st429-5/20171227-pub/",
+      "edition": "2017",
+      "editionExplicit": true,
+      "n": 4,
+      "reason": "fill and further items after the pack are reported, index bytes by GenericStreamIndexed; header metadata in the partition is skipped and not reported",
+      "rules": [
+        "ST429-5:2017:6.1/GenericStreamFillBeforeResource",
+        "ST429-5:2017:6.1/GenericStreamMoreThanOneItem"
+      ],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "A Generic Stream partition is its pack immediately followed by one KLV item holding all of the resource",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/timed_text_partitions.rs:a_partition_holds_its_resource_alone"
+      ]
+    },
+    {
+      "clause": "6.1",
+      "document": "https://pub.smpte.org/doc/st429-5/20171227-pub/",
+      "edition": "2017",
+      "editionExplicit": true,
+      "n": 5,
+      "rules": [
+        "ST429-5:2017:6.1/GenericStreamFillBeforeResource"
+      ],
+      "spec": "ST 429-5",
+      "status": "Covered",
+      "strength": "shall not",
+      "summary": "No KLV Fill between the Generic Stream partition pack and the resource item",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/timed_text_partitions.rs:a_partition_holds_its_resource_alone"
+      ]
+    },
+    {
+      "clause": "6.1",
+      "document": "https://pub.smpte.org/doc/st429-5/20171227-pub/",
+      "edition": "2017",
+      "editionExplicit": true,
+      "n": 6,
+      "reason": "checked on the first item of each Generic Stream partition that is not fill; the Source Key inside the triplet of an encrypted resource is not compared",
+      "rules": [
+        "ST429-5:2017:6.1/AncillaryResourceKey"
+      ],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "The resource item has the Default Generic Stream Data Element key",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/timed_text_partitions.rs:the_resource_key_is_a_byte_stream_data_element"
+      ]
+    },
+    {
+      "clause": "6.1",
+      "document": "https://pub.smpte.org/doc/st429-5/20171227-pub/",
+      "edition": "2017",
+      "editionExplicit": true,
+      "n": 7,
+      "reason": "checked on the first item of each Generic Stream partition that is not fill; the Source Key inside the triplet of an encrypted resource is not compared",
+      "rules": [
+        "ST429-5:2017:6.1/AncillaryResourceKey"
+      ],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "Data Arrangement bit 1 is zero and bits 3 and 2 are one and zero",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/timed_text_partitions.rs:the_resource_key_is_a_byte_stream_data_element"
+      ]
+    },
+    {
+      "clause": "6.1",
+      "document": "https://pub.smpte.org/doc/st429-5/20171227-pub/",
+      "edition": "2017",
+      "editionExplicit": true,
+      "n": 8,
+      "reason": "checked on the first item of each Generic Stream partition that is not fill; the Source Key inside the triplet of an encrypted resource is not compared",
+      "rules": [
+        "ST429-5:2017:6.1/AncillaryResourceKey"
+      ],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "Wrapping Signaling bits 1 to 3 are zero",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/timed_text_partitions.rs:the_resource_key_is_a_byte_stream_data_element"
+      ]
+    },
+    {
+      "clause": "6.2",
+      "document": "https://pub.smpte.org/doc/st429-5/20171227-pub/",
+      "edition": "2017",
+      "editionExplicit": true,
+      "n": 1,
+      "rules": [
+        "ST429-5:2017:6.1/GenericStreamBodySidNotDistinct"
+      ],
+      "spec": "ST 429-5",
+      "status": "Covered",
+      "strength": "shall not",
+      "summary": "Generic Stream repetition is not used",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/timed_text_partitions.rs:body_sids_are_distinct"
+      ]
+    },
+    {
+      "clause": "6.3",
+      "document": "https://pub.smpte.org/doc/st429-5/20171227-pub/",
+      "edition": "2017",
+      "editionExplicit": true,
+      "n": 1,
+      "rules": [
+        "ST429-5:2017:6.3/GenericStreamIndexed"
+      ],
+      "spec": "ST 429-5",
+      "status": "Covered",
+      "strength": "shall not",
+      "summary": "Generic Stream data is not indexed with MXF index tables",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/timed_text_partitions.rs:generic_streams_are_not_indexed"
+      ]
+    },
+    {
+      "clause": "6.3",
+      "document": "https://pub.smpte.org/doc/st429-5/20171227-pub/",
+      "edition": "2017",
+      "editionExplicit": true,
+      "n": 2,
+      "reason": "a closed and complete Track File without a Random Index Pack is reported by ST 2067-5, and a partition the Random Index Pack leaves out by ST 377-1 when a PreviousPartition names it; a file that is not closed and complete without one is not",
+      "rules": [
+        "ST2067-5/RandomIndexPackMissing",
+        "ST377-1/RandomIndexPackIncomplete"
+      ],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "Generic Stream partitions are listed in the Random Index Pack",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence.rs:footer_missing_or_not_located",
+        "crates/imferno-core/src/mxf/essence.rs:random_index_pack_missing",
+        "crates/imferno-core/src/mxf/partitions.rs:a_partition_missing_from_the_random_index_pack_is_reported"
+      ]
+    },
+    {
+      "clause": "7.1",
+      "document": "https://pub.smpte.org/doc/st429-5/20171227-pub/",
+      "edition": "2017",
+      "editionExplicit": true,
+      "n": 1,
+      "reason": "that the essence element holds a well-formed XML document is checked (ST 2067-2:2013 and IMSC 1); what timing and position information it holds is the document format's",
+      "rules": [
+        "ST2067-2/TimedTextDocumentNotWellFormed",
+        "IMSC1/DocumentNotWellFormed"
+      ],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "The essence container holds the Timed Text Resource, an XML document with all timing and position information",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:a_document_that_is_not_well_formed_is_reported_once"
+      ]
+    },
+    {
+      "clause": "7.1",
+      "document": "https://pub.smpte.org/doc/st429-5/20171227-pub/",
+      "edition": "2017",
+      "editionExplicit": true,
+      "n": 2,
+      "reason": "ST 2067-2's TimedTextNotSingleElement reports more than one essence element; the item type and Essence Element Type of the key are not compared",
+      "rules": [
+        "ST2067-2/TimedTextNotSingleElement"
+      ],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "The Timed Text Resource is clip-wrapped as one Data Element in one Data Essence Item of a Generic Container",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:timed_text_is_one_element"
+      ]
+    },
+    {
+      "clause": "7.1",
+      "document": "https://pub.smpte.org/doc/st429-5/20171227-pub/",
+      "edition": "2017",
+      "editionExplicit": true,
+      "n": 3,
+      "reason": "how a document references a resource is the document format's; for IMF, ST 2067-2 §5.4.5 and §5.4.6 say it for images and fonts, which ST 2067-2 checks, and every Generic Stream resource is checked to have a sub-descriptor; other kinds of reference are not looked for",
+      "rules": [
+        "ST2067-2/TimedTextImageResourceMissing",
+        "ST2067-2/TimedTextFontResourceMissing",
+        "ST429-5:2017:7.5/AncillaryResourceStreamMismatch"
+      ],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "Every Ancillary Resource the Timed Text Resource references is in the file, each in its own Generic Stream partition",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/timed_text_partitions.rs:sub_descriptors_pair_with_partitions",
+        "crates/imferno-core/src/mxf/ttml.rs:a_font_resource_must_have_a_font_type_of_its_edition",
+        "crates/imferno-core/src/mxf/ttml.rs:an_image_without_a_resource_is_reported_in_2013_and_2016",
+        "crates/imferno-core/src/mxf/ttml.rs:background_images_are_read_in_the_smpte_tt_namespace",
+        "crates/imferno-core/src/mxf/ttml.rs:image_elements_reference_images_in_2020",
+        "crates/imferno-core/src/mxf/ttml.rs:resource_fields_are_paired_within_their_sub_descriptor"
+      ]
+    },
+    {
+      "clause": "7.1",
+      "document": "https://pub.smpte.org/doc/st429-5/20171227-pub/",
+      "edition": "2017",
+      "editionExplicit": true,
+      "n": 4,
+      "reason": "a Generic Stream resource without a sub-descriptor is reported; a described resource the document does not reference is not",
+      "rules": [
+        "ST429-5:2017:7.5/AncillaryResourceStreamMismatch"
+      ],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall not",
+      "summary": "The file holds no resource the Timed Text Resource does not reference",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/timed_text_partitions.rs:sub_descriptors_pair_with_partitions"
+      ]
+    },
+    {
+      "clause": "7.2",
+      "document": "https://pub.smpte.org/doc/st429-5/20171227-pub/",
+      "edition": "2017",
+      "editionExplicit": true,
+      "n": 1,
+      "reason": "ST 2067-2's TimedTextIndexNotSingleEntry reports index tables that index more than one edit unit or give an EditUnitByteCount other than 0; the Delta Entry Array, that the entry points at the start of the element and the number of segments are not compared",
+      "rules": [
+        "ST2067-2/TimedTextIndexNotSingleEntry"
+      ],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "The index table has one entry, pointing at the start of the Data Element holding the Timed Text Resource",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:timed_text_index_is_one_entry"
+      ]
+    },
+    {
+      "clause": "7.2",
+      "document": "https://pub.smpte.org/doc/st429-5/20171227-pub/",
+      "edition": "2017",
+      "editionExplicit": true,
+      "n": 2,
+      "reason": "ST 2067-2's TimedTextIndexNotSingleEntry reports index tables that index more than one edit unit or give an EditUnitByteCount other than 0; the Delta Entry Array, that the entry points at the start of the element and the number of segments are not compared",
+      "rules": [
+        "ST2067-2/TimedTextIndexNotSingleEntry"
+      ],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "The index table is a single Index Table Segment",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:timed_text_index_is_one_entry"
+      ]
+    },
+    {
+      "clause": "7.2",
+      "document": "https://pub.smpte.org/doc/st429-5/20171227-pub/",
+      "edition": "2017",
+      "editionExplicit": true,
+      "n": 3,
+      "reason": "ST 2067-2's TimedTextIndexNotSingleEntry reports index tables that index more than one edit unit or give an EditUnitByteCount other than 0; the Delta Entry Array, that the entry points at the start of the element and the number of segments are not compared",
+      "rules": [
+        "ST2067-2/TimedTextIndexNotSingleEntry"
+      ],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "The segment's Delta Entry Array is empty and its EditUnitByteCount 0",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:timed_text_index_is_one_entry"
+      ]
+    },
+    {
+      "clause": "7.3",
+      "document": "https://pub.smpte.org/doc/st429-5/20171227-pub/",
+      "edition": "2017",
+      "editionExplicit": true,
+      "n": 1,
+      "rules": [
+        "ST2067-2/TimedTextDocumentNotWellFormed",
+        "IMSC1/DocumentNotWellFormed"
+      ],
+      "spec": "ST 429-5",
+      "status": "Covered",
+      "strength": "shall",
+      "summary": "The resource is an XML document",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:a_document_that_is_not_well_formed_is_reported_once"
+      ]
+    },
+    {
+      "clause": "7.3",
+      "document": "https://pub.smpte.org/doc/st429-5/20171227-pub/",
+      "edition": "2017",
+      "n": 2,
+      "reason": "not checked: a document without an embedded UUID is not reported (ST 2067-2:2020 §5.4.3 makes the TimedTextResourceID optional)",
+      "rules": [],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "should",
+      "summary": "The resource can be identified by an embedded UUID",
+      "tests": []
+    },
+    {
+      "clause": "7.4",
+      "document": "https://pub.smpte.org/doc/st429-5/20171227-pub/",
+      "edition": "2017",
+      "n": 1,
+      "reason": "not checked as a rule of its own: the File and Material Packages of a timed text Track File are read, but their tracks and Source Clips are not counted against this clause",
+      "rules": [],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "A top-level File Package describes the Timed Text Resource",
+      "tests": []
+    },
+    {
+      "clause": "7.4",
+      "document": "https://pub.smpte.org/doc/st429-5/20171227-pub/",
+      "edition": "2017",
+      "n": 2,
+      "reason": "not checked as a rule of its own: the File and Material Packages of a timed text Track File are read, but their tracks and Source Clips are not counted against this clause",
+      "rules": [],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "The File Package has one Data Essence Track with a single Data Source Clip",
+      "tests": []
+    },
+    {
+      "clause": "7.4",
+      "document": "https://pub.smpte.org/doc/st429-5/20171227-pub/",
+      "edition": "2017",
+      "n": 3,
+      "reason": "not checked as a rule of its own: the File and Material Packages of a timed text Track File are read, but their tracks and Source Clips are not counted against this clause",
+      "rules": [],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "One Material Package, with one Data Essence Track whose single Source Clip references the File Package",
+      "tests": []
+    },
+    {
+      "clause": "7.4",
+      "document": "https://pub.smpte.org/doc/st429-5/20171227-pub/",
+      "edition": "2017",
+      "editionExplicit": true,
+      "n": 4,
+      "reason": "the ST 429-6 rules report a missing Cryptographic Framework label or Context when the essence partitions hold encrypted triplets (ST 2067-2:2016 and 2020 only); a file whose only encrypted items are Ancillary Resources is not",
+      "rules": [
+        "ST429-6/CryptographicFrameworkLabelMissing",
+        "ST429-6/CryptographicContextMissing"
+      ],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "With encrypted essence, the header metadata holds a Cryptographic Framework",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/encryption.rs:st429_6_context_without_dm_structure_is_not_fully_validated",
+        "crates/imferno-core/src/mxf/encryption.rs:st429_6_header_labels_and_context_are_checked"
+      ]
+    },
+    {
+      "clause": "7.5",
+      "document": "https://pub.smpte.org/doc/st429-5/20171227-pub/",
+      "edition": "2017",
+      "n": 1,
+      "reason": "not checked as a rule of its own: a Track File without a TimedText Descriptor is not taken as a timed text Track File",
+      "rules": [],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "The primary File Package strongly references a TimedText Descriptor that describes the Timed Text Resource",
+      "tests": []
+    },
+    {
+      "clause": "7.5",
+      "document": "https://pub.smpte.org/doc/st429-5/20171227-pub/",
+      "edition": "2017",
+      "editionExplicit": true,
+      "n": 2,
+      "rules": [
+        "ST429-5:2017:7.5/AncillaryResourceStreamMismatch"
+      ],
+      "spec": "ST 429-5",
+      "status": "Covered",
+      "strength": "shall",
+      "summary": "The TimedText Descriptor has one TimedTextResource sub-descriptor for each Ancillary Resource",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/timed_text_partitions.rs:sub_descriptors_pair_with_partitions"
+      ]
+    },
+    {
+      "clause": "8",
+      "document": "https://pub.smpte.org/doc/st429-5/20171227-pub/",
+      "edition": "2017",
+      "n": 1,
+      "reason": "not checked as a rule of its own: encrypted essence shows only as a triplet, whose items the ST 429-6 rules read (ST 2067-2:2016 and 2020)",
+      "rules": [],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "An encrypted Timed Text Resource is in an Encrypted Triplet per ST 429-6",
+      "tests": []
+    },
+    {
+      "clause": "8",
+      "document": "https://pub.smpte.org/doc/st429-5/20171227-pub/",
+      "edition": "2017",
+      "editionExplicit": true,
+      "n": 2,
+      "rules": [
+        "ST429-5:2017:8/AncillaryResourceContextDiffers"
+      ],
+      "spec": "ST 429-5",
+      "status": "Covered",
+      "strength": "shall",
+      "summary": "Encrypted Ancillary Resources use the Timed Text Resource's Cryptographic Context",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/timed_text_partitions.rs:resources_use_the_document_context"
+      ]
+    },
+    {
+      "clause": "8",
+      "document": "https://pub.smpte.org/doc/st429-5/20171227-pub/",
+      "edition": "2017",
+      "editionExplicit": true,
+      "n": 3,
+      "rules": [
+        "ST429-5:2017:8/AncillaryResourceEncryptedAlone"
+      ],
+      "spec": "ST 429-5",
+      "status": "Covered",
+      "strength": "shall not",
+      "summary": "Ancillary Resources are not encrypted unless the Timed Text Resource is",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:an_unreadable_index_leaves_essence_encryption_unknown",
+        "crates/imferno-core/src/mxf/timed_text_partitions.rs:resources_are_encrypted_only_with_the_document"
+      ]
+    },
+    {
+      "clause": "8",
+      "document": "https://pub.smpte.org/doc/st429-5/20171227-pub/",
+      "edition": "2017",
+      "n": 4,
+      "reason": "not checked as a rule of its own: an encrypted resource shows only as a triplet; the Source Key and the items of a Generic Stream triplet are not read by the ST 429-6 rules",
+      "rules": [],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "An encrypted Ancillary Resource's Generic Stream Data Element is in an Encrypted Triplet per ST 429-6",
+      "tests": []
+    },
+    {
+      "clause": "8",
+      "document": "https://pub.smpte.org/doc/st429-5/20171227-pub/",
+      "edition": "2017",
+      "editionExplicit": true,
+      "n": 5,
+      "rules": [
+        "ST429-5:2017:8/AncillaryResourceSequenceNumber"
+      ],
+      "spec": "ST 429-5",
+      "status": "Covered",
+      "strength": "shall",
+      "summary": "With a MIC, the Sequence Numbers of encrypted Ancillary Resources count on by one from the Timed Text Resource's",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/timed_text_partitions.rs:resource_sequence_numbers_follow_the_document"
+      ]
+    },
+    {
+      "clause": "8",
+      "document": "https://pub.smpte.org/doc/st429-5/20171227-pub/",
+      "edition": "2017",
+      "editionExplicit": true,
+      "n": 6,
+      "reason": "the ST 429-6 rules report a missing framework or context and triplets that link different contexts (the essence partitions, ST 2067-2:2016 and 2020), and the Generic Stream triplets are compared with the document's; more than one Cryptographic Context set in the header metadata is not reported",
+      "rules": [
+        "ST429-6/CryptographicFrameworkLabelMissing",
+        "ST429-6/CryptographicContextMissing",
+        "ST429-6/TripletContextsDiffer",
+        "ST429-5:2017:8/AncillaryResourceContextDiffers"
+      ],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "A file with Encrypted Triplets has a Cryptographic Framework and a single Cryptographic Context",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/encryption.rs:st429_6_context_links_are_checked",
+        "crates/imferno-core/src/mxf/encryption.rs:st429_6_context_without_dm_structure_is_not_fully_validated",
+        "crates/imferno-core/src/mxf/encryption.rs:st429_6_header_labels_and_context_are_checked",
+        "crates/imferno-core/src/mxf/timed_text_partitions.rs:resources_use_the_document_context"
+      ]
+    },
+    {
+      "clause": "9",
+      "document": "https://pub.smpte.org/doc/st429-5/20171227-pub/",
+      "edition": "2017",
+      "n": 1,
+      "reason": "a requirement on other specifications, not on the files",
+      "rules": [],
+      "spec": "ST 429-5",
+      "status": "Not applicable",
+      "strength": "shall",
+      "summary": "The definition of the Timed Text Resource specifies its synchronization with other essence",
+      "tests": []
+    },
+    {
+      "clause": "11.1",
+      "document": "https://pub.smpte.org/doc/st429-5/20171227-pub/",
+      "edition": "2017",
+      "n": 1,
+      "reason": "applies to digital cinema Track Files only (§11.1); IMF Track Files are not, and imferno does not check them against it",
+      "rules": [],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "For digital cinema, the Timed Text mapping is in a Track File as ST 429-3 defines it",
+      "tests": []
+    },
+    {
+      "clause": "11.2",
+      "document": "https://pub.smpte.org/doc/st429-5/20171227-pub/",
+      "edition": "2017",
+      "n": 1,
+      "reason": "applies to digital cinema Track Files only (§11.1); IMF Track Files are not, and imferno does not check them against it",
+      "rules": [],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "A digital cinema Track File holds exactly one Timed Text Resource in a single Data Track",
+      "tests": []
+    },
+    {
+      "clause": "11.2",
+      "document": "https://pub.smpte.org/doc/st429-5/20171227-pub/",
+      "edition": "2017",
+      "n": 2,
+      "reason": "applies to digital cinema Track Files only (§11.1); IMF Track Files are not, and imferno does not check them against it",
+      "rules": [],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall not",
+      "summary": "A digital cinema Track File has no other File Packages",
+      "tests": []
+    },
+    {
+      "clause": "11.2",
+      "document": "https://pub.smpte.org/doc/st429-5/20171227-pub/",
+      "edition": "2017",
+      "n": 3,
+      "reason": "applies to digital cinema Track Files only (§11.1); IMF Track Files are not, and imferno does not check them against it",
+      "rules": [],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "In a digital cinema Track File the Timed Text Resource is clip-wrapped, not frame-wrapped",
+      "tests": []
+    },
+    {
+      "clause": "11.2",
+      "document": "https://pub.smpte.org/doc/st429-5/20171227-pub/",
+      "edition": "2017",
+      "n": 4,
+      "reason": "applies to digital cinema Track Files only (§11.1); IMF Track Files are not, and imferno does not check them against it",
+      "rules": [],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "A digital cinema Track File with Ancillary Resources has more than three partitions",
+      "tests": []
+    },
+    {
+      "clause": "11.2",
+      "document": "https://pub.smpte.org/doc/st429-5/20171227-pub/",
+      "edition": "2017",
+      "n": 5,
+      "reason": "applies to digital cinema Track Files only (§11.1); IMF Track Files are not, and imferno does not check them against it",
+      "rules": [],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "The essence constraints of a digital cinema Track File are those of this document",
+      "tests": []
+    },
+    {
+      "clause": "11.3",
+      "document": "https://pub.smpte.org/doc/st429-5/20171227-pub/",
+      "edition": "2017",
+      "n": 1,
+      "reason": "applies to digital cinema Track Files only (§11.1); IMF Track Files are not, and imferno does not check them against it",
+      "rules": [],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "For digital cinema, the Generic Container is the one ST 429-3 references",
+      "tests": []
+    },
+    {
+      "clause": "11.4",
+      "document": "https://pub.smpte.org/doc/st429-5/20171227-pub/",
+      "edition": "2017",
+      "n": 1,
+      "reason": "applies to digital cinema Track Files only (§11.1); IMF Track Files are not, and imferno does not check them against it",
+      "rules": [],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "The Timed Text Resource of a digital cinema Track File embeds a UUID that the descriptor's ResourceID repeats",
+      "tests": []
+    },
+    {
+      "clause": "11.4",
+      "document": "https://pub.smpte.org/doc/st429-5/20171227-pub/",
+      "edition": "2017",
+      "n": 2,
+      "reason": "applies to digital cinema Track Files only (§11.1); IMF Track Files are not, and imferno does not check them against it",
+      "rules": [],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "The namespace of the Timed Text Resource of a digital cinema Track File is in the descriptor's NamespaceURI",
+      "tests": []
+    },
+    {
+      "clause": "11.5",
+      "document": "https://pub.smpte.org/doc/st429-5/20171227-pub/",
+      "edition": "2017",
+      "n": 1,
+      "reason": "a requirement on software that reads the files",
+      "rules": [],
+      "spec": "ST 429-5",
+      "status": "Not applicable",
+      "strength": "shall",
+      "summary": "Decoders ignore synchronization metadata in the header",
+      "tests": []
+    },
+    {
+      "clause": "11.5",
+      "document": "https://pub.smpte.org/doc/st429-5/20171227-pub/",
+      "edition": "2017",
+      "n": 2,
+      "reason": "applies to digital cinema Track Files only (§11.1); IMF Track Files are not, and imferno does not check them against it",
+      "rules": [],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "The header metadata of a digital cinema Track File conforms to the Header Metadata Constraints of ST 429-3",
+      "tests": []
+    },
+    {
+      "clause": "11.5",
+      "document": "https://pub.smpte.org/doc/st429-5/20171227-pub/",
+      "edition": "2017",
+      "n": 3,
+      "reason": "applies to digital cinema Track Files only (§11.1); IMF Track Files are not, and imferno does not check them against it",
+      "rules": [],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall not",
+      "summary": "A digital cinema Track File holds no synchronization information beyond what valid header metadata needs",
+      "tests": []
+    },
+    {
+      "clause": "11.6",
+      "document": "https://pub.smpte.org/doc/st429-5/20171227-pub/",
+      "edition": "2017",
+      "n": 1,
+      "reason": "applies to digital cinema Track Files only (§11.1); IMF Track Files are not, and imferno does not check them against it",
+      "rules": [],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "The index table segment of a digital cinema Track File is in the footer partition",
+      "tests": []
+    },
+    {
+      "clause": "A",
+      "document": "https://pub.smpte.org/doc/st429-5/20171227-pub/",
+      "edition": "2017",
+      "n": 1,
+      "reason": "not checked: the local tags of the Timed Text descriptors are not compared with the range of dynamically allocated tags",
+      "rules": [],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "The local tags of the descriptors, except InstanceID and GenerationUID, are dynamically allocated",
+      "tests": []
+    },
+    {
+      "clause": "A.3",
+      "document": "https://pub.smpte.org/doc/st429-5/20171227-pub/",
+      "edition": "2017",
+      "n": 1,
+      "reason": "not checked: the local tags of the Timed Text descriptors are not compared with the range of dynamically allocated tags",
+      "rules": [],
+      "spec": "ST 429-5",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "The local tag of the Sub Descriptors item is dynamically allocated",
+      "tests": []
+    },
+    {
+      "clause": "4",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "n": 1,
+      "reason": "defines a term, a value's meaning, a default or a calculation; nothing in the files to check",
+      "rules": [],
+      "spec": "ST 436-1",
+      "status": "Not applicable",
+      "strength": "shall",
+      "summary": "The definitions of this clause are used to read the standard",
+      "tests": []
+    },
+    {
+      "clause": "4.9",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "n": 1,
+      "reason": "not checked: Line Numbers are not compared with the lines of the picture format",
+      "rules": [],
+      "spec": "ST 436-1",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "Line numbers follow the model of ST 377-1 Annex G.1.4",
+      "tests": []
+    },
+    {
+      "clause": "4.12",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "n": 1,
+      "reason": "defines a term, a value's meaning, a default or a calculation; nothing in the files to check",
+      "rules": [],
+      "spec": "ST 436-1",
+      "status": "Not applicable",
+      "strength": "should",
+      "summary": "The switching line is where switching between two signals takes place",
+      "tests": []
+    },
+    {
+      "clause": "5",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "n": 1,
+      "reason": "not checked: an element of another Essence Element Type (clip or custom wrapped) is not read as an ANC or VI element and not reported",
+      "rules": [],
+      "spec": "ST 436-1",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "VI lines and ANC packets are frame wrapped as ST 379-1 and ST 379-2 define it",
+      "tests": []
+    },
+    {
+      "clause": "5",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "n": 2,
+      "reason": "not checked: the elements are not grouped into content packages and compared with each other",
+      "rules": [],
+      "spec": "ST 436-1",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "One VI Element holds all VI Structures of a frame or field",
+      "tests": []
+    },
+    {
+      "clause": "5",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "n": 3,
+      "reason": "not checked: the elements are not grouped into content packages and compared with each other",
+      "rules": [],
+      "spec": "ST 436-1",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "One ANC Element holds all ANC Structures of a frame or field",
+      "tests": []
+    },
+    {
+      "clause": "5",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "n": 4,
+      "reason": "not checked as a rule of its own: the KAG of an ancillary data Track File is not compared against this clause",
+      "rules": [],
+      "spec": "ST 436-1",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "KAG usage complies with ST 377-1",
+      "tests": []
+    },
+    {
+      "clause": "5",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "n": 5,
+      "reason": "not checked as a rule of its own: the ST 377-1 index table rules read every Track File, and are not reported against this clause",
+      "rules": [],
+      "spec": "ST 436-1",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "Index table usage complies with ST 377-1",
+      "tests": []
+    },
+    {
+      "clause": "5.1",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "n": 1,
+      "reason": "concerns the video signal the lines and packets were taken from or are put back into, which is not in the package",
+      "rules": [],
+      "spec": "ST 436-1",
+      "status": "Not machine-checkable",
+      "strength": "shall",
+      "summary": "ANC packets and VI lines are placed at their specified location in the reconstructed video signal",
+      "tests": []
+    },
+    {
+      "clause": "5.1",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "n": 2,
+      "reason": "a requirement on a process (encoding, playback, ingest), not on the files",
+      "rules": [],
+      "spec": "ST 436-1",
+      "status": "Not applicable",
+      "strength": "shall not",
+      "summary": "Encoders and decoders do not change the order of ANC packets within a line",
+      "tests": []
+    },
+    {
+      "clause": "5.1",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "n": 3,
+      "reason": "the order meant for the packets of a line is not recorded anywhere but in that order itself",
+      "rules": [],
+      "spec": "ST 436-1",
+      "status": "Not machine-checkable",
+      "strength": "shall",
+      "summary": "Within a line, the ANC Structures are in the order the packets are meant to have in the reconstructed signal",
+      "tests": []
+    },
+    {
+      "clause": "5.1",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "editionExplicit": true,
+      "n": 4,
+      "rules": [
+        "ST436-1:2013:5.1/StructuresNotInLineOrder"
+      ],
+      "spec": "ST 436-1",
+      "status": "Covered",
+      "strength": "shall",
+      "summary": "For progressive images, the structures are in line number order",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ancillary.rs:st436_progressive_structures_are_in_line_order"
+      ]
+    },
+    {
+      "clause": "5.1",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "n": 5,
+      "reason": "not checked: which lines belong to which field depends on how the picture format numbers its lines (ST 377-1 Annex G.1.4), which the element does not say",
+      "rules": [],
+      "spec": "ST 436-1",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "For interlaced images as frames, the structures of field 1 precede those of field 2",
+      "tests": []
+    },
+    {
+      "clause": "5.1",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "n": 6,
+      "reason": "not checked: which lines belong to which field depends on how the picture format numbers its lines (ST 377-1 Annex G.1.4), which the element does not say",
+      "rules": [],
+      "spec": "ST 436-1",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "For interlaced images as frames, the structures of each field are in line number order",
+      "tests": []
+    },
+    {
+      "clause": "5.1",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "n": 7,
+      "reason": "not checked: which lines belong to which field depends on how the picture format numbers its lines (ST 377-1 Annex G.1.4), which the element does not say",
+      "rules": [],
+      "spec": "ST 436-1",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "For interlaced images as fields, the structures of each field are in line number order",
+      "tests": []
+    },
+    {
+      "clause": "5.1",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "n": 8,
+      "reason": "not checked: which lines belong to which field depends on how the picture format numbers its lines (ST 377-1 Annex G.1.4), which the element does not say",
+      "rules": [],
+      "spec": "ST 436-1",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "For progressive segmented frames, the structures are in the order of interlaced frames",
+      "tests": []
+    },
+    {
+      "clause": "5.2",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "n": 1,
+      "reason": "not checked: the elements are not grouped into content packages and compared with each other",
+      "rules": [],
+      "spec": "ST 436-1",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "The VI and ANC Elements for frame N are in the content package of frame N",
+      "tests": []
+    },
+    {
+      "clause": "5.2",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "n": 2,
+      "reason": "not checked: the elements are not grouped into content packages and compared with each other",
+      "rules": [],
+      "spec": "ST 436-1",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "The order of system, VI, ANC, data, picture, sound and compound elements and items is constant in the file",
+      "tests": []
+    },
+    {
+      "clause": "5.2",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "n": 3,
+      "reason": "not checked: the elements are not grouped into content packages and compared with each other",
+      "rules": [],
+      "spec": "ST 436-1",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "The number of elements and items of each type is the same in each content package",
+      "tests": []
+    },
+    {
+      "clause": "5.2",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "n": 4,
+      "reason": "not checked: the elements are not grouped into content packages and compared with each other",
+      "rules": [],
+      "spec": "ST 436-1",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "A System Item, when present, is the first item of its content package",
+      "tests": []
+    },
+    {
+      "clause": "5.2",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "n": 5,
+      "reason": "not checked: the elements are not grouped into content packages and compared with each other",
+      "rules": [],
+      "spec": "ST 436-1",
+      "status": "Not covered",
+      "strength": "should",
+      "summary": "Without another specification, the order is system item, VI, ANC, other data, picture, then sound or compound",
+      "tests": []
+    },
+    {
+      "clause": "5.2",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "n": 6,
+      "reason": "a requirement on software that reads the files",
+      "rules": [],
+      "spec": "ST 436-1",
+      "status": "Not applicable",
+      "strength": "should",
+      "summary": "New decoders accept elements and items in other orders",
+      "tests": []
+    },
+    {
+      "clause": "5.2",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "n": 7,
+      "reason": "not checked: the elements are not compared with picture elements (an IMF ancillary data Track File holds none)",
+      "rules": [],
+      "spec": "ST 436-1",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "VI and ANC Elements are in the order of their playout picture elements",
+      "tests": []
+    },
+    {
+      "clause": "5.2",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "n": 8,
+      "reason": "not checked: the elements are not compared with picture elements (an IMF ancillary data Track File holds none)",
+      "rules": [],
+      "spec": "ST 436-1",
+      "status": "Not covered",
+      "strength": "shall not",
+      "summary": "VI and ANC Elements are not reordered when a compression reorders the pictures",
+      "tests": []
+    },
+    {
+      "clause": "5.3",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "editionExplicit": false,
+      "n": 1,
+      "reason": "the File Descriptor's ContainerFormat is checked to be the mapping of its descriptor, and ST 2067-5 compares the label of the partition packs and Preface with the File Descriptor; a file whose elements are of the other mapping than its label is reported only for ST 2067-5 editions",
+      "rules": [
+        "ST2067-2/AncillaryDataContainerLabel",
+        "ST2067-5/EssenceContainerLabelMismatch"
+      ],
+      "spec": "ST 436-1",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "A file with VI Elements lists the VI Data essence container label in its batches",
+      "testedInEdition": false,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence.rs:partition_batch_against_the_descriptor",
+        "crates/imferno-core/src/mxf/essence.rs:partition_batch_of_an_encrypted_file",
+        "crates/imferno-core/src/mxf/essence.rs:the_one_partition_label_is_the_descriptors",
+        "crates/imferno-core/src/mxf/essence_container_items.rs:preface_without_the_descriptor_ul_fires",
+        "crates/imferno-core/src/mxf/essence_container_items.rs:the_encrypted_label_replaces_the_plaintext_one",
+        "crates/imferno-core/src/mxf/essence_container_items.rs:the_one_preface_label_is_compared",
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_j2k_labels_correspond_to_the_wrapping_of_the_elements",
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_mixed_element_types_are_reported",
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_st436_labels_correspond_to_the_element_type_byte",
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_the_label_corresponds_to_the_elements"
+      ]
+    },
+    {
+      "clause": "5.3",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "editionExplicit": false,
+      "n": 2,
+      "reason": "the File Descriptor's ContainerFormat is checked to be the mapping of its descriptor, and ST 2067-5 compares the label of the partition packs and Preface with the File Descriptor; a file whose elements are of the other mapping than its label is reported only for ST 2067-5 editions",
+      "rules": [
+        "ST2067-2/AncillaryDataContainerLabel",
+        "ST2067-5/EssenceContainerLabelMismatch"
+      ],
+      "spec": "ST 436-1",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "A file with ANC Elements lists the ANC Packet essence container label in its batches",
+      "testedInEdition": false,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence.rs:partition_batch_against_the_descriptor",
+        "crates/imferno-core/src/mxf/essence.rs:partition_batch_of_an_encrypted_file",
+        "crates/imferno-core/src/mxf/essence.rs:the_one_partition_label_is_the_descriptors",
+        "crates/imferno-core/src/mxf/essence_container_items.rs:preface_without_the_descriptor_ul_fires",
+        "crates/imferno-core/src/mxf/essence_container_items.rs:the_encrypted_label_replaces_the_plaintext_one",
+        "crates/imferno-core/src/mxf/essence_container_items.rs:the_one_preface_label_is_compared",
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_j2k_labels_correspond_to_the_wrapping_of_the_elements",
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_mixed_element_types_are_reported",
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_st436_labels_correspond_to_the_element_type_byte",
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_the_label_corresponds_to_the_elements"
+      ]
+    },
+    {
+      "clause": "5.4",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "editionExplicit": true,
+      "n": 1,
+      "rules": [
+        "ST2067-2/AncillaryElementMalformed"
+      ],
+      "spec": "ST 436-1",
+      "status": "Covered",
+      "strength": "shall",
+      "summary": "The Payload Array Element Length is 1",
+      "testedInEdition": true,
+      "tests": [
+        "crates/corpus-tests/tests/built_packages.rs:cdp_track_file_packets_are_read"
+      ]
+    },
+    {
+      "clause": "5.4",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "n": 2,
+      "reason": "not checked: the padding bytes of the payload arrays are not compared with the schemes of Annex B",
+      "rules": [],
+      "spec": "ST 436-1",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "Files follow one or more of the padding schemes of Annex B",
+      "tests": []
+    },
+    {
+      "clause": "5.4",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "n": 3,
+      "reason": "a requirement on software that reads the files",
+      "rules": [],
+      "spec": "ST 436-1",
+      "status": "Not applicable",
+      "strength": "should",
+      "summary": "Decoders accept files that follow the padding schemes of Annex B",
+      "tests": []
+    },
+    {
+      "clause": "5.4",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "n": 4,
+      "reason": "not checked: the padding bytes are not read",
+      "rules": [],
+      "spec": "ST 436-1",
+      "status": "Not covered",
+      "strength": "should",
+      "summary": "Padding bytes are zero",
+      "tests": []
+    },
+    {
+      "clause": "5.4",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "n": 5,
+      "reason": "the byte order of the samples is not recorded: any bytes read as big-endian words",
+      "rules": [],
+      "spec": "ST 436-1",
+      "status": "Not machine-checkable",
+      "strength": "shall",
+      "summary": "Sample words and bytes are in big-endian order",
+      "tests": []
+    },
+    {
+      "clause": "5.4.1",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "n": 1,
+      "reason": "a requirement on software that reads the files",
+      "rules": [],
+      "spec": "ST 436-1",
+      "status": "Not applicable",
+      "strength": "should",
+      "summary": "Decoders output black for a zero bit and white for a one bit",
+      "tests": []
+    },
+    {
+      "clause": "5.4.1",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "editionExplicit": true,
+      "n": 2,
+      "reason": "that the array has room for the samples at eight to a byte is checked; which bit holds which sample cannot be told from the bytes",
+      "rules": [
+        "ST2067-2/AncillaryElementMalformed"
+      ],
+      "spec": "ST 436-1",
+      "status": "Not machine-checkable",
+      "strength": "shall",
+      "summary": "1-bit samples are packed eight to the byte, the first in the high bit",
+      "testedInEdition": true,
+      "tests": [
+        "crates/corpus-tests/tests/built_packages.rs:cdp_track_file_packets_are_read"
+      ]
+    },
+    {
+      "clause": "5.4.2",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "n": 1,
+      "reason": "a requirement on software that reads the files",
+      "rules": [],
+      "spec": "ST 436-1",
+      "status": "Not applicable",
+      "strength": "should",
+      "summary": "Decoders set the two low bits of 8-bit VI samples to zero",
+      "tests": []
+    },
+    {
+      "clause": "5.4.3",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "n": 1,
+      "reason": "a requirement on software that reads the files",
+      "rules": [],
+      "spec": "ST 436-1",
+      "status": "Not applicable",
+      "strength": "shall",
+      "summary": "Decoders set the two high bits of 8-bit ANC samples to parity and inverted parity",
+      "tests": []
+    },
+    {
+      "clause": "5.4.4",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "editionExplicit": true,
+      "n": 1,
+      "reason": "that the array has four bytes for each three samples is checked; which bits hold a sample cannot be told from the bytes",
+      "rules": [
+        "ST2067-2/AncillaryElementMalformed"
+      ],
+      "spec": "ST 436-1",
+      "status": "Not machine-checkable",
+      "strength": "shall",
+      "summary": "10-bit samples are coded three to a 32-bit word, in bits 2 to 31",
+      "testedInEdition": true,
+      "tests": [
+        "crates/corpus-tests/tests/built_packages.rs:cdp_track_file_packets_are_read"
+      ]
+    },
+    {
+      "clause": "5.4.4",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "n": 2,
+      "reason": "not checked: the low bits of the words are not read",
+      "rules": [],
+      "spec": "ST 436-1",
+      "status": "Not covered",
+      "strength": "should",
+      "summary": "Bits 0 and 1 of each 32-bit word are zero",
+      "tests": []
+    },
+    {
+      "clause": "6",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "n": 1,
+      "reason": "a requirement on software that reads the files",
+      "rules": [],
+      "spec": "ST 436-1",
+      "status": "Not applicable",
+      "strength": "shall",
+      "summary": "A device can encode or decode the VI lines from after the switching line up to the first active line",
+      "tests": []
+    },
+    {
+      "clause": "6",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "n": 2,
+      "reason": "a requirement on software that reads the files",
+      "rules": [],
+      "spec": "ST 436-1",
+      "status": "Not applicable",
+      "strength": "should",
+      "summary": "Decoded VI data takes precedence over the reconstructed image",
+      "tests": []
+    },
+    {
+      "clause": "6.1",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "editionExplicit": true,
+      "n": 1,
+      "reason": "the layout of the element value is checked; of the key (Table 3, Table 6) only the item type and Essence Element Type are read, to find the element, and its Essence Element Count and Number are not compared",
+      "rules": [
+        "ST2067-2/AncillaryElementMalformed"
+      ],
+      "spec": "ST 436-1",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "Each VI Element is KLV coded as Table 2 and Table 4 give it",
+      "testedInEdition": true,
+      "tests": [
+        "crates/corpus-tests/tests/built_packages.rs:cdp_track_file_packets_are_read"
+      ]
+    },
+    {
+      "clause": "6.1",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "editionExplicit": true,
+      "n": 2,
+      "rules": [
+        "ST2067-2/AncillaryElementMalformed"
+      ],
+      "spec": "ST 436-1",
+      "status": "Covered",
+      "strength": "shall",
+      "summary": "The properties of a VI Element are in the order of Table 2 and Table 4",
+      "testedInEdition": true,
+      "tests": [
+        "crates/corpus-tests/tests/built_packages.rs:cdp_track_file_packets_are_read"
+      ]
+    },
+    {
+      "clause": "6.1",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "editionExplicit": true,
+      "n": 3,
+      "rules": [
+        "ST2067-2/AncillaryElementMalformed"
+      ],
+      "spec": "ST 436-1",
+      "status": "Covered",
+      "strength": "shall",
+      "summary": "All properties of a VI Element are present",
+      "testedInEdition": true,
+      "tests": [
+        "crates/corpus-tests/tests/built_packages.rs:cdp_track_file_packets_are_read"
+      ]
+    },
+    {
+      "clause": "6.1",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "editionExplicit": true,
+      "n": 4,
+      "rules": [
+        "ST2067-2/AncillaryElementMalformed"
+      ],
+      "spec": "ST 436-1",
+      "status": "Covered",
+      "strength": "shall",
+      "summary": "The VI Element Value starts with the number of VI lines",
+      "testedInEdition": true,
+      "tests": [
+        "crates/corpus-tests/tests/built_packages.rs:cdp_track_file_packets_are_read"
+      ]
+    },
+    {
+      "clause": "6.1",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "editionExplicit": true,
+      "n": 5,
+      "rules": [
+        "ST2067-2/AncillaryElementMalformed"
+      ],
+      "spec": "ST 436-1",
+      "status": "Covered",
+      "strength": "shall",
+      "summary": "Each VI Structure has a line number, wrapping type, sample coding, sample count and payload array",
+      "testedInEdition": true,
+      "tests": [
+        "crates/corpus-tests/tests/built_packages.rs:cdp_track_file_packets_are_read"
+      ]
+    },
+    {
+      "clause": "6.1",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "editionExplicit": true,
+      "n": 6,
+      "rules": [
+        "ST2067-2/AncillaryElementMalformed"
+      ],
+      "spec": "ST 436-1",
+      "status": "Covered",
+      "strength": "shall",
+      "summary": "That data repeats for each VI Structure",
+      "testedInEdition": true,
+      "tests": [
+        "crates/corpus-tests/tests/built_packages.rs:cdp_track_file_packets_are_read"
+      ]
+    },
+    {
+      "clause": "6.1",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "editionExplicit": true,
+      "n": 7,
+      "rules": [
+        "ST2067-2/AncillaryElementMalformed"
+      ],
+      "spec": "ST 436-1",
+      "status": "Covered",
+      "strength": "shall",
+      "summary": "The VI Element length field is 4 bytes, BER long form",
+      "testedInEdition": true,
+      "tests": [
+        "crates/corpus-tests/tests/built_packages.rs:cdp_track_file_packets_are_read"
+      ]
+    },
+    {
+      "clause": "6.1",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "editionExplicit": true,
+      "n": 8,
+      "rules": [
+        "ST2067-2/AncillaryElementMalformed"
+      ],
+      "spec": "ST 436-1",
+      "status": "Covered",
+      "strength": "shall",
+      "summary": "The VI Element length is the length of its value",
+      "testedInEdition": true,
+      "tests": [
+        "crates/corpus-tests/tests/built_packages.rs:cdp_track_file_packets_are_read"
+      ]
+    },
+    {
+      "clause": "6.2",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "n": 1,
+      "reason": "concerns the video signal the lines and packets were taken from or are put back into, which is not in the package",
+      "rules": [],
+      "spec": "ST 436-1",
+      "status": "Not machine-checkable",
+      "strength": "shall",
+      "summary": "The samples are in order from first to last",
+      "tests": []
+    },
+    {
+      "clause": "6.2",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "n": 2,
+      "reason": "concerns the video signal the lines and packets were taken from or are put back into, which is not in the package",
+      "rules": [],
+      "spec": "ST 436-1",
+      "status": "Not machine-checkable",
+      "strength": "shall",
+      "summary": "The first sample is the one after SAV",
+      "tests": []
+    },
+    {
+      "clause": "6.2",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "n": 3,
+      "reason": "concerns the video signal the lines and packets were taken from or are put back into, which is not in the package",
+      "rules": [],
+      "spec": "ST 436-1",
+      "status": "Not machine-checkable",
+      "strength": "shall",
+      "summary": "The final sample is the last before EAV",
+      "tests": []
+    },
+    {
+      "clause": "6.2",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "n": 4,
+      "reason": "which samples a payload needs depends on the data the line carries, which the file does not name",
+      "rules": [],
+      "spec": "ST 436-1",
+      "status": "Not machine-checkable",
+      "strength": "shall",
+      "summary": "The VI Payload Array holds the luma samples, the color difference samples or both, as the payload's standard requires",
+      "tests": []
+    },
+    {
+      "clause": "6.2",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "editionExplicit": true,
+      "n": 5,
+      "reason": "a count larger than the array holds is reported; a smaller count that leaves more unused bytes than any Annex B padding scheme allows can be told from the bytes, but is not checked",
+      "rules": [
+        "ST2067-2/AncillaryElementMalformed"
+      ],
+      "spec": "ST 436-1",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "The VI payload sample count is the number of samples in the array",
+      "testedInEdition": true,
+      "tests": [
+        "crates/corpus-tests/tests/built_packages.rs:cdp_track_file_packets_are_read"
+      ]
+    },
+    {
+      "clause": "6.2",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "n": 6,
+      "reason": "a requirement on software that reads the files",
+      "rules": [],
+      "spec": "ST 436-1",
+      "status": "Not applicable",
+      "strength": "shall",
+      "summary": "Implementations support 8-bit sample words",
+      "tests": []
+    },
+    {
+      "clause": "7",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "n": 1,
+      "reason": "a requirement on software that reads the files",
+      "rules": [],
+      "spec": "ST 436-1",
+      "status": "Not applicable",
+      "strength": "should",
+      "summary": "Decoded VANC packets take precedence over the reconstructed image",
+      "tests": []
+    },
+    {
+      "clause": "7",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "editionExplicit": true,
+      "n": 2,
+      "rules": [
+        "ST2067-2/AncillaryElementMalformed"
+      ],
+      "spec": "ST 436-1",
+      "status": "Covered",
+      "strength": "shall",
+      "summary": "ANC packets are coded with 8 or 10 bits",
+      "testedInEdition": true,
+      "tests": [
+        "crates/corpus-tests/tests/built_packages.rs:cdp_track_file_packets_are_read"
+      ]
+    },
+    {
+      "clause": "7",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "n": 3,
+      "reason": "a requirement on other specifications, not on the files",
+      "rules": [],
+      "spec": "ST 436-1",
+      "status": "Not applicable",
+      "strength": "shall",
+      "summary": "Two essence container labels are defined for the 8-bit format, for packets with and without errors",
+      "tests": []
+    },
+    {
+      "clause": "7",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "editionExplicit": false,
+      "n": 4,
+      "reason": "the ANC Packet label is checked; whether packets with parity or checksum errors are signalled with the other label is not",
+      "rules": [
+        "ST2067-2/AncillaryDataContainerLabel"
+      ],
+      "spec": "ST 436-1",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "The fitting essence container label is in the essence container batch",
+      "testedInEdition": false,
+      "tests": []
+    },
+    {
+      "clause": "7.1",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "editionExplicit": true,
+      "n": 1,
+      "reason": "the layout of the element value is checked; of the key (Table 3, Table 6) only the item type and Essence Element Type are read, to find the element, and its Essence Element Count and Number are not compared",
+      "rules": [
+        "ST2067-2/AncillaryElementMalformed"
+      ],
+      "spec": "ST 436-1",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "Each ANC Element is KLV coded as Table 5 and Table 7 give it",
+      "testedInEdition": true,
+      "tests": [
+        "crates/corpus-tests/tests/built_packages.rs:cdp_track_file_packets_are_read"
+      ]
+    },
+    {
+      "clause": "7.1",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "editionExplicit": true,
+      "n": 2,
+      "rules": [
+        "ST2067-2/AncillaryElementMalformed"
+      ],
+      "spec": "ST 436-1",
+      "status": "Covered",
+      "strength": "shall",
+      "summary": "The properties of an ANC Element are in the order of Table 5 and Table 7",
+      "testedInEdition": true,
+      "tests": [
+        "crates/corpus-tests/tests/built_packages.rs:cdp_track_file_packets_are_read"
+      ]
+    },
+    {
+      "clause": "7.1",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "editionExplicit": true,
+      "n": 3,
+      "rules": [
+        "ST2067-2/AncillaryElementMalformed"
+      ],
+      "spec": "ST 436-1",
+      "status": "Covered",
+      "strength": "shall",
+      "summary": "All properties of an ANC Element are present",
+      "testedInEdition": true,
+      "tests": [
+        "crates/corpus-tests/tests/built_packages.rs:cdp_track_file_packets_are_read"
+      ]
+    },
+    {
+      "clause": "7.1",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "editionExplicit": true,
+      "n": 4,
+      "rules": [
+        "ST2067-2/AncillaryElementMalformed"
+      ],
+      "spec": "ST 436-1",
+      "status": "Covered",
+      "strength": "shall",
+      "summary": "The ANC Element starts with the number of ANC Structures",
+      "testedInEdition": true,
+      "tests": [
+        "crates/corpus-tests/tests/built_packages.rs:cdp_track_file_packets_are_read"
+      ]
+    },
+    {
+      "clause": "7.1",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "editionExplicit": true,
+      "n": 5,
+      "rules": [
+        "ST2067-2/AncillaryElementMalformed"
+      ],
+      "spec": "ST 436-1",
+      "status": "Covered",
+      "strength": "shall",
+      "summary": "Each ANC Structure has a line number, wrapping type, sample coding, sample count and payload array",
+      "testedInEdition": true,
+      "tests": [
+        "crates/corpus-tests/tests/built_packages.rs:cdp_track_file_packets_are_read"
+      ]
+    },
+    {
+      "clause": "7.1",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "editionExplicit": true,
+      "n": 6,
+      "rules": [
+        "ST2067-2/AncillaryElementMalformed"
+      ],
+      "spec": "ST 436-1",
+      "status": "Covered",
+      "strength": "shall",
+      "summary": "That data repeats for each ANC Structure",
+      "testedInEdition": true,
+      "tests": [
+        "crates/corpus-tests/tests/built_packages.rs:cdp_track_file_packets_are_read"
+      ]
+    },
+    {
+      "clause": "7.1",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "n": 7,
+      "reason": "concerns the video signal the lines and packets were taken from or are put back into, which is not in the package",
+      "rules": [],
+      "spec": "ST 436-1",
+      "status": "Not machine-checkable",
+      "strength": "shall",
+      "summary": "ANC packets in the vertical interval before SAV are marked as HANC packets",
+      "tests": []
+    },
+    {
+      "clause": "7.1",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "editionExplicit": true,
+      "n": 8,
+      "rules": [
+        "ST2067-2/AncillaryElementMalformed"
+      ],
+      "spec": "ST 436-1",
+      "status": "Covered",
+      "strength": "shall",
+      "summary": "The ANC Element length field is 4 bytes, BER long form",
+      "testedInEdition": true,
+      "tests": [
+        "crates/corpus-tests/tests/built_packages.rs:cdp_track_file_packets_are_read"
+      ]
+    },
+    {
+      "clause": "7.1",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "editionExplicit": true,
+      "n": 9,
+      "rules": [
+        "ST2067-2/AncillaryElementMalformed"
+      ],
+      "spec": "ST 436-1",
+      "status": "Covered",
+      "strength": "shall",
+      "summary": "The ANC Element length is the length of its value",
+      "testedInEdition": true,
+      "tests": [
+        "crates/corpus-tests/tests/built_packages.rs:cdp_track_file_packets_are_read"
+      ]
+    },
+    {
+      "clause": "7.1",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "editionExplicit": true,
+      "n": 10,
+      "rules": [
+        "ST436-1:2013:7.1/AncElementKeyNotConstant"
+      ],
+      "spec": "ST 436-1",
+      "status": "Covered",
+      "strength": "shall",
+      "summary": "The ANC Element Key is the same throughout the Generic Container",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ancillary.rs:st436_anc_key_is_constant"
+      ]
+    },
+    {
+      "clause": "7.2",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "editionExplicit": true,
+      "n": 1,
+      "reason": "the number of words is checked against the packet's Data Count; whether they are the words of the source packet is not in the package",
+      "rules": [
+        "ST436-1:2013:7.2/AncPacketSampleCount"
+      ],
+      "spec": "ST 436-1",
+      "status": "Not machine-checkable",
+      "strength": "shall",
+      "summary": "An 8-bit ANC Payload Array holds the source packet's words from the DID to the last user data word",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ancillary.rs:st436_sample_count_is_reported"
+      ]
+    },
+    {
+      "clause": "7.2",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "n": 2,
+      "reason": "concerns the video signal the lines and packets were taken from or are put back into, which is not in the package",
+      "rules": [],
+      "spec": "ST 436-1",
+      "status": "Not machine-checkable",
+      "strength": "shall",
+      "summary": "The low 8 bits of each source word are what is stored",
+      "tests": []
+    },
+    {
+      "clause": "7.2",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "n": 3,
+      "reason": "a requirement on software that reads the files",
+      "rules": [],
+      "spec": "ST 436-1",
+      "status": "Not applicable",
+      "strength": "shall",
+      "summary": "8-bit decoders generate the flag words, checksum and parity bits",
+      "tests": []
+    },
+    {
+      "clause": "7.2",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "editionExplicit": true,
+      "n": 4,
+      "reason": "the number of words is checked against the packet's Data Count; whether they are the words of the source packet is not in the package",
+      "rules": [
+        "ST436-1:2013:7.2/AncPacketSampleCount"
+      ],
+      "spec": "ST 436-1",
+      "status": "Not machine-checkable",
+      "strength": "shall",
+      "summary": "In 10-bit coding the first word is the DID and the last the checksum",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ancillary.rs:st436_sample_count_is_reported"
+      ]
+    },
+    {
+      "clause": "7.2",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "editionExplicit": true,
+      "n": 5,
+      "reason": "that the array has four bytes for each three samples is checked; which bits hold a sample cannot be told from the bytes",
+      "rules": [
+        "ST2067-2/AncillaryElementMalformed"
+      ],
+      "spec": "ST 436-1",
+      "status": "Not machine-checkable",
+      "strength": "shall",
+      "summary": "10-bit words are mapped into the array as §5.4.4 says",
+      "testedInEdition": true,
+      "tests": [
+        "crates/corpus-tests/tests/built_packages.rs:cdp_track_file_packets_are_read"
+      ]
+    },
+    {
+      "clause": "7.2",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "editionExplicit": true,
+      "n": 6,
+      "reason": "a count larger than the array holds is reported, and one that does not match the Data Count of an 8-bit or 10-bit packet; a smaller count that leaves more unused bytes than any Annex B padding scheme allows can be told from the bytes, but is not checked",
+      "rules": [
+        "ST2067-2/AncillaryElementMalformed",
+        "ST436-1:2013:7.2/AncPacketSampleCount"
+      ],
+      "spec": "ST 436-1",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "The ANC payload sample count is the number of samples stored",
+      "testedInEdition": true,
+      "tests": [
+        "crates/corpus-tests/tests/built_packages.rs:cdp_track_file_packets_are_read",
+        "crates/imferno-core/src/mxf/ancillary.rs:st436_sample_count_is_reported"
+      ]
+    },
+    {
+      "clause": "8",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "editionExplicit": true,
+      "n": 1,
+      "reason": "ST 2067-5 reports a file whose essence container label is the VI or ANC mapping without the descriptor; a file with VI or ANC elements under another label is not",
+      "rules": [
+        "ST2067-5/VbiDescriptorMissing",
+        "ST2067-5/AncDescriptorMissing"
+      ],
+      "spec": "ST 436-1",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "A file with VI lines or ANC packets carries the VI or ANC Data Descriptor",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:the_2013_edition_reports_the_same_rules",
+        "crates/imferno-core/src/mxf/essence_component.rs:vbi_and_anc_components_have_their_descriptors"
+      ]
+    },
+    {
+      "clause": "8",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "n": 2,
+      "reason": "not checked as a rule of its own: which track the descriptor describes is not compared against this clause",
+      "rules": [],
+      "spec": "ST 436-1",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "The descriptor is associated with a Data Track as ST 377-1 says",
+      "tests": []
+    },
+    {
+      "clause": "B",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "n": 1,
+      "reason": "not checked: the padding bytes are not read",
+      "rules": [],
+      "spec": "ST 436-1",
+      "status": "Not covered",
+      "strength": "should",
+      "summary": "Payload Array padding is zero",
+      "tests": []
+    },
+    {
+      "clause": "B.1",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "n": 1,
+      "reason": "defines one of the padding schemes §5.4 lets a file follow; whether a file follows one is the §5.4 requirement",
+      "rules": [],
+      "spec": "ST 436-1",
+      "status": "Not applicable",
+      "strength": "shall",
+      "summary": "Scheme B.1: each payload array is padded so the next byte is four-byte aligned from the element key",
+      "tests": []
+    },
+    {
+      "clause": "B.2",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "n": 1,
+      "reason": "defines one of the padding schemes §5.4 lets a file follow; whether a file follows one is the §5.4 requirement",
+      "rules": [],
+      "spec": "ST 436-1",
+      "status": "Not applicable",
+      "strength": "shall",
+      "summary": "Scheme B.2: each payload array is padded so each structure is a multiple of four bytes",
+      "tests": []
+    },
+    {
+      "clause": "B.3",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "n": 1,
+      "reason": "defines one of the padding schemes §5.4 lets a file follow; whether a file follows one is the §5.4 requirement",
+      "rules": [],
+      "spec": "ST 436-1",
+      "status": "Not applicable",
+      "strength": "shall",
+      "summary": "Scheme B.3: each payload array is padded to a multiple of four bytes",
+      "tests": []
+    },
+    {
+      "clause": "B.4",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "n": 1,
+      "reason": "defines one of the padding schemes §5.4 lets a file follow; whether a file follows one is the §5.4 requirement",
+      "rules": [],
+      "spec": "ST 436-1",
+      "status": "Not applicable",
+      "strength": "shall",
+      "summary": "Scheme B.4: the last payload array is padded so the element is a multiple of four bytes",
+      "tests": []
+    },
+    {
+      "clause": "B.5",
+      "document": "https://pub.smpte.org/doc/st436-1/20131106-pub/",
+      "edition": "2013",
+      "n": 1,
+      "reason": "defines one of the padding schemes §5.4 lets a file follow; whether a file follows one is the §5.4 requirement",
+      "rules": [],
+      "spec": "ST 436-1",
+      "status": "Not applicable",
+      "strength": "shall",
+      "summary": "Scheme B.5: no payload array has padding",
+      "tests": []
     }
   ],
   "rules": [
@@ -97707,6 +100706,77 @@
       ]
     },
     {
+      "id": "ST429-5/GenericStreamBodySidNotDistinct",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/timed_text_partitions.rs:body_sids_are_distinct"
+      ]
+    },
+    {
+      "id": "ST429-5/GenericStreamFillBeforeResource",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/timed_text_partitions.rs:a_partition_holds_its_resource_alone"
+      ]
+    },
+    {
+      "id": "ST429-5/GenericStreamMoreThanOneItem",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/timed_text_partitions.rs:a_partition_holds_its_resource_alone"
+      ]
+    },
+    {
+      "id": "ST429-5/AncillaryResourceKey",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/timed_text_partitions.rs:the_resource_key_is_a_byte_stream_data_element"
+      ]
+    },
+    {
+      "id": "ST429-5/GenericStreamIndexed",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/timed_text_partitions.rs:generic_streams_are_not_indexed"
+      ]
+    },
+    {
+      "id": "ST429-5/AncillaryResourceStreamMismatch",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/timed_text_partitions.rs:sub_descriptors_pair_with_partitions"
+      ]
+    },
+    {
+      "id": "ST429-5/AncillaryResourceEncryptedAlone",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:an_unreadable_index_leaves_essence_encryption_unknown",
+        "crates/imferno-core/src/mxf/timed_text_partitions.rs:resources_are_encrypted_only_with_the_document"
+      ]
+    },
+    {
+      "id": "ST429-5/AncillaryResourceContextDiffers",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/timed_text_partitions.rs:resources_use_the_document_context"
+      ]
+    },
+    {
+      "id": "ST429-5/AncillaryResourceSequenceNumber",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/timed_text_partitions.rs:resource_sequence_numbers_follow_the_document"
+      ]
+    },
+    {
+      "id": "ST429-5/PartitionsTooFew",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/timed_text_partitions.rs:resources_need_more_than_three_partitions_in_2009"
+      ]
+    },
+    {
       "id": "ST429-6/EncryptedContainerLabelMissing",
       "negativeTests": [],
       "tests": [
@@ -98335,6 +101405,27 @@
       "negativeTests": [],
       "tests": [
         "crates/imferno-core/src/dsig/profile.rs:certificates_unique_in_the_package"
+      ]
+    },
+    {
+      "id": "ST436-1/AncElementKeyNotConstant",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ancillary.rs:st436_anc_key_is_constant"
+      ]
+    },
+    {
+      "id": "ST436-1/StructuresNotInLineOrder",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ancillary.rs:st436_progressive_structures_are_in_line_order"
+      ]
+    },
+    {
+      "id": "ST436-1/AncPacketSampleCount",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ancillary.rs:st436_sample_count_is_reported"
       ]
     },
     {

@@ -67,9 +67,10 @@ Needs ASSETMAP.xml, the Packing List and the CPLs, with their original names; fo
 
 Requirements covered per standard and edition. The [standards pages](/imferno/beta/reference/standards) list what is and is not checked.
 
-Per edition: shall and should requirements covered, of those that can be checked from the files. A line starting with + is a standard that edition makes apply, with its own score; the edition counts it as one requirement.
+Per edition: shall and should requirements covered, of those that can be checked from the files. Partly means some of a requirement is checked; those are not counted as covered. A line starting with + is a standard that edition makes apply, with its own score; the edition counts it as one requirement.
 
 -  Covered
+-  Partly covered
 -  Not covered
 -  Not machine-checkable (n/m*)
 
@@ -77,73 +78,77 @@ Per edition: shall and should requirements covered, of those that can be checked
 
 | Standard | Title | Editions | Shall (covered / checkable) | Should (covered / checkable) | Not checkable (n/m*) |
 | --- | --- | --- | --- | --- | --- |
-| [ST 2067-2](/imferno/beta/reference/requirements/st2067-2) | Core Constraints | [2013](/imferno/beta/reference/requirements/st2067-2#2013) | 69 / 87+ ST 2067-5:2013 42 / 65 | 1 / 2 | 19 |
-| [2016](/imferno/beta/reference/requirements/st2067-2#2016) | 94 / 115+ ST 2067-5:2013 42 / 65 | 4 / 5 | 20 |
-| [2020](/imferno/beta/reference/requirements/st2067-2#2020) | 93 / 113+ ST 2067-5:2020 46 / 68 | 5 / 6 | 19 |
-| [ST 2067-3](/imferno/beta/reference/requirements/st2067-3) | Composition Playlist | [2013](/imferno/beta/reference/requirements/st2067-3#2013) | 38 / 49 | 0 / 1 | 21 |
-| [2016](/imferno/beta/reference/requirements/st2067-3#2016) | 40 / 50 | 0 / 1 | 21 |
-| [2020](/imferno/beta/reference/requirements/st2067-3#2020) | 42 / 51 | 0 / 1 | 22 |
-| [ST 2067-5](/imferno/beta/reference/requirements/st2067-5) | Essence Component | [2013](/imferno/beta/reference/requirements/st2067-5#2013) | 42 / 65 | 5 / 5 | 3 |
-| [2020](/imferno/beta/reference/requirements/st2067-5#2020) | 46 / 68 | 5 / 5 | 3 |
-| [ST 2067-9](/imferno/beta/reference/requirements/st2067-9) | Sidecar Composition Map | [2018](/imferno/beta/reference/requirements/st2067-9#2018) | 13 / 14 | — | 7 |
-| [ST 2067-20](/imferno/beta/reference/requirements/st2067-20) | Application #2 | [2013](/imferno/beta/reference/requirements/st2067-20#2013) | 46 / 63+ ST 2067-2:2013 69 / 87 | — | 6 |
-| [2016](/imferno/beta/reference/requirements/st2067-20#2016) | 47 / 63+ ST 2067-2:2016 94 / 115 | — | 6 |
+| IMF itself |
+| [ST 2067-2](/imferno/beta/reference/requirements/st2067-2) | Core Constraints | [2013](/imferno/beta/reference/requirements/st2067-2#2013) | 69 + 12 partly / 87+ ST 2067-5:2013 42 / 65 | 1 / 2 | 19 |
+| [2016](/imferno/beta/reference/requirements/st2067-2#2016) | 94 + 15 partly / 115+ ST 2067-5:2013 42 / 65 | 4 / 5 | 20 |
+| [2020](/imferno/beta/reference/requirements/st2067-2#2020) | 93 + 16 partly / 113+ ST 2067-5:2020 46 / 68 | 5 / 6 | 19 |
+| [ST 2067-3](/imferno/beta/reference/requirements/st2067-3) | Composition Playlist | [2013](/imferno/beta/reference/requirements/st2067-3#2013) | 38 + 7 partly / 49 | 0 / 1 | 21 |
+| [2016](/imferno/beta/reference/requirements/st2067-3#2016) | 40 + 7 partly / 50 | 0 / 1 | 21 |
+| [2020](/imferno/beta/reference/requirements/st2067-3#2020) | 42 + 6 partly / 51 | 0 / 1 | 22 |
+| [ST 2067-5](/imferno/beta/reference/requirements/st2067-5) | Essence Component | [2013](/imferno/beta/reference/requirements/st2067-5#2013) | 42 + 16 partly / 65 | 5 / 5 | 3 |
+| [2020](/imferno/beta/reference/requirements/st2067-5#2020) | 46 + 16 partly / 68 | 5 / 5 | 3 |
+| [ST 2067-9](/imferno/beta/reference/requirements/st2067-9) | Sidecar Composition Map | [2018](/imferno/beta/reference/requirements/st2067-9#2018) | 13 + 1 partly / 14 | — | 7 |
+| [ST 2067-20](/imferno/beta/reference/requirements/st2067-20) | Application #2 | [2013](/imferno/beta/reference/requirements/st2067-20#2013) | 46 + 4 partly / 63+ ST 2067-2:2013 69 / 87 | — | 6 |
+| [2016](/imferno/beta/reference/requirements/st2067-20#2016) | 47 + 4 partly / 63+ ST 2067-2:2016 94 / 115 | — | 6 |
 | [ST 2067-21](/imferno/beta/reference/requirements/st2067-21) | Application #2E | [2014](/imferno/beta/reference/requirements/st2067-21#2014) | 5 / 6+ ST 2067-20:2013 45 / 62 | — | 0 |
-| [2016](/imferno/beta/reference/requirements/st2067-21#2016) | 12 / 17+ ST 2067-20:2016 45 / 60 | 1 / 1 | 6 |
-| [2020](/imferno/beta/reference/requirements/st2067-21#2020) | 60 / 67+ ST 2067-2:2020 93 / 113 | 1 / 1 | 15 |
-| [2023](/imferno/beta/reference/requirements/st2067-21#2023) | 78 / 88+ ST 2067-2:2020 93 / 113 | 2 / 2 | 15 |
-| [2026](/imferno/beta/reference/requirements/st2067-21#2026) | 77 / 87+ ST 2067-2:2020 93 / 113 | 3 / 3 | 15 |
-| [ST 2067-50](/imferno/beta/reference/requirements/st2067-50) | Application #5 ACES | [2018](/imferno/beta/reference/requirements/st2067-50#2018) | 30 / 47+ ST 2067-2:2016 94 / 115+ ST 2065-5:2016 31 / 45 | — | 7 |
-| [ST 2067-201](/imferno/beta/reference/requirements/st2067-201) | Immersive Audio Bitstream Level 0 Plug-in | [2019](/imferno/beta/reference/requirements/st2067-201#2019) | 36 / 37 | 6 / 6 | 3 |
-| [2021](/imferno/beta/reference/requirements/st2067-201#2021) | 35 / 36 | 6 / 6 | 3 |
-| [2026](/imferno/beta/reference/requirements/st2067-201#2026) | 40 / 41 | 8 / 8 | 3 |
-| [ST 2067-202](/imferno/beta/reference/requirements/st2067-202) | Isochronous Stream of XML Documents (ISXD) Plug-in | [2023](/imferno/beta/reference/requirements/st2067-202#2023) | 14 / 31 | — | 0 |
-| [ST 2067-203](/imferno/beta/reference/requirements/st2067-203) | Audio with Frame-based S-ADM Metadata Plug-in | [2023](/imferno/beta/reference/requirements/st2067-203#2023) | 31 / 54 | 6 / 8 | 2 |
-| [ST 2067-204](/imferno/beta/reference/requirements/st2067-204) | Audio with ADM Metadata Plug-in | [2026-05](/imferno/beta/reference/requirements/st2067-204#2026-05) | 16 / 39 | 0 / 6 | 2 |
-| [ST 2067-100](/imferno/beta/reference/requirements/st2067-100) | Output Profile List | [2014](/imferno/beta/reference/requirements/st2067-100#2014) | 10 / 24 | — | 9 |
-| [ST 2067-101](/imferno/beta/reference/requirements/st2067-101) | Output Profile List — Common Image Definitions and Macros | [2014](/imferno/beta/reference/requirements/st2067-101#2014) | 0 / 9 | — | 10 |
-| [2018](/imferno/beta/reference/requirements/st2067-101#2018) | 0 / 9 | — | 10 |
-| [ST 2067-102](/imferno/beta/reference/requirements/st2067-102) | Common Image Pixel Color Schemes | [2014](/imferno/beta/reference/requirements/st2067-102#2014) | 0 / 2 | — | 4 |
-| [2017](/imferno/beta/reference/requirements/st2067-102#2017) | 0 / 4 | — | 28 |
-| [2022](/imferno/beta/reference/requirements/st2067-102#2022) | 0 / 4 | 2 / 2 | 49 |
-| [ST 2067-103](/imferno/beta/reference/requirements/st2067-103) | Output Profile List — Common Audio Definition and Macros | [2014](/imferno/beta/reference/requirements/st2067-103#2014) | 3 / 9 | — | 1 |
-| [2021](/imferno/beta/reference/requirements/st2067-103#2021) | 3 / 9 | — | 1 |
-| [ST 429-9](/imferno/beta/reference/requirements/st429-9) | D-Cinema Packaging — Asset Mapping and File Segmentation | [2014](/imferno/beta/reference/requirements/st429-9#2014) | 18 / 21 | 1 / 1 | 0 |
+| [2016](/imferno/beta/reference/requirements/st2067-21#2016) | 12 + 1 partly / 17+ ST 2067-20:2016 45 / 60 | 1 / 1 | 6 |
+| [2020](/imferno/beta/reference/requirements/st2067-21#2020) | 60 + 3 partly / 67+ ST 2067-2:2020 93 / 113 | 1 / 1 | 15 |
+| [2023](/imferno/beta/reference/requirements/st2067-21#2023) | 78 + 6 partly / 88+ ST 2067-2:2020 93 / 113 | 2 / 2 | 15 |
+| [2026](/imferno/beta/reference/requirements/st2067-21#2026) | 77 + 6 partly / 87+ ST 2067-2:2020 93 / 113 | 3 / 3 | 15 |
+| [ST 2067-50](/imferno/beta/reference/requirements/st2067-50) | Application #5 ACES | [2018](/imferno/beta/reference/requirements/st2067-50#2018) | 30 + 6 partly / 47+ ST 2067-2:2016 94 / 115+ ST 2065-5:2016 31 / 45 | — | 7 |
+| [ST 2067-201](/imferno/beta/reference/requirements/st2067-201) | Immersive Audio Bitstream Level 0 Plug-in | [2019](/imferno/beta/reference/requirements/st2067-201#2019) | 36 + 1 partly / 37 | 6 / 6 | 3 |
+| [2021](/imferno/beta/reference/requirements/st2067-201#2021) | 35 + 1 partly / 36 | 6 / 6 | 3 |
+| [2026](/imferno/beta/reference/requirements/st2067-201#2026) | 40 + 1 partly / 41 | 8 / 8 | 3 |
+| [ST 2067-202](/imferno/beta/reference/requirements/st2067-202) | Isochronous Stream of XML Documents (ISXD) Plug-in | [2023](/imferno/beta/reference/requirements/st2067-202#2023) | 14 + 7 partly / 31 | — | 0 |
+| [ST 2067-203](/imferno/beta/reference/requirements/st2067-203) | Audio with Frame-based S-ADM Metadata Plug-in | [2023](/imferno/beta/reference/requirements/st2067-203#2023) | 31 + 11 partly / 54 | 6 + 1 partly / 8 | 2 |
+| [ST 2067-204](/imferno/beta/reference/requirements/st2067-204) | Audio with ADM Metadata Plug-in | [2026-05](/imferno/beta/reference/requirements/st2067-204#2026-05) | 16 + 4 partly / 39 | 0 / 6 | 2 |
+| [ST 2067-100](/imferno/beta/reference/requirements/st2067-100) | Output Profile List | [2014](/imferno/beta/reference/requirements/st2067-100#2014) | 10 + 5 partly / 24 | — | 9 |
+| [ST 2067-101](/imferno/beta/reference/requirements/st2067-101) | Output Profile List — Common Image Definitions and Macros | [2014](/imferno/beta/reference/requirements/st2067-101#2014) | 0 + 9 partly / 9 | — | 10 |
+| [2018](/imferno/beta/reference/requirements/st2067-101#2018) | 0 + 9 partly / 9 | — | 10 |
+| [ST 2067-102](/imferno/beta/reference/requirements/st2067-102) | Common Image Pixel Color Schemes | [2014](/imferno/beta/reference/requirements/st2067-102#2014) | 0 + 2 partly / 2 | — | 4 |
+| [2017](/imferno/beta/reference/requirements/st2067-102#2017) | 0 + 4 partly / 4 | — | 28 |
+| [2022](/imferno/beta/reference/requirements/st2067-102#2022) | 0 + 4 partly / 4 | 2 / 2 | 49 |
+| [ST 2067-103](/imferno/beta/reference/requirements/st2067-103) | Output Profile List — Common Audio Definition and Macros | [2014](/imferno/beta/reference/requirements/st2067-103#2014) | 3 + 5 partly / 9 | — | 1 |
+| [2021](/imferno/beta/reference/requirements/st2067-103#2021) | 3 + 5 partly / 9 | — | 1 |
+| Packaging from D-Cinema |
 | [ST 429-8](/imferno/beta/reference/requirements/st429-8) | D-Cinema Packaging — Packing List | [2007](/imferno/beta/reference/requirements/st429-8#2007) | 26 / 26 | — | 4 |
+| [ST 429-9](/imferno/beta/reference/requirements/st429-9) | D-Cinema Packaging — Asset Mapping and File Segmentation | [2014](/imferno/beta/reference/requirements/st429-9#2014) | 18 + 2 partly / 21 | 1 / 1 | 0 |
+| [ST 429-6](/imferno/beta/reference/requirements/st429-6) | D-Cinema Packaging — MXF Track File Essence Encryption | [2006](/imferno/beta/reference/requirements/st429-6#2006) | 3 + 20 partly / 38 | 1 / 2 | 0 |
+| [ST 429-5](/imferno/beta/reference/requirements/st429-5) | D-Cinema Packaging — Timed Text Track File | 2009, 2017 | Partial |
 | [ST 430-2](/imferno/beta/reference/requirements/st430-2) | D-Cinema Operations — Digital Certificate | [2006](/imferno/beta/reference/requirements/st430-2#2006) | 26 / 29 | — | 10 |
 | [2017](/imferno/beta/reference/requirements/st430-2#2017) | 26 / 29 | — | 10 |
-| [ST 429-6](/imferno/beta/reference/requirements/st429-6) | D-Cinema Packaging — MXF Track File Essence Encryption | [2006](/imferno/beta/reference/requirements/st429-6#2006) | 3 / 38 | 1 / 2 | 0 |
-| [ST 429-5](/imferno/beta/reference/requirements/st429-5) | D-Cinema Packaging — Timed Text Track File | 2009, 2017 | Partial |
 | [ST 433](/imferno/beta/reference/requirements/st433) | D-Cinema — XML Data Types | 2008, 2008-Am1 | Partial |
-| [ST 382](/imferno/beta/reference/requirements/st382) | Material Exchange Format — Mapping AES3 and Broadcast Wave Audio into the MXF Generic Container | [2007](/imferno/beta/reference/requirements/st382#2007) | 0 / 30 | 1 / 11 | 19 |
-| [2007-Am1-Am2](/imferno/beta/reference/requirements/st382#2007-Am1-Am2) | 0 / 31 | 1 / 11 | 17 |
-| [2023](/imferno/beta/reference/requirements/st382#2023) | 0 / 31 | 1 / 11 | 17 |
-| [ST 2067-8](/imferno/beta/reference/requirements/st2067-8) | Common Audio Labels | [2013](/imferno/beta/reference/requirements/st2067-8#2013) | 0 / 3 | — | 0 |
+| MXF and essence |
+| [ST 377-1](/imferno/beta/reference/requirements/st377-1) | Material Exchange Format (MXF) — File Format Specification | [2011](/imferno/beta/reference/requirements/st377-1#2011) | 10 + 198 partly / 500 | 0 + 17 partly / 38 | 42 |
+| [2011-Am1-Am2](/imferno/beta/reference/requirements/st377-1#2011-Am1-Am2) | 10 + 196 partly / 513 | 0 + 17 partly / 41 | 44 |
+| [2019](/imferno/beta/reference/requirements/st377-1#2019) | 10 + 196 partly / 513 | 0 + 17 partly / 41 | 44 |
+| [ST 378](/imferno/beta/reference/requirements/st378) | Material Exchange Format (MXF) — Operational pattern 1A (Single Item, Single Package) | 2004 | Partial |
+| [ST 379-2](/imferno/beta/reference/requirements/st379-2) | MXF Constrained Generic Container | 2010 | Partial |
+| [ST 377-4](/imferno/beta/reference/requirements/st377-4) | MXF Multichannel Audio Labeling Framework | [2012](/imferno/beta/reference/requirements/st377-4#2012) | 2 + 12 partly / 24 | 0 + 1 partly / 2 | 18 |
+| [2021](/imferno/beta/reference/requirements/st377-4#2021) | 2 + 21 partly / 31 | 0 + 1 partly / 5 | 18 |
+| [ST 377-41](/imferno/beta/reference/requirements/st377-41) | MXF Multichannel Audio Controlled Vocabulary: Content Property Values | 2023 | Partial |
+| [ST 2067-8](/imferno/beta/reference/requirements/st2067-8) | Common Audio Labels | [2013](/imferno/beta/reference/requirements/st2067-8#2013) | 0 + 3 partly / 3 | — | 0 |
+| [ST 422](/imferno/beta/reference/requirements/st422) | Mapping JPEG 2000 Codestreams into the MXF Generic Container | 2013, 2014, 2019 | Partial |
+| [ISO/IEC 15444-1](/imferno/beta/reference/requirements/iso-iec-15444-1) | Information technology — JPEG 2000 image coding system: Core coding system | 2004-Amd3, 2004-Amd7, 2016, 2019 | Partial |
+| [ST 2065-5](/imferno/beta/reference/requirements/st2065-5) | Material Exchange Format — Mapping ACES Image Sequences into the MXF Generic Container | [2016](/imferno/beta/reference/requirements/st2065-5#2016) | 31 + 5 partly / 45 | — | 0 |
+| [ST 382](/imferno/beta/reference/requirements/st382) | Material Exchange Format — Mapping AES3 and Broadcast Wave Audio into the MXF Generic Container | [2007](/imferno/beta/reference/requirements/st382#2007) | 0 + 5 partly / 30 | 1 + 2 partly / 11 | 19 |
+| [2007-Am1-Am2](/imferno/beta/reference/requirements/st382#2007-Am1-Am2) | 0 + 5 partly / 31 | 1 + 2 partly / 11 | 17 |
+| [2023](/imferno/beta/reference/requirements/st382#2023) | 0 + 5 partly / 31 | 1 + 2 partly / 11 | 17 |
 | [ST 2098-2](/imferno/beta/reference/requirements/st2098-2) | Immersive Audio Bitstream Specification | 2019, 2022 | Partial |
 | [ST 2127-1](/imferno/beta/reference/requirements/st2127-1) | Mapping Metadata-Guided Audio (MGA) signals into the MXF Constrained Generic Container | 2022 | Partial |
 | [ST 2127-10](/imferno/beta/reference/requirements/st2127-10) | Mapping Metadata-Guided Audio (MGA) signals with S-ADM Metadata into the MXF Constrained Generic Container | 2022 | Partial |
 | [ST 2131](/imferno/beta/reference/requirements/st2131) | Mapping Audio Definition Model (ADM) and other audio metadata RIFF Chunks to MXF | 2026-05 | Partial |
-| [W3C IMSC1](/imferno/beta/reference/requirements/w3c-imsc1) | TTML Profiles for Internet Media Subtitles and Captions (1.0 for ST 2067-2:2016, 1.1 for 2020) | [1.0](/imferno/beta/reference/requirements/w3c-imsc1#1.0) | 19 / 85 | 0 / 13 | 2 |
-| [1.1](/imferno/beta/reference/requirements/w3c-imsc1#1.1) | 3 / 116 | 0 / 8 | 4 |
-| [ST 377-1](/imferno/beta/reference/requirements/st377-1) | Material Exchange Format (MXF) — File Format Specification | [2011](/imferno/beta/reference/requirements/st377-1#2011) | 10 / 500 | 0 / 38 | 42 |
-| [2011-Am1-Am2](/imferno/beta/reference/requirements/st377-1#2011-Am1-Am2) | 10 / 513 | 0 / 41 | 44 |
-| [2019](/imferno/beta/reference/requirements/st377-1#2019) | 10 / 513 | 0 / 41 | 44 |
-| [ST 377-4](/imferno/beta/reference/requirements/st377-4) | MXF Multichannel Audio Labeling Framework | [2012](/imferno/beta/reference/requirements/st377-4#2012) | 2 / 24 | 0 / 2 | 18 |
-| [2021](/imferno/beta/reference/requirements/st377-4#2021) | 2 / 31 | 0 / 5 | 18 |
-| [ST 377-41](/imferno/beta/reference/requirements/st377-41) | MXF Multichannel Audio Controlled Vocabulary: Content Property Values | 2023 | Partial |
-| [ST 377-42](/imferno/beta/reference/requirements/st377-42) | MCA Label Controlled Vocabulary | 2021 | Not checked |
-| [ST 378](/imferno/beta/reference/requirements/st378) | Material Exchange Format (MXF) — Operational pattern 1A (Single Item, Single Package) | 2004 | Partial |
-| [ST 379-1](/imferno/beta/reference/requirements/st379-1) | Material Exchange Format (MXF) — MXF Generic Container | 2009 | Not checked |
-| [ST 379-2](/imferno/beta/reference/requirements/st379-2) | MXF Constrained Generic Container | 2010 | Partial |
-| [ST 410](/imferno/beta/reference/requirements/st410) | Material Exchange Format — Generic Stream Partition | 2008 | Not checked |
-| [RP 2057](/imferno/beta/reference/requirements/rp-2057) | Text-Based Metadata Carriage in MXF | 2011-Am1 | Not checked |
-| [ST 2001-1](/imferno/beta/reference/requirements/st2001-1) | XML Representation of SMPTE Registered Data (Reg-XML) — Mapping Rules | 2013, 2015 | Partial |
 | [ST 436-1](/imferno/beta/reference/requirements/st436-1) | MXF Mappings for VI Lines and Ancillary Data Packets | 2013 | Partial |
 | [ST 334-1](/imferno/beta/reference/requirements/st334-1) | Vertical Ancillary Data Mapping of Caption Data and Other Related Data | 2007, 2015 | Partial |
-| [ST 422](/imferno/beta/reference/requirements/st422) | Mapping JPEG 2000 Codestreams into the MXF Generic Container | 2013, 2014, 2019 | Partial |
-| [ISO/IEC 15444-1](/imferno/beta/reference/requirements/iso-iec-15444-1) | Information technology — JPEG 2000 image coding system: Core coding system | 2004-Amd3, 2004-Amd7, 2016, 2019 | Partial |
-| [ST 2065-5](/imferno/beta/reference/requirements/st2065-5) | Material Exchange Format — Mapping ACES Image Sequences into the MXF Generic Container | [2016](/imferno/beta/reference/requirements/st2065-5#2016) | 31 / 45 | — | 0 |
+| [ST 2001-1](/imferno/beta/reference/requirements/st2001-1) | XML Representation of SMPTE Registered Data (Reg-XML) — Mapping Rules | 2013, 2015 | Partial |
+| [W3C IMSC1](/imferno/beta/reference/requirements/w3c-imsc1) | TTML Profiles for Internet Media Subtitles and Captions (1.0 for ST 2067-2:2016, 1.1 for 2020) | [1.0](/imferno/beta/reference/requirements/w3c-imsc1#1.0) | 19 + 4 partly / 85 | 0 / 13 | 2 |
+| [1.1](/imferno/beta/reference/requirements/w3c-imsc1#1.1) | 3 + 7 partly / 116 | 0 + 1 partly / 8 | 4 |
 | [ST 12-1](/imferno/beta/reference/requirements/st12-1) | Time and Control Code | 2008, 2014 | Partial |
+| Referenced but not checked yet |
+| [ST 379-1](/imferno/beta/reference/requirements/st379-1) Material Exchange Format (MXF) — MXF Generic Container |
+| [ST 410](/imferno/beta/reference/requirements/st410) Material Exchange Format — Generic Stream Partition |
+| [ST 377-42](/imferno/beta/reference/requirements/st377-42) MCA Label Controlled Vocabulary |
+| [RP 2057](/imferno/beta/reference/requirements/rp-2057) Text-Based Metadata Carriage in MXF |
 
 If imferno is useful to your workflow, consider [sponsoring the project](https://github.com/sponsors/jpwesselink).
 

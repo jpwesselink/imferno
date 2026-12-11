@@ -396,8 +396,13 @@ fn clauses_in_text(text: &str) -> BTreeMap<String, usize> {
         let num = it.next()?;
         let rest = it.next()?;
         let first = rest.chars().next()?;
-        // "7.2 <fmt> Chunk" names a chunk in its title.
-        if !(first.is_alphabetic() || first == '(' || first == '<') {
+        // "7.2 <fmt> Chunk" names a chunk in its title, "5.4.1 1-bit
+        // sample coding" a bit depth.
+        if !(first.is_alphabetic()
+            || first == '('
+            || first == '<'
+            || (num.contains('.') && rest.ends_with("-bit")))
+        {
             return None;
         }
         // A sentence that wraps after "Section" ("... in Section\n9.5 of
@@ -490,6 +495,9 @@ fn clauses_in_text(text: &str) -> BTreeMap<String, usize> {
                     let w = w.to_lowercase();
                     w == "(normative)" || w == "(informative)"
                 })
+                // "Annex B Known Padding ... (Normative)" with single spaces.
+                || s.ends_with("(Normative)")
+                || s.ends_with("(Informative)")
                 // HTML editions: "Annex B" alone, the title on the next line.
                 || (words.len() == 2
                     && lines
@@ -745,6 +753,12 @@ const AMENDED: &[Amended] = &[
 /// drops it as part of the note; compared with the documents by hand.
 const SENTENCE_IN_NOTE: &[(Spec, &str, &str)] = &[(Spec::St2067_101, "2018", "8.1")];
 
+/// Annex clauses whose heading the text extraction splits at the period
+/// ("A. 3 TimedText Resource SubDescriptor Set"), so the reading above
+/// takes their sentences for those of the clause before: (spec, edition,
+/// clause read, clause it is); compared with the documents by hand.
+const HEADING_SPLIT: &[(Spec, &str, &str, &str)] = &[(Spec::St429_5, "2017", "A.1", "A.3")];
+
 #[test]
 fn requirement_clauses_match_the_spec_texts() {
     let Some(dir) = std::env::var_os("IMFERNO_SPEC_TXT") else {
@@ -767,6 +781,11 @@ fn requirement_clauses_match_the_spec_texts() {
         // Texts made from the HTML editions mark headings with a link sign.
         let text = String::from_utf8_lossy(&text).replace('\u{1f517}', "");
         let mut in_text = clauses_in_text(&text);
+        for (_, _, read, real) in HEADING_SPLIT.iter().filter(|h| h.0 == spec && h.1 == ed) {
+            if let Some(n) = in_text.remove(*read) {
+                in_text.insert(real.to_string(), n);
+            }
+        }
         if let Some(a) = amended {
             in_text.retain(|c, _| !a.replaced.iter().any(|r| within(c, r)));
             for (c, n) in a.added {

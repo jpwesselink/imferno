@@ -95,8 +95,10 @@ const BASE_EDITIONS: &[(Spec, &str)] = &[
     (Spec::St2067_21, "2020"),
     (Spec::St377_1, "2011"),
     (Spec::St377_4, "2012"),
+    (Spec::St429_5, "2017"),
     (Spec::St429_8, "2007"),
     (Spec::St429_9, "2014"),
+    (Spec::St436_1, "2013"),
 ];
 
 /// The builder extension a standard's packages wait for, if any.

@@ -294,6 +294,26 @@ ST382/WaveClipShorterThanTrack | 2023 | absent
 ST382/SampleRateNotAudioSamplingRate | 2007 | ST382:2007:7.2/SampleRateNotAudioSamplingRate | Warning | should | verified
 ST382/SampleRateNotAudioSamplingRate | 2007-Am1-Am2 | ST382:2007-Am1-Am2:7.2/SampleRateNotAudioSamplingRate | Warning | should | verified
 ST382/SampleRateNotAudioSamplingRate | 2023 | absent
+ST429-5/GenericStreamBodySidNotDistinct | 2009 | ST429-5:2009:6/GenericStreamBodySidNotDistinct | Error | shall | verified
+ST429-5/GenericStreamBodySidNotDistinct | 2017 | ST429-5:2017:6.1/GenericStreamBodySidNotDistinct | Error | shall | verified
+ST429-5/GenericStreamFillBeforeResource | 2009 | ST429-5:2009:6/GenericStreamFillBeforeResource | Error | shall | verified
+ST429-5/GenericStreamFillBeforeResource | 2017 | ST429-5:2017:6.1/GenericStreamFillBeforeResource | Error | shall | verified
+ST429-5/GenericStreamMoreThanOneItem | 2009 | ST429-5:2009:6/GenericStreamMoreThanOneItem | Error | shall | verified
+ST429-5/GenericStreamMoreThanOneItem | 2017 | ST429-5:2017:6.1/GenericStreamMoreThanOneItem | Error | shall | verified
+ST429-5/AncillaryResourceKey | 2009 | ST429-5:2009:6/AncillaryResourceKey | Warning | shall | verified
+ST429-5/AncillaryResourceKey | 2017 | ST429-5:2017:6.1/AncillaryResourceKey | Error | shall | verified
+ST429-5/GenericStreamIndexed | 2009 | ST429-5:2009:6.2/GenericStreamIndexed | Error | shall | verified
+ST429-5/GenericStreamIndexed | 2017 | ST429-5:2017:6.3/GenericStreamIndexed | Error | shall | verified
+ST429-5/AncillaryResourceStreamMismatch | 2009 | ST429-5:2009:7.5/AncillaryResourceStreamMismatch | Error | shall | verified
+ST429-5/AncillaryResourceStreamMismatch | 2017 | ST429-5:2017:7.5/AncillaryResourceStreamMismatch | Error | shall | verified
+ST429-5/AncillaryResourceEncryptedAlone | 2009 | ST429-5:2009:8/AncillaryResourceEncryptedAlone | Error | shall | verified
+ST429-5/AncillaryResourceEncryptedAlone | 2017 | ST429-5:2017:8/AncillaryResourceEncryptedAlone | Error | shall | verified
+ST429-5/AncillaryResourceContextDiffers | 2009 | ST429-5:2009:8/AncillaryResourceContextDiffers | Error | shall | verified
+ST429-5/AncillaryResourceContextDiffers | 2017 | ST429-5:2017:8/AncillaryResourceContextDiffers | Error | shall | verified
+ST429-5/AncillaryResourceSequenceNumber | 2009 | ST429-5:2009:8/AncillaryResourceSequenceNumber | Error | shall | verified
+ST429-5/AncillaryResourceSequenceNumber | 2017 | ST429-5:2017:8/AncillaryResourceSequenceNumber | Error | shall | verified
+ST429-5/PartitionsTooFew | 2009 | ST429-5:2009:7/PartitionsTooFew | Error | shall | verified
+ST429-5/PartitionsTooFew | 2017 | absent
 ST429-6/EncryptedContainerLabelMissing | 2006 | ST429-6:2006:4/EncryptedContainerLabelMissing | Error | shall | verified
 ST429-6/FileDescriptorContainerEncrypted | 2006 | ST429-6:2006:4/FileDescriptorContainerEncrypted | Error | shall | verified
 ST429-6/PlaintextContainerLabelListed | 2006 | ST429-6:2006:4/PlaintextContainerLabelListed | Error | shall | verified
@@ -393,6 +413,9 @@ ST430-2/CertificateValidityNotNested | 2006 | ST430-2:2006:6.2/CertificateValidi
 ST430-2/CertificateValidityNotNested | 2017 | ST430-2:2017:6.2/CertificateValidityNotNested | Error | shall | verified
 ST430-2/CertificateNotUnique | 2006 | ST430-2:2006:5.2/CertificateNotUnique | Warning | may | verified
 ST430-2/CertificateNotUnique | 2017 | ST430-2:2017:5.2/CertificateNotUnique | Warning | may | verified
+ST436-1/AncElementKeyNotConstant | 2013 | ST436-1:2013:7.1/AncElementKeyNotConstant | Error | shall | verified
+ST436-1/StructuresNotInLineOrder | 2013 | ST436-1:2013:5.1/StructuresNotInLineOrder | Error | shall | verified
+ST436-1/AncPacketSampleCount | 2013 | ST436-1:2013:7.2/AncPacketSampleCount | Error | shall | verified
 ST2065-5/PictureElementKey | 2016 | ST2065-5:2016:7.1/PictureElementKey | Error | shall | verified
 ST2065-5/ImageSizeNotConstant | 2016 | ST2065-5:2016:6/ImageSizeNotConstant | Error | shall | verified
 ST2067-2/SignatureKeyInfoMissing | 2013 | ST2067-2:2013:6.9/SignatureKeyInfoMissing | Error | shall | verified

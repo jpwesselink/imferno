@@ -135,6 +135,11 @@ pub(super) fn klv_fits(pos: u64, end: u64) -> bool {
     pos.checked_add(17).is_some_and(|e| e <= end)
 }
 
+/// Whether `k` is the Random Index Pack key (ST 377-1 §12).
+fn is_rip_key(k: &[u8; 16]) -> bool {
+    k[..4] == [0x06, 0x0e, 0x2b, 0x34] && k[8..14] == [0x0d, 0x01, 0x02, 0x01, 0x01, 0x11]
+}
+
 fn is_partition_key(k: &[u8; 16]) -> bool {
     k[..4] == [0x06, 0x0e, 0x2b, 0x34]
         && k[4] == 0x02
@@ -1761,6 +1766,125 @@ pub fn generic_streams<R: Read + Seek>(r: &mut R) -> Option<Vec<GenericStream>> 
         out.push(stream);
     }
     Some(out)
+}
+
+/// Most items read after the pack of one Generic Stream partition by
+/// [`generic_stream_layout`].
+const GS_ITEMS_READ: usize = 16;
+
+/// A Generic Stream partition (ST 410) as ST 429-5 §6 lays it out: what
+/// follows its pack, read item by item (at most [`GS_ITEMS_READ`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GenericStreamPartition {
+    /// Absolute offset of the partition pack key.
+    pub at: u64,
+    pub body_sid: u32,
+    pub index_sid: u32,
+    pub index_byte_count: u64,
+    /// A KLV Fill item comes before the first item that is not fill.
+    pub fill_before: bool,
+    /// The items that are not fill, among those read.
+    pub items: usize,
+    /// The first item that is not fill: where its key is and the key.
+    pub first: Option<(u64, [u8; 16])>,
+    /// That item's fields, when it is an encrypted triplet (ST 429-6).
+    pub triplet: Option<EncryptedTriplet>,
+}
+
+/// The partitions of a Track File as ST 429-5 asks about them.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GenericStreamLayout {
+    /// How many partitions the file has.
+    pub partitions: usize,
+    /// The BodySIDs of the partitions that are not Generic Stream
+    /// partitions (0 left out).
+    pub other_sids: Vec<u32>,
+    /// The Generic Stream partitions, in file order.
+    pub streams: Vec<GenericStreamPartition>,
+    /// The index table segments of every partition that give a BodySID, as
+    /// (where the segment's key is, its BodySID); a partition whose index
+    /// bytes cannot be read is left out.
+    pub index_body_sids: Vec<(u64, u32)>,
+}
+
+/// The Generic Stream partitions of the file `r` reads and what follows
+/// each pack (its header metadata and index bytes skipped); nothing of the
+/// resources is read beyond the first items of an encrypted triplet.
+/// `None` when the partitions cannot be found without walking the essence.
+pub fn generic_stream_layout<R: Read + Seek>(r: &mut R) -> Option<GenericStreamLayout> {
+    let header_at = smpte_mxf::seek_header_partition(r).ok()?;
+    let file_len = r.seek(SeekFrom::End(0)).ok()?;
+    let packs = partitions(r, header_at, file_len)?;
+    let mut streams = Vec::new();
+    let mut other_sids = Vec::new();
+    let mut index_body_sids = Vec::new();
+    for (i, p) in packs.iter().enumerate() {
+        if let Some(segments) = index_segments(r, p, file_len) {
+            index_body_sids.extend(
+                segments
+                    .iter()
+                    .filter(|s| s.has_body_sid)
+                    .map(|s| (s.at, s.body_sid)),
+            );
+        }
+        if p.status != 0x11 {
+            if p.body_sid != 0 {
+                other_sids.push(p.body_sid);
+            }
+            continue;
+        }
+        let end = packs.get(i + 1).map_or(file_len, |n| n.at);
+        let mut s = GenericStreamPartition {
+            at: p.at,
+            body_sid: p.body_sid,
+            index_sid: p.index_sid,
+            index_byte_count: p.index_byte_count,
+            fill_before: false,
+            items: 0,
+            first: None,
+            triplet: None,
+        };
+        let mut pos = p.essence_at();
+        for _ in 0..GS_ITEMS_READ {
+            if !klv_fits(pos, end) {
+                break;
+            }
+            r.seek(SeekFrom::Start(pos)).ok()?;
+            let mut key = [0u8; 16];
+            r.read_exact(&mut key).ok()?;
+            // The Random Index Pack after a last partition without a
+            // footer is not an item of the partition.
+            if is_rip_key(&key) {
+                break;
+            }
+            let Some((len, len_size)) = read_ber(r) else {
+                break;
+            };
+            let Some(value_at) = pos.checked_add(16 + len_size) else {
+                break;
+            };
+            let next = value_at.saturating_add(len).min(end);
+            if is_fill_key(&key) {
+                s.fill_before |= s.items == 0;
+            } else {
+                s.items += 1;
+                if s.first.is_none() {
+                    s.first = Some((pos, key));
+                    if is_encrypted_triplet_key(&key) {
+                        s.triplet = triplet_fields(r, pos, value_at, next);
+                    }
+                }
+            }
+            pos = next;
+        }
+        streams.push(s);
+    }
+    Some(GenericStreamLayout {
+        partitions: packs.len(),
+        other_sids,
+        streams,
+        index_body_sids,
+    })
 }
 
 /// One essence element of the essence partitions, as [`essence_elements`]
@@ -5501,6 +5625,134 @@ mod tests {
         // A partition with only fill has no resource.
         assert_eq!((streams[2].len, streams[2].key), (0, None));
         assert!(!streams[2].is_data_element());
+
+        // ST 429-5 §6: what follows each pack.
+        let mut two = Vec::new();
+        klv(&mut two, &GS_DATA, b"\x89PNG");
+        klv(&mut two, &FILL, &[0; 4]);
+        klv(&mut two, &GS_DATA, b"\x89PNG");
+        let mut bytes = file(&[
+            Part {
+                kind: 0x02,
+                body_sid: 1,
+                body_offset: 0,
+                index: vec![],
+                essence: vec![],
+            },
+            gs(2, two),
+            gs(3, encrypted(0x0d, 4, 16)),
+            Part {
+                kind: 0x04,
+                body_sid: 0,
+                body_offset: 0,
+                index: vec![],
+                essence: vec![],
+            },
+        ]);
+        for at in 0..bytes.len() - pack.len() {
+            if bytes[at..at + pack.len()] == pack {
+                bytes[at + 14] = 0x11;
+            }
+        }
+        let l = generic_stream_layout(&mut Cursor::new(bytes)).unwrap();
+        assert_eq!(l.partitions, 4);
+        assert_eq!(l.other_sids, [1]);
+        assert_eq!(l.streams.len(), 2);
+        let (a, b) = (&l.streams[0], &l.streams[1]);
+        assert_eq!((a.body_sid, a.items, a.fill_before), (2, 2, false));
+        assert_eq!(a.first.map(|(_, k)| k), Some(GS_DATA));
+        assert!(a.triplet.is_none());
+        assert_eq!((b.body_sid, b.items), (3, 1));
+        assert!(b.triplet.is_some());
+        assert!(l.index_body_sids.is_empty());
+
+        // A last Generic Stream partition without a footer: the Random
+        // Index Pack after its resource is not a second item.
+        let mut one = Vec::new();
+        klv(&mut one, &GS_DATA, b"\x89PNG");
+        let mut bytes = file(&[
+            Part {
+                kind: 0x02,
+                body_sid: 1,
+                body_offset: 0,
+                index: segment(0, &[0]),
+                essence: vec![],
+            },
+            gs(2, one),
+        ]);
+        for at in 0..bytes.len() - pack.len() {
+            if bytes[at..at + pack.len()] == pack {
+                bytes[at + 14] = 0x11;
+            }
+        }
+        let l = generic_stream_layout(&mut Cursor::new(bytes)).unwrap();
+        assert_eq!(l.streams.len(), 1);
+        assert_eq!((l.streams[0].body_sid, l.streams[0].items), (2, 1));
+        // The header's index table segment, which gives BodySID 1.
+        assert_eq!(
+            l.index_body_sids.iter().map(|s| s.1).collect::<Vec<_>>(),
+            [1]
+        );
+    }
+
+    /// ST 429-5 §8 through `check_timed_text_partitions`: a broken index
+    /// table segment does not make the essence plaintext.
+    #[test]
+    fn an_unreadable_index_leaves_essence_encryption_unknown() {
+        const GS_KEY: [u8; 16] = [
+            0x06, 0x0e, 0x2b, 0x34, 0x02, 0x05, 0x01, 0x01, 0x0d, 0x01, 0x02, 0x01, 0x01, 0x03,
+            0x04, 0x00,
+        ];
+        let tt = |index: Vec<u8>, essence: Vec<u8>| {
+            let mut bytes = file(&[
+                Part {
+                    kind: 0x02,
+                    body_sid: 1,
+                    body_offset: 0,
+                    index,
+                    essence,
+                },
+                Part {
+                    kind: 0x03,
+                    body_sid: 2,
+                    body_offset: 0,
+                    index: vec![],
+                    essence: encrypted(0x0d, 4, 16),
+                },
+                Part {
+                    kind: 0x04,
+                    body_sid: 0,
+                    body_offset: 0,
+                    index: vec![],
+                    essence: vec![],
+                },
+            ]);
+            for at in 0..bytes.len() - 14 {
+                if bytes[at..at + 14] == GS_KEY[..14] {
+                    bytes[at + 14] = 0x11;
+                }
+            }
+            crate::mxf::timed_text_partitions::check_timed_text_partitions(
+                &mut Cursor::new(bytes),
+                "",
+                Path::new("/tt.mxf"),
+                St2067_2Edition::V2020,
+            )
+            .into_iter()
+            .any(|i| i.code.ends_with("/AncillaryResourceEncryptedAlone"))
+        };
+        let mut broken = segment(0, &[0]);
+        // The first item of the segment runs past its end.
+        broken[22..24].copy_from_slice(&[0xff, 0xff]);
+        let mut plain = Vec::new();
+        klv(&mut plain, &ESSENCE_KEY, b"<tt/>");
+        // Plaintext essence and a readable index: reported.
+        assert!(tt(segment(0, &[0]), plain.clone()));
+        // Encrypted essence: not reported, whatever the index.
+        assert!(!tt(broken.clone(), encrypted(0x0d, 4, 16)));
+        assert!(!tt(segment(0, &[0]), encrypted(0x0d, 4, 16)));
+        // Plaintext essence behind a broken index: not known, not reported.
+        assert!(!tt(broken, plain));
     }
 
     #[test]

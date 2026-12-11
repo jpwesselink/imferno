@@ -1485,6 +1485,15 @@ fn ancillary_resource_streams(regxml: &str) -> Vec<(String, Option<String>, Opti
         .collect()
 }
 
+/// The EssenceStreamID of each DCTimedTextResourceSubDescriptor of the
+/// header metadata, in order; `None` for one without a readable value.
+pub(crate) fn ancillary_resource_stream_ids(regxml: &str) -> Vec<Option<u32>> {
+    extract_all_fields(regxml, "DCTimedTextResourceSubDescriptor")
+        .iter()
+        .map(|sub| extract_field(sub, "EssenceStreamID").and_then(|v| v.trim().parse().ok()))
+        .collect()
+}
+
 /// The PNG signature (ISO 15948 §5.2).
 const PNG_SIGNATURE: [u8; 8] = [0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a];
 

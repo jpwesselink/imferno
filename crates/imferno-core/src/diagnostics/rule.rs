@@ -57,6 +57,9 @@ pub enum Spec {
     /// Generic Container.
     #[serde(rename = "ST382")]
     St382,
+    /// SMPTE ST 429-5 — D-Cinema Packaging — Timed Text Track File.
+    #[serde(rename = "ST429-5")]
+    St429_5,
     /// SMPTE ST 429-6 — MXF Track File Essence Encryption.
     #[serde(rename = "ST429-6")]
     St429_6,
@@ -69,6 +72,10 @@ pub enum Spec {
     /// SMPTE ST 430-2 — D-Cinema Operations — Digital Certificate.
     #[serde(rename = "ST430-2")]
     St430_2,
+    /// SMPTE ST 436-1 — MXF Mappings for VI Lines and Ancillary Data
+    /// Packets.
+    #[serde(rename = "ST436-1")]
+    St436_1,
     /// SMPTE ST 2065-5 — Mapping ACES Image Sequences into the MXF Generic
     /// Container.
     #[serde(rename = "ST2065-5")]
@@ -141,10 +148,12 @@ impl Spec {
         Spec::St377_1,
         Spec::St377_4,
         Spec::St382,
+        Spec::St429_5,
         Spec::St429_6,
         Spec::St429_8,
         Spec::St429_9,
         Spec::St430_2,
+        Spec::St436_1,
         Spec::St2065_5,
         Spec::St2067_2,
         Spec::St2067_3,
@@ -173,10 +182,12 @@ impl Spec {
             Spec::St377_1 => "ST377-1",
             Spec::St377_4 => "ST377-4",
             Spec::St382 => "ST382",
+            Spec::St429_5 => "ST429-5",
             Spec::St429_6 => "ST429-6",
             Spec::St429_8 => "ST429-8",
             Spec::St429_9 => "ST429-9",
             Spec::St430_2 => "ST430-2",
+            Spec::St436_1 => "ST436-1",
             Spec::St2065_5 => "ST2065-5",
             Spec::St2067_2 => "ST2067-2",
             Spec::St2067_3 => "ST2067-3",
@@ -206,10 +217,12 @@ impl Spec {
             Spec::St377_1 => "SMPTE ST 377-1 — MXF File Format",
             Spec::St377_4 => "SMPTE ST 377-4 — MXF Multichannel Audio Labeling",
             Spec::St382 => "SMPTE ST 382 — AES3 and Broadcast Wave Audio in MXF",
+            Spec::St429_5 => "SMPTE ST 429-5 — Timed Text Track File",
             Spec::St429_6 => "SMPTE ST 429-6 — MXF Track File Essence Encryption",
             Spec::St429_8 => "SMPTE ST 429-8 — Packing List",
             Spec::St429_9 => "SMPTE ST 429-9 — Asset Mapping and File Segmentation",
             Spec::St430_2 => "SMPTE ST 430-2 — Digital Certificate",
+            Spec::St436_1 => "SMPTE ST 436-1 — VI Lines and Ancillary Data in MXF",
             Spec::St2065_5 => "SMPTE ST 2065-5 — ACES in the MXF Generic Container",
             Spec::St2067_2 => "SMPTE ST 2067-2 — Core Constraints",
             Spec::St2067_3 => "SMPTE ST 2067-3 — Composition Playlist",

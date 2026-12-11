@@ -3200,6 +3200,24 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     ]),
     // The first ANC element announces one packet and ends there.
     on(APP2E_2020_ANC, "ST2067-2:2020:5.5/AncillaryElementMalformed", E, &[("trackfile/anc/essence_element/0", "hex:0001")]),
+    // ── ST 429-5:2017 (through ST 2067-2:2020 §5.4.2) ──
+    // The font's sub-descriptor names stream 99; the font is in stream 16.
+    on(APP2E_2020_TTFONT, "ST429-5:2017:7.5/AncillaryResourceStreamMismatch", E, &[("trackfile/timed-text/item/DCTimedTextResourceSubDescriptor/EssenceStreamID", "hex:00000063")]),
+    // ── ST 436-1:2013 (through ST 2067-2 §5.5) ──
+    // An 8-bit packet on line 9 with Data Count 2 and a Payload Sample
+    // Count of 6: one word more than DID, SDID, DC and two user data words.
+    on(APP2E_2020_ANC, "ST436-1:2013:7.2/AncPacketSampleCount", E, &[(
+        "trackfile/anc/essence_element/0",
+        "hex:000100090404000600000008000000014105021122000000",
+    )]),
+    // Two packets of a progressive frame, on line 9 and then line 8.
+    on(APP2E_2020_ANC, "ST436-1:2013:5.1/StructuresNotInLineOrder", E, &[(
+        "trackfile/anc/essence_element/0",
+        "hex:00020009040400050000000800000001410502112200000000080404000500000008000000014105021122000000",
+    )]),
+    // The second ANC element's key gives registry version 02h (byte 8);
+    // the Track Number (bytes 13 to 16) stays.
+    on(APP2E_2020_ANC, "ST436-1:2013:7.1/AncElementKeyNotConstant", E, &[("trackfile/anc/essence_key#1", "urn:smpte:ul:060e2b34.01020102.0d010301.17010201")]),
     // The first frame's packet has DID 41h, SDID 05h (not a CDP).
     on(APP2E_2020_CDP, "ST2067-2:2020:5.6/CDPTrackFileNonCdpPacket", E, &[(
         "trackfile/cdp/essence_element/0",

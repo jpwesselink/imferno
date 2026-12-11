@@ -3,11 +3,11 @@
     "checkedRequirements": 1227,
     "checkedRequirementsEditionExplicit": 545,
     "checkedRequirementsWithTests": 1093,
-    "rules": 813,
+    "rules": 828,
     "rulesNegativeOnly": 0,
-    "rulesWithTests": 764,
+    "rulesWithTests": 779,
     "rulesWithoutTests": 49,
-    "testFunctions": 2141
+    "testFunctions": 2167
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -58610,17 +58610,18 @@
       "clause": "6.3.1",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
-      "editionExplicit": true,
+      "editionExplicit": false,
       "n": 1,
-      "reason": "an item whose length runs past the next partition or the end of the file is reported; gaps between items, and bytes that do not start with an SMPTE key (where the walk stops), are not",
+      "reason": "the KLV items of each partition found (through the Random Index Pack, else back from the footer along PreviousPartition) are walked by their lengths; partitions imferno does not find are not walked, and nothing is walked when scans of the essence are off: an item whose length runs past the next partition or the end of the file is reported, and so are bytes that do not start with an SMPTE key or are too few for an item (where the walk stops)",
       "rules": [
-        "ST377-1:2011:6.3.1/KlvLengthOverrun"
+        "ST377-1:2011:6.3.1/KlvLengthOverrun",
+        "ST377-1:2011:6.3.1/KlvNotContiguous"
       ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "An MXF file is a contiguous sequence of KLV packets",
-      "testedInEdition": true,
+      "testedInEdition": false,
       "tests": [
         "crates/imferno-core/src/mxf/partitions.rs:a_klv_length_past_the_next_partition_is_reported"
       ]
@@ -58629,17 +58630,18 @@
       "clause": "6.3.1",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
-      "editionExplicit": true,
+      "editionExplicit": false,
       "n": 2,
-      "reason": "an item whose length runs past the next partition or the end of the file is reported; gaps between items, and bytes that do not start with an SMPTE key (where the walk stops), are not",
+      "reason": "the KLV items of each partition found (through the Random Index Pack, else back from the footer along PreviousPartition) are walked by their lengths; partitions imferno does not find are not walked, and nothing is walked when scans of the essence are off: bytes that do not start with an SMPTE key or are too few for an item are reported (the walk of the partition stops there), and so is an item whose length runs past the next partition",
       "rules": [
-        "ST377-1:2011:6.3.1/KlvLengthOverrun"
+        "ST377-1:2011:6.3.1/KlvLengthOverrun",
+        "ST377-1:2011:6.3.1/KlvNotContiguous"
       ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Everything but the Run-In is KLV coded, with no gaps",
-      "testedInEdition": true,
+      "testedInEdition": false,
       "tests": [
         "crates/imferno-core/src/mxf/partitions.rs:a_klv_length_past_the_next_partition_is_reported"
       ]
@@ -58700,27 +58702,41 @@
       "clause": "6.3.3",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": false,
       "n": 1,
-      "reason": "not checked: the KLV walk does not report two Fill items in a row",
-      "rules": [],
+      "reason": "the KLV items of each partition found (through the Random Index Pack, else back from the footer along PreviousPartition) are walked by their lengths; partitions imferno does not find are not walked, and nothing is walked when scans of the essence are off: a KLV Fill item right after another is reported",
+      "rules": [
+        "ST377-1:2011:6.3.3/KlvFillAdjacent"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "should not",
       "summary": "KLV Fill items are not placed next to each other",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_fill_items_are_not_adjacent",
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_header_byte_count_starts_after_every_leading_fill"
+      ]
     },
     {
       "clause": "6.3.3",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": false,
       "n": 2,
-      "reason": "not checked: the KLV walk does not report two Fill items in a row",
-      "rules": [],
+      "reason": "the KLV items of each partition found (through the Random Index Pack, else back from the footer along PreviousPartition) are walked by their lengths; partitions imferno does not find are not walked, and nothing is walked when scans of the essence are off: a KLV Fill item right after another is reported",
+      "rules": [
+        "ST377-1:2011:6.3.3/KlvFillAdjacent"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "should",
       "summary": "Contiguous KLV Fill items are merged into one",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_fill_items_are_not_adjacent",
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_header_byte_count_starts_after_every_leading_fill"
+      ]
     },
     {
       "clause": "6.3.3",
@@ -58765,27 +58781,39 @@
       "clause": "6.3.4",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": false,
       "n": 1,
-      "reason": "not checked: a longer BER length stops the KLV walk but is not reported",
-      "rules": [],
+      "reason": "the KLV items of each partition found (through the Random Index Pack, else back from the footer along PreviousPartition) are walked by their lengths; partitions imferno does not find are not walked, and nothing is walked when scans of the essence are off: a length field whose first byte is 89h or more is reported (the walk of the partition stops there, so items after it are not looked at)",
+      "rules": [
+        "ST377-1:2011:6.3.4/KlvLengthForm"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "Encoders use no long-form BER length of more than 9 bytes",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_an_unspecified_length_is_reported"
+      ]
     },
     {
       "clause": "6.3.4",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": false,
       "n": 2,
-      "reason": "not checked: a length of 80h is not reported",
-      "rules": [],
+      "reason": "the KLV items of each partition found (through the Random Index Pack, else back from the footer along PreviousPartition) are walked by their lengths; partitions imferno does not find are not walked, and nothing is walked when scans of the essence are off: a length field 80h is reported (the walk of the partition stops there, so items after it are not looked at)",
+      "rules": [
+        "ST377-1:2011:6.3.4/KlvLengthForm"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "The BER length 80h (unspecified length) is not used",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_an_unspecified_length_is_reported"
+      ]
     },
     {
       "clause": "6.3.4",
@@ -59044,11 +59072,13 @@
       "clause": "6.4",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
-      "editionExplicit": true,
+      "editionExplicit": false,
       "n": 1,
-      "reason": "after the partition pack at most one Fill item before the Primer Pack is checked in the header and footer partitions; the order of index table segments and essence, and the Fill items after them, are not checked",
+      "reason": "after the partition pack at most one Fill item before the Primer Pack is checked in the header and footer partitions; the KLV items of each partition found (through the Random Index Pack, else back from the footer along PreviousPartition) are walked by their lengths; partitions imferno does not find are not walked, and nothing is walked when scans of the essence are off: an index table segment after essence, and header metadata after an index table segment or essence, are reported (not where ST 2067-5's PartitionMixedContent reports the partition), and a Fill item right after another (a should, KlvFillAdjacent)",
       "rules": [
-        "ST377-1:2011:9.1/PrimerPackNotFirst"
+        "ST377-1:2011:9.1/PrimerPackNotFirst",
+        "ST377-1:2011:6.4/PartitionItemOrder",
+        "ST377-1:2011:6.3.3/KlvFillAdjacent"
       ],
       "spec": "ST 377-1",
       "status": "Not covered",
@@ -59057,6 +59087,10 @@
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/mxf/essence_component.rs:the_header_metadata_starts_with_the_primer_pack",
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_fill_items_are_not_adjacent",
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_header_byte_count_starts_after_every_leading_fill",
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_header_metadata_after_index_is_out_of_order",
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_items_of_a_partition_are_in_order",
         "crates/imferno-core/tests/mxf_structure.rs:primer_pack_not_first_follows_the_cited_st377_1_edition"
       ]
     },
@@ -59064,11 +59098,13 @@
       "clause": "6.4",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
-      "editionExplicit": true,
+      "editionExplicit": false,
       "n": 2,
-      "reason": "after the partition pack at most one Fill item before the Primer Pack is checked in the header and footer partitions; the order of index table segments and essence, and the Fill items after them, are not checked",
+      "reason": "after the partition pack at most one Fill item before the Primer Pack is checked in the header and footer partitions; the KLV items of each partition found (through the Random Index Pack, else back from the footer along PreviousPartition) are walked by their lengths; partitions imferno does not find are not walked, and nothing is walked when scans of the essence are off: an index table segment after essence, and header metadata after an index table segment or essence, are reported (not where ST 2067-5's PartitionMixedContent reports the partition), and a Fill item right after another (a should, KlvFillAdjacent)",
       "rules": [
-        "ST377-1:2011:9.1/PrimerPackNotFirst"
+        "ST377-1:2011:9.1/PrimerPackNotFirst",
+        "ST377-1:2011:6.4/PartitionItemOrder",
+        "ST377-1:2011:6.3.3/KlvFillAdjacent"
       ],
       "spec": "ST 377-1",
       "status": "Not covered",
@@ -59077,6 +59113,10 @@
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/mxf/essence_component.rs:the_header_metadata_starts_with_the_primer_pack",
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_fill_items_are_not_adjacent",
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_header_byte_count_starts_after_every_leading_fill",
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_header_metadata_after_index_is_out_of_order",
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_items_of_a_partition_are_in_order",
         "crates/imferno-core/tests/mxf_structure.rs:primer_pack_not_first_follows_the_cited_st377_1_edition"
       ]
     },
@@ -59097,17 +59137,18 @@
       "clause": "6.4",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
-      "editionExplicit": true,
+      "editionExplicit": false,
       "n": 4,
-      "reason": "essence items that run past the next partition pack are reported; a gap before it is not",
+      "reason": "the KLV items of each partition found (through the Random Index Pack, else back from the footer along PreviousPartition) are walked by their lengths; partitions imferno does not find are not walked, and nothing is walked when scans of the essence are off: essence items that run past the next partition pack are reported, and so are bytes before it that are no KLV item",
       "rules": [
-        "ST377-1:2011:6.3.1/KlvLengthOverrun"
+        "ST377-1:2011:6.3.1/KlvLengthOverrun",
+        "ST377-1:2011:6.3.1/KlvNotContiguous"
       ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "A partition's essence data, with its Fill, ends right before the next partition pack",
-      "testedInEdition": true,
+      "testedInEdition": false,
       "tests": [
         "crates/imferno-core/src/mxf/partitions.rs:a_klv_length_past_the_next_partition_is_reported"
       ]
@@ -59554,79 +59595,117 @@
       "clause": "7.1",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": false,
       "n": 11,
-      "reason": "not checked: HeaderByteCount is not compared with the header metadata items",
-      "rules": [],
+      "reason": "checked on each partition found whose items the walk reaches up to its essence or its end, in order: the count from the Primer Pack (after one KLV Fill after the pack) has to end where an item starts, hold only header metadata and KLV Fill, and leave out neither a header metadata set nor the KLV Fill right after the last one; partitions imferno does not find, or whose items cannot be walked, are not checked",
+      "rules": [
+        "ST377-1:2011:7.1/HeaderByteCountMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "HeaderByteCount gives the number of bytes of header metadata in the partition",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_dark_items_count_as_header_metadata"
+      ]
     },
     {
       "clause": "7.1",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": false,
       "n": 12,
-      "reason": "not checked: HeaderByteCount is not compared with the header metadata items",
-      "rules": [],
+      "reason": "checked on each partition found whose items the walk reaches up to its essence or its end, in order: the count from the Primer Pack (after one KLV Fill after the pack) has to end where an item starts, hold only header metadata and KLV Fill, and leave out neither a header metadata set nor the KLV Fill right after the last one; partitions imferno does not find, or whose items cannot be walked, are not checked",
+      "rules": [
+        "ST377-1:2011:7.1/HeaderByteCountMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "HeaderByteCount counts from the Primer Pack key to the end of the last set, with any KLV Fill right after it",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_dark_items_count_as_header_metadata"
+      ]
     },
     {
       "clause": "7.1",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": false,
       "n": 13,
-      "reason": "not checked: HeaderByteCount is not compared with the partition's contents",
-      "rules": [],
+      "reason": "checked on each partition found whose items the walk reaches up to its essence or its end, in order: a non-zero count without a Primer Pack after the pack is reported (a header metadata set there instead is PrimerPackNotFirst); a header partition is MissingHeaderMetadata instead",
+      "rules": [
+        "ST377-1:2011:7.1/HeaderByteCountMismatch",
+        "ST377-1:2011:6.1.1/MissingHeaderMetadata"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "HeaderByteCount is zero when the partition has no header metadata",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence.rs:validate_mxf_essence_flags_zero_header_byte_count",
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_dark_items_count_as_header_metadata"
+      ]
     },
     {
       "clause": "7.1",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": false,
       "n": 14,
-      "reason": "not checked: IndexByteCount is not compared with the index table segments",
-      "rules": [],
+      "reason": "checked on each partition found whose items the walk reaches up to its essence or its end, in order, and whose HeaderByteCount matches: the count from the first index table segment has to end where an item starts, hold only index table segments and KLV Fill, and leave out neither a segment nor the KLV Fill right after the last one; partitions imferno does not find, or whose items cannot be walked, are not checked",
+      "rules": [
+        "ST377-1:2011:7.1/IndexByteCountMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "IndexByteCount gives the number of bytes of index table segments in the partition",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_index_byte_count_counts_the_segments"
+      ]
     },
     {
       "clause": "7.1",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": false,
       "n": 15,
-      "reason": "not checked: IndexByteCount is not compared with the index table segments",
-      "rules": [],
+      "reason": "checked on each partition found whose items the walk reaches up to its essence or its end, in order, and whose HeaderByteCount matches: the count from the first index table segment has to end where an item starts, hold only index table segments and KLV Fill, and leave out neither a segment nor the KLV Fill right after the last one; partitions imferno does not find, or whose items cannot be walked, are not checked",
+      "rules": [
+        "ST377-1:2011:7.1/IndexByteCountMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "IndexByteCount counts from the first index segment key to the end of the last, with any KLV Fill right after it",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_index_byte_count_counts_the_segments"
+      ]
     },
     {
       "clause": "7.1",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": false,
       "n": 16,
-      "reason": "not checked: no rule compares this partition pack item with the partition's contents",
-      "rules": [],
+      "reason": "checked on each partition found whose items the walk reaches up to its essence or its end, in order, and whose HeaderByteCount matches: a non-zero count in a partition that holds no index table segment is reported",
+      "rules": [
+        "ST377-1:2011:7.1/IndexByteCountMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "IndexByteCount is zero when the partition has no index table segment",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_index_byte_count_counts_the_segments"
+      ]
     },
     {
       "clause": "7.1",
@@ -59684,8 +59763,7 @@
       "summary": "BodyOffset gives the offset of the partition's essence within its essence container",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/partitions.rs:body_offset_follows_the_essence_before_it",
-        "crates/imferno-core/src/mxf/partitions.rs:index_segments_past_index_byte_count_do_not_hide_essence"
+        "crates/imferno-core/src/mxf/partitions.rs:body_offset_follows_the_essence_before_it"
       ]
     },
     {
@@ -59704,8 +59782,7 @@
       "summary": "BodyOffset counts the KLV Fill items that belong to the essence container",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/partitions.rs:body_offset_follows_the_essence_before_it",
-        "crates/imferno-core/src/mxf/partitions.rs:index_segments_past_index_byte_count_do_not_hide_essence"
+        "crates/imferno-core/src/mxf/partitions.rs:body_offset_follows_the_essence_before_it"
       ]
     },
     {
@@ -60849,17 +60926,18 @@
       "clause": "9",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
-      "editionExplicit": true,
+      "editionExplicit": false,
       "n": 1,
-      "reason": "the KLV items of each partition are walked and an item that runs past the next partition is reported (KlvLengthOverrun); gaps between items, and partitions imferno does not find, are not",
+      "reason": "the KLV items of each partition are walked: an item that runs past the next partition is reported (KlvLengthOverrun), and so are bytes that are no KLV item (KlvNotContiguous); partitions imferno does not find are not walked",
       "rules": [
-        "ST377-1:2011:6.3.1/KlvLengthOverrun"
+        "ST377-1:2011:6.3.1/KlvLengthOverrun",
+        "ST377-1:2011:6.3.1/KlvNotContiguous"
       ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Structural, descriptive and application metadata are one sequence of KLV packets",
-      "testedInEdition": true,
+      "testedInEdition": false,
       "tests": [
         "crates/imferno-core/src/mxf/partitions.rs:a_klv_length_past_the_next_partition_is_reported"
       ]
@@ -61292,17 +61370,18 @@
       "clause": "9.3",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
-      "editionExplicit": true,
+      "editionExplicit": false,
       "n": 5,
-      "reason": "the KLV items of each partition are walked and an item that runs past the next partition is reported (KlvLengthOverrun); gaps between items, and partitions imferno does not find, are not",
+      "reason": "the KLV items of each partition are walked: an item that runs past the next partition is reported (KlvLengthOverrun), and so are bytes that are no KLV item (KlvNotContiguous); partitions imferno does not find are not walked",
       "rules": [
-        "ST377-1:2011:6.3.1/KlvLengthOverrun"
+        "ST377-1:2011:6.3.1/KlvLengthOverrun",
+        "ST377-1:2011:6.3.1/KlvNotContiguous"
       ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Header metadata is a sequence of KLV coded MXF sets",
-      "testedInEdition": true,
+      "testedInEdition": false,
       "tests": [
         "crates/imferno-core/src/mxf/partitions.rs:a_klv_length_past_the_next_partition_is_reported"
       ]
@@ -64364,10 +64443,11 @@
       "clause": "11.1.9",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
-      "editionExplicit": true,
+      "editionExplicit": false,
       "n": 1,
-      "reason": "ST 2067-5 compares the Edit Unit Byte Count with the essence of IMF audio files that are not PCM (AudioIndexNotVariable) and, for PCM and frame-wrapped files, the edit units it gives with the Sequence Durations (DurationNotAccurate); Index Duration is not checked to be 0 or the whole count, and picture and data files are compared only through their durations",
+      "reason": "for uncompressed PCM audio the Index Duration of a segment from edit unit 0 is compared with the edit units of the essence container (its value bytes divided by the Edit Unit Byte Count), unless the index table is split over segments that start later (§11.2.1 item 3; not settled); ST 2067-5 compares the Edit Unit Byte Count with the essence of IMF audio files that are not PCM (AudioIndexNotVariable) and, for PCM and frame-wrapped files, the edit units it gives with the Sequence Durations (DurationNotAccurate); picture and data files are compared only through their durations",
       "rules": [
+        "ST377-1:2011:11.1.9/CbrIndexDurationMismatch",
         "ST2067-5/AudioIndexNotVariable",
         "ST2067-5/DurationNotAccurate"
       ],
@@ -64380,7 +64460,8 @@
         "crates/imferno-core/src/mxf/essence_component.rs:durations_match_the_index_tables",
         "crates/imferno-core/src/mxf/partitions.rs:st2067_5_encrypted_essence_sizes_are_those_of_the_plaintext",
         "crates/imferno-core/src/mxf/partitions.rs:st2067_5_frame_wrapped_cbr_duration_is_compared",
-        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_variable_bit_rate_audio_needs_a_vbr_index"
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_variable_bit_rate_audio_needs_a_vbr_index",
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_constant_size_index_duration_is_the_container_s"
       ]
     },
     {
@@ -64439,14 +64520,21 @@
       "clause": "11.1.9",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": false,
       "n": 6,
-      "reason": "not checked: copies of an index table segment in several partitions are not compared",
-      "rules": [],
+      "reason": "checked on the segments with an Edit Unit Byte Count and no Index Entry Array that the walk of the partitions finds: copies of one IndexSID and Index Start Position are compared for Edit Unit Byte Count only (Index Duration may be 0 in one copy and the full count in another, both allowed by §11.1.9; the Index Edit Rate is checked against the track); copies in Open or Incomplete partitions are not compared; segments with BER local lengths are not read",
+      "rules": [
+        "ST377-1:2011:11.1.9/CbrIndexSegmentCopiesDiffer"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Every copy of such a constant-size index table segment has the same values",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_constant_size_copies_compare_the_edit_unit_size",
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_copies_of_a_constant_size_segment_agree"
+      ]
     },
     {
       "clause": "11.1.9",
@@ -64536,53 +64624,77 @@
       "clause": "11.2.1",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": false,
       "n": 3,
-      "reason": "not checked: repeated index table segments are not compared",
-      "rules": [],
+      "reason": "the Stream Offsets that segments of one IndexSID give for the same edit unit are compared (at most 20 000 000 entries and pairs of segments per file); slice offsets are not read, and segments with BER local lengths are not read",
+      "rules": [
+        "ST377-1:2011:11.2.1/IndexRepeatOffsetMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Repeated index entries for one edit unit give identical byte offsets",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_repeated_entries_give_the_same_offsets"
+      ]
     },
     {
       "clause": "11.2.1",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": false,
       "n": 4,
-      "reason": "not checked: overlapping index table segments are not reported (ST 2067-5 checks only for edit units no segment indexes)",
-      "rules": [],
+      "reason": "checked within each partition, per IndexSID: a segment that starts before the one before it ends is reported; across partitions an overlap is taken as a repetition of the table (IndexRepeatBeforeComplete); segments whose extent is not known (no Index Start Position, an Index Duration that is not above 0 without an Edit Unit Byte Count) are left out",
+      "rules": [
+        "ST377-1:2011:11.2.1/IndexSegmentsOverlap"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "The start positions of consecutive index table segments increase so that segments do not overlap",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_segments_of_a_partition_do_not_overlap"
+      ]
     },
     {
       "clause": "11.2.1",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": false,
       "n": 5,
-      "reason": "not checked: repeated index tables are not looked for",
-      "rules": [],
+      "reason": "a segment that indexes edit units no earlier segment did, after a segment that only repeats edit units already indexed, is reported as a Warning (contested: item 1 lets a segment be repeated on its own); the segments of one partition that repeat and then go on accumulate the table and are not reported; nothing is reported when a segment could not be read; whether the table indexes every edit unit of the essence is ST 2067-5 IndexTablesIncomplete",
+      "rules": [
+        "ST377-1:2011:11.2.1/IndexRepeatBeforeComplete"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "A repeated index table starts only after the previous one is complete",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_an_index_table_is_complete_before_it_is_repeated"
+      ]
     },
     {
       "clause": "11.2.1",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": false,
       "n": 6,
-      "reason": "not checked: repeated index tables are not looked for",
-      "rules": [],
+      "reason": "a repetition inside the partition of the segments it repeats overlaps them there, which is reported per IndexSID; segments whose extent is not known are left out",
+      "rules": [
+        "ST377-1:2011:11.2.1/IndexSegmentsOverlap"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "A repetition of an index table starts in a new partition",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_segments_of_a_partition_do_not_overlap"
+      ]
     },
     {
       "clause": "11.2.2",
@@ -64640,27 +64752,41 @@
       "clause": "11.2.3",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": false,
       "n": 1,
-      "reason": "not checked: the required items of an index table segment are not looked for",
-      "rules": [],
+      "reason": "the Req items are looked for by their static local tags on the segments the walk of the partitions finds: Instance UID, Index Edit Rate, Index Start Position and Index Duration (IndexSegmentItemMissing), IndexSID and BodySID (IndexSegmentStreamIdMissing); D/Req items an encoder may leave out are not, and segments with BER local lengths are not read",
+      "rules": [
+        "ST377-1:2011:11.2.3/IndexSegmentItemMissing",
+        "ST377-1:2011:11.2.1/IndexSegmentStreamIdMissing"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "An index table segment has the items of Table 26",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:index_segments_give_their_stream_ids",
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_index_segments_carry_the_required_items"
+      ]
     },
     {
       "clause": "11.2.3",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": false,
       "n": 2,
-      "reason": "not checked: Index Duration is not compared with the index entries of the segment",
-      "rules": [],
+      "reason": "an Index Duration that is not above 0, or that differs from the entry count of the segment's Index Entry Array (when the array holds the count it declares), is reported; segments with BER local lengths are not read",
+      "rules": [
+        "ST377-1:2011:11.2.3/IndexDurationMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "With an Edit Unit Byte Count of zero, Index Duration is the right non-zero value",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_variable_size_index_duration_is_its_entry_count"
+      ]
     },
     {
       "clause": "11.2.3",
@@ -64727,10 +64853,11 @@
       "edition": "2011",
       "editionExplicit": false,
       "n": 6,
-      "reason": "follows where every segment is compared with the Essence Track's Edit Rate (see the row above); segments are not compared with each other",
+      "reason": "follows where every segment is compared with the Essence Track's Edit Rate (see the row above); when that Edit Rate cannot be read, the segments of each IndexSID are compared with each other (not on IAB Track Files)",
       "rules": [
         "ST377-1:2011:11.2.3/IndexEditRateNotTrackEditRate",
-        "ST2067-201/IndexEditRateMismatch"
+        "ST2067-201/IndexEditRateMismatch",
+        "ST377-1:2011:11.2.3/IndexEditRatesDiffer"
       ],
       "spec": "ST 377-1",
       "status": "Not covered",
@@ -64739,7 +64866,8 @@
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/mxf/iab_track_file.rs:index_rate_and_stream_offset",
-        "crates/imferno-core/src/mxf/partitions.rs:st377_1_index_edit_rate_follows_the_essence_track"
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_index_edit_rate_follows_the_essence_track",
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_segments_of_one_index_table_share_their_edit_rate"
       ]
     },
     {
@@ -65032,14 +65160,20 @@
       "clause": "11.2.3",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": false,
       "n": 29,
-      "reason": "not checked: the flags of index entries are not compared with the coding the descriptor names (JPEG 2000 has no inter-frame prediction)",
-      "rules": [],
+      "reason": "checked when every essence container label of the header partition pack names a coding without inter-frame prediction (JPEG 2000, ACES, ProRes, FFV1, PCM audio, IAB, timed text): an index entry with bit 5 or bit 4 of its Flags set is reported; other codings, and encrypted essence, are not checked",
+      "rules": [
+        "ST377-1:2011:11.2.3/IndexPredictionFlags"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "The prediction flags are zero when the coding has no inter-frame prediction",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_intra_coding_has_no_prediction_flags"
+      ]
     },
     {
       "clause": "11.2.3",
@@ -71539,9 +71673,10 @@
       "edition": "2011-Am1-Am2",
       "editionExplicit": false,
       "n": 1,
-      "reason": "an item whose length runs past the next partition or the end of the file is reported; gaps between items, and bytes that do not start with an SMPTE key (where the walk stops), are not",
+      "reason": "the KLV items of each partition found (through the Random Index Pack, else back from the footer along PreviousPartition) are walked by their lengths; partitions imferno does not find are not walked, and nothing is walked when scans of the essence are off: an item whose length runs past the next partition or the end of the file is reported, and so are bytes that do not start with an SMPTE key or are too few for an item (where the walk stops)",
       "rules": [
-        "ST377-1:2011-Am1-Am2:6.3.1/KlvLengthOverrun"
+        "ST377-1:2011-Am1-Am2:6.3.1/KlvLengthOverrun",
+        "ST377-1:2011-Am1-Am2:6.3.1/KlvNotContiguous"
       ],
       "spec": "ST 377-1",
       "status": "Not covered",
@@ -71556,9 +71691,10 @@
       "edition": "2011-Am1-Am2",
       "editionExplicit": false,
       "n": 2,
-      "reason": "an item whose length runs past the next partition or the end of the file is reported; gaps between items, and bytes that do not start with an SMPTE key (where the walk stops), are not",
+      "reason": "the KLV items of each partition found (through the Random Index Pack, else back from the footer along PreviousPartition) are walked by their lengths; partitions imferno does not find are not walked, and nothing is walked when scans of the essence are off: bytes that do not start with an SMPTE key or are too few for an item are reported (the walk of the partition stops there), and so is an item whose length runs past the next partition",
       "rules": [
-        "ST377-1:2011-Am1-Am2:6.3.1/KlvLengthOverrun"
+        "ST377-1:2011-Am1-Am2:6.3.1/KlvLengthOverrun",
+        "ST377-1:2011-Am1-Am2:6.3.1/KlvNotContiguous"
       ],
       "spec": "ST 377-1",
       "status": "Not covered",
@@ -71623,27 +71759,41 @@
       "clause": "6.3.3",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": false,
       "n": 1,
-      "reason": "not checked: the KLV walk does not report two Fill items in a row",
-      "rules": [],
+      "reason": "the KLV items of each partition found (through the Random Index Pack, else back from the footer along PreviousPartition) are walked by their lengths; partitions imferno does not find are not walked, and nothing is walked when scans of the essence are off: a KLV Fill item right after another is reported",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:6.3.3/KlvFillAdjacent"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "should not",
       "summary": "KLV Fill items are not placed next to each other",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_fill_items_are_not_adjacent",
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_header_byte_count_starts_after_every_leading_fill"
+      ]
     },
     {
       "clause": "6.3.3",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": false,
       "n": 2,
-      "reason": "not checked: the KLV walk does not report two Fill items in a row",
-      "rules": [],
+      "reason": "the KLV items of each partition found (through the Random Index Pack, else back from the footer along PreviousPartition) are walked by their lengths; partitions imferno does not find are not walked, and nothing is walked when scans of the essence are off: a KLV Fill item right after another is reported",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:6.3.3/KlvFillAdjacent"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "should",
       "summary": "Contiguous KLV Fill items are merged into one",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_fill_items_are_not_adjacent",
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_header_byte_count_starts_after_every_leading_fill"
+      ]
     },
     {
       "clause": "6.3.3",
@@ -71688,27 +71838,39 @@
       "clause": "6.3.4",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": false,
       "n": 1,
-      "reason": "not checked: a longer BER length stops the KLV walk but is not reported",
-      "rules": [],
+      "reason": "the KLV items of each partition found (through the Random Index Pack, else back from the footer along PreviousPartition) are walked by their lengths; partitions imferno does not find are not walked, and nothing is walked when scans of the essence are off: a length field whose first byte is 89h or more is reported (the walk of the partition stops there, so items after it are not looked at)",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:6.3.4/KlvLengthForm"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "Encoders use no long-form BER length of more than 9 bytes",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_an_unspecified_length_is_reported"
+      ]
     },
     {
       "clause": "6.3.4",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": false,
       "n": 2,
-      "reason": "not checked: a length of 80h is not reported",
-      "rules": [],
+      "reason": "the KLV items of each partition found (through the Random Index Pack, else back from the footer along PreviousPartition) are walked by their lengths; partitions imferno does not find are not walked, and nothing is walked when scans of the essence are off: a length field 80h is reported (the walk of the partition stops there, so items after it are not looked at)",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:6.3.4/KlvLengthForm"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "The BER length 80h (unspecified length) is not used",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_an_unspecified_length_is_reported"
+      ]
     },
     {
       "clause": "6.3.4",
@@ -71967,11 +72129,13 @@
       "clause": "6.4",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
-      "editionExplicit": true,
+      "editionExplicit": false,
       "n": 1,
-      "reason": "after the partition pack at most one Fill item before the Primer Pack is checked in the header and footer partitions; the order of index table segments and essence, and the Fill items after them, are not checked",
+      "reason": "after the partition pack at most one Fill item before the Primer Pack is checked in the header and footer partitions; the KLV items of each partition found (through the Random Index Pack, else back from the footer along PreviousPartition) are walked by their lengths; partitions imferno does not find are not walked, and nothing is walked when scans of the essence are off: an index table segment after essence, and header metadata after an index table segment or essence, are reported (not where ST 2067-5's PartitionMixedContent reports the partition), and a Fill item right after another (a should, KlvFillAdjacent)",
       "rules": [
-        "ST377-1:2011-Am1-Am2:9.1/PrimerPackNotFirst"
+        "ST377-1:2011-Am1-Am2:9.1/PrimerPackNotFirst",
+        "ST377-1:2011-Am1-Am2:6.4/PartitionItemOrder",
+        "ST377-1:2011-Am1-Am2:6.3.3/KlvFillAdjacent"
       ],
       "spec": "ST 377-1",
       "status": "Not covered",
@@ -71979,6 +72143,10 @@
       "summary": "The components of a partition and the Fill items between them follow the rules of 6.4",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_fill_items_are_not_adjacent",
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_header_byte_count_starts_after_every_leading_fill",
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_header_metadata_after_index_is_out_of_order",
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_items_of_a_partition_are_in_order",
         "crates/imferno-core/tests/mxf_structure.rs:primer_pack_not_first_follows_the_cited_st377_1_edition"
       ]
     },
@@ -71986,11 +72154,13 @@
       "clause": "6.4",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
-      "editionExplicit": true,
+      "editionExplicit": false,
       "n": 2,
-      "reason": "after the partition pack at most one Fill item before the Primer Pack is checked in the header and footer partitions; the order of index table segments and essence, and the Fill items after them, are not checked",
+      "reason": "after the partition pack at most one Fill item before the Primer Pack is checked in the header and footer partitions; the KLV items of each partition found (through the Random Index Pack, else back from the footer along PreviousPartition) are walked by their lengths; partitions imferno does not find are not walked, and nothing is walked when scans of the essence are off: an index table segment after essence, and header metadata after an index table segment or essence, are reported (not where ST 2067-5's PartitionMixedContent reports the partition), and a Fill item right after another (a should, KlvFillAdjacent)",
       "rules": [
-        "ST377-1:2011-Am1-Am2:9.1/PrimerPackNotFirst"
+        "ST377-1:2011-Am1-Am2:9.1/PrimerPackNotFirst",
+        "ST377-1:2011-Am1-Am2:6.4/PartitionItemOrder",
+        "ST377-1:2011-Am1-Am2:6.3.3/KlvFillAdjacent"
       ],
       "spec": "ST 377-1",
       "status": "Not covered",
@@ -71998,6 +72168,10 @@
       "summary": "A partition holds, in order, its pack, header metadata, index table segments and essence, each with at most one Fill after it",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_fill_items_are_not_adjacent",
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_header_byte_count_starts_after_every_leading_fill",
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_header_metadata_after_index_is_out_of_order",
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_items_of_a_partition_are_in_order",
         "crates/imferno-core/tests/mxf_structure.rs:primer_pack_not_first_follows_the_cited_st377_1_edition"
       ]
     },
@@ -72020,9 +72194,10 @@
       "edition": "2011-Am1-Am2",
       "editionExplicit": false,
       "n": 4,
-      "reason": "essence items that run past the next partition pack are reported; a gap before it is not",
+      "reason": "the KLV items of each partition found (through the Random Index Pack, else back from the footer along PreviousPartition) are walked by their lengths; partitions imferno does not find are not walked, and nothing is walked when scans of the essence are off: essence items that run past the next partition pack are reported, and so are bytes before it that are no KLV item",
       "rules": [
-        "ST377-1:2011-Am1-Am2:6.3.1/KlvLengthOverrun"
+        "ST377-1:2011-Am1-Am2:6.3.1/KlvLengthOverrun",
+        "ST377-1:2011-Am1-Am2:6.3.1/KlvNotContiguous"
       ],
       "spec": "ST 377-1",
       "status": "Not covered",
@@ -72490,79 +72665,117 @@
       "clause": "7.1",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": false,
       "n": 11,
-      "reason": "not checked: HeaderByteCount is not compared with the header metadata items",
-      "rules": [],
+      "reason": "checked on each partition found whose items the walk reaches up to its essence or its end, in order: the count from the Primer Pack (after one KLV Fill after the pack) has to end where an item starts, hold only header metadata and KLV Fill, and leave out neither a header metadata set nor the KLV Fill right after the last one; partitions imferno does not find, or whose items cannot be walked, are not checked",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:7.1/HeaderByteCountMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "HeaderByteCount gives the number of bytes of header metadata in the partition",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_dark_items_count_as_header_metadata"
+      ]
     },
     {
       "clause": "7.1",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": false,
       "n": 12,
-      "reason": "not checked: HeaderByteCount is not compared with the header metadata items",
-      "rules": [],
+      "reason": "checked on each partition found whose items the walk reaches up to its essence or its end, in order: the count from the Primer Pack (after one KLV Fill after the pack) has to end where an item starts, hold only header metadata and KLV Fill, and leave out neither a header metadata set nor the KLV Fill right after the last one; partitions imferno does not find, or whose items cannot be walked, are not checked",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:7.1/HeaderByteCountMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "HeaderByteCount counts from the Primer Pack key to the end of the last set, with any KLV Fill right after it",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_dark_items_count_as_header_metadata"
+      ]
     },
     {
       "clause": "7.1",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": false,
       "n": 13,
-      "reason": "not checked: HeaderByteCount is not compared with the partition's contents",
-      "rules": [],
+      "reason": "checked on each partition found whose items the walk reaches up to its essence or its end, in order: a non-zero count without a Primer Pack after the pack is reported (a header metadata set there instead is PrimerPackNotFirst); a header partition is MissingHeaderMetadata instead",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:7.1/HeaderByteCountMismatch",
+        "ST377-1:2011-Am1-Am2:6.1.1/MissingHeaderMetadata"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "HeaderByteCount is zero when the partition has no header metadata",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence.rs:validate_mxf_essence_flags_zero_header_byte_count",
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_dark_items_count_as_header_metadata"
+      ]
     },
     {
       "clause": "7.1",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": false,
       "n": 14,
-      "reason": "not checked: IndexByteCount is not compared with the index table segments",
-      "rules": [],
+      "reason": "checked on each partition found whose items the walk reaches up to its essence or its end, in order, and whose HeaderByteCount matches: the count from the first index table segment has to end where an item starts, hold only index table segments and KLV Fill, and leave out neither a segment nor the KLV Fill right after the last one; partitions imferno does not find, or whose items cannot be walked, are not checked",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:7.1/IndexByteCountMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "IndexByteCount gives the number of bytes of index table segments in the partition",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_index_byte_count_counts_the_segments"
+      ]
     },
     {
       "clause": "7.1",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": false,
       "n": 15,
-      "reason": "not checked: IndexByteCount is not compared with the index table segments",
-      "rules": [],
+      "reason": "checked on each partition found whose items the walk reaches up to its essence or its end, in order, and whose HeaderByteCount matches: the count from the first index table segment has to end where an item starts, hold only index table segments and KLV Fill, and leave out neither a segment nor the KLV Fill right after the last one; partitions imferno does not find, or whose items cannot be walked, are not checked",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:7.1/IndexByteCountMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "IndexByteCount counts from the first index segment key to the end of the last, with any KLV Fill right after it",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_index_byte_count_counts_the_segments"
+      ]
     },
     {
       "clause": "7.1",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": false,
       "n": 16,
-      "reason": "not checked: no rule compares this partition pack item with the partition's contents",
-      "rules": [],
+      "reason": "checked on each partition found whose items the walk reaches up to its essence or its end, in order, and whose HeaderByteCount matches: a non-zero count in a partition that holds no index table segment is reported",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:7.1/IndexByteCountMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "IndexByteCount is zero when the partition has no index table segment",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_index_byte_count_counts_the_segments"
+      ]
     },
     {
       "clause": "7.1",
@@ -72620,8 +72833,7 @@
       "summary": "BodyOffset gives the offset of the partition's essence within its essence container",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/partitions.rs:body_offset_follows_the_essence_before_it",
-        "crates/imferno-core/src/mxf/partitions.rs:index_segments_past_index_byte_count_do_not_hide_essence"
+        "crates/imferno-core/src/mxf/partitions.rs:body_offset_follows_the_essence_before_it"
       ]
     },
     {
@@ -72640,8 +72852,7 @@
       "summary": "BodyOffset counts the KLV Fill items that belong to the essence container",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/partitions.rs:body_offset_follows_the_essence_before_it",
-        "crates/imferno-core/src/mxf/partitions.rs:index_segments_past_index_byte_count_do_not_hide_essence"
+        "crates/imferno-core/src/mxf/partitions.rs:body_offset_follows_the_essence_before_it"
       ]
     },
     {
@@ -73731,9 +73942,10 @@
       "edition": "2011-Am1-Am2",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the KLV items of each partition are walked and an item that runs past the next partition is reported (KlvLengthOverrun); gaps between items, and partitions imferno does not find, are not",
+      "reason": "the KLV items of each partition are walked: an item that runs past the next partition is reported (KlvLengthOverrun), and so are bytes that are no KLV item (KlvNotContiguous); partitions imferno does not find are not walked",
       "rules": [
-        "ST377-1:2011-Am1-Am2:6.3.1/KlvLengthOverrun"
+        "ST377-1:2011-Am1-Am2:6.3.1/KlvLengthOverrun",
+        "ST377-1:2011-Am1-Am2:6.3.1/KlvNotContiguous"
       ],
       "spec": "ST 377-1",
       "status": "Not covered",
@@ -74170,9 +74382,10 @@
       "edition": "2011-Am1-Am2",
       "editionExplicit": false,
       "n": 5,
-      "reason": "the KLV items of each partition are walked and an item that runs past the next partition is reported (KlvLengthOverrun); gaps between items, and partitions imferno does not find, are not",
+      "reason": "the KLV items of each partition are walked: an item that runs past the next partition is reported (KlvLengthOverrun), and so are bytes that are no KLV item (KlvNotContiguous); partitions imferno does not find are not walked",
       "rules": [
-        "ST377-1:2011-Am1-Am2:6.3.1/KlvLengthOverrun"
+        "ST377-1:2011-Am1-Am2:6.3.1/KlvLengthOverrun",
+        "ST377-1:2011-Am1-Am2:6.3.1/KlvNotContiguous"
       ],
       "spec": "ST 377-1",
       "status": "Not covered",
@@ -77257,10 +77470,11 @@
       "clause": "11.1.9",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
-      "editionExplicit": true,
+      "editionExplicit": false,
       "n": 1,
-      "reason": "ST 2067-5 compares the Edit Unit Byte Count with the essence of IMF audio files that are not PCM (AudioIndexNotVariable) and, for PCM and frame-wrapped files, the edit units it gives with the Sequence Durations (DurationNotAccurate); Index Duration is not checked to be 0 or the whole count, and picture and data files are compared only through their durations",
+      "reason": "for uncompressed PCM audio the Index Duration of a segment from edit unit 0 is compared with the edit units of the essence container (its value bytes divided by the Edit Unit Byte Count), unless the index table is split over segments that start later (§11.2.1 item 3; not settled); ST 2067-5 compares the Edit Unit Byte Count with the essence of IMF audio files that are not PCM (AudioIndexNotVariable) and, for PCM and frame-wrapped files, the edit units it gives with the Sequence Durations (DurationNotAccurate); picture and data files are compared only through their durations",
       "rules": [
+        "ST377-1:2011-Am1-Am2:11.1.9/CbrIndexDurationMismatch",
         "ST2067-5/AudioIndexNotVariable",
         "ST2067-5/DurationNotAccurate"
       ],
@@ -77273,7 +77487,8 @@
         "crates/imferno-core/src/mxf/essence_component.rs:durations_match_the_index_tables",
         "crates/imferno-core/src/mxf/partitions.rs:st2067_5_encrypted_essence_sizes_are_those_of_the_plaintext",
         "crates/imferno-core/src/mxf/partitions.rs:st2067_5_frame_wrapped_cbr_duration_is_compared",
-        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_variable_bit_rate_audio_needs_a_vbr_index"
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_variable_bit_rate_audio_needs_a_vbr_index",
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_constant_size_index_duration_is_the_container_s"
       ]
     },
     {
@@ -77332,14 +77547,21 @@
       "clause": "11.1.9",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": false,
       "n": 6,
-      "reason": "not checked: copies of an index table segment in several partitions are not compared",
-      "rules": [],
+      "reason": "checked on the segments with an Edit Unit Byte Count and no Index Entry Array that the walk of the partitions finds: copies of one IndexSID and Index Start Position are compared for Edit Unit Byte Count only (Index Duration may be 0 in one copy and the full count in another, both allowed by §11.1.9; the Index Edit Rate is checked against the track); copies in Open or Incomplete partitions are not compared; segments with BER local lengths are not read",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:11.1.9/CbrIndexSegmentCopiesDiffer"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Every copy of such a constant-size index table segment has the same values",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_constant_size_copies_compare_the_edit_unit_size",
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_copies_of_a_constant_size_segment_agree"
+      ]
     },
     {
       "clause": "11.1.9",
@@ -77429,53 +77651,77 @@
       "clause": "11.2.1",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": false,
       "n": 3,
-      "reason": "not checked: repeated index table segments are not compared",
-      "rules": [],
+      "reason": "the Stream Offsets that segments of one IndexSID give for the same edit unit are compared (at most 20 000 000 entries and pairs of segments per file); slice offsets are not read, and segments with BER local lengths are not read",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:11.2.1/IndexRepeatOffsetMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Repeated index entries for one edit unit give identical byte offsets",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_repeated_entries_give_the_same_offsets"
+      ]
     },
     {
       "clause": "11.2.1",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": false,
       "n": 4,
-      "reason": "not checked: overlapping index table segments are not reported (ST 2067-5 checks only for edit units no segment indexes)",
-      "rules": [],
+      "reason": "checked within each partition, per IndexSID: a segment that starts before the one before it ends is reported; across partitions an overlap is taken as a repetition of the table (IndexRepeatBeforeComplete); segments whose extent is not known (no Index Start Position, an Index Duration that is not above 0 without an Edit Unit Byte Count) are left out",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:11.2.1/IndexSegmentsOverlap"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "The start positions of consecutive index table segments increase so that segments do not overlap",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_segments_of_a_partition_do_not_overlap"
+      ]
     },
     {
       "clause": "11.2.1",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": false,
       "n": 5,
-      "reason": "not checked: repeated index tables are not looked for",
-      "rules": [],
+      "reason": "a segment that indexes edit units no earlier segment did, after a segment that only repeats edit units already indexed, is reported as a Warning (contested: item 1 lets a segment be repeated on its own); the segments of one partition that repeat and then go on accumulate the table and are not reported; nothing is reported when a segment could not be read; whether the table indexes every edit unit of the essence is ST 2067-5 IndexTablesIncomplete",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:11.2.1/IndexRepeatBeforeComplete"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "A repeated index table starts only after the previous one is complete",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_an_index_table_is_complete_before_it_is_repeated"
+      ]
     },
     {
       "clause": "11.2.1",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": false,
       "n": 6,
-      "reason": "not checked: repeated index tables are not looked for",
-      "rules": [],
+      "reason": "a repetition inside the partition of the segments it repeats overlaps them there, which is reported per IndexSID; segments whose extent is not known are left out",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:11.2.1/IndexSegmentsOverlap"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "A repetition of an index table starts in a new partition",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_segments_of_a_partition_do_not_overlap"
+      ]
     },
     {
       "clause": "11.2.2",
@@ -77533,27 +77779,41 @@
       "clause": "11.2.3",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": false,
       "n": 1,
-      "reason": "not checked: the required items of an index table segment are not looked for",
-      "rules": [],
+      "reason": "the Req items are looked for by their static local tags on the segments the walk of the partitions finds: Instance UID, Index Edit Rate, Index Start Position and Index Duration (IndexSegmentItemMissing), IndexSID and BodySID (IndexSegmentStreamIdMissing); D/Req items an encoder may leave out are not, and segments with BER local lengths are not read",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:11.2.3/IndexSegmentItemMissing",
+        "ST377-1:2011-Am1-Am2:11.2.1/IndexSegmentStreamIdMissing"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "An index table segment has the items of Table 26",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:index_segments_give_their_stream_ids",
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_index_segments_carry_the_required_items"
+      ]
     },
     {
       "clause": "11.2.3",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": false,
       "n": 2,
-      "reason": "not checked: Index Duration is not compared with the index entries of the segment",
-      "rules": [],
+      "reason": "an Index Duration that is not above 0, or that differs from the entry count of the segment's Index Entry Array (when the array holds the count it declares), is reported; segments with BER local lengths are not read",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:11.2.3/IndexDurationMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "With an Edit Unit Byte Count of zero, Index Duration is the right non-zero value",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_variable_size_index_duration_is_its_entry_count"
+      ]
     },
     {
       "clause": "11.2.3",
@@ -77620,10 +77880,11 @@
       "edition": "2011-Am1-Am2",
       "editionExplicit": false,
       "n": 6,
-      "reason": "follows where every segment is compared with the Essence Track's Edit Rate (see the row above); segments are not compared with each other",
+      "reason": "follows where every segment is compared with the Essence Track's Edit Rate (see the row above); when that Edit Rate cannot be read, the segments of each IndexSID are compared with each other (not on IAB Track Files)",
       "rules": [
         "ST377-1:2011-Am1-Am2:11.2.3/IndexEditRateNotTrackEditRate",
-        "ST2067-201/IndexEditRateMismatch"
+        "ST2067-201/IndexEditRateMismatch",
+        "ST377-1:2011-Am1-Am2:11.2.3/IndexEditRatesDiffer"
       ],
       "spec": "ST 377-1",
       "status": "Not covered",
@@ -77632,7 +77893,8 @@
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/mxf/iab_track_file.rs:index_rate_and_stream_offset",
-        "crates/imferno-core/src/mxf/partitions.rs:st377_1_index_edit_rate_follows_the_essence_track"
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_index_edit_rate_follows_the_essence_track",
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_segments_of_one_index_table_share_their_edit_rate"
       ]
     },
     {
@@ -77990,14 +78252,20 @@
       "clause": "11.2.3",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": false,
       "n": 34,
-      "reason": "not checked: the flags of index entries are not compared with the coding the descriptor names (JPEG 2000 has no inter-frame prediction)",
-      "rules": [],
+      "reason": "checked when every essence container label of the header partition pack names a coding without inter-frame prediction (JPEG 2000, ACES, ProRes, FFV1, PCM audio, IAB, timed text): an index entry with bit 5 or bit 4 of its Flags set is reported; other codings, and encrypted essence, are not checked",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:11.2.3/IndexPredictionFlags"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "The prediction flags are zero when the coding has no inter-frame prediction",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_intra_coding_has_no_prediction_flags"
+      ]
     },
     {
       "clause": "11.2.3",
@@ -84700,9 +84968,10 @@
       "edition": "2019",
       "editionExplicit": true,
       "n": 1,
-      "reason": "an item whose length runs past the next partition or the end of the file is reported; gaps between items, and bytes that do not start with an SMPTE key (where the walk stops), are not",
+      "reason": "the KLV items of each partition found (through the Random Index Pack, else back from the footer along PreviousPartition) are walked by their lengths; partitions imferno does not find are not walked, and nothing is walked when scans of the essence are off: an item whose length runs past the next partition or the end of the file is reported, and so are bytes that do not start with an SMPTE key or are too few for an item (where the walk stops)",
       "rules": [
-        "ST377-1:2019:6.3.1/KlvLengthOverrun"
+        "ST377-1:2019:6.3.1/KlvLengthOverrun",
+        "ST377-1:2019:6.3.1/KlvNotContiguous"
       ],
       "spec": "ST 377-1",
       "status": "Not covered",
@@ -84710,7 +84979,8 @@
       "summary": "An MXF file is a contiguous sequence of KLV packets",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/partitions.rs:a_klv_length_past_the_next_partition_is_reported"
+        "crates/imferno-core/src/mxf/partitions.rs:a_klv_length_past_the_next_partition_is_reported",
+        "crates/imferno-core/src/mxf/partitions.rs:index_segments_past_index_byte_count_do_not_hide_essence"
       ]
     },
     {
@@ -84719,9 +84989,10 @@
       "edition": "2019",
       "editionExplicit": true,
       "n": 2,
-      "reason": "an item whose length runs past the next partition or the end of the file is reported; gaps between items, and bytes that do not start with an SMPTE key (where the walk stops), are not",
+      "reason": "the KLV items of each partition found (through the Random Index Pack, else back from the footer along PreviousPartition) are walked by their lengths; partitions imferno does not find are not walked, and nothing is walked when scans of the essence are off: bytes that do not start with an SMPTE key or are too few for an item are reported (the walk of the partition stops there), and so is an item whose length runs past the next partition",
       "rules": [
-        "ST377-1:2019:6.3.1/KlvLengthOverrun"
+        "ST377-1:2019:6.3.1/KlvLengthOverrun",
+        "ST377-1:2019:6.3.1/KlvNotContiguous"
       ],
       "spec": "ST 377-1",
       "status": "Not covered",
@@ -84729,7 +85000,8 @@
       "summary": "Everything but the Run-In is KLV coded, with no gaps",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/partitions.rs:a_klv_length_past_the_next_partition_is_reported"
+        "crates/imferno-core/src/mxf/partitions.rs:a_klv_length_past_the_next_partition_is_reported",
+        "crates/imferno-core/src/mxf/partitions.rs:index_segments_past_index_byte_count_do_not_hide_essence"
       ]
     },
     {
@@ -84788,27 +85060,41 @@
       "clause": "6.3.3",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": false,
       "n": 1,
-      "reason": "not checked: the KLV walk does not report two Fill items in a row",
-      "rules": [],
+      "reason": "the KLV items of each partition found (through the Random Index Pack, else back from the footer along PreviousPartition) are walked by their lengths; partitions imferno does not find are not walked, and nothing is walked when scans of the essence are off: a KLV Fill item right after another is reported",
+      "rules": [
+        "ST377-1:2019:6.3.3/KlvFillAdjacent"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "should not",
       "summary": "KLV Fill items are not placed next to each other",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_fill_items_are_not_adjacent",
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_header_byte_count_starts_after_every_leading_fill"
+      ]
     },
     {
       "clause": "6.3.3",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": false,
       "n": 2,
-      "reason": "not checked: the KLV walk does not report two Fill items in a row",
-      "rules": [],
+      "reason": "the KLV items of each partition found (through the Random Index Pack, else back from the footer along PreviousPartition) are walked by their lengths; partitions imferno does not find are not walked, and nothing is walked when scans of the essence are off: a KLV Fill item right after another is reported",
+      "rules": [
+        "ST377-1:2019:6.3.3/KlvFillAdjacent"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "should",
       "summary": "Contiguous KLV Fill items are merged into one",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_fill_items_are_not_adjacent",
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_header_byte_count_starts_after_every_leading_fill"
+      ]
     },
     {
       "clause": "6.3.3",
@@ -84853,27 +85139,39 @@
       "clause": "6.3.4",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": false,
       "n": 1,
-      "reason": "not checked: a longer BER length stops the KLV walk but is not reported",
-      "rules": [],
+      "reason": "the KLV items of each partition found (through the Random Index Pack, else back from the footer along PreviousPartition) are walked by their lengths; partitions imferno does not find are not walked, and nothing is walked when scans of the essence are off: a length field whose first byte is 89h or more is reported (the walk of the partition stops there, so items after it are not looked at)",
+      "rules": [
+        "ST377-1:2019:6.3.4/KlvLengthForm"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "Encoders use no long-form BER length of more than 9 bytes",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_an_unspecified_length_is_reported"
+      ]
     },
     {
       "clause": "6.3.4",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": false,
       "n": 2,
-      "reason": "not checked: a length of 80h is not reported",
-      "rules": [],
+      "reason": "the KLV items of each partition found (through the Random Index Pack, else back from the footer along PreviousPartition) are walked by their lengths; partitions imferno does not find are not walked, and nothing is walked when scans of the essence are off: a length field 80h is reported (the walk of the partition stops there, so items after it are not looked at)",
+      "rules": [
+        "ST377-1:2019:6.3.4/KlvLengthForm"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "The BER length 80h (unspecified length) is not used",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_an_unspecified_length_is_reported"
+      ]
     },
     {
       "clause": "6.3.4",
@@ -85134,11 +85432,13 @@
       "clause": "6.4",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
-      "editionExplicit": true,
+      "editionExplicit": false,
       "n": 1,
-      "reason": "after the partition pack at most one Fill item before the Primer Pack is checked in the header and footer partitions; the order of index table segments and essence, and the Fill items after them, are not checked",
+      "reason": "after the partition pack at most one Fill item before the Primer Pack is checked in the header and footer partitions; the KLV items of each partition found (through the Random Index Pack, else back from the footer along PreviousPartition) are walked by their lengths; partitions imferno does not find are not walked, and nothing is walked when scans of the essence are off: an index table segment after essence, and header metadata after an index table segment or essence, are reported (not where ST 2067-5's PartitionMixedContent reports the partition), and a Fill item right after another (a should, KlvFillAdjacent)",
       "rules": [
-        "ST377-1:2019:9.1/PrimerPackNotFirst"
+        "ST377-1:2019:9.1/PrimerPackNotFirst",
+        "ST377-1:2019:6.4/PartitionItemOrder",
+        "ST377-1:2019:6.3.3/KlvFillAdjacent"
       ],
       "spec": "ST 377-1",
       "status": "Not covered",
@@ -85146,18 +85446,24 @@
       "summary": "The components of a partition and the Fill items between them follow the rules of 6.4",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/essence_component.rs:the_header_metadata_starts_with_the_primer_pack"
+        "crates/imferno-core/src/mxf/essence_component.rs:the_header_metadata_starts_with_the_primer_pack",
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_fill_items_are_not_adjacent",
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_header_byte_count_starts_after_every_leading_fill",
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_header_metadata_after_index_is_out_of_order",
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_items_of_a_partition_are_in_order"
       ]
     },
     {
       "clause": "6.4",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
-      "editionExplicit": true,
+      "editionExplicit": false,
       "n": 2,
-      "reason": "after the partition pack at most one Fill item before the Primer Pack is checked in the header and footer partitions; the order of index table segments and essence, and the Fill items after them, are not checked",
+      "reason": "after the partition pack at most one Fill item before the Primer Pack is checked in the header and footer partitions; the KLV items of each partition found (through the Random Index Pack, else back from the footer along PreviousPartition) are walked by their lengths; partitions imferno does not find are not walked, and nothing is walked when scans of the essence are off: an index table segment after essence, and header metadata after an index table segment or essence, are reported (not where ST 2067-5's PartitionMixedContent reports the partition), and a Fill item right after another (a should, KlvFillAdjacent)",
       "rules": [
-        "ST377-1:2019:9.1/PrimerPackNotFirst"
+        "ST377-1:2019:9.1/PrimerPackNotFirst",
+        "ST377-1:2019:6.4/PartitionItemOrder",
+        "ST377-1:2019:6.3.3/KlvFillAdjacent"
       ],
       "spec": "ST 377-1",
       "status": "Not covered",
@@ -85165,7 +85471,11 @@
       "summary": "A partition holds, in order, its pack, header metadata, index table segments and essence, each with at most one Fill after it",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/essence_component.rs:the_header_metadata_starts_with_the_primer_pack"
+        "crates/imferno-core/src/mxf/essence_component.rs:the_header_metadata_starts_with_the_primer_pack",
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_fill_items_are_not_adjacent",
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_header_byte_count_starts_after_every_leading_fill",
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_header_metadata_after_index_is_out_of_order",
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_items_of_a_partition_are_in_order"
       ]
     },
     {
@@ -85187,9 +85497,10 @@
       "edition": "2019",
       "editionExplicit": true,
       "n": 4,
-      "reason": "essence items that run past the next partition pack are reported; a gap before it is not",
+      "reason": "the KLV items of each partition found (through the Random Index Pack, else back from the footer along PreviousPartition) are walked by their lengths; partitions imferno does not find are not walked, and nothing is walked when scans of the essence are off: essence items that run past the next partition pack are reported, and so are bytes before it that are no KLV item",
       "rules": [
-        "ST377-1:2019:6.3.1/KlvLengthOverrun"
+        "ST377-1:2019:6.3.1/KlvLengthOverrun",
+        "ST377-1:2019:6.3.1/KlvNotContiguous"
       ],
       "spec": "ST 377-1",
       "status": "Not covered",
@@ -85197,7 +85508,8 @@
       "summary": "A partition's essence data, with its Fill, ends right before the next partition pack",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/partitions.rs:a_klv_length_past_the_next_partition_is_reported"
+        "crates/imferno-core/src/mxf/partitions.rs:a_klv_length_past_the_next_partition_is_reported",
+        "crates/imferno-core/src/mxf/partitions.rs:index_segments_past_index_byte_count_do_not_hide_essence"
       ]
     },
     {
@@ -85667,79 +85979,120 @@
       "clause": "7.1",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 11,
-      "reason": "not checked: HeaderByteCount is not compared with the header metadata items",
-      "rules": [],
+      "reason": "checked on each partition found whose items the walk reaches up to its essence or its end, in order: the count from the Primer Pack (after one KLV Fill after the pack) has to end where an item starts, hold only header metadata and KLV Fill, and leave out neither a header metadata set nor the KLV Fill right after the last one; partitions imferno does not find, or whose items cannot be walked, are not checked",
+      "rules": [
+        "ST377-1:2019:7.1/HeaderByteCountMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "HeaderByteCount gives the number of bytes of header metadata in the partition",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:partition_pack_keys_have_the_values_of_the_tables",
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_dark_items_count_as_header_metadata"
+      ]
     },
     {
       "clause": "7.1",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 12,
-      "reason": "not checked: HeaderByteCount is not compared with the header metadata items",
-      "rules": [],
+      "reason": "checked on each partition found whose items the walk reaches up to its essence or its end, in order: the count from the Primer Pack (after one KLV Fill after the pack) has to end where an item starts, hold only header metadata and KLV Fill, and leave out neither a header metadata set nor the KLV Fill right after the last one; partitions imferno does not find, or whose items cannot be walked, are not checked",
+      "rules": [
+        "ST377-1:2019:7.1/HeaderByteCountMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "HeaderByteCount counts from the Primer Pack key to the end of the last set, with any KLV Fill right after it",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:partition_pack_keys_have_the_values_of_the_tables",
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_dark_items_count_as_header_metadata"
+      ]
     },
     {
       "clause": "7.1",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": false,
       "n": 13,
-      "reason": "not checked: HeaderByteCount is not compared with the partition's contents",
-      "rules": [],
+      "reason": "checked on each partition found whose items the walk reaches up to its essence or its end, in order: a non-zero count without a Primer Pack after the pack is reported (a header metadata set there instead is PrimerPackNotFirst); a header partition is MissingHeaderMetadata instead",
+      "rules": [
+        "ST377-1:2019:7.1/HeaderByteCountMismatch",
+        "ST377-1:2019:6.1.1/MissingHeaderMetadata"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "HeaderByteCount is zero when the partition has no header metadata",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence.rs:validate_mxf_essence_flags_zero_header_byte_count",
+        "crates/imferno-core/src/mxf/partitions.rs:partition_pack_keys_have_the_values_of_the_tables",
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_dark_items_count_as_header_metadata"
+      ]
     },
     {
       "clause": "7.1",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": false,
       "n": 14,
-      "reason": "not checked: IndexByteCount is not compared with the index table segments",
-      "rules": [],
+      "reason": "checked on each partition found whose items the walk reaches up to its essence or its end, in order, and whose HeaderByteCount matches: the count from the first index table segment has to end where an item starts, hold only index table segments and KLV Fill, and leave out neither a segment nor the KLV Fill right after the last one; partitions imferno does not find, or whose items cannot be walked, are not checked",
+      "rules": [
+        "ST377-1:2019:7.1/IndexByteCountMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "IndexByteCount gives the number of bytes of index table segments in the partition",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_index_byte_count_counts_the_segments"
+      ]
     },
     {
       "clause": "7.1",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": false,
       "n": 15,
-      "reason": "not checked: IndexByteCount is not compared with the index table segments",
-      "rules": [],
+      "reason": "checked on each partition found whose items the walk reaches up to its essence or its end, in order, and whose HeaderByteCount matches: the count from the first index table segment has to end where an item starts, hold only index table segments and KLV Fill, and leave out neither a segment nor the KLV Fill right after the last one; partitions imferno does not find, or whose items cannot be walked, are not checked",
+      "rules": [
+        "ST377-1:2019:7.1/IndexByteCountMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "IndexByteCount counts from the first index segment key to the end of the last, with any KLV Fill right after it",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_index_byte_count_counts_the_segments"
+      ]
     },
     {
       "clause": "7.1",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": false,
       "n": 16,
-      "reason": "not checked: no rule compares this partition pack item with the partition's contents",
-      "rules": [],
+      "reason": "checked on each partition found whose items the walk reaches up to its essence or its end, in order, and whose HeaderByteCount matches: a non-zero count in a partition that holds no index table segment is reported",
+      "rules": [
+        "ST377-1:2019:7.1/IndexByteCountMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "IndexByteCount is zero when the partition has no index table segment",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_index_byte_count_counts_the_segments"
+      ]
     },
     {
       "clause": "7.1",
@@ -85797,8 +86150,7 @@
       "summary": "BodyOffset gives the offset of the partition's essence within its essence container",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/partitions.rs:body_offset_follows_the_essence_before_it",
-        "crates/imferno-core/src/mxf/partitions.rs:index_segments_past_index_byte_count_do_not_hide_essence"
+        "crates/imferno-core/src/mxf/partitions.rs:body_offset_follows_the_essence_before_it"
       ]
     },
     {
@@ -85817,8 +86169,7 @@
       "summary": "BodyOffset counts the KLV Fill items that belong to the essence container",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/partitions.rs:body_offset_follows_the_essence_before_it",
-        "crates/imferno-core/src/mxf/partitions.rs:index_segments_past_index_byte_count_do_not_hide_essence"
+        "crates/imferno-core/src/mxf/partitions.rs:body_offset_follows_the_essence_before_it"
       ]
     },
     {
@@ -86918,9 +87269,10 @@
       "edition": "2019",
       "editionExplicit": true,
       "n": 1,
-      "reason": "the KLV items of each partition are walked and an item that runs past the next partition is reported (KlvLengthOverrun); gaps between items, and partitions imferno does not find, are not",
+      "reason": "the KLV items of each partition are walked: an item that runs past the next partition is reported (KlvLengthOverrun), and so are bytes that are no KLV item (KlvNotContiguous); partitions imferno does not find are not walked",
       "rules": [
-        "ST377-1:2019:6.3.1/KlvLengthOverrun"
+        "ST377-1:2019:6.3.1/KlvLengthOverrun",
+        "ST377-1:2019:6.3.1/KlvNotContiguous"
       ],
       "spec": "ST 377-1",
       "status": "Not covered",
@@ -86928,7 +87280,8 @@
       "summary": "Structural, descriptive and application metadata are one sequence of KLV packets",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/partitions.rs:a_klv_length_past_the_next_partition_is_reported"
+        "crates/imferno-core/src/mxf/partitions.rs:a_klv_length_past_the_next_partition_is_reported",
+        "crates/imferno-core/src/mxf/partitions.rs:index_segments_past_index_byte_count_do_not_hide_essence"
       ]
     },
     {
@@ -87363,9 +87716,10 @@
       "edition": "2019",
       "editionExplicit": true,
       "n": 5,
-      "reason": "the KLV items of each partition are walked and an item that runs past the next partition is reported (KlvLengthOverrun); gaps between items, and partitions imferno does not find, are not",
+      "reason": "the KLV items of each partition are walked: an item that runs past the next partition is reported (KlvLengthOverrun), and so are bytes that are no KLV item (KlvNotContiguous); partitions imferno does not find are not walked",
       "rules": [
-        "ST377-1:2019:6.3.1/KlvLengthOverrun"
+        "ST377-1:2019:6.3.1/KlvLengthOverrun",
+        "ST377-1:2019:6.3.1/KlvNotContiguous"
       ],
       "spec": "ST 377-1",
       "status": "Not covered",
@@ -87373,7 +87727,8 @@
       "summary": "Header metadata is a sequence of KLV coded MXF sets",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/partitions.rs:a_klv_length_past_the_next_partition_is_reported"
+        "crates/imferno-core/src/mxf/partitions.rs:a_klv_length_past_the_next_partition_is_reported",
+        "crates/imferno-core/src/mxf/partitions.rs:index_segments_past_index_byte_count_do_not_hide_essence"
       ]
     },
     {
@@ -90483,10 +90838,11 @@
       "clause": "11.1.9",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
-      "editionExplicit": true,
+      "editionExplicit": false,
       "n": 1,
-      "reason": "ST 2067-5 compares the Edit Unit Byte Count with the essence of IMF audio files that are not PCM (AudioIndexNotVariable) and, for PCM and frame-wrapped files, the edit units it gives with the Sequence Durations (DurationNotAccurate); Index Duration is not checked to be 0 or the whole count, and picture and data files are compared only through their durations",
+      "reason": "for uncompressed PCM audio the Index Duration of a segment from edit unit 0 is compared with the edit units of the essence container (its value bytes divided by the Edit Unit Byte Count), unless the index table is split over segments that start later (§11.2.1 item 3; not settled); ST 2067-5 compares the Edit Unit Byte Count with the essence of IMF audio files that are not PCM (AudioIndexNotVariable) and, for PCM and frame-wrapped files, the edit units it gives with the Sequence Durations (DurationNotAccurate); picture and data files are compared only through their durations",
       "rules": [
+        "ST377-1:2019:11.1.9/CbrIndexDurationMismatch",
         "ST2067-5/AudioIndexNotVariable",
         "ST2067-5/DurationNotAccurate"
       ],
@@ -90499,7 +90855,8 @@
         "crates/imferno-core/src/mxf/essence_component.rs:durations_match_the_index_tables",
         "crates/imferno-core/src/mxf/partitions.rs:st2067_5_encrypted_essence_sizes_are_those_of_the_plaintext",
         "crates/imferno-core/src/mxf/partitions.rs:st2067_5_frame_wrapped_cbr_duration_is_compared",
-        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_variable_bit_rate_audio_needs_a_vbr_index"
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_variable_bit_rate_audio_needs_a_vbr_index",
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_constant_size_index_duration_is_the_container_s"
       ]
     },
     {
@@ -90558,14 +90915,21 @@
       "clause": "11.1.9",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": false,
       "n": 6,
-      "reason": "not checked: copies of an index table segment in several partitions are not compared",
-      "rules": [],
+      "reason": "checked on the segments with an Edit Unit Byte Count and no Index Entry Array that the walk of the partitions finds: copies of one IndexSID and Index Start Position are compared for Edit Unit Byte Count only (Index Duration may be 0 in one copy and the full count in another, both allowed by §11.1.9; the Index Edit Rate is checked against the track); copies in Open or Incomplete partitions are not compared; segments with BER local lengths are not read",
+      "rules": [
+        "ST377-1:2019:11.1.9/CbrIndexSegmentCopiesDiffer"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Every copy of such a constant-size index table segment has the same values",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_constant_size_copies_compare_the_edit_unit_size",
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_copies_of_a_constant_size_segment_agree"
+      ]
     },
     {
       "clause": "11.1.9",
@@ -90655,53 +91019,77 @@
       "clause": "11.2.1",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": false,
       "n": 3,
-      "reason": "not checked: repeated index table segments are not compared",
-      "rules": [],
+      "reason": "the Stream Offsets that segments of one IndexSID give for the same edit unit are compared (at most 20 000 000 entries and pairs of segments per file); slice offsets are not read, and segments with BER local lengths are not read",
+      "rules": [
+        "ST377-1:2019:11.2.1/IndexRepeatOffsetMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Repeated index entries for one edit unit give identical byte offsets",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_repeated_entries_give_the_same_offsets"
+      ]
     },
     {
       "clause": "11.2.1",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": false,
       "n": 4,
-      "reason": "not checked: overlapping index table segments are not reported (ST 2067-5 checks only for edit units no segment indexes)",
-      "rules": [],
+      "reason": "checked within each partition, per IndexSID: a segment that starts before the one before it ends is reported; across partitions an overlap is taken as a repetition of the table (IndexRepeatBeforeComplete); segments whose extent is not known (no Index Start Position, an Index Duration that is not above 0 without an Edit Unit Byte Count) are left out",
+      "rules": [
+        "ST377-1:2019:11.2.1/IndexSegmentsOverlap"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "The start positions of consecutive index table segments increase so that segments do not overlap",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_segments_of_a_partition_do_not_overlap"
+      ]
     },
     {
       "clause": "11.2.1",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": false,
       "n": 5,
-      "reason": "not checked: repeated index tables are not looked for",
-      "rules": [],
+      "reason": "a segment that indexes edit units no earlier segment did, after a segment that only repeats edit units already indexed, is reported as a Warning (contested: item 1 lets a segment be repeated on its own); the segments of one partition that repeat and then go on accumulate the table and are not reported; nothing is reported when a segment could not be read; whether the table indexes every edit unit of the essence is ST 2067-5 IndexTablesIncomplete",
+      "rules": [
+        "ST377-1:2019:11.2.1/IndexRepeatBeforeComplete"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "A repeated index table starts only after the previous one is complete",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_an_index_table_is_complete_before_it_is_repeated"
+      ]
     },
     {
       "clause": "11.2.1",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": false,
       "n": 6,
-      "reason": "not checked: repeated index tables are not looked for",
-      "rules": [],
+      "reason": "a repetition inside the partition of the segments it repeats overlaps them there, which is reported per IndexSID; segments whose extent is not known are left out",
+      "rules": [
+        "ST377-1:2019:11.2.1/IndexSegmentsOverlap"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "A repetition of an index table starts in a new partition",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_segments_of_a_partition_do_not_overlap"
+      ]
     },
     {
       "clause": "11.2.2",
@@ -90759,27 +91147,41 @@
       "clause": "11.2.3",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": false,
       "n": 1,
-      "reason": "not checked: the required items of an index table segment are not looked for",
-      "rules": [],
+      "reason": "the Req items are looked for by their static local tags on the segments the walk of the partitions finds: Instance UID, Index Edit Rate, Index Start Position and Index Duration (IndexSegmentItemMissing), IndexSID and BodySID (IndexSegmentStreamIdMissing); D/Req items an encoder may leave out are not, and segments with BER local lengths are not read",
+      "rules": [
+        "ST377-1:2019:11.2.3/IndexSegmentItemMissing",
+        "ST377-1:2019:11.2.1/IndexSegmentStreamIdMissing"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "An index table segment has the items of Table 26",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:index_segments_give_their_stream_ids",
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_index_segments_carry_the_required_items"
+      ]
     },
     {
       "clause": "11.2.3",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": false,
       "n": 2,
-      "reason": "not checked: Index Duration is not compared with the index entries of the segment",
-      "rules": [],
+      "reason": "an Index Duration that is not above 0, or that differs from the entry count of the segment's Index Entry Array (when the array holds the count it declares), is reported; segments with BER local lengths are not read",
+      "rules": [
+        "ST377-1:2019:11.2.3/IndexDurationMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "With an Edit Unit Byte Count of zero, Index Duration is the right non-zero value",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_variable_size_index_duration_is_its_entry_count"
+      ]
     },
     {
       "clause": "11.2.3",
@@ -90837,7 +91239,8 @@
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/mxf/iab_track_file.rs:index_rate_and_stream_offset",
-        "crates/imferno-core/src/mxf/partitions.rs:st377_1_index_edit_rate_follows_the_essence_track"
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_index_edit_rate_follows_the_essence_track",
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_segments_of_one_index_table_share_their_edit_rate"
       ]
     },
     {
@@ -90846,10 +91249,11 @@
       "edition": "2019",
       "editionExplicit": false,
       "n": 6,
-      "reason": "follows where every segment is compared with the Essence Track's Edit Rate (see the row above); segments are not compared with each other",
+      "reason": "follows where every segment is compared with the Essence Track's Edit Rate (see the row above); when that Edit Rate cannot be read, the segments of each IndexSID are compared with each other (not on IAB Track Files)",
       "rules": [
         "ST377-1:2019:11.2.3/IndexEditRateNotTrackEditRate",
-        "ST2067-201/IndexEditRateMismatch"
+        "ST2067-201/IndexEditRateMismatch",
+        "ST377-1:2019:11.2.3/IndexEditRatesDiffer"
       ],
       "spec": "ST 377-1",
       "status": "Not covered",
@@ -90858,7 +91262,8 @@
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/mxf/iab_track_file.rs:index_rate_and_stream_offset",
-        "crates/imferno-core/src/mxf/partitions.rs:st377_1_index_edit_rate_follows_the_essence_track"
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_index_edit_rate_follows_the_essence_track",
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_segments_of_one_index_table_share_their_edit_rate"
       ]
     },
     {
@@ -91216,14 +91621,20 @@
       "clause": "11.2.3",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": false,
       "n": 34,
-      "reason": "not checked: the flags of index entries are not compared with the coding the descriptor names (JPEG 2000 has no inter-frame prediction)",
-      "rules": [],
+      "reason": "checked when every essence container label of the header partition pack names a coding without inter-frame prediction (JPEG 2000, ACES, ProRes, FFV1, PCM audio, IAB, timed text): an index entry with bit 5 or bit 4 of its Flags set is reported; other codings, and encrypted essence, are not checked",
+      "rules": [
+        "ST377-1:2019:11.2.3/IndexPredictionFlags"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "The prediction flags are zero when the coding has no inter-frame prediction",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_intra_coding_has_no_prediction_flags"
+      ]
     },
     {
       "clause": "11.2.3",
@@ -96262,7 +96673,8 @@
       "id": "ST377-1/IndexEditRateNotTrackEditRate",
       "negativeTests": [],
       "tests": [
-        "crates/imferno-core/src/mxf/partitions.rs:st377_1_index_edit_rate_follows_the_essence_track"
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_index_edit_rate_follows_the_essence_track",
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_segments_of_one_index_table_share_their_edit_rate"
       ]
     },
     {
@@ -96432,8 +96844,7 @@
         "crates/imferno-core/src/mxf/partitions.rs:body_offset_may_count_trailing_fill_or_not"
       ],
       "tests": [
-        "crates/imferno-core/src/mxf/partitions.rs:body_offset_follows_the_essence_before_it",
-        "crates/imferno-core/src/mxf/partitions.rs:index_segments_past_index_byte_count_do_not_hide_essence"
+        "crates/imferno-core/src/mxf/partitions.rs:body_offset_follows_the_essence_before_it"
       ]
     },
     {
@@ -96578,6 +96989,125 @@
       "negativeTests": [],
       "tests": [
         "crates/imferno-core/src/mxf/essence_component.rs:a_static_tag_mapped_to_another_item_is_reported"
+      ]
+    },
+    {
+      "id": "ST377-1/KlvNotContiguous",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:index_segments_past_index_byte_count_do_not_hide_essence"
+      ]
+    },
+    {
+      "id": "ST377-1/KlvLengthForm",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_an_unspecified_length_is_reported"
+      ]
+    },
+    {
+      "id": "ST377-1/KlvFillAdjacent",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_fill_items_are_not_adjacent",
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_header_byte_count_starts_after_every_leading_fill"
+      ]
+    },
+    {
+      "id": "ST377-1/PartitionItemOrder",
+      "negativeTests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_items_of_a_partition_are_in_order"
+      ],
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_header_metadata_after_index_is_out_of_order",
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_items_of_a_partition_are_in_order"
+      ]
+    },
+    {
+      "id": "ST377-1/HeaderByteCountMismatch",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:partition_pack_keys_have_the_values_of_the_tables",
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_dark_items_count_as_header_metadata"
+      ]
+    },
+    {
+      "id": "ST377-1/IndexByteCountMismatch",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_index_byte_count_counts_the_segments"
+      ]
+    },
+    {
+      "id": "ST377-1/IndexSegmentItemMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_index_segments_carry_the_required_items"
+      ]
+    },
+    {
+      "id": "ST377-1/IndexDurationMismatch",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_variable_size_index_duration_is_its_entry_count"
+      ]
+    },
+    {
+      "id": "ST377-1/CbrIndexDurationMismatch",
+      "negativeTests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_two_edit_unit_sizes_are_not_a_duration_mismatch"
+      ],
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_constant_size_index_duration_is_the_container_s"
+      ]
+    },
+    {
+      "id": "ST377-1/CbrIndexSegmentCopiesDiffer",
+      "negativeTests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_constant_size_copies_compare_the_edit_unit_size"
+      ],
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_constant_size_copies_compare_the_edit_unit_size",
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_copies_of_a_constant_size_segment_agree"
+      ]
+    },
+    {
+      "id": "ST377-1/IndexPredictionFlags",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_intra_coding_has_no_prediction_flags"
+      ]
+    },
+    {
+      "id": "ST377-1/IndexSegmentsOverlap",
+      "negativeTests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_unread_segments_silence_overlap_and_repeat"
+      ],
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_segments_of_a_partition_do_not_overlap"
+      ]
+    },
+    {
+      "id": "ST377-1/IndexRepeatBeforeComplete",
+      "negativeTests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_unread_segments_silence_overlap_and_repeat"
+      ],
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_an_index_table_is_complete_before_it_is_repeated"
+      ]
+    },
+    {
+      "id": "ST377-1/IndexRepeatOffsetMismatch",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_repeated_entries_give_the_same_offsets"
+      ]
+    },
+    {
+      "id": "ST377-1/IndexEditRatesDiffer",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_segments_of_one_index_table_share_their_edit_rate"
       ]
     },
     {

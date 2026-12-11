@@ -411,6 +411,96 @@
               "code": "ST377-1:2011:H/StaticLocalTagMismatch",
               "defaultSeverity": "error",
               "description": "A static local tag maps to the UL Table H.1 gives it (Annex H): the Primer Pack maps a tag of the table to another UL."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:6.3.1/KlvNotContiguous",
+              "defaultSeverity": "error",
+              "description": "All data within an MXF file, except the optional Run-In, is KLV coded with no gaps (§6.3.1): bytes of a partition are not a KLV item."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:6.3.4/KlvLengthForm",
+              "defaultSeverity": "error",
+              "description": "MXF encoders do not use a long-form BER length of more than 9 bytes, and do not use the BER length 80h, which means unspecified length (§6.3.4): a KLV item has such a length field."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:6.3.3/KlvFillAdjacent",
+              "defaultSeverity": "warn",
+              "description": "KLV Fill items should not be placed adjacent to each other; contiguous KLV Fill items should be concatenated into one (§6.3.3): a KLV Fill item directly follows another."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:6.4/PartitionItemOrder",
+              "defaultSeverity": "error",
+              "description": "The items of a Partition follow the order of §6.4: the Partition Pack, header metadata, index table segments, then essence container data: an index table segment follows essence, or header metadata follows an index table segment or essence, in one partition."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:7.1/HeaderByteCountMismatch",
+              "defaultSeverity": "error",
+              "description": "HeaderByteCount is the number of bytes of the header metadata of the Partition, from the first byte of the Primer Pack key to the end of the last header metadata set, a KLV Fill item right after it included, and zero without header metadata (§7.1): a partition pack gives another count."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:7.1/IndexByteCountMismatch",
+              "defaultSeverity": "error",
+              "description": "IndexByteCount is the number of bytes of the index table segments of the Partition, from the first byte of the key of the first segment to the end of the last, a KLV Fill item right after it included, and zero without index table segments (§7.1): a partition pack gives another count."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:11.2.3/IndexSegmentItemMissing",
+              "defaultSeverity": "error",
+              "description": "The Index Table Segment is defined by Table 26, where Instance UID, Index Edit Rate, Index Start Position and Index Duration are required (§11.2.3): a segment lacks one of them."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:11.2.3/IndexDurationMismatch",
+              "defaultSeverity": "error",
+              "description": "Where Edit Unit Byte Count is zero, Index Duration is the correct, non-zero value for the index table segment (§11.2.3, condition 2 under Table 26): a segment without an Edit Unit Byte Count gives Index Duration 0 or less, or another count than its index entries."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:11.1.9/CbrIndexDurationMismatch",
+              "defaultSeverity": "error",
+              "description": "Where every edit unit has one size and the Index Entry Array is left out, Edit Unit Byte Count is that size and Index Duration is 0 or the number of edit units in the essence container (§11.1.9): the Index Duration of such a segment is another number."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:11.1.9/CbrIndexSegmentCopiesDiffer",
+              "defaultSeverity": "error",
+              "description": "Index table segments of a constant edit unit size may appear in any relevant partition, but each appearance has identical values (§11.1.9): two such segments of one index table and one Index Start Position give another Edit Unit Byte Count."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:11.2.3/IndexPredictionFlags",
+              "defaultSeverity": "error",
+              "description": "The forward and backward prediction flags of an Index Entry are set to zero if the compression scheme of the indexed essence does not define inter-frame prediction (§11.2.3, condition vi under Table 28): an index entry of such essence has bit 5 or bit 4 of its Flags set."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:11.2.1/IndexSegmentsOverlap",
+              "defaultSeverity": "error",
+              "description": "The Start Positions of consecutive Index Table Segments increase such that adjacent segments do not overlap, and a repetition of an Index Table starts in a new Partition (§11.2.1, items 5 and 6): in one partition, an index table segment starts before the one before it, of the same IndexSID, ends."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:11.2.1/IndexRepeatBeforeComplete",
+              "defaultSeverity": "warn",
+              "description": "If an Index Table is repeated, the previous Index Table is completed before the repetition starts (§11.2.1, item 6): an index table segment indexes edit units no segment indexed before, after a segment that only repeats edit units already indexed."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:11.2.1/IndexRepeatOffsetMismatch",
+              "defaultSeverity": "error",
+              "description": "MXF encoders ensure that, for each repeated edit unit offset within the file, the byte offset of each repeated indexed essence element is identical (§11.2.1, item 4): two index table segments of one IndexSID give one edit unit different Stream Offsets."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:11.2.3/IndexEditRatesDiffer",
+              "defaultSeverity": "error",
+              "description": "All Index Table Segments with the same IndexSID have the same Edit Rate (§11.2.3, condition 7 under Table 26): two segments of one IndexSID give different Index Edit Rates."
             }
           ],
           "title": "2011"
@@ -830,6 +920,96 @@
               "code": "ST377-1:2011-Am1-Am2:H/StaticLocalTagMismatch",
               "defaultSeverity": "error",
               "description": "A static local tag maps to the UL Table H.1 gives it (Annex H): the Primer Pack maps a tag of the table to another UL."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:6.3.1/KlvNotContiguous",
+              "defaultSeverity": "error",
+              "description": "All data within an MXF file, except the optional Run-In, is KLV coded with no gaps (§6.3.1): bytes of a partition are not a KLV item."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:6.3.4/KlvLengthForm",
+              "defaultSeverity": "error",
+              "description": "MXF encoders do not use a long-form BER length of more than 9 bytes, and do not use the BER length 80h, which means unspecified length (§6.3.4): a KLV item has such a length field."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:6.3.3/KlvFillAdjacent",
+              "defaultSeverity": "warn",
+              "description": "KLV Fill items should not be placed adjacent to each other; contiguous KLV Fill items should be concatenated into one (§6.3.3): a KLV Fill item directly follows another."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:6.4/PartitionItemOrder",
+              "defaultSeverity": "error",
+              "description": "The items of a Partition follow the order of §6.4: the Partition Pack, header metadata, index table segments, then essence container data: an index table segment follows essence, or header metadata follows an index table segment or essence, in one partition."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:7.1/HeaderByteCountMismatch",
+              "defaultSeverity": "error",
+              "description": "HeaderByteCount is the number of bytes of the header metadata of the Partition, from the first byte of the Primer Pack key to the end of the last header metadata set, a KLV Fill item right after it included, and zero without header metadata (§7.1): a partition pack gives another count."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:7.1/IndexByteCountMismatch",
+              "defaultSeverity": "error",
+              "description": "IndexByteCount is the number of bytes of the index table segments of the Partition, from the first byte of the key of the first segment to the end of the last, a KLV Fill item right after it included, and zero without index table segments (§7.1): a partition pack gives another count."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:11.2.3/IndexSegmentItemMissing",
+              "defaultSeverity": "error",
+              "description": "The Index Table Segment is defined by Table 26, where Instance UID, Index Edit Rate, Index Start Position and Index Duration are required (§11.2.3): a segment lacks one of them."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:11.2.3/IndexDurationMismatch",
+              "defaultSeverity": "error",
+              "description": "Where Edit Unit Byte Count is zero, Index Duration is the correct, non-zero value for the index table segment (§11.2.3, condition 2 under Table 26): a segment without an Edit Unit Byte Count gives Index Duration 0 or less, or another count than its index entries."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:11.1.9/CbrIndexDurationMismatch",
+              "defaultSeverity": "error",
+              "description": "Where every edit unit has one size and the Index Entry Array is left out, Edit Unit Byte Count is that size and Index Duration is 0 or the number of edit units in the essence container (§11.1.9): the Index Duration of such a segment is another number."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:11.1.9/CbrIndexSegmentCopiesDiffer",
+              "defaultSeverity": "error",
+              "description": "Index table segments of a constant edit unit size may appear in any relevant partition, but each appearance has identical values (§11.1.9): two such segments of one index table and one Index Start Position give another Edit Unit Byte Count."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:11.2.3/IndexPredictionFlags",
+              "defaultSeverity": "error",
+              "description": "The forward and backward prediction flags of an Index Entry are set to zero if the compression scheme of the indexed essence does not define inter-frame prediction (§11.2.3, condition vi under Table 28): an index entry of such essence has bit 5 or bit 4 of its Flags set."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:11.2.1/IndexSegmentsOverlap",
+              "defaultSeverity": "error",
+              "description": "The Start Positions of consecutive Index Table Segments increase such that adjacent segments do not overlap, and a repetition of an Index Table starts in a new Partition (§11.2.1, items 5 and 6): in one partition, an index table segment starts before the one before it, of the same IndexSID, ends."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:11.2.1/IndexRepeatBeforeComplete",
+              "defaultSeverity": "warn",
+              "description": "If an Index Table is repeated, the previous Index Table is completed before the repetition starts (§11.2.1, item 6): an index table segment indexes edit units no segment indexed before, after a segment that only repeats edit units already indexed."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:11.2.1/IndexRepeatOffsetMismatch",
+              "defaultSeverity": "error",
+              "description": "MXF encoders ensure that, for each repeated edit unit offset within the file, the byte offset of each repeated indexed essence element is identical (§11.2.1, item 4): two index table segments of one IndexSID give one edit unit different Stream Offsets."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:11.2.3/IndexEditRatesDiffer",
+              "defaultSeverity": "error",
+              "description": "All Index Table Segments with the same IndexSID have the same Edit Rate (§11.2.3, condition 7 under Table 26): two segments of one IndexSID give different Index Edit Rates."
             }
           ],
           "title": "2011-Am1-Am2"
@@ -1249,6 +1429,96 @@
               "code": "ST377-1:2019:H/StaticLocalTagMismatch",
               "defaultSeverity": "error",
               "description": "A static local tag maps to the UL Table H.1 gives it (Annex H): the Primer Pack maps a tag of the table to another UL."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:6.3.1/KlvNotContiguous",
+              "defaultSeverity": "error",
+              "description": "All data within an MXF file, except the optional Run-In, is KLV coded with no gaps (§6.3.1): bytes of a partition are not a KLV item."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:6.3.4/KlvLengthForm",
+              "defaultSeverity": "error",
+              "description": "MXF encoders do not use a long-form BER length of more than 9 bytes, and do not use the BER length 80h, which means unspecified length (§6.3.4): a KLV item has such a length field."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:6.3.3/KlvFillAdjacent",
+              "defaultSeverity": "warn",
+              "description": "KLV Fill items should not be placed adjacent to each other; contiguous KLV Fill items should be concatenated into one (§6.3.3): a KLV Fill item directly follows another."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:6.4/PartitionItemOrder",
+              "defaultSeverity": "error",
+              "description": "The items of a Partition follow the order of §6.4: the Partition Pack, header metadata, index table segments, then essence container data: an index table segment follows essence, or header metadata follows an index table segment or essence, in one partition."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:7.1/HeaderByteCountMismatch",
+              "defaultSeverity": "error",
+              "description": "HeaderByteCount is the number of bytes of the header metadata of the Partition, from the first byte of the Primer Pack key to the end of the last header metadata set, a KLV Fill item right after it included, and zero without header metadata (§7.1): a partition pack gives another count."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:7.1/IndexByteCountMismatch",
+              "defaultSeverity": "error",
+              "description": "IndexByteCount is the number of bytes of the index table segments of the Partition, from the first byte of the key of the first segment to the end of the last, a KLV Fill item right after it included, and zero without index table segments (§7.1): a partition pack gives another count."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:11.2.3/IndexSegmentItemMissing",
+              "defaultSeverity": "error",
+              "description": "The Index Table Segment is defined by Table 26, where Instance UID, Index Edit Rate, Index Start Position and Index Duration are required (§11.2.3): a segment lacks one of them."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:11.2.3/IndexDurationMismatch",
+              "defaultSeverity": "error",
+              "description": "Where Edit Unit Byte Count is zero, Index Duration is the correct, non-zero value for the index table segment (§11.2.3, condition 2 under Table 26): a segment without an Edit Unit Byte Count gives Index Duration 0 or less, or another count than its index entries."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:11.1.9/CbrIndexDurationMismatch",
+              "defaultSeverity": "error",
+              "description": "Where every edit unit has one size and the Index Entry Array is left out, Edit Unit Byte Count is that size and Index Duration is 0 or the number of edit units in the essence container (§11.1.9): the Index Duration of such a segment is another number."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:11.1.9/CbrIndexSegmentCopiesDiffer",
+              "defaultSeverity": "error",
+              "description": "Index table segments of a constant edit unit size may appear in any relevant partition, but each appearance has identical values (§11.1.9): two such segments of one index table and one Index Start Position give another Edit Unit Byte Count."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:11.2.3/IndexPredictionFlags",
+              "defaultSeverity": "error",
+              "description": "The forward and backward prediction flags of an Index Entry are set to zero if the compression scheme of the indexed essence does not define inter-frame prediction (§11.2.3, condition vi under Table 28): an index entry of such essence has bit 5 or bit 4 of its Flags set."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:11.2.1/IndexSegmentsOverlap",
+              "defaultSeverity": "error",
+              "description": "The Start Positions of consecutive Index Table Segments increase such that adjacent segments do not overlap, and a repetition of an Index Table starts in a new Partition (§11.2.1, items 5 and 6): in one partition, an index table segment starts before the one before it, of the same IndexSID, ends."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:11.2.1/IndexRepeatBeforeComplete",
+              "defaultSeverity": "warn",
+              "description": "If an Index Table is repeated, the previous Index Table is completed before the repetition starts (§11.2.1, item 6): an index table segment indexes edit units no segment indexed before, after a segment that only repeats edit units already indexed."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:11.2.1/IndexRepeatOffsetMismatch",
+              "defaultSeverity": "error",
+              "description": "MXF encoders ensure that, for each repeated edit unit offset within the file, the byte offset of each repeated indexed essence element is identical (§11.2.1, item 4): two index table segments of one IndexSID give one edit unit different Stream Offsets."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:11.2.3/IndexEditRatesDiffer",
+              "defaultSeverity": "error",
+              "description": "All Index Table Segments with the same IndexSID have the same Edit Rate (§11.2.3, condition 7 under Table 26): two segments of one IndexSID give different Index Edit Rates."
             }
           ],
           "title": "2019"
@@ -10994,7 +11264,7 @@
               "category": "Asset",
               "code": "IMFERNO:Mxf/EssenceChecksNotRun",
               "defaultSeverity": "info",
-              "description": "Some MXF checks of a Track File did not run where the package is read by random access (in the browser): the checks that scan the essence item by item (KLV items running past their partition, the Wave clip-wrapped length fields, the ISXD and ACES essence) are off for a file over 64 MiB, and a file gives the other checks at most 64 MiB in 10 000 reads. The header, footer and body partition packs, the header metadata, the index tables and the Random Index Pack are read. Not reported by the CLI, which reads the files from disk. A coverage notice: it clears is_fully_validated."
+              "description": "Some MXF checks of a Track File did not run where the package is read by random access (in the browser): the checks that scan the essence item by item (the KLV items of each partition: their lengths, gaps, order and byte counts, and the ST 377-1 index table segment rules read from them; the Wave clip-wrapped length fields, the ISXD and ACES essence) are off for a file over 64 MiB, and a file gives the other checks at most 64 MiB in 10 000 reads. The header, footer and body partition packs, the header metadata, the index tables and the Random Index Pack are read. Not reported by the CLI, which reads the files from disk. A coverage notice: it clears is_fully_validated."
             },
             {
               "category": "Container",

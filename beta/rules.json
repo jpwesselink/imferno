@@ -3228,7 +3228,25 @@
               "category": "Subtitle",
               "code": "ST2067-2:2013:6.3.3/TimedTextResourceDurationShort",
               "defaultSeverity": "error",
-              "description": "Each Resource within a Data Essence (2013, 2016) / Timed Text (2020) Virtual Track shall have a native duration equal to or larger than the time coordinate after which no element will be active in the timeline of the underlying Track File (§6.3.3): an element of the timed text document is active after the IntrinsicDuration of the Resource."
+              "description": "A timed text Resource must last at least until the last moment any element of its document is active (§6.3.3). Here an element of the document is still active after the Resource's IntrinsicDuration has run out."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2067-2:2013:6.3.3/TimedTextActiveWithoutEnd",
+              "defaultSeverity": "warn",
+              "description": "A timed text Resource must last at least until the last moment any element of its document is active (§6.3.3). Here an element is active and never ends, so no duration of the Resource can cover it."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2067-2:2013:6.3.3/TimedTextNonMediaDurationShort",
+              "defaultSeverity": "warn",
+              "description": "A timed text Resource must last at least until the last moment any element of its document is active (2013 §6.3.3). Here the document uses the smpte or clock time base and, with its times counted from 0, an element is still active after the Resource's IntrinsicDuration has run out."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2067-2:2013:E/SparseTimedTextNotSingleResource",
+              "defaultSeverity": "warn",
+              "description": "Where a Segment has no timed text for a Virtual Track, the Sequence of that track in the Segment should be one Resource whose asset carries no content for the length of the Segment (2013, 2016 Annex E; 2020 Annex D). Here the Sequence shows no text or image in the Segment, yet uses more than one Resource."
             },
             {
               "category": "Data",
@@ -4055,7 +4073,19 @@
               "category": "Subtitle",
               "code": "ST2067-2:2016:6.3.3/TimedTextResourceDurationShort",
               "defaultSeverity": "error",
-              "description": "Each Resource within a Data Essence (2013, 2016) / Timed Text (2020) Virtual Track shall have a native duration equal to or larger than the time coordinate after which no element will be active in the timeline of the underlying Track File (§6.3.3): an element of the timed text document is active after the IntrinsicDuration of the Resource."
+              "description": "A timed text Resource must last at least until the last moment any element of its document is active (§6.3.3). Here an element of the document is still active after the Resource's IntrinsicDuration has run out."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2067-2:2016:6.3.3/TimedTextActiveWithoutEnd",
+              "defaultSeverity": "warn",
+              "description": "A timed text Resource must last at least until the last moment any element of its document is active (§6.3.3). Here an element is active and never ends, so no duration of the Resource can cover it."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2067-2:2016:E/SparseTimedTextNotSingleResource",
+              "defaultSeverity": "warn",
+              "description": "Where a Segment has no timed text for a Virtual Track, the Sequence of that track in the Segment should be one Resource whose asset carries no content for the length of the Segment (2013, 2016 Annex E; 2020 Annex D). Here the Sequence shows no text or image in the Segment, yet uses more than one Resource."
             },
             {
               "category": "Security",
@@ -4918,7 +4948,19 @@
               "category": "Subtitle",
               "code": "ST2067-2:2020:6.3.3/TimedTextResourceDurationShort",
               "defaultSeverity": "error",
-              "description": "Each Resource within a Data Essence (2013, 2016) / Timed Text (2020) Virtual Track shall have a native duration equal to or larger than the time coordinate after which no element will be active in the timeline of the underlying Track File (§6.3.3): an element of the timed text document is active after the IntrinsicDuration of the Resource."
+              "description": "A timed text Resource must last at least until the last moment any element of its document is active (§6.3.3). Here an element of the document is still active after the Resource's IntrinsicDuration has run out."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2067-2:2020:6.3.3/TimedTextActiveWithoutEnd",
+              "defaultSeverity": "warn",
+              "description": "A timed text Resource must last at least until the last moment any element of its document is active (§6.3.3). Here an element is active and never ends, so no duration of the Resource can cover it."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2067-2:2020:D/SparseTimedTextNotSingleResource",
+              "defaultSeverity": "warn",
+              "description": "Where a Segment has no timed text for a Virtual Track, the Sequence of that track in the Segment should be one Resource whose asset carries no content for the length of the Segment (2013, 2016 Annex E; 2020 Annex D). Here the Sequence shows no text or image in the Segment, yet uses more than one Resource."
             },
             {
               "category": "Security",
@@ -11983,6 +12025,12 @@
               "code": "IMFERNO:Mxf/IabFramesNotChecked",
               "defaultSeverity": "info",
               "description": "The header of one or more IA frames of an IAB Track File (ST 2067-201) was not read, so the rules on the frame headers (ST 2067-201 §5.6: BitDepth, FrameRate and SampleRate constant and 24 bits; §5.9: the IAB Essence Descriptor against the first frame; §5.4: the edit units against the frames) did not run on those frames. imferno reads the Preamble and IAFrame tags and lengths and the IAFrame header of every frame, one after another by their lengths, without decoding the audio. A frame is not read when no IAB element can be found, or its bytes cannot be read from the file (the frames after it are not read either). A frame that is not a whole IA frame (a wrong tag, a length past the IAB element, no IAFrame element) is ST 2067-201 BitstreamFrameInvalid, not this notice. The notice also names the frames whose ObjectDefinitions were counted but not read because the frame's FrameRate code is reserved (ST 2098-2 Table 17), which leaves no way to tell where the fields of an object end; the rules on the fields of objects did not run on those, while the frames' other checks did. The browser reads only the first frame of a Track File over 64 MiB, and of a smaller one the frames up to a quarter of what it reads of one file; the frames it does not read are named here. One notice per Track File: when its first frame was not read, the message says so; else the detail says how many frames were read. A Track File whose IAB element is encrypted is named in EncryptedEssenceNotChecked instead. The detail says why; the report is not fully validated (is_fully_validated = false), and is_compliant is unaffected because nothing is known to be wrong."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMFERNO:Mxf/TimedTextTimingNotChecked",
+              "defaultSeverity": "info",
+              "description": "The timing of the timed text document in a Track File that a CPL plays could not be evaluated, so imferno did not check that the timed text Resources last until the last moment an element of the document is active (ST 2067-2 §6.3.3: TimedTextResourceDurationShort, TimedTextActiveWithoutEnd, TimedTextNonMediaDurationShort), nor whether a timed text Sequence that shows nothing in a Segment holds one Resource there (2013, 2016 Annex E; 2020 Annex D: SparseTimedTextNotSingleResource). The timing is not evaluated when the document is not UTF-8 or not a well-formed TTML document, uses the smpte time base in discontinuous marker mode (its times are markers rather than places on a timeline), uses a time expression or timing parameter imferno cannot read, or has more than 100 000 nodes, including anonymous spans, or more than 64 levels of elements. One notice per Track File and CPL; the detail says why. A Track File whose essence is encrypted is named in EncryptedEssenceNotChecked instead. The report is not fully validated (is_fully_validated = false), and is_compliant is unaffected because nothing is known to be wrong."
             },
             {
               "category": "Container",

@@ -3,11 +3,11 @@
     "checkedRequirements": 1291,
     "checkedRequirementsEditionExplicit": 609,
     "checkedRequirementsWithTests": 1157,
-    "rules": 888,
+    "rules": 892,
     "rulesNegativeOnly": 0,
-    "rulesWithTests": 839,
+    "rulesWithTests": 843,
     "rulesWithoutTests": 49,
-    "testFunctions": 2223
+    "testFunctions": 2235
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -1685,9 +1685,11 @@
       "edition": "2013",
       "editionExplicit": false,
       "n": 7,
-      "reason": "the IntrinsicDuration is checked against the times the document fixes (begin, end and dur in parallel time containers); an element whose end is implicit or indefinite counts from its begin only, and a document with a seq time container or a time base other than media is not evaluated",
+      "reason": "the IntrinsicDuration is checked against the active intervals of the document under the TTML1 timing model (par and seq time containers, implicit and indefinite ends; an element that never ends is reported as such), in the media, clock and smpte time bases (smpte in continuous marker mode, the default of TTML 1.0). Not evaluated: a document of the smpte time base in discontinuous marker mode (its times are markers that the Related Media Object emits when it meets a time code, which the Track File does not carry), a time expression or timing parameter imferno cannot read, a document over the size or depth limits (100 000 nodes including anonymous spans, 64 levels of elements), a document that is not UTF-8 or not TTML (all named in IMFERNO:Mxf/TimedTextTimingNotChecked), an encrypted document (IMFERNO:Package/EncryptedEssenceNotChecked), and a Resource whose Track File is not in the package (as in a supplemental package). The TTML1 text read is a later edition than the TTML 1.0 (2010) that ST 2067-2:2013 cites",
       "rules": [
-        "ST2067-2:2013:6.3.3/TimedTextResourceDurationShort"
+        "ST2067-2:2013:6.3.3/TimedTextResourceDurationShort",
+        "ST2067-2:2013:6.3.3/TimedTextActiveWithoutEnd",
+        "ST2067-2:2013:6.3.3/TimedTextNonMediaDurationShort"
       ],
       "spec": "ST 2067-2",
       "status": "Not covered",
@@ -1695,7 +1697,10 @@
       "summary": "A timed text Resource's native duration covers every active element",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/core_track_file.rs:a_timed_text_resource_shorter_than_its_document_is_reported"
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_timed_text_resource_shorter_than_its_document_is_reported",
+        "crates/imferno-core/src/mxf/core_track_file.rs:an_element_without_end_is_reported",
+        "crates/imferno-core/src/mxf/core_track_file.rs:sequential_timing_is_read_for_the_duration",
+        "crates/imferno-core/src/mxf/core_track_file.rs:smpte_and_clock_times_are_read_under_2013_only"
       ]
     },
     {
@@ -2297,14 +2302,20 @@
       "clause": "E",
       "document": "https://pub.smpte.org/doc/st2067-2/20130829-pub/",
       "edition": "2013",
+      "editionExplicit": false,
       "n": 1,
-      "reason": "whether a timed text document conveys nothing over the playable region of each Resource needs the active intervals of its elements; imferno's reading of the TTML timing model gives only the time after which no element is active",
-      "rules": [],
+      "reason": "a timed text Sequence of several Resources in a Segment is reported when none of them plays text or an image from its document. Not judged: a Sequence with a Resource whose Track File is not in the package (as in a supplemental package), or whose document's timing was not evaluated (a time expression or timing parameter imferno cannot read, a document over the size or depth limits of 100 000 nodes including anonymous spans and 64 levels of elements, a document that is not UTF-8 or not TTML: IMFERNO:Mxf/TimedTextTimingNotChecked; an encrypted document: IMFERNO:Package/EncryptedEssenceNotChecked; under 2013 the smpte time base in discontinuous marker mode; under 2016 and 2020 a time base other than media)",
+      "rules": [
+        "ST2067-2:2013:E/SparseTimedTextNotSingleResource"
+      ],
       "spec": "ST 2067-2",
       "status": "Not covered",
       "strength": "should",
       "summary": "A Segment without timed text holds one Resource conveying empty essence",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_segment_without_timed_text_in_several_resources_is_reported"
+      ]
     },
     {
       "clause": "F.1",
@@ -4401,9 +4412,10 @@
       "edition": "2016",
       "editionExplicit": false,
       "n": 7,
-      "reason": "the IntrinsicDuration is checked against the times the document fixes (begin, end and dur in parallel time containers); an element whose end is implicit or indefinite counts from its begin only, and a document with a seq time container or a time base other than media is not evaluated",
+      "reason": "the IntrinsicDuration is checked against the active intervals of the document under the TTML timing model of the edition (2016: TTML1 through IMSC 1.0; 2020: TTML2 through IMSC 1.1): par and seq time containers, implicit and indefinite ends; an element that never ends is reported as such. Not evaluated: a time expression or timing parameter imferno cannot read, a document over the size or depth limits (100 000 nodes including anonymous spans, 64 levels of elements), a document that is not UTF-8 or not TTML (all named in IMFERNO:Mxf/TimedTextTimingNotChecked), an encrypted document (IMFERNO:Package/EncryptedEssenceNotChecked), a document of the smpte or clock time base, which IMSC prohibits (TimedTextImscProhibitedParameter), and a Resource whose Track File is not in the package (as in a supplemental package)",
       "rules": [
-        "ST2067-2:2016:6.3.3/TimedTextResourceDurationShort"
+        "ST2067-2:2016:6.3.3/TimedTextResourceDurationShort",
+        "ST2067-2:2016:6.3.3/TimedTextActiveWithoutEnd"
       ],
       "spec": "ST 2067-2",
       "status": "Not covered",
@@ -4411,7 +4423,9 @@
       "summary": "A timed text Resource's native duration covers every active element",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/core_track_file.rs:a_timed_text_resource_shorter_than_its_document_is_reported"
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_timed_text_resource_shorter_than_its_document_is_reported",
+        "crates/imferno-core/src/mxf/core_track_file.rs:an_element_without_end_is_reported",
+        "crates/imferno-core/src/mxf/core_track_file.rs:sequential_timing_is_read_for_the_duration"
       ]
     },
     {
@@ -5213,14 +5227,20 @@
       "clause": "E",
       "document": "https://pub.smpte.org/doc/st2067-2/20160518-pub/",
       "edition": "2016",
+      "editionExplicit": false,
       "n": 1,
-      "reason": "whether a timed text document conveys nothing over the playable region of each Resource needs the active intervals of its elements; imferno's reading of the TTML timing model gives only the time after which no element is active",
-      "rules": [],
+      "reason": "a timed text Sequence of several Resources in a Segment is reported when none of them plays text or an image from its document. Not judged: a Sequence with a Resource whose Track File is not in the package (as in a supplemental package), or whose document's timing was not evaluated (a time expression or timing parameter imferno cannot read, a document over the size or depth limits of 100 000 nodes including anonymous spans and 64 levels of elements, a document that is not UTF-8 or not TTML: IMFERNO:Mxf/TimedTextTimingNotChecked; an encrypted document: IMFERNO:Package/EncryptedEssenceNotChecked; under 2013 the smpte time base in discontinuous marker mode; under 2016 and 2020 a time base other than media)",
+      "rules": [
+        "ST2067-2:2016:E/SparseTimedTextNotSingleResource"
+      ],
       "spec": "ST 2067-2",
       "status": "Not covered",
       "strength": "should",
       "summary": "A Segment without timed text holds one Resource conveying empty essence",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_segment_without_timed_text_in_several_resources_is_reported"
+      ]
     },
     {
       "clause": "F.1.1",
@@ -7635,11 +7655,12 @@
       "clause": "6.3.3",
       "document": "https://pub.smpte.org/doc/st2067-2/20200407-pub/",
       "edition": "2020",
-      "editionExplicit": true,
+      "editionExplicit": false,
       "n": 6,
-      "reason": "the IntrinsicDuration is checked against the times the document fixes (begin, end and dur in parallel time containers); an element whose end is implicit or indefinite counts from its begin only, and a document with a seq time container or a time base other than media is not evaluated",
+      "reason": "the IntrinsicDuration is checked against the active intervals of the document under the TTML timing model of the edition (2016: TTML1 through IMSC 1.0; 2020: TTML2 through IMSC 1.1): par and seq time containers, implicit and indefinite ends; an element that never ends is reported as such. Not evaluated: a time expression or timing parameter imferno cannot read, a document over the size or depth limits (100 000 nodes including anonymous spans, 64 levels of elements), a document that is not UTF-8 or not TTML (all named in IMFERNO:Mxf/TimedTextTimingNotChecked), an encrypted document (IMFERNO:Package/EncryptedEssenceNotChecked), a document of the smpte or clock time base, which IMSC prohibits (TimedTextImscProhibitedParameter), and a Resource whose Track File is not in the package (as in a supplemental package)",
       "rules": [
-        "ST2067-2:2020:6.3.3/TimedTextResourceDurationShort"
+        "ST2067-2:2020:6.3.3/TimedTextResourceDurationShort",
+        "ST2067-2:2020:6.3.3/TimedTextActiveWithoutEnd"
       ],
       "spec": "ST 2067-2",
       "status": "Not covered",
@@ -7648,7 +7669,9 @@
       "testedInEdition": true,
       "tests": [
         "crates/corpus-tests/tests/supplemental.rs:the_originals_timed_text_is_checked_for_its_duration",
-        "crates/imferno-core/src/mxf/core_track_file.rs:a_timed_text_resource_shorter_than_its_document_is_reported"
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_timed_text_resource_shorter_than_its_document_is_reported",
+        "crates/imferno-core/src/mxf/core_track_file.rs:an_element_without_end_is_reported",
+        "crates/imferno-core/src/mxf/core_track_file.rs:sequential_timing_is_read_for_the_duration"
       ]
     },
     {
@@ -8438,14 +8461,20 @@
       "clause": "D",
       "document": "https://pub.smpte.org/doc/st2067-2/20200407-pub/",
       "edition": "2020",
+      "editionExplicit": false,
       "n": 1,
-      "reason": "whether a timed text document conveys nothing over the playable region of each Resource needs the active intervals of its elements; imferno's reading of the TTML timing model gives only the time after which no element is active",
-      "rules": [],
+      "reason": "a timed text Sequence of several Resources in a Segment is reported when none of them plays text or an image from its document. Not judged: a Sequence with a Resource whose Track File is not in the package (as in a supplemental package), or whose document's timing was not evaluated (a time expression or timing parameter imferno cannot read, a document over the size or depth limits of 100 000 nodes including anonymous spans and 64 levels of elements, a document that is not UTF-8 or not TTML: IMFERNO:Mxf/TimedTextTimingNotChecked; an encrypted document: IMFERNO:Package/EncryptedEssenceNotChecked; under 2013 the smpte time base in discontinuous marker mode; under 2016 and 2020 a time base other than media)",
+      "rules": [
+        "ST2067-2:2020:D/SparseTimedTextNotSingleResource"
+      ],
       "spec": "ST 2067-2",
       "status": "Not covered",
       "strength": "should",
       "summary": "A Segment without timed text holds one Resource conveying empty essence",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_segment_without_timed_text_in_several_resources_is_reported"
+      ]
     },
     {
       "clause": "E.1",
@@ -102650,11 +102679,39 @@
       "id": "ST2067-2/TimedTextResourceDurationShort",
       "negativeTests": [
         "crates/corpus-tests/tests/supplemental.rs:the_originals_timed_text_is_checked_for_its_duration",
-        "crates/imferno-core/src/mxf/core_track_file.rs:a_timed_text_resource_shorter_than_its_document_is_reported"
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_timed_text_resource_shorter_than_its_document_is_reported",
+        "crates/imferno-core/src/mxf/core_track_file.rs:an_element_without_end_is_reported",
+        "crates/imferno-core/src/mxf/core_track_file.rs:smpte_and_clock_times_are_read_under_2013_only"
       ],
       "tests": [
         "crates/corpus-tests/tests/supplemental.rs:the_originals_timed_text_is_checked_for_its_duration",
-        "crates/imferno-core/src/mxf/core_track_file.rs:a_timed_text_resource_shorter_than_its_document_is_reported"
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_timed_text_resource_shorter_than_its_document_is_reported",
+        "crates/imferno-core/src/mxf/core_track_file.rs:sequential_timing_is_read_for_the_duration"
+      ]
+    },
+    {
+      "id": "ST2067-2/TimedTextActiveWithoutEnd",
+      "negativeTests": [
+        "crates/imferno-core/src/mxf/core_track_file.rs:an_element_without_end_is_reported"
+      ],
+      "tests": [
+        "crates/imferno-core/src/mxf/core_track_file.rs:an_element_without_end_is_reported"
+      ]
+    },
+    {
+      "id": "ST2067-2/TimedTextNonMediaDurationShort",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/core_track_file.rs:smpte_and_clock_times_are_read_under_2013_only"
+      ]
+    },
+    {
+      "id": "ST2067-2/SparseTimedTextNotSingleResource",
+      "negativeTests": [
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_segment_without_timed_text_in_several_resources_is_reported"
+      ],
+      "tests": [
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_segment_without_timed_text_in_several_resources_is_reported"
       ]
     },
     {
@@ -107129,6 +107186,13 @@
       ],
       "tests": [
         "crates/imferno-core/src/mxf/iab_bitstream.rs:stop_ends_the_walk_after_the_first_frame"
+      ]
+    },
+    {
+      "id": "IMFERNO/TimedTextTimingNotChecked",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_document_whose_timing_is_not_evaluated_is_named"
       ]
     },
     {

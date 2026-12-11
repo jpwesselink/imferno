@@ -868,6 +868,13 @@ severity is the default of that edition.
 | [`ST2067-2:2013:6.3.3/TimedTextResourceDurationShort`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2013:6.3.3/TimedTextResourceDurationShort) | error |  |
 | [`ST2067-2:2016:6.3.3/TimedTextResourceDurationShort`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2016:6.3.3/TimedTextResourceDurationShort) | error |  |
 | [`ST2067-2:2020:6.3.3/TimedTextResourceDurationShort`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2020:6.3.3/TimedTextResourceDurationShort) | error |  |
+| [`ST2067-2:2013:6.3.3/TimedTextActiveWithoutEnd`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2013:6.3.3/TimedTextActiveWithoutEnd) | warning |  |
+| [`ST2067-2:2016:6.3.3/TimedTextActiveWithoutEnd`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2016:6.3.3/TimedTextActiveWithoutEnd) | warning |  |
+| [`ST2067-2:2020:6.3.3/TimedTextActiveWithoutEnd`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2020:6.3.3/TimedTextActiveWithoutEnd) | warning |  |
+| [`ST2067-2:2013:6.3.3/TimedTextNonMediaDurationShort`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2013:6.3.3/TimedTextNonMediaDurationShort) | warning |  |
+| [`ST2067-2:2013:E/SparseTimedTextNotSingleResource`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2013:E/SparseTimedTextNotSingleResource) | warning |  |
+| [`ST2067-2:2016:E/SparseTimedTextNotSingleResource`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2016:E/SparseTimedTextNotSingleResource) | warning |  |
+| [`ST2067-2:2020:D/SparseTimedTextNotSingleResource`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2020:D/SparseTimedTextNotSingleResource) | warning |  |
 | [`ST2067-2:2016:5.2.4/FrameIntegrityMicMissing`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2016:5.2.4/FrameIntegrityMicMissing) | error |  |
 | [`ST2067-2:2020:5.2.4/FrameIntegrityMicMissing`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2020:5.2.4/FrameIntegrityMicMissing) | error |  |
 | [`ST2067-2:2016:5.2.4/FrameIntegrityPlaintextOffset`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2016:5.2.4/FrameIntegrityPlaintextOffset) | error |  |
@@ -2143,6 +2150,7 @@ severity is the default of that edition.
 | [`IMFERNO:Package/EncryptedEssenceNotChecked`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:Package/EncryptedEssenceNotChecked) | info |  |
 | [`IMFERNO:Mxf/CodestreamNotChecked`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:Mxf/CodestreamNotChecked) | info |  |
 | [`IMFERNO:Mxf/IabFramesNotChecked`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:Mxf/IabFramesNotChecked) | info |  |
+| [`IMFERNO:Mxf/TimedTextTimingNotChecked`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:Mxf/TimedTextTimingNotChecked) | info |  |
 | [`IMFERNO:Mxf/EssenceContainersDetected`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:Mxf/EssenceContainersDetected) | info |  |
 | [`IMFERNO:General/IoError`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:General/IoError) | error |  |
 | [`IMFERNO:Package/UnreferencedAsset`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:Package/UnreferencedAsset) | info |  |

@@ -11,7 +11,7 @@ lists every code of every standard.
 
 ## imferno engine
 
-Test packages: 0 of 45 rules have a test package (counted per edition).
+Test packages: 0 of 46 rules have a test package (counted per edition).
 
 | Rule | Severity | Reports | Requirements | Test package |
 | --- | --- | --- | --- | --- |
@@ -44,6 +44,7 @@ Test packages: 0 of 45 rules have a test package (counted per edition).
 | `IMFERNO:Package/EncryptedEssenceNotChecked` | info |  |  | — |
 | `IMFERNO:Mxf/CodestreamNotChecked` | info |  |  | — |
 | `IMFERNO:Mxf/IabFramesNotChecked` | info |  |  | — |
+| `IMFERNO:Mxf/TimedTextTimingNotChecked` | info |  |  | — |
 | `IMFERNO:Mxf/EssenceContainersDetected` | info |  |  | — |
 | `IMFERNO:General/IoError` | error |  |  | — |
 | `IMFERNO:Package/UnreferencedAsset` | info |  |  | — |

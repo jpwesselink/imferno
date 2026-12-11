@@ -689,6 +689,7 @@ export const codes = {
     TargetFrameStreamMissing: "ST2067-50/TargetFrameStreamMissing",
     TargetFrameSubDescriptorCount: "ST2067-50/TargetFrameSubDescriptorCount",
     TargetFrameFileFormat: "ST2067-50/TargetFrameFileFormat",
+    TargetFrameNotPng: "ST2067-50/TargetFrameNotPng",
     TargetFramePng: "ST2067-50/TargetFramePng",
     TargetFrameTiffHeader: "ST2067-50/TargetFrameTiffHeader",
     TargetFrameTiffFields: "ST2067-50/TargetFrameTiffFields",

@@ -86,7 +86,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     na(&["A"], Shall, "R, G, B and A are rounded to the nearest binary16 value", ROUNDING),
     na(&["A"], Shall, "RGBA rounding is round to nearest, ties to even", ROUNDING),
     // Annex B Constrained PNG File Format
-    part(&["B.1"], Shall, "A PNG Target Frame is mapped as ISO 15948 specifies, with these constraints", "the PNG signature, the IHDR chunk and the chunk types are read; the image data and the rest of ISO 15948 are not checked", &["TargetFrameFileFormat", "TargetFramePng"]),
+    part(&["B.1"], Shall, "A PNG Target Frame is mapped as ISO 15948 specifies, with these constraints", "the file is read whole up to 64 MiB (of a larger file only the first 64 MiB are checked: image data that does not end within them is not inflated, and the bytes after them are not read) and checked against ISO/IEC 15948 (the same text as the W3C PNG Second Edition): the signature, each chunk's length, type and CRC, IHDR first with valid fields, the chunk order and counts of Table 5.3, no tRNS for colour types 4 and 6, IDAT present and consecutive, IEND last with nothing after it, and the image data inflated to exactly the size IHDR gives with a valid filter type on each scanline (image data that inflates to more than 1 GiB is not checked to its end), with the constraints of Table 22; not checked: the field values of the ancillary chunks and the pixels themselves", &["TargetFrameFileFormat", "TargetFrameNotPng", "TargetFramePng"]),
     c(&["B.2"], Shall, "Table 22: IHDR bit depth is 16", &["TargetFramePng"]),
     c(&["B.2"], Shall, "Table 22: IHDR colour type is 2 or 6", &["TargetFramePng"]),
     c(&["B.2"], Shall, "Table 22: IHDR interlace method is 0", &["TargetFramePng"]),

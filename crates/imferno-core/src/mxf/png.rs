@@ -71,6 +71,77 @@ pub struct Ihdr {
     pub interlace: u8,
 }
 
+/// A fault in the fields of an IHDR chunk (§11.2.2).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum IhdrFault {
+    /// A width or height of zero or over 2^31 - 1.
+    Size,
+    /// A bit depth Table 11.1 does not allow for the colour type (an
+    /// unknown colour type included).
+    DepthForColour,
+    /// A compression method other than 0.
+    Compression,
+    /// A filter method other than 0.
+    Filter,
+    /// An interlace method other than 0 and 1.
+    Interlace,
+}
+
+/// What is wrong with one chunk.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ChunkFault {
+    /// The CRC does not match the type and data (§5.5).
+    Crc,
+    /// The length is over 2^31 - 1 (§5.3), or IHDR is not 13 bytes.
+    Length,
+    /// The datastream ends inside the chunk.
+    Truncated,
+    /// The type is not four letters, or its third letter is lowercase
+    /// (§5.4).
+    Type,
+    /// The chunk is out of the order Table 5.3 gives.
+    Order,
+    /// The chunk appears more often than Table 5.3 allows.
+    Count,
+    /// The chunk's data breaks its own definition (a PLTE that is not a
+    /// whole number of entries, an IEND with data).
+    Content,
+}
+
+/// What a [`Problem`] is about.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Subject {
+    /// The PNG signature (§5.2).
+    Signature,
+    /// The datastream as a whole: no IHDR first, no IEND, bytes after IEND.
+    Layout,
+    /// A field of the IHDR chunk (§11.2.2).
+    Ihdr(IhdrFault),
+    /// One chunk; `relative_to` is the chunk type an order fault is
+    /// measured against (PLTE for "goes before PLTE", IDAT for "goes
+    /// before the image data").
+    Chunk {
+        kind: [u8; 4],
+        fault: ChunkFault,
+        relative_to: Option<[u8; 4]>,
+    },
+    /// PLTE and the colour type (§11.2.3): a palette missing, not
+    /// allowed, or larger than the bit depth can index.
+    Palette,
+    /// A tRNS chunk the colour type does not allow (§11.3.2.1).
+    Transparency,
+    /// The image data: IDAT missing, or its zlib datastream (§10, §9.2).
+    ImageData,
+}
+
+/// One thing that makes a datastream not a conforming PNG datastream:
+/// what it is about, and a phrase that follows "the resource ...".
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Problem {
+    pub subject: Subject,
+    pub text: String,
+}
+
 impl Ihdr {
     /// The fields of the 13 data bytes of an IHDR chunk.
     pub fn parse(d: &[u8]) -> Option<Ihdr> {
@@ -86,12 +157,13 @@ impl Ihdr {
         })
     }
 
-    /// What breaks these fields, or `None`: §11.2.2 asks a width and
+    /// Every fault in these fields, each with a phrase that follows "the
+    /// resource" (empty when there is none): §11.2.2 asks a width and
     /// height that are not zero (and, as PNG four-byte unsigned integers,
     /// at most 2^31 - 1, §7.1), a bit depth Table 11.1 allows for the
     /// colour type, compression method 0, filter method 0 and interlace
     /// method 0 or 1 (§8.2).
-    pub fn problem(&self) -> Option<String> {
+    pub fn faults(&self) -> Vec<(IhdrFault, String)> {
         let Ihdr {
             width,
             height,
@@ -107,19 +179,38 @@ impl Ihdr {
             2 | 4 | 6 => &[8, 16],
             _ => &[],
         };
+        let mut out = Vec::new();
         if width == 0 || height == 0 || width > i32::MAX as u32 || height > i32::MAX as u32 {
-            Some(format!("has an IHDR size of {width} x {height}"))
-        } else if !depths.contains(&depth) {
-            Some(format!(
-                "has IHDR colour type {colour} with bit depth {depth}, which PNG does not allow"
-            ))
-        } else if compression != 0 || filter != 0 || interlace > 1 {
-            Some(format!(
-                "has IHDR compression method {compression}, filter method {filter} and interlace method {interlace}; PNG defines 0, 0 and 0 or 1"
-            ))
-        } else {
-            None
+            out.push((
+                IhdrFault::Size,
+                format!("has an IHDR size of {width} x {height}"),
+            ));
         }
+        if !depths.contains(&depth) {
+            out.push((
+                IhdrFault::DepthForColour,
+                format!("has IHDR colour type {colour} with bit depth {depth}, which PNG does not allow"),
+            ));
+        }
+        if compression != 0 {
+            out.push((
+                IhdrFault::Compression,
+                format!("has IHDR compression method {compression}; PNG defines only 0"),
+            ));
+        }
+        if filter != 0 {
+            out.push((
+                IhdrFault::Filter,
+                format!("has IHDR filter method {filter}; PNG defines only 0"),
+            ));
+        }
+        if interlace > 1 {
+            out.push((
+                IhdrFault::Interlace,
+                format!("has IHDR interlace method {interlace}; PNG defines 0 and 1"),
+            ));
+        }
+        out
     }
 
     /// Bits per pixel: samples per pixel (§6.1) times the bit depth.
@@ -246,25 +337,39 @@ fn name(kind: &[u8; 4]) -> String {
 /// checked: the field values of the ancillary chunks, the palette indices
 /// of the pixels, and the pixels themselves.
 pub fn problems(bytes: &[u8], complete: bool) -> Vec<String> {
-    let mut out: Vec<String> = Vec::new();
+    check(bytes, complete).into_iter().map(|p| p.text).collect()
+}
+
+/// [`problems`], each with what it is about, so a caller can leave out
+/// what it reports otherwise.
+pub fn check(bytes: &[u8], complete: bool) -> Vec<Problem> {
+    let mut out: Vec<Problem> = Vec::new();
     if !bytes.starts_with(&SIGNATURE) {
         if bytes.len() < 8 && SIGNATURE.starts_with(bytes) && !complete {
             return out;
         }
-        out.push(format!(
-            "starts with {} instead of the PNG signature 89504e470d0a1a0a",
-            bytes
-                .iter()
-                .take(8)
-                .map(|b| format!("{b:02x}"))
-                .collect::<String>()
-        ));
+        out.push(Problem {
+            subject: Subject::Signature,
+            text: format!(
+                "starts with {} instead of the PNG signature 89504e470d0a1a0a",
+                bytes
+                    .iter()
+                    .take(8)
+                    .map(|b| format!("{b:02x}"))
+                    .collect::<String>()
+            ),
+        });
         return out;
     }
-    let push = |out: &mut Vec<String>, s: String| {
+    let push = |out: &mut Vec<Problem>, subject: Subject, text: String| {
         if out.len() < MAX_PROBLEMS {
-            out.push(s);
+            out.push(Problem { subject, text });
         }
+    };
+    let chunk = |kind: [u8; 4], fault: ChunkFault, relative_to: Option<&[u8; 4]>| Subject::Chunk {
+        kind,
+        fault,
+        relative_to: relative_to.copied(),
     };
     let mut ihdr: Option<Ihdr> = None;
     let mut ihdr_ok = false;
@@ -283,6 +388,7 @@ pub fn problems(bytes: &[u8], complete: bool) -> Vec<String> {
             if at < bytes.len() {
                 push(
                     &mut out,
+                    Subject::Layout,
                     format!(
                         "has {} bytes after its IEND chunk; nothing may follow IEND",
                         bytes.len() - at
@@ -296,6 +402,7 @@ pub fn problems(bytes: &[u8], complete: bool) -> Vec<String> {
             if complete {
                 push(
                     &mut out,
+                    Subject::Layout,
                     if index == 0 {
                         "ends after the signature, without an IHDR chunk".to_string()
                     } else {
@@ -312,6 +419,7 @@ pub fn problems(bytes: &[u8], complete: bool) -> Vec<String> {
         if len > i32::MAX as u32 {
             push(
                 &mut out,
+                chunk(kind, ChunkFault::Length, None),
                 format!("has chunk {k} at byte {at}, whose length {len} is over 2^31 - 1"),
             );
             break;
@@ -325,6 +433,7 @@ pub fn problems(bytes: &[u8], complete: bool) -> Vec<String> {
             if complete {
                 push(
                     &mut out,
+                    chunk(kind, ChunkFault::Truncated, None),
                     format!(
                         "is cut short: its chunk {k} at byte {at} is {len} bytes long but the resource ends {} bytes later",
                         bytes.len() - data_at
@@ -340,6 +449,7 @@ pub fn problems(bytes: &[u8], complete: bool) -> Vec<String> {
             if complete {
                 push(
                     &mut out,
+                    chunk(kind, ChunkFault::Truncated, None),
                     format!("is cut short: its chunk {k} at byte {at} has no CRC"),
                 );
             }
@@ -348,11 +458,13 @@ pub fn problems(bytes: &[u8], complete: bool) -> Vec<String> {
         if !kind.iter().all(u8::is_ascii_alphabetic) {
             push(
                 &mut out,
+                chunk(kind, ChunkFault::Type, None),
                 format!("has a chunk at byte {at} whose type {k} is not four letters"),
             );
         } else if kind[2].is_ascii_lowercase() {
             push(
                 &mut out,
+                chunk(kind, ChunkFault::Type, None),
                 format!("has chunk {k} at byte {at}, whose third letter is lowercase, which this version of PNG reserves"),
             );
         }
@@ -361,6 +473,7 @@ pub fn problems(bytes: &[u8], complete: bool) -> Vec<String> {
         if stored != computed {
             push(
                 &mut out,
+                chunk(kind, ChunkFault::Crc, None),
                 format!(
                     "has chunk {k} at byte {at}, whose CRC is {stored:08x}; its type and data give {computed:08x}"
                 ),
@@ -371,6 +484,7 @@ pub fn problems(bytes: &[u8], complete: bool) -> Vec<String> {
         if first && &kind != b"IHDR" {
             push(
                 &mut out,
+                Subject::Layout,
                 format!("does not start with an IHDR chunk (its first chunk is {k})"),
             );
         }
@@ -380,23 +494,29 @@ pub fn problems(bytes: &[u8], complete: bool) -> Vec<String> {
         match &kind {
             b"IHDR" => {
                 if ihdr_seen {
-                    push(&mut out, format!("has another IHDR chunk at byte {at}"));
+                    push(
+                        &mut out,
+                        chunk(kind, ChunkFault::Count, None),
+                        format!("has another IHDR chunk at byte {at}"),
+                    );
                 } else if !first {
                     push(
                         &mut out,
+                        chunk(kind, ChunkFault::Order, None),
                         format!("has its IHDR chunk at byte {at}, not first"),
                     );
                 } else if len != 13 {
                     push(
                         &mut out,
+                        chunk(kind, ChunkFault::Length, None),
                         format!("has an IHDR chunk of {len} bytes; it has 13"),
                     );
                 } else {
                     let h = Ihdr::parse(data);
-                    if let Some(why) = h.and_then(|h| h.problem()) {
-                        push(&mut out, why);
-                    } else {
-                        ihdr_ok = true;
+                    let faults = h.map(|h| h.faults()).unwrap_or_default();
+                    ihdr_ok = h.is_some() && faults.is_empty();
+                    for (fault, why) in faults {
+                        push(&mut out, Subject::Ihdr(fault), why);
                     }
                     ihdr = h;
                 }
@@ -404,11 +524,16 @@ pub fn problems(bytes: &[u8], complete: bool) -> Vec<String> {
             }
             b"PLTE" => {
                 if plte.is_some() {
-                    push(&mut out, format!("has a second PLTE chunk at byte {at}"));
+                    push(
+                        &mut out,
+                        chunk(kind, ChunkFault::Count, None),
+                        format!("has a second PLTE chunk at byte {at}"),
+                    );
                 }
                 if idat_started {
                     push(
                         &mut out,
+                        chunk(kind, ChunkFault::Order, Some(b"IDAT")),
                         format!("has its PLTE chunk at byte {at} after the image data"),
                     );
                 }
@@ -416,6 +541,7 @@ pub fn problems(bytes: &[u8], complete: bool) -> Vec<String> {
                     if was_seen(seen, later) {
                         push(
                             &mut out,
+                            chunk(*later, ChunkFault::Order, Some(b"PLTE")),
                             format!("has its {} chunk before PLTE; it goes after", name(later)),
                         );
                     }
@@ -423,6 +549,7 @@ pub fn problems(bytes: &[u8], complete: bool) -> Vec<String> {
                 if len % 3 != 0 || len == 0 || len > 768 {
                     push(
                         &mut out,
+                        chunk(kind, ChunkFault::Content, None),
                         format!(
                             "has a PLTE chunk of {len} bytes; a palette has 1 to 256 entries of 3 bytes"
                         ),
@@ -434,6 +561,7 @@ pub fn problems(bytes: &[u8], complete: bool) -> Vec<String> {
                 if idat_ended {
                     push(
                         &mut out,
+                        chunk(kind, ChunkFault::Order, None),
                         format!("has an IDAT chunk at byte {at} after other chunks that follow the image data; IDAT chunks are consecutive"),
                     );
                     idat_ended = false;
@@ -445,6 +573,7 @@ pub fn problems(bytes: &[u8], complete: bool) -> Vec<String> {
                 if len != 0 {
                     push(
                         &mut out,
+                        chunk(kind, ChunkFault::Content, None),
                         format!("has an IEND chunk with {len} bytes of data; it has none"),
                     );
                 }
@@ -455,18 +584,21 @@ pub fn problems(bytes: &[u8], complete: bool) -> Vec<String> {
                     if !multiple && was_seen(seen, &kind) {
                         push(
                             &mut out,
+                            chunk(kind, ChunkFault::Count, None),
                             format!("has a second {k} chunk at byte {at}; PNG allows one"),
                         );
                     }
                     if before_plte && plte.is_some() {
                         push(
                             &mut out,
+                            chunk(kind, ChunkFault::Order, Some(b"PLTE")),
                             format!("has its {k} chunk at byte {at} after PLTE; it goes before"),
                         );
                     }
                     if before_idat && idat_started {
                         push(
                             &mut out,
+                            chunk(kind, ChunkFault::Order, Some(b"IDAT")),
                             format!(
                                 "has its {k} chunk at byte {at} after the image data; it goes before"
                             ),
@@ -485,10 +617,12 @@ pub fn problems(bytes: &[u8], complete: bool) -> Vec<String> {
     match (h.colour_type, plte) {
         (3, None) if walked => push(
             &mut out,
+            Subject::Palette,
             "is an indexed-colour image without a PLTE chunk".to_string(),
         ),
         (0 | 4, Some(_)) => push(
             &mut out,
+            Subject::Palette,
             format!(
                 "has a PLTE chunk, which colour type {} does not allow",
                 h.colour_type
@@ -496,6 +630,7 @@ pub fn problems(bytes: &[u8], complete: bool) -> Vec<String> {
         ),
         (3, Some(n)) if n > 1 << h.bit_depth => push(
             &mut out,
+            Subject::Palette,
             format!(
                 "has {n} palette entries; bit depth {} can index {}",
                 h.bit_depth,
@@ -508,6 +643,7 @@ pub fn problems(bytes: &[u8], complete: bool) -> Vec<String> {
     if matches!(h.colour_type, 4 | 6) && was_seen(seen, b"tRNS") {
         push(
             &mut out,
+            Subject::Transparency,
             format!(
                 "has a tRNS chunk, which colour type {} does not allow (it has an alpha channel)",
                 h.colour_type
@@ -515,14 +651,18 @@ pub fn problems(bytes: &[u8], complete: bool) -> Vec<String> {
         );
     }
     if walked && idat.is_empty() {
-        push(&mut out, "has no IDAT chunk".to_string());
+        push(
+            &mut out,
+            Subject::ImageData,
+            "has no IDAT chunk".to_string(),
+        );
         return out;
     }
     if !(walked || idat_done) || idat.is_empty() {
         return out;
     }
     if let Some(why) = image_data_problem(&h, &idat, INFLATE_BUDGET) {
-        push(&mut out, why);
+        push(&mut out, Subject::ImageData, why);
     }
     out
 }
@@ -905,6 +1045,76 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn each_ihdr_fault_is_reported_on_its_own() {
+        // A zero width, colour type 2 with bit depth 4, compression
+        // method 1, filter method 2 and interlace method 3.
+        let bad = png([0, 0, 0, 0, 0, 0, 0, 1, 4, 2, 1, 2, 3], &[], &[0]);
+        let p = check(&bad, true);
+        let subjects: Vec<Subject> = p.iter().map(|p| p.subject).collect();
+        assert_eq!(
+            subjects,
+            [
+                Subject::Ihdr(IhdrFault::Size),
+                Subject::Ihdr(IhdrFault::DepthForColour),
+                Subject::Ihdr(IhdrFault::Compression),
+                Subject::Ihdr(IhdrFault::Filter),
+                Subject::Ihdr(IhdrFault::Interlace),
+            ]
+        );
+        assert_eq!(
+            problems(&bad, true),
+            [
+                "has an IHDR size of 0 x 1",
+                "has IHDR colour type 2 with bit depth 4, which PNG does not allow",
+                "has IHDR compression method 1; PNG defines only 0",
+                "has IHDR filter method 2; PNG defines only 0",
+                "has IHDR interlace method 3; PNG defines 0 and 1",
+            ]
+        );
+    }
+
+    #[test]
+    fn problems_are_the_texts_of_check() {
+        let good = rgb1x1(&[]);
+        let mut crc = good.clone();
+        let n = crc.len();
+        crc[n - 1] ^= 1;
+        let mut tail = good.clone();
+        tail.push(0);
+        let cases: [(Vec<u8>, &[&str]); 6] = [
+            (
+                b"\xff\xd8\xff\xe0".to_vec(),
+                &["starts with ffd8ffe0 instead of the PNG signature 89504e470d0a1a0a"],
+            ),
+            (
+                crc,
+                &["has chunk IEND at byte 60, whose CRC is ae426083; its type and data give ae426082"],
+            ),
+            (
+                tail,
+                &["has 1 bytes after its IEND chunk; nothing may follow IEND"],
+            ),
+            (
+                good[..good.len() - 12].to_vec(),
+                &["ends at byte 60 without an IEND chunk"],
+            ),
+            (
+                rgb1x1(&[(b"PLTE", vec![0; 3]), (b"gAMA", vec![0; 4])]),
+                &["has its gAMA chunk at byte 48 after PLTE; it goes before"],
+            ),
+            (
+                png([0, 0, 0, 1, 0, 0, 0, 1, 8, 2, 0, 0, 0], &[], &[0; 3]),
+                &["has image data that inflates to 3 bytes; its IHDR (1 x 1, 24 bits per pixel) gives 4, one filter type byte per scanline included"],
+            ),
+        ];
+        for (bytes, want) in cases {
+            assert_eq!(problems(&bytes, true), want);
+            let texts: Vec<String> = check(&bytes, true).into_iter().map(|p| p.text).collect();
+            assert_eq!(texts, want);
+        }
+    }
+
+    #[test]
     fn interlaced_with_empty_passes() {
         // 1x1 16-bit RGBA, Adam7: only pass 1 holds a pixel, one scanline
         // of a filter type byte and 8 bytes; the other six passes are
@@ -923,7 +1133,7 @@ pub(crate) mod tests {
             0x7f, 0xff, 0xff, 0xff, 0x7f, 0xff, 0xff, 0xff, 16, 6, 0, 0, 0,
         ];
         let h = Ihdr::parse(&ihdr).unwrap();
-        assert!(h.problem().is_none());
+        assert!(h.faults().is_empty());
         // A short stream ends early and is reported, without panicking.
         let short = png(ihdr, &[], &[0; 9]);
         assert!(one(&short).contains("inflates to 9 bytes"));

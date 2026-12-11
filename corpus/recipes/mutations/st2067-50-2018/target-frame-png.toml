@@ -2,7 +2,7 @@ format = 6
 name = "target-frame-png"
 case = "mutations/st2067-50-2018/target-frame-png"
 seed = 20
-description = "The App #5 (ACES) base package with one change: in the picture Track File, the resource of Generic Stream partition 1 is set to the bytes 89504e470d0a1a0a0000000d494844520000000100000001080200000090775353000000000049454e44ae426082. This breaks ST 2067-50:2018 Annex B.2 (target frame png), reported as an error."
+description = "The App #5 (ACES) base package with one change: in the picture Track File, the resource of Generic Stream partition 1 is set to the bytes 89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c4944415478da63606060000000040001c8eaebf90000000049454e44ae426082. This breaks ST 2067-50:2018 Annex B.2 (target frame png), reported as an error."
 expect = "ST2067-50:2018:B.2/TargetFramePng Error"
 
 [[track_file]]
@@ -23,4 +23,4 @@ track_files = ["picture", "audio", "timed-text"]
 
 [[mutation]]
 target = "trackfile/picture/generic_stream/0"
-value = "hex:89504e470d0a1a0a0000000d494844520000000100000001080200000090775353000000000049454e44ae426082"
+value = "hex:89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c4944415478da63606060000000040001c8eaebf90000000049454e44ae426082"

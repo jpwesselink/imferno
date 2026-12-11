@@ -1803,6 +1803,7 @@ ST2067-50/TargetFrameViewingEnvironment | 2018 | ST2067-50:2018:8.2.5.10/TargetF
 ST2067-50/TargetFrameStreamMissing | 2018 | ST2067-50:2018:8.2.1/TargetFrameStreamMissing | Error | shall | verified
 ST2067-50/TargetFrameSubDescriptorCount | 2018 | ST2067-50:2018:8.2.5.1/TargetFrameSubDescriptorCount | Error | shall | verified
 ST2067-50/TargetFrameFileFormat | 2018 | ST2067-50:2018:7.2/TargetFrameFileFormat | Error | shall | verified
+ST2067-50/TargetFrameNotPng | 2018 | ST2067-50:2018:B.1/TargetFrameNotPng | Error | shall | verified
 ST2067-50/TargetFramePng | 2018 | ST2067-50:2018:B.2/TargetFramePng | Error | shall | verified
 ST2067-50/TargetFrameTiffHeader | 2018 | ST2067-50:2018:C.1/TargetFrameTiffHeader | Error | shall | verified
 ST2067-50/TargetFrameTiffFields | 2018 | ST2067-50:2018:C.2/TargetFrameTiffFields | Error | shall | verified

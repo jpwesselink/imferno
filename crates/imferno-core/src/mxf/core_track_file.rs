@@ -5,7 +5,11 @@
 //! - **§6.3.1, §6.3.2, §6.3.3**: the Track File is of the kind the
 //!   Sequence requires (image, audio, timed text).
 //! - **§6.3.3**: the native duration of a timed text Resource reaches the
-//!   time after which no element of its document is active.
+//!   time after which no element of its document is active, and no
+//!   element of it is active without end.
+//! - **2013, 2016 Annex E; 2020 Annex D**: a timed text Sequence that
+//!   plays no content in a Segment holds one Resource there (see
+//!   [`crate::validation::core_cpl::sparse_timed_text_issues`]).
 //! - **§6.8**: the EssenceDescriptor a Resource references carries the File
 //!   Descriptor of its Track File, and a Sample Rate.
 //! - **§6.2.1**: without the Audio Track Files, the audio EssenceDescriptors
@@ -20,6 +24,7 @@ use crate::cpl::CompositionPlaylist;
 use crate::diagnostics::{Location, ValidationIssue};
 use crate::mxf::descriptor_compare::{canon, capped, compare, Comparison, Difference};
 use crate::mxf::sadm_track_file::{cpl_descriptors, TrackFileHeader};
+use crate::mxf::ttml_timing::{TimeBase, Timing};
 use crate::validation::core_cpl::{CoreKind, CoreRef};
 
 /// What a Track File carries, from the name of its essence descriptor.
@@ -63,10 +68,18 @@ pub(crate) fn carries(descriptor: &str) -> Option<Carries> {
 pub(crate) struct CoreFile {
     pub path: PathBuf,
     pub header: TrackFileHeader,
-    /// For a Timed Text Track File: when the last element of its document
-    /// stops being active (`Ok(None)`: no element is), or why that was
-    /// not read.
-    pub last_active: Option<Result<Option<f64>, String>>,
+    /// For a Timed Text Track File: the active intervals of its document,
+    /// or why they were not read.
+    pub timing: Option<Result<Timing, String>>,
+}
+
+/// The timing of `f`'s document when it applies in `ed`: a document of the
+/// media time base always; of the smpte or clock time base only under
+/// 2013, as 2016 and 2020 prohibit them through IMSC 1 (and without a
+/// ttp:markerMode, smpte is continuous only in TTML 1.0, which 2013 cites).
+fn timing_in(f: &CoreFile, ed: St2067_2Edition) -> Option<&Timing> {
+    let t = f.timing.as_ref()?.as_ref().ok()?;
+    (t.time_base == TimeBase::Media || ed == St2067_2Edition::V2013).then_some(t)
 }
 
 fn file_name(path: &Path) -> String {
@@ -179,35 +192,112 @@ fn stereo_essence_issue(
 const TOLERANCE_S: f64 = 0.001;
 
 /// §6.3.3: the native duration of a timed text Resource reaches the time
-/// after which no element of the document is active.
-fn duration_issue(
+/// after which no element of the document is active, and no element is
+/// active without end.
+fn duration_issues(
     cpl: &CompositionPlaylist,
     r: &CoreRef,
     f: &CoreFile,
     ed: St2067_2Edition,
-) -> Option<ValidationIssue> {
+) -> Vec<ValidationIssue> {
+    let mut out = Vec::new();
     if r.kind != CoreKind::TimedText {
-        return None;
+        return out;
     }
-    let last = (*f.last_active.as_ref()?.as_ref().ok()?)?;
-    let (n, d) = r.edit_rate.filter(|(n, d)| *n > 0 && *d > 0)?;
-    let units = r.intrinsic_duration?;
-    let native = units as f64 * d as f64 / n as f64;
-    if !native.is_finite() || last <= native + TOLERANCE_S {
-        return None;
+    let Some(t) = timing_in(f, ed) else {
+        return out;
+    };
+    let media = t.time_base == TimeBase::Media;
+    let native = r
+        .edit_rate
+        .filter(|(n, d)| *n > 0 && *d > 0)
+        .zip(r.intrinsic_duration)
+        .map(|((n, d), units)| (n, d, units, units as f64 * d as f64 / n as f64))
+        .filter(|(.., native)| native.is_finite());
+    if let (Some(last), Some((n, d, units, native))) = (t.last, native) {
+        if last > native + TOLERANCE_S {
+            let (rule, message, base) = if media {
+                (
+                    &st2067_2::TimedTextResourceDurationShort,
+                    "A timed text resource ends before the last subtitle or caption of its document.",
+                    String::new(),
+                )
+            } else {
+                (
+                    &st2067_2::TimedTextNonMediaDurationShort,
+                    "A timed text resource ends before the last subtitle or caption of its \
+                     document, when the document's times count from zero.",
+                    format!(
+                        " (ttp:timeBase {}, read as a time coordinate from 0)",
+                        t.time_base.name()
+                    ),
+                )
+            };
+            out.push(
+                ValidationIssue::from_rule(rule, ed, message)
+                    .with_detail(format!(
+                        "{} Resource {}: IntrinsicDuration {units} at EditRate {n} {d} is \
+                         {native:.3} s, but an element of the document in MXF {} is active \
+                         until {last:.3} s{base}",
+                        r.sequence,
+                        r.resource_id,
+                        file_name(&f.path)
+                    ))
+                    .with_location(loc(cpl, r)),
+            );
+        }
     }
+    if let Some(o) = &t.open_ended {
+        out.push(
+            ValidationIssue::from_rule(
+                &st2067_2::TimedTextActiveWithoutEnd,
+                ed,
+                "A subtitle or caption in a timed text resource never ends.",
+            )
+            .with_suggestion("Give the element, or one of its parents, an end or a dur.")
+            .with_detail(format!(
+                "{} Resource {}: in the document in MXF {}, the {} is active from {:.3} s and \
+                 has no end, given or implicit, so no native duration covers the document",
+                r.sequence,
+                r.resource_id,
+                file_name(&f.path),
+                o.element,
+                o.begin
+            ))
+            .with_location(loc(cpl, r)),
+        );
+    }
+    out
+}
+
+/// The coverage notice for a timed text Track File whose document's timing
+/// was not evaluated: the §6.3.3 duration rules and the sparse timed text
+/// annex did not run on it.
+fn timing_not_checked(
+    cpl: &CompositionPlaylist,
+    r: &CoreRef,
+    f: &CoreFile,
+) -> Option<ValidationIssue> {
+    let Some(Err(why)) = &f.timing else {
+        return None;
+    };
+    let name = file_name(&f.path);
     Some(
         ValidationIssue::from_rule(
-            &st2067_2::TimedTextResourceDurationShort,
-            ed,
-            "A timed text resource ends before the last subtitle or caption of its document.",
+            &crate::catalogue::imferno::TimedTextTimingNotChecked,
+            crate::catalogue::imferno::ImfernoEdition::Current,
+            format!(
+                "Skipped the timing checks of the timed text document in '{name}': the \
+                 document's timing could not be evaluated."
+            ),
         )
         .with_detail(format!(
-            "{} Resource {}: IntrinsicDuration {units} at EditRate {n} {d} is {native:.3} s, but \
-             an element of the document in MXF {} is active until {last:.3} s",
-            r.sequence,
-            r.resource_id,
-            file_name(&f.path)
+            "The timing of the document in MXF {name}, which {} Resource {} plays, was not \
+             evaluated because {why}. So imferno did not check that its timed text Resources \
+             last until the last moment an element of the document is active (ST 2067-2 \
+             §6.3.3), nor whether a Sequence that shows nothing in a Segment holds one Resource \
+             there (the sparse timed text annex). The report is not fully validated.",
+            r.sequence, r.resource_id
         ))
         .with_location(loc(cpl, r)),
     )
@@ -312,6 +402,7 @@ pub(crate) fn check_composition(
     let mut stereo_seen: HashSet<(String, String, bool)> = HashSet::new();
     let mut compared: HashSet<(String, String)> = HashSet::new();
     let mut sample_rate_seen: HashSet<String> = HashSet::new();
+    let mut timing_seen: HashSet<String> = HashSet::new();
     for r in refs {
         let descriptor = r
             .source_encoding
@@ -349,7 +440,10 @@ pub(crate) fn check_composition(
         if stereo_seen.insert((r.track_file_id.clone(), r.sequence.clone(), r.eye)) {
             out.extend(stereo_essence_issue(cpl, r, f, ed));
         }
-        out.extend(duration_issue(cpl, r, f, ed));
+        out.extend(duration_issues(cpl, r, f, ed));
+        if r.kind == CoreKind::TimedText && timing_seen.insert(r.track_file_id.clone()) {
+            out.extend(timing_not_checked(cpl, r, f));
+        }
         // §6.8 against the Track File.
         let Some((se, d)) = descriptor else { continue };
         if !compared.insert((se.clone(), r.track_file_id.clone())) {
@@ -365,6 +459,13 @@ pub(crate) fn check_composition(
             ed,
         ));
     }
+    // Annex E (2020: Annex D): sparse timed text.
+    out.extend(crate::validation::core_cpl::sparse_timed_text_issues(
+        cpl,
+        refs,
+        &|id| timing_in(files.get(id)?, ed),
+        ed,
+    ));
     // §6.2.1 from the CPL, when no Audio Track File of it was read.
     let audio: Vec<&CoreRef> = refs.iter().filter(|r| r.kind == CoreKind::Audio).collect();
     if !audio.is_empty() && !audio.iter().any(|r| audio_read(&r.track_file_id)) {
@@ -455,7 +556,7 @@ pub fn fuzz(xml: &str) {
                 let file = CoreFile {
                     path: PathBuf::from("fuzz.mxf"),
                     header,
-                    last_active: None,
+                    timing: None,
                 };
                 Some((r.track_file_id.clone(), file))
             })
@@ -543,7 +644,7 @@ mod tests {
         }
     }
 
-    fn file(top: Node, last_active: Option<Result<Option<f64>, String>>) -> CoreFile {
+    fn file(top: Node, timing: Option<Result<Timing, String>>) -> CoreFile {
         CoreFile {
             path: PathBuf::from("/t.mxf"),
             header: TrackFileHeader {
@@ -556,7 +657,7 @@ mod tests {
                 duration: None,
                 index: None,
             },
-            last_active,
+            timing,
         }
     }
 
@@ -757,10 +858,15 @@ mod tests {
         }
     }
 
-    fn document(body: &str) -> Option<Result<Option<f64>, String>> {
-        let doc =
-            format!(r#"<tt xmlns="http://www.w3.org/ns/ttml"><head/><body>{body}</body></tt>"#);
-        Some(crate::mxf::ttml_timing::last_active_time(&doc).map_err(|e| e.to_string()))
+    fn document(body: &str) -> Option<Result<Timing, String>> {
+        document_with("", body)
+    }
+
+    fn document_with(params: &str, body: &str) -> Option<Result<Timing, String>> {
+        let doc = format!(
+            r#"<tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttp="http://www.w3.org/ns/ttml#parameter" {params}><head/><body>{body}</body></tt>"#
+        );
+        Some(crate::mxf::ttml_timing::timing(&doc).map_err(|e| e.to_string()))
     }
 
     #[test]
@@ -805,6 +911,231 @@ mod tests {
                 ed,
             );
             assert!(hits(&found, &st2067_2::TimedTextResourceDurationShort).is_empty());
+        }
+    }
+
+    #[test]
+    fn an_element_without_end_is_reported() {
+        let xml = with_subtitles(&cpl_xml());
+        let text = node("DCTimedTextDescriptor", &[("SampleRate", "24/1")]);
+        let at = |body: &str| [(TEXT_FILE, file(text.clone(), document(body)))];
+        for ed in ALL {
+            for open in [
+                "<p>untimed</p>",
+                r#"<div><p begin="1s">a</p></div>"#,
+                r#"<p begin="1s" end="indefinite">a</p>"#,
+            ] {
+                let found = run(&xml, &at(open), true, ed);
+                let h = hits(&found, &st2067_2::TimedTextActiveWithoutEnd);
+                assert_eq!(h.len(), 1, "{open}: {found:#?}");
+                assert_eq!(
+                    h[0].code,
+                    format!("ST2067-2:{}:6.3.3/TimedTextActiveWithoutEnd", ed.label())
+                );
+                assert!(hits(&found, &st2067_2::TimedTextResourceDurationShort).is_empty());
+            }
+            for closed in [
+                r#"<div><p begin="1s" end="2s">a<span>b</span></p></div>"#,
+                r#"<div timeContainer="seq"><p dur="1s">a</p><p dur="2s">b</p></div>"#,
+                r#"<div end="3s"><p>a</p></div>"#,
+            ] {
+                let found = run(&xml, &at(closed), true, ed);
+                assert!(
+                    hits(&found, &st2067_2::TimedTextActiveWithoutEnd).is_empty(),
+                    "{closed}: {found:#?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_document_whose_timing_is_not_evaluated_is_named() {
+        let xml = with_subtitles(&cpl_xml());
+        let text = node("DCTimedTextDescriptor", &[("SampleRate", "24/1")]);
+        for ed in ALL {
+            let f = [(
+                TEXT_FILE,
+                file(text.clone(), document(r#"<p begin="soon">a</p>"#)),
+            )];
+            let found = run(&xml, &f, true, ed);
+            let notes: Vec<_> = found
+                .iter()
+                .filter(|i| i.is(&crate::catalogue::imferno::TimedTextTimingNotChecked))
+                .collect();
+            assert_eq!(notes.len(), 1, "{found:#?}");
+            assert_eq!(notes[0].code, "IMFERNO:Mxf/TimedTextTimingNotChecked");
+            assert_eq!(notes[0].severity, crate::diagnostics::Severity::Info);
+            let detail = notes[0].detail.as_deref().unwrap_or_default();
+            assert!(detail.contains("'soon' cannot be read"), "{detail}");
+            // A document that was read: no notice.
+            let f = [(
+                TEXT_FILE,
+                file(text.clone(), document(r#"<p begin="1s" end="2s">a</p>"#)),
+            )];
+            assert!(run(&xml, &f, true, ed).is_empty());
+        }
+    }
+
+    #[test]
+    fn sequential_timing_is_read_for_the_duration() {
+        let xml = with_subtitles(&cpl_xml());
+        let text = node("DCTimedTextDescriptor", &[("SampleRate", "24/1")]);
+        // 4 s, 4 s and 3 s in sequence: 11 s, past the 10 s Resource.
+        let body =
+            r#"<div timeContainer="seq"><p dur="4s">a</p><p dur="4s">b</p><p dur="3s">c</p></div>"#;
+        for ed in ALL {
+            let found = run(
+                &xml,
+                &[(TEXT_FILE, file(text.clone(), document(body)))],
+                true,
+                ed,
+            );
+            assert_eq!(
+                hits(&found, &st2067_2::TimedTextResourceDurationShort).len(),
+                1,
+                "{found:#?}"
+            );
+        }
+    }
+
+    #[test]
+    fn smpte_and_clock_times_are_read_under_2013_only() {
+        let xml = with_subtitles(&cpl_xml());
+        let text = node("DCTimedTextDescriptor", &[("SampleRate", "24/1")]);
+        let cases = [
+            // Continuous by default in TTML 1.0 (2010).
+            (
+                r#"ttp:timeBase="smpte" ttp:frameRate="24""#,
+                r#"<p begin="00:00:01:00" end="00:00:12:00">a</p>"#,
+            ),
+            (
+                r#"ttp:timeBase="smpte" ttp:markerMode="continuous" ttp:frameRate="24""#,
+                r#"<p begin="10:00:00:00" end="10:00:02:00">a</p>"#,
+            ),
+            (
+                r#"ttp:timeBase="clock""#,
+                r#"<p begin="12:00:00" end="12:00:02">a</p>"#,
+            ),
+        ];
+        for (params, body) in cases {
+            let f = [(TEXT_FILE, file(text.clone(), document_with(params, body)))];
+            let found = run(&xml, &f, true, St2067_2Edition::V2013);
+            let h = hits(&found, &st2067_2::TimedTextNonMediaDurationShort);
+            assert_eq!(h.len(), 1, "{params}: {found:#?}");
+            assert_eq!(
+                h[0].code,
+                "ST2067-2:2013:6.3.3/TimedTextNonMediaDurationShort"
+            );
+            assert!(hits(&found, &st2067_2::TimedTextResourceDurationShort).is_empty());
+            // 2016 and 2020 prohibit these time bases (IMSC 1): not read.
+            for ed in [St2067_2Edition::V2016, St2067_2Edition::V2020] {
+                let found = run(&xml, &f, true, ed);
+                assert!(
+                    found.iter().all(|i| !i.code.contains("6.3.3/")),
+                    "{found:#?}"
+                );
+            }
+        }
+        // Within the Resource: nothing.
+        let f = [(
+            TEXT_FILE,
+            file(
+                text.clone(),
+                document_with(
+                    r#"ttp:timeBase="smpte" ttp:frameRate="24""#,
+                    r#"<p begin="00:00:01:00" end="00:00:09:23">a</p>"#,
+                ),
+            ),
+        )];
+        assert!(run(&xml, &f, true, St2067_2Edition::V2013).is_empty());
+    }
+
+    /// `with_subtitles` with a second Resource in the SubtitlesSequence:
+    /// the first plays 0 s to 2 s of the document, the second 5 s to 7 s.
+    fn with_two_subtitle_resources() -> String {
+        let xml = with_subtitles(&cpl_xml());
+        let xml = edit(
+            &xml,
+            "<EditRate>24 1</EditRate>\n<IntrinsicDuration>240</IntrinsicDuration>",
+            "<EditRate>24 1</EditRate>\n<IntrinsicDuration>240</IntrinsicDuration>\n<SourceDuration>48</SourceDuration>",
+        );
+        edit(
+            &xml,
+            "</Resource>\n</ResourceList>\n</cc:SubtitlesSequence>",
+            r#"</Resource>
+<Resource xsi:type="TrackFileResourceType">
+<Id>urn:uuid:aaaaaaaa-0000-4000-8000-000000000004</Id>
+<EditRate>24 1</EditRate>
+<IntrinsicDuration>240</IntrinsicDuration>
+<EntryPoint>120</EntryPoint>
+<SourceDuration>48</SourceDuration>
+<TrackFileId>urn:uuid:aaaaaaaa-0000-4000-8000-000000000003</TrackFileId>
+</Resource>
+</ResourceList>
+</cc:SubtitlesSequence>"#,
+        )
+    }
+
+    #[test]
+    fn a_segment_without_timed_text_in_several_resources_is_reported() {
+        let xml = with_two_subtitle_resources();
+        let text = node("DCTimedTextDescriptor", &[("SampleRate", "24/1")]);
+        let at = |body: &str| [(TEXT_FILE, file(text.clone(), document(body)))];
+        for ed in ALL {
+            // Text only from 3 s to 4 s, which neither Resource plays.
+            let found = run(
+                &xml,
+                &at(r#"<div><p begin="3s" end="4s">a</p></div>"#),
+                true,
+                ed,
+            );
+            let h = hits(&found, &st2067_2::SparseTimedTextNotSingleResource);
+            assert_eq!(h.len(), 1, "{found:#?}");
+            let annex = if ed == St2067_2Edition::V2020 {
+                "D"
+            } else {
+                "E"
+            };
+            assert_eq!(
+                h[0].code,
+                format!(
+                    "ST2067-2:{}:{annex}/SparseTimedTextNotSingleResource",
+                    ed.label()
+                )
+            );
+            assert_eq!(h[0].severity, crate::diagnostics::Severity::Warning);
+            // An empty timeline: the same.
+            let found = run(&xml, &at(""), true, ed);
+            assert_eq!(
+                hits(&found, &st2067_2::SparseTimedTextNotSingleResource).len(),
+                1
+            );
+            // Text that the second Resource plays, or an image the first
+            // plays: nothing.
+            for shown in [
+                r#"<p begin="6s" end="9s">a</p>"#,
+                r##"<div begin="1s" dur="1s" xmlns:s="urn:x" s:backgroundImage="#i"/>"##,
+            ] {
+                let found = run(&xml, &at(shown), true, ed);
+                assert!(
+                    hits(&found, &st2067_2::SparseTimedTextNotSingleResource).is_empty(),
+                    "{shown}: {found:#?}"
+                );
+            }
+            // A document that was not read: not judged.
+            let found = run(
+                &xml,
+                &[(TEXT_FILE, file(text.clone(), Some(Err("x".into()))))],
+                true,
+                ed,
+            );
+            assert!(hits(&found, &st2067_2::SparseTimedTextNotSingleResource).is_empty());
+        }
+        // One Resource with nothing to show is what the annex asks for.
+        let xml = with_subtitles(&cpl_xml());
+        for ed in ALL {
+            let found = run(&xml, &at(""), true, ed);
+            assert!(hits(&found, &st2067_2::SparseTimedTextNotSingleResource).is_empty());
         }
     }
 

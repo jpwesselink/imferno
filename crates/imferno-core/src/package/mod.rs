@@ -6233,18 +6233,18 @@ impl Imferno {
                             }
                             // ST 2067-2 §4.3, §5.4.3, §5.4.5, §5.4.6: the
                             // timed text document in the essence.
-                            let mut last_active = None;
+                            let mut timing = None;
                             if crate::mxf::timed_text::is_timed_text(&regxml) {
                                 let element = reader().ok().and_then(|mut r| {
                                     crate::mxf::partitions::first_essence_element_at(&mut r)
                                 });
                                 let document_at = element.as_ref().map(|(at, _)| *at);
                                 let document = element.map(|(_, doc)| doc);
-                                last_active = document.as_deref().map(|doc| {
+                                timing = document.as_deref().map(|doc| {
                                     std::str::from_utf8(doc)
                                         .map_err(|_| "the document is not UTF-8".to_string())
                                         .and_then(|d| {
-                                            crate::mxf::ttml_timing::last_active_time(
+                                            crate::mxf::ttml_timing::timing(
                                                 d.trim_start_matches('\u{feff}'),
                                             )
                                             .map_err(|e| e.to_string())
@@ -6352,7 +6352,7 @@ impl Imferno {
                                         crate::mxf::core_track_file::CoreFile {
                                             path: path.clone(),
                                             header,
-                                            last_active,
+                                            timing,
                                         },
                                     );
                                 }
@@ -7255,7 +7255,7 @@ impl Imferno {
             let core_key = crate::mxf::core_track_file::key(&id);
             if core_refs.contains(&core_key) {
                 if let Some(header) = crate::mxf::sadm_track_file::read_header(&regxml) {
-                    let last_active = crate::mxf::timed_text::is_timed_text(&regxml)
+                    let timing = crate::mxf::timed_text::is_timed_text(&regxml)
                         .then(|| {
                             std::io::Seek::rewind(&mut &file).ok()?;
                             crate::mxf::partitions::first_essence_element_at(
@@ -7267,7 +7267,7 @@ impl Imferno {
                             std::str::from_utf8(&doc)
                                 .map_err(|_| "the document is not UTF-8".to_string())
                                 .and_then(|d| {
-                                    crate::mxf::ttml_timing::last_active_time(
+                                    crate::mxf::ttml_timing::timing(
                                         d.trim_start_matches('\u{feff}'),
                                     )
                                     .map_err(|e| e.to_string())
@@ -7278,7 +7278,7 @@ impl Imferno {
                         crate::mxf::core_track_file::CoreFile {
                             path: path.clone(),
                             header,
-                            last_active,
+                            timing,
                         },
                     );
                 }

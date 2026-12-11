@@ -820,6 +820,15 @@ ST2067-2/TimedTextResourceNotTimedTextTrackFile | 2020 | ST2067-2:2020:6.3.3/Tim
 ST2067-2/TimedTextResourceDurationShort | 2013 | ST2067-2:2013:6.3.3/TimedTextResourceDurationShort | Error | shall | verified
 ST2067-2/TimedTextResourceDurationShort | 2016 | ST2067-2:2016:6.3.3/TimedTextResourceDurationShort | Error | shall | verified
 ST2067-2/TimedTextResourceDurationShort | 2020 | ST2067-2:2020:6.3.3/TimedTextResourceDurationShort | Error | shall | verified
+ST2067-2/TimedTextActiveWithoutEnd | 2013 | ST2067-2:2013:6.3.3/TimedTextActiveWithoutEnd | Warning | shall | verified
+ST2067-2/TimedTextActiveWithoutEnd | 2016 | ST2067-2:2016:6.3.3/TimedTextActiveWithoutEnd | Warning | shall | verified
+ST2067-2/TimedTextActiveWithoutEnd | 2020 | ST2067-2:2020:6.3.3/TimedTextActiveWithoutEnd | Warning | shall | verified
+ST2067-2/TimedTextNonMediaDurationShort | 2013 | ST2067-2:2013:6.3.3/TimedTextNonMediaDurationShort | Warning | shall | verified
+ST2067-2/TimedTextNonMediaDurationShort | 2016 | absent
+ST2067-2/TimedTextNonMediaDurationShort | 2020 | absent
+ST2067-2/SparseTimedTextNotSingleResource | 2013 | ST2067-2:2013:E/SparseTimedTextNotSingleResource | Warning | should | verified
+ST2067-2/SparseTimedTextNotSingleResource | 2016 | ST2067-2:2016:E/SparseTimedTextNotSingleResource | Warning | should | verified
+ST2067-2/SparseTimedTextNotSingleResource | 2020 | ST2067-2:2020:D/SparseTimedTextNotSingleResource | Warning | should | verified
 ST2067-2/FrameIntegrityMicMissing | 2013 | absent
 ST2067-2/FrameIntegrityMicMissing | 2016 | ST2067-2:2016:5.2.4/FrameIntegrityMicMissing | Error | shall | verified
 ST2067-2/FrameIntegrityMicMissing | 2020 | ST2067-2:2020:5.2.4/FrameIntegrityMicMissing | Error | shall | verified
@@ -2244,6 +2253,7 @@ IMFERNO/EncryptionNotFullyValidated | - | IMFERNO:Mxf/EncryptionNotFullyValidate
 IMFERNO/EncryptedEssenceNotChecked | - | IMFERNO:Package/EncryptedEssenceNotChecked | Info | may | unverified
 IMFERNO/CodestreamNotChecked | - | IMFERNO:Mxf/CodestreamNotChecked | Info | may | unverified
 IMFERNO/IabFramesNotChecked | - | IMFERNO:Mxf/IabFramesNotChecked | Info | may | unverified
+IMFERNO/TimedTextTimingNotChecked | - | IMFERNO:Mxf/TimedTextTimingNotChecked | Info | may | unverified
 IMFERNO/EssenceContainersDetected | - | IMFERNO:Mxf/EssenceContainersDetected | Info | may | unverified
 IMFERNO/IoError | - | IMFERNO:General/IoError | Error | shall | unverified
 IMFERNO/UnreferencedAsset | - | IMFERNO:Package/UnreferencedAsset | Info | may | unverified

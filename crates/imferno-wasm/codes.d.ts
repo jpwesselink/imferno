@@ -356,6 +356,9 @@ export declare const codes: {
     readonly AudioResourceNotAudioTrackFile: "ST2067-2/AudioResourceNotAudioTrackFile";
     readonly TimedTextResourceNotTimedTextTrackFile: "ST2067-2/TimedTextResourceNotTimedTextTrackFile";
     readonly TimedTextResourceDurationShort: "ST2067-2/TimedTextResourceDurationShort";
+    readonly TimedTextActiveWithoutEnd: "ST2067-2/TimedTextActiveWithoutEnd";
+    readonly TimedTextNonMediaDurationShort: "ST2067-2/TimedTextNonMediaDurationShort";
+    readonly SparseTimedTextNotSingleResource: "ST2067-2/SparseTimedTextNotSingleResource";
     readonly FrameIntegrityMicMissing: "ST2067-2/FrameIntegrityMicMissing";
     readonly FrameIntegrityPlaintextOffset: "ST2067-2/FrameIntegrityPlaintextOffset";
     readonly EssenceDescriptorSampleRateMissing: "ST2067-2/EssenceDescriptorSampleRateMissing";
@@ -928,6 +931,7 @@ export declare const codes: {
     readonly EncryptedEssenceNotChecked: "IMFERNO/EncryptedEssenceNotChecked";
     readonly CodestreamNotChecked: "IMFERNO/CodestreamNotChecked";
     readonly IabFramesNotChecked: "IMFERNO/IabFramesNotChecked";
+    readonly TimedTextTimingNotChecked: "IMFERNO/TimedTextTimingNotChecked";
     readonly EssenceContainersDetected: "IMFERNO/EssenceContainersDetected";
     readonly IoError: "IMFERNO/IoError";
     readonly UnreferencedAsset: "IMFERNO/UnreferencedAsset";

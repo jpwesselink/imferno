@@ -1,0 +1,30 @@
+format = 5
+name = "timed-text-non-media-duration-short"
+case = "mutations/st2067-2-2013/timed-text-non-media-duration-short"
+seed = 1
+description = 'The App #2 2013 base package with these changes: in the timed text Track File, in the essence, "ttp:timeBase="media"" is replaced with "ttp:timeBase="smpte" ttp:markerMode="continuous""; in the essence, "begin="0f" end="3f"" is replaced with "begin="10:00:00:00" end="10:00:00:03"". This goes against ST 2067-2:2013 §6.3.3 (timed text non media duration short); imferno reports it as a warning.'
+expect = "ST2067-2:2013:6.3.3/TimedTextNonMediaDurationShort Warning"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2013"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/timed-text/essence"
+value = 'replace:ttp:timeBase="media"=>ttp:timeBase="smpte" ttp:markerMode="continuous"'
+
+[[mutation]]
+target = "trackfile/timed-text/essence"
+value = 'replace:begin="0f" end="3f"=>begin="10:00:00:00" end="10:00:00:03"'

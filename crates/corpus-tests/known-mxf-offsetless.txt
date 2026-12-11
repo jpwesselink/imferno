@@ -186,4 +186,7 @@ ST2067-2:2020:6.2.1/AudioEssenceNotHomogeneous
 ST2067-2:2020:6.3.1/StereoscopicTrackFileInMonoscopicResource
 ST2067-2:2020:6.3.2/AudioVirtualTrackLabelsDiffer
 ST2067-2:2020:6.3.3/TimedTextResourceDurationShort
+ST2067-2:2013:6.3.3/TimedTextActiveWithoutEnd
+ST2067-2:2013:6.3.3/TimedTextNonMediaDurationShort
+ST2067-2:2020:D/SparseTimedTextNotSingleResource
 ST2067-2:2020:C/StereoEyeNotMonoscopic

@@ -105,6 +105,10 @@
     {
       "label": "#223 fix/iab-2026-partitions",
       "path": "/pr-223/"
+    },
+    {
+      "label": "#269 feat/st2067-2-group2-mxf-lists",
+      "path": "/pr-269/"
     }
   ],
   "latest": "/v3.0.1/"

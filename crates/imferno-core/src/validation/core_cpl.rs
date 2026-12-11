@@ -541,6 +541,12 @@ pub(crate) struct CoreRef {
     pub edit_rate: Option<(u64, u64)>,
     /// An eye of a stereoscopic Resource (ST 2067-2 Annex C).
     pub eye: bool,
+    /// TrackId of the Sequence, lower case without `urn:uuid:`.
+    pub track_id: String,
+    pub entry_point: Option<u64>,
+    pub source_duration: Option<u64>,
+    /// How many Resources the Sequence holds in this Segment, of any type.
+    pub sequence_resources: usize,
 }
 
 fn parse_edit_rate(v: &str) -> Option<(u64, u64)> {
@@ -600,9 +606,107 @@ pub(crate) fn core_track_file_refs(
                         .or(resource_rate)
                         .or(composition_rate),
                     eye,
+                    track_id: seq.field("TrackId").unwrap_or_default(),
+                    entry_point: f.get("EntryPoint").and_then(|v| v.trim().parse().ok()),
+                    source_duration: f.get("SourceDuration").and_then(|v| v.trim().parse().ok()),
+                    sequence_resources: seq.resources.len(),
                 });
             }
         }
+    }
+    out
+}
+
+/// 2013, 2016 Annex E; 2020 Annex D: a timed text Sequence that plays no
+/// content in a Segment should hold a single Resource there. `timing`
+/// gives the active intervals of the document of a Track File (by
+/// [`CoreRef::track_file_id`]) when they were read and apply in this
+/// edition. A Sequence is judged only when every one of its Resources
+/// references a Track File whose document was read.
+pub(crate) fn sparse_timed_text_issues<'a>(
+    cpl: &CompositionPlaylist,
+    refs: &[CoreRef],
+    timing: &dyn Fn(&str) -> Option<&'a crate::mxf::ttml_timing::Timing>,
+    spec_ed: St2067_2Edition,
+) -> Vec<ValidationIssue> {
+    let rule = &st2067_2::SparseTimedTextNotSingleResource;
+    if !rule.in_edition(spec_ed) {
+        return Vec::new();
+    }
+    let annex = if spec_ed == St2067_2Edition::V2020 {
+        "D"
+    } else {
+        "E"
+    };
+    // The timed text Sequences, by Segment, element name and TrackId, in
+    // document order.
+    type Key<'k> = (usize, &'k str, &'k str);
+    let mut groups: Vec<(Key, Vec<&CoreRef>)> = Vec::new();
+    for r in refs.iter().filter(|r| r.kind == CoreKind::TimedText) {
+        let key = (r.segment, r.sequence.as_str(), r.track_id.as_str());
+        match groups.iter_mut().find(|(k, _)| *k == key) {
+            Some((_, v)) => v.push(r),
+            None => groups.push((key, vec![r])),
+        }
+    }
+    let mut out = Vec::new();
+    for ((segment, sequence, track_id), rs) in groups {
+        if rs.len() < 2 || rs.len() != rs[0].sequence_resources {
+            continue;
+        }
+        // Whether a Resource plays content; `None` when that is not known.
+        let plays = |r: &CoreRef| -> Option<bool> {
+            let t = timing(&r.track_file_id)?;
+            let (n, d) = r.edit_rate.filter(|(n, d)| *n > 0 && *d > 0)?;
+            let entry = r.entry_point.unwrap_or(0);
+            let duration = r
+                .source_duration
+                .or_else(|| r.intrinsic_duration?.checked_sub(entry))?;
+            let secs = |units: u64| units as f64 * d as f64 / n as f64;
+            Some(t.shows_content_in(secs(entry), secs(entry.saturating_add(duration))))
+        };
+        let mut known = true;
+        let mut any = false;
+        for r in &rs {
+            match plays(r) {
+                Some(p) => any |= p,
+                None => known = false,
+            }
+        }
+        if !known || any {
+            continue;
+        }
+        let ids: Vec<&str> = rs.iter().map(|r| r.resource_id.as_str()).collect();
+        out.push(
+            ValidationIssue::from_rule(
+                rule,
+                spec_ed,
+                format!(
+                    "A timed text track shows nothing in segment {}, yet plays {} resources there.",
+                    segment + 1,
+                    rs.len()
+                ),
+            )
+            .with_suggestion(
+                "Play one Resource there, from a timed text track file with an empty timeline.",
+            )
+            .with_detail(format!(
+                "{sequence} (TrackId urn:uuid:{track_id}) in Segment {} has {} Resources ({}), \
+                 and no text or image of their documents is active in the stretch each one \
+                 plays; Annex {annex} recommends one Resource there, whose asset carries no \
+                 content for the length of the Segment",
+                segment + 1,
+                rs.len(),
+                ids.join(", ")
+            ))
+            // At the first Resource of the Sequence.
+            .with_location(
+                Location::new()
+                    .with_cpl(cpl.id)
+                    .with_segment(segment)
+                    .with_resource_id(rs[0].resource_id.clone()),
+            ),
+        );
     }
     out
 }

@@ -2,7 +2,7 @@ format = 5
 name = "image-not-png-image-element"
 case = "mutations/imsc1-1-1/image-not-png-image-element"
 seed = 5
-description = 'The App #2E 2020 base package with these changes: in the timed text Track File, an image resource "a.png" is added; the NamespaceURI of the File Descriptor is set to "http://www.w3.org/ns/ttml/profile/imsc1.1/image"; in the essence, "<body>" is replaced with "<body><div><image src="a.png" type="image/png"/></div><!--"; in the essence, "</div></body>" is replaced with "</div>--></body>"; the resource of Generic Stream partition 1 is set to the bytes ffd8ffe000104a464946000101. This breaks IMSC1:1.1 §9.4.5.1 (image not png), reported as an error.'
+description = 'The App #2E 2020 base package with these changes: in the timed text Track File, an image resource "a.png" is added; the NamespaceURI of the File Descriptor is set to "http://www.w3.org/ns/ttml/profile/imsc1.1/image"; in the essence, "<body>" is replaced with "<body><div><image src="a.png" type="image/png" begin="0f" end="1f"/></div><!--"; in the essence, "</div></body>" is replaced with "</div>--></body>"; the resource of Generic Stream partition 1 is set to the bytes ffd8ffe000104a464946000101. This breaks IMSC1:1.1 §9.4.5.1 (image not png), reported as an error.'
 expect = "IMSC1:1.1:9.4.5.1/ImageNotPng Error"
 
 [[track_file]]
@@ -31,7 +31,7 @@ value = "hex:0068007400740070003a002f002f007700770077002e00770033002e006f0072006
 
 [[mutation]]
 target = "trackfile/timed-text/essence"
-value = 'replace:<body>=><body><div><image src="a.png" type="image/png"/></div><!--'
+value = 'replace:<body>=><body><div><image src="a.png" type="image/png" begin="0f" end="1f"/></div><!--'
 
 [[mutation]]
 target = "trackfile/timed-text/essence"

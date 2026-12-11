@@ -1,30 +1,54 @@
-//! A bounded reading of the TTML timing model, for ST 2067-2 §6.3.3: the
-//! time coordinate after which no element of a timed text document is
-//! active, as far as the document fixes it.
+//! A reading of the TTML timing model, for ST 2067-2 §6.3.3 and the sparse
+//! timed text annex (2013, 2016 Annex E; 2020 Annex D): the active
+//! intervals of the elements of the body of a timed text document.
 //!
-//! The document is read as TTML1 lays out timing for parallel time
-//! containers (§10.4): the `begin`, `end` and `dur` of each element of the
-//! body are offsets from the begin of its parent, and an element is cut
-//! off at the end of its parent. Time expressions are clock-time
-//! (`hh:mm:ss`, with a fraction or with frames and sub-frames) and
-//! offset-time (`h`, `m`, `s`, `ms`, `f`, `t`), with the frame rate, frame
-//! rate multiplier, sub-frame rate and tick rate of the root element.
+//! The document is read as TTML1 §10 lays out timing, with the SMIL
+//! semantics it refers to, for the subset TTML uses:
 //!
-//! Only what the document fixes is used: an element without an `end` or
-//! `dur` of its own (its end is implicit or indefinite) counts from its
-//! begin only. The result is therefore a lower bound of the time after
-//! which no element is active: a native duration below it is short in
-//! every reading of the document.
+//! - **Time containers** (§10.2.4): in a `par` container (the default) the
+//!   `begin` and `end` of each child are offsets from the container's
+//!   begin; in a `seq` container from the active end of the previous timed
+//!   sibling (the container's begin for the first), as TTML1 Annex N.2.2
+//!   gives the reference begin of a time expression. A child of a `seq`
+//!   whose previous sibling never ends never begins. Every element is cut
+//!   off at the end of its parent.
+//! - **Active duration**: from `end` and `dur`, the lesser when both are
+//!   given (§10.2.3); `indefinite` is no end.
+//! - **Implicit durations** (§10.4): an anonymous span (text), a `br`, a
+//!   `set` or a `span` whose children are only text is indefinite in a
+//!   `par` container and zero in a `seq` container; a `body`, `div`, `p`
+//!   or other `span` ends, in a `par` container, when the last of its
+//!   timed children ends (endsync "all": indefinite when one of them is),
+//!   and in a `seq` container when its last child ends. TTML2 (§12.4),
+//!   which ST 2067-2:2020 reaches through IMSC 1.1, gives `animate`,
+//!   `audio` and `image` the same implicit duration as an anonymous span;
+//!   an `image` shows content. TTML1 has none of these elements, so
+//!   reading them does not change a TTML1 document.
+//! - **Time bases** (§6.2.11, Annex N): `media` time expressions are
+//!   seconds of media time. With `smpte`, the clock-time expressions are
+//!   ST 12-1 time codes, read in continuous marker mode as the synthetic
+//!   SMPTE time base of Annex N.3 (frames counted at ttp:frameRate, less
+//!   the frames ttp:dropMode drops, over the effective frame rate); in
+//!   discontinuous marker mode they are markers that have no place on a
+//!   timeline, and the document is not evaluated. With `clock`, they are
+//!   seconds of the day (Annex N.1) and absolute: §10.4 makes them
+//!   wall-clock times, and the Annex N.1 relation has no reference begin,
+//!   so a `begin` or `end` is a time of day whatever its parent, while a
+//!   `dur` still counts from the element's begin. Offset-time under
+//!   `smpte`, and frames under `clock`, are not defined, so a document
+//!   that uses them is not evaluated.
 //!
-//! A document that uses a `seq` time container, a time base other than
-//! `media`, a time expression that cannot be read, more than
-//! [`MAX_ELEMENTS`] elements or more than [`MAX_DEPTH`] levels is not
-//! evaluated.
+//! Text that is only XML white space makes no anonymous span, so the line
+//! breaks between the elements of a paragraph do not count as content.
+//!
+//! A document with a time expression that cannot be read, more than
+//! [`MAX_ELEMENTS`] nodes (elements and anonymous spans) or more than
+//! [`MAX_DEPTH`] levels is not evaluated.
 
 const TT_NS: &str = "http://www.w3.org/ns/ttml";
 const TTP_NS: &str = "http://www.w3.org/ns/ttml#parameter";
 
-/// Most elements read.
+/// Most nodes read: elements and anonymous spans.
 pub const MAX_ELEMENTS: usize = 100_000;
 /// Most nested elements.
 pub const MAX_DEPTH: usize = 64;
@@ -36,10 +60,9 @@ const MAX_SECONDS: f64 = 1.0e9;
 pub enum NotEvaluated {
     /// The document is not well-formed XML or has no `tt` root.
     NotTtml,
-    /// A `seq` time container.
-    SeqContainer,
-    /// A `ttp:timeBase` other than `media`.
-    TimeBase(String),
+    /// The `smpte` time base in discontinuous marker mode: its times are
+    /// markers, not places on a timeline.
+    DiscontinuousMarkers,
     /// A time expression or timing parameter that cannot be read.
     Expression(String),
     /// More elements or levels than are read.
@@ -50,24 +73,104 @@ impl std::fmt::Display for NotEvaluated {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             NotEvaluated::NotTtml => f.write_str("the document is not a TTML document"),
-            NotEvaluated::SeqContainer => f.write_str("the document uses a seq time container"),
-            NotEvaluated::TimeBase(b) => write!(f, "the document's timeBase is {b}, not media"),
+            NotEvaluated::DiscontinuousMarkers => f.write_str(
+                "the document uses the smpte time base in discontinuous marker mode, whose times \
+                 are markers rather than places on a timeline",
+            ),
             NotEvaluated::Expression(e) => write!(f, "the time expression '{e}' cannot be read"),
             NotEvaluated::TooLarge => write!(
                 f,
-                "the document has more than {MAX_ELEMENTS} elements or {MAX_DEPTH} levels"
+                "the document has more than {MAX_ELEMENTS} nodes, including anonymous spans, or \
+                 more than {MAX_DEPTH} levels of elements"
             ),
         }
     }
 }
 
+/// The time base of a document (TTML1 §6.2.11).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TimeBase {
+    Media,
+    /// `smpte`, read in continuous marker mode. `marker_mode_given` tells
+    /// whether the document says so: without a ttp:markerMode the mode is
+    /// the default of the TTML edition that applies (continuous in TTML
+    /// 1.0 of 2010, discontinuous in the later editions), which the caller
+    /// decides.
+    Smpte {
+        marker_mode_given: bool,
+    },
+    /// `clock`: times of day.
+    Clock,
+}
+
+impl TimeBase {
+    /// The value of ttp:timeBase.
+    pub fn name(self) -> &'static str {
+        match self {
+            TimeBase::Media => "media",
+            TimeBase::Smpte { .. } => "smpte",
+            TimeBase::Clock => "clock",
+        }
+    }
+}
+
+/// An element that is active from `begin` and never ends.
+#[derive(Debug, Clone, PartialEq)]
+pub struct OpenEnded {
+    /// The element, e.g. `p xml:id="c1"`, or `text of p` for an anonymous
+    /// span.
+    pub element: String,
+    pub begin: f64,
+}
+
+/// The active intervals of a document, in seconds of document time.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Timing {
+    pub time_base: TimeBase,
+    /// The time after which no element of the body is active, as far as
+    /// the ends are fixed: an element that never ends counts from its
+    /// begin (see [`Timing::open_ended`]). `None` when no element is ever
+    /// active.
+    pub last: Option<f64>,
+    /// The first element, in document order, that is active and never
+    /// ends. An element that shows content (text or an image) is preferred;
+    /// then a leaf that shows none (`br`, `set`, ...); a container only
+    /// when no leaf is, and then the deepest.
+    pub open_ended: Option<OpenEnded>,
+    /// When content is shown: the union of the active intervals of the
+    /// anonymous spans (text), the `image` elements and the `div` elements
+    /// with a background image, sorted; an end of `None` never comes.
+    pub content: Vec<(f64, Option<f64>)>,
+}
+
+impl Timing {
+    /// Whether content is shown at some time in `[from, to)`.
+    pub fn shows_content_in(&self, from: f64, to: f64) -> bool {
+        self.content
+            .iter()
+            .any(|(b, e)| *b < to && e.is_none_or(|e| e > from))
+    }
+}
+
+/// ttp:dropMode.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum DropMode {
+    NonDrop,
+    Ntsc,
+    Pal,
+}
+
 /// The timing parameters of the root element.
 #[derive(Debug, Clone, Copy)]
 struct Params {
+    /// ttp:frameRate.
+    base_frame_rate: f64,
     /// Frames per second: ttp:frameRate times ttp:frameRateMultiplier.
     frame_rate: f64,
     sub_frame_rate: f64,
     tick_rate: f64,
+    time_base: TimeBase,
+    drop: DropMode,
 }
 
 impl Default for Params {
@@ -75,9 +178,12 @@ impl Default for Params {
         // TTML1 §6.2: frameRate 30, subFrameRate 1, tickRate 1 when no
         // frameRate is given.
         Params {
+            base_frame_rate: 30.0,
             frame_rate: 30.0,
             sub_frame_rate: 1.0,
             tick_rate: 1.0,
+            time_base: TimeBase::Media,
+            drop: DropMode::NonDrop,
         }
     }
 }
@@ -97,49 +203,109 @@ fn digits(s: &str) -> Option<f64> {
     number(s)
 }
 
-/// A TTML time expression, in seconds.
+/// A clock-time expression in its parts.
+struct ClockTime {
+    hours: f64,
+    minutes: f64,
+    /// Seconds, with the fraction when there is one.
+    seconds: f64,
+    fraction: bool,
+    frames: f64,
+    sub_frames: f64,
+    with_frames: bool,
+}
+
+fn clock_time(v: &str) -> Option<ClockTime> {
+    // hours ":" minutes ":" seconds (fraction | ":" frames ("." sub-frames)?)?
+    let parts: Vec<&str> = v.split(':').collect();
+    let (h, m, rest, frames) = match parts.as_slice() {
+        [h, m, s] => (*h, *m, *s, None),
+        [h, m, s, f] => (*h, *m, *s, Some(*f)),
+        _ => return None,
+    };
+    if h.len() < 2 || m.len() != 2 {
+        return None;
+    }
+    let (hours, minutes) = (digits(h)?, digits(m)?);
+    let mut t = ClockTime {
+        hours,
+        minutes,
+        seconds: 0.0,
+        fraction: false,
+        frames: 0.0,
+        sub_frames: 0.0,
+        with_frames: frames.is_some(),
+    };
+    match frames {
+        None => {
+            let (whole, frac) = rest.split_once('.').unwrap_or((rest, ""));
+            if whole.len() != 2 || (rest.contains('.') && frac.is_empty()) {
+                return None;
+            }
+            t.fraction = rest.contains('.');
+            t.seconds = number(rest)?;
+        }
+        Some(f) => {
+            if rest.len() != 2 {
+                return None;
+            }
+            let (fr, sub) = f.split_once('.').map_or((f, None), |(a, b)| (a, Some(b)));
+            t.seconds = digits(rest)?;
+            t.frames = digits(fr)?;
+            t.sub_frames = match sub {
+                Some(s) => digits(s)?,
+                None => 0.0,
+            };
+        }
+    }
+    (minutes < 60.0 && t.seconds < 61.0).then_some(t)
+}
+
+/// A TTML time expression, in seconds of the document's time base.
 fn time_expression(value: &str, p: &Params) -> Option<f64> {
     let v = value.trim();
     let secs = if v.contains(':') {
-        // clock-time: hours ":" minutes ":" seconds (fraction | ":" frames
-        // ("." sub-frames)?)?
-        let parts: Vec<&str> = v.split(':').collect();
-        let (h, m, rest, frames) = match parts.as_slice() {
-            [h, m, s] => (*h, *m, *s, None),
-            [h, m, s, f] => (*h, *m, *s, Some(*f)),
-            _ => return None,
-        };
-        if h.len() < 2 || m.len() != 2 {
-            return None;
-        }
-        let (h, m) = (digits(h)?, digits(m)?);
-        let s = match frames {
-            None => {
-                let (whole, frac) = rest.split_once('.').unwrap_or((rest, ""));
-                if whole.len() != 2 || (rest.contains('.') && frac.is_empty()) {
-                    return None;
-                }
-                number(rest)?
+        let t = clock_time(v)?;
+        let whole = t.hours * 3600.0 + t.minutes * 60.0;
+        match p.time_base {
+            TimeBase::Media => {
+                whole + t.seconds + (t.frames + t.sub_frames / p.sub_frame_rate) / p.frame_rate
             }
-            Some(f) => {
-                if rest.len() != 2 {
+            // Annex N.1: frames do not apply.
+            TimeBase::Clock if t.with_frames => return None,
+            TimeBase::Clock => whole + t.seconds,
+            // §10.3.1: the fraction is not defined under smpte. Annex
+            // N.3: frames counted at frameRate, less the dropped ones,
+            // over the effective frame rate.
+            TimeBase::Smpte { .. } => {
+                if t.fraction || t.frames >= p.base_frame_rate {
                     return None;
                 }
-                let (fr, sub) = f.split_once('.').map_or((f, None), |(a, b)| (a, Some(b)));
-                let frames = digits(fr)?;
-                let sub = match sub {
-                    Some(s) => digits(s)?,
-                    None => 0.0,
+                let (h, m, s, f) = (t.hours, t.minutes, t.seconds, t.frames);
+                // A frame code the drop mode drops is invalid (Annex N.3).
+                let dropped_code = match p.drop {
+                    DropMode::NonDrop => false,
+                    DropMode::Ntsc => s == 0.0 && m % 10.0 != 0.0 && f < 2.0,
+                    DropMode::Pal => s == 0.0 && m % 2.0 == 0.0 && m % 20.0 != 0.0 && f < 4.0,
                 };
-                digits(rest)? + frames / p.frame_rate + sub / (p.frame_rate * p.sub_frame_rate)
+                if dropped_code {
+                    return None;
+                }
+                let dropped = match p.drop {
+                    DropMode::NonDrop => 0.0,
+                    DropMode::Ntsc => (h * 54.0 + m - (m / 10.0).floor()) * 2.0,
+                    DropMode::Pal => (h * 27.0 + (m / 2.0).floor() - (m / 20.0).floor()) * 4.0,
+                };
+                let counted = (whole + s) * p.base_frame_rate + f;
+                (counted - dropped + t.sub_frames / p.sub_frame_rate) / p.frame_rate
             }
-        };
-        if m >= 60.0 || s >= 61.0 {
+        }
+    } else {
+        // offset-time: time-count fraction? metric. §10.3.1: not defined
+        // under smpte.
+        if matches!(p.time_base, TimeBase::Smpte { .. }) {
             return None;
         }
-        h * 3600.0 + m * 60.0 + s
-    } else {
-        // offset-time: time-count fraction? metric.
         let split = v.find(|c: char| c.is_ascii_alphabetic())?;
         let (count, metric) = v.split_at(split);
         let count = number(count)?;
@@ -148,6 +314,7 @@ fn time_expression(value: &str, p: &Params) -> Option<f64> {
             "m" => count * 60.0,
             "s" => count,
             "ms" => count / 1000.0,
+            "f" if p.time_base == TimeBase::Clock => return None,
             "f" => count / p.frame_rate,
             "t" => count / p.tick_rate,
             _ => return None,
@@ -166,6 +333,9 @@ fn root_params(
     let mut multiplier = 1.0;
     let mut sub_frame_rate = 1.0;
     let mut tick_rate: Option<f64> = None;
+    let mut time_base = "media".to_string();
+    let mut marker_mode: Option<String> = None;
+    let mut drop = DropMode::NonDrop;
     for a in e.attributes().flatten() {
         let (ns, local) = reader.resolver().resolve_attribute(a.key);
         if !matches!(ns, ResolveResult::Bound(n) if n.as_ref() == TTP_NS) {
@@ -187,55 +357,262 @@ fn root_params(
                 sub_frame_rate = digits(&value).filter(|v| *v > 0.0).ok_or_else(bad)?
             }
             "tickRate" => tick_rate = Some(digits(&value).filter(|v| *v > 0.0).ok_or_else(bad)?),
-            "timeBase" if value != "media" => return Err(NotEvaluated::TimeBase(value)),
+            "timeBase" => time_base = value.clone(),
+            "markerMode" => marker_mode = Some(value.clone()),
+            "dropMode" => {
+                drop = match value.as_str() {
+                    "nonDrop" => DropMode::NonDrop,
+                    "dropNTSC" => DropMode::Ntsc,
+                    "dropPAL" => DropMode::Pal,
+                    _ => return Err(bad()),
+                }
+            }
             _ => {}
         }
     }
+    let time_base = match time_base.as_str() {
+        "media" => TimeBase::Media,
+        "clock" => TimeBase::Clock,
+        "smpte" => match marker_mode.as_deref() {
+            None => TimeBase::Smpte {
+                marker_mode_given: false,
+            },
+            Some("continuous") => TimeBase::Smpte {
+                marker_mode_given: true,
+            },
+            Some("discontinuous") => return Err(NotEvaluated::DiscontinuousMarkers),
+            Some(other) => return Err(NotEvaluated::Expression(other.to_string())),
+        },
+        other => return Err(NotEvaluated::Expression(other.to_string())),
+    };
     let base = frame_rate.unwrap_or(30.0);
     Ok(Params {
+        base_frame_rate: base,
         frame_rate: base * multiplier,
         sub_frame_rate,
-        // TTML1 §6.2.11: without a tickRate, the effective frame rate
+        // TTML1 §6.2.10: without a tickRate, the effective frame rate
         // (frameRate × frameRateMultiplier) × subFrameRate when a frameRate
-        // is given, else 1. (TTML1 is read from the W3C Recommendation; it
-        // is not in the local SMPTE spec cache.)
+        // is given, else 1.
         tick_rate: tick_rate.unwrap_or(if frame_rate.is_some() {
             base * multiplier * sub_frame_rate
         } else {
             1.0
         }),
+        time_base,
+        drop,
     })
 }
 
-/// One open element of the body.
-#[derive(Debug, Clone, Copy)]
-struct Open {
-    /// Begin, in document time.
-    begin: f64,
-    /// The latest the element can end: its own `end` or `dur`, cut off at
-    /// its ancestors'; `None` when none of them fixes one.
-    cap: Option<f64>,
-    /// The element is never active (it begins at or after its cap).
-    inactive: bool,
+/// What a timed element is, for its implicit duration.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Kind {
+    /// `body`, `div`, `p`: a time container.
+    Container,
+    /// `span`: a container when it has an element child, else like text.
+    Span,
+    /// An anonymous span, `br`, `set`, or (TTML2) `animate`, `audio` or
+    /// `image`.
+    Leaf,
 }
 
-/// The time, in seconds of document time, after which no element of the
-/// body of `doc` is active, as far as the document fixes it (see the
-/// module documentation); `Ok(None)` when no element of the body is active
-/// at a time the document fixes.
-pub fn last_active_time(doc: &str) -> Result<Option<f64>, NotEvaluated> {
+/// A time given on an element: an offset or duration, or `indefinite`.
+type Given = Option<Option<f64>>;
+
+#[derive(Debug)]
+struct Node {
+    label: String,
+    kind: Kind,
+    begin: Option<f64>,
+    end: Given,
+    dur: Given,
+    seq: bool,
+    has_element_child: bool,
+    /// A `p` or `span`: its text makes anonymous spans.
+    holds_text: bool,
+    content: bool,
+    children: Vec<usize>,
+}
+
+impl Node {
+    /// Whether the element is a time container whose implicit end follows
+    /// its children, rather than a leaf.
+    fn is_container(&self) -> bool {
+        match self.kind {
+            Kind::Container => true,
+            Kind::Span => self.has_element_child,
+            Kind::Leaf => false,
+        }
+    }
+}
+
+/// The lesser of two ends, `None` being never.
+fn min_end(a: Option<f64>, b: Option<f64>) -> Option<f64> {
+    match (a, b) {
+        (Some(a), Some(b)) => Some(a.min(b)),
+        (a, b) => a.or(b),
+    }
+}
+
+/// Begin and end of `idx` (not yet cut off at its parent's end), and of
+/// its descendants, into `out`; `None` for an element that never begins.
+/// `reference` is the time its offsets count from.
+///
+/// With `clock` (the clock time base), a given `begin` or `end` is a time
+/// of day, not an offset (TTML1 §10.4, Annex N.1); a `dur` still counts
+/// from the element's begin.
+fn resolve(
+    nodes: &[Node],
+    idx: usize,
+    reference: Option<f64>,
+    parent_seq: bool,
+    clock: bool,
+    out: &mut [Option<(f64, Option<f64>)>],
+) -> Option<(f64, Option<f64>)> {
+    let n = &nodes[idx];
+    let Some(r) = reference else {
+        for &c in &n.children {
+            resolve(nodes, c, None, n.seq, clock, out);
+        }
+        return None;
+    };
+    // The time a given begin or end counts from.
+    let base = if clock { 0.0 } else { r };
+    let begin = n.begin.map_or(r, |b| base + b);
+    let container = n.is_container();
+    // The children, always (the text of a span that is not a container
+    // is active as the span is); their ends make the implicit end of a
+    // container.
+    let children_end = if n.seq {
+        let mut prev = Some(begin);
+        for &c in &n.children {
+            prev = resolve(nodes, c, prev, true, clock, out).and_then(|(_, e)| e);
+        }
+        prev
+    } else {
+        let mut end = Some(begin);
+        for &c in &n.children {
+            if let Some((_, e)) = resolve(nodes, c, Some(begin), false, clock, out) {
+                end = e.and_then(|e| end.map(|x: f64| x.max(e)));
+            }
+        }
+        end
+    };
+    let implicit = if container {
+        children_end
+    } else if parent_seq {
+        Some(begin)
+    } else {
+        None
+    };
+    let given_end = n.end.map(|e| e.map(|e| base + e));
+    let given_dur = n.dur.map(|d| d.map(|d| begin + d));
+    let end = match (given_end, given_dur) {
+        (None, None) => implicit,
+        (Some(a), None) | (None, Some(a)) => a,
+        (Some(a), Some(b)) => min_end(a, b),
+    };
+    let resolved = (begin, end.map(|e| e.max(begin)));
+    out[idx] = Some(resolved);
+    Some(resolved)
+}
+
+/// Fill `t` from `idx` and its descendants, cut off at `window`. Of the
+/// open-ended elements that show no content, the first leaf goes to
+/// `open_leaf`, and the deepest container (the first of that depth) to
+/// `open_container`, with its depth.
+#[allow(clippy::too_many_arguments)]
+fn emit(
+    nodes: &[Node],
+    resolved: &[Option<(f64, Option<f64>)>],
+    idx: usize,
+    depth: usize,
+    window: (f64, Option<f64>),
+    t: &mut Timing,
+    open_leaf: &mut Option<OpenEnded>,
+    open_container: &mut Option<(OpenEnded, usize)>,
+) {
+    let Some((b, e)) = resolved[idx] else {
+        return;
+    };
+    let b = b.max(window.0);
+    let e = min_end(e, window.1);
+    if e.is_some_and(|e| e <= b) {
+        return;
+    }
+    let n = &nodes[idx];
+    let reach = e.unwrap_or(b);
+    t.last = Some(t.last.map_or(reach, |l| l.max(reach)));
+    if n.content {
+        t.content.push((b, e));
+    }
+    if e.is_none() {
+        let found = OpenEnded {
+            element: n.label.clone(),
+            begin: b,
+        };
+        if n.content {
+            t.open_ended.get_or_insert(found);
+        } else if n.is_container() {
+            if open_container.as_ref().is_none_or(|(_, d)| depth > *d) {
+                *open_container = Some((found, depth));
+            }
+        } else {
+            open_leaf.get_or_insert(found);
+        }
+    }
+    for &c in &n.children {
+        emit(
+            nodes,
+            resolved,
+            c,
+            depth + 1,
+            (b, e),
+            t,
+            open_leaf,
+            open_container,
+        );
+    }
+}
+
+/// The union of `v`, sorted.
+fn merge(mut v: Vec<(f64, Option<f64>)>) -> Vec<(f64, Option<f64>)> {
+    v.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let mut out: Vec<(f64, Option<f64>)> = Vec::new();
+    for (b, e) in v {
+        match out.last_mut() {
+            Some(last) if last.1.is_none_or(|le| b <= le) => {
+                last.1 = match (last.1, e) {
+                    (Some(a), Some(b)) => Some(a.max(b)),
+                    _ => None,
+                };
+            }
+            _ => out.push((b, e)),
+        }
+    }
+    out
+}
+
+/// The active intervals of the body of `doc` (see the module
+/// documentation).
+pub fn timing(doc: &str) -> Result<Timing, NotEvaluated> {
     use quick_xml::events::Event;
     use quick_xml::name::ResolveResult;
 
     let mut reader = quick_xml::NsReader::from_str(doc);
     let mut params = Params::default();
     let mut seen_root = false;
-    // Depth of the element tree, and the open elements of the body.
     let mut depth = 0usize;
-    let mut body_depth: Option<usize> = None;
-    let mut stack: Vec<Open> = Vec::new();
+    // Elements and anonymous spans read.
     let mut elements = 0usize;
-    let mut last: Option<f64> = None;
+    let mut nodes: Vec<Node> = Vec::new();
+    // Per open element of the body: the timed node it is, or `None` for an
+    // element that is not timed (its subtree is skipped).
+    let mut stack: Vec<Option<usize>> = Vec::new();
+    let mut body: Option<usize> = None;
+    let mut body_done = false;
+    // The anonymous span the last text went into, while no element came
+    // between.
+    let mut text_span: Option<usize> = None;
     loop {
         let (ns, event) = reader
             .read_resolved_event()
@@ -244,114 +621,208 @@ pub fn last_active_time(doc: &str) -> Result<Option<f64>, NotEvaluated> {
         match event {
             Event::Start(ref e) | Event::Empty(ref e) => {
                 let empty = matches!(event, Event::Empty(_));
+                text_span = None;
                 elements += 1;
                 if elements > MAX_ELEMENTS || depth >= MAX_DEPTH {
                     return Err(NotEvaluated::TooLarge);
                 }
                 let local = e.local_name();
+                let local: &str = local.as_ref();
                 if !seen_root {
-                    if !in_tt || local.as_ref() != "tt" {
+                    if !in_tt || local != "tt" {
                         return Err(NotEvaluated::NotTtml);
                     }
                     seen_root = true;
                     params = root_params(e, &reader)?;
                 }
                 let starts_body =
-                    body_depth.is_none() && in_tt && local.as_ref() == "body" && depth == 1;
-                if starts_body || body_depth.is_some() {
-                    if starts_body {
-                        body_depth = Some(depth);
+                    !body_done && body.is_none() && in_tt && local == "body" && depth == 1;
+                let parent = stack.last().copied();
+                if starts_body || parent.is_some() {
+                    if let Some(Some(p)) = parent {
+                        nodes[p].has_element_child = true;
                     }
-                    let parent = stack.last().copied().unwrap_or(Open {
-                        begin: 0.0,
-                        cap: None,
-                        inactive: false,
-                    });
-                    let mut begin_rel: Option<f64> = None;
-                    let mut end_rel: Option<f64> = None;
-                    let mut dur: Option<f64> = None;
-                    for a in e.attributes().flatten() {
-                        // Timing attributes are in no namespace.
-                        if a.key.prefix().is_some() {
-                            continue;
-                        }
-                        let value = a.value.to_string();
-                        let read = |v: &str| {
-                            time_expression(v, &params)
-                                .ok_or_else(|| NotEvaluated::Expression(v.trim().to_string()))
-                        };
-                        match a.key.local_name().as_ref() {
-                            "begin" => begin_rel = Some(read(&value)?),
-                            "end" => {
-                                // "indefinite" is no end the document fixes.
-                                if value.trim() != "indefinite" {
-                                    end_rel = Some(read(&value)?);
+                    let kind = match local {
+                        _ if !in_tt => None,
+                        "body" if starts_body => Some(Kind::Container),
+                        "div" | "p" => Some(Kind::Container),
+                        "span" => Some(Kind::Span),
+                        // TTML2 §12.4: animate, audio and image have
+                        // the implicit duration of an anonymous span.
+                        "br" | "set" | "animate" | "audio" | "image" => Some(Kind::Leaf),
+                        _ => None,
+                    };
+                    let timed = match (kind, parent) {
+                        (Some(k), Some(Some(_))) | (Some(k), None) => Some(k),
+                        _ => None,
+                    };
+                    let idx = match timed {
+                        None => None,
+                        Some(kind) => {
+                            let mut node = Node {
+                                label: local.to_string(),
+                                kind,
+                                begin: None,
+                                end: None,
+                                dur: None,
+                                seq: false,
+                                has_element_child: false,
+                                holds_text: matches!(local, "p" | "span"),
+                                // A TTML2 image shows content.
+                                content: local == "image",
+                                children: Vec::new(),
+                            };
+                            for a in e.attributes().flatten() {
+                                let key = a.key.local_name();
+                                let key = key.as_ref();
+                                if a.key.prefix().is_some() {
+                                    // xml:id names the element; a
+                                    // background image is content.
+                                    if key == "id" {
+                                        node.label = format!("{local} xml:id=\"{}\"", a.value);
+                                    } else if key == "backgroundImage" && local == "div" {
+                                        node.content = true;
+                                    }
+                                    continue;
+                                }
+                                let value = a.value.trim().to_string();
+                                let read = |v: &str| {
+                                    time_expression(v, &params)
+                                        .ok_or_else(|| NotEvaluated::Expression(v.to_string()))
+                                };
+                                let given = |v: &str| -> Result<Given, NotEvaluated> {
+                                    if v == "indefinite" {
+                                        Ok(Some(None))
+                                    } else {
+                                        Ok(Some(Some(read(v)?)))
+                                    }
+                                };
+                                match key {
+                                    "begin" => node.begin = Some(read(&value)?),
+                                    "end" => node.end = given(&value)?,
+                                    "dur" => node.dur = given(&value)?,
+                                    "timeContainer" => node.seq = value == "seq",
+                                    _ => {}
                                 }
                             }
-                            "dur" => {
-                                if value.trim() != "indefinite" {
-                                    dur = Some(read(&value)?);
-                                }
+                            let i = nodes.len();
+                            nodes.push(node);
+                            if let Some(Some(p)) = parent {
+                                nodes[p].children.push(i);
                             }
-                            "timeContainer" if value.trim() == "seq" => {
-                                return Err(NotEvaluated::SeqContainer)
+                            if starts_body {
+                                body = Some(i);
                             }
-                            _ => {}
+                            Some(i)
                         }
-                    }
-                    let begin = parent.begin + begin_rel.unwrap_or(0.0);
-                    let own_end = match (end_rel.map(|e| parent.begin + e), dur.map(|d| begin + d))
-                    {
-                        (Some(a), Some(b)) => Some(a.min(b)),
-                        (a, b) => a.or(b),
                     };
-                    let cap = match (own_end, parent.cap) {
-                        (Some(a), Some(b)) => Some(a.min(b)),
-                        (a, b) => a.or(b),
-                    };
-                    let inactive = parent.inactive || cap.is_some_and(|c| c <= begin);
-                    if !inactive {
-                        // Active from `begin`, until `cap` when that is
-                        // fixed; with its end not fixed, at least at
-                        // `begin`.
-                        let t = cap.filter(|_| own_end.is_some()).unwrap_or(begin);
-                        if own_end.is_some() || begin_rel.is_some() {
-                            last = Some(last.map_or(t, |l: f64| l.max(t)));
-                        }
-                    }
                     if !empty {
-                        stack.push(Open {
-                            begin,
-                            cap,
-                            inactive,
-                        });
+                        stack.push(idx);
+                    } else if starts_body {
+                        body_done = true;
                     }
                 }
                 if !empty {
                     depth += 1;
-                } else if starts_body {
-                    body_depth = None;
                 }
             }
             Event::End(_) => {
+                text_span = None;
                 depth = depth.saturating_sub(1);
-                if let Some(b) = body_depth {
+                if body.is_some() && !body_done && depth >= 1 {
                     stack.pop();
-                    if depth == b {
-                        body_depth = None;
+                    if depth == 1 {
+                        body_done = true;
                     }
                 }
             }
-            Event::Eof => {
-                return if seen_root {
-                    Ok(last)
-                } else {
-                    Err(NotEvaluated::NotTtml)
-                };
+            Event::Text(ref t) => {
+                let shows = t
+                    .bytes()
+                    .any(|b| !matches!(b, b' ' | b'\t' | b'\r' | b'\n'));
+                add_text(&mut nodes, &stack, &mut text_span, &mut elements, shows)?;
             }
+            Event::CData(ref t) => {
+                let shows = t
+                    .bytes()
+                    .any(|b| !matches!(b, b' ' | b'\t' | b'\r' | b'\n'));
+                add_text(&mut nodes, &stack, &mut text_span, &mut elements, shows)?;
+            }
+            Event::GeneralRef(_) => {
+                add_text(&mut nodes, &stack, &mut text_span, &mut elements, true)?;
+            }
+            Event::Eof => break,
             _ => {}
         }
     }
+    if !seen_root {
+        return Err(NotEvaluated::NotTtml);
+    }
+    let mut t = Timing {
+        time_base: params.time_base,
+        last: None,
+        open_ended: None,
+        content: Vec::new(),
+    };
+    if let Some(body) = body {
+        let mut resolved = vec![None; nodes.len()];
+        let clock = params.time_base == TimeBase::Clock;
+        resolve(&nodes, body, Some(0.0), false, clock, &mut resolved);
+        let (mut open_leaf, mut open_container) = (None, None);
+        emit(
+            &nodes,
+            &resolved,
+            body,
+            0,
+            (0.0, None),
+            &mut t,
+            &mut open_leaf,
+            &mut open_container,
+        );
+        if t.open_ended.is_none() {
+            t.open_ended = open_leaf.or(open_container.map(|(o, _)| o));
+        }
+        t.content = merge(std::mem::take(&mut t.content));
+    }
+    Ok(t)
+}
+
+/// Text in the open element: an anonymous span when it is in a `p` or
+/// `span` of the body and is not only white space (one span for text that
+/// no element interrupts).
+fn add_text(
+    nodes: &mut Vec<Node>,
+    stack: &[Option<usize>],
+    text_span: &mut Option<usize>,
+    read: &mut usize,
+    shows: bool,
+) -> Result<(), NotEvaluated> {
+    let Some(&Some(p)) = stack.last() else {
+        return Ok(());
+    };
+    if !shows || text_span.is_some() || !nodes[p].holds_text {
+        return Ok(());
+    }
+    *read += 1;
+    if *read > MAX_ELEMENTS {
+        return Err(NotEvaluated::TooLarge);
+    }
+    let i = nodes.len();
+    nodes.push(Node {
+        label: format!("text of {}", nodes[p].label),
+        kind: Kind::Leaf,
+        begin: None,
+        end: None,
+        dur: None,
+        seq: false,
+        has_element_child: false,
+        holds_text: false,
+        content: true,
+        children: Vec::new(),
+    });
+    nodes[p].children.push(i);
+    *text_span = Some(i);
+    Ok(())
 }
 
 #[cfg(test)]
@@ -365,8 +836,12 @@ mod tests {
         )
     }
 
+    fn times(params: &str, body: &str) -> Result<Timing, NotEvaluated> {
+        timing(&doc(params, body))
+    }
+
     fn last(params: &str, body: &str) -> Result<Option<f64>, NotEvaluated> {
-        last_active_time(&doc(params, body))
+        times(params, body).map(|t| t.last)
     }
 
     fn close(a: Option<f64>, b: f64) -> bool {
@@ -436,36 +911,258 @@ mod tests {
         .unwrap();
         assert!(close(r, 5.0));
         // Never active: begins after its parent ends.
-        let r = last("", r#"<div end="5s"><p begin="6s" end="9s">a</p></div>"#).unwrap();
-        assert!(close(r, 5.0));
+        let t = times("", r#"<div end="5s"><p begin="6s" end="9s">a</p></div>"#).unwrap();
+        assert!(close(t.last, 5.0));
+        assert!(t.content.is_empty());
+        // end and dur: the lesser.
+        let r = last("", r#"<p begin="1s" end="9s" dur="2s">a</p>"#).unwrap();
+        assert!(close(r, 3.0));
+        // An empty interval is not active; the body still lasts until the
+        // paragraph's end.
+        let t = times("", r#"<p begin="4s" dur="0s">a</p>"#).unwrap();
+        assert!(close(t.last, 4.0));
+        assert!(t.content.is_empty());
+        let t = times("", r#"<p dur="0s">a</p>"#).unwrap();
+        assert_eq!(t.last, None);
     }
 
     #[test]
-    fn an_open_end_counts_from_the_begin_only() {
-        let r = last("", r#"<p begin="8s">a</p>"#).unwrap();
-        assert!(close(r, 8.0));
-        let r = last("", r#"<p begin="1s" end="indefinite">a</p>"#).unwrap();
-        assert!(close(r, 1.0));
-        assert_eq!(last("", "<p>untimed</p>").unwrap(), None);
-        assert_eq!(last("", "").unwrap(), None);
+    fn implicit_ends_follow_the_children() {
+        // The div ends when its last child ends.
+        let t = times(
+            "",
+            r#"<div><p begin="1s" end="2s">a</p><p begin="3s" end="4s">b</p></div>"#,
+        )
+        .unwrap();
+        assert!(close(t.last, 4.0));
+        assert_eq!(t.open_ended, None);
+        assert_eq!(t.content, vec![(1.0, Some(2.0)), (3.0, Some(4.0))]);
+        // A span of text in a timed paragraph ends with the paragraph.
+        let t = times("", r#"<p begin="1s" end="2s"><span>a</span> b<br/>c</p>"#).unwrap();
+        assert!(close(t.last, 2.0));
+        assert_eq!(t.open_ended, None);
+        // White space between elements is no content.
+        let t = times("", "<div>\n  <p begin=\"1s\" end=\"2s\">a</p>\n</div>\n").unwrap();
+        assert_eq!(t.open_ended, None);
+    }
+
+    #[test]
+    fn text_in_a_parallel_container_never_ends() {
+        let t = times("", "<p>untimed</p>").unwrap();
+        assert!(close(t.last, 0.0));
+        assert_eq!(
+            t.open_ended,
+            Some(OpenEnded {
+                element: "text of p".into(),
+                begin: 0.0
+            })
+        );
+        let t = times("", r#"<p xml:id="c1" begin="8s">a</p>"#).unwrap();
+        assert!(close(t.last, 8.0));
+        assert_eq!(t.open_ended.unwrap().element, "text of p xml:id=\"c1\"");
+        let t = times("", r#"<p begin="1s" end="indefinite">a</p>"#).unwrap();
+        assert!(close(t.last, 1.0));
+        assert!(t.open_ended.is_some());
+        assert_eq!(t.content, vec![(1.0, None)]);
+        // An empty body or untimed containers without text: nothing is
+        // active after the begin.
+        assert_eq!(times("", "").unwrap().last, None);
+        let t = times("", "<div><p/></div>").unwrap();
+        assert_eq!(t.open_ended, None);
+        assert!(t.content.is_empty());
+    }
+
+    #[test]
+    fn sequential_containers() {
+        // Each child begins when the previous ends.
+        let t = times(
+            "",
+            r#"<div timeContainer="seq"><p dur="1s">a</p><p begin="1s" dur="2s">b</p></div>"#,
+        )
+        .unwrap();
+        assert!(close(t.last, 4.0));
+        assert_eq!(t.content, vec![(0.0, Some(1.0)), (2.0, Some(4.0))]);
+        // Text in a seq container has an implicit duration of zero.
+        let t = times(
+            "",
+            r#"<p timeContainer="seq">Hello<span dur="2s">a</span></p>"#,
+        )
+        .unwrap();
+        assert!(close(t.last, 2.0));
+        assert_eq!(t.content, vec![(0.0, Some(2.0))]);
+        assert_eq!(t.open_ended, None);
+        // After a child that never ends, the next never begins.
+        let t = times(
+            "",
+            r#"<div timeContainer="seq"><p>a</p><p dur="1s">b</p></div>"#,
+        )
+        .unwrap();
+        assert_eq!(t.content, vec![(0.0, None)]);
+        // The TTML1 §10.4 example: Hello and Allo are never shown.
+        let t = times(
+            "",
+            r#"<div><p timeContainer="seq">Hello<span>Guten <span>Tag</span></span>Allo</p></div>"#,
+        )
+        .unwrap();
+        assert_eq!(t.content, vec![(0.0, None)]);
+        assert_eq!(t.open_ended.unwrap().element, "text of span");
+    }
+
+    #[test]
+    fn ttml2_images_and_other_leaves() {
+        // An untimed image in a par container is indefinite and shows
+        // content.
+        let t = times("", "<div><image/></div>").unwrap();
+        assert_eq!(t.content, vec![(0.0, None)]);
+        assert_eq!(t.open_ended.unwrap().element, "image");
+        // A timed one shows content while it is active.
+        let t = times(
+            "",
+            r##"<div><image xml:id="i1" begin="1s" end="2s" src="#png"/></div>"##,
+        )
+        .unwrap();
+        assert_eq!(t.content, vec![(1.0, Some(2.0))]);
+        assert_eq!(t.open_ended, None);
+        assert!(t.shows_content_in(1.5, 3.0));
+        assert!(!t.shows_content_in(2.0, 3.0));
+        // In a seq container its implicit duration is zero.
+        let t = times("", r#"<div timeContainer="seq"><image/></div>"#).unwrap();
+        assert!(t.content.is_empty());
+        assert_eq!(t.open_ended, None);
+        // animate and audio are leaves that show no content.
+        for leaf in ["animate", "audio"] {
+            let t = times("", &format!("<div><{leaf}/></div>")).unwrap();
+            assert!(t.content.is_empty(), "{leaf}");
+            assert_eq!(t.open_ended.unwrap().element, leaf);
+        }
+    }
+
+    #[test]
+    fn an_open_ended_leaf_is_named_before_its_containers() {
+        let t = times(
+            "",
+            r#"<div xml:id="d1"><p begin="1s" end="2s">a<br/></p><div><set begin="3s"/></div></div>"#,
+        )
+        .unwrap();
+        assert_eq!(
+            t.open_ended,
+            Some(OpenEnded {
+                element: "set".into(),
+                begin: 3.0
+            })
+        );
+        assert_eq!(t.content, vec![(1.0, Some(2.0))]);
+        // Content still comes first.
+        let t = times("", "<div><set/><p>a</p></div>").unwrap();
+        assert_eq!(t.open_ended.unwrap().element, "text of p");
+        // With no open-ended leaf, the container is named.
+        let t = times(
+            "",
+            r#"<div xml:id="d1" end="indefinite"><p begin="1s" end="2s">a</p></div>"#,
+        )
+        .unwrap();
+        assert_eq!(t.open_ended.unwrap().element, "div xml:id=\"d1\"");
+    }
+
+    #[test]
+    fn content_in_a_played_region() {
+        let t = times(
+            "",
+            r##"<div><p begin="2s" end="3s">a</p><div begin="5s" dur="1s" xmlns:s="urn:x" s:backgroundImage="#i"/></div>"##,
+        )
+        .unwrap();
+        assert!(!t.shows_content_in(0.0, 2.0));
+        assert!(t.shows_content_in(0.0, 2.5));
+        assert!(!t.shows_content_in(3.0, 5.0));
+        assert!(t.shows_content_in(5.5, 9.0));
+        assert!(!t.shows_content_in(6.0, 9.0));
+    }
+
+    #[test]
+    fn smpte_time_base() {
+        let p = r#"ttp:timeBase="smpte" ttp:markerMode="continuous" ttp:frameRate="25""#;
+        let t = times(p, r#"<p begin="10:00:00:00" end="10:00:01:05">a</p>"#).unwrap();
+        assert_eq!(
+            t.time_base,
+            TimeBase::Smpte {
+                marker_mode_given: true
+            }
+        );
+        assert!(close(t.last, 36001.2));
+        // Drop-frame NTSC: 00:01:00;02 is frame 1800.
+        let p = r#"ttp:timeBase="smpte" ttp:frameRate="30" ttp:frameRateMultiplier="1000 1001" ttp:dropMode="dropNTSC""#;
+        let t = times(p, r#"<p end="00:01:00:02">a</p>"#).unwrap();
+        assert_eq!(
+            t.time_base,
+            TimeBase::Smpte {
+                marker_mode_given: false
+            }
+        );
+        assert!(close(t.last, 1800.0 / (30000.0 / 1001.0)));
+        // A dropped frame code, offset-time and fractions are not read.
+        for bad in ["00:01:00:00", "1s", "00:00:01.5"] {
+            assert_eq!(
+                last(p, &format!(r#"<p end="{bad}">a</p>"#)),
+                Err(NotEvaluated::Expression(bad.into())),
+                "{bad}"
+            );
+        }
+        assert_eq!(
+            last(
+                r#"ttp:timeBase="smpte" ttp:markerMode="discontinuous""#,
+                r#"<p begin="10:00:00:00">a</p>"#
+            ),
+            Err(NotEvaluated::DiscontinuousMarkers)
+        );
+    }
+
+    #[test]
+    fn clock_time_base() {
+        let t = times(
+            r#"ttp:timeBase="clock""#,
+            r#"<p begin="12:00:00" end="12:00:02.5">a</p>"#,
+        )
+        .unwrap();
+        assert_eq!(t.time_base, TimeBase::Clock);
+        assert!(close(t.last, 43202.5));
+        // Clock times are times of day, not offsets from the parent.
+        let t = times(
+            r#"ttp:timeBase="clock""#,
+            r#"<div begin="12:00:00"><p begin="12:00:01" end="12:00:02">a</p></div>"#,
+        )
+        .unwrap();
+        assert_eq!(t.content, vec![(43201.0, Some(43202.0))]);
+        assert!(close(t.last, 43202.0));
+        // An untimed child begins with its parent; dur counts from the
+        // begin.
+        let t = times(
+            r#"ttp:timeBase="clock""#,
+            r#"<div begin="12:00:00"><p dur="2s">a</p></div>"#,
+        )
+        .unwrap();
+        assert_eq!(t.content, vec![(43200.0, Some(43202.0))]);
+        // Frames do not apply to the clock time base.
+        for bad in ["12:00:00:01", "3f"] {
+            assert!(last(
+                r#"ttp:timeBase="clock""#,
+                &format!(r#"<p end="{bad}">a</p>"#)
+            )
+            .is_err());
+        }
     }
 
     #[test]
     fn documents_that_are_not_evaluated() {
         assert_eq!(
-            last("", r#"<div timeContainer="seq"><p dur="1s">a</p></div>"#),
-            Err(NotEvaluated::SeqContainer)
-        );
-        assert_eq!(
-            last(r#"ttp:timeBase="smpte""#, r#"<p begin="10:00:00:00">a</p>"#),
-            Err(NotEvaluated::TimeBase("smpte".into()))
-        );
-        assert_eq!(
             last("", r#"<p begin="soon">a</p>"#),
             Err(NotEvaluated::Expression("soon".into()))
         );
-        assert_eq!(last_active_time("<x/>"), Err(NotEvaluated::NotTtml));
-        assert_eq!(last_active_time("<tt"), Err(NotEvaluated::NotTtml));
+        assert_eq!(
+            last(r#"ttp:timeBase="other""#, "<p>a</p>"),
+            Err(NotEvaluated::Expression("other".into()))
+        );
+        assert_eq!(timing("<x/>"), Err(NotEvaluated::NotTtml));
+        assert_eq!(timing("<tt"), Err(NotEvaluated::NotTtml));
         let deep = format!("{}{}", "<span>".repeat(80), "</span>".repeat(80));
         assert_eq!(last("", &deep), Err(NotEvaluated::TooLarge));
     }

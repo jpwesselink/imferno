@@ -448,6 +448,18 @@ pub static IabFramesNotChecked: Rule<E> = Rule {
     editions: &[row(E::Current, "Mxf", Severity::Info)],
 };
 
+/// The timing of the timed text document of a Track File that a CPL plays
+/// was not evaluated, so the ST 2067-2 §6.3.3 duration rules and the
+/// sparse timed text annex did not run on it. A coverage notice: it clears
+/// `ValidationReport::is_fully_validated`.
+pub static TimedTextTimingNotChecked: Rule<E> = Rule {
+    name: "TimedTextTimingNotChecked",
+    category: Category::Subtitle,
+    description: "The timing of the timed text document in a Track File that a CPL plays could not be evaluated, so imferno did not check that the timed text Resources last until the last moment an element of the document is active (ST 2067-2 §6.3.3: TimedTextResourceDurationShort, TimedTextActiveWithoutEnd, TimedTextNonMediaDurationShort), nor whether a timed text Sequence that shows nothing in a Segment holds one Resource there (2013, 2016 Annex E; 2020 Annex D: SparseTimedTextNotSingleResource). The timing is not evaluated when the document is not UTF-8 or not a well-formed TTML document, uses the smpte time base in discontinuous marker mode (its times are markers rather than places on a timeline), uses a time expression or timing parameter imferno cannot read, or has more than 100 000 nodes, including anonymous spans, or more than 64 levels of elements. One notice per Track File and CPL; the detail says why. A Track File whose essence is encrypted is named in EncryptedEssenceNotChecked instead. The report is not fully validated (is_fully_validated = false), and is_compliant is unaffected because nothing is known to be wrong.",
+    example: Some("Skipped the timing checks of the timed text document in 'subtitles.mxf': the time expression 'soon' cannot be read."),
+    editions: &[row(E::Current, "Mxf", Severity::Info)],
+};
+
 /// An Application validator ran, but part of the Application's requirements
 /// were not checked: what the Track Files' essence shows, or the Track
 /// Files themselves when they were not read. A coverage notice: it clears
@@ -588,6 +600,7 @@ pub static NOT_VALIDATED: &[&dyn AnyRule] = &[
     &EncryptedEssenceNotChecked,
     &CodestreamNotChecked,
     &IabFramesNotChecked,
+    &TimedTextTimingNotChecked,
     &ParseError,
     &PklParseError,
     &XmlAssetParseError,
@@ -625,6 +638,7 @@ pub static ALL: &[&dyn AnyRule] = &[
     &EncryptedEssenceNotChecked,
     &CodestreamNotChecked,
     &IabFramesNotChecked,
+    &TimedTextTimingNotChecked,
     &EssenceContainersDetected,
     &IoError,
     &UnreferencedAsset,

@@ -4312,6 +4312,9 @@
       "base": "presets/app2v2013-base",
       "description": "The App #2 2013 base package with one change: in the timed text Track File, in the essence, \"</p>\" is replaced with \"</div>\". This breaks ST 2067-2:2013 §5.4.2 (timed text document not well formed), reported as an error.",
       "expected": {
+        "also": [
+          "IMFERNO:Mxf/TimedTextTimingNotChecked"
+        ],
         "code": "ST2067-2:2013:5.4.2/TimedTextDocumentNotWellFormed",
         "severity": "Error"
       },
@@ -4325,6 +4328,9 @@
       "base": "presets/app2v2016-base",
       "description": "The App #2 2016 base package with one change: in the timed text Track File, in the essence, \"</p>\" is replaced with \"</div>\". This breaks IMSC1:1.0 §4 (document not well formed), reported as an error.",
       "expected": {
+        "also": [
+          "IMFERNO:Mxf/TimedTextTimingNotChecked"
+        ],
         "code": "IMSC1:1.0:4/DocumentNotWellFormed",
         "severity": "Error"
       },
@@ -4338,6 +4344,9 @@
       "base": "presets/app2e2020-base",
       "description": "The App #2E 2020 base package with one change: in the timed text Track File, in the essence, \"</p>\" is replaced with \"</div>\". This breaks IMSC1:1.1 §7.1 (document not well formed), reported as an error.",
       "expected": {
+        "also": [
+          "IMFERNO:Mxf/TimedTextTimingNotChecked"
+        ],
         "code": "IMSC1:1.1:7.1/DocumentNotWellFormed",
         "severity": "Error"
       },
@@ -4375,7 +4384,7 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with these changes: in the timed text Track File, an image resource \"a.png\" is added; the NamespaceURI of the File Descriptor is set to \"http://www.w3.org/ns/ttml/profile/imsc1.1/image\"; in the essence, \"<body>\" is replaced with \"<body><div><image src=\"a.png\" type=\"image/png\"/></div><!--\"; in the essence, \"</div></body>\" is replaced with \"</div>--></body>\"; the resource of Generic Stream partition 1 is set to the bytes ffd8ffe000104a464946000101. This breaks IMSC1:1.1 §9.4.5.1 (image not png), reported as an error.",
+      "description": "The App #2E 2020 base package with these changes: in the timed text Track File, an image resource \"a.png\" is added; the NamespaceURI of the File Descriptor is set to \"http://www.w3.org/ns/ttml/profile/imsc1.1/image\"; in the essence, \"<body>\" is replaced with \"<body><div><image src=\"a.png\" type=\"image/png\" begin=\"0f\" end=\"1f\"/></div><!--\"; in the essence, \"</div></body>\" is replaced with \"</div>--></body>\"; the resource of Generic Stream partition 1 is set to the bytes ffd8ffe000104a464946000101. This breaks IMSC1:1.1 §9.4.5.1 (image not png), reported as an error.",
       "expected": {
         "code": "IMSC1:1.1:9.4.5.1/ImageNotPng",
         "severity": "Error"
@@ -10435,9 +10444,48 @@
       },
       "kind": "mutation",
       "name": "mutations/st2067-2-2020/timed-text-resource-duration-short",
-      "rule": "Each Resource within a Data Essence (2013, 2016) / Timed Text (2020) Virtual Track shall have a native duration equal to or larger than the time coordinate after which no element will be active in the timeline of the underlying Track File (§6.3.3): an element of the timed text document is active after the IntrinsicDuration of the Resource.",
+      "rule": "A timed text Resource must last at least until the last moment any element of its document is active (§6.3.3). Here an element of the document is still active after the Resource's IntrinsicDuration has run out.",
       "standard": "ST 2067-2:2020",
       "title": "Timed text resource duration short"
+    },
+    {
+      "base": "presets/app2v2013-base",
+      "description": "The App #2 2013 base package with one change: in the timed text Track File, in the essence, \" end=\"3f\"\" is replaced with \"\". This goes against ST 2067-2:2013 §6.3.3 (timed text active without end); imferno reports it as a warning.",
+      "expected": {
+        "code": "ST2067-2:2013:6.3.3/TimedTextActiveWithoutEnd",
+        "severity": "Warning"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-2-2013/timed-text-active-without-end",
+      "rule": "A timed text Resource must last at least until the last moment any element of its document is active (§6.3.3). Here an element is active and never ends, so no duration of the Resource can cover it.",
+      "standard": "ST 2067-2:2013",
+      "title": "Timed text active without end"
+    },
+    {
+      "base": "presets/app2v2013-base",
+      "description": "The App #2 2013 base package with these changes: in the timed text Track File, in the essence, \"ttp:timeBase=\"media\"\" is replaced with \"ttp:timeBase=\"smpte\" ttp:markerMode=\"continuous\"\"; in the essence, \"begin=\"0f\" end=\"3f\"\" is replaced with \"begin=\"10:00:00:00\" end=\"10:00:00:03\"\". This goes against ST 2067-2:2013 §6.3.3 (timed text non media duration short); imferno reports it as a warning.",
+      "expected": {
+        "code": "ST2067-2:2013:6.3.3/TimedTextNonMediaDurationShort",
+        "severity": "Warning"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-2-2013/timed-text-non-media-duration-short",
+      "rule": "A timed text Resource must last at least until the last moment any element of its document is active (2013 §6.3.3). Here the document uses the smpte or clock time base and, with its times counted from 0, an element is still active after the Resource's IntrinsicDuration has run out.",
+      "standard": "ST 2067-2:2013",
+      "title": "Timed text non media duration short"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with these changes: in the timed text Track File, in the essence, \"begin=\"0f\" end=\"3f\"\" is replaced with \"begin=\"3f\" end=\"3f\"\"; the Resource of the SubtitlesSequence in the CPL is duplicated; the Id of Resource 1 of the SubtitlesSequence in the CPL is set to \"urn:uuid:11111111-1111-4111-8111-111111111111\"; the SourceDuration of Resource 1 of the SubtitlesSequence in the CPL is set to \"1\"; the EntryPoint of Resource 2 of the SubtitlesSequence in the CPL is set to \"1\"; the SourceDuration of Resource 2 of the SubtitlesSequence in the CPL is set to \"2\". This goes against ST 2067-2:2020 Annex D (sparse timed text not single resource); imferno reports it as a warning.",
+      "expected": {
+        "code": "ST2067-2:2020:D/SparseTimedTextNotSingleResource",
+        "severity": "Warning"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-2-2020/sparse-timed-text-not-single-resource",
+      "rule": "Where a Segment has no timed text for a Virtual Track, the Sequence of that track in the Segment should be one Resource whose asset carries no content for the length of the Segment (2013, 2016 Annex E; 2020 Annex D). Here the Sequence shows no text or image in the Segment, yet uses more than one Resource.",
+      "standard": "ST 2067-2:2020",
+      "title": "Sparse timed text not single resource"
     },
     {
       "base": "presets/app2e2020-base",

@@ -1947,18 +1947,110 @@ pub static TimedTextResourceNotTimedTextTrackFile: Rule<E> = Rule {
     ],
 };
 
-const TT_DURATION_READ: &str = "The native duration is the Resource's IntrinsicDuration in Resource edit units (ST 2067-3), taken as seconds at the Resource EditRate (else the Composition's). The time after which no element is active is read from the timed text document in the essence of the Track File, following the TTML timing model for parallel time containers: each element's begin, end and dur, offset from its parent's begin and cut off at its parent's end, in clock-time (with frames at ttp:frameRate times ttp:frameRateMultiplier) or offset-time (h, m, s, ms, f, t at ttp:tickRate). Only what the document fixes is used: an element with an end that is not given (implicit, or 'indefinite') counts from its begin only. Times are compared to the millisecond, the resolution of most timed text documents. Not checked when the document uses a seq time container, a timeBase other than media, a time expression imferno cannot read, more than 100 000 elements or more than 64 levels.";
+/// How the active intervals of a timed text document are read, for
+/// §6.3.3 and the sparse timed text annex: `ttml1` for 2013 and 2016,
+/// `ttml2` for 2020.
+macro_rules! tt_timing_read {
+    (ttml1) => {
+        "The active intervals are read from the timed text document in the essence of the Track File, following the TTML1 timing model (§10) and the SMIL semantics it refers to: in a par container (the default) each child's begin and end count from the container's begin, in a seq container from the active end of the previous timed sibling (TTML1 Annex N.2.2), and every element is cut off at its parent's end; an element with both end and dur ends at the lesser; an anonymous span (text), br, set or text-only span without an end is indefinite in a par container and zero in a seq container (§10.4); a body, div, p or other span without an end ends when its last timed child ends (endsync all), or never when one of them never does. Text that is only white space makes no anonymous span. Clock-time (with frames at ttp:frameRate times ttp:frameRateMultiplier) and offset-time (h, m, s, ms, f, t at ttp:tickRate) are read. A document whose timing is not evaluated (a time expression or timing parameter that cannot be read, the smpte time base in discontinuous marker mode, more than 100 000 nodes including anonymous spans, more than 64 levels of elements, a document that is not UTF-8 or not TTML) is named in IMFERNO:Mxf/TimedTextTimingNotChecked; an encrypted one in IMFERNO:Package/EncryptedEssenceNotChecked."
+    };
+    (ttml2) => {
+        "The active intervals are read from the timed text document in the essence of the Track File, following the TTML2 timing model (§12) and the SMIL semantics it refers to: in a par container (the default) each child's begin and end count from the container's begin, in a seq container from the active end of the previous timed sibling (TTML2 Annex I.2.2), and every element is cut off at its parent's end; an element with both end and dur ends at the lesser; an anonymous span (text), animate, audio, br, image, set or text-only span without an end is indefinite in a par container and zero in a seq container (§12.4); a body, div, p or other span without an end ends when its last timed child ends (endsync all), or never when one of them never does. Text that is only white space makes no anonymous span. Clock-time (with frames at ttp:frameRate times ttp:frameRateMultiplier) and offset-time (h, m, s, ms, f, t at ttp:tickRate) are read. A document whose timing is not evaluated (a time expression or timing parameter that cannot be read, the smpte time base in discontinuous marker mode, more than 100 000 nodes including anonymous spans, more than 64 levels of elements, a document that is not UTF-8 or not TTML) is named in IMFERNO:Mxf/TimedTextTimingNotChecked; an encrypted one in IMFERNO:Package/EncryptedEssenceNotChecked."
+    };
+}
+
+/// Which TTML each edition reaches, and from which text imferno reads it.
+macro_rules! tt_cites {
+    (2013) => {
+        "ST 2067-2:2013 cites TTML 1.0 (2010), which imferno does not hold; the TTML1 sections named here, and the wording of its Annex N, are taken from a later TTML1 edition (Third Edition, 2018). "
+    };
+    (2016) => {
+        "ST 2067-2:2016 reaches TTML1 through IMSC 1.0 (§5.4.2), which cites TTML1 Second Edition (2013); the TTML1 sections named here are those of the Third Edition (2018), which imferno reads. "
+    };
+    (2020) => {
+        "ST 2067-2:2020 reaches TTML2 through IMSC 1.1 (§5.4.2). "
+    };
+}
+
+macro_rules! tt_duration_read {
+    ($ed:tt, $ttml:tt) => {
+        concat!(tt_cites!($ed), "The native duration is the Resource's IntrinsicDuration in Resource edit units (ST 2067-3), taken as seconds at the Resource EditRate (else the Composition's). Reported when an element is active after it, in a document of the media time base (the other time bases are TimedTextNonMediaDurationShort under 2013; ST 2067-2:2016 and 2020 prohibit them through IMSC 1). An element that never ends counts here from its begin; that it never ends is TimedTextActiveWithoutEnd. Times are compared to the millisecond, the resolution of most timed text documents. ", tt_timing_read!($ttml))
+    };
+}
 
 /// A timed text Resource's IntrinsicDuration ends before the last element of its document (§6.3.3).
 pub static TimedTextResourceDurationShort: Rule<E> = Rule {
     name: "TimedTextResourceDurationShort",
     category: Category::Subtitle,
-    description: "Each Resource within a Data Essence (2013, 2016) / Timed Text (2020) Virtual Track shall have a native duration equal to or larger than the time coordinate after which no element will be active in the timeline of the underlying Track File (§6.3.3): an element of the timed text document is active after the IntrinsicDuration of the Resource.",
+    description: "A timed text Resource must last at least until the last moment any element of its document is active (§6.3.3). Here an element of the document is still active after the Resource's IntrinsicDuration has run out.",
     example: Some("A SubtitlesSequence Resource with IntrinsicDuration 240 at 24/1 (10 s) whose document has <p begin=\"9s\" end=\"12s\">"),
     editions: &[
-        checked(E::V2013, "6.3.3", Shall).interpret(TT_DURATION_READ, None),
-        checked(E::V2016, "6.3.3", Shall).interpret(TT_DURATION_READ, None),
-        checked(E::V2020, "6.3.3", Shall).interpret(TT_DURATION_READ, None),
+        checked(E::V2013, "6.3.3", Shall).interpret(tt_duration_read!(2013, ttml1), None),
+        checked(E::V2016, "6.3.3", Shall).interpret(tt_duration_read!(2016, ttml1), None),
+        checked(E::V2020, "6.3.3", Shall).interpret(tt_duration_read!(2020, ttml2), None),
+    ],
+};
+
+macro_rules! tt_open_read {
+    ($ed:tt, $ttml:tt) => {
+        concat!(tt_cites!($ed), "Reported when an element of the body is active and its end, given or implicit, never comes: then there is no time after which the document is inactive, and no duration of the Resource covers it. The element named is the first such element that shows content (text or an image); else the first such leaf that shows none (br, set and the like); else the deepest such container. Reported once per Track File and Resource. ", tt_timing_read!($ttml))
+    };
+}
+
+/// Why TimedTextActiveWithoutEnd is a Warning, per edition.
+macro_rules! tt_open_contested {
+    ($annex:literal) => {
+        concat!("Contested: ", $annex, " lets the document processing context limit the media times over which a document is active, and a Resource can be read as that limit, so that an element without an end ends with the Resource; read literally, §6.3.3 finds no time after which such an element is inactive.")
+    };
+}
+
+/// An element of a timed text document is active and never ends (§6.3.3).
+pub static TimedTextActiveWithoutEnd: Rule<E> = Rule {
+    name: "TimedTextActiveWithoutEnd",
+    category: Category::Subtitle,
+    description: "A timed text Resource must last at least until the last moment any element of its document is active (§6.3.3). Here an element is active and never ends, so no duration of the Resource can cover it.",
+    example: Some("A timed text document whose body is <div><p>text</p></div>: the text has no end in a parallel container, so it is active indefinitely"),
+    editions: &[
+        checked(E::V2013, "6.3.3", Shall).severity(Severity::Warning).reason(tt_open_contested!("Annex N.2.3 of the later TTML1 editions (the TTML 1.0 of 2010 that ST 2067-2:2013 cites is not at hand)")).interpret(tt_open_read!(2013, ttml1), None),
+        checked(E::V2016, "6.3.3", Shall).severity(Severity::Warning).reason(tt_open_contested!("TTML1 Annex N.2.3 (TTML1 through IMSC 1.0)")).interpret(tt_open_read!(2016, ttml1), None),
+        checked(E::V2020, "6.3.3", Shall).severity(Severity::Warning).reason(tt_open_contested!("TTML2 Annex I.2.3 (TTML2 through IMSC 1.1)")).interpret(tt_open_read!(2020, ttml2), None),
+    ],
+};
+
+const TT_NON_MEDIA_READ: &str = concat!(tt_cites!(2013), "For a document of the smpte or clock time base (ST 2052-1:2010 leaves ttp:timeBase to TTML 1.0). The time coordinates are taken literally, with coordinate 0 the native start point. smpte: the clock-time expressions are ST 12-1 time codes on the synthetic SMPTE time base of TTML1 Annex N.3, frames counted at ttp:frameRate less those ttp:dropMode drops, over the effective frame rate; offset-time and fractions of seconds are not defined under smpte and are not read. Without a ttp:markerMode the mode is continuous, the default of TTML 1.0 (2010), which ST 2067-2:2013 cites (later TTML1 editions changed the default to discontinuous). In discontinuous marker mode the times are markers with no place on a timeline, and the document is not checked (IMFERNO:Mxf/TimedTextTimingNotChecked). clock: the times are seconds of the day (TTML1 Annex N.1) and absolute: §10.4 makes them wall-clock times and the Annex N.1 relation has no reference begin, so a begin or end is a time of day whatever its parent, while a dur counts from the element's begin; frames are not defined and are not read. The native duration and the comparison are as for TimedTextResourceDurationShort. ", tt_timing_read!(ttml1));
+
+/// Why TimedTextNonMediaDurationShort is a Warning.
+const TT_NON_MEDIA_CONTESTED: &str = "Contested: TTML1 relates smpte and clock times to the media only through the document processing context (Annex N, in the wording of the later TTML1 editions; the TTML 1.0 of 2010 that ST 2067-2:2013 cites is not at hand), and a document that starts at a time code such as 10:00:00:00, or at a time of day, can be read as meant relative to the Resource; read literally, §6.3.3 puts the native start point at coordinate 0.";
+
+/// A timed text document of the smpte or clock time base has an element active after the Resource's native duration (2013 §6.3.3).
+pub static TimedTextNonMediaDurationShort: Rule<E> = Rule {
+    name: "TimedTextNonMediaDurationShort",
+    category: Category::Subtitle,
+    description: "A timed text Resource must last at least until the last moment any element of its document is active (2013 §6.3.3). Here the document uses the smpte or clock time base and, with its times counted from 0, an element is still active after the Resource's IntrinsicDuration has run out.",
+    example: Some("A SubtitlesSequence Resource of 10 s whose document has ttp:timeBase=\"smpte\" and <p begin=\"10:00:00:00\" end=\"10:00:02:00\">"),
+    editions: &[
+        checked(E::V2013, "6.3.3", Shall).severity(Severity::Warning).reason(TT_NON_MEDIA_CONTESTED).interpret(TT_NON_MEDIA_READ, None),
+        absent(E::V2016).verified().interpret("ST 2067-2:2016 §5.4.2 requires IMSC 1.0, which prohibits the smpte and clock time bases (TimedTextImscProhibitedParameter); a media document is TimedTextResourceDurationShort.", None),
+        absent(E::V2020).verified().interpret("ST 2067-2:2020 §5.4.2 requires IMSC 1.1, which prohibits the smpte and clock time bases (TimedTextImscProhibitedParameter); a media document is TimedTextResourceDurationShort.", None),
+    ],
+};
+
+macro_rules! sparse_read {
+    ($ed:tt, $ttml:tt) => {
+        concat!(tt_cites!($ed), "Within each Segment, the Resources of each timed text Sequence (the Table 14 Sequences, by Segment and TrackId) are compared with the documents of the Track Files they reference: a Resource plays the region of its document from EntryPoint for SourceDuration (default: IntrinsicDuration less EntryPoint) edit units, taken as seconds at its EditRate. Content is text (an anonymous span), an image, or a div with a background image, while it is active. Reported when the Sequence has more than one Resource and none of them plays content: the annex recommends one Resource there, whose asset carries no content for the length of the Segment. A Sequence is not judged when a Resource's Track File is not in the package (as in a supplemental package), or its document was not evaluated (as for TimedTextResourceDurationShort; under 2016 and 2020 also a document of a time base other than media). ", tt_timing_read!($ttml))
+    };
+}
+
+/// A Segment's timed text Sequence plays no content but has more than one Resource (2013, 2016 Annex E; 2020 Annex D).
+pub static SparseTimedTextNotSingleResource: Rule<E> = Rule {
+    name: "SparseTimedTextNotSingleResource",
+    category: Category::Subtitle,
+    description: "Where a Segment has no timed text for a Virtual Track, the Sequence of that track in the Segment should be one Resource whose asset carries no content for the length of the Segment (2013, 2016 Annex E; 2020 Annex D). Here the Sequence shows no text or image in the Segment, yet uses more than one Resource.",
+    example: Some("A Segment whose SubtitlesSequence has two Resources, each playing a stretch of its document in which no paragraph is active"),
+    editions: &[
+        checked(E::V2013, "E", Should).interpret(sparse_read!(2013, ttml1), None),
+        checked(E::V2016, "E", Should).interpret(sparse_read!(2016, ttml1), None),
+        checked(E::V2020, "D", Should).interpret(sparse_read!(2020, ttml2), None),
     ],
 };
 
@@ -2345,6 +2437,9 @@ pub static ALL: &[&dyn AnyRule] = &[
     &AudioResourceNotAudioTrackFile,
     &TimedTextResourceNotTimedTextTrackFile,
     &TimedTextResourceDurationShort,
+    &TimedTextActiveWithoutEnd,
+    &TimedTextNonMediaDurationShort,
+    &SparseTimedTextNotSingleResource,
     &FrameIntegrityMicMissing,
     &FrameIntegrityPlaintextOffset,
     &EssenceDescriptorSampleRateMissing,

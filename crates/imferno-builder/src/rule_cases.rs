@@ -613,6 +613,20 @@ pub const COMPANIONS: &[(&str, &[&str])] = &[
         "ST429-9:2014:6.4/ChunkCountNotOne",
         &["IMFERNO:Package/ChunksNotJoined"],
     ),
+    // A document that is not well-formed XML: its timing is not
+    // evaluated either.
+    (
+        "ST2067-2:2013:5.4.2/TimedTextDocumentNotWellFormed",
+        &["IMFERNO:Mxf/TimedTextTimingNotChecked"],
+    ),
+    (
+        "IMSC1:1.0:4/DocumentNotWellFormed",
+        &["IMFERNO:Mxf/TimedTextTimingNotChecked"],
+    ),
+    (
+        "IMSC1:1.1:7.1/DocumentNotWellFormed",
+        &["IMFERNO:Mxf/TimedTextTimingNotChecked"],
+    ),
     (
         "ST377-1:2011:6.1.1/NotMxf",
         &["IMFERNO:Mxf/TrackFileIdentityNotValidated"],
@@ -2124,7 +2138,7 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     m("IMSC1:1.1:9.4.5.1/ImageNotPng", E, &[
         ("trackfile/timed-text/timed_text_resource", "image a.png"),
         IMSC1_1_IMAGE,
-        ("trackfile/timed-text/essence", "replace:<body>=><body><div><image src=\"a.png\" type=\"image/png\"/></div><!--"),
+        ("trackfile/timed-text/essence", "replace:<body>=><body><div><image src=\"a.png\" type=\"image/png\" begin=\"0f\" end=\"1f\"/></div><!--"),
         ("trackfile/timed-text/essence", "replace:</div></body>=></div>--></body>"),
         ("trackfile/timed-text/generic_stream/0", "hex:ffd8ffe000104a464946000101"),
     ])
@@ -3140,6 +3154,25 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     // A timed text Resource 27 frames shorter than the paragraph of its
     // document.
     m("ST2067-2:2020:6.3.3/TimedTextResourceDurationShort", E, &[("trackfile/timed-text/essence", "replace:end=\"3f\"=>end=\"30f\"")]),
+    // The paragraph has no end: its text is active indefinitely. Under
+    // 2013, which has no IMSC rule on untimed content.
+    on(APP2_2013, "ST2067-2:2013:6.3.3/TimedTextActiveWithoutEnd", W, &[("trackfile/timed-text/essence", "replace: end=\"3f\"=>")]),
+    // A document of the smpte time base whose paragraph runs from time
+    // code 10:00:00:00: 10 hours past the 3-frame Resource, read from 0.
+    on(APP2_2013, "ST2067-2:2013:6.3.3/TimedTextNonMediaDurationShort", W, &[
+        ("trackfile/timed-text/essence", "replace:ttp:timeBase=\"media\"=>ttp:timeBase=\"smpte\" ttp:markerMode=\"continuous\""),
+        ("trackfile/timed-text/essence", "replace:begin=\"0f\" end=\"3f\"=>begin=\"10:00:00:00\" end=\"10:00:00:03\""),
+    ]),
+    // The subtitles track plays two Resources, frame 0 and frames 1 to 2
+    // of a document whose only paragraph is never active.
+    m("ST2067-2:2020:D/SparseTimedTextNotSingleResource", W, &[
+        ("trackfile/timed-text/essence", "replace:begin=\"0f\" end=\"3f\"=>begin=\"3f\" end=\"3f\""),
+        ("cpl/0/Resource#2", "duplicate"),
+        ("cpl/0/Id#11", "text:urn:uuid:11111111-1111-4111-8111-111111111111"),
+        ("cpl/0/SourceDuration#2", "text:1"),
+        ("cpl/0/EntryPoint#3", "text:1"),
+        ("cpl/0/SourceDuration#3", "text:2"),
+    ]),
     // A font of the older media type, used by the document.
     m("ST2067-2:2020:5.4.6/FontMediaTypeLegacy", I, &[
         ("trackfile/timed-text/timed_text_resource", "font JetBrains Mono as application/x-font-opentype"),

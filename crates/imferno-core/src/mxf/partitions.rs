@@ -1200,9 +1200,20 @@ pub fn check_wave_clip_lengths<R: Read + Seek>(
     spec_ed: St2067_2Edition,
     block_align: Option<u64>,
 ) -> Vec<ValidationIssue> {
-    let Some(klvs) = essence_klvs(r) else {
-        return Vec::new();
-    };
+    match essence_klvs(r) {
+        Some(klvs) => wave_clip_length_issues(&klvs, path, spec_ed, block_align),
+        None => Vec::new(),
+    }
+}
+
+/// [`check_wave_clip_lengths`] on the essence KLV items `klvs` already
+/// read from the file.
+pub fn wave_clip_length_issues(
+    klvs: &[EssenceKlv],
+    path: &Path,
+    spec_ed: St2067_2Edition,
+    block_align: Option<u64>,
+) -> Vec<ValidationIssue> {
     // A sound element of the MXF Generic Container (ST 382 §6.5: item
     // type 16h), and of it a Wave Clip-Wrapped Element (byte 15 02h).
     let sound = |k: &[u8; 16]| {

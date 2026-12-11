@@ -5964,6 +5964,30 @@ mod tests {
         );
     }
 
+    /// ST 2067-20 §6.1.2.4.1 on the CPL's copy of the descriptor, a
+    /// warning in both editions.
+    #[test]
+    fn app2_warns_j2k_sub_descriptor_missing() {
+        let cpl = cpl_with_rgba_descriptor(ColorPrimaries::Bt709, TransferCharacteristic::Bt709);
+        for (issues, code) in [
+            (
+                App2_2013.validate_cpl(&cpl),
+                "ST2067-20:2013:6.1.2.4.1/Jpeg2000SubDescriptor",
+            ),
+            (
+                App2_2016.validate_cpl(&cpl),
+                "ST2067-20:2016:6.1.2.4.1/Jpeg2000SubDescriptor",
+            ),
+        ] {
+            assert!(
+                issues
+                    .iter()
+                    .any(|i| i.code == code && i.severity == Severity::Warning),
+                "{issues:#?}"
+            );
+        }
+    }
+
     #[test]
     fn app2e_sampled_x_offset_non_zero() {
         let mut cpl = cpl_with_cdci_descriptor(

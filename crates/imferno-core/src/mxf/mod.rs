@@ -98,6 +98,8 @@ pub(crate) mod ttml_imsc;
 /// A bounded reading of the TTML timing model: when the last element of a
 /// timed text document stops being active (ST 2067-2 §6.3.3).
 pub mod ttml_timing;
+/// ST 382 rules on Wave PCM Audio Track Files.
+pub mod wave;
 
 /// Scans of the essence of a Track File item by item (the KLV walks), which
 /// read a little of every edit unit. Off for a large file read by random

@@ -4741,10 +4741,24 @@ mod image_item_tests {
                 .contains("is a PictureDescriptor"));
             assert!(!issues(e, HT_CPL).iter().any(|i| i.code == code));
         }
-        for e in [App2EEdition::V2014, App2EEdition::V2016] {
-            assert!(!issues(e, &generic)
-                .iter()
-                .any(|i| i.code.ends_with("/DescriptorNotCdciOrRgba")));
+        // 2014 and 2016 report it as the ST 2067-20 rule they apply
+        // (§6.1.2), not as their own.
+        for (e, code) in [
+            (
+                App2EEdition::V2014,
+                "ST2067-20:2013:6.1.2/DescriptorNotCdciOrRgba",
+            ),
+            (
+                App2EEdition::V2016,
+                "ST2067-20:2016:6.1.2/DescriptorNotCdciOrRgba",
+            ),
+        ] {
+            let codes: Vec<String> = issues(e, &generic)
+                .into_iter()
+                .map(|i| i.code)
+                .filter(|c| c.ends_with("/DescriptorNotCdciOrRgba"))
+                .collect();
+            assert_eq!(codes, [code], "{e:?}");
         }
         // A MultipleDescriptor around one RGBA descriptor is read as that
         // one, as in the Track File.

@@ -186,14 +186,7 @@ pub fn check_audio_mca(
         extract_field(regxml, "ChannelCount").and_then(|c| c.trim().parse::<u32>().ok());
     let channel_labels = count_elements(regxml, "AudioChannelLabelSubDescriptor");
     let soundfield_count = count_elements(regxml, "SoundfieldGroupLabelSubDescriptor");
-    let adm_channel_assignment = extract_field(regxml, "ChannelAssignment")
-        .as_deref()
-        .map(str::trim)
-        .and_then(parse_ul_bytes)
-        .is_some_and(|b| b[8..13] == [0x04, 0x02, 0x02, 0x10, 0x05]);
-    let is_adm_audio = regxml.contains("ADMSoundfieldGroupLabelSubDescriptor")
-        || regxml.contains("ADMAudioMetadataSubDescriptor")
-        || adm_channel_assignment;
+    let is_adm_audio = is_adm_audio(regxml);
 
     if !is_adm_audio {
         // §5.3.6.2 — Mode B: number of AudioChannelLabelSubDescriptors
@@ -591,6 +584,20 @@ pub(crate) struct AudioEssenceSummary {
     pub(crate) labels: Vec<(McaLabelKind, Option<String>)>,
 }
 
+/// Whether `regxml` is the header metadata of an ST 2067-204 ADM Audio
+/// Track File: ADM sub-descriptors, or a ChannelAssignment that is the ST
+/// 2131 ADM audio-labeling framework label (bytes 9 to 13 04.02.02.10.05).
+pub(crate) fn is_adm_audio(regxml: &str) -> bool {
+    let adm_channel_assignment = extract_field(regxml, "ChannelAssignment")
+        .as_deref()
+        .map(str::trim)
+        .and_then(parse_ul_bytes)
+        .is_some_and(|b| b[8..13] == [0x04, 0x02, 0x02, 0x10, 0x05]);
+    regxml.contains("ADMSoundfieldGroupLabelSubDescriptor")
+        || regxml.contains("ADMAudioMetadataSubDescriptor")
+        || adm_channel_assignment
+}
+
 /// The [`AudioEssenceSummary`] of a WAVE PCM audio track file (Wave or
 /// AES3 Audio Essence Descriptor; `None` for
 /// any other essence, including IAB and MGA audio).
@@ -869,6 +876,54 @@ fn check_st377_4_label_items(
     let loc = |l: &McaLabel| Location::mxf_set(path, l.set());
     let mut seen: Vec<String> = Vec::new();
     let mut reported: Vec<String> = Vec::new();
+    // §6.3 Table 3: the MCA Label Dictionary ID and the MCA Tag Symbol are
+    // required on every label (Tables 4 to 6 take them in). The IAB label
+    // is ST 2067-201's (MCALabelDictionaryIDMissing, MCATagSymbolMissing
+    // there).
+    for (item, rule, what) in [
+        (
+            "MCALabelDictionaryID",
+            &st377_4::MCALabelDictionaryIDMissing,
+            "Dictionary ID",
+        ),
+        ("MCATagSymbol", &st377_4::MCATagSymbolMissing, "Tag Symbol"),
+    ] {
+        let without: Vec<&McaLabel> = labels
+            .iter()
+            .copied()
+            .filter(|l| l.kind != McaLabelKind::IabSoundfield && l.field(item).is_none())
+            .collect();
+        let Some(first) = without.first() else {
+            continue;
+        };
+        let mut named: Vec<String> = without.iter().take(5).map(|l| l.describe()).collect();
+        if without.len() > 5 {
+            named.push(format!("and {} more", without.len() - 5));
+        }
+        let message = if without.len() == 1 {
+            format!("An audio label of this track file has no MCA {what}.")
+        } else {
+            format!(
+                "{} audio labels of this track file have no MCA {what}.",
+                without.len()
+            )
+        };
+        issues.push(
+            ValidationIssue::from_rule(rule, st377_4, message)
+                .with_detail(format!(
+                    "MXF {} carries {} without an {item}: {}. ST 377-4 §6.3 Table 3 requires \
+                     it on every MCA label sub-descriptor.",
+                    path.display(),
+                    if without.len() == 1 {
+                        "one label".to_string()
+                    } else {
+                        format!("{} labels", without.len())
+                    },
+                    named.join(", "),
+                ))
+                .with_location(loc(first)),
+        );
+    }
     for label in labels {
         match label.field("MCALinkID") {
             None => issues.push(
@@ -1591,12 +1646,11 @@ fn check_table8(
                     continue;
                 }
                 let want = format!("{}{symbol}", symbol_prefix(kind));
-                let sym = l.field("MCATagSymbol");
-                if sym.as_deref() != Some(want.as_str()) {
+                // An absent Tag Symbol is ST 377-4 MCATagSymbolMissing.
+                if let Some(sym) = l.field("MCATagSymbol").filter(|s| *s != want) {
                     problems.push(format!(
-                        "{}: MCATagSymbol {} for {ul}; Table 8 gives '{want}'",
+                        "{}: MCATagSymbol '{sym}' for {ul}; Table 8 gives '{want}'",
                         l.describe(),
-                        sym.map_or("absent".to_string(), |s| format!("'{s}'"))
                     ));
                 }
                 let tag_name = l.field("MCATagName");
@@ -1631,6 +1685,11 @@ fn check_table8(
         .iter()
         .filter(|l| l.kind == McaLabelKind::AudioChannel)
     {
+        // A channel without a Dictionary ID says nothing of what channel it
+        // is; ST 377-4 MCALabelDictionaryIDMissing reports it.
+        let Some(ul) = ch.field("MCALabelDictionaryID") else {
+            continue;
+        };
         let symbol = match entry(ch) {
             St2067_8Label::Listed {
                 kind: McaLabelKind::AudioChannel,
@@ -1674,12 +1733,10 @@ fn check_table8(
             None => {
                 stray.get_or_insert(ch);
                 strays.push(format!(
-                    "channel {} ({}, which neither ST 2067-8 nor ST 428-12 lists as a channel) \
+                    "channel {}{ul}, which neither ST 2067-8 nor ST 428-12 lists as a channel, \
                      references soundfield group {group_symbol}",
                     ch.field("MCATagSymbol")
-                        .map_or("without MCATagSymbol".to_string(), |s| format!("'{s}'")),
-                    ch.field("MCALabelDictionaryID")
-                        .unwrap_or_else(|| "no MCALabelDictionaryID".to_string())
+                        .map_or(String::new(), |s| format!("'{s}' ")),
                 ));
             }
         }
@@ -3069,12 +3126,17 @@ mod tests {
     const CH1: &str = "urn:uuid:bc2418a9-4652-4fde-a24c-60e7ddc0d9e5";
     const CH2: &str = "urn:uuid:11372bc6-a0b7-49f7-b9a9-056f3baaf79f";
 
+    /// An MCA Label Dictionary ID outside the ST 2067-8 range, which no
+    /// table rule compares.
+    const DICT: &str = "urn:smpte:ul:060e2b34.0401010d.0f010101.00000000";
+
     fn chan(link: &str, id: u32, sym: &str) -> String {
         let id = id.to_string();
         label(
             "AudioChannelLabelSubDescriptor",
             &[
                 ("MCALinkID", link),
+                ("MCALabelDictionaryID", DICT),
                 ("MCATagSymbol", sym),
                 ("MCATagName", sym),
                 ("SoundfieldGroupLinkID", SG),
@@ -3084,15 +3146,18 @@ mod tests {
     }
 
     fn sg(link: &str, extra: &[(&str, &str)]) -> String {
-        let mut items = vec![
-            ("MCALinkID", link),
+        let mut items = vec![("MCALinkID", link)];
+        if !extra.iter().any(|(k, _)| *k == "MCALabelDictionaryID") {
+            items.push(("MCALabelDictionaryID", DICT));
+        }
+        items.extend_from_slice(&[
             ("MCATagSymbol", "sgST"),
             ("MCATagName", "Standard Stereo"),
             ("MCATitle", "T"),
             ("MCATitleVersion", "V"),
             ("MCAAudioContentKind", "PRM"),
             ("MCAAudioElementKind", "FCMP"),
-        ];
+        ]);
         items.extend_from_slice(extra);
         label("SoundfieldGroupLabelSubDescriptor", &items)
     }
@@ -3104,6 +3169,7 @@ mod tests {
     fn full_gosg() -> String {
         gosg(&[
             ("MCALinkID", GG),
+            ("MCALabelDictionaryID", DICT),
             ("MCATagSymbol", "ggMPg"),
             ("MCATagName", "Main Program"),
             ("MCATitle", "T"),
@@ -3233,6 +3299,101 @@ mod tests {
         );
         let issues = check_audio_mca(&xml, Path::new("/synth.mxf"), St2067_2Edition::V2016);
         assert!(has(&issues, "MCALinkIDMissing"), "{:#?}", codes(&issues));
+    }
+
+    /// ST 377-4 §6.3 Table 3 (2012 and 2021): every label carries an MCA
+    /// Label Dictionary ID and an MCA Tag Symbol; one finding per item,
+    /// naming at most five labels.
+    #[test]
+    fn st377_4_labels_carry_a_dictionary_id_and_a_tag_symbol() {
+        let without = |item: &str, s: String| {
+            s.replace(&format!("<ns2:{item}>"), "<ns2:X>")
+                .replace(&format!("</ns2:{item}>"), "</ns2:X>")
+        };
+        let xml = wave(
+            2,
+            &[
+                without("MCALabelDictionaryID", chan(CH1, 1, "chL")),
+                chan(CH2, 2, "chR"),
+                without("MCATagSymbol", sg(SG, &[])),
+            ],
+        );
+        for (four, ed) in [
+            (St377_4Edition::V2012, "2012"),
+            (St377_4Edition::V2021, "2021"),
+        ] {
+            let issues =
+                super::check_audio_mca(&xml, Path::new("/synth.mxf"), St2067_2Edition::V2020, four);
+            let found: Vec<(String, String)> = issues
+                .iter()
+                .filter(|i| {
+                    i.code.contains("/MCALabelDictionaryIDMissing")
+                        || i.code.contains("/MCATagSymbolMissing")
+                })
+                .map(|i| (i.code.clone(), i.message.clone()))
+                .collect();
+            assert_eq!(
+                found,
+                [
+                    (
+                        format!("ST377-4:{ed}:6.3/MCALabelDictionaryIDMissing"),
+                        "An audio label of this track file has no MCA Dictionary ID.".to_string()
+                    ),
+                    (
+                        format!("ST377-4:{ed}:6.3/MCATagSymbolMissing"),
+                        "An audio label of this track file has no MCA Tag Symbol.".to_string()
+                    ),
+                ],
+                "{issues:#?}"
+            );
+        }
+        // Seven channels without one: one finding, five named.
+        let chans: Vec<String> = (1..=7)
+            .map(|n| {
+                without(
+                    "MCALabelDictionaryID",
+                    chan(
+                        &format!("urn:uuid:00000000-0000-4000-8000-00000000000{n}"),
+                        n,
+                        &format!("ch{n}"),
+                    ),
+                )
+            })
+            .chain([sg(SG, &[])])
+            .collect();
+        let issues = check_audio_mca(
+            &wave(7, &chans),
+            Path::new("/synth.mxf"),
+            St2067_2Edition::V2020,
+        );
+        let hits: Vec<&ValidationIssue> = issues
+            .iter()
+            .filter(|i| i.code == "ST377-4:2012:6.3/MCALabelDictionaryIDMissing")
+            .collect();
+        assert_eq!(hits.len(), 1, "{issues:#?}");
+        assert!(hits[0].full_text().contains("and 2 more"), "{hits:#?}");
+        assert!(hits[0].message.starts_with("7 audio labels"), "{hits:#?}");
+        // A soundfield group label without a Tag Symbol, under 2021.
+        let xml = wave(
+            2,
+            &[
+                chan(CH1, 1, "chL"),
+                chan(CH2, 2, "chR"),
+                without("MCATagSymbol", sg(SG, &[])),
+            ],
+        );
+        let issues = super::check_audio_mca(
+            &xml,
+            Path::new("/synth.mxf"),
+            St2067_2Edition::V2020,
+            St377_4Edition::V2021,
+        );
+        assert!(
+            issues
+                .iter()
+                .any(|i| i.code == "ST377-4:2021:6.3/MCATagSymbolMissing"),
+            "{issues:#?}"
+        );
     }
 
     /// R17 (working-group issue #44): a GoSG on PCM audio is allowed and
@@ -4045,6 +4206,57 @@ mod tests {
             let other = new_codes(&other, ed);
             assert!(other.iter().any(|c| c == code), "{other:?}");
             assert_eq!(new_codes(&outside, ed), [code]);
+        }
+    }
+
+    /// A label without an MCA Label Dictionary ID or an MCA Tag Symbol is
+    /// ST 377-4's finding (MCALabelDictionaryIDMissing,
+    /// MCATagSymbolMissing) only: the Table 8 and Table 3 checks of ST
+    /// 2067-2 §5.3.6.6 skip what is absent.
+    #[test]
+    fn absent_label_items_are_reported_by_st377_4_only() {
+        let labels = |xml: &str, ed: St2067_2Edition| -> Vec<String> {
+            codes_of(xml, ed)
+                .into_iter()
+                .filter(|c| {
+                    ["Table8", "NotMember", "Missing"]
+                        .iter()
+                        .any(|n| c.contains(n))
+                })
+                .collect()
+        };
+        let good = wave_items("");
+        // A channel without a Dictionary ID, linked to the listed Dual Mono
+        // group.
+        let no_dict = good.replace(
+            "<ns2:MCALabelDictionaryID>urn:smpte:ul:060e2b34.0401010d.03020120.01000000\
+             </ns2:MCALabelDictionaryID>",
+            "",
+        );
+        assert_ne!(no_dict, good);
+        // A listed channel, and a listed group, without a Tag Symbol.
+        let no_symbol = good.replace("<ns2:MCATagSymbol>chM1</ns2:MCATagSymbol>", "");
+        assert_ne!(no_symbol, good);
+        let group_no_symbol = good.replace("<ns2:MCATagSymbol>sgDM</ns2:MCATagSymbol>", "");
+        assert_ne!(group_no_symbol, good);
+        for ed in [
+            St2067_2Edition::V2013,
+            St2067_2Edition::V2016,
+            St2067_2Edition::V2020,
+        ] {
+            assert!(labels(&good, ed).is_empty(), "{:?}", labels(&good, ed));
+            assert_eq!(
+                labels(&no_dict, ed),
+                ["ST377-4:2012:6.3/MCALabelDictionaryIDMissing"]
+            );
+            assert_eq!(
+                labels(&no_symbol, ed),
+                ["ST377-4:2012:6.3/MCATagSymbolMissing"]
+            );
+            assert_eq!(
+                labels(&group_no_symbol, ed),
+                ["ST377-4:2012:6.3/MCATagSymbolMissing"]
+            );
         }
     }
 

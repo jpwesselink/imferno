@@ -89,6 +89,8 @@ export declare const codes: {
   };
   readonly ST377_4: {
     readonly MCALinkIDMissing: "ST377-4/MCALinkIDMissing";
+    readonly MCALabelDictionaryIDMissing: "ST377-4/MCALabelDictionaryIDMissing";
+    readonly MCATagSymbolMissing: "ST377-4/MCATagSymbolMissing";
     readonly SoundfieldGroupLinkIDMismatch: "ST377-4/SoundfieldGroupLinkIDMismatch";
     readonly MCALinkIDNotUnique: "ST377-4/MCALinkIDNotUnique";
     readonly MCATagSymbolSyntax: "ST377-4/MCATagSymbolSyntax";
@@ -103,9 +105,18 @@ export declare const codes: {
     readonly AdditionalLanguageAttributesWithoutLanguages: "ST377-4/AdditionalLanguageAttributesWithoutLanguages";
     readonly AdditionalLanguageAttributesCount: "ST377-4/AdditionalLanguageAttributesCount";
   };
+  readonly ST382: {
+    readonly SoundTrackPerStream: "ST382/SoundTrackPerStream";
+    readonly WaveElementNumber: "ST382/WaveElementNumber";
+    readonly WaveClipShorterThanTrack: "ST382/WaveClipShorterThanTrack";
+    readonly SampleRateNotAudioSamplingRate: "ST382/SampleRateNotAudioSamplingRate";
+  };
   readonly ST429_6: {
     readonly EncryptedContainerLabelMissing: "ST429-6/EncryptedContainerLabelMissing";
     readonly FileDescriptorContainerEncrypted: "ST429-6/FileDescriptorContainerEncrypted";
+    readonly PlaintextContainerLabelListed: "ST429-6/PlaintextContainerLabelListed";
+    readonly FileDescriptorContainerNotSource: "ST429-6/FileDescriptorContainerNotSource";
+    readonly CryptographicKeyIdNotUuid: "ST429-6/CryptographicKeyIdNotUuid";
     readonly CryptographicFrameworkLabelMissing: "ST429-6/CryptographicFrameworkLabelMissing";
     readonly CryptographicContextMissing: "ST429-6/CryptographicContextMissing";
     readonly CipherAlgorithmNotListed: "ST429-6/CipherAlgorithmNotListed";
@@ -513,6 +524,16 @@ export declare const codes: {
     readonly FrameNotOneCodestream: "ST2067-20/FrameNotOneCodestream";
     readonly CodestreamSubDescriptorMismatch: "ST2067-20/CodestreamSubDescriptorMismatch";
     readonly ComponentDepthValue: "ST2067-20/ComponentDepthValue";
+    readonly WrappingNotP1: "ST2067-20/WrappingNotP1";
+    readonly WrappingNotI1: "ST2067-20/WrappingNotI1";
+    readonly PictureElementNumber: "ST2067-20/PictureElementNumber";
+    readonly DescriptorNotCdciOrRgba: "ST2067-20/DescriptorNotCdciOrRgba";
+    readonly Jpeg2000SubDescriptorMissing: "ST2067-20/Jpeg2000SubDescriptorMissing";
+    readonly InterlacedLinesOdd: "ST2067-20/InterlacedLinesOdd";
+    readonly Sampling444: "ST2067-20/Sampling444";
+    readonly Sampling422: "ST2067-20/Sampling422";
+    readonly ComponentOrder: "ST2067-20/ComponentOrder";
+    readonly RgbaDescriptorSubsampled: "ST2067-20/RgbaDescriptorSubsampled";
   };
   readonly ST2067_21: {
     readonly ColorSystem: "ST2067-21/ColorSystem";
@@ -593,6 +614,7 @@ export declare const codes: {
     readonly ComponentDepthValue: "ST2067-21/ComponentDepthValue";
     readonly WrappingNotP1: "ST2067-21/WrappingNotP1";
     readonly WrappingNotI1: "ST2067-21/WrappingNotI1";
+    readonly PictureElementNumber: "ST2067-21/PictureElementNumber";
     readonly Jpeg2000SubDescriptorMissing: "ST2067-21/Jpeg2000SubDescriptorMissing";
     readonly DescriptorNotCdciOrRgba: "ST2067-21/DescriptorNotCdciOrRgba";
     readonly Sampling444: "ST2067-21/Sampling444";

@@ -1,0 +1,50 @@
+format = 5
+name = "wrapping-not-i1"
+case = "mutations/st2067-20-2016/wrapping-not-i1"
+seed = 2
+description = "The App #2 2016 base package with these changes: in the picture Track File, the picture is built interlaced: each frame two fields of half its height, each field a JPEG 2000 codestream in an essence element of its own (ST 422 I1 wrapping); the edit rate is set to 25/1; in the audio Track File, the edit rate is set to 25/1; in the timed text Track File, the edit rate is set to 25/1; in the picture Track File, the ContainerFormat of the File Descriptor is set to the UL 060e2b34.0401010d.0d010301.020c0600; the essence containers are set to the UL 060e2b34.0401010d.0d010301.020c0600; the EssenceContainers of the Preface is set to a batch of one UL, 060e2b34.0401010d.0d010301.020c0600. This breaks ST 2067-20:2016 §6.1.2 (wrapping not i 1), reported as an error."
+expect = "ST2067-20:2016:6.1.2/WrappingNotI1 Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2016"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/layout"
+value = "interlaced"
+
+[[mutation]]
+target = "trackfile/picture/rate"
+value = "25/1"
+
+[[mutation]]
+target = "trackfile/audio/rate"
+value = "25/1"
+
+[[mutation]]
+target = "trackfile/timed-text/rate"
+value = "25/1"
+
+[[mutation]]
+target = "trackfile/picture/item/descriptor/ContainerFormat"
+value = "hex:060e2b340401010d0d010301020c0600"
+
+[[mutation]]
+target = "trackfile/picture/essence_containers"
+value = "urn:smpte:ul:060e2b34.0401010d.0d010301.020c0600"
+
+[[mutation]]
+target = "trackfile/picture/item/Preface/EssenceContainers"
+value = "hex:0000000100000010060e2b340401010d0d010301020c0600"

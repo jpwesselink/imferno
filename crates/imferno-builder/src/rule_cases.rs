@@ -453,6 +453,16 @@ pub struct RuleMutation {
 /// without one, its Track File in the package, comes with one of those
 /// two. The cases leave both out.
 ///
+/// The same holds for ST 2067-20 §6.1.2.4.1, which App #2 checks on the
+/// Track File (Jpeg2000SubDescriptorMissing) and on the CPL's copy
+/// (Jpeg2000SubDescriptor).
+///
+/// A Track File's Sample Rate other than its Audio Sample Rate is, under
+/// ST 2067-2:2020, SampleRateNotAudioSampleRate (§5.3.4.1 Table 4) on the
+/// Track File and on the CPL's copy of its descriptor, in place of the ST
+/// 382 §7.2 warning (SampleRateNotAudioSamplingRate); so the ST 382 cases
+/// are on App #2 packages of 2013 and 2016.
+///
 /// An interlaced frame of an odd number of lines (ST 2067-21 §5.2.2.4,
 /// InterlacedLinesOdd) has fields of two heights. StoredHeight is the
 /// height of a field (§6.2.1.1, StoredSize), and so is the Ysiz of the
@@ -628,6 +638,21 @@ pub const COMPANIONS: &[(&str, &[&str])] = &[
     (
         "ST2067-21:2020:6.5.1/Jpeg2000SubDescriptor",
         &["ST2067-21:2020:6.5.1/Jpeg2000SubDescriptorMissing"],
+    ),
+    (
+        "ST2067-20:2016:6.1.2.4.1/Jpeg2000SubDescriptorMissing",
+        &["ST2067-20:2016:6.1.2.4.1/Jpeg2000SubDescriptor"],
+    ),
+    (
+        "ST2067-20:2016:6.1.2.4.1/Jpeg2000SubDescriptor",
+        &["ST2067-20:2016:6.1.2.4.1/Jpeg2000SubDescriptorMissing"],
+    ),
+    (
+        "ST2067-20:2016:5.1.3.3/InterlacedLinesOdd",
+        &[
+            "ST2067-20:2016:6.1.2.1.2/StoredSize",
+            "ST2067-20:2016:6.1.2/CodestreamSubDescriptorMismatch",
+        ],
     ),
     (
         "ST2067-21:2020:5.2.2.4/InterlacedLinesOdd",
@@ -1972,6 +1997,21 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     m("ST2067-2:2020:6.8/EssenceDescriptorDiffersFromTrackFile", E, &[("cpl/0/EssenceLength#1", "text:4")]).named("essence-descriptor-differs-from-track-file-essence-length"),
     on(APP2_2016, "ST2067-2:2016:6.8/EssenceDescriptorDiffersFromTrackFile", E, &[("cpl/0/ReferenceAudioAlignmentLevel", "text:-18")]),
     m("ST377-4:2012:6.3/MCALinkIDMissing", E, &[("trackfile/audio/item/AudioChannelLabelSubDescriptor#0/MCALinkID", "remove")]),
+    // The group of soundfield groups label, which ST 2067-2 Table 8 does
+    // not list, without the item.
+    on(APP2E_2020_GOSG, "ST377-4:2012:6.3/MCALabelDictionaryIDMissing", E, &[("trackfile/audio/item/GroupOfSoundfieldGroupsLabelSubDescriptor/MCALabelDictionaryID", "remove")]),
+    // The group of soundfield groups label given a Dictionary ID outside
+    // the ST 2067-8 range (which ST 2067-2 Table 8 does not compare) and
+    // no Tag Symbol.
+    on(APP2E_2020_GOSG, "ST377-4:2012:6.3/MCATagSymbolMissing", E, &[("trackfile/audio/item/GroupOfSoundfieldGroupsLabelSubDescriptor/MCALabelDictionaryID", "hex:060e2b340401010d0f01010100000000"), ("trackfile/audio/item/GroupOfSoundfieldGroupsLabelSubDescriptor/MCATagSymbol", "remove")]),
+    // ── ST 382:2007 (Wave audio), cited by ST 2067-2:2016 and :2020 ──
+    // Every sound element numbered 81h (key byte 16), the Track Number of
+    // the essence track following it.
+    m("ST382:2007:6.5.4/WaveElementNumber", E, &[("trackfile/audio/essence_key", "060e2b34.01020101.0d010301.16010281"), ("trackfile/audio/item/TimelineTrack#1/EssenceTrackNumber", "u32:369164929")]),
+    // The audio descriptor's Sample Rate set to the picture's frame rate.
+    // ST 2067-2:2016 (unlike :2020) does not compare it, so App #2 2016.
+    on(APP2_2016, "ST382:2007:7.2/SampleRateNotAudioSamplingRate", W, &[("trackfile/audio/item/descriptor/SampleRate", "rational:24/1")]),
+    on(APP2_2013, "ST382:2007-Am1-Am2:7.2/SampleRateNotAudioSamplingRate", W, &[("trackfile/audio/item/descriptor/SampleRate", "rational:24/1")]),
     m("ST377-4:2012:6.3.2/MCALinkIDNotUnique", E, &[("trackfile/audio/item/AudioChannelLabelSubDescriptor/MCALinkID", "hex:00112233445546778899aabbccddeeff")]),
     m("ST377-4:2012:6.4.1/SoundfieldGroupLinkIDMismatch", E, &[("trackfile/audio/item/AudioChannelLabelSubDescriptor#0/SoundfieldGroupLinkID", "hex:00112233445566778899aabbccddeeff")]),
     // A second soundfield group label, a copy of the first with its own
@@ -2211,6 +2251,23 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     on(APP2_2016, "ST2067-20:2016:6.1.2.4.1/CodingStyle", E, &[("trackfile/picture/item/JPEG2000SubDescriptor/CodingStyleDefault", "remove")]),
     on(APP2_2016, "ST2067-20:2016:6.1.2.4.1/J2CLayout", E, &[("trackfile/picture/item/JPEG2000SubDescriptor/J2CLayout", "remove")]),
     on(APP2_2016, "ST2067-20:2016:6.1.2.4.2/J2CLayoutValue", E, &[("trackfile/picture/item/JPEG2000SubDescriptor/J2CLayout", "hex:52084708420800000000000000000000")]),
+    // ST 2067-20 on the Track File itself: its wrapping (ST 422), File
+    // Descriptor class and sub-descriptor, and its codestreams' SIZ.
+    on(APP2_2016, "ST2067-20:2016:6.1.2/WrappingNotP1", E, &[("trackfile/picture/item/descriptor/ContainerFormat", "hex:060e2b340401010d0d010301020c0100"), ("trackfile/picture/essence_containers", "urn:smpte:ul:060e2b34.0401010d.0d010301.020c0100"), ("trackfile/picture/item/Preface/EssenceContainers", "hex:0000000100000010060e2b340401010d0d010301020c0100")]),
+    on(APP2_2013, "ST2067-20:2013:6.1.2/WrappingNotP1", E, &[("trackfile/picture/item/descriptor/ContainerFormat", "hex:060e2b340401010d0d010301020c0100"), ("trackfile/picture/essence_containers", "urn:smpte:ul:060e2b34.0401010d.0d010301.020c0100"), ("trackfile/picture/item/Preface/EssenceContainers", "hex:0000000100000010060e2b340401010d0d010301020c0100")]),
+    on(APP2_2016, "ST2067-20:2016:6.1.2/PictureElementNumber", E, &[("trackfile/picture/essence_key", "060e2b34.01020101.0d010301.15010881"), ("trackfile/picture/item/TimelineTrack#1/EssenceTrackNumber", "u32:352389249")]),
+    on(APP2_2016, "ST2067-20:2016:6.1.2/DescriptorNotCdciOrRgba", E, &[("trackfile/picture/descriptor_class", "PictureDescriptor")]),
+    on(APP2_2016, "ST2067-20:2016:6.1.2.4.1/Jpeg2000SubDescriptorMissing", E, &[("trackfile/picture/item/descriptor/SubDescriptors", "refs:"), ("trackfile/picture/remove_set", "JPEG2000SubDescriptor")]),
+    on(APP2_2016, "ST2067-20:2016:5.1.3.9/Sampling444", E, &[("trackfile/picture/item/descriptor/HorizontalSubsampling", "u32:1")]),
+    on(APP2_2016, "ST2067-20:2016:5.1.3.9/Sampling422", E, &[("trackfile/picture/codestream/patch/SIZ", "patch:36:090101090101090101"), ("trackfile/picture/item/JPEG2000SubDescriptor/PictureComponentSizing", "hex:0000000300000003090101090101090101")]),
+    on(APP2_2016, "ST2067-20:2016:5.1.4.2/ComponentOrder", E, &[("trackfile/picture/codestream/patch/SIZ", "patch:36:090201090101090201"), ("trackfile/picture/item/JPEG2000SubDescriptor/PictureComponentSizing", "hex:0000000300000003090201090101090201")]),
+    on(APP2_2016_RGB, "ST2067-20:2016:6.1.2/RgbaDescriptorSubsampled", E, &[("trackfile/picture/codestream/patch/SIZ", "patch:36:090101090201090201"), ("trackfile/picture/item/JPEG2000SubDescriptor/PictureComponentSizing", "hex:0000000300000003090101090201090201")]),
+    // The package rebuilt at 25 frames per second, the picture interlaced
+    // (two fields a frame), the second field of the first frame 539 lines
+    // high, the first 540.
+    on(APP2_2016, "ST2067-20:2016:5.1.3.3/InterlacedLinesOdd", E, &[("trackfile/picture/layout", "interlaced"), ("trackfile/picture/rate", "25/1"), ("trackfile/audio/rate", "25/1"), ("trackfile/timed-text/rate", "25/1"), ("trackfile/picture/codestream#1/patch/SIZ", "patch:6:0000021b")]),
+    // The same package, its interlaced picture labelled "P1" everywhere.
+    on(APP2_2016, "ST2067-20:2016:6.1.2/WrappingNotI1", E, &[("trackfile/picture/layout", "interlaced"), ("trackfile/picture/rate", "25/1"), ("trackfile/audio/rate", "25/1"), ("trackfile/timed-text/rate", "25/1"), ("trackfile/picture/item/descriptor/ContainerFormat", "hex:060e2b340401010d0d010301020c0600"), ("trackfile/picture/essence_containers", "urn:smpte:ul:060e2b34.0401010d.0d010301.020c0600"), ("trackfile/picture/item/Preface/EssenceContainers", "hex:0000000100000010060e2b340401010d0d010301020c0600")]),
     on(APP2_2016, "ST2067-20:2016:6.1.2.4.1/Jpeg2000SubDescriptor", W, &[("trackfile/picture/item/descriptor/SubDescriptors", "refs:")]),
     // A UHD frame: no column of Table 2.
     on(APP2_2016, "ST2067-20:2016:5.1.2/ImageCharacteristics", E, &[("trackfile/picture/item/descriptor/StoredWidth", "u32:3840"), ("trackfile/picture/item/descriptor/StoredHeight", "u32:2160"), ("trackfile/picture/item/descriptor/SampledWidth", "u32:3840"), ("trackfile/picture/item/descriptor/SampledHeight", "u32:2160"), ("trackfile/picture/item/descriptor/DisplayWidth", "u32:3840"), ("trackfile/picture/item/descriptor/DisplayHeight", "u32:2160"), ("trackfile/picture/item/JPEG2000SubDescriptor/Xsiz", "u32:3840"), ("trackfile/picture/item/JPEG2000SubDescriptor/Ysiz", "u32:2160"), ("trackfile/picture/item/JPEG2000SubDescriptor/XTsiz", "u32:3840"), ("trackfile/picture/item/JPEG2000SubDescriptor/YTsiz", "u32:2160"), ("trackfile/picture/codestream/patch/SIZ", "patch:2:00000f0000000870"), ("trackfile/picture/codestream/patch/SIZ", "patch:18:00000f0000000870")]),
@@ -2335,6 +2392,9 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     // An RGBA picture whose codestream halves the second and third
     // components horizontally.
     m("ST2067-21:2020:6.1.1/RgbaDescriptorSubsampled", E, &[("trackfile/picture/codestream/patch/SIZ", "patch:36:090101090201090201"), ("trackfile/picture/item/JPEG2000SubDescriptor/PictureComponentSizing", "hex:0000000300000003090101090201090201")]),
+    // Every picture element numbered 81h (key byte 16), the Track Number
+    // of the essence track following it.
+    m("ST2067-21:2020:6.1.1/PictureElementNumber", E, &[("trackfile/picture/essence_key", "060e2b34.01020101.0d010301.15010881"), ("trackfile/picture/item/TimelineTrack#1/EssenceTrackNumber", "u32:352389249")]),
     on(APP2E_2020_YCC, "ST2067-21:2020:6.2.1/CodingEquationsMissing", E, &[("trackfile/picture/item/descriptor/CodingEquations", "remove")]),
     on(APP2E_2020_YCC, "ST2067-21:2020:6.2.3/CodingEquationsUnknown", E, &[("trackfile/picture/item/descriptor/CodingEquations", "hex:060e2b340401010104010101027f0000")]),
     on(APP2E_2020_YCC, "ST2067-21:2020:6.4.3/BlackRefLevel", E, &[("trackfile/picture/item/descriptor/BlackRefLevel", "u32:0")]),
@@ -2842,10 +2902,16 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     // name of the Packing List's signer.
     on(APP2E_2020_SIGNED_BOTH, "ST430-2:2017:5.2/CertificateNotUnique", W, &[("cpl/0/cert/signer/key", "other")]),
     // ── Encrypted Track Files (ST 429-6:2006, TEST key, see crate::crypt) ──
-    // The partition packs name the plaintext container; the Preface still
-    // the encrypted one.
+    // The partition packs name the plaintext container in place of the
+    // encrypted one (reported alone: PlaintextContainerLabelListed is for a
+    // batch that lists both); the Preface still the encrypted one.
     on(APP2E_2020_ENCRYPTED, "ST429-6:2006:4/EncryptedContainerLabelMissing", E, &[("trackfile/picture/essence_containers", "060e2b34.0401010d.0d010301.020c0600")]),
     on(APP2E_2020_ENCRYPTED, "ST429-6:2006:4/FileDescriptorContainerEncrypted", E, &[("trackfile/picture/item/descriptor/ContainerFormat", "hex:060e2b34040101070d010301020b0100")]),
+    // The Cryptographic Context names FU as the source container; the File
+    // Descriptor keeps P1.
+    on(APP2E_2020_ENCRYPTED, "ST429-6:2006:4/FileDescriptorContainerNotSource", E, &[("trackfile/picture/item/CryptographicContext/SourceContainerFormat", "hex:060e2b340401010d0d010301020c0100")]),
+    // A Cryptographic Key ID of 4 bytes.
+    on(APP2E_2020_ENCRYPTED, "ST429-6:2006:6.7/CryptographicKeyIdNotUuid", E, &[("trackfile/picture/item/CryptographicContext/CryptographicKeyID", "hex:01020304")]),
     // An empty DescriptiveSchemes batch.
     on(APP2E_2020_ENCRYPTED, "ST429-6:2006:5/CryptographicFrameworkLabelMissing", E, &[("trackfile/picture/item/Preface/DescriptiveSchemes", "hex:0000000000000010")]),
     // The Cryptographic Context set removed, and with it the Cryptographic

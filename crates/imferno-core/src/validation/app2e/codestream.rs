@@ -10,6 +10,16 @@
 //!   2067-21:2020 and 2023 §6.1.1, 2026 §7.1.2);
 //! - ComponentDepth is the pixel bit depth used (ST 2067-20 §6.1.2.3.1,
 //!   ST 2067-21:2020 and 2023 §6.4.1, 2026 §7.4.1);
+//! - the header of the Track File: a JPEG 2000 sub-descriptor, a CDCI or
+//!   RGBA descriptor, the ST 422 wrapping mode P1 or I1, and the element
+//!   numbers of the picture element keys (ST 2067-20 §6.1.2 and
+//!   §6.1.2.4.1, ST 2067-21:2020 and 2023 §6.1.1 and §6.5.1, 2026 §7.1.2
+//!   and §7.5.1);
+//! - StoredWidth and StoredHeight, 4:4:4 and 4:2:2 sampling, Y' first and
+//!   an even number of lines in each interlaced frame, against the SIZ of
+//!   each codestream (ST 2067-20 §6.1.2.1.2, §5.1.3.9, §5.1.4.2,
+//!   §5.1.3.3; ST 2067-21:2020 and 2023 §6.2.1.1, §5.2.2.8, §5.5.3,
+//!   §5.2.2.4; 2026 §7.2.1.2, §6.2.3.8, §6.5.3, §6.2.3.4);
 //! - the HT-J2K constraints table (2023 Annex I, 2026 Annex H) on the
 //!   codestream: the rows the sub-descriptor also carries
 //!   (`HtCodestreamConstraints`, with COC and RGN), the TLM, POC and PPM
@@ -22,8 +32,7 @@
 //!   of the Track File's descriptor (2020 and 2023 §6.2.5, 2026 §7.2.5);
 //! - from 2020 on, the maximum components sampling rate and compressed
 //!   bit rate of the operating level the Rsiz names, at the Track File's
-//!   frame rate (same clauses as the table), and an even number of lines
-//!   in each interlaced frame (2020 and 2023 §5.2.2.4, 2026 §6.2.3.4).
+//!   frame rate (same clauses as the table).
 
 use std::path::PathBuf;
 
@@ -66,6 +75,26 @@ pub struct ImageEssence {
     /// The Edit Rate of the Track File's Essence Track, as (numerator,
     /// denominator): its frame rate (ST 422 Table A.1, P1 and I1).
     pub edit_rate: Option<(u64, u64)>,
+    /// The Essence Element Numbers (key byte 16) the keys of the picture
+    /// elements read carry, in the order they first appear (at most 256;
+    /// encrypted triplets not counted).
+    pub numbers: Vec<ElementNumber>,
+    /// The largest Essence Element Count (key byte 14) of those keys.
+    pub element_count: u8,
+}
+
+/// One Essence Element Number of the picture elements of an Image Track
+/// File (see [`ImageEssence::numbers`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ElementNumber {
+    /// The number (key byte 16).
+    pub number: u8,
+    /// The first picture element that carries it, counted from 0.
+    pub first: u64,
+    /// The byte offset of that element.
+    pub at: u64,
+    /// How many picture elements carry it.
+    pub count: u64,
 }
 
 /// Picture elements of an Image Track File whose codestreams get the same
@@ -175,6 +204,8 @@ fn read_image_essence_kept<R: std::io::Read + std::io::Seek>(
         rest: None,
         sizes: Vec::new(),
         edit_rate: None,
+        numbers: Vec::new(),
+        element_count: 0,
     };
     // The groups by the hash of their shape: `None` for the group of the
     // elements that are not one codestream, `Some(1)` for all those not read
@@ -219,6 +250,19 @@ fn read_image_essence_kept<R: std::io::Read + std::io::Seek>(
                 (t.at, None, frame, t.source_length)
             }
         };
+        // The element numbers of picture element keys (ST 422 §6.1.3).
+        if let Some(k) = key.filter(|k| k[12] & 0x0f == 0x05) {
+            e.element_count = e.element_count.max(k[13]);
+            match e.numbers.iter_mut().find(|n| n.number == k[15]) {
+                Some(n) => n.count += 1,
+                None => e.numbers.push(ElementNumber {
+                    number: k[15],
+                    first: e.elements,
+                    at,
+                    count: 1,
+                }),
+            }
+        }
         // The size of the codestream, for the bit rate of the frames.
         let bytes = match &frame {
             Frame::Read(cs) => {
@@ -316,6 +360,8 @@ impl ImageEssence {
             rest: None,
             sizes: Vec::new(),
             edit_rate: None,
+            numbers: Vec::new(),
+            element_count: 0,
         }
     }
 
@@ -715,11 +761,10 @@ impl App2E {
     /// reported once, at the first of them, saying in how many.
     pub fn check_codestream(&self, e: &ImageEssence) -> Vec<ValidationIssue> {
         let mut issues = Vec::new();
-        // The header checks of ST 2067-21 2020 and later, which ST 2067-20
-        // does not share.
-        if !self.applies_st2067_20() {
-            self.check_header(e, &mut issues);
-        }
+        // The checks of the Track File's header metadata and of its
+        // picture element keys.
+        self.check_header(e, &mut issues);
+        self.check_element_numbers(e, &mut issues);
         // Per rule: the findings of the first group that breaks it, the
         // number of its first picture element, and how many break it.
         let mut by_rule: Vec<(String, Vec<ValidationIssue>, u64, u64)> = Vec::new();
@@ -759,9 +804,7 @@ impl App2E {
                 issues.push(issue);
             }
         }
-        if !self.applies_st2067_20() {
-            self.check_whole_frames(e, &mut issues);
-        }
+        self.check_whole_frames(e, &mut issues);
         issues
     }
 
@@ -997,10 +1040,8 @@ impl App2E {
             }
         }
 
-        if !self.applies_st2067_20() {
-            self.check_stored_size(e, cs, &mut issues);
-            self.check_sampling(e, cs, loc, &mut issues);
-        }
+        self.check_stored_size(e, cs, &mut issues);
+        self.check_sampling(e, cs, loc, &mut issues);
         if let Some(table) = self.j2k_table() {
             self.check_profile(e, cs, table, loc, &mut issues);
         }
@@ -1010,9 +1051,16 @@ impl App2E {
         issues
     }
 
-    /// The edition of ST 422 this edition cites (2020: ST 422:2014; 2023
-    /// and 2026: ST 422:2019).
+    /// The edition of ST 422 this edition cites (ST 2067-20:2013: ST
+    /// 422:2013; ST 2067-20:2016 and ST 2067-21:2020: ST 422:2014; 2023 and
+    /// 2026: ST 422:2019).
     fn st422(&self) -> &'static str {
+        if let Some(scope) = self.st2067_20 {
+            return match scope.edition {
+                crate::validation::App2Edition::V2013 => "ST 422:2013",
+                crate::validation::App2Edition::V2016 => "ST 422:2014",
+            };
+        }
         match self.edition {
             App2EEdition::V2020 => "ST 422:2014",
             _ => "ST 422:2019",
@@ -1151,6 +1199,90 @@ impl App2E {
                     .with_location(e.location(e.first())),
                 );
             }
+        }
+    }
+
+    /// The Essence Element Numbers of the picture element keys (ST
+    /// 422:2013 and :2014 §6.1.3, :2019 §6.1.1.3): each from 00h to 7Fh,
+    /// and the same throughout the container, so no more different numbers
+    /// than the item has picture elements (the Essence Element Count, half
+    /// of it in I1, where the two elements of a picture element share
+    /// their number).
+    fn check_element_numbers(&self, e: &ImageEssence, issues: &mut Vec<ValidationIssue>) {
+        if e.numbers.is_empty() {
+            return;
+        }
+        let st422 = self.st422();
+        let i1 = e
+            .descriptor
+            .as_ref()
+            .and_then(|d| d.value("ContainerFormat"))
+            .and_then(crate::mxf::audio_mca::parse_ul_bytes)
+            .is_some_and(|ul| ul[8..15] == [0x0d, 0x01, 0x03, 0x01, 0x02, 0x0c, 0x03]);
+        let count = e.element_count;
+        let allowed = usize::from(if i1 { count / 2 } else { count }).max(1);
+        let show = |ns: &[&ElementNumber]| {
+            let mut out: Vec<String> = ns
+                .iter()
+                .take(5)
+                .map(|n| format!("{:02X}h ({})", n.number, e.element_name(n.first)))
+                .collect();
+            if ns.len() > 5 {
+                out.push(format!("and {} more", ns.len() - 5));
+            }
+            out.join(", ")
+        };
+        let high: Vec<&ElementNumber> = e.numbers.iter().filter(|n| n.number > 0x7f).collect();
+        if let Some(first) = high.iter().min_by_key(|n| n.first) {
+            let elements: u64 = high.iter().map(|n| n.count).sum();
+            issues.extend(
+                self.issue(
+                    &st2067_21::PictureElementNumber,
+                    format!(
+                        "A picture element key has an element number above 7Fh ({:02X}h).",
+                        first.number
+                    ),
+                )
+                .with_detail(format!(
+                    "{elements} of the {} picture elements read have an Essence Element Number \
+                     (key byte 16) above 7Fh: {}. {st422} gives each element a number from 00h \
+                     to 7Fh.",
+                    e.elements,
+                    show(&high)
+                ))
+                .with_location(Location::at_offset(e.path.clone(), first.at)),
+            );
+        }
+        if e.numbers.len() > allowed {
+            let extra: Vec<&ElementNumber> = e.numbers[allowed..].iter().collect();
+            let elements: u64 = extra.iter().map(|n| n.count).sum();
+            let room = if i1 {
+                format!(
+                    "Essence Element Count {count} in I1 is {allowed} picture element(s) of two \
+                     fields each, which share their number"
+                )
+            } else {
+                format!("Essence Element Count {count} is {allowed} picture element(s)")
+            };
+            issues.extend(
+                self.issue(
+                    &st2067_21::PictureElementNumber,
+                    format!(
+                        "The picture element keys change their element number ({} numbers for \
+                         {allowed}).",
+                        e.numbers.len()
+                    ),
+                )
+                .with_detail(format!(
+                    "The keys of the picture elements read carry {} different Essence Element \
+                     Numbers (key byte 16); {room}. {st422} keeps the number of an element the \
+                     same throughout the container. {elements} element(s) carry a number past \
+                     the first {allowed}: {}.",
+                    e.numbers.len(),
+                    show(&extra)
+                ))
+                .with_location(Location::at_offset(e.path.clone(), extra[0].at)),
+            );
         }
     }
 
@@ -2877,12 +3009,28 @@ mod tests {
             found(App2EEdition::V2026, progressive(0x01), None, &c, &[]),
             ["ST2067-21:2026:7.1.2/WrappingNotP1"]
         );
-        // Not in 2014 and 2016, which have no wrapping clause, nor in ST
-        // 2067-20.
+        // Not in 2014 and 2016, which have no wrapping clause; ST 2067-20
+        // §6.1.2, which they apply, reports it (2013 cites ST 422:2013,
+        // 2016 ST 422:2014; both prohibit FU).
         for ed in [App2EEdition::V2014, App2EEdition::V2016] {
             assert!(found(ed, progressive(0x01), None, &c, &[]).is_empty());
         }
-        assert!(app2(crate::validation::App2Edition::V2016, progressive(0x01), &c).is_empty());
+        for (ed, code) in [
+            (
+                crate::validation::App2Edition::V2013,
+                "ST2067-20:2013:6.1.2/WrappingNotP1",
+            ),
+            (
+                crate::validation::App2Edition::V2016,
+                "ST2067-20:2016:6.1.2/WrappingNotP1",
+            ),
+        ] {
+            let codes = app2(ed, progressive(0x01), &c);
+            assert!(codes.iter().any(|x| x == code), "{codes:?}");
+            assert!(!app2(ed, progressive(0x06), &c)
+                .iter()
+                .any(|x| x.ends_with("/WrappingNotP1")));
+        }
         // Another container (here the encrypted one of ST 429-6) is not
         // read as a wrapping mode.
         let encrypted = descriptor(
@@ -2951,6 +3099,129 @@ mod tests {
         assert!(found(App2EEdition::V2020, mixed, None, &c, &[]).is_empty());
     }
 
+    /// ST 422:2013 and :2014 §6.1.3, :2019 §6.1.1.3: picture element numbers
+    /// from 00h to 7Fh, the same throughout the container, shared by the
+    /// two fields of an I1 picture element.
+    #[test]
+    fn picture_element_numbers_stay_the_same() {
+        let c = part1(M6S3, 1920, 1080, &[]);
+        // An Image Track File wrapped in `kind`, whose keys have Essence
+        // Element Count `count` and the numbers `numbers` (number, how many
+        // elements), in that order.
+        let with = |kind: u8, count: u8, numbers: &[(u8, u64)]| {
+            let layout = if kind == 0x03 {
+                "SeparateFields"
+            } else {
+                "FullFrame"
+            };
+            let d = descriptor(
+                "CDCIDescriptor",
+                &[
+                    ("FrameLayout", layout),
+                    ("ContainerFormat", &container(kind)),
+                ],
+            );
+            let mut e = ImageEssence::single(
+                "picture.mxf".into(),
+                Some(d),
+                Some(0),
+                None,
+                Frame::parse(&c),
+            );
+            e.element_count = count;
+            let mut first = 0;
+            for &(number, n) in numbers {
+                e.numbers.push(ElementNumber {
+                    number,
+                    first,
+                    at: 100 * first,
+                    count: n,
+                });
+                first += n;
+            }
+            e
+        };
+        let codes = |checker: App2E, e: &ImageEssence| -> Vec<String> {
+            checker
+                .check_codestream(e)
+                .into_iter()
+                .map(|i| i.code)
+                .filter(|c| c.ends_with("/PictureElementNumber"))
+                .collect()
+        };
+        let new = App2E::new;
+        // One picture element: P1 numbers it once, I1 gives its two fields
+        // one number.
+        assert!(codes(new(App2EEdition::V2020), &with(0x06, 1, &[(1, 24)])).is_empty());
+        assert!(codes(new(App2EEdition::V2023), &with(0x03, 2, &[(1, 48)])).is_empty());
+        // Two picture elements in each item may carry two numbers.
+        assert!(codes(
+            new(App2EEdition::V2026),
+            &with(0x06, 2, &[(1, 24), (2, 24)])
+        )
+        .is_empty());
+        // The number changes.
+        assert_eq!(
+            codes(
+                new(App2EEdition::V2020),
+                &with(0x06, 1, &[(1, 10), (2, 14)])
+            ),
+            ["ST2067-21:2020:6.1.1/PictureElementNumber"]
+        );
+        // The two fields of an I1 picture element numbered apart.
+        assert_eq!(
+            codes(new(App2EEdition::V2026), &with(0x03, 2, &[(1, 1), (2, 1)])),
+            ["ST2067-21:2026:7.1.2/PictureElementNumber"]
+        );
+        // A number above 7Fh.
+        assert_eq!(
+            codes(new(App2EEdition::V2023), &with(0x06, 1, &[(0x80, 24)])),
+            ["ST2067-21:2023:6.1.1/PictureElementNumber"]
+        );
+        // 2014 and 2016 have no such clause of their own; ST 2067-20
+        // §6.1.2, which they and Application #2 apply, reports it.
+        let changing = with(0x06, 1, &[(1, 1), (2, 1)]);
+        for ed in [App2EEdition::V2014, App2EEdition::V2016] {
+            assert!(codes(new(ed), &changing).is_empty());
+        }
+        for (ed, code) in [
+            (
+                crate::validation::App2Edition::V2013,
+                "ST2067-20:2013:6.1.2/PictureElementNumber",
+            ),
+            (
+                crate::validation::App2Edition::V2016,
+                "ST2067-20:2016:6.1.2/PictureElementNumber",
+            ),
+        ] {
+            assert_eq!(
+                codes(App2E::applying_st2067_20(ed, true), &changing),
+                [code]
+            );
+        }
+        // At most five numbers are named.
+        let many: Vec<(u8, u64)> = (1..=8).map(|n| (n, 1)).collect();
+        let issues = new(App2EEdition::V2020).check_codestream(&with(0x06, 1, &many));
+        let detail = issues
+            .iter()
+            .find(|i| i.code.ends_with("/PictureElementNumber"))
+            .and_then(|i| i.detail.clone())
+            .unwrap_or_default();
+        assert!(detail.contains("and 2 more"), "{detail}");
+        // The walk collects the numbers of the keys.
+        let e = read_frames(&[c.clone(), c.clone(), c], MAX_KEPT_BYTES);
+        assert_eq!(e.element_count, 1);
+        assert_eq!(
+            e.numbers,
+            [ElementNumber {
+                number: 1,
+                first: 0,
+                at: e.numbers[0].at,
+                count: 3
+            }]
+        );
+    }
+
     #[test]
     fn the_track_file_descriptor_is_cdci_or_rgba() {
         let c = part1(M6S3, 1920, 1080, &[]);
@@ -2987,6 +3258,106 @@ mod tests {
         // 2014 and 2016 carry no such clause.
         assert!(found(App2EEdition::V2016, generic(), None, &c, &[]).is_empty());
         assert!(found(App2EEdition::V2014, generic(), None, &c, &[]).is_empty());
+    }
+
+    #[test]
+    fn st2067_20_checks_the_track_file_too() {
+        use crate::validation::App2Edition;
+        let c = part1(M6S3, 1920, 1080, &[]);
+        let run = |ed: App2Edition, e: &ImageEssence| -> Vec<String> {
+            App2E::applying_st2067_20(ed, true)
+                .check_codestream(e)
+                .into_iter()
+                .map(|i| i.code)
+                .collect()
+        };
+        let one = |ed: App2Edition, d: Node, c: &[u8]| app2(ed, d, c);
+        let has = |codes: &[String], code: &str| codes.iter().any(|c| c == code);
+        let cdci = |h: &str| descriptor("CDCIDescriptor", &[("HorizontalSubsampling", h)]);
+        let bare = node("CDCIDescriptor", vec![leaf("FrameLayout", "FullFrame")]);
+        let interlaced = descriptor(
+            "CDCIDescriptor",
+            &[
+                ("FrameLayout", "SeparateFields"),
+                ("ContainerFormat", &container(0x06)),
+            ],
+        );
+        let field = |h: u32| {
+            let mut f = part1(M6S3, 1920, h, &[]);
+            f[28..32].copy_from_slice(&540u32.to_be_bytes());
+            f
+        };
+        let (f540, f539) = (field(540), field(539));
+        let odd = sized(
+            Some(interlaced.clone()),
+            &[(&f540, 99), (&f539, 99)],
+            (25, 1),
+        );
+        for (ed, label) in [(App2Edition::V2013, "2013"), (App2Edition::V2016, "2016")] {
+            let code = |clause: &str, rule: &str| format!("ST2067-20:{label}:{clause}/{rule}");
+            let codes = one(ed, bare.clone(), &c);
+            assert!(
+                has(&codes, &code("6.1.2.4.1", "Jpeg2000SubDescriptorMissing")),
+                "{codes:?}"
+            );
+            let codes = one(ed, cdci("1"), &sampled(Y422, 0));
+            assert!(has(&codes, &code("5.1.3.9", "Sampling444")), "{codes:?}");
+            let codes = one(ed, cdci("2"), &sampled(ALL_FULL, 0));
+            assert!(has(&codes, &code("5.1.3.9", "Sampling422")), "{codes:?}");
+            let codes = one(ed, descriptor("RGBADescriptor", &[]), &sampled(Y422, 0));
+            assert!(
+                has(&codes, &code("6.1.2", "RgbaDescriptorSubsampled")),
+                "{codes:?}"
+            );
+            let codes = one(
+                ed,
+                descriptor("CDCIDescriptor", &[("StoredWidth", "1000")]),
+                &c,
+            );
+            assert!(has(&codes, &code("6.1.2.1.2", "StoredSize")), "{codes:?}");
+            let codes = run(ed, &odd);
+            assert!(
+                has(&codes, &code("5.1.3.3", "InterlacedLinesOdd")),
+                "{codes:?}"
+            );
+            // An interlaced picture labelled P1.
+            assert!(has(&codes, &code("6.1.2", "WrappingNotI1")), "{codes:?}");
+        }
+        // The literal codes, edition by edition.
+        let codes = one(App2Edition::V2013, bare.clone(), &c);
+        assert!(has(
+            &codes,
+            "ST2067-20:2013:6.1.2.4.1/Jpeg2000SubDescriptorMissing"
+        ));
+        let codes = one(App2Edition::V2016, bare, &c);
+        assert!(has(
+            &codes,
+            "ST2067-20:2016:6.1.2.4.1/Jpeg2000SubDescriptorMissing"
+        ));
+        let codes = one(App2Edition::V2013, cdci("1"), &sampled(Y422, 0));
+        assert!(has(&codes, "ST2067-20:2013:5.1.3.9/Sampling444"));
+        let codes = one(App2Edition::V2013, cdci("2"), &sampled(ALL_FULL, 0));
+        assert!(has(&codes, "ST2067-20:2013:5.1.3.9/Sampling422"));
+        let codes = one(App2Edition::V2016, cdci("2"), &sampled(ALL_FULL, 0));
+        assert!(has(&codes, "ST2067-20:2016:5.1.3.9/Sampling422"));
+        let codes = one(
+            App2Edition::V2016,
+            descriptor("RGBADescriptor", &[]),
+            &sampled(Y422, 0),
+        );
+        assert!(has(&codes, "ST2067-20:2016:6.1.2/RgbaDescriptorSubsampled"));
+        let codes = one(
+            App2Edition::V2013,
+            descriptor("CDCIDescriptor", &[("StoredWidth", "1000")]),
+            &c,
+        );
+        assert!(has(&codes, "ST2067-20:2013:6.1.2.1.2/StoredSize"));
+        let codes = run(App2Edition::V2013, &odd);
+        assert!(has(&codes, "ST2067-20:2013:5.1.3.3/InterlacedLinesOdd"));
+        assert!(has(&codes, "ST2067-20:2013:6.1.2/WrappingNotI1"));
+        let codes = run(App2Edition::V2016, &odd);
+        assert!(has(&codes, "ST2067-20:2016:5.1.3.3/InterlacedLinesOdd"));
+        assert!(has(&codes, "ST2067-20:2016:6.1.2/WrappingNotI1"));
     }
 
     #[test]
@@ -3086,13 +3457,23 @@ mod tests {
             ),
             ["ST2067-21:2026:7.2.1.2/StoredSize"]
         );
-        // ST 2067-20 does not get it from here.
-        assert!(app2(
+        // ST 2067-20 §6.1.2.1.2 (Table 8) gets it from the Track File too.
+        let codes = app2(
             crate::validation::App2Edition::V2016,
             sized("1000", "1080", "FullFrame"),
+            &frame,
+        );
+        assert!(
+            codes.contains(&"ST2067-20:2016:6.1.2.1.2/StoredSize".to_string()),
+            "{codes:?}"
+        );
+        assert!(!app2(
+            crate::validation::App2Edition::V2013,
+            sized("1920", "1080", "FullFrame"),
             &frame
         )
-        .is_empty());
+        .iter()
+        .any(|x| x.ends_with("/StoredSize")));
     }
 
     #[test]
@@ -3198,12 +3579,31 @@ mod tests {
             &[]
         )
         .is_empty());
-        assert!(app2(
+        // ST 2067-20 §5.1.3.9 and §6.1.2 report them on the Track File.
+        let codes = app2(
             crate::validation::App2Edition::V2016,
             cdci("1"),
-            &sampled(Y422, 0)
-        )
-        .is_empty());
+            &sampled(Y422, 0),
+        );
+        assert!(
+            codes.contains(&"ST2067-20:2016:5.1.3.9/Sampling444".to_string()),
+            "{codes:?}"
+        );
+        let codes = app2(
+            crate::validation::App2Edition::V2013,
+            rgba.clone(),
+            &sampled(Y422, 0),
+        );
+        assert!(
+            codes.contains(&"ST2067-20:2013:6.1.2/RgbaDescriptorSubsampled".to_string()),
+            "{codes:?}"
+        );
+        let codes = app2(
+            crate::validation::App2Edition::V2013,
+            cdci("2"),
+            &sampled([(2, 1), (1, 1), (2, 1)], 0),
+        );
+        assert_eq!(codes, ["ST2067-20:2013:5.1.4.2/ComponentOrder"]);
     }
 
     #[test]

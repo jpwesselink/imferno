@@ -75,6 +75,51 @@ pub static FileDescriptorContainerEncrypted: Rule<E> = Rule {
     )],
 };
 
+/// The Preface or a partition pack of a Track File with encrypted triplets still lists the plaintext essence container label (§4).
+pub static PlaintextContainerLabelListed: Rule<E> = Rule {
+    name: "PlaintextContainerLabelListed",
+    category: Category::Security,
+    description: "A Track File holds encrypted triplets, but its Preface or a partition pack still lists the essence container label of the plaintext essence, which §4 replaces there by the Encrypted Essence Container label.",
+    example: Some("Preface EssenceContainers: 060e2b34.04010107.0d010301.020b0100 and 060e2b34.0401010d.0d010301.020c0600  <!-- the plaintext JPEG 2000 label is still there -->"),
+    editions: &[checked(E::V2006, "4", Shall).interpret(
+        concat!(
+            "§4 replaces the label of a track with encrypted triplets by the Encrypted Essence Container label in the Preface and in the partition packs. The plaintext label is the Source Essence Container Label of a Cryptographic Context, and the label the File Descriptor names (which §4 leaves unchanged); either one still listed next to the Encrypted Essence Container label, in the Preface EssenceContainers or in the Essence Containers batch of a partition pack, is reported, with at most five places named. A batch that lists the plaintext label in place of the encrypted one is EncryptedContainerLabelMissing alone: the replacement was not made. Byte 8 (registry version) is not compared. A file that also holds a plaintext track of the same essence container would list that label rightly; an IMF Track File holds one essence track.",
+            scope!()
+        ),
+        None,
+    )],
+};
+
+/// The File Descriptor of a Track File with encrypted triplets names another label than the plaintext essence's (§4).
+pub static FileDescriptorContainerNotSource: Rule<E> = Rule {
+    name: "FileDescriptorContainerNotSource",
+    category: Category::Security,
+    description: "The File Descriptor of an encrypted Track File and its Cryptographic Context name different plaintext essence containers: §4 keeps the plaintext label in the File Descriptor and the context's Source Essence Container Label item carries the original label, so one of the two is wrong.",
+    example: Some("<ContainerFormat>…0d010301.020c0100</ContainerFormat>  <!-- the Cryptographic Context names …0d010301.020c0600 -->"),
+    editions: &[checked(E::V2006, "4", Shall).interpret(
+        concat!(
+            "§4 keeps the File Descriptor's label unchanged, the label of the plaintext essence, and §6.4 has the Cryptographic Context carry that original label as its Source Essence Container Label. Each File Descriptor's ContainerFormat is compared with the Source Essence Container Labels of the file's Cryptographic Contexts, byte 8 (registry version) aside; one that matches none is reported. A File Descriptor that names the encrypted label is FileDescriptorContainerEncrypted instead, and a file without a Cryptographic Context is not compared.",
+            scope!()
+        ),
+        None,
+    )],
+};
+
+/// The Cryptographic Key ID of a Cryptographic Context is not a UUID (§6.7).
+pub static CryptographicKeyIdNotUuid: Rule<E> = Rule {
+    name: "CryptographicKeyIdNotUuid",
+    category: Category::Security,
+    description: "The Cryptographic Key ID of a Cryptographic Context is shorter than the 16 bytes of a UUID, which §6.7 makes its encoding.",
+    example: Some("CryptographicKeyID: 4 bytes 01020304"),
+    editions: &[checked(E::V2006, "6.7", Shall).interpret(
+        concat!(
+            "Read from the header metadata as converted to RegXML, which writes a 16-byte value as a UUID and a shorter one as hex: a shorter value is reported. A value longer than 16 bytes is cut to its first 16 by that conversion and is not seen. A Cryptographic Context without the item is not reported here.",
+            scope!()
+        ),
+        None,
+    )],
+};
+
 /// The Preface of a Track File with encrypted triplets does not list the Cryptographic Framework label among its DM schemes (§5).
 pub static CryptographicFrameworkLabelMissing: Rule<E> = Rule {
     name: "CryptographicFrameworkLabelMissing",
@@ -308,6 +353,9 @@ pub static MicKeyDerivation: Rule<E> = Rule {
 pub static ALL: &[&dyn AnyRule] = &[
     &EncryptedContainerLabelMissing,
     &FileDescriptorContainerEncrypted,
+    &PlaintextContainerLabelListed,
+    &FileDescriptorContainerNotSource,
+    &CryptographicKeyIdNotUuid,
     &CryptographicFrameworkLabelMissing,
     &CryptographicContextMissing,
     &CipherAlgorithmNotListed,

@@ -9,11 +9,19 @@
 //! custom wrapping to 6.4. ST 2067-2:2016 and :2020 cite the 2007 text
 //! without them. The 2023 edition takes both amendments in.
 //!
-//! imferno has no rules of its own for ST 382. ST 2067-2 §5.3 makes it
-//! apply to IMF Audio Track Files (Wave clip-wrapped PCM), and the ST
-//! 2067-2 and ST 2067-5 rules on those files check what this list names.
-//! What ST 382 asks of frame-wrapped, custom-wrapped or AES3 audio is
-//! not checked.
+//! ST 2067-2 §5.3 makes ST 382 apply to IMF Audio Track Files (Wave
+//! clip-wrapped PCM), and the ST 2067-2 and ST 2067-5 rules on those files
+//! check most of what this list names; the ST 382 rules check the rest
+//! that the files show (tracks per stream, element numbers, the length of
+//! the clip, Sample Rate), against the edition the package's ST 2067-2
+//! edition cites. ADM Audio Track Files (ST 2067-204) comply with ST
+//! 2067-2:2020 §5.3.2 to §5.3.5, which cite 2007, and are checked against
+//! 2007. What ST 382 asks of frame-wrapped, custom-wrapped or AES3 audio
+//! is not checked.
+//!
+//! No IMF edition cites the 2023 edition (ST 2067-204 names ST 382 only in
+//! its informative Bibliography), so no file is checked against it: every
+//! 2023 row is not checked.
 
 use super::ReqStrength::{Shall, ShallNot, Should, ShouldNot};
 use super::{c, na, nc, nm, part, Entry, Uncounted};
@@ -41,15 +49,20 @@ const AES3_ITEMS: &str =
 const QLTY_ITEMS: &str = "the <qlty> items of a Wave Audio Physical Descriptor are not read; software could check their text";
 /// The Bext Coding History item.
 const CODING_HISTORY: &str = "Table 3 carries the coding history as the Bext Coding History item of a Wave Audio Physical Descriptor, which is not read; software could check its text";
+/// The 2023 edition, which no IMF edition cites.
+const NOT_CITED: &str = "no IMF edition cites ST 382:2023 (ST 2067-2 cites 2007, with its amendments in 2013; ST 2067-204 names ST 382 only in its informative Bibliography), so no file is checked against this edition; the 2007 rows say what is checked";
 /// Annex E of the 2007 text, which applications choose to follow.
 const ANNEX_E: &str = "applies to applications that follow Annex E; whether a file was written by one is not recorded";
 
 pub(crate) static ENTRIES: &[Entry] = &[
     // 6 Packaging of audio samples
-    nc(&["6", "6", "6"], Shall, "The top-level File Package has one track per wave audio stream it maps", "the sound tracks of the top-level File Package are not counted against the audio streams of the essence"),
-    part(&["6", "6", "6"], Shall, "Each sample takes the fewest whole bytes that hold it, least significant byte first", "checked on IMF Audio Track Files: Block Align against Channel Count × the whole bytes Quantization Bits needs, and that the Wave clip-wrapped element holds whole sample frames of that size (of Block Align bytes when Channel Count or Quantization Bits is absent); the byte order of the samples is not read", &["ST2067-2/WaveBlockAlign", "ST2067-2/WaveClipNotWholeSamples"]),
+    part(&["6", "6", ""], Shall, "The top-level File Package has one track per wave audio stream it maps", "the sound tracks of the top-level File Package are counted against the streams of sound elements (by Essence Element Number) of the Wave PCM Audio Track Files of a package, ADM Audio Track Files (ST 2067-204) included", &["SoundTrackPerStream"]),
+    nc(&["", "", "6"], Shall, "The top-level File Package has one track per wave audio stream it maps", NOT_CITED),
+    part(&["6", "6", ""], Shall, "Each sample takes the fewest whole bytes that hold it, least significant byte first", "checked on IMF Audio Track Files: Block Align against Channel Count × the whole bytes Quantization Bits needs, and that the Wave clip-wrapped element holds whole sample frames of that size (of Block Align bytes when Channel Count or Quantization Bits is absent); the byte order of the samples is not read", &["ST2067-2/WaveBlockAlign", "ST2067-2/WaveClipNotWholeSamples"]),
+    nc(&["", "", "6"], Shall, "Each sample takes the fewest whole bytes that hold it, least significant byte first", NOT_CITED),
     nc(&["6", "6", "6"], Shall, "Samples are aligned to the most significant bit, with the unused bits zero", ESSENCE),
-    part(&["6", "6", "6"], Should, "Encoders set Channel Assignment to the register label that describes the channels", "checked on IMF Audio Track Files as ST 2067-2 §5.3.4.2 asks (present, and the MCA label); other audio is not checked", &["ST2067-2/ChannelAssignmentMissing", "ST2067-2/ChannelAssignmentNotMCA"]),
+    part(&["6", "6", ""], Should, "Encoders set Channel Assignment to the register label that describes the channels", "checked on IMF Audio Track Files as ST 2067-2 §5.3.4.2 asks (present, and the MCA label); other audio is not checked", &["ST2067-2/ChannelAssignmentMissing", "ST2067-2/ChannelAssignmentNotMCA"]),
+    nc(&["", "", "6"], Should, "Encoders set Channel Assignment to the register label that describes the channels", NOT_CITED),
     // 6.1 Sample validity
     na(&["6.1", "6.1", "6.1"], Shall, "Readers treat audio without a validity bit as valid (bit zero)", READERS),
     na(&["6.1", "6.1", "6.1"], Shall, "Readers treat packed wave audio as valid, as it carries no validity bit", READERS),
@@ -58,21 +71,26 @@ pub(crate) static ENTRIES: &[Entry] = &[
     nc(&["6.2", "6.2", "6.2"], Shall, "Otherwise the samples per element vary so that the overall rate is right", FRAME),
     nc(&["6.2", "6.2", "6.2"], Shall, "Without interleaved picture, one frame for frame wrapping is the edit unit of the top-level File Package track", FRAME),
     // 6.4 Custom wrapping
-    part(&["6.4", "6.4", "6.4"], Shall, "Audio elements that are neither frame- nor clip-wrapped use custom-wrapping keys", "an IMF Audio Track File whose audio is in more than one element is reported as not clip-wrapped, which catches clip-wrapped keys on split audio; whether frame-wrapped elements are each about one edit unit long is not checked", &["ST2067-2/AudioElementNotClipWrapped", "ST2067-5/AudioEssenceNotClipWrapped"]),
+    part(&["6.4", "6.4", ""], Shall, "Audio elements that are neither frame- nor clip-wrapped use custom-wrapping keys", "an IMF Audio Track File whose audio is in more than one element is reported as not clip-wrapped, which catches clip-wrapped keys on split audio; whether frame-wrapped elements are each about one edit unit long is not checked", &["ST2067-2/AudioElementNotClipWrapped", "ST2067-5/AudioEssenceNotClipWrapped"]),
+    nc(&["", "", "6.4"], Shall, "Audio elements that are neither frame- nor clip-wrapped use custom-wrapping keys", NOT_CITED),
     nm(&["6.4", "6.4", "6.4"], Shall, "Wrapping that follows outside criteria, so samples per element are not about constant, uses custom-wrapping keys", "whether the wrapping followed outside criteria is not recorded; elements that are not about constant are the row before"),
     // Constant duration custom wrapping (2007: added by Amendment 2:2013)
     nc(&["", "6.4", "6.4"], Shall, "Constant duration custom wrapping: every element but the first and last holds the same number of samples", CUSTOM),
     nc(&["", "6.4", "6.4"], Shall, "Constant duration custom-wrapped elements use custom-wrapping keys and the constant duration container label of Table 6", CUSTOM),
     // 6.5 KLV coding
-    nc(&["6.5.4", "6.5.4", "6.5.4"], Shall, "Each element of an item has its own element number (key byte 16), 0 to 7Fh, the same throughout the container", "the element number of sound element keys is not checked"),
+    part(&["6.5.4", "6.5.4", ""], Shall, "Each element of an item has its own element number (key byte 16), 0 to 7Fh, the same throughout the container", "checked on the sound element keys of the Wave PCM Audio Track Files of a package, ADM Audio Track Files (ST 2067-204) included: no number above 7Fh, and no more different numbers than the Essence Element Count allows; which element of an item carries which number is not compared", &["WaveElementNumber"]),
+    nc(&["", "", "6.5.4"], Shall, "Each element of an item has its own element number (key byte 16), 0 to 7Fh, the same throughout the container", NOT_CITED),
     nc(&["6.5.5", "6.5.5", "6.5.5"], Shall, "Frame-wrapped elements have a 4-byte BER length (83h)", FRAME),
-    part(&["6.5.5", "6.5.5", "6.5.5"], Shall, "Clip-wrapped elements have an 8-byte BER length (87h)", "checked for Wave clip-wrapped elements (key byte 15 02h) of IMF Audio Track Files; AES clip-wrapped elements (04h) are not checked", &["ST2067-2/WaveClipLengthNotEightBytes"]),
+    part(&["6.5.5", "6.5.5", ""], Shall, "Clip-wrapped elements have an 8-byte BER length (87h)", "checked for Wave clip-wrapped elements (key byte 15 02h) of IMF Audio Track Files; AES clip-wrapped elements (04h) are not checked", &["ST2067-2/WaveClipLengthNotEightBytes"]),
+    nc(&["", "", "6.5.5"], Shall, "Clip-wrapped elements have an 8-byte BER length (87h)", NOT_CITED),
     nc(&["6.5.5", "6.5.5", "6.5.5"], Shall, "Custom-wrapped elements have a length within the range ST 377 allows", CUSTOM),
-    part(&["6.5.6", "6.5.6", "6.5.6"], Shall, "A clip-wrapped element holds all of the wave audio data", "checked as one sound element in an IMF Audio Track File; that the element covers the duration the File Package gives is not compared", &["ST2067-2/AudioElementNotClipWrapped", "ST2067-5/AudioEssenceNotClipWrapped"]),
+    part(&["6.5.6", "6.5.6", ""], Shall, "A clip-wrapped element holds all of the wave audio data", "checked as one sound element in an IMF Audio Track File, and that element against the Duration of the File Package's sound track (a shorter element is a warning: the files do not tell whether the element or the Duration is wrong)", &["ST2067-2/AudioElementNotClipWrapped", "ST2067-5/AudioEssenceNotClipWrapped", "WaveClipShorterThanTrack"]),
+    nc(&["", "", "6.5.6"], Shall, "A clip-wrapped element holds all of the wave audio data", NOT_CITED),
     nm(&["6.5.6", "6.5.6", "6.5.6"], Shall, "In frame-wrapped uncompressed audio, the first sample starts with the synchronized picture frame", "when the audio was sampled relative to the picture is not recorded in the files"),
     nm(&["6.5.6", "6.5.6", "6.5.6"], Should, "Where exact alignment is impossible, the picture starts within the first sample or audio frame of the element", "when the audio was sampled relative to the picture is not recorded in the files"),
     // 6.6 KAG
-    part(&["6.6", "6.6", "6.6"], Shall, "Files follow the KAG rules of ST 377 and of the specifications of their essence container and operational pattern", "the KAG size of an IMF Track File is checked to be 1 (ST 2067-5), at which every item is aligned; the ST 377 alignment rules for larger KAG sizes are not checked", &["ST2067-5/KagSizeNotOne"]),
+    part(&["6.6", "6.6", ""], Shall, "Files follow the KAG rules of ST 377 and of the specifications of their essence container and operational pattern", "the KAG size of an IMF Track File is checked to be 1 (ST 2067-5), at which every item is aligned; the ST 377 alignment rules for larger KAG sizes are not checked", &["ST2067-5/KagSizeNotOne"]),
+    nc(&["", "", "6.6"], Shall, "Files follow the KAG rules of ST 377 and of the specifications of their essence container and operational pattern", NOT_CITED),
     // 7.1 BWF metadata
     nm(&["7.1", "7.1", "7.1"], Shall, "A minimum implementation maps every RIFF chunk AES31-2 requires", BWF_SOURCE),
     nm(&["7.1", "7.1", "7.1"], Shall, "A transparent implementation maps every RIFF chunk of the BWF file", BWF_SOURCE),
@@ -80,9 +98,11 @@ pub(crate) static ENTRIES: &[Entry] = &[
     na(&["7.2", "7.2", "7.2"], Should, "Readers look up the <fmt> parameters in AES31-2 Annex A", DOC_READERS),
     na(&["7.2", "7.2", "7.2"], Shall, "Software derives the AES subframe count of ST 337 data from Block Align and Quantization Bits", READERS),
     nc(&["7.2", "7.2", "7.2"], Shall, "Quantization Bits is zero where the <fmt> field is not needed (audio that is not PCM)", "not checked; IMF audio is PCM, where the field is needed"),
-    part(&["7.2", "7.2", "7.2"], Should, "In an audio-only file, Sample Rate equals Audio Sampling Rate", "compared only under ST 2067-2:2020, on the CPL's copies of the Wave Audio Essence Descriptor, not on the Track File's own descriptor", &["ST2067-2/SampleRateNotAudioSampleRate"]),
+    part(&["7.2", "7.2", ""], Should, "In an audio-only file, Sample Rate equals Audio Sampling Rate", "compared on the Track File's own descriptor of the Wave PCM Audio Track Files of a package, and under ST 2067-2:2020 on the CPL's copies too; under ST 2067-2:2020, and always for an ADM Audio Track File (ST 2067-204), which complies with it, a differing Track File descriptor is reported by ST 2067-2 Table 4 as a \"shall\" in place of the ST 382 warning", &["SampleRateNotAudioSamplingRate", "ST2067-2/SampleRateNotAudioSampleRate"]),
+    nc(&["", "", "7.2"], Should, "In an audio-only file, Sample Rate equals Audio Sampling Rate", NOT_CITED),
     // 7.2.1 Sound Essence Coding
-    c(&["7.2.1", "7.2.1", "7.2.1"], Should, "Uncompressed PCM packed as AES31-2 leaves Sound Essence Coding out", &["ST2067-2/SoundEssenceCodingPresent"]),
+    c(&["7.2.1", "7.2.1", ""], Should, "Uncompressed PCM packed as AES31-2 leaves Sound Essence Coding out", &["ST2067-2/SoundEssenceCodingPresent"]),
+    nc(&["", "", "7.2.1"], Should, "Uncompressed PCM packed as AES31-2 leaves Sound Essence Coding out", NOT_CITED),
     nc(&["7.2.1", "7.2.1", "7.2.1"], Shall, "Other codings carry their Sound Essence Coding label from the register", "an absent item means PCM; whether the audio really is PCM needs the essence, which imferno does not decode"),
     na(&["7.2.1", "7.2.1", "7.2.1"], Shall, "Readers take an absent Sound Essence Coding as uncompressed PCM (04.02.02.01.01)", READERS),
     // 7.3 <bext> chunk
@@ -185,5 +205,5 @@ pub(crate) static ENTRIES: &[Entry] = &[
     na(&["H.2", "H.2", "H.2"], ShallNot, "<qlty> ckSize leaves out the 8 bytes of ckID and ckSize", BWF_CHUNK),
 ];
 
-/// ST 382 has no rules of its own.
+/// Every ST 382 rule states a "shall" or a "should" of its edition.
 pub(crate) static UNCOUNTED: &[Uncounted] = &[];

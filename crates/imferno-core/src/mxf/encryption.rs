@@ -447,6 +447,124 @@ pub fn check_encrypted_header(
         ));
     }
 
+    // §4: the plaintext label is replaced, so no longer listed, in the
+    // Preface and the partition packs; the File Descriptor keeps it, and it
+    // is the Source Essence Container Label of the context (§6.4).
+    let contexts = extract_all_fields(regxml, "CryptographicContext");
+    let sources: Vec<[u8; 16]> = contexts
+        .iter()
+        .filter_map(|c| extract_field(c, "SourceContainerFormat"))
+        .filter_map(|v| parse_ul_bytes(&v))
+        .collect();
+    let descriptors: Vec<[u8; 16]> = extract_all_fields(regxml, "ContainerFormat")
+        .iter()
+        .filter_map(|v| parse_ul_bytes(v))
+        .filter(|l| !encrypted(l))
+        .collect();
+    // The Generic Container multiple-wrappings label names no container of
+    // its own.
+    let multiple = |l: &[u8; 16]| l[8..14] == [0x0d, 0x01, 0x03, 0x01, 0x02, 0x7f];
+    let plaintext = |l: &[u8; 16]| {
+        !encrypted(l)
+            && !multiple(l)
+            && sources.iter().chain(&descriptors).any(|p| same_label(l, p))
+    };
+    // Only a batch that lists the encrypted label too: a batch with the
+    // plaintext label in its place is EncryptedContainerLabelMissing alone.
+    let still = |b: &[[u8; 16]]| {
+        b.iter()
+            .any(encrypted)
+            .then(|| b.iter().find(|l| plaintext(l)).copied())
+            .flatten()
+    };
+    let mut listed: Vec<(Option<u64>, [u8; 16])> = Vec::new();
+    if let Some(l) = still(&batch(regxml, "EssenceContainers")) {
+        listed.push((None, l));
+    }
+    for (at, b) in partition_containers {
+        if let Some(l) = still(b) {
+            listed.push((Some(*at), l));
+        }
+    }
+    if let Some((first, label)) = listed.first() {
+        let mut places: Vec<String> = listed
+            .iter()
+            .take(5)
+            .map(|(at, _)| match at {
+                None => "the Preface EssenceContainers".to_string(),
+                Some(at) => format!("the partition pack at byte {at}"),
+            })
+            .collect();
+        if listed.len() > 5 {
+            places.push(format!("and {} more", listed.len() - 5));
+        }
+        let location = match first {
+            Some(at) => Location::at_offset(path, *at),
+            None => Location::mxf_set(path, "Preface"),
+        };
+        issues.push(
+            ValidationIssue::from_rule(
+                &st429_6::PlaintextContainerLabelListed,
+                ed,
+                "This encrypted track file still lists the essence container label of its plaintext essence.",
+            )
+            .with_detail(format!(
+                "MXF {file}: the plaintext label {} is still listed in {}; the Encrypted Essence \
+                 Container label takes its place there",
+                hex(label),
+                places.join(", ")
+            ))
+            .with_location(location),
+        );
+    }
+    if !sources.is_empty() {
+        let not_source: Vec<&[u8; 16]> = descriptors
+            .iter()
+            .filter(|d| !multiple(d) && !sources.iter().any(|s| same_label(d, s)))
+            .collect();
+        if let Some(d) = not_source.first() {
+            // At the context whose label the descriptor does not match.
+            issues.push(on_file(
+                "CryptographicContext[1]",
+                ValidationIssue::from_rule(
+                    &st429_6::FileDescriptorContainerNotSource,
+                    ed,
+                    "The File Descriptor and the Cryptographic Context name different plaintext containers.",
+                )
+                .with_detail(format!(
+                    "MXF {file}: a File Descriptor's ContainerFormat is {}, while the Source \
+                     Essence Container Label of the Cryptographic Context is {}. §4 keeps the \
+                     plaintext essence's label in the File Descriptor, and §6.4 has the context \
+                     carry the original label of that container; one of the two is wrong",
+                    hex(*d),
+                    sources.iter().take(5).map(|s| hex(s)).collect::<Vec<_>>().join(", ")
+                )),
+            ));
+        }
+    }
+    // §6.7: the Cryptographic Key ID is a UUID; RegXML writes a value of
+    // fewer than 16 bytes as hex, not as urn:uuid.
+    for (k, ctx) in contexts.iter().enumerate() {
+        let Some(v) = extract_field(ctx, "CryptographicKeyID") else {
+            continue;
+        };
+        if uuid_bytes(&v).is_none() || !v.trim().starts_with("urn:uuid:") {
+            issues.push(on_file(
+                &format!("CryptographicContext[{}]", k + 1),
+                ValidationIssue::from_rule(
+                    &st429_6::CryptographicKeyIdNotUuid,
+                    ed,
+                    "The cryptographic key ID of this encrypted track file is not a UUID.",
+                )
+                .with_detail(format!(
+                    "MXF {file}: CryptographicKeyID is {} ({} bytes), not the 16 bytes of a UUID",
+                    v.trim(),
+                    v.trim().len() / 2
+                )),
+            ));
+        }
+    }
+
     // §5: the Cryptographic Framework label and a Cryptographic Context.
     if !batch(regxml, "DescriptiveSchemes")
         .iter()
@@ -464,7 +582,6 @@ pub fn check_encrypted_header(
             )),
         ));
     }
-    let contexts = extract_all_fields(regxml, "CryptographicContext");
     if contexts.is_empty() && !DM_ELEMENTS.iter().any(|e| has_element(regxml, e)) {
         // No DM Segment or framework at all: the chain DM Segment →
         // Cryptographic Framework → Cryptographic Context may not have
@@ -815,7 +932,101 @@ mod tests {
         <r2:CryptographicContextID>urn:uuid:01010101-0101-0101-0101-010101010101</r2:CryptographicContextID>\
         <r2:CipherAlgorithm>urn:smpte:ul:060e2b34.04010107.02090201.01000000</r2:CipherAlgorithm>\
         <r2:MICAlgorithm>urn:smpte:ul:060e2b34.04010107.02090202.01000000</r2:MICAlgorithm>\
+        <r2:SourceContainerFormat>urn:smpte:ul:060e2b34.04010107.0d010301.020c0100</r2:SourceContainerFormat>\
+        <r2:CryptographicKeyID>urn:uuid:02020202-0202-0202-0202-020202020202</r2:CryptographicKeyID>\
         </r1:CryptographicContext>";
+
+    /// ST 429-6 §4: the plaintext label is gone from the Preface and the
+    /// partition packs and kept in the File Descriptor, as the context's
+    /// Source Essence Container Label; §6.7: the Key ID is a UUID.
+    #[test]
+    fn st429_6_plaintext_label_and_key_id_are_checked() {
+        let run = |xml: &str, packs: &[(u64, Vec<[u8; 16]>)]| {
+            codes(check_encrypted_header(
+                xml,
+                packs,
+                Path::new("/e.mxf"),
+                St429_6Edition::V2006,
+            ))
+        };
+        let plain = parse_ul_bytes("urn:smpte:ul:060e2b34.04010107.0d010301.020c0100").unwrap();
+        // Byte 8 aside: listed with another registry version.
+        let plain_v13 = parse_ul_bytes("urn:smpte:ul:060e2b34.0401010d.0d010301.020c0100").unwrap();
+        // The plaintext label next to the encrypted one, in the Preface and
+        // in two partition packs.
+        let both = header(CONTEXT).replace(
+            "</r2:EssenceContainers>",
+            "<r2:AUID>urn:smpte:ul:060e2b34.0401010d.0d010301.020c0100</r2:AUID></r2:EssenceContainers>",
+        );
+        let packs = [
+            (0, vec![ENCRYPTED_CONTAINER, plain]),
+            (5000, vec![ENCRYPTED_CONTAINER, plain_v13]),
+        ];
+        assert_eq!(
+            run(&both, &packs),
+            ["ST429-6:2006:4/PlaintextContainerLabelListed"]
+        );
+        let found =
+            check_encrypted_header(&both, &packs, Path::new("/e.mxf"), St429_6Edition::V2006);
+        let detail = found[0].detail.clone().unwrap_or_default();
+        assert!(
+            detail.contains("the Preface EssenceContainers, the partition pack at byte 0, the partition pack at byte 5000"),
+            "{detail}"
+        );
+        // Only in a partition pack.
+        assert_eq!(
+            run(&header(CONTEXT), &[(0, vec![ENCRYPTED_CONTAINER, plain])]),
+            ["ST429-6:2006:4/PlaintextContainerLabelListed"]
+        );
+        // The plaintext label in place of the encrypted one, in a partition
+        // pack and in the Preface: the replacement is missing, which
+        // EncryptedContainerLabelMissing alone reports.
+        assert_eq!(
+            run(&header(CONTEXT), &[(0, vec![plain])]),
+            ["ST429-6:2006:4/EncryptedContainerLabelMissing"]
+        );
+        let replaced = header(CONTEXT).replace(
+            "<r2:EssenceContainers><r2:AUID>urn:smpte:ul:060e2b34.04010107.0d010301.020b0100</r2:AUID>",
+            "<r2:EssenceContainers><r2:AUID>urn:smpte:ul:060e2b34.04010107.0d010301.020c0100</r2:AUID>",
+        );
+        assert_ne!(replaced, header(CONTEXT));
+        assert_eq!(
+            run(&replaced, &[(0, vec![plain])]),
+            ["ST429-6:2006:4/EncryptedContainerLabelMissing"]
+        );
+        // The multiple-wrappings label is no plaintext label.
+        let multi = parse_ul_bytes("urn:smpte:ul:060e2b34.04010103.0d010301.027f0100").unwrap();
+        assert!(run(&header(CONTEXT), &[(0, vec![ENCRYPTED_CONTAINER, multi])]).is_empty());
+        // The File Descriptor names another container than the context.
+        let other = header(CONTEXT).replacen(
+            "<r2:ContainerFormat>urn:smpte:ul:060e2b34.04010107.0d010301.020c0100",
+            "<r2:ContainerFormat>urn:smpte:ul:060e2b34.04010107.0d010301.020c0600",
+            1,
+        );
+        assert_eq!(
+            run(&other, &[(0, PACKS.to_vec())]),
+            ["ST429-6:2006:4/FileDescriptorContainerNotSource"]
+        );
+        let found = check_encrypted_header(
+            &other,
+            &[(0, PACKS.to_vec())],
+            Path::new("/e.mxf"),
+            St429_6Edition::V2006,
+        );
+        assert_eq!(
+            found[0].message,
+            "The File Descriptor and the Cryptographic Context name different plaintext containers."
+        );
+        let detail = found[0].detail.clone().unwrap_or_default();
+        assert!(detail.contains("§4") && detail.contains("§6.4"), "{detail}");
+        // A Key ID of 4 bytes, which RegXML writes as hex.
+        let short =
+            header(CONTEXT).replace("urn:uuid:02020202-0202-0202-0202-020202020202", "01020304");
+        assert_eq!(
+            run(&short, &[(0, PACKS.to_vec())]),
+            ["ST429-6:2006:6.7/CryptographicKeyIdNotUuid"]
+        );
+    }
 
     fn header(context: &str) -> String {
         format!(

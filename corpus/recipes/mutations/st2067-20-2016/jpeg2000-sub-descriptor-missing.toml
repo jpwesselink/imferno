@@ -1,0 +1,30 @@
+format = 5
+name = "jpeg2000-sub-descriptor-missing"
+case = "mutations/st2067-20-2016/jpeg2000-sub-descriptor-missing"
+seed = 2
+description = "The App #2 2016 base package with these changes: in the picture Track File, the SubDescriptors of the File Descriptor is set to an empty list; the JPEG2000SubDescriptor set is removed. This breaks ST 2067-20:2016 §6.1.2.4.1 (jpeg 2000 sub descriptor missing), reported as an error."
+expect = "ST2067-20:2016:6.1.2.4.1/Jpeg2000SubDescriptorMissing Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2016"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/item/descriptor/SubDescriptors"
+value = "refs:"
+
+[[mutation]]
+target = "trackfile/picture/remove_set"
+value = "JPEG2000SubDescriptor"

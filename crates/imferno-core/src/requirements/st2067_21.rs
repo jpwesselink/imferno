@@ -8,7 +8,7 @@
 //! replace. From 2020 on the edition carries the image constraints itself
 //! and makes ST 2067-2 apply.
 
-use super::st2067_20::{GC, INTEGER, SCAN, SHIM, STEREO_TIME};
+use super::st2067_20::{GC, INTEGER, KIND, ORDER, SCAN, SHIM, ST422, STEREO_TIME, WRAP};
 use super::ReqStrength::{Shall, ShallNot, Should, ShouldNot};
 use super::{c, inc, na, nc, nm, nm_part, part, sum, x, Entry, Uncounted};
 use super::{DEF, MEANING, READERS};
@@ -22,14 +22,6 @@ const UNKNOWN: &str = "whether the value is known is not recorded in the files";
 const PEC_AMD7: &str = "a JPEG 2000 label that names no profile or level is reported; whether the label matches the codestream's Rsiz is not checked: ISO/IEC 15444-1:2004/Amd 7, which this edition cites, is in the spec texts as ITU-T T.800 (11/2015), which folds in its Amendment 7; checking it would take applying PictureEssenceCodingRsiz, which reads the Rsiz by Table A.10 of that text from 2020 on, to this edition too";
 /// ST 2067-21:2016 §5.3, read as the 2020 and later tables are.
 const PROFILES_AMD7: &str = "not checked: the profiles are those of ISO/IEC 15444-1:2004/Amd 7, which this edition cites; its text is in the spec texts as ITU-T T.800 (11/2015), which folds in its Amendment 7 (the IMF profiles, levels and sublevels in Tables A.51 to A.54). Checking it would take applying CodestreamProfileNotListed and CodestreamProfileConstraints, which read those tables from 2020 on, to this edition with its Table 5";
-/// P1/I1 wrapping: the label and one key are read, not the essence elements.
-const WRAP: &str = "the wrapping mode is read from the essence container label of the Track File's descriptor (and, for I1, from the element count in the key of the first picture element); the essence elements themselves are not read";
-const ST422: &str = "the Picture Essence Coding is checked to be JPEG 2000, the wrapping mode the essence container label names against the frame structure, and the JPEG 2000 sub-descriptor of the Track File against the main header of the codestream of each frame; the essence elements are not checked against ST 422 (but for the element count in the key of the first one of an I1 container)";
-/// Component order: the part a codestream shows, and what it cannot.
-const ORDER: &str = "which component holds which colour when all are sampled alike (R'G'B', Y'C'BC'R 4:4:4), and whether C'B comes before C'R, cannot be told from the files: SIZ gives only bit depth and sub-sampling per component, and an MXF picture element has no JP2 channel definition box";
-/// CDCI or RGBA: the part the files show, and what they cannot.
-const KIND: &str =
-    "whether the pixel values of a 4:4:4 image are R'G'B' or Y'C'BC'R is not recorded in the files";
 const SCHEMA_DOC: &str = "concerns the schema document itself";
 
 pub(crate) static ENTRIES: &[Entry] = &[
@@ -72,9 +64,9 @@ pub(crate) static ENTRIES: &[Entry] = &[
     // Image Track Files from 2020 on.
     sum(&["", "", "6.1", "6.1", ""], Shall, "Image Track Files contain image essence that conforms to Clause 5", &["5"]),
     sum(&["", "", "", "", "7.1.1"], Shall, "Image Track Files contain image essence that conforms to Clause 6", &["6"]),
-    part(&["", "", "6.1.1", "6.1.1", "7.1.2"], Shall, "Image Track Files conform to ST 422", ST422, &["J2KRequired", "CodestreamSubDescriptorMismatch", "WrappingNotP1", "WrappingNotI1"]),
-    part(&["", "", "6.1.1", "6.1.1", "7.1.2"], Shall, "Progressive essence is wrapped in ST 422 mode P1 (frame wrapping)", WRAP, &["WrappingNotP1"]),
-    part(&["", "", "6.1.1", "6.1.1", "7.1.2"], Shall, "Interlaced essence is wrapped in ST 422 mode I1 (one field per KLV element)", WRAP, &["WrappingNotI1"]),
+    part(&["", "", "6.1.1", "6.1.1", "7.1.2"], Shall, "Image Track Files conform to ST 422", ST422, &["J2KRequired", "CodestreamSubDescriptorMismatch", "WrappingNotP1", "WrappingNotI1", "PictureElementNumber"]),
+    part(&["", "", "6.1.1", "6.1.1", "7.1.2"], Shall, "Progressive essence is wrapped in ST 422 mode P1 (frame wrapping)", WRAP, &["WrappingNotP1", "FrameNotOneCodestream", "PictureElementNumber"]),
+    part(&["", "", "6.1.1", "6.1.1", "7.1.2"], Shall, "Interlaced essence is wrapped in ST 422 mode I1 (one field per KLV element)", WRAP, &["WrappingNotI1", "FrameNotOneCodestream", "PictureElementNumber"]),
     nm_part(&["", "", "6.1.1", "6.1.1", "7.1.2"], Shall, "The Top-Level File Package references a CDCI descriptor (Y'C'BC'R) or an RGBA descriptor (R'G'B')", KIND, &["DescriptorNotCdciOrRgba", "RequiredStoredWidth", "RequiredStoredHeight", "RequiredSampleRate", "RequiredFrameLayout", "J2CLayoutValue", "RgbaDescriptorSubsampled"]),
     // Generic Picture Essence Descriptor table (Table 8; 2026 Table 7)
     na(&["", "", "6.2.1", "6.2.1", "7.2.1.1"], Shall, "Descriptor table items marked 'shall be ignored' are ignored by readers", READERS),

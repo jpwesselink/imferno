@@ -1,0 +1,26 @@
+format = 5
+name = "system-item-timecode-not-in-file-package"
+case = "mutations/st2067-5-2013/system-item-timecode-not-in-file-package"
+seed = 1
+description = "The App #2 2013 base package with one change: in the picture Track File, each essence element is preceded by a Generic Container system item whose System Metadata Pack carries a timecode. This goes against ST 2067-5:2013 §5.2.3 (system item timecode not in file package); imferno reports it as a warning."
+expect = "ST2067-5:2013:5.2.3/SystemItemTimecodeNotInFilePackage Warning"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2013"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/system_item"
+value = "timecode"

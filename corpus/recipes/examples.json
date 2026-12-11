@@ -678,6 +678,22 @@
     },
     {
       "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, each essence element is preceded by a Generic Container system item whose System Metadata Pack carries a timecode. This goes against ST 2067-5:2020 §5.2.3 (system item timecode not in file package); imferno reports it as a warning.",
+      "expected": {
+        "also": [
+          "ST2067-5:2020:5.2.3/SystemItemPresent"
+        ],
+        "code": "ST2067-5:2020:5.2.3/SystemItemTimecodeNotInFilePackage",
+        "severity": "Warning"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-5-2020/system-item-timecode-not-in-file-package",
+      "rule": "With sys_item_tc true (ST 2067-2 Table 2), a timecode carried in a system item belongs in the file package as well, so that the source timecode is kept, breaks and all (§5.2.3). Reported when a system item carries a timecode and the top-level File Package has no timecode track.",
+      "standard": "ST 2067-5:2020",
+      "title": "System item timecode not in file package"
+    },
+    {
+      "base": "presets/app2e2020-base",
       "description": "The App #2E 2020 base package with one change: in the picture Track File, the File Descriptor is put in a Multiple Descriptor, which the file package references. This breaks ST 2067-5:2020 §5.3 (multiple descriptor not allowed), reported as an error.",
       "expected": {
         "code": "ST2067-5:2020:5.3/MultipleDescriptorNotAllowed",
@@ -883,6 +899,22 @@
       "rule": "The Generic Container system item may be present but should not be used by IMF Essence Components (§5.2.3).",
       "standard": "ST 2067-5:2013",
       "title": "System item present"
+    },
+    {
+      "base": "presets/app2v2013-base",
+      "description": "The App #2 2013 base package with one change: in the picture Track File, each essence element is preceded by a Generic Container system item whose System Metadata Pack carries a timecode. This goes against ST 2067-5:2013 §5.2.3 (system item timecode not in file package); imferno reports it as a warning.",
+      "expected": {
+        "also": [
+          "ST2067-5:2013:5.2.3/SystemItemPresent"
+        ],
+        "code": "ST2067-5:2013:5.2.3/SystemItemTimecodeNotInFilePackage",
+        "severity": "Warning"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-5-2013/system-item-timecode-not-in-file-package",
+      "rule": "With sys_item_tc true (ST 2067-2 Table 2), a timecode carried in a system item belongs in the file package as well, so that the source timecode is kept, breaks and all (§5.2.3). Reported when a system item carries a timecode and the top-level File Package has no timecode track.",
+      "standard": "ST 2067-5:2013",
+      "title": "System item timecode not in file package"
     },
     {
       "base": "presets/app2v2013-base",

@@ -1053,6 +1053,8 @@ ST2067-5/PictureNotFrameWrapped | 2013 | ST2067-5:2013:5.1.7/PictureNotFrameWrap
 ST2067-5/PictureNotFrameWrapped | 2020 | ST2067-5:2020:5.1.7/PictureNotFrameWrapped | Error | shall | verified
 ST2067-5/SystemItemPresent | 2013 | ST2067-5:2013:5.2.3/SystemItemPresent | Warning | should | verified
 ST2067-5/SystemItemPresent | 2020 | ST2067-5:2020:5.2.3/SystemItemPresent | Warning | should | verified
+ST2067-5/SystemItemTimecodeNotInFilePackage | 2013 | ST2067-5:2013:5.2.3/SystemItemTimecodeNotInFilePackage | Warning | should | verified
+ST2067-5/SystemItemTimecodeNotInFilePackage | 2020 | ST2067-5:2020:5.2.3/SystemItemTimecodeNotInFilePackage | Warning | shall | verified
 ST2067-5/FooterNotClosedComplete | 2013 | ST2067-5:2013:5.3/FooterNotClosedComplete | Error | shall | verified
 ST2067-5/FooterNotClosedComplete | 2020 | ST2067-5:2020:5.3/FooterNotClosedComplete | Error | shall | verified
 ST2067-5/PrimaryPackageNotFilePackage | 2013 | ST2067-5:2013:5.1.1/PrimaryPackageNotFilePackage | Error | shall | verified

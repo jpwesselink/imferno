@@ -368,6 +368,7 @@ fn model(
         partition_units: Vec::new(),
         element_keys: Vec::new(),
         system_item: false,
+        system_item_timecode: false,
         index_units: None,
         index_shift: None,
         second_container: 0,

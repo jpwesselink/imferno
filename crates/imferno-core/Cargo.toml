@@ -42,6 +42,9 @@ base64       = { workspace = true }
 # randomness needed to verify, so it builds for wasm32 as is.
 rsa          = { version = "=0.10.0", default-features = false, features = ["std", "encoding", "pkcs1v15"] }
 x509-cert    = { version = "=0.3.1", default-features = false, features = ["std"] }
+# Inflating the image data of PNG resources (crate::mxf::png). Pure
+# Rust, so it builds for wasm32 as is.
+miniz_oxide  = { version = "0.9", default-features = false, features = ["with-alloc"] }
 jiff         = { workspace = true }
 url          = { workspace = true }
 strum        = { workspace = true }

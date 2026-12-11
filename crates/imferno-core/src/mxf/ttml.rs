@@ -1494,51 +1494,18 @@ pub(crate) fn ancillary_resource_stream_ids(regxml: &str) -> Vec<Option<u32>> {
         .collect()
 }
 
-/// The PNG signature (ISO 15948 §5.2).
-const PNG_SIGNATURE: [u8; 8] = [0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a];
+/// The PNG signature (ISO/IEC 15948 §5.2).
+const PNG_SIGNATURE: [u8; 8] = crate::mxf::png::SIGNATURE;
 
-/// Bytes read from the start of each image and font resource.
+/// Bytes read from the start of each image and font resource whose
+/// chunks or header only are read.
 pub const RESOURCE_HEAD: u64 = 64 * 1024;
 
-/// What breaks the start of a PNG file whose signature is right (`None`
-/// when nothing does): PNG (Second Edition) §5.6 puts the IHDR chunk
-/// first, 13 bytes long, and §11.2.2 fixes its fields: a width and height
-/// from 1 to 2^31 - 1, a bit depth the colour type allows (Table 11.1),
-/// compression and filter method 0, interlace method 0 or 1.
-fn png_header_problem(head: &[u8]) -> Option<String> {
-    let Some(h) = head.get(8..33) else {
-        return (head.len() < 33 && head.len() >= 8).then(|| "ends before its IHDR chunk".into());
-    };
-    let len = u32::from_be_bytes([h[0], h[1], h[2], h[3]]);
-    if &h[4..8] != b"IHDR" || len != 13 {
-        return Some(format!(
-            "does not start with a 13-byte IHDR chunk (chunk '{}' of {len} bytes)",
-            String::from_utf8_lossy(&h[4..8])
-        ));
-    }
-    let width = u32::from_be_bytes([h[8], h[9], h[10], h[11]]);
-    let height = u32::from_be_bytes([h[12], h[13], h[14], h[15]]);
-    let (depth, colour, compression, filter, interlace) = (h[16], h[17], h[18], h[19], h[20]);
-    let depths: &[u8] = match colour {
-        0 => &[1, 2, 4, 8, 16],
-        3 => &[1, 2, 4, 8],
-        2 | 4 | 6 => &[8, 16],
-        _ => &[],
-    };
-    if width == 0 || height == 0 || width > i32::MAX as u32 || height > i32::MAX as u32 {
-        Some(format!("has an IHDR size of {width} x {height}"))
-    } else if !depths.contains(&depth) {
-        Some(format!(
-            "has IHDR colour type {colour} with bit depth {depth}, which PNG does not allow"
-        ))
-    } else if compression != 0 || filter != 0 || interlace > 1 {
-        Some(format!(
-            "has IHDR compression method {compression}, filter method {filter} and interlace method {interlace}; PNG defines 0, 0 and 0 or 1"
-        ))
-    } else {
-        None
-    }
-}
+/// Most bytes of an image resource read to check it is a PNG file. An
+/// image resource is read whole up to this size; of a larger one only
+/// these bytes are checked: image data that does not end within them is
+/// not inflated, and the bytes after them are not read.
+pub const PNG_READ_LIMIT: u64 = 64 * 1024 * 1024;
 
 /// The sRGB values of the PNG cHRM chunk (white point, red, green, blue,
 /// x then y, times 100000; PNG §11.3.3.1) and of gAMA (§11.3.3.2).
@@ -1630,17 +1597,17 @@ pub fn checks_resource_formats(regxml: &str, spec_ed: St2067_2Edition) -> bool {
 }
 
 /// The bytes read from the start of a resource of `mime` to judge it, or
-/// `None` when the edition does not judge such a resource: the PNG
-/// signature and IHDR chunk (33 bytes) of an image whose format is
-/// checked (2013 and 2016, and under IMSC 1.1 an image the document
-/// references); the chunks before IDAT (up to [`RESOURCE_HEAD`]) of an
+/// `None` when the edition does not judge such a resource: the whole PNG
+/// file (up to [`PNG_READ_LIMIT`]) of an image whose format is checked
+/// (2013 and 2016, and under IMSC 1.1 an image the document references);
+/// the chunks before IDAT (up to [`RESOURCE_HEAD`]) of an
 /// image whose chunks are read (in 2020 for its color space, and under
 /// IMSC an image the document references, for its pHYs chunk); the sfnt
 /// version (4 bytes) of a font in 2020.
 fn bytes_to_read(mime: Option<&str>, png: bool, chunks: bool, otf: bool) -> Option<u64> {
     match mime {
+        Some("image/png") if png => Some(PNG_READ_LIMIT),
         Some("image/png") if chunks => Some(RESOURCE_HEAD),
-        Some("image/png") if png => Some(33),
         Some("font/otf" | "application/x-font-opentype") if otf => Some(4),
         _ => None,
     }
@@ -1720,19 +1687,21 @@ pub fn check_ancillary_resource_formats(
         match mime.as_deref() {
             Some("image/png") => {
                 let signature = head.starts_with(&PNG_SIGNATURE);
-                let problem = if signature {
-                    png_header_problem(head)
-                } else {
-                    Some(format!("starts with {}", hex()))
-                };
-                if let Some(why) = &problem {
-                    if png {
-                        png_at.get_or_insert(*at);
-                        not_png.push(format!("urn:uuid:{id} {why}"));
-                    }
-                    if imsc_png.is_some() && referenced(&id) {
-                        imsc_png_at.get_or_insert(*at);
-                        imsc_not_png.push(format!("urn:uuid:{id} {why}"));
+                let imsc_judged = imsc_png.is_some() && imsc_image;
+                if png || imsc_judged {
+                    // The whole file was read, unless it is larger than
+                    // PNG_READ_LIMIT.
+                    let problems = crate::mxf::png::problems(head, n as u64 == *len);
+                    if !problems.is_empty() {
+                        let why = format!("urn:uuid:{id} {}", problems.join("; "));
+                        if png {
+                            png_at.get_or_insert(*at);
+                            not_png.push(why.clone());
+                        }
+                        if imsc_judged {
+                            imsc_png_at.get_or_insert(*at);
+                            imsc_not_png.push(why);
+                        }
                     }
                 }
                 if srgb && signature {
@@ -1768,17 +1737,17 @@ pub fn check_ancillary_resource_formats(
                 &st2067_2::TimedTextImageNotPng,
                 spec_ed,
                 match not_png.len() {
-                    1 => "An image resource of this timed text track file is not a PNG file."
+                    1 => "An image resource of this timed text track file is not a valid PNG file."
                         .to_string(),
                     n => format!(
-                        "{n} image resources of this timed text track file are not PNG files."
+                        "{n} image resources of this timed text track file are not valid PNG files."
                     ),
                 },
             )
             .with_detail(format!(
-                "MXF {}: image/png Ancillary Resource {}; a PNG file starts with 89504e470d0a1a0a and an IHDR chunk",
+                "MXF {}: image/png Ancillary Resource {}",
                 path.display(),
-                not_png.join(", ")
+                not_png.join(" | ")
             ))
             .with_location(at(png_at)),
         );
@@ -1831,14 +1800,17 @@ pub fn check_ancillary_resource_formats(
                 &imsc1::ImageNotPng,
                 ed,
                 match imsc_not_png.len() {
-                    1 => "An image the timed text document shows is not a PNG file.".to_string(),
-                    n => format!("{n} images the timed text document shows are not PNG files."),
+                    1 => "An image the timed text document shows is not a valid PNG file."
+                        .to_string(),
+                    n => {
+                        format!("{n} images the timed text document shows are not valid PNG files.")
+                    }
                 },
             )
             .with_detail(format!(
-                "MXF {}: image/png Ancillary Resource {}; a PNG file starts with 89504e470d0a1a0a and an IHDR chunk",
+                "MXF {}: image/png Ancillary Resource {}",
                 path.display(),
-                imsc_not_png.join(", ")
+                imsc_not_png.join(" | ")
             ))
             .with_location(at(imsc_png_at)),
         );
@@ -2426,6 +2398,21 @@ mod tests {
                 assert_eq!(found.len(), 1, "{found:#?}");
                 assert!(found[0].code.ends_with(":5.4.5/TimedTextImageNotPng"));
             }
+            // The whole file is read: a broken CRC, image data cut
+            // short, a chunk after IEND.
+            let good = png_with(&[]);
+            let mut crc = good.clone();
+            crc[32] ^= 1;
+            let mut short = good[..good.len() - 12].to_vec();
+            short.truncate(short.len() - 6);
+            let mut tail = good.clone();
+            tail.extend_from_slice(&good[good.len() - 12..]);
+            for (bad, want) in [(crc, "CRC"), (short, "cut short"), (tail, "after its IEND")] {
+                let found = formats(&x, &[(16, 0, bad)], path, ed);
+                assert_eq!(found.len(), 1, "{found:#?}");
+                let detail = found[0].detail.as_deref().unwrap_or_default();
+                assert!(detail.contains(want), "{detail}");
+            }
             // A resource whose stream is not there, or is empty, is not
             // checked here.
             assert!(formats(&x, &[], path, ed).is_empty());
@@ -2441,22 +2428,10 @@ mod tests {
         ));
     }
 
-    /// The start of a 1x1 8-bit RGB PNG: signature, IHDR, then `chunks`
-    /// (type and data; the CRC is not checked) and an IDAT.
+    /// A 1x1 8-bit RGB PNG: signature, IHDR, then `chunks` (type and
+    /// data), IDAT and IEND, each with its CRC.
     fn png_with(chunks: &[(&[u8; 4], Vec<u8>)]) -> Vec<u8> {
-        let mut out = PNG_SIGNATURE.to_vec();
-        let mut chunk = |kind: &[u8; 4], data: &[u8]| {
-            out.extend_from_slice(&(data.len() as u32).to_be_bytes());
-            out.extend_from_slice(kind);
-            out.extend_from_slice(data);
-            out.extend_from_slice(&[0; 4]);
-        };
-        chunk(b"IHDR", &[0, 0, 0, 1, 0, 0, 0, 1, 8, 2, 0, 0, 0]);
-        for (kind, data) in chunks {
-            chunk(kind, data);
-        }
-        chunk(b"IDAT", &[0; 4]);
-        out
+        crate::mxf::png::tests::rgb1x1(chunks)
     }
 
     #[test]
@@ -2535,8 +2510,8 @@ mod tests {
             .map(|k| (16 + k, u64::from(k) << 30, 1 << 30))
             .collect();
         for (ed, want) in [
-            (St2067_2Edition::V2013, vec![(0, 33)]),
-            (St2067_2Edition::V2016, vec![(0, 33)]),
+            (St2067_2Edition::V2013, vec![(0, PNG_READ_LIMIT as usize)]),
+            (St2067_2Edition::V2016, vec![(0, PNG_READ_LIMIT as usize)]),
             (St2067_2Edition::V2020, vec![(0, 64 * 1024), (1, 4)]),
         ] {
             let mut reads = Vec::new();
@@ -2553,7 +2528,7 @@ mod tests {
             );
             assert_eq!(reads, want, "{ed:?}");
             let total: usize = reads.iter().map(|(_, n)| n).sum();
-            assert!(total <= RESOURCE_HEAD as usize + 4);
+            assert!(total <= PNG_READ_LIMIT as usize + 4);
             // Zeros are neither PNG nor OpenType files.
             assert!(!found.is_empty());
         }

@@ -3331,6 +3331,32 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
         ("trackfile/timed-text/timed_text_resource", "image a.png"),
         ("trackfile/timed-text/generic_stream/0", "hex:ffd8ffe000104a464946000101"),
     ]),
+    // A 1x1 PNG whose IDAT chunk has a wrong CRC (its last byte flipped).
+    on(APP2_2016, "ST2067-2:2016:5.4.5/TimedTextImageNotPng", E, &[
+        ("trackfile/timed-text/timed_text_resource", "image a.png"),
+        ("trackfile/timed-text/generic_stream/0", "hex:89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c49444154789c63606060000000040001f61738aa0000000049454e44ae426082"),
+    ])
+    .named("timed-text-image-png-bad-crc"),
+    // A 1x1 PNG whose image data stops in the middle of its zlib
+    // datastream (the chunk CRCs are right).
+    on(APP2_2016, "ST2067-2:2016:5.4.5/TimedTextImageNotPng", E, &[
+        ("trackfile/timed-text/timed_text_resource", "image a.png"),
+        ("trackfile/timed-text/generic_stream/0", "hex:89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000649444154789c636060608a7ac54f0000000049454e44ae426082"),
+    ])
+    .named("timed-text-image-png-truncated-idat"),
+    // A 1x1 PNG whose IHDR asks for a 16-bit palette image, which PNG
+    // does not allow (the chunk CRCs are right).
+    on(APP2_2016, "ST2067-2:2016:5.4.5/TimedTextImageNotPng", E, &[
+        ("trackfile/timed-text/timed_text_resource", "image a.png"),
+        ("trackfile/timed-text/generic_stream/0", "hex:89504e470d0a1a0a0000000d4948445200000001000000011003000000785be8f80000000c49444154789c63606060000000040001f61738550000000049454e44ae426082"),
+    ])
+    .named("timed-text-image-png-bad-ihdr"),
+    // 2013: the same PNG with a wrong IDAT CRC.
+    on(APP2_2013, "ST2067-2:2013:5.4.5/TimedTextImageNotPng", E, &[
+        ("trackfile/timed-text/timed_text_resource", "image a.png"),
+        ("trackfile/timed-text/generic_stream/0", "hex:89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c49444154789c63606060000000040001f61738aa0000000049454e44ae426082"),
+    ])
+    .named("timed-text-image-png-bad-crc"),
     // An image resource whose PNG declares linear gamma (gAMA 1.0) and
     // no sRGB chunk.
     m("ST2067-2:2020:5.4.5/TimedTextImageNotSrgb", E, &[

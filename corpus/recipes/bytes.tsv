@@ -73,6 +73,7 @@ mutations/st2067-103-2021/duplicate-input-entity-handle	e88530b5	463d3da9c1d7907
 mutations/st2067-103-2021/duplicate-output-channel-handle	1f566ce2	6eeeeb07b92d518b38318d667ab49bfafcb02011958f06fafd1fc27025f5eb41
 mutations/st2067-2-2013/reference-image-edit-rate-mismatch	fb226279	2c14bd5bc98673d0c1e2905027a39d1ef9c1405dfa4f98a92cf474478c6a1a74
 mutations/st2067-2-2013/timed-text-document-not-well-formed	02eaf87f	be6ca1aa33ed0f52998ba461a51334dbcb50dc550ef494572738936cfb46a049
+mutations/st2067-2-2013/timed-text-image-png-bad-crc	0dbd24c5	3cb26d82cd8fe516623be601db7cb0ae18e89777f45607ef18d996ede32ab59e
 mutations/st2067-2-2013/timed-text-resource-id-mismatch	aba93526	5a0529377657f49487734c0ec31b2c6a19f4d2394e384431462f5c534d0e64f5
 mutations/st2067-2-2013/timed-text-resource-id-missing	eb104cc2	499e76b126f8f877811ad24e74a9dcfd86e13bf7b266eca286c9fa327411dcef
 mutations/st2067-2-2013/uuid-not-rfc4122	25bba4fc	0759d24e3713c4df8648cd4c17b0f6e32e5eea6e26bd3ef033ef1920088dab0d
@@ -82,6 +83,9 @@ mutations/st2067-2-2016/audio-virtual-track-missing	b57ca9a7	a07891973b271a3b94b
 mutations/st2067-2-2016/content-version-missing	ee1b950b	ade621f1dc73867355f3028f654ae03d81e5f29a1562df7c1842d2dd9601e0fa
 mutations/st2067-2-2016/essence-descriptor-differs-from-track-file	156c857f	ba400ecb57406c4587e3cf13f8cd7753a1c4196b30f9fdb075e937d2757e0f87
 mutations/st2067-2-2016/timed-text-image-not-png	b2ab6092	fa905dd8b5af3a8fa7e0559ecd63be58bf273c3ba7ae9ce21a256c057ebd2f8c
+mutations/st2067-2-2016/timed-text-image-png-bad-crc	3e0a9970	65a9cd812a621f34ca297d1b418cc74d237a21d421c053d0016526fecfe2219c
+mutations/st2067-2-2016/timed-text-image-png-bad-ihdr	298e4e45	9481326be98c9ff404fd2a2a0a06f2040e6149878c3a9cc01f3928b85006d044
+mutations/st2067-2-2016/timed-text-image-png-truncated-idat	2f56f1bf	da4e57c74abfd5d5507bb560fe704e0ae0bf3893ed40ced183642cbb39e447d3
 mutations/st2067-2-2016/timed-text-image-uri-duplicate	007b69d7	6953afcca051b3c87a5421fe66f173bd06cf9e8143b007e0abc577888478b4fc
 mutations/st2067-2-2016/timed-text-namespace-not-imsc	e57d22a9	00b8f8b7a984934fd6142cef9e10e74bd8295070bbb08de0bfac587d880b70d0
 mutations/st2067-2-2020/active-area-outside-display	5b834146	8f1f4c42208aecd5ef0ff0a960930aab268c60690ca1023e402aae15f1c3855e

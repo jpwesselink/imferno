@@ -2,7 +2,7 @@ format = 5
 name = "picture-element-key"
 case = "mutations/st2065-5-2016/picture-element-key"
 seed = 20
-description = "The App #5 (ACES) base package with one change: in the picture Track File, the essence element key is set to the UL 060e2b34.01020101.0d010301.15011301. This breaks ST 2065-5:2016 §7.1 (picture element key), reported as an error."
+description = "The App #5 (ACES) base package with these changes: in the picture Track File, the essence element key is set to the UL 060e2b34.01020101.0d010301.15011301; the EssenceTrackNumber of TimelineTrack 2 is set to 352391937. This breaks ST 2065-5:2016 §7.1 (picture element key), reported as an error."
 expect = "ST2065-5:2016:7.1/PictureElementKey Error"
 
 [[track_file]]
@@ -24,3 +24,7 @@ track_files = ["picture", "audio", "timed-text"]
 [[mutation]]
 target = "trackfile/picture/essence_key"
 value = "060e2b34.01020101.0d010301.15011301"
+
+[[mutation]]
+target = "trackfile/picture/item/TimelineTrack#1/EssenceTrackNumber"
+value = "u32:352391937"

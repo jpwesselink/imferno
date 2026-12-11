@@ -6616,12 +6616,44 @@ impl Imferno {
                     }
                 }
 
-                // ST 377-1 §9.1, §9.5.1, Annex A.2 and B.6 on the local sets
-                // of the header metadata, read without the RegXML (which
-                // needs the Preface), and §7.1 on every partition pack.
+                // ST 377-1 §9.1, §9.2, §9.5, Annex A.2, B.6, B.7 and H on
+                // the local sets of the header metadata, read without the
+                // RegXML (which needs the Preface), and §7.1 on every
+                // partition pack.
+                //
+                // A File Package essence track that is not one is reported
+                // once: what ST 2067-5 EssenceTrackNotSingle or ST 2067-201
+                // EssenceTrackNotSound already says of this file is passed
+                // on, and the ST 377-1 findings those rules explain (a
+                // Material Package clip naming the File Package's one
+                // timeline track that is not essence, an element whose
+                // track is not a sound track, a track beyond the one) are
+                // left out.
                 {
+                    let id = asset.id.to_string();
+                    let reported_of = |rule: &dyn Fn(&ValidationIssue) -> bool| {
+                        [
+                            &report.critical,
+                            &report.errors,
+                            &report.warnings,
+                            &report.info,
+                        ]
+                        .into_iter()
+                        .flatten()
+                        .any(|i| i.context.get("asset_uuid") == Some(&id) && rule(i))
+                    };
+                    let reported = crate::mxf::essence_component::ReportedElsewhere {
+                        essence_track_not_single: reported_of(&|i| {
+                            i.is(&crate::catalogue::st2067_5::EssenceTrackNotSingle)
+                        }),
+                        essence_track_not_sound: reported_of(&|i| {
+                            i.is(&crate::catalogue::st2067_201::EssenceTrackNotSound)
+                        }),
+                    };
                     let header_sets = reader().ok().map(|mut r| {
-                        crate::mxf::essence_component::check_header_sets(&mut r, path, c1.edition)
+                        crate::mxf::essence_component::check_header_sets_with(
+                            &mut r, path, c1.edition, reported,
+                        )
                     });
                     let packs = reader().ok().map(|mut r| {
                         crate::mxf::partitions::check_partition_packs(&mut r, path, c1.edition)

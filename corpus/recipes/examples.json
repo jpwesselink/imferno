@@ -1018,6 +1018,9 @@
       "base": "presets/app2e2020-base",
       "description": "The App #2E 2020 base package with one change: in the picture Track File, a second Source Package, a copy of the top-level file package that no Material Package references and that has no Descriptor item, is added to the Content Storage. This breaks ST 377-1:2011 §9.5.4 (source package descriptor missing), reported as an error.",
       "expected": {
+        "also": [
+          "ST377-1:2011:B.6/TrackNumberNotZero"
+        ],
         "code": "ST377-1:2011:9.5.4/SourcePackageDescriptorMissing",
         "severity": "Error"
       },
@@ -1561,6 +1564,234 @@
     },
     {
       "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the TrackID of TimelineTrack 1 is removed. This breaks ST 377-1:2011 Annex B.7 (track Id missing), reported as an error.",
+      "expected": {
+        "code": "ST377-1:2011:B.7/TrackIdMissing",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/track-id-missing",
+      "rule": "The Track ID is always encoded, so that every track of a package can be referenced (Annex B.7): a Timeline, Event or Static Track set has no Track ID item.",
+      "standard": "ST 377-1:2011",
+      "title": "Track ID missing"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the TrackID of TimelineTrack 1 is set to 0. This breaks ST 377-1:2011 Annex B.7 (track Id zero), reported as an error.",
+      "expected": {
+        "code": "ST377-1:2011:B.7/TrackIdZero",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/track-id-zero",
+      "rule": "Encoders do not write Track ID zero (Annex B.7), which is reserved for the end of a chain of source references: a Timeline, Event or Static Track set has Track ID 0.",
+      "standard": "ST 377-1:2011",
+      "title": "Track ID zero"
+    },
+    {
+      "base": "presets/app2e2020-encrypted",
+      "description": "The App #2E 2020 \"app2e2020-encrypted\" package with one change: in the picture Track File, the TrackID of the StaticTrack is set to 2. This breaks ST 377-1:2011 Annex B.7 (package track Id not unique), reported as an error.",
+      "expected": {
+        "code": "ST377-1:2011:B.7/PackageTrackIdNotUnique",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/package-track-id-not-unique",
+      "rule": "The Track ID identifies a track uniquely within its package (Annex B.7): two tracks that one package lists have the same Track ID.",
+      "standard": "ST 377-1:2011",
+      "title": "Package track ID not unique"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the SourceTrackID of SourceClip 1 is set to 9. This breaks ST 377-1:2011 §9.5.7 (source clip track unresolved), reported as an error.",
+      "expected": {
+        "code": "ST377-1:2011:9.5.7/SourceClipTrackUnresolved",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/source-clip-track-unresolved",
+      "rule": "A Source Clip's SourceTrackID identifies the track, within the package its SourcePackageID names, that it references (§9.5.7): the package is in the file but has no track with that Track ID.",
+      "standard": "ST 377-1:2011",
+      "title": "Source clip track unresolved"
+    },
+    {
+      "base": "presets/app2e2020-encrypted",
+      "description": "The App #2E 2020 \"app2e2020-encrypted\" package with one change: in the picture Track File, the SourceTrackID of SourceClip 1 is set to the value of the TrackID of StaticTrack 1. This breaks ST 377-1:2011 §9.5.3 (material package clip not essence), reported as an error.",
+      "expected": {
+        "code": "ST377-1:2011:9.5.3/MaterialPackageClipNotEssence",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/material-package-clip-not-essence",
+      "rule": "The Source Clips of an essence track of the Material Package link to an essence track of a top-level Source Package (§9.5.3 item 4): the track the Source Clip names is a timecode, descriptive metadata or other track.",
+      "standard": "ST 377-1:2011",
+      "title": "Material package clip not essence"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the SourceTrackID of SourceClip 2 is set to 1. This breaks ST 377-1:2011 §9.5.7 (source clip chain end), reported as an error.",
+      "expected": {
+        "code": "ST377-1:2011:9.5.7/SourceClipChainEnd",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/source-clip-chain-end",
+      "rule": "The chain of source references ends with a Source Clip whose SourcePackageID and SourceTrackID are both zero (§9.5.7): a Source Clip has a zero SourcePackageID and a non-zero SourceTrackID, or SourceTrackID 0 with a SourcePackageID that no package of the file has.",
+      "standard": "ST 377-1:2011",
+      "title": "Source clip chain end"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the Origin of TimelineTrack 1 is set to 1. This breaks ST 377-1:2011 §9.5.3 (material package origin not zero), reported as an error.",
+      "expected": {
+        "code": "ST377-1:2011:9.5.3/MaterialPackageOriginNotZero",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/material-package-origin-not-zero",
+      "rule": "The Origin of every essence and timecode track of the Material Package is zero (§9.5.3 item 7): a Material Package Timeline Track has another Origin.",
+      "standard": "ST 377-1:2011",
+      "title": "Material package origin not zero"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the EssenceDescription of the MaterialPackage is set to the value of the EssenceDescription of SourcePackage 1. This breaks ST 377-1:2011 §9.5.3 (material package descriptor), reported as an error.",
+      "expected": {
+        "code": "ST377-1:2011:9.5.3/MaterialPackageDescriptor",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/material-package-descriptor",
+      "rule": "The Material Package has no Descriptor set (§9.5.3 item 8): a Material Package set carries a Descriptor item.",
+      "standard": "ST 377-1:2011",
+      "title": "Material package descriptor"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the EssenceTrackNumber of TimelineTrack 1 is set to 352389121. This goes against ST 377-1:2011 Annex B.6 (track number not zero); imferno reports it as a warning.",
+      "expected": {
+        "code": "ST377-1:2011:B.6/TrackNumberNotZero",
+        "severity": "Warning"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/track-number-not-zero",
+      "rule": "Track Number should be zero on the essence tracks of the Material Package and of lower-level Source Packages and on descriptive metadata tracks (Annex B.6): such a track has another Track Number.",
+      "standard": "ST 377-1:2011",
+      "title": "Track number not zero"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with these changes: in the picture Track File, the ComponentDataDefinition of Sequence 1 is set to the UL 060e2b34.04010101.01030201.01000000; the EssenceTrackNumber of TimelineTrack 1 is set to 2. This goes against ST 377-1:2011 Annex E.1 (material package track number not zero); imferno reports it as a warning.",
+      "expected": {
+        "also": [
+          "ST2067-5:2020:5.1.3/EssenceTrackNotSingle",
+          "ST2067-5:2020:5.3/ContentStoragePackages"
+        ],
+        "code": "ST377-1:2011:E.1/MaterialPackageTrackNumberNotZero",
+        "severity": "Warning"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/material-package-track-number-not-zero",
+      "rule": "Following Annex B.6, Annex E.1 has Track Number zero on every track of a Material Package: a timecode or other track of the Material Package has another Track Number.",
+      "standard": "ST 377-1:2011",
+      "title": "Material package track number not zero"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the EssenceTrackNumber of TimelineTrack 2 is set to 352389377. This breaks ST 377-1:2011 §9.5.7 (essence track number mismatch), reported as an error.",
+      "expected": {
+        "code": "ST377-1:2011:9.5.7/EssenceTrackNumberMismatch",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/essence-track-number-mismatch",
+      "rule": "File Package essence tracks have the Track Number the essence container specification defines (§9.5.7), and each essence element has a track of its kind; for the Generic Container that number is bytes 13 to 16 of the element key (ST 379-1 §7.3): an essence element has no top-level File Package track with its number or of its kind, or such a track's number is on no essence element.",
+      "standard": "ST 377-1:2011",
+      "title": "Essence track number mismatch"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the primer/3c01 is set to \"remove\". This breaks ST 377-1:2011 §9.2.1 (local tag not in primer), reported as an error.",
+      "expected": {
+        "also": [
+          "ST2067-5:2020:5.3.1/GenerationIdNotResolved"
+        ],
+        "code": "ST377-1:2011:9.2.1/LocalTagNotInPrimer",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/local-tag-not-in-primer",
+      "rule": "The Primer Pack contains every local tag used in the header metadata sets with 2-byte local tags of its partition (§9.2.1): a set uses a tag the Primer Pack does not list.",
+      "standard": "ST 377-1:2011",
+      "title": "Local tag not in primer"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the primer/3c01 is set to \"duplicate\". This breaks ST 377-1:2011 §9.2 (local tag listed twice), reported as an error.",
+      "expected": {
+        "code": "ST377-1:2011:9.2/LocalTagListedTwice",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/local-tag-listed-twice",
+      "rule": "There is one entry for each local tag in the Primer Pack (§9.2): the Primer Pack lists a local tag more than once.",
+      "standard": "ST 377-1:2011",
+      "title": "Local tag listed twice"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the primer/ffff is set to \"alias:fff0\". This breaks ST 377-1:2011 §9.2 (dynamic local tag not single), reported as an error.",
+      "expected": {
+        "code": "ST377-1:2011:9.2/DynamicLocalTagNotSingle",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/dynamic-local-tag-not-single",
+      "rule": "For each AUID the Primer Pack lists, there is zero or one dynamically allocated local tag (§9.2): two dynamic tags (8000h and up, §9.2.2) map to the same UL or UUID.",
+      "standard": "ST 377-1:2011",
+      "title": "Dynamic local tag not single"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the primer/ffff is set to \"tag:0\". This breaks ST 377-1:2011 §9.2.2 (local tag zero), reported as an error.",
+      "expected": {
+        "code": "ST377-1:2011:9.2.2/LocalTagZero",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/local-tag-zero",
+      "rule": "Local tag 00.00h is not used (§9.2.2): the Primer Pack lists tag 0000h, or a header metadata set has an item with it.",
+      "standard": "ST 377-1:2011",
+      "title": "Local tag zero"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the primer/ffff is set to \"tag:7f00\". This breaks ST 377-1:2011 Annex H (static local tag unknown), reported as an error.",
+      "expected": {
+        "code": "ST377-1:2011:H/StaticLocalTagUnknown",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/static-local-tag-unknown",
+      "rule": "Encoders use no static local tags (00.01h to 7F.FFh) other than those of Table H.1 (Annex H): the Primer Pack lists a static tag the table does not.",
+      "standard": "ST 377-1:2011",
+      "title": "Static local tag unknown"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the primer/3c01 is set to \"ul:urn:smpte:ul:060e2b34.0101010e.0f000000.00000001\". This breaks ST 377-1:2011 Annex H (static local tag mismatch), reported as an error.",
+      "expected": {
+        "code": "ST377-1:2011:H/StaticLocalTagMismatch",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/static-local-tag-mismatch",
+      "rule": "A static local tag maps to the UL Table H.1 gives it (Annex H): the Primer Pack maps a tag of the table to another UL.",
+      "standard": "ST 377-1:2011",
+      "title": "Static local tag mismatch"
+    },
+    {
+      "base": "presets/app2e2020-base",
       "description": "The App #2E 2020 base package with one change: in the picture Track File, the operational pattern is set to the UL 060e2b34.04010101.0d010201.01020100. This breaks ST 2067-2:2020 §5.1.1 (operational pattern not OP1A), reported as an error.",
       "expected": {
         "code": "ST2067-2:2020:5.1.1/OperationalPatternNotOP1A",
@@ -1587,7 +1818,7 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with one change: in the picture Track File, the Origin of the TimelineTrack is set to 1. This breaks ST 2067-2:2020 §5.1.7 (top level file package origin not zero), reported as an error.",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the Origin of TimelineTrack 2 is set to 1. This breaks ST 2067-2:2020 §5.1.7 (top level file package origin not zero), reported as an error.",
       "expected": {
         "code": "ST2067-2:2020:5.1.7/TopLevelFilePackageOriginNotZero",
         "severity": "Error"
@@ -3140,7 +3371,7 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with one change: in the audio Track File, the essence element key is set to the UL 060e2b34.01020101.0d010301.16010101. This breaks ST 2067-2:2020 §5.3.3 (audio element not clip wrapped), reported as an error.",
+      "description": "The App #2E 2020 base package with these changes: in the audio Track File, the essence element key is set to the UL 060e2b34.01020101.0d010301.16010101; the EssenceTrackNumber of TimelineTrack 2 is set to 369164545. This breaks ST 2067-2:2020 §5.3.3 (audio element not clip wrapped), reported as an error.",
       "expected": {
         "code": "ST2067-2:2020:5.3.3/AudioElementNotClipWrapped",
         "severity": "Error"
@@ -5821,7 +6052,7 @@
     },
     {
       "base": "presets/app2e2020-isxd",
-      "description": "The App #2E 2020 \"app2e2020-isxd\" package with one change: in the ISXD Track File, the essence element key is set to the UL 060e2b34.01020101.0d010301.17010b01. This breaks ST 2067-202:2023 §8.1 (data element key invalid), reported as an error.",
+      "description": "The App #2E 2020 \"app2e2020-isxd\" package with these changes: in the ISXD Track File, the essence element key is set to the UL 060e2b34.01020101.0d010301.17010b01; the EssenceTrackNumber of TimelineTrack 2 is set to 385944321. This breaks ST 2067-202:2023 §8.1 (data element key invalid), reported as an error.",
       "expected": {
         "code": "ST2067-202:2023:8.1/DataElementKeyInvalid",
         "severity": "Error"
@@ -6354,7 +6585,7 @@
     },
     {
       "base": "presets/app2e2020-iab",
-      "description": "The App #2E 2020 \"app2e2020-iab\" package with one change: in the IAB Track File, the essence element key is set to the UL 060e2b34.01020101.0d010301.16010101. This breaks ST 2067-201:2026 §5.5 (essence element invalid), reported as an error.",
+      "description": "The App #2E 2020 \"app2e2020-iab\" package with these changes: in the IAB Track File, the essence element key is set to the UL 060e2b34.01020101.0d010301.16010101; the EssenceTrackNumber of TimelineTrack 2 is set to 369164545. This breaks ST 2067-201:2026 §5.5 (essence element invalid), reported as an error.",
       "expected": {
         "code": "ST2067-201:2026:5.5/EssenceElementInvalid",
         "severity": "Error"
@@ -8699,7 +8930,7 @@
     },
     {
       "base": "presets/app5v2018-base",
-      "description": "The App #5 (ACES) base package with one change: in the picture Track File, the essence element key is set to the UL 060e2b34.01020101.0d010301.15011301. This breaks ST 2065-5:2016 §7.1 (picture element key), reported as an error.",
+      "description": "The App #5 (ACES) base package with these changes: in the picture Track File, the essence element key is set to the UL 060e2b34.01020101.0d010301.15011301; the EssenceTrackNumber of TimelineTrack 2 is set to 352391937. This breaks ST 2065-5:2016 §7.1 (picture element key), reported as an error.",
       "expected": {
         "code": "ST2065-5:2016:7.1/PictureElementKey",
         "severity": "Error"

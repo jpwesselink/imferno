@@ -52,14 +52,20 @@ enum Kind {
 /// From a data definition UL: 060e2b34.0401010x.01030202.0x for picture
 /// (01), sound (02) and data (03).
 fn kind_of(data_def: &str) -> Kind {
-    match crate::mxf::audio_mca::parse_ul_bytes(data_def) {
-        Some(ul) if ul[8..12] == [0x01, 0x03, 0x02, 0x02] => match ul[12] {
+    crate::mxf::audio_mca::parse_ul_bytes(data_def).map_or(Kind::Other, |ul| kind_of_ul(&ul))
+}
+
+/// [`kind_of`] on the bytes of the data definition UL.
+fn kind_of_ul(ul: &[u8; 16]) -> Kind {
+    if ul[8..12] == [0x01, 0x03, 0x02, 0x02] {
+        match ul[12] {
             0x01 => Kind::Picture,
             0x02 => Kind::Sound,
             0x03 => Kind::Data,
             _ => Kind::Other,
-        },
-        _ => Kind::Other,
+        }
+    } else {
+        Kind::Other
     }
 }
 
@@ -1000,6 +1006,58 @@ struct HeaderSets {
     /// another form than 2-byte tags and lengths, a set whose items cannot
     /// be walked before its InstanceUID, or more sets than [`MAX_SETS`].
     complete: bool,
+    /// The entries of the Primer Pack as written, in order, duplicates
+    /// kept; empty when its Item Length is not 18.
+    primer: Vec<(u16, [u8; 16])>,
+    /// The local tags of the Primer Pack as the sets are read with them
+    /// (18-byte entries, whatever the Item Length says).
+    listed: std::collections::HashSet<u16>,
+    /// A Material or Source Package set could not be parsed (a local tag
+    /// the Primer Pack does not list): which packages the copy has is not
+    /// known.
+    packages_dropped: bool,
+    /// The local tags the sets with 2-byte tags and lengths use, with the
+    /// key of the first set that uses each (the items of a set are read
+    /// up to the first that runs past the set).
+    used_tags: Vec<(u16, [u8; 16])>,
+}
+
+/// The entries of a Primer Pack value (ST 377-1 §9.2 Table 15): a batch of
+/// a 2-byte local tag and a 16-byte UL or UUID. `None` when the Item Length
+/// is not 18 or the count runs past the value.
+fn primer_entries(value: &[u8]) -> Option<Vec<(u16, [u8; 16])>> {
+    let count = usize::try_from(u32::from_be_bytes(value.get(0..4)?.try_into().ok()?)).ok()?;
+    if value.get(4..8)? != [0, 0, 0, 18] {
+        return None;
+    }
+    let body = value.get(8..8usize.checked_add(count.checked_mul(18)?)?)?;
+    Some(
+        body.as_chunks::<18>()
+            .0
+            .iter()
+            .map(|e| {
+                let mut ul = [0u8; 16];
+                ul.copy_from_slice(&e[2..]);
+                (u16::from_be_bytes([e[0], e[1]]), ul)
+            })
+            .collect(),
+    )
+}
+
+/// The local tags of the items of a local set with 2-byte tags and
+/// lengths, up to the first item that runs past the value.
+fn raw_tags(value: &[u8]) -> Vec<u16> {
+    let mut out = Vec::new();
+    let mut at = 0usize;
+    while let Some(head) = value.get(at..at.saturating_add(4)) {
+        let len = usize::from(u16::from_be_bytes([head[2], head[3]]));
+        let Some(next) = at.checked_add(4 + len).filter(|n| *n <= value.len()) else {
+            break;
+        };
+        out.push(u16::from_be_bytes([head[0], head[1]]));
+        at = next;
+    }
+    out
 }
 
 /// The local tag of the InstanceUID item (ST 377-1 Annex B.1, 3C.0A).
@@ -1042,6 +1100,7 @@ fn header_sets<R: Read + Seek>(r: &mut R) -> Option<HeaderSets> {
     // (ST 377-1 §7.1), not from a KLV Fill item before it.
     let mut start = r.stream_position().ok()?;
     let mut primer = None;
+    let mut entries = Vec::new();
     for _ in 0..32 {
         start = r.stream_position().ok()?;
         let t = next_triplet(r).ok()??;
@@ -1055,6 +1114,7 @@ fn header_sets<R: Read + Seek>(r: &mut R) -> Option<HeaderSets> {
         }
         primer = PrimerPack::from_triplet(&t).ok()?;
         if primer.is_some() {
+            entries = primer_entries(&t.value).unwrap_or_default();
             break;
         }
     }
@@ -1070,6 +1130,9 @@ fn header_sets<R: Read + Seek>(r: &mut R) -> Option<HeaderSets> {
     let mut instances = Vec::new();
     let mut complete = true;
     let mut read = 0usize;
+    let mut used_tags: Vec<(u16, [u8; 16])> = Vec::new();
+    let mut seen_tags = std::collections::HashSet::new();
+    let mut packages_dropped = false;
     while r.stream_position().ok()? < end {
         if read >= MAX_SETS {
             complete = false;
@@ -1094,19 +1157,29 @@ fn header_sets<R: Read + Seek>(r: &mut R) -> Option<HeaderSets> {
             complete = false;
             continue;
         }
+        for tag in raw_tags(&t.value) {
+            if seen_tags.insert(tag) {
+                used_tags.push((tag, key));
+            }
+        }
         match raw_instance_uid(&t.value, |tag| uid_tags.contains(&tag)) {
             Ok(Some(uid)) => instances.push(uid),
             Ok(None) => {}
             Err(()) => complete = false,
         }
-        if let Ok(set) = LocalSet::from_triplet(&t, &primer.local_tag_register) {
-            sets.push(set);
+        match LocalSet::from_triplet(&t, &primer.local_tag_register) {
+            Ok(set) => sets.push(set),
+            Err(_) => packages_dropped |= is_structural(&key, 0x36) || is_structural(&key, 0x37),
         }
     }
     Some(HeaderSets {
         sets,
         instances,
         complete,
+        primer: entries,
+        listed: primer.local_tag_register.keys().copied().collect(),
+        packages_dropped,
+        used_tags,
     })
 }
 
@@ -1147,6 +1220,962 @@ const SEQUENCE_ITEM: [u8; 16] = [
     0x06, 0x0e, 0x2b, 0x34, 0x01, 0x01, 0x01, 0x00, 0x06, 0x01, 0x01, 0x04, 0x02, 0x04, 0x00, 0x00,
 ];
 
+/// The Package ID item of a Generic Package: 060e2b34.0101010x.01011510.00000000.
+const PACKAGE_ID_ITEM: [u8; 16] = [
+    0x06, 0x0e, 0x2b, 0x34, 0x01, 0x01, 0x01, 0x00, 0x01, 0x01, 0x15, 0x10, 0x00, 0x00, 0x00, 0x00,
+];
+/// The Tracks item of a Generic Package: 060e2b34.0101010x.06010104.06050000.
+const TRACKS_ITEM: [u8; 16] = [
+    0x06, 0x0e, 0x2b, 0x34, 0x01, 0x01, 0x01, 0x00, 0x06, 0x01, 0x01, 0x04, 0x06, 0x05, 0x00, 0x00,
+];
+/// The Track ID item of a Track: 060e2b34.0101010x.01070101.00000000.
+const TRACK_ID_ITEM: [u8; 16] = [
+    0x06, 0x0e, 0x2b, 0x34, 0x01, 0x01, 0x01, 0x00, 0x01, 0x07, 0x01, 0x01, 0x00, 0x00, 0x00, 0x00,
+];
+/// The Track Number item of a Track: 060e2b34.0101010x.01040103.00000000.
+const TRACK_NUMBER_ITEM: [u8; 16] = [
+    0x06, 0x0e, 0x2b, 0x34, 0x01, 0x01, 0x01, 0x00, 0x01, 0x04, 0x01, 0x03, 0x00, 0x00, 0x00, 0x00,
+];
+/// The Origin item of a Timeline Track: 060e2b34.0101010x.07020103.01030000.
+const ORIGIN_ITEM: [u8; 16] = [
+    0x06, 0x0e, 0x2b, 0x34, 0x01, 0x01, 0x01, 0x00, 0x07, 0x02, 0x01, 0x03, 0x01, 0x03, 0x00, 0x00,
+];
+/// The Data Definition item of a Structural Component: 060e2b34.0101010x.04070100.00000000.
+const DATA_DEFINITION_ITEM: [u8; 16] = [
+    0x06, 0x0e, 0x2b, 0x34, 0x01, 0x01, 0x01, 0x00, 0x04, 0x07, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00,
+];
+/// The Structural Components item of a Sequence: 060e2b34.0101010x.06010104.06090000.
+const COMPONENTS_ITEM: [u8; 16] = [
+    0x06, 0x0e, 0x2b, 0x34, 0x01, 0x01, 0x01, 0x00, 0x06, 0x01, 0x01, 0x04, 0x06, 0x09, 0x00, 0x00,
+];
+/// The SourcePackageID item of a Source Clip: 060e2b34.0101010x.06010103.01000000.
+const SOURCE_PACKAGE_ID_ITEM: [u8; 16] = [
+    0x06, 0x0e, 0x2b, 0x34, 0x01, 0x01, 0x01, 0x00, 0x06, 0x01, 0x01, 0x03, 0x01, 0x00, 0x00, 0x00,
+];
+/// The SourceTrackID item of a Source Clip: 060e2b34.0101010x.06010103.02000000.
+const SOURCE_TRACK_ID_ITEM: [u8; 16] = [
+    0x06, 0x0e, 0x2b, 0x34, 0x01, 0x01, 0x01, 0x00, 0x06, 0x01, 0x01, 0x03, 0x02, 0x00, 0x00, 0x00,
+];
+
+/// What a track's data definition (060e2b34.0401010x.01030201/02.xx)
+/// says, for the Material Package and Track Number rules.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum TrackRole {
+    /// Picture, sound or data essence.
+    Essence(Kind),
+    /// A timecode track (01.03.02.01.01 to .03).
+    Timecode,
+    /// A descriptive metadata track (01.03.02.01.10).
+    Descriptive,
+    /// Another data definition, or none.
+    Other,
+}
+
+fn role_of(data_def: Option<&[u8; 16]>) -> TrackRole {
+    let Some(ul) = data_def else {
+        return TrackRole::Other;
+    };
+    match kind_of_ul(ul) {
+        Kind::Other if ul[8..12] == [0x01, 0x03, 0x02, 0x01] => match ul[12] {
+            0x01..=0x03 => TrackRole::Timecode,
+            0x10 => TrackRole::Descriptive,
+            _ => TrackRole::Other,
+        },
+        Kind::Other => TrackRole::Other,
+        k => TrackRole::Essence(k),
+    }
+}
+
+/// The Mono Source Track IDs item of a Source Clip (ST 377-1 Amendment
+/// 1:2012, Annex B.23): 060e2b34.0101010x.06010103.08000000.
+const MONO_SOURCE_TRACK_IDS_ITEM: [u8; 16] = [
+    0x06, 0x0e, 0x2b, 0x34, 0x01, 0x01, 0x01, 0x00, 0x06, 0x01, 0x01, 0x03, 0x08, 0x00, 0x00, 0x00,
+];
+
+/// A Source Clip on a track: its SourcePackageID (a UMID) and
+/// SourceTrackID, `None` when absent or not of their size.
+#[derive(Debug, Clone)]
+struct RawClip {
+    uid: Option<[u8; 16]>,
+    package: Option<[u8; 32]>,
+    track: Option<u32>,
+    /// The clip carries Mono Source Track IDs.
+    mono: bool,
+}
+
+/// A track of a package, read from the local sets.
+#[derive(Debug, Clone)]
+struct RawTrack {
+    uid: Option<[u8; 16]>,
+    /// Set kind byte: 39h Event, 3Ah Static, 3Bh Timeline Track.
+    kind: u8,
+    /// `None`: no Track ID item; `Some(None)`: one not 4 bytes long.
+    id: Option<Option<u32>>,
+    number: Option<u32>,
+    origin: Option<i64>,
+    role: TrackRole,
+    clips: Vec<RawClip>,
+    /// The track's segment was read: its Sequence item names a set of the
+    /// copy. When not, `role` is not known.
+    segment_known: bool,
+    /// Every Structural Component the Sequence lists was read.
+    clips_known: bool,
+}
+
+impl RawTrack {
+    fn class(&self) -> &'static str {
+        track_class(self.kind)
+    }
+
+    fn is_essence(&self) -> bool {
+        self.kind == 0x3b && matches!(self.role, TrackRole::Essence(_))
+    }
+
+    /// The set, as a finding's location names it.
+    fn set(&self) -> String {
+        set_name(self.class(), self.uid)
+    }
+
+    /// Track ID, as findings name a track.
+    fn label(&self) -> String {
+        match self.id {
+            Some(Some(id)) => format!("{} (Track ID {id})", self.class()),
+            _ => self.class().to_string(),
+        }
+    }
+}
+
+/// A set by its class and InstanceUID, as `Location::mxf_set` takes it.
+fn set_name(class: &str, uid: Option<[u8; 16]>) -> String {
+    match uid {
+        Some(u) => format!("{class}[InstanceID={}]", uuid::Uuid::from_bytes(u).urn()),
+        None => class.to_string(),
+    }
+}
+
+fn track_class(kind: u8) -> &'static str {
+    match kind {
+        0x39 => "EventTrack",
+        0x3a => "StaticTrack",
+        _ => "TimelineTrack",
+    }
+}
+
+/// A Material or Source Package, read from the local sets.
+#[derive(Debug, Clone)]
+struct RawPackage {
+    uid: Option<[u8; 16]>,
+    material: bool,
+    id: Option<[u8; 32]>,
+    tracks: Vec<RawTrack>,
+    has_descriptor: bool,
+    /// Every track the Tracks item lists was read.
+    tracks_known: bool,
+}
+
+impl RawPackage {
+    fn class(&self) -> &'static str {
+        if self.material {
+            "MaterialPackage"
+        } else {
+            "SourcePackage"
+        }
+    }
+
+    /// Every track, the segment of every track and every component of
+    /// each Sequence was read: what the package's tracks are is known.
+    fn resolved(&self) -> bool {
+        self.tracks_known && self.tracks.iter().all(|t| t.segment_known && t.clips_known)
+    }
+
+    fn essence_tracks(&self) -> usize {
+        self.tracks.iter().filter(|t| t.is_essence()).count()
+    }
+}
+
+/// The value of item `item` (unversioned) of `set`.
+fn item_of<'a>(set: &'a LocalSet, item: &[u8; 16]) -> Option<&'a [u8]> {
+    set.items
+        .iter()
+        .find(|i| auid_bytes(&i.key).is_some_and(|k| unversioned(&k) == *item))
+        .map(|i| i.value.as_slice())
+}
+
+/// The 16-byte references of a batch or array value (a count, an element
+/// size of 16, then the references), or of a single 16-byte value; each
+/// reference once, in order. `None` when the value is of neither form.
+fn references_of(v: &[u8]) -> Option<Vec<[u8; 16]>> {
+    if v.len() == 16 {
+        return v.try_into().ok().map(|r| vec![r]);
+    }
+    let head = v.get(..8)?;
+    let n = usize::try_from(u32::from_be_bytes([head[0], head[1], head[2], head[3]])).ok()?;
+    if head[4..8] != [0, 0, 0, 16] || n.checked_mul(16) != Some(v.len() - 8) {
+        return None;
+    }
+    let mut seen = std::collections::HashSet::new();
+    Some(
+        v[8..]
+            .as_chunks::<16>()
+            .0
+            .iter()
+            .filter(|r| seen.insert(**r))
+            .copied()
+            .collect(),
+    )
+}
+
+/// The packages of one copy of the header metadata, with their tracks
+/// and the Source Clips of each track's Sequence (or the Source Clip that
+/// is the track's segment). Each Source Clip set is read once, for the
+/// first track that reaches it, so that sets referenced many times cost
+/// no more than the file holds.
+fn raw_packages(sets: &[LocalSet]) -> Vec<RawPackage> {
+    let by_uid: std::collections::HashMap<[u8; 16], &LocalSet> = sets
+        .iter()
+        .filter_map(|s| Some((instance_uid(s)?, s)))
+        .collect();
+    let key = |s: &LocalSet| auid_bytes(&s.key).unwrap_or_default();
+    let u32_of = |v: &[u8]| <[u8; 4]>::try_from(v).ok().map(u32::from_be_bytes);
+    let clip_of = |s: &LocalSet| RawClip {
+        uid: instance_uid(s),
+        package: item_of(s, &SOURCE_PACKAGE_ID_ITEM).and_then(|v| v.try_into().ok()),
+        track: item_of(s, &SOURCE_TRACK_ID_ITEM).and_then(u32_of),
+        mono: item_of(s, &MONO_SOURCE_TRACK_IDS_ITEM).is_some(),
+    };
+    let seen_clips = std::cell::RefCell::new(std::collections::HashSet::new());
+    let track_of = |s: &LocalSet, kind: u8| {
+        let segment = item_of(s, &SEQUENCE_ITEM)
+            .and_then(|v| <[u8; 16]>::try_from(v).ok())
+            .and_then(|uid| by_uid.get(&uid).copied());
+        let data_def = segment
+            .and_then(|seg| item_of(seg, &DATA_DEFINITION_ITEM))
+            .and_then(|v| <[u8; 16]>::try_from(v).ok());
+        let mut clips_known = segment.is_some();
+        let components: Vec<&LocalSet> = match segment {
+            Some(seg) if is_structural(&key(seg), 0x11) => vec![seg],
+            Some(seg) => match item_of(seg, &COMPONENTS_ITEM).map(references_of) {
+                Some(Some(uids)) => uids
+                    .iter()
+                    .filter_map(|uid| {
+                        let c = by_uid.get(uid).copied();
+                        clips_known &= c.is_some();
+                        c
+                    })
+                    .collect(),
+                Some(None) => {
+                    clips_known = false;
+                    Vec::new()
+                }
+                None => Vec::new(),
+            },
+            None => Vec::new(),
+        };
+        let clips = components
+            .into_iter()
+            .filter(|c| is_structural(&key(c), 0x11))
+            .filter(|c| instance_uid(c).is_none_or(|u| seen_clips.borrow_mut().insert(u)))
+            .map(clip_of)
+            .collect();
+        RawTrack {
+            uid: instance_uid(s),
+            kind,
+            id: item_of(s, &TRACK_ID_ITEM).map(u32_of),
+            number: item_of(s, &TRACK_NUMBER_ITEM).and_then(u32_of),
+            origin: item_of(s, &ORIGIN_ITEM)
+                .and_then(|v| <[u8; 8]>::try_from(v).ok())
+                .map(i64::from_be_bytes),
+            role: role_of(data_def.as_ref()),
+            clips,
+            segment_known: segment.is_some(),
+            clips_known,
+        }
+    };
+    sets.iter()
+        .filter_map(|s| {
+            let k = key(s);
+            let material = is_structural(&k, 0x36);
+            if !material && !is_structural(&k, 0x37) {
+                return None;
+            }
+            let (uids, mut tracks_known) = match item_of(s, &TRACKS_ITEM).map(references_of) {
+                Some(Some(uids)) => (uids, true),
+                Some(None) => (Vec::new(), false),
+                None => (Vec::new(), true),
+            };
+            let tracks = uids
+                .iter()
+                .filter_map(|uid| {
+                    let t = by_uid.get(uid);
+                    tracks_known &= t.is_some();
+                    t
+                })
+                .filter_map(|t| {
+                    let tk = key(t);
+                    [0x39, 0x3a, 0x3b]
+                        .into_iter()
+                        .find(|kind| is_structural(&tk, *kind))
+                        .map(|kind| track_of(t, kind))
+                })
+                .collect();
+            Some(RawPackage {
+                uid: instance_uid(s),
+                material,
+                id: item_of(s, &PACKAGE_ID_ITEM).and_then(|v| v.try_into().ok()),
+                tracks,
+                has_descriptor: item_of(s, &DESCRIPTOR_ITEM).is_some(),
+                tracks_known,
+            })
+        })
+        .collect()
+}
+
+/// The SourcePackageIDs the Source Clips of the essence tracks of the
+/// Material Packages name: the top-level Source Packages.
+fn top_level_ids(packages: &[RawPackage]) -> std::collections::HashSet<[u8; 32]> {
+    packages
+        .iter()
+        .filter(|p| p.material)
+        .flat_map(|p| &p.tracks)
+        .filter(|t| t.is_essence())
+        .flat_map(|t| &t.clips)
+        .filter_map(|c| c.package)
+        .filter(|id| *id != [0; 32])
+        .collect()
+}
+
+fn umid_text(id: &[u8; 32]) -> String {
+    id.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// One thing a rule finds: the set it is about (see `Location::mxf_set`)
+/// and the detail.
+type Found = (String, String);
+
+/// Most details a rule's finding lists; the others are counted.
+const MAX_DETAILS: usize = 5;
+
+/// What one rule finds: the first [`MAX_DETAILS`] things, and how many in
+/// all.
+#[derive(Debug, Default)]
+struct Findings {
+    first: Vec<Found>,
+    total: usize,
+}
+
+impl Findings {
+    /// One more thing found; `f` gives it, called only while there is
+    /// room for its detail.
+    fn push(&mut self, f: impl FnOnce() -> Found) {
+        self.total += 1;
+        if self.first.len() < MAX_DETAILS {
+            self.first.push(f());
+        }
+    }
+
+    fn add(&mut self, o: Findings) {
+        self.total += o.total;
+        let room = MAX_DETAILS.saturating_sub(self.first.len());
+        self.first.extend(o.first.into_iter().take(room));
+    }
+
+    /// The set of the first thing found, and the details, with a count of
+    /// the rest.
+    fn split(self) -> (String, Vec<String>) {
+        let set = self
+            .first
+            .first()
+            .map(|(s, _)| s.clone())
+            .unwrap_or_default();
+        let shown = self.first.len();
+        let mut details: Vec<String> = self.first.into_iter().map(|(_, d)| d).collect();
+        if self.total > shown {
+            details.push(format!("and {} more", self.total - shown));
+        }
+        (set, details)
+    }
+}
+
+/// What the ST 377-1 track and package rules find in one copy of the
+/// header metadata.
+#[derive(Debug, Default)]
+struct PackageFindings {
+    track_id_missing: Findings,
+    track_id_zero: Findings,
+    track_id_twice: Findings,
+    clip_unresolved: Findings,
+    clip_not_essence: Findings,
+    /// MaterialPackageClipNotEssence where the track named is a Timeline
+    /// Track of a package with no essence track: what ST 2067-5
+    /// EssenceTrackNotSingle reports of the File Package.
+    clip_not_essence_none: Findings,
+    chain_end: Findings,
+    origin: Findings,
+    descriptor: Findings,
+    track_number: Findings,
+    mp_track_number: Findings,
+}
+
+impl PackageFindings {
+    /// The findings of another copy added to these.
+    fn add(&mut self, o: PackageFindings) {
+        self.track_id_missing.add(o.track_id_missing);
+        self.track_id_zero.add(o.track_id_zero);
+        self.track_id_twice.add(o.track_id_twice);
+        self.clip_unresolved.add(o.clip_unresolved);
+        self.clip_not_essence.add(o.clip_not_essence);
+        self.clip_not_essence_none.add(o.clip_not_essence_none);
+        self.chain_end.add(o.chain_end);
+        self.origin.add(o.origin);
+        self.descriptor.add(o.descriptor);
+        self.track_number.add(o.track_number);
+        self.mp_track_number.add(o.mp_track_number);
+    }
+}
+
+/// ST 377-1 §9.5.3, §9.5.7, Annex B.6, B.7, B.23 and E.1 on the packages
+/// of one copy of the header metadata (`which`: the partition it is in).
+/// `complete`: every set of the copy was read, so a package, track or
+/// component the copy lacks is known to be absent; when not, the rules
+/// that look for one are not applied.
+fn package_findings(
+    sets: &[LocalSet],
+    packages: &[RawPackage],
+    which: &str,
+    complete: bool,
+    ed: St377_1Edition,
+) -> PackageFindings {
+    use std::collections::HashMap;
+    let mut out = PackageFindings::default();
+    // B.7: every Track set of the copy, in a package or not.
+    for s in sets {
+        let Some(k) = auid_bytes(&s.key) else {
+            continue;
+        };
+        let Some(kind) = [0x39, 0x3a, 0x3b]
+            .into_iter()
+            .find(|t| is_structural(&k, *t))
+        else {
+            continue;
+        };
+        let set = || set_name(track_class(kind), instance_uid(s));
+        match item_of(s, &TRACK_ID_ITEM) {
+            None => out.track_id_missing.push(|| {
+                (
+                    set(),
+                    format!(
+                        "{which} partition: a {} without a Track ID item",
+                        track_class(kind)
+                    ),
+                )
+            }),
+            Some([0, 0, 0, 0]) => out.track_id_zero.push(|| {
+                (
+                    set(),
+                    format!("{which} partition: a {} with Track ID 0", track_class(kind)),
+                )
+            }),
+            Some(_) => {}
+        }
+    }
+    let top = top_level_ids(packages);
+    // The packages by Package ID (the first of an ID), each with its
+    // tracks by Track ID (the first of an ID).
+    let mut by_id: HashMap<[u8; 32], (&RawPackage, HashMap<u32, &RawTrack>)> = HashMap::new();
+    for p in packages {
+        let Some(id) = p.id else { continue };
+        by_id.entry(id).or_insert_with(|| {
+            let mut tracks = HashMap::new();
+            for t in &p.tracks {
+                if let Some(Some(n)) = t.id {
+                    tracks.entry(n).or_insert(t);
+                }
+            }
+            (p, tracks)
+        });
+    }
+    let clip_set = |c: &RawClip| set_name("SourceClip", c.uid);
+    // Which Source Packages are lower-level is known when every set was
+    // read, the Material Packages were read in full, their essence tracks
+    // name packages and every one is in the copy.
+    let lower_known = complete
+        && packages
+            .iter()
+            .filter(|p| p.material)
+            .all(RawPackage::resolved)
+        && !top.is_empty()
+        && top.iter().all(|id| by_id.contains_key(id));
+    // B.23.2 (Amendment 1:2012, and the 2019 edition): the SourceTrackID
+    // of a Source Clip with Mono Source Track IDs is ignored.
+    let mono_ignores_track = ed != St377_1Edition::V2011;
+    for p in packages {
+        let name = || match &p.id {
+            Some(id) => format!("{} {}", p.class(), umid_text(id)),
+            None => p.class().to_string(),
+        };
+        // B.7: unique within the package.
+        let mut ids: Vec<u32> = p.tracks.iter().filter_map(|t| t.id.flatten()).collect();
+        ids.sort_unstable();
+        let mut twice: Vec<u32> = ids
+            .windows(2)
+            .filter(|w| w[0] == w[1])
+            .map(|w| w[0])
+            .collect();
+        twice.dedup();
+        for id in twice {
+            out.track_id_twice.push(|| {
+                // At the last track of the package with that Track ID.
+                let set = p
+                    .tracks
+                    .iter()
+                    .rfind(|t| t.id == Some(Some(id)))
+                    .map_or_else(|| p.class().to_string(), RawTrack::set);
+                (
+                    set,
+                    format!(
+                        "{which} partition: {} has more than one track with Track ID {id}",
+                        name()
+                    ),
+                )
+            });
+        }
+        let top_level = !p.material && p.id.is_some_and(|id| top.contains(&id));
+        let timecode_tracks = p
+            .tracks
+            .iter()
+            .filter(|t| t.role == TrackRole::Timecode)
+            .count();
+        for t in &p.tracks {
+            // §9.5.7: SourceTrackID names a track of the package named.
+            for c in &t.clips {
+                if c.mono && mono_ignores_track {
+                    continue;
+                }
+                let zero_package = c.package == Some([0; 32]);
+                match (c.package, c.track) {
+                    // §9.5.7: the chain ends with both zero.
+                    (Some(_), Some(track)) if zero_package && track != 0 => {
+                        out.chain_end.push(|| (clip_set(c), format!(
+                            "{which} partition: a Source Clip on {} of {} has a zero SourcePackageID and SourceTrackID {track}",
+                            t.label(),
+                            name()
+                        )));
+                    }
+                    (Some(id), Some(track)) if !zero_package => match by_id.get(&id) {
+                        Some((target, tracks)) => match tracks.get(&track) {
+                            // The track may be one of a set not read.
+                            None if !complete || !target.tracks_known => {}
+                            None => out.clip_unresolved.push(|| (clip_set(c), format!(
+                                "{which} partition: a Source Clip on {} of {} names SourceTrackID {track}, which {} {} does not have",
+                                t.label(),
+                                name(),
+                                target.class(),
+                                umid_text(&id)
+                            ))),
+                            // §9.5.3 item 4: a Material Package essence
+                            // track links to an essence track. Not judged
+                            // when the segment of the track named was not
+                            // read.
+                            Some(x) if p.material && t.is_essence() && x.segment_known && !x.is_essence() => {
+                                let found = || (clip_set(c), format!(
+                                    "{which} partition: a Source Clip on {} of {} names {} of {} {}, which is not an essence track",
+                                    t.label(),
+                                    name(),
+                                    x.label(),
+                                    target.class(),
+                                    umid_text(&id)
+                                ));
+                                if x.kind == 0x3b && target.essence_tracks() == 0 {
+                                    out.clip_not_essence_none.push(found);
+                                } else {
+                                    out.clip_not_essence.push(found);
+                                }
+                            }
+                            Some(_) => {}
+                        },
+                        // A Material Package Source Clip naming a package
+                        // the file does not have is ST 2067-5
+                        // ContentStoragePackages. A package of a set not
+                        // read may be the one named.
+                        None if track == 0 && !p.material && complete => out.chain_end.push(|| (clip_set(c), format!(
+                            "{which} partition: a Source Clip on {} of {} has SourceTrackID 0 and a SourcePackageID no package of the file has",
+                            t.label(),
+                            name()
+                        ))),
+                        None => {}
+                    },
+                    _ => {}
+                }
+            }
+            if p.material {
+                // §9.5.3 item 7.
+                if t.kind == 0x3b && matches!(t.role, TrackRole::Essence(_) | TrackRole::Timecode) {
+                    if let Some(origin) = t.origin.filter(|o| *o != 0) {
+                        out.origin.push(|| {
+                            (
+                                t.set(),
+                                format!(
+                                    "{which} partition: {} of {} has Origin {origin}",
+                                    t.label(),
+                                    name()
+                                ),
+                            )
+                        });
+                    }
+                }
+            }
+            let Some(n) = t.number.filter(|n| *n != 0) else {
+                continue;
+            };
+            let found = || {
+                (
+                    t.set(),
+                    format!(
+                        "{which} partition: {} of {} has Track Number {n:08x}h",
+                        t.label(),
+                        name()
+                    ),
+                )
+            };
+            // B.6: Track Number zero on the essence tracks of the Material
+            // Package and of lower-level Source Packages, and on every DM
+            // track.
+            let essence = matches!(t.role, TrackRole::Essence(_));
+            if t.role == TrackRole::Descriptive
+                || (essence && (p.material || (lower_known && !top_level)))
+            {
+                out.track_number.push(found);
+            } else if p.material && t.segment_known {
+                // E.1: every other Material Package track. B.15 has one
+                // of several timecode tracks carry Track Number 1.
+                let default_timecode =
+                    t.role == TrackRole::Timecode && n == 1 && timecode_tracks > 1;
+                if !default_timecode {
+                    out.mp_track_number.push(found);
+                }
+            }
+        }
+        // §9.5.3 item 8.
+        if p.material && p.has_descriptor {
+            out.descriptor.push(|| {
+                (
+                    set_name(p.class(), p.uid),
+                    format!("{which} partition: {} carries a Descriptor item", name()),
+                )
+            });
+        }
+    }
+    out
+}
+
+/// ST 377-1 §9.2, §9.2.1, §9.2.2 and Annex H on the Primer Pack of one
+/// copy of the header metadata: (unlisted, listed twice, two dynamic
+/// tags, tag zero, static tag not in Table H.1, static tag mapped to
+/// another UL).
+#[derive(Debug, Default)]
+struct PrimerFindings {
+    unlisted: Vec<String>,
+    twice: Vec<String>,
+    dynamic_twice: Vec<String>,
+    zero: Vec<String>,
+    static_unknown: Vec<String>,
+    static_mismatch: Vec<String>,
+}
+
+impl PrimerFindings {
+    /// The findings of another copy added to these.
+    fn add(&mut self, o: PrimerFindings) {
+        self.unlisted.extend(o.unlisted);
+        self.twice.extend(o.twice);
+        self.dynamic_twice.extend(o.dynamic_twice);
+        self.zero.extend(o.zero);
+        self.static_unknown.extend(o.static_unknown);
+        self.static_mismatch.extend(o.static_mismatch);
+    }
+}
+
+/// `primer`: the entries as written (empty when the Item Length is not
+/// 18); `listed`: the tags the Primer Pack gives, as the sets are read
+/// with them; `used`: the tags the sets use, with the key of the first
+/// set of each.
+fn primer_findings(
+    primer: &[(u16, [u8; 16])],
+    listed: &std::collections::HashSet<u16>,
+    used: &[(u16, [u8; 16])],
+    which: &str,
+    ed: St377_1Edition,
+    dict: Option<&MetaDictionary>,
+) -> PrimerFindings {
+    let mut out = PrimerFindings::default();
+    let name = |key: &[u8; 16]| {
+        dict.and_then(|d| class_of(d, key))
+            .map_or_else(|| format!("set {}", ul_text(key)), |c| c.symbol.clone())
+    };
+    let list = |v: &[String], sep: &str| {
+        let n = v.len();
+        format!(
+            "{}{}",
+            v.iter()
+                .take(MAX_DETAILS)
+                .cloned()
+                .collect::<Vec<_>>()
+                .join(sep),
+            if n > MAX_DETAILS {
+                format!("{sep}and {} more", n - MAX_DETAILS)
+            } else {
+                String::new()
+            }
+        )
+    };
+    let unlisted: Vec<String> = used
+        .iter()
+        .filter(|(t, _)| !listed.contains(t))
+        .map(|(t, key)| format!("{t:04x}h (first in {})", name(key)))
+        .collect();
+    if !unlisted.is_empty() {
+        out.unlisted.push(format!(
+            "{which} partition: local tag(s) {} used in sets but not in the Primer Pack",
+            list(&unlisted, ", ")
+        ));
+    }
+    let mut sorted: Vec<(u16, [u8; 16])> = primer.to_vec();
+    sorted.sort_unstable();
+    let mut twice: Vec<String> = sorted
+        .windows(2)
+        .filter(|w| w[0].0 == w[1].0)
+        .map(|w| format!("{:04x}h", w[0].0))
+        .collect();
+    twice.dedup();
+    if !twice.is_empty() {
+        out.twice.push(format!(
+            "{which} partition: local tag(s) {} listed more than once",
+            list(&twice, ", ")
+        ));
+    }
+    let mut dynamic: Vec<([u8; 16], u16)> = primer
+        .iter()
+        .filter(|(t, _)| *t >= 0x8000)
+        .map(|(t, ul)| (*ul, *t))
+        .collect();
+    dynamic.sort_unstable();
+    dynamic.dedup();
+    let mut seen: Vec<String> = dynamic
+        .windows(2)
+        .filter(|w| w[0].0 == w[1].0)
+        .map(|w| ul_text(&w[0].0))
+        .collect();
+    seen.dedup();
+    if !seen.is_empty() {
+        out.dynamic_twice.push(format!(
+            "{which} partition: more than one dynamic local tag for {}",
+            list(&seen, ", ")
+        ));
+    }
+    if listed.contains(&0)
+        || primer.iter().any(|(t, _)| *t == 0)
+        || used.iter().any(|(t, _)| *t == 0)
+    {
+        out.zero.push(format!(
+            "{which} partition: local tag 0000h in the Primer Pack or a set"
+        ));
+    }
+    // Annex H is on the tags of the items of local sets: a Primer Pack
+    // entry no set uses is not judged (§9.2.1 allows such entries).
+    let in_use: std::collections::HashSet<u16> = used.iter().map(|(t, _)| *t).collect();
+    let mut unknown = Vec::new();
+    let mut mismatch = Vec::new();
+    for (tag, ul) in primer
+        .iter()
+        .filter(|(t, _)| (1..0x8000).contains(t) && in_use.contains(t))
+    {
+        match crate::mxf::static_tags::static_tag_ul(*tag, ed) {
+            None => unknown.push(format!("{tag:04x}h ({})", ul_text(ul))),
+            Some(want) if unversioned(&want) != unversioned(ul) => mismatch.push(format!(
+                "{tag:04x}h mapped to {}, Table H.1 gives {}",
+                ul_text(ul),
+                ul_text(&want)
+            )),
+            Some(_) => {}
+        }
+    }
+    unknown.dedup();
+    mismatch.dedup();
+    if !unknown.is_empty() {
+        out.static_unknown.push(format!(
+            "{which} partition: static local tag(s) {}",
+            list(&unknown, "; ")
+        ));
+    }
+    if !mismatch.is_empty() {
+        out.static_mismatch.push(format!(
+            "{which} partition: static local tag(s) {}",
+            list(&mismatch, "; ")
+        ));
+    }
+    out
+}
+
+/// Whether `key` is an essence element key of the MXF Generic Container
+/// (ST 379-1: 060e2b34.0102010x.0d010301.iiccttnn) and not a System Item
+/// element (item type 04h or 14h).
+fn is_gc_element(key: &[u8; 16]) -> bool {
+    key[..4] == [0x06, 0x0e, 0x2b, 0x34]
+        && key[4..7] == [0x01, 0x02, 0x01]
+        && key[8..12] == [0x0d, 0x01, 0x03, 0x01]
+        && !matches!(key[12], 0x04 | 0x14)
+}
+
+/// The kind of track a Generic Container element needs (ST 377-1 §9.5.5
+/// item 3), by its item type (key byte 13); `None` for a compound element
+/// (any essence kind) or an item type of another kind.
+fn element_kind(key: &[u8; 16]) -> Option<Kind> {
+    match key[12] {
+        0x05 | 0x15 => Some(Kind::Picture),
+        0x06 | 0x16 => Some(Kind::Sound),
+        0x07 | 0x17 => Some(Kind::Data),
+        _ => None,
+    }
+}
+
+fn kind_name(k: Kind) -> &'static str {
+    match k {
+        Kind::Picture => "picture",
+        Kind::Sound => "sound",
+        Kind::Data => "data",
+        Kind::Other => "other",
+    }
+}
+
+/// What [`essence_track_findings`] finds, by what else may explain it.
+#[derive(Debug, Default)]
+struct ElementFindings {
+    /// Findings no other rule explains.
+    other: Findings,
+    /// An element whose track is not a sound track: what ST 2067-201
+    /// EssenceTrackNotSound reports of an IAB Track File.
+    kind_not_sound: Findings,
+    /// A track whose number no element carries, in a top-level File
+    /// Package with more than one essence track: what ST 2067-5
+    /// EssenceTrackNotSingle reports.
+    extra_track: Findings,
+}
+
+impl ElementFindings {
+    fn add(&mut self, o: ElementFindings) {
+        self.other.add(o.other);
+        self.kind_not_sound.add(o.kind_not_sound);
+        self.extra_track.add(o.extra_track);
+    }
+}
+
+/// ST 377-1 §9.5.5 item 3 and §9.5.7, with ST 379-1 §7.3: the essence
+/// elements `keys` (Generic Container keys only) against the essence
+/// tracks of the top-level File Packages of one copy of the header
+/// metadata. Each element has a track of its kind whose Track Number is
+/// bytes 13 to 16 of its key, and, when every element of the file was
+/// read, each such track's Track Number is that of an element found. Not
+/// checked when a set of the copy, or a part of the Material Package or
+/// top-level File Packages, was not read (`complete`, and see
+/// [`RawPackage::resolved`]).
+fn essence_track_findings(
+    packages: &[RawPackage],
+    elements: &crate::mxf::partitions::ElementKeys,
+    which: &str,
+    complete: bool,
+) -> ElementFindings {
+    let mut out = ElementFindings::default();
+    let keys: Vec<&[u8; 16]> = elements.keys.iter().filter(|k| is_gc_element(k)).collect();
+    let top = top_level_ids(packages);
+    let top_packages: Vec<&RawPackage> = packages
+        .iter()
+        .filter(|p| !p.material && p.id.is_some_and(|id| top.contains(&id)))
+        .collect();
+    let read = complete
+        && packages
+            .iter()
+            .filter(|p| p.material)
+            .chain(top_packages.iter().copied())
+            .all(RawPackage::resolved);
+    let tracks: Vec<(&RawTrack, &RawPackage)> = top_packages
+        .iter()
+        .flat_map(|p| p.tracks.iter().map(move |t| (t, *p)))
+        .filter(|(t, _)| t.is_essence())
+        .collect();
+    if !read || keys.is_empty() || tracks.is_empty() {
+        return out;
+    }
+    let number = |k: &[u8; 16]| u32::from_be_bytes([k[12], k[13], k[14], k[15]]);
+    for k in &keys {
+        let n = number(k);
+        let same: Vec<&RawTrack> = tracks
+            .iter()
+            .filter(|(t, _)| t.number == Some(n))
+            .map(|(t, _)| *t)
+            .collect();
+        if same.is_empty() {
+            out.other.push(|| (tracks[0].0.set(), format!(
+                "{which} partition: essence element {} has no top-level File Package track with Track Number {n:08x}h",
+                ul_text(k)
+            )));
+        } else if let Some(want) = element_kind(k) {
+            if !same.iter().any(|t| t.role == TrackRole::Essence(want)) {
+                let have = match same[0].role {
+                    TrackRole::Essence(h) => kind_name(h),
+                    _ => "other",
+                };
+                let found = || {
+                    (same[0].set(), format!(
+                    "{which} partition: essence element {} is {} essence, but {} with its Track Number {n:08x}h is a {have} track",
+                    ul_text(k),
+                    kind_name(want),
+                    same[0].label()
+                ))
+                };
+                if same
+                    .iter()
+                    .all(|t| t.role != TrackRole::Essence(Kind::Sound))
+                {
+                    out.kind_not_sound.push(found);
+                } else {
+                    out.other.push(found);
+                }
+            }
+        }
+    }
+    // The other way round only when every element of the file was read: a
+    // number not among those sampled may be on a later element.
+    if !elements.exhaustive {
+        return out;
+    }
+    for (t, p) in &tracks {
+        let Some(n) = t.number else { continue };
+        if !keys.iter().any(|k| number(k) == n) {
+            let found = || {
+                (t.set(), format!(
+                "{which} partition: {} of the top-level File Package has Track Number {n:08x}h, which no essence element key found carries",
+                t.label()
+            ))
+            };
+            if p.essence_tracks() > 1 {
+                out.extra_track.push(found);
+            } else {
+                out.other.push(found);
+            }
+        }
+    }
+    out
+}
+
+/// What other rules, checked before [`check_header_sets_with`], reported
+/// of the Track File: findings they explain are not reported again.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct ReportedElsewhere {
+    /// ST 2067-5 EssenceTrackNotSingle.
+    pub essence_track_not_single: bool,
+    /// ST 2067-201 EssenceTrackNotSound.
+    pub essence_track_not_sound: bool,
+}
+
 /// Whether the header metadata of the partition `r` is at starts with the
 /// Primer Pack, after at most one KLV Fill item (ST 377-1 §9.1). `None`
 /// when the partition has no header metadata or cannot be read.
@@ -1183,6 +2212,17 @@ pub fn check_header_sets<R: Read + Seek>(
     path: &Path,
     ed: St377_1Edition,
 ) -> Vec<ValidationIssue> {
+    check_header_sets_with(r, path, ed, ReportedElsewhere::default())
+}
+
+/// [`check_header_sets`], leaving out the findings that what `reported`
+/// says other rules found already explains.
+pub fn check_header_sets_with<R: Read + Seek>(
+    r: &mut R,
+    path: &Path,
+    ed: St377_1Edition,
+    reported: ReportedElsewhere,
+) -> Vec<ValidationIssue> {
     let mut primer = Vec::new();
     let mut preface = Vec::new();
     let mut storage_missing = Vec::new();
@@ -1198,6 +2238,12 @@ pub fn check_header_sets<R: Read + Seek>(
     let mut instances: std::collections::HashSet<[u8; 16]> = std::collections::HashSet::new();
     // Whether every set of every copy was read for its InstanceUID.
     let mut targets_known = true;
+    // The packages of each copy (§9.5.5 and §9.5.7 against the essence
+    // elements, after the loop), and the findings of the track, package
+    // and Primer Pack rules of every copy.
+    let mut copies: Vec<(&'static str, Vec<RawPackage>, bool)> = Vec::new();
+    let mut found = PackageFindings::default();
+    let mut primed = PrimerFindings::default();
     let dict = crate::mxf::metadata::dictionaries();
     for which in ["header", "footer"] {
         let at = if which == "header" {
@@ -1225,10 +2271,23 @@ pub fn check_header_sets<R: Read + Seek>(
             sets,
             instances: uids,
             complete,
+            primer: entries,
+            listed,
+            packages_dropped,
+            used_tags,
         }) = header_sets(r)
         else {
             continue;
         };
+        let packages = raw_packages(&sets);
+        // Whether a package, track or component the copy lacks is known
+        // to be absent: every set was read, and parsed.
+        let known = complete && !packages_dropped;
+        found.add(package_findings(&sets, &packages, which, known, ed));
+        copies.push((which, packages, known));
+        primed.add(primer_findings(
+            &entries, &listed, &used_tags, which, ed, dict,
+        ));
         // KLV packets may come between the Primer Pack and the first
         // Header Metadata Set (§9.1): only the structural metadata sets
         // count, not dark, private or descriptive ones.
@@ -1304,6 +2363,34 @@ pub fn check_header_sets<R: Read + Seek>(
     }
     // §4.1 is not checked when a set of either copy was not read for its
     // InstanceUID: it may be the target.
+    // §9.5.5 item 3 and §9.5.7: the essence elements against the
+    // top-level File Package tracks of each copy; the essence is read only
+    // when a copy has packages.
+    let mut element_tracks = ElementFindings::default();
+    if copies.iter().any(|(_, p, _)| !p.is_empty()) {
+        let keys = r
+            .seek(SeekFrom::Start(0))
+            .ok()
+            .and_then(|_| crate::mxf::partitions::essence_element_keys(r))
+            .unwrap_or_default();
+        for (which, packages, known) in &copies {
+            element_tracks.add(essence_track_findings(packages, &keys, which, *known));
+        }
+    }
+    // What ST 2067-5 and ST 2067-201 already reported of this file.
+    if !reported.essence_track_not_single {
+        found
+            .clip_not_essence
+            .add(std::mem::take(&mut found.clip_not_essence_none));
+        element_tracks
+            .other
+            .add(std::mem::take(&mut element_tracks.extra_track));
+    }
+    if !reported.essence_track_not_sound {
+        element_tracks
+            .other
+            .add(std::mem::take(&mut element_tracks.kind_not_sound));
+    }
     let dangling: Vec<&StrongRef> = strong
         .iter()
         .filter(|r| targets_known && !instances.contains(&r.target))
@@ -1327,6 +2414,7 @@ pub fn check_header_sets<R: Read + Seek>(
                     .with_location(Location::mxf_set(path, set)),
             );
         };
+    let split = Findings::split;
     add(
         "PrimerPack",
         &st377_1::PrimerPackNotFirst,
@@ -1362,6 +2450,119 @@ pub fn check_header_sets<R: Read + Seek>(
         &st377_1::SourcePackageDescriptorMissing,
         "A Source Package in the header metadata of this MXF file has no Descriptor.",
         no_descriptor,
+    );
+    let (set, details) = split(found.track_id_missing);
+    add(
+        &set,
+        &st377_1::TrackIdMissing,
+        "A track in the header metadata of this MXF file has no Track ID.",
+        details,
+    );
+    let (set, details) = split(found.track_id_zero);
+    add(
+        &set,
+        &st377_1::TrackIdZero,
+        "A track in the header metadata of this MXF file has Track ID 0.",
+        details,
+    );
+    let (set, details) = split(found.track_id_twice);
+    add(
+        &set,
+        &st377_1::PackageTrackIdNotUnique,
+        "Two tracks of one package in this MXF file have the same Track ID.",
+        details,
+    );
+    let (set, details) = split(found.clip_unresolved);
+    add(
+        &set,
+        &st377_1::SourceClipTrackUnresolved,
+        "A Source Clip in this MXF file names a track that its package does not have.",
+        details,
+    );
+    let (set, details) = split(found.clip_not_essence);
+    add(
+        &set,
+        &st377_1::MaterialPackageClipNotEssence,
+        "A Source Clip on an essence track of the Material Package of this MXF file links to a track that is not an essence track.",
+        details,
+    );
+    let (set, details) = split(found.chain_end);
+    add(
+        &set,
+        &st377_1::SourceClipChainEnd,
+        "A Source Clip in this MXF file ends its chain of references with one ID zero and the other not.",
+        details,
+    );
+    let (set, details) = split(found.origin);
+    add(
+        &set,
+        &st377_1::MaterialPackageOriginNotZero,
+        "A track of the Material Package of this MXF file has an Origin other than zero.",
+        details,
+    );
+    let (set, details) = split(found.descriptor);
+    add(
+        &set,
+        &st377_1::MaterialPackageDescriptor,
+        "The Material Package of this MXF file has a Descriptor.",
+        details,
+    );
+    let (set, details) = split(found.track_number);
+    add(
+        &set,
+        &st377_1::TrackNumberNotZero,
+        "A track of this MXF file that should have Track Number 0 has another.",
+        details,
+    );
+    let (set, details) = split(found.mp_track_number);
+    add(
+        &set,
+        &st377_1::MaterialPackageTrackNumberNotZero,
+        "A track of the Material Package of this MXF file has a Track Number other than 0.",
+        details,
+    );
+    let (set, details) = split(element_tracks.other);
+    add(
+        &set,
+        &st377_1::EssenceTrackNumberMismatch,
+        "The essence elements of this MXF file do not match the Track Numbers of its File Package tracks.",
+        details,
+    );
+    add(
+        "PrimerPack",
+        &st377_1::LocalTagNotInPrimer,
+        "A set in this MXF file uses a local tag that the Primer Pack does not list.",
+        primed.unlisted,
+    );
+    add(
+        "PrimerPack",
+        &st377_1::LocalTagListedTwice,
+        "The Primer Pack of this MXF file lists a local tag more than once.",
+        primed.twice,
+    );
+    add(
+        "PrimerPack",
+        &st377_1::DynamicLocalTagNotSingle,
+        "The Primer Pack of this MXF file gives one item more than one dynamic local tag.",
+        primed.dynamic_twice,
+    );
+    add(
+        "PrimerPack",
+        &st377_1::LocalTagZero,
+        "This MXF file uses local tag 0000h, which no item may have.",
+        primed.zero,
+    );
+    add(
+        "PrimerPack",
+        &st377_1::StaticLocalTagUnknown,
+        "The Primer Pack of this MXF file uses a static local tag that Annex H does not assign.",
+        primed.static_unknown,
+    );
+    add(
+        "PrimerPack",
+        &st377_1::StaticLocalTagMismatch,
+        "The Primer Pack of this MXF file maps a static local tag to another item than Annex H gives it.",
+        primed.static_mismatch,
     );
     let n = dangling.len();
     add(
@@ -2818,26 +4019,62 @@ mod tests {
     /// when above 0, an optional Primer Pack giving the tags used, and the
     /// local sets as (set kind byte, items as (tag, value)).
     fn header_partition(fill: usize, primer: bool, sets: &[TestSet]) -> Vec<u8> {
+        header_partition_with(fill, primer.then(|| primer_of(sets)), sets)
+    }
+
+    /// The Primer Pack entries of `sets`: InstanceUID, Content Storage,
+    /// Sequence and Descriptor, then every other tag the sets use, mapped
+    /// as Table H.1 maps a static tag, or to a made-up UL for a dynamic
+    /// tag; tags from FF00h up are left out, for the tests of a tag the
+    /// Primer Pack does not list.
+    fn primer_of(sets: &[TestSet]) -> Vec<(u16, [u8; 16])> {
+        let mut tags: Vec<(u16, [u8; 16])> = [
+            (0x3c0a, "060e2b34.01010101.01011502.00000000"),
+            (0x3b03, "060e2b34.01010102.06010104.02010000"),
+            (0x4803, "060e2b34.01010102.06010104.02040000"),
+            (0x4701, "060e2b34.01010102.06010104.02030000"),
+        ]
+        .into_iter()
+        .map(|(t, u)| (t, ul(u)))
+        .collect();
+        for (_, items) in sets {
+            for (tag, _) in items {
+                if *tag >= 0xff00 || tags.iter().any(|(t, _)| t == tag) {
+                    continue;
+                }
+                let item = crate::mxf::static_tags::static_tag_ul(*tag, St377_1Edition::V2019)
+                    .unwrap_or_else(|| {
+                        let mut u = ul("060e2b34.0101010e.0f000000.00000000");
+                        u[14..].copy_from_slice(&tag.to_be_bytes());
+                        u
+                    });
+                tags.push((*tag, item));
+            }
+        }
+        tags
+    }
+
+    /// [`header_partition`] with the Primer Pack entries given (none: no
+    /// Primer Pack).
+    fn header_partition_with(
+        fill: usize,
+        primer: Option<Vec<(u16, [u8; 16])>>,
+        sets: &[TestSet],
+    ) -> Vec<u8> {
         let klv = |out: &mut Vec<u8>, key: [u8; 16], v: &[u8]| {
             out.extend_from_slice(&key);
             out.push(0x83);
             out.extend_from_slice(&(v.len() as u32).to_be_bytes()[1..]);
             out.extend_from_slice(v);
         };
-        let tags: [(u16, &str); 4] = [
-            (0x3c0a, "060e2b34.01010101.01011502.00000000"),
-            (0x3b03, "060e2b34.01010102.06010104.02010000"),
-            (0x4803, "060e2b34.01010102.06010104.02040000"),
-            (0x4701, "060e2b34.01010102.06010104.02030000"),
-        ];
         let mut metadata = Vec::new();
-        if primer {
+        if let Some(tags) = primer {
             let mut v = Vec::new();
             v.extend_from_slice(&(tags.len() as u32).to_be_bytes());
             v.extend_from_slice(&18u32.to_be_bytes());
             for (tag, item) in tags {
                 v.extend_from_slice(&tag.to_be_bytes());
-                v.extend_from_slice(&ul(item));
+                v.extend_from_slice(&item);
             }
             klv(&mut metadata, ul("060e2b34.02050101.0d010201.01050100"), &v);
         }
@@ -2882,7 +4119,14 @@ mod tests {
         vec![
             (0x2f, vec![(0x3c0a, vec![1; 16]), (0x3b03, vec![2; 16])]),
             (0x18, vec![(0x3c0a, vec![2; 16])]),
-            (0x3b, vec![(0x3c0a, vec![3; 16]), (0x4803, vec![4; 16])]),
+            (
+                0x3b,
+                vec![
+                    (0x3c0a, vec![3; 16]),
+                    (0x4801, vec![0, 0, 0, 1]),
+                    (0x4803, vec![4; 16]),
+                ],
+            ),
             (0x0f, vec![(0x3c0a, vec![4; 16])]),
         ]
     }
@@ -2910,14 +4154,24 @@ mod tests {
             assert!(set_codes(header_partition(0, true, &dark), ed).is_empty());
             // A target with an item whose local tag the Primer Pack does
             // not list cannot be parsed, but its InstanceUID is read from
-            // its raw items: no finding.
+            // its raw items: no finding but the unlisted tag (§9.2.1).
+            let unlisted_code = code.replace(
+                "4.1/StrongReferenceTargetMissing",
+                "9.2.1/LocalTagNotInPrimer",
+            );
             let mut unlisted = root_sets();
             unlisted[3].1.push((0xffe0, vec![9; 4]));
-            assert!(set_codes(header_partition(0, true, &unlisted), ed).is_empty());
+            assert_eq!(
+                set_codes(header_partition(0, true, &unlisted), ed),
+                [unlisted_code.as_str()]
+            );
             // The same with the unlisted item before the InstanceUID.
             let mut unlisted = root_sets();
             unlisted[3].1.insert(0, (0xffe0, vec![9; 4]));
-            assert!(set_codes(header_partition(0, true, &unlisted), ed).is_empty());
+            assert_eq!(
+                set_codes(header_partition(0, true, &unlisted), ed),
+                [unlisted_code]
+            );
             // A set whose items run past its value before an InstanceUID:
             // whether it is the target is not known, so the missing
             // Sequence is not reported.
@@ -3085,8 +4339,10 @@ mod tests {
     #[test]
     fn a_private_set_before_the_preface_is_passed_over() {
         let f = header_partition(0, true, &root_sets());
-        // Partition pack (20 + 88), then the Primer Pack (20 + 8 + 3 × 18).
-        let at = 20 + 88 + 20 + 8 + 3 * 18;
+        // Partition pack (20 + 88), then the Primer Pack (key, 4-byte
+        // length, value).
+        let primer_len = u32::from_be_bytes([0, f[108 + 17], f[108 + 18], f[108 + 19]]) as usize;
+        let at = 20 + 88 + 20 + primer_len;
         let mut private = ul("060e2b34.02530101.0e0b0101.01010100").to_vec();
         private.extend_from_slice(&[0x83, 0, 0, 4, 0x3c, 0x0a, 0, 0]);
         let mut g = f[..at].to_vec();
@@ -3103,13 +4359,16 @@ mod tests {
     #[test]
     fn header_byte_count_starts_at_the_primer_pack() {
         let mut sets = root_sets();
-        sets.push((0x3b, vec![(0x3c0a, vec![5; 16])]));
+        sets.push((
+            0x3b,
+            vec![(0x3c0a, vec![5; 16]), (0x4801, vec![0, 0, 0, 2])],
+        ));
         let f = header_partition(512, true, &sets);
         let hbc = u64::from_be_bytes(f[20 + 32..20 + 40].try_into().unwrap()) as usize;
         // Counted from the end of the partition pack, the 532-byte fill item
         // would use up the count before the last set.
-        // The last set: key, 4-byte length, one 20-byte item.
-        let last = f.len() - (16 + 4 + 20);
+        // The last set: key, 4-byte length, a 20-byte and an 8-byte item.
+        let last = f.len() - (16 + 4 + 20 + 8);
         assert!(20 + 88 + hbc <= last);
         assert_eq!(
             set_codes(f, St377_1Edition::V2019),
@@ -3121,8 +4380,14 @@ mod tests {
     #[test]
     fn every_track_has_a_sequence() {
         let mut sets = root_sets();
-        sets.push((0x3b, vec![(0x3c0a, vec![5; 16])]));
-        sets.push((0x3a, vec![(0x3c0a, vec![6; 16])]));
+        sets.push((
+            0x3b,
+            vec![(0x3c0a, vec![5; 16]), (0x4801, vec![0, 0, 0, 2])],
+        ));
+        sets.push((
+            0x3a,
+            vec![(0x3c0a, vec![6; 16]), (0x4801, vec![0, 0, 0, 3])],
+        ));
         for (ed, code) in [
             (
                 St377_1Edition::V2011,
@@ -3685,5 +4950,1008 @@ mod tests {
         assert_eq!(rational("48000/1"), rational("96000/2"));
         assert_eq!(rational("x"), None);
         assert_eq!(rational("1/0"), None);
+    }
+
+    // ── ST 377-1 track, package and Primer Pack rules ──
+
+    const PICTURE_DEF: &str = "060e2b34.04010101.01030202.01000000";
+    const TIMECODE_DEF: &str = "060e2b34.04010101.01030201.01000000";
+    const DM_DEF: &str = "060e2b34.04010101.01030201.10000000";
+
+    /// A batch of strong references to the sets of these InstanceUID
+    /// bytes.
+    fn batch(uids: &[u8]) -> Vec<u8> {
+        let mut v = (uids.len() as u32).to_be_bytes().to_vec();
+        v.extend_from_slice(&16u32.to_be_bytes());
+        for u in uids {
+            v.extend_from_slice(&[*u; 16]);
+        }
+        v
+    }
+
+    /// A track (Timeline 3Bh unless `kind` says otherwise), its Sequence
+    /// and one Source Clip, as test sets: the track's InstanceUID bytes
+    /// `uid`, the Sequence's `uid + 1` and the clip's `uid + 2`.
+    #[allow(clippy::too_many_arguments)]
+    fn track_sets(
+        kind: u8,
+        uid: u8,
+        id: Option<u32>,
+        number: u32,
+        origin: i64,
+        data_def: &str,
+        source: Option<([u8; 32], u32)>,
+    ) -> Vec<TestSet> {
+        let mut track = vec![(0x3c0a, vec![uid; 16])];
+        if let Some(id) = id {
+            track.push((0x4801, id.to_be_bytes().to_vec()));
+        }
+        track.push((0x4804, number.to_be_bytes().to_vec()));
+        if kind == 0x3b {
+            track.push((0x4b02, origin.to_be_bytes().to_vec()));
+        }
+        track.push((0x4803, vec![uid + 1; 16]));
+        let mut sequence = vec![(0x3c0a, vec![uid + 1; 16]), (0x0201, ul(data_def).to_vec())];
+        let mut out = vec![(kind, track)];
+        match source {
+            Some((package, track_id)) => {
+                sequence.push((0x1001, batch(&[uid + 2])));
+                out.push((0x0f, sequence));
+                out.push((
+                    0x11,
+                    vec![
+                        (0x3c0a, vec![uid + 2; 16]),
+                        (0x0201, ul(data_def).to_vec()),
+                        (0x1101, package.to_vec()),
+                        (0x1102, track_id.to_be_bytes().to_vec()),
+                    ],
+                ));
+            }
+            None => {
+                sequence.push((0x1001, batch(&[])));
+                out.push((0x0f, sequence));
+            }
+        }
+        out
+    }
+
+    const MP_ID: [u8; 32] = [0xaa; 32];
+    const FP_ID: [u8; 32] = [0xbb; 32];
+
+    /// The parts of a Track File's packages the tests change.
+    struct Packages {
+        /// The Material Package tracks.
+        mp: Vec<Vec<TestSet>>,
+        /// The File Package tracks.
+        fp: Vec<Vec<TestSet>>,
+        /// The Material Package carries a Descriptor item.
+        mp_descriptor: bool,
+        /// More items of the Material Package set.
+        mp_extra: Vec<(u16, Vec<u8>)>,
+    }
+
+    impl Default for Packages {
+        /// A Material Package with a timecode track (Track ID 1) and a
+        /// picture track (2) playing track 2 of the File Package, whose
+        /// picture track has Track Number 15010501h and ends the chain.
+        fn default() -> Self {
+            Packages {
+                mp: vec![
+                    track_sets(0x3b, 0x10, Some(1), 0, 0, TIMECODE_DEF, None),
+                    track_sets(0x3b, 0x20, Some(2), 0, 0, PICTURE_DEF, Some((FP_ID, 2))),
+                ],
+                fp: vec![track_sets(
+                    0x3b,
+                    0x30,
+                    Some(2),
+                    0x1501_0501,
+                    0,
+                    PICTURE_DEF,
+                    Some(([0; 32], 0)),
+                )],
+                mp_descriptor: false,
+                mp_extra: Vec::new(),
+            }
+        }
+    }
+
+    impl Packages {
+        fn sets(&self) -> Vec<TestSet> {
+            let mut sets = root_sets();
+            let uids = |tracks: &[Vec<TestSet>]| -> Vec<u8> {
+                tracks.iter().map(|t| t[0].1[0].1[0]).collect()
+            };
+            let mut mp = vec![
+                (0x3c0a, vec![0x50; 16]),
+                (0x4401, MP_ID.to_vec()),
+                (0x4403, batch(&uids(&self.mp))),
+            ];
+            if self.mp_descriptor {
+                mp.push((0x4701, vec![0x52; 16]));
+            }
+            mp.extend(self.mp_extra.iter().cloned());
+            sets.push((0x36, mp));
+            sets.push((
+                0x37,
+                vec![
+                    (0x3c0a, vec![0x51; 16]),
+                    (0x4401, FP_ID.to_vec()),
+                    (0x4403, batch(&uids(&self.fp))),
+                    (0x4701, vec![0x52; 16]),
+                ],
+            ));
+            // The File Descriptor, of a class the registers do not know.
+            sets.push((0x7e, vec![(0x3c0a, vec![0x52; 16])]));
+            sets.extend(self.mp.iter().flatten().cloned());
+            sets.extend(self.fp.iter().flatten().cloned());
+            sets
+        }
+
+        fn file(&self) -> Vec<u8> {
+            header_partition(0, true, &self.sets())
+        }
+    }
+
+    /// `f` gives `codes[i]` alone under edition i (2011, 2011-Am1-Am2,
+    /// 2019).
+    fn in_every_edition(f: &[u8], codes: [&str; 3]) {
+        for (ed, code) in [
+            St377_1Edition::V2011,
+            St377_1Edition::V2011Am1Am2,
+            St377_1Edition::V2019,
+        ]
+        .into_iter()
+        .zip(codes)
+        {
+            assert_eq!(set_codes(f.to_vec(), ed), [code], "{ed:?}");
+        }
+    }
+
+    #[test]
+    fn well_formed_packages_pass() {
+        let f = Packages::default().file();
+        for ed in [
+            St377_1Edition::V2011,
+            St377_1Edition::V2011Am1Am2,
+            St377_1Edition::V2019,
+        ] {
+            assert_eq!(set_codes(f.clone(), ed), Vec::<String>::new());
+        }
+    }
+
+    /// ST 377-1 Annex B.7: every track has a Track ID.
+    #[test]
+    fn a_track_without_a_track_id_is_reported() {
+        let mut p = Packages::default();
+        p.mp[0] = track_sets(0x3b, 0x10, None, 0, 0, TIMECODE_DEF, None);
+        in_every_edition(
+            &p.file(),
+            [
+                "ST377-1:2011:B.7/TrackIdMissing",
+                "ST377-1:2011-Am1-Am2:B.7/TrackIdMissing",
+                "ST377-1:2019:B.7/TrackIdMissing",
+            ],
+        );
+    }
+
+    /// ST 377-1 Annex B.7: no track has Track ID 0.
+    #[test]
+    fn a_track_with_track_id_zero_is_reported() {
+        let mut p = Packages::default();
+        p.mp[0] = track_sets(0x3b, 0x10, Some(0), 0, 0, TIMECODE_DEF, None);
+        in_every_edition(
+            &p.file(),
+            [
+                "ST377-1:2011:B.7/TrackIdZero",
+                "ST377-1:2011-Am1-Am2:B.7/TrackIdZero",
+                "ST377-1:2019:B.7/TrackIdZero",
+            ],
+        );
+    }
+
+    /// ST 377-1 Annex B.7: Track IDs are unique within a package, and only
+    /// there (§9.5.9).
+    #[test]
+    fn two_tracks_of_a_package_with_one_track_id_are_reported() {
+        let mut p = Packages::default();
+        p.mp[0] = track_sets(0x3b, 0x10, Some(2), 0, 0, TIMECODE_DEF, None);
+        in_every_edition(
+            &p.file(),
+            [
+                "ST377-1:2011:B.7/PackageTrackIdNotUnique",
+                "ST377-1:2011-Am1-Am2:B.7/PackageTrackIdNotUnique",
+                "ST377-1:2019:B.7/PackageTrackIdNotUnique",
+            ],
+        );
+        // The Material and File Package picture tracks both have Track ID
+        // 2 in the default: allowed.
+        assert!(set_codes(Packages::default().file(), St377_1Edition::V2019).is_empty());
+    }
+
+    /// ST 377-1 §9.5.7: SourceTrackID names a track of the package named.
+    #[test]
+    fn a_source_clip_naming_a_missing_track_is_reported() {
+        let mut p = Packages::default();
+        p.mp[1] = track_sets(0x3b, 0x20, Some(2), 0, 0, PICTURE_DEF, Some((FP_ID, 9)));
+        in_every_edition(
+            &p.file(),
+            [
+                "ST377-1:2011:9.5.7/SourceClipTrackUnresolved",
+                "ST377-1:2011-Am1-Am2:9.5.7/SourceClipTrackUnresolved",
+                "ST377-1:2019:9.5.7/SourceClipTrackUnresolved",
+            ],
+        );
+        // A package the file does not have is left to ST 2067-5
+        // ContentStoragePackages.
+        let mut p = Packages::default();
+        p.mp[1] = track_sets(
+            0x3b,
+            0x20,
+            Some(2),
+            0,
+            0,
+            PICTURE_DEF,
+            Some(([0xcc; 32], 9)),
+        );
+        assert!(set_codes(p.file(), St377_1Edition::V2019).is_empty());
+    }
+
+    /// ST 377-1 §9.5.3 item 4: a Material Package essence track links to
+    /// an essence track.
+    #[test]
+    fn a_material_package_clip_naming_a_timecode_track_is_reported() {
+        let mut p = Packages::default();
+        p.fp.push(track_sets(0x3b, 0x40, Some(1), 0, 0, TIMECODE_DEF, None));
+        p.mp[1] = track_sets(0x3b, 0x20, Some(2), 0, 0, PICTURE_DEF, Some((FP_ID, 1)));
+        in_every_edition(
+            &p.file(),
+            [
+                "ST377-1:2011:9.5.3/MaterialPackageClipNotEssence",
+                "ST377-1:2011-Am1-Am2:9.5.3/MaterialPackageClipNotEssence",
+                "ST377-1:2019:9.5.3/MaterialPackageClipNotEssence",
+            ],
+        );
+    }
+
+    /// ST 377-1 §9.5.7: the chain ends with both IDs zero.
+    #[test]
+    fn a_chain_ending_with_one_zero_id_is_reported() {
+        let mut p = Packages::default();
+        p.fp[0] = track_sets(
+            0x3b,
+            0x30,
+            Some(2),
+            0x1501_0501,
+            0,
+            PICTURE_DEF,
+            Some(([0; 32], 1)),
+        );
+        in_every_edition(
+            &p.file(),
+            [
+                "ST377-1:2011:9.5.7/SourceClipChainEnd",
+                "ST377-1:2011-Am1-Am2:9.5.7/SourceClipChainEnd",
+                "ST377-1:2019:9.5.7/SourceClipChainEnd",
+            ],
+        );
+        // SourceTrackID 0 with a package the file does not have.
+        p.fp[0] = track_sets(
+            0x3b,
+            0x30,
+            Some(2),
+            0x1501_0501,
+            0,
+            PICTURE_DEF,
+            Some(([0xcc; 32], 0)),
+        );
+        assert_eq!(
+            set_codes(p.file(), St377_1Edition::V2019),
+            ["ST377-1:2019:9.5.7/SourceClipChainEnd"]
+        );
+        // A lower-level package kept elsewhere, named with a track: not
+        // reported.
+        p.fp[0] = track_sets(
+            0x3b,
+            0x30,
+            Some(2),
+            0x1501_0501,
+            0,
+            PICTURE_DEF,
+            Some(([0xcc; 32], 3)),
+        );
+        assert!(set_codes(p.file(), St377_1Edition::V2019).is_empty());
+    }
+
+    /// ST 377-1 §9.5.3 item 7: Origin zero on the Material Package essence
+    /// and timecode tracks.
+    #[test]
+    fn a_material_package_origin_is_reported() {
+        let mut p = Packages::default();
+        p.mp[0] = track_sets(0x3b, 0x10, Some(1), 0, 5, TIMECODE_DEF, None);
+        in_every_edition(
+            &p.file(),
+            [
+                "ST377-1:2011:9.5.3/MaterialPackageOriginNotZero",
+                "ST377-1:2011-Am1-Am2:9.5.3/MaterialPackageOriginNotZero",
+                "ST377-1:2019:9.5.3/MaterialPackageOriginNotZero",
+            ],
+        );
+        // A File Package Origin is ST 2067-2's.
+        let mut p = Packages::default();
+        p.fp[0] = track_sets(
+            0x3b,
+            0x30,
+            Some(2),
+            0x1501_0501,
+            5,
+            PICTURE_DEF,
+            Some(([0; 32], 0)),
+        );
+        assert!(set_codes(p.file(), St377_1Edition::V2019).is_empty());
+    }
+
+    /// ST 377-1 §9.5.3 item 8: no Descriptor on the Material Package.
+    #[test]
+    fn a_material_package_descriptor_is_reported() {
+        let p = Packages {
+            mp_descriptor: true,
+            ..Packages::default()
+        };
+        in_every_edition(
+            &p.file(),
+            [
+                "ST377-1:2011:9.5.3/MaterialPackageDescriptor",
+                "ST377-1:2011-Am1-Am2:9.5.3/MaterialPackageDescriptor",
+                "ST377-1:2019:9.5.3/MaterialPackageDescriptor",
+            ],
+        );
+    }
+
+    /// ST 377-1 Annex B.6 and E.1: Track Number zero on Material Package
+    /// tracks and DM tracks; a warning.
+    #[test]
+    fn a_material_package_track_number_is_a_warning() {
+        let mut p = Packages::default();
+        p.mp[1] = track_sets(
+            0x3b,
+            0x20,
+            Some(2),
+            0x1501_0501,
+            0,
+            PICTURE_DEF,
+            Some((FP_ID, 2)),
+        );
+        in_every_edition(
+            &p.file(),
+            [
+                "ST377-1:2011:B.6/TrackNumberNotZero",
+                "ST377-1:2011-Am1-Am2:B.6/TrackNumberNotZero",
+                "ST377-1:2019:B.6/TrackNumberNotZero",
+            ],
+        );
+        let issues = check_header_sets(
+            &mut std::io::Cursor::new(p.file()),
+            Path::new("a.mxf"),
+            St377_1Edition::V2019,
+        );
+        assert_eq!(issues[0].severity, crate::diagnostics::Severity::Warning);
+        // A DM Static Track of the File Package.
+        let mut p = Packages::default();
+        p.fp.push(track_sets(0x3a, 0x40, Some(3), 7, 0, DM_DEF, None));
+        assert_eq!(
+            set_codes(p.file(), St377_1Edition::V2019),
+            ["ST377-1:2019:B.6/TrackNumberNotZero"]
+        );
+    }
+
+    /// An essence element after the header metadata of `f`, in the header
+    /// partition, then a footer partition pack (no header metadata) that
+    /// the header partition pack points to.
+    fn with_element(mut f: Vec<u8>, key: &str) -> Vec<u8> {
+        f.extend_from_slice(&ul(key));
+        f.extend_from_slice(&[0x83, 0, 0, 4, 1, 2, 3, 4]);
+        let footer = f.len() as u64;
+        let mut pack = vec![0u8; 88];
+        pack[0..4].copy_from_slice(&[0, 1, 0, 3]);
+        pack[8..16].copy_from_slice(&footer.to_be_bytes());
+        pack[24..32].copy_from_slice(&footer.to_be_bytes());
+        pack[64..80].copy_from_slice(&ul("060e2b34.04010101.0d010201.01010100"));
+        f.extend_from_slice(&ul("060e2b34.02050101.0d010201.01040400"));
+        f.extend_from_slice(&[0x83, 0, 0, 88]);
+        f.extend_from_slice(&pack);
+        f[20 + 24..20 + 32].copy_from_slice(&footer.to_be_bytes());
+        f
+    }
+
+    /// ST 377-1 §9.5.7 and §9.5.5 item 3, with ST 379-1 §7.3: the element
+    /// key gives the File Package track's Track Number and kind.
+    #[test]
+    fn essence_elements_match_the_file_package_tracks() {
+        const ELEMENT: &str = "060e2b34.01020101.0d010301.15010501";
+        let f = with_element(Packages::default().file(), ELEMENT);
+        assert!(set_codes(f, St377_1Edition::V2019).is_empty());
+        // Another element number.
+        in_every_edition(
+            &with_element(
+                Packages::default().file(),
+                "060e2b34.01020101.0d010301.15010601",
+            ),
+            [
+                "ST377-1:2011:9.5.7/EssenceTrackNumberMismatch",
+                "ST377-1:2011-Am1-Am2:9.5.7/EssenceTrackNumberMismatch",
+                "ST377-1:2019:9.5.7/EssenceTrackNumberMismatch",
+            ],
+        );
+        // A sound element whose number the picture track carries.
+        let mut p = Packages::default();
+        p.fp[0] = track_sets(
+            0x3b,
+            0x30,
+            Some(2),
+            0x1601_0501,
+            0,
+            PICTURE_DEF,
+            Some(([0; 32], 0)),
+        );
+        let issues = check_header_sets(
+            &mut std::io::Cursor::new(with_element(
+                p.file(),
+                "060e2b34.01020101.0d010301.16010501",
+            )),
+            Path::new("a.mxf"),
+            St377_1Edition::V2019,
+        );
+        assert_eq!(issues.len(), 1);
+        assert_eq!(
+            issues[0].code,
+            "ST377-1:2019:9.5.7/EssenceTrackNumberMismatch"
+        );
+        assert!(issues[0]
+            .detail
+            .as_deref()
+            .unwrap_or("")
+            .contains("sound essence"));
+        // Elements outside the Generic Container and System Items are not
+        // compared.
+        let f = with_element(
+            Packages::default().file(),
+            "060e2b34.01020105.0e090502.01000101",
+        );
+        assert!(set_codes(f, St377_1Edition::V2019).is_empty());
+    }
+
+    /// The Primer Pack of the default packages, changed by `edit`.
+    fn primer_file(edit: impl FnOnce(&mut Vec<(u16, [u8; 16])>)) -> Vec<u8> {
+        let sets = Packages::default().sets();
+        let mut primer = primer_of(&sets);
+        edit(&mut primer);
+        header_partition_with(0, Some(primer), &sets)
+    }
+
+    /// ST 377-1 §9.2.1: every local tag a set uses is in the Primer Pack.
+    #[test]
+    fn a_local_tag_missing_from_the_primer_is_reported() {
+        in_every_edition(
+            &primer_file(|p| p.retain(|(t, _)| *t != 0x4804)),
+            [
+                "ST377-1:2011:9.2.1/LocalTagNotInPrimer",
+                "ST377-1:2011-Am1-Am2:9.2.1/LocalTagNotInPrimer",
+                "ST377-1:2019:9.2.1/LocalTagNotInPrimer",
+            ],
+        );
+        // A tag listed but not used is allowed.
+        let f = primer_file(|p| p.push((0x8100, ul("060e2b34.0101010e.0f000000.00008100"))));
+        assert!(set_codes(f, St377_1Edition::V2019).is_empty());
+    }
+
+    /// ST 377-1 §9.2: one entry per local tag.
+    #[test]
+    fn a_local_tag_listed_twice_is_reported() {
+        in_every_edition(
+            &primer_file(|p| {
+                let first = p[0];
+                p.push(first);
+            }),
+            [
+                "ST377-1:2011:9.2/LocalTagListedTwice",
+                "ST377-1:2011-Am1-Am2:9.2/LocalTagListedTwice",
+                "ST377-1:2019:9.2/LocalTagListedTwice",
+            ],
+        );
+    }
+
+    /// ST 377-1 §9.2: at most one dynamic tag per AUID; a static tag next
+    /// to a dynamic one is allowed.
+    #[test]
+    fn two_dynamic_tags_for_one_item_are_reported() {
+        let item = ul("060e2b34.0101010e.0f000000.00008100");
+        in_every_edition(
+            &primer_file(|p| {
+                p.push((0x8100, item));
+                p.push((0x8101, item));
+            }),
+            [
+                "ST377-1:2011:9.2/DynamicLocalTagNotSingle",
+                "ST377-1:2011-Am1-Am2:9.2/DynamicLocalTagNotSingle",
+                "ST377-1:2019:9.2/DynamicLocalTagNotSingle",
+            ],
+        );
+        let f = primer_file(|p| {
+            let (_, iid) = p[0];
+            p.push((0x8100, iid));
+        });
+        assert!(set_codes(f, St377_1Edition::V2019).is_empty());
+    }
+
+    /// ST 377-1 §9.2.2: local tag 0000h is not used.
+    #[test]
+    fn local_tag_zero_is_reported() {
+        in_every_edition(
+            &primer_file(|p| p.push((0x0000, ul("060e2b34.0101010e.0f000000.00000000")))),
+            [
+                "ST377-1:2011:9.2.2/LocalTagZero",
+                "ST377-1:2011-Am1-Am2:9.2.2/LocalTagZero",
+                "ST377-1:2019:9.2.2/LocalTagZero",
+            ],
+        );
+    }
+
+    /// ST 377-1 Annex H: only the static tags of Table H.1; the 2011
+    /// edition without Amendment 2 lacks 3F.11h to 3F.13h.
+    #[test]
+    fn a_static_tag_outside_table_h1_is_reported() {
+        let using = |tag: u16| {
+            Packages {
+                mp_extra: vec![(tag, vec![0; 4])],
+                ..Packages::default()
+            }
+            .file()
+        };
+        in_every_edition(
+            &using(0x7f00),
+            [
+                "ST377-1:2011:H/StaticLocalTagUnknown",
+                "ST377-1:2011-Am1-Am2:H/StaticLocalTagUnknown",
+                "ST377-1:2019:H/StaticLocalTagUnknown",
+            ],
+        );
+        // An entry no set uses is not judged (§9.2.1 allows it).
+        let unused = primer_file(|p| p.push((0x7f00, ul("060e2b34.0101010e.0f000000.00007f00"))));
+        assert!(set_codes(unused, St377_1Edition::V2011).is_empty());
+        let am2 = using(0x3f11);
+        assert_eq!(
+            set_codes(am2.clone(), St377_1Edition::V2011),
+            ["ST377-1:2011:H/StaticLocalTagUnknown"]
+        );
+        assert!(set_codes(am2.clone(), St377_1Edition::V2011Am1Am2).is_empty());
+        assert!(set_codes(am2, St377_1Edition::V2019).is_empty());
+    }
+
+    /// ST 377-1 Annex H: a static tag maps to the UL of the table, the
+    /// version byte aside.
+    #[test]
+    fn a_static_tag_mapped_to_another_item_is_reported() {
+        in_every_edition(
+            &primer_file(|p| {
+                if let Some(e) = p.iter_mut().find(|(t, _)| *t == 0x4804) {
+                    e.1 = ul("060e2b34.01010102.01070102.01000000");
+                }
+            }),
+            [
+                "ST377-1:2011:H/StaticLocalTagMismatch",
+                "ST377-1:2011-Am1-Am2:H/StaticLocalTagMismatch",
+                "ST377-1:2019:H/StaticLocalTagMismatch",
+            ],
+        );
+        let f = primer_file(|p| {
+            if let Some(e) = p.iter_mut().find(|(t, _)| *t == 0x4804) {
+                e.1[7] = 0x0e;
+            }
+        });
+        assert!(set_codes(f, St377_1Edition::V2019).is_empty());
+        // A static tag no set uses, mapped to another item: not judged.
+        let f = primer_file(|p| p.push((0x3c01, ul("060e2b34.0101010e.0f000000.00000001"))));
+        assert!(set_codes(f, St377_1Edition::V2019).is_empty());
+    }
+
+    /// Malformed values do not panic: a Primer Pack whose count runs past
+    /// its value, and track items of the wrong size.
+    #[test]
+    fn malformed_primer_and_track_items_do_not_panic() {
+        assert!(primer_entries(&[0xff, 0xff, 0xff, 0xff, 0, 0, 0, 18]).is_none());
+        assert!(primer_entries(&[0, 0, 0, 1, 0, 0, 0, 17]).is_none());
+        assert!(primer_entries(&[0, 0]).is_none());
+        assert_eq!(raw_tags(&[0x3c, 0x0a, 0xff, 0xff, 1]), Vec::<u16>::new());
+        assert!(references_of(&[0xff, 0xff, 0xff, 0xff, 0, 0, 0, 16]).is_none());
+        let mut p = Packages::default();
+        p.mp[0] = vec![(0x3b, vec![(0x3c0a, vec![0x10; 16]), (0x4801, vec![1, 2])])];
+        let _ = set_codes(p.file(), St377_1Edition::V2019);
+    }
+
+    /// The sets of the header partition `f`, as [`header_sets`] reads them.
+    fn sets_of(f: &[u8]) -> Vec<LocalSet> {
+        header_sets(&mut std::io::Cursor::new(f.to_vec()))
+            .expect("header metadata")
+            .sets
+    }
+
+    /// The default packages with the set of InstanceUID bytes `uid`
+    /// changed by `edit`.
+    fn edited(uid: u8, edit: impl FnOnce(&mut Vec<(u16, Vec<u8>)>)) -> Vec<TestSet> {
+        let mut sets = Packages::default().sets();
+        let set = sets
+            .iter_mut()
+            .find(|(_, items)| items.first() == Some(&(0x3c0a, vec![uid; 16])))
+            .expect("set");
+        edit(&mut set.1);
+        sets
+    }
+
+    /// A strong reference batch listing the same sets many times is read
+    /// as listing each once: the work and the findings stay bounded.
+    #[test]
+    fn repeated_strong_references_stay_bounded() {
+        // The Material Package lists its picture track 2000 times, whose
+        // Sequence lists its Source Clip 2000 times; the clip names a
+        // track the File Package does not have.
+        let mut sets = edited(0x50, |items| {
+            let mut uids = vec![0x10];
+            uids.extend(std::iter::repeat_n(0x20, 2000));
+            items.retain(|(t, _)| *t != 0x4403);
+            items.push((0x4403, batch(&uids)));
+        });
+        for (_, items) in sets.iter_mut() {
+            if items.first() == Some(&(0x3c0a, vec![0x21; 16])) {
+                items.retain(|(t, _)| *t != 0x1001);
+                items.push((0x1001, batch(&[0x22; 2000])));
+            }
+            if items.first() == Some(&(0x3c0a, vec![0x22; 16])) {
+                items.retain(|(t, _)| *t != 0x1102);
+                items.push((0x1102, 9u32.to_be_bytes().to_vec()));
+            }
+        }
+        let f = header_partition(0, true, &sets);
+        let packages = raw_packages(&sets_of(&f));
+        let mp = packages.iter().find(|p| p.material).expect("material");
+        assert_eq!(mp.tracks.len(), 2);
+        assert_eq!(mp.tracks[1].clips.len(), 1);
+        let issues = check_header_sets(
+            &mut std::io::Cursor::new(f),
+            Path::new("a.mxf"),
+            St377_1Edition::V2019,
+        );
+        let codes: Vec<&str> = issues.iter().map(|i| i.code.as_str()).collect();
+        assert_eq!(codes, ["ST377-1:2019:9.5.7/SourceClipTrackUnresolved"]);
+        assert!(issues[0].detail.as_deref().unwrap_or("").len() < 1000);
+
+        // 300 Material Packages share one track: its Source Clip is read
+        // once, and the details of a rule are capped.
+        let mut sets = Packages::default().sets();
+        let tracks = sets
+            .iter()
+            .find(|(k, _)| *k == 0x36)
+            .and_then(|(_, items)| items.iter().find(|(t, _)| *t == 0x4403))
+            .map(|(_, v)| v.clone())
+            .expect("tracks");
+        for i in 0..300u16 {
+            let mut uid = vec![0x99; 16];
+            uid[..2].copy_from_slice(&i.to_be_bytes());
+            sets.push((
+                0x36,
+                vec![
+                    (0x3c0a, uid),
+                    (0x4401, MP_ID.to_vec()),
+                    (0x4403, tracks.clone()),
+                    (0x4701, vec![0x52; 16]),
+                ],
+            ));
+        }
+        let f = header_partition(0, true, &sets);
+        let packages = raw_packages(&sets_of(&f));
+        let clips: usize = packages
+            .iter()
+            .flat_map(|p| &p.tracks)
+            .map(|t| t.clips.len())
+            .sum();
+        assert_eq!(clips, 2);
+        let issues = check_header_sets(
+            &mut std::io::Cursor::new(f),
+            Path::new("a.mxf"),
+            St377_1Edition::V2019,
+        );
+        let descriptor = issues
+            .iter()
+            .find(|i| i.code == "ST377-1:2019:9.5.3/MaterialPackageDescriptor")
+            .expect("descriptor finding");
+        let detail = descriptor.detail.as_deref().unwrap_or("");
+        assert!(detail.ends_with("and 295 more"), "{detail}");
+        assert!(detail.len() < 2000);
+    }
+
+    /// ST 377-1 Annex B.7: a track its package lists twice is one track,
+    /// not two tracks with one Track ID.
+    #[test]
+    fn a_track_listed_twice_is_one_track() {
+        let sets = edited(0x51, |items| {
+            items.retain(|(t, _)| *t != 0x4403);
+            items.push((0x4403, batch(&[0x30, 0x30])));
+        });
+        let f = header_partition(0, true, &sets);
+        assert!(set_codes(f, St377_1Edition::V2019).is_empty());
+    }
+
+    /// A set with a local tag the Primer Pack does not list cannot be
+    /// read; the rules that would find it missing are not applied.
+    #[test]
+    fn a_set_not_read_is_not_reported_missing() {
+        // On the File Package track: the Material Package clip's track is
+        // that one.
+        let f = header_partition(
+            0,
+            true,
+            &edited(0x30, |items| items.push((0xff10, vec![0; 4]))),
+        );
+        assert_eq!(
+            set_codes(f.clone(), St377_1Edition::V2019),
+            ["ST377-1:2019:9.2.1/LocalTagNotInPrimer"]
+        );
+        // With its essence element, whose track is not read.
+        const ELEMENT: &str = "060e2b34.01020101.0d010301.15010501";
+        assert_eq!(
+            set_codes(with_element(f, ELEMENT), St377_1Edition::V2019),
+            ["ST377-1:2019:9.2.1/LocalTagNotInPrimer"]
+        );
+        // On the File Package Sequence: the track's kind is not known.
+        let f = header_partition(
+            0,
+            true,
+            &edited(0x31, |items| items.push((0xff10, vec![0; 4]))),
+        );
+        assert_eq!(
+            set_codes(f.clone(), St377_1Edition::V2019),
+            ["ST377-1:2019:9.2.1/LocalTagNotInPrimer"]
+        );
+        assert_eq!(
+            set_codes(with_element(f, ELEMENT), St377_1Edition::V2019),
+            ["ST377-1:2019:9.2.1/LocalTagNotInPrimer"]
+        );
+        // On the File Package: a File Package clip ending its chain with
+        // SourceTrackID 0 and an unknown package may name it.
+        let mut p = Packages::default();
+        p.fp[0] = track_sets(
+            0x3b,
+            0x30,
+            Some(2),
+            0x1501_0501,
+            0,
+            PICTURE_DEF,
+            Some((FP_ID, 0)),
+        );
+        let mut sets = p.sets();
+        for (_, items) in sets.iter_mut() {
+            if items.first() == Some(&(0x3c0a, vec![0x51; 16])) {
+                items.push((0xff10, vec![0; 4]));
+            }
+        }
+        assert_eq!(
+            set_codes(header_partition(0, true, &sets), St377_1Edition::V2019),
+            ["ST377-1:2019:9.2.1/LocalTagNotInPrimer"]
+        );
+    }
+
+    /// ST 377-1 Amendment 1:2012 Annex B.23.2: with Mono Source Track IDs
+    /// the SourceTrackID is ignored; the 2011 text without the amendment
+    /// has no such item.
+    #[test]
+    fn mono_source_track_ids_set_aside_the_source_track_id() {
+        let mono = |source: ([u8; 32], u32)| {
+            let mut p = Packages::default();
+            p.mp[1] = track_sets(0x3b, 0x20, Some(2), 0, 0, PICTURE_DEF, Some(source));
+            let mut sets = p.sets();
+            for (_, items) in sets.iter_mut() {
+                if items.first() == Some(&(0x3c0a, vec![0x22; 16])) {
+                    let mut ids = 1u32.to_be_bytes().to_vec();
+                    ids.extend_from_slice(&4u32.to_be_bytes());
+                    ids.extend_from_slice(&2u32.to_be_bytes());
+                    items.push((0x1104, ids));
+                }
+            }
+            header_partition(0, true, &sets)
+        };
+        let f = mono((FP_ID, 9));
+        assert_eq!(
+            set_codes(f.clone(), St377_1Edition::V2011),
+            ["ST377-1:2011:9.5.7/SourceClipTrackUnresolved"]
+        );
+        assert!(set_codes(f.clone(), St377_1Edition::V2011Am1Am2).is_empty());
+        assert!(set_codes(f, St377_1Edition::V2019).is_empty());
+        let f = mono(([0; 32], 2));
+        assert_eq!(
+            set_codes(f.clone(), St377_1Edition::V2011),
+            ["ST377-1:2011:9.5.7/SourceClipChainEnd"]
+        );
+        assert!(set_codes(f.clone(), St377_1Edition::V2011Am1Am2).is_empty());
+        assert!(set_codes(f, St377_1Edition::V2019).is_empty());
+    }
+
+    fn codes_with(f: Vec<u8>, reported: ReportedElsewhere) -> Vec<String> {
+        check_header_sets_with(
+            &mut std::io::Cursor::new(f),
+            Path::new("a.mxf"),
+            St377_1Edition::V2019,
+            reported,
+        )
+        .into_iter()
+        .map(|i| i.code)
+        .collect()
+    }
+
+    /// What ST 2067-5 EssenceTrackNotSingle and ST 2067-201
+    /// EssenceTrackNotSound report is not reported again; the rest is.
+    #[test]
+    fn findings_other_rules_explain_are_left_out() {
+        let single = ReportedElsewhere {
+            essence_track_not_single: true,
+            ..ReportedElsewhere::default()
+        };
+        let sound = ReportedElsewhere {
+            essence_track_not_sound: true,
+            ..ReportedElsewhere::default()
+        };
+        // The File Package's one track is a timecode track: no essence
+        // track, which EssenceTrackNotSingle says.
+        let mut p = Packages::default();
+        p.fp[0] = track_sets(
+            0x3b,
+            0x30,
+            Some(2),
+            0x1501_0501,
+            0,
+            TIMECODE_DEF,
+            Some(([0; 32], 0)),
+        );
+        assert_eq!(
+            codes_with(p.file(), ReportedElsewhere::default()),
+            ["ST377-1:2019:9.5.3/MaterialPackageClipNotEssence"]
+        );
+        assert!(codes_with(p.file(), single).is_empty());
+        assert_eq!(
+            codes_with(p.file(), sound),
+            ["ST377-1:2019:9.5.3/MaterialPackageClipNotEssence"]
+        );
+        // The File Package has its picture track, and the clip names its
+        // timecode track: not what EssenceTrackNotSingle says.
+        let mut p = Packages::default();
+        p.fp.push(track_sets(0x3b, 0x40, Some(1), 0, 0, TIMECODE_DEF, None));
+        p.mp[1] = track_sets(0x3b, 0x20, Some(2), 0, 0, PICTURE_DEF, Some((FP_ID, 1)));
+        assert_eq!(
+            codes_with(p.file(), single),
+            ["ST377-1:2019:9.5.3/MaterialPackageClipNotEssence"]
+        );
+        // A sound element whose track is a picture track: EssenceTrackNotSound.
+        let mut p = Packages::default();
+        p.fp[0] = track_sets(
+            0x3b,
+            0x30,
+            Some(2),
+            0x1601_0501,
+            0,
+            PICTURE_DEF,
+            Some(([0; 32], 0)),
+        );
+        let f = with_element(p.file(), "060e2b34.01020101.0d010301.16010501");
+        assert_eq!(
+            codes_with(f.clone(), single),
+            ["ST377-1:2019:9.5.7/EssenceTrackNumberMismatch"]
+        );
+        assert!(codes_with(f, sound).is_empty());
+        // An element with no track of its number: neither rule says so.
+        let f = with_element(
+            Packages::default().file(),
+            "060e2b34.01020101.0d010301.15010601",
+        );
+        assert_eq!(
+            codes_with(
+                f,
+                ReportedElsewhere {
+                    essence_track_not_single: true,
+                    essence_track_not_sound: true,
+                }
+            ),
+            ["ST377-1:2019:9.5.7/EssenceTrackNumberMismatch"]
+        );
+    }
+
+    /// `n` essence elements of key `key` after the header metadata of
+    /// `f`, in the header partition, then a footer partition pack.
+    fn with_elements(f: Vec<u8>, key: &str, n: usize) -> Vec<u8> {
+        let mut f = with_element(f, key);
+        let footer = u64::from_be_bytes(f[20 + 24..20 + 32].try_into().expect("8 bytes")) as usize;
+        let element = f[footer - 24..footer].to_vec();
+        for _ in 1..n {
+            f.splice(footer..footer, element.iter().copied());
+        }
+        let at = (footer + 24 * (n - 1)) as u64;
+        f[20 + 24..20 + 32].copy_from_slice(&at.to_be_bytes());
+        let pack = at as usize + 20;
+        f[pack + 8..pack + 16].copy_from_slice(&at.to_be_bytes());
+        f[pack + 24..pack + 32].copy_from_slice(&at.to_be_bytes());
+        f
+    }
+
+    /// ST 377-1 §9.5.7: a track whose number is on no element is reported
+    /// only when every element was read.
+    #[test]
+    fn a_track_without_an_element_needs_every_element_read() {
+        const ELEMENT: &str = "060e2b34.01020101.0d010301.15010501";
+        // A second picture track, 15010601h, that no element carries.
+        let mut p = Packages::default();
+        p.fp.push(track_sets(
+            0x3b,
+            0x40,
+            Some(3),
+            0x1501_0601,
+            0,
+            PICTURE_DEF,
+            Some(([0; 32], 0)),
+        ));
+        let f = with_elements(p.file(), ELEMENT, 3);
+        assert_eq!(
+            set_codes(f.clone(), St377_1Edition::V2019),
+            ["ST377-1:2019:9.5.7/EssenceTrackNumberMismatch"]
+        );
+        // Two essence tracks are what EssenceTrackNotSingle says.
+        assert!(codes_with(
+            f,
+            ReportedElsewhere {
+                essence_track_not_single: true,
+                ..ReportedElsewhere::default()
+            }
+        )
+        .is_empty());
+        // More elements than are read: a later one may carry 15010601h.
+        let f = with_elements(p.file(), ELEMENT, 9);
+        assert!(set_codes(f, St377_1Edition::V2019).is_empty());
+    }
+
+    /// ST 377-1 Annex E.1: Track Number zero on every Material Package
+    /// track, the essence ones being Annex B.6's; Annex B.15 has one of
+    /// several timecode tracks carry 1.
+    #[test]
+    fn a_material_package_timecode_track_number_is_a_warning() {
+        let mut p = Packages::default();
+        p.mp[0] = track_sets(0x3b, 0x10, Some(1), 2, 0, TIMECODE_DEF, None);
+        in_every_edition(
+            &p.file(),
+            [
+                "ST377-1:2011:E.1/MaterialPackageTrackNumberNotZero",
+                "ST377-1:2011-Am1-Am2:E.1/MaterialPackageTrackNumberNotZero",
+                "ST377-1:2019:E.1/MaterialPackageTrackNumberNotZero",
+            ],
+        );
+        let issues = check_header_sets(
+            &mut std::io::Cursor::new(p.file()),
+            Path::new("a.mxf"),
+            St377_1Edition::V2019,
+        );
+        assert_eq!(issues[0].severity, crate::diagnostics::Severity::Warning);
+        // One timecode track: Track Number 1 is still not zero.
+        p.mp[0] = track_sets(0x3b, 0x10, Some(1), 1, 0, TIMECODE_DEF, None);
+        assert_eq!(
+            set_codes(p.file(), St377_1Edition::V2019),
+            ["ST377-1:2019:E.1/MaterialPackageTrackNumberNotZero"]
+        );
+        // Two timecode tracks, the default one with Track Number 1.
+        p.mp.push(track_sets(0x3b, 0x40, Some(3), 0, 0, TIMECODE_DEF, None));
+        assert!(set_codes(p.file(), St377_1Edition::V2019).is_empty());
+    }
+
+    /// ST 377-1 §9.2.1: a Primer Pack that lists no tags lists none of the
+    /// tags the sets use.
+    #[test]
+    fn an_empty_primer_lists_no_tag() {
+        let f = header_partition_with(0, Some(Vec::new()), &Packages::default().sets());
+        assert!(set_codes(f, St377_1Edition::V2019)
+            .contains(&"ST377-1:2019:9.2.1/LocalTagNotInPrimer".to_string()));
     }
 }

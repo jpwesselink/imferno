@@ -1608,6 +1608,102 @@ pub fn first_essence_keys<R: Read + Seek>(
     Some((labels, keys))
 }
 
+/// Most essence partitions [`essence_element_keys`] reads, and most items
+/// it reads from each.
+const ELEMENT_KEY_PARTITIONS: usize = 64;
+const ELEMENT_KEY_ITEMS: usize = 8;
+
+/// What [`essence_element_keys`] found.
+#[derive(Debug, Clone, Default)]
+pub struct ElementKeys {
+    /// The element keys, each once, in the order found.
+    pub keys: Vec<[u8; 16]>,
+    /// Whether every item of every partition holding essence was read:
+    /// no partition had more items than were sampled, no more partitions
+    /// than [`ELEMENT_KEY_PARTITIONS`] held essence, and every item (and
+    /// the Source Key of every encrypted triplet) could be read. Only then
+    /// is a key not in `keys` known to be absent from the file.
+    pub exhaustive: bool,
+}
+
+/// The keys of the essence elements of the Track File `r` reads, as the
+/// first few items of its first essence partitions show them: the Source
+/// Key of an encrypted triplet (ST 429-6), else the item's own key; KLV
+/// Fill, index table segments and other items that are not essence left
+/// out (see [`is_essence_item`]). Each key once, in the order found. At
+/// most [`ELEMENT_KEY_ITEMS`] items from each of the first
+/// [`ELEMENT_KEY_PARTITIONS`] partitions that hold essence. `None` when
+/// the partitions cannot be found or no essence item is found.
+pub fn essence_element_keys<R: Read + Seek>(r: &mut R) -> Option<ElementKeys> {
+    let header_at = smpte_mxf::seek_header_partition(r).ok()?;
+    let file_len = r.seek(SeekFrom::End(0)).ok()?;
+    let packs = partitions(r, header_at, file_len)?;
+    let mut out: Vec<[u8; 16]> = Vec::new();
+    let mut exhaustive = true;
+    let mut read = 0usize;
+    for i in 0..packs.len() {
+        let Essence::Yes(mut pos, _, _) = partition_essence(r, &packs, i, file_len) else {
+            continue;
+        };
+        if read >= ELEMENT_KEY_PARTITIONS {
+            exhaustive = false;
+            break;
+        }
+        read += 1;
+        let end = packs.get(i + 1).map_or(file_len, |n| n.at).min(file_len);
+        let mut items = 0usize;
+        // Whether the walk reached the end of the partition.
+        let mut done = false;
+        loop {
+            if !klv_fits(pos, end) {
+                done = true;
+                break;
+            }
+            if items >= ELEMENT_KEY_ITEMS {
+                break;
+            }
+            items += 1;
+            let mut key = [0u8; 16];
+            if r.seek(SeekFrom::Start(pos)).is_err() || r.read_exact(&mut key).is_err() {
+                break;
+            }
+            if is_partition_key(&key) || (!is_essence_item(&key) && !is_fill_key(&key)) {
+                break;
+            }
+            let Some((len, len_size)) = read_ber(r) else {
+                break;
+            };
+            let Some(next) = pos
+                .checked_add(16 + len_size)
+                .and_then(|v| v.checked_add(len))
+                .filter(|n| *n <= end)
+            else {
+                break;
+            };
+            if !is_fill_key(&key) {
+                let element = if is_encrypted_triplet_key(&key) {
+                    pos.checked_add(16 + len_size)
+                        .and_then(|at| triplet_source(r, at, len))
+                        .map(|(k, _)| k)
+                } else {
+                    Some(key)
+                };
+                match element {
+                    Some(k) if !out.contains(&k) => out.push(k),
+                    Some(_) => {}
+                    None => exhaustive = false,
+                }
+            }
+            pos = next;
+        }
+        exhaustive &= done;
+    }
+    (!out.is_empty()).then_some(ElementKeys {
+        keys: out,
+        exhaustive,
+    })
+}
+
 /// Whether the first item of an essence partition of the Track File `r`
 /// reads is an encrypted triplet (ST 429-6).
 pub fn starts_with_encrypted_triplet<R: Read + Seek>(r: &mut R) -> bool {

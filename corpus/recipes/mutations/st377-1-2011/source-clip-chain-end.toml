@@ -1,0 +1,26 @@
+format = 5
+name = "source-clip-chain-end"
+case = "mutations/st377-1-2011/source-clip-chain-end"
+seed = 5
+description = "The App #2E 2020 base package with one change: in the picture Track File, the SourceTrackID of SourceClip 2 is set to 1. This breaks ST 377-1:2011 §9.5.7 (source clip chain end), reported as an error."
+expect = "ST377-1:2011:9.5.7/SourceClipChainEnd Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/item/SourceClip#1/SourceTrackID"
+value = "u32:1"

@@ -2,7 +2,7 @@ format = 5
 name = "essence-element-invalid"
 case = "mutations/st2067-201-2026/essence-element-invalid"
 seed = 16
-description = 'The App #2E 2020 "app2e2020-iab" package with one change: in the IAB Track File, the essence element key is set to the UL 060e2b34.01020101.0d010301.16010101. This breaks ST 2067-201:2026 §5.5 (essence element invalid), reported as an error.'
+description = 'The App #2E 2020 "app2e2020-iab" package with these changes: in the IAB Track File, the essence element key is set to the UL 060e2b34.01020101.0d010301.16010101; the EssenceTrackNumber of TimelineTrack 2 is set to 369164545. This breaks ST 2067-201:2026 §5.5 (essence element invalid), reported as an error.'
 expect = "ST2067-201:2026:5.5/EssenceElementInvalid Error"
 
 [[track_file]]
@@ -28,3 +28,7 @@ track_files = ["picture", "audio", "timed-text", "iab"]
 [[mutation]]
 target = "trackfile/iab/essence_key"
 value = "060e2b34.01020101.0d010301.16010101"
+
+[[mutation]]
+target = "trackfile/iab/item/TimelineTrack#1/EssenceTrackNumber"
+value = "u32:369164545"

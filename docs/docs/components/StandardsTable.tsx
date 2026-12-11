@@ -13,6 +13,8 @@ type Counts = {
   byRules: number;
   bySchema: number;
   notCovered: number;
+  /** Of the not covered ones, those rules check in part. */
+  partly: number;
   nmc: number;
   /** Covered, not covered and not machine-checkable. */
   listed: number;
@@ -33,6 +35,8 @@ type EditionCoverage = {
 };
 
 type StandardRow = {
+  /** Heading of the block of the table the standard is in. */
+  block: string;
   doc: string;
   /** Title on the cover of the document. */
   title: string;
@@ -51,22 +55,28 @@ const rows = standards as StandardRow[];
 
 const pct = (n: number, of: number) => `${of ? (100 * n) / of : 0}%`;
 
-/** Covered and not covered of the checkable requirements: a bar and the numbers. */
+/**
+ * Covered, partly covered and not covered of the checkable requirements: a
+ * bar and the numbers ("10 + 182 partly / 500"). Partly covered ones are
+ * not covered; they are shown apart, not added to the covered ones.
+ */
 function Score({ c, what, edition }: { c: Counts; what: string; edition: string }) {
   if (c.checkable === 0) {
     return <span className="stdt-num stdt-muted">—</span>;
   }
   const label =
     `${edition} edition, ${what}: ${c.covered} of ${c.checkable} checkable requirements covered, ` +
-    `${c.notCovered} not covered`;
+    `${c.partly} partly, ${c.notCovered - c.partly} not at all`;
   return (
     <span className="stdt-score" title={label}>
       <span className="stdt-bar" role="img" aria-label={label}>
         <span className="stdt-checked" style={{ width: pct(c.covered, c.checkable) }} />
-        <span className="stdt-open" style={{ width: pct(c.notCovered, c.checkable) }} />
+        <span className="stdt-partly" style={{ width: pct(c.partly, c.checkable) }} />
+        <span className="stdt-open" style={{ width: pct(c.notCovered - c.partly, c.checkable) }} />
       </span>
       <span className="stdt-num" aria-hidden="true">
-        {c.covered} / {c.checkable}
+        {c.covered}
+        {c.partly > 0 && <span className="stdt-partly-num"> + {c.partly} partly</span>} / {c.checkable}
       </span>
     </span>
   );
@@ -104,6 +114,9 @@ export function CoverageLegend() {
         <span className="stdt-swatch stdt-checked" /> Covered
       </li>
       <li>
+        <span className="stdt-swatch stdt-partly" /> Partly covered
+      </li>
+      <li>
         <span className="stdt-swatch stdt-open" /> Not covered
       </li>
       <li>
@@ -113,13 +126,100 @@ export function CoverageLegend() {
   );
 }
 
+/** The rows in their blocks, in table order. */
+const blocks: { block: string; rows: StandardRow[] }[] = [];
+for (const s of rows) {
+  const last = blocks[blocks.length - 1];
+  if (last?.block === s.block) {
+    last.rows.push(s);
+  } else {
+    blocks.push({ block: s.block, rows: [s] });
+  }
+}
+
 /**
- * Every standard imferno checks, with one line per edition: the shall and
- * should requirements covered of the checkable ones, and how many cannot be
- * checked by software. `home` adds the title and uses the homepage's style.
+ * Every standard imferno checks, in blocks, with one line per edition: the
+ * shall and should requirements covered of the checkable ones, and how many
+ * cannot be checked by software. The standards not checked yet get one short
+ * line each. `home` adds the title and uses the homepage's style.
  */
 export function StandardsTable({ variant = 'page' }: { variant?: 'page' | 'home' }) {
   const home = variant === 'home';
+  const columns = home ? 6 : 5;
+  const row = (s: StandardRow) => {
+    const name = (
+      <a className={home ? 'std-doc' : 'rp-link'} href={`${base}${s.link}`}>
+        {home ? s.doc : s.pageTitle}
+      </a>
+    );
+    const title = s.title.replace(/^Interoperable Master Format — /, '');
+    if (s.status === 'Not checked') {
+      return (
+        <tr key={s.doc} className="stdt-brief">
+          <td colSpan={columns}>
+            {name}
+            {home && <span className="stdt-brief-title"> {title}</span>}
+          </td>
+        </tr>
+      );
+    }
+    const editions = s.coverage ?? [];
+    if (editions.length === 0) {
+      return (
+        <tr key={s.doc}>
+          <td className="nowrap">{name}</td>
+          {home && <td className="col-title">{title}</td>}
+          <td>{s.editions || '—'}</td>
+          <td colSpan={3}>
+            <Status status={s.status} home={home} />
+          </td>
+        </tr>
+      );
+    }
+    return (
+      <Fragment key={s.doc}>
+        {editions.map((e, i) => (
+          <tr key={e.edition} className={i > 0 ? 'stdt-more' : undefined}>
+            {i === 0 && (
+              <>
+                <td className="nowrap" rowSpan={editions.length}>
+                  {name}
+                </td>
+                {home && (
+                  <td className="col-title" rowSpan={editions.length}>
+                    {title}
+                  </td>
+                )}
+              </>
+            )}
+            <td className="nowrap">
+              <a className={home ? 'std-doc' : 'rp-link'} href={`${base}${e.link}`}>
+                {e.edition}
+              </a>
+            </td>
+            <td>
+              <Score c={e.shall} what="shall" edition={e.edition} />
+              {e.incorporated.map((inc) => (
+                <div
+                  key={inc.doc}
+                  className="stdt-inc"
+                  title={`${e.edition} edition makes ${inc.doc} apply (§${inc.clause}): ${inc.covered} of its ${inc.checkable} checkable requirements covered`}
+                >
+                  + {inc.doc} {inc.covered} / {inc.checkable}
+                </div>
+              ))}
+            </td>
+            <td>
+              <Score c={e.should} what="should" edition={e.edition} />
+            </td>
+            <td>
+              <NotCheckable e={e} />
+            </td>
+          </tr>
+        ))}
+      </Fragment>
+    );
+  };
   const table = (
     <table className={home ? 'std-table stdt' : 'stdt'}>
       <thead>
@@ -134,72 +234,16 @@ export function StandardsTable({ variant = 'page' }: { variant?: 'page' | 'home'
           </th>
         </tr>
       </thead>
-      <tbody>
-        {rows.map((s) => {
-          const name = (
-            <a className={home ? 'std-doc' : 'rp-link'} href={`${base}${s.link}`}>
-              {home ? s.doc : s.pageTitle}
-            </a>
-          );
-          const title = s.title.replace(/^Interoperable Master Format — /, '');
-          const editions = s.coverage ?? [];
-          if (editions.length === 0) {
-            return (
-              <tr key={s.doc}>
-                <td className="nowrap">{name}</td>
-                {home && <td className="col-title">{title}</td>}
-                <td>{s.editions || '—'}</td>
-                <td colSpan={3}>
-                  <Status status={s.status} home={home} />
-                </td>
-              </tr>
-            );
-          }
-          return (
-            <Fragment key={s.doc}>
-              {editions.map((e, i) => (
-                <tr key={e.edition} className={i > 0 ? 'stdt-more' : undefined}>
-                  {i === 0 && (
-                    <>
-                      <td className="nowrap" rowSpan={editions.length}>
-                        {name}
-                      </td>
-                      {home && (
-                        <td className="col-title" rowSpan={editions.length}>
-                          {title}
-                        </td>
-                      )}
-                    </>
-                  )}
-                  <td className="nowrap">
-                    <a className={home ? 'std-doc' : 'rp-link'} href={`${base}${e.link}`}>
-                      {e.edition}
-                    </a>
-                  </td>
-                  <td>
-                    <Score c={e.shall} what="shall" edition={e.edition} />
-                    {e.incorporated.map((inc) => (
-                      <div
-                        key={inc.doc}
-                        className="stdt-inc"
-                        title={`${e.edition} edition makes ${inc.doc} apply (§${inc.clause}): ${inc.covered} of its ${inc.checkable} checkable requirements covered`}
-                      >
-                        + {inc.doc} {inc.covered} / {inc.checkable}
-                      </div>
-                    ))}
-                  </td>
-                  <td>
-                    <Score c={e.should} what="should" edition={e.edition} />
-                  </td>
-                  <td>
-                    <NotCheckable e={e} />
-                  </td>
-                </tr>
-              ))}
-            </Fragment>
-          );
-        })}
-      </tbody>
+      {blocks.map((b) => (
+        <tbody key={b.block}>
+          <tr className="stdt-block">
+            <th colSpan={columns} scope="colgroup">
+              {b.block}
+            </th>
+          </tr>
+          {b.rows.map(row)}
+        </tbody>
+      ))}
     </table>
   );
   return home ? (

@@ -709,6 +709,9 @@ pub struct Counts {
     pub xsd: usize,
     /// Not checked, though software could check them.
     pub not_checked: usize,
+    /// Of the not checked ones, those rules check in part. They stay
+    /// counted as not checked; this only says how many have a start.
+    pub partly: usize,
     /// Not machine-checkable.
     pub not_machine_checkable: usize,
     /// Not applicable.
@@ -723,7 +726,12 @@ impl Counts {
             match r.status {
                 Coverage::Checked => c.checked += 1,
                 Coverage::Xsd => c.xsd += 1,
-                Coverage::NotChecked(_) => c.not_checked += 1,
+                Coverage::NotChecked(_) => {
+                    c.not_checked += 1;
+                    if !r.rules.is_empty() {
+                        c.partly += 1;
+                    }
+                }
                 Coverage::NotMachineCheckable(_) => c.not_machine_checkable += 1,
                 Coverage::NotApplicable(_) => c.not_applicable += 1,
             }

@@ -1,0 +1,69 @@
+# imferno
+
+> SMPTE ST-2067 Interoperable Master Format for Rust, Node.js, and WebAssembly
+
+## Reference
+
+- [Rust API](/imferno/pr-266/reference/rust.md): imferno-core public API — validate_package, validate_document, Imferno, ValidationReport, parsers.
+
+## Others
+
+- [Configuration](/imferno/pr-266/guide/config.md): Configure validation rules, severity overrides, and spec selection.
+- [Examples](/imferno/pr-266/guide/examples.md): Working examples showing how to use imferno in your projects.
+- [Introduction](/imferno/pr-266/guide/index.md): What imferno is, what IMF is, and why this exists.
+- [IMF Packages](/imferno/pr-266/guide/packages.md): Understanding the structure of an IMP directory.
+- [Privacy](/imferno/pr-266/guide/privacy.md): What this site and the playground do and don't collect.
+- [Getting Started](/imferno/pr-266/guide/quick-start.md): Parse and validate your first IMF package.
+- [Security](/imferno/pr-266/guide/security.md): How imferno contains an untrusted package, and the risk that remains.
+- [How imferno is tested](/imferno/pr-266/guide/testing.md): The layers of tests behind imferno, from the requirements of each standard to packages built to break it.
+- [Validation](/imferno/pr-266/guide/validation.md): What a validation result tells you, what imferno checks and what it does not.
+- [CLI Reference](/imferno/pr-266/reference/cli.md): imferno CLI — validate IMF packages against SMPTE ST 2067.
+- [All rule codes](/imferno/pr-266/reference/codes.md): Look up a rule code from a finding, with its standard, severity and what it reports.
+- [Node.js API](/imferno/pr-266/reference/node.md): @imferno/node — native Node.js bindings with filesystem access.
+- [imferno checks](/imferno/pr-266/reference/requirements/imferno-checks.md): The checks imferno reports that come from no SMPTE standard, and the XML schema validation.
+- [ISO/IEC 15444-1 JPEG 2000 Core Coding](/imferno/pr-266/reference/requirements/iso-iec-15444-1.md): What imferno checks of ISO/IEC 15444-1.
+- [RP 2057 Text-Based Metadata in MXF](/imferno/pr-266/reference/requirements/rp-2057.md): What imferno checks of RP 2057.
+- [ST 12-1 Time and Control Code](/imferno/pr-266/reference/requirements/st12-1.md): What imferno checks of ST 12-1.
+- [ST 2001-1 RegXML](/imferno/pr-266/reference/requirements/st2001-1.md): What imferno checks of ST 2001-1.
+- [ST 2065-5 ACES in MXF](/imferno/pr-266/reference/requirements/st2065-5.md): What imferno checks of ST 2065-5, and every requirement of each edition.
+- [ST 2067-100 Output Profile List](/imferno/pr-266/reference/requirements/st2067-100.md): What imferno checks of ST 2067-100, and every requirement of each edition.
+- [ST 2067-101 OPL Image Macros](/imferno/pr-266/reference/requirements/st2067-101.md): What imferno checks of ST 2067-101, and every requirement of each edition.
+- [ST 2067-102 Pixel Color Schemes](/imferno/pr-266/reference/requirements/st2067-102.md): What imferno checks of ST 2067-102, and every requirement of each edition.
+- [ST 2067-103 OPL Audio Macros](/imferno/pr-266/reference/requirements/st2067-103.md): What imferno checks of ST 2067-103, and every requirement of each edition.
+- [ST 2067-2 Core Constraints](/imferno/pr-266/reference/requirements/st2067-2.md): What imferno checks of ST 2067-2, and every requirement of each edition.
+- [ST 2067-20 Application](/imferno/pr-266/reference/requirements/st2067-20.md): What imferno checks of ST 2067-20, and every requirement of each edition.
+- [ST 2067-201 IAB](/imferno/pr-266/reference/requirements/st2067-201.md): What imferno checks of ST 2067-201, and every requirement of each edition.
+- [ST 2067-202 ISXD](/imferno/pr-266/reference/requirements/st2067-202.md): What imferno checks of ST 2067-202, and every requirement of each edition.
+- [ST 2067-203 S-ADM](/imferno/pr-266/reference/requirements/st2067-203.md): What imferno checks of ST 2067-203, and every requirement of each edition.
+- [ST 2067-204 ADM](/imferno/pr-266/reference/requirements/st2067-204.md): What imferno checks of ST 2067-204, and every requirement of each edition.
+- [ST 2067-21 Application](/imferno/pr-266/reference/requirements/st2067-21.md): What imferno checks of ST 2067-21, and every requirement of each edition.
+- [ST 2067-3 Composition Playlist](/imferno/pr-266/reference/requirements/st2067-3.md): What imferno checks of ST 2067-3, and every requirement of each edition.
+- [ST 2067-5 Essence Component](/imferno/pr-266/reference/requirements/st2067-5.md): What imferno checks of ST 2067-5, and every requirement of each edition.
+- [ST 2067-50 Application](/imferno/pr-266/reference/requirements/st2067-50.md): What imferno checks of ST 2067-50, and every requirement of each edition.
+- [ST 2067-8 Common Audio Labels](/imferno/pr-266/reference/requirements/st2067-8.md): What imferno checks of ST 2067-8, and every requirement of each edition.
+- [ST 2067-9 Sidecar Composition Map](/imferno/pr-266/reference/requirements/st2067-9.md): What imferno checks of ST 2067-9, and every requirement of each edition.
+- [ST 2098-2 Immersive Audio Bitstream](/imferno/pr-266/reference/requirements/st2098-2.md): What imferno checks of ST 2098-2.
+- [ST 2127-1 MGA in MXF](/imferno/pr-266/reference/requirements/st2127-1.md): What imferno checks of ST 2127-1.
+- [ST 2127-10 MGA with S-ADM in MXF](/imferno/pr-266/reference/requirements/st2127-10.md): What imferno checks of ST 2127-10.
+- [ST 2131 ADM in MXF](/imferno/pr-266/reference/requirements/st2131.md): What imferno checks of ST 2131.
+- [ST 334-1 Caption Data in VANC](/imferno/pr-266/reference/requirements/st334-1.md): What imferno checks of ST 334-1.
+- [ST 377-1 MXF File Format](/imferno/pr-266/reference/requirements/st377-1.md): What imferno checks of ST 377-1, and every requirement of each edition.
+- [ST 377-4 MXF Audio Labeling](/imferno/pr-266/reference/requirements/st377-4.md): What imferno checks of ST 377-4, and every requirement of each edition.
+- [ST 377-41 MXF Audio Label Vocabulary](/imferno/pr-266/reference/requirements/st377-41.md): What imferno checks of ST 377-41.
+- [ST 377-42 MCA Label Vocabulary](/imferno/pr-266/reference/requirements/st377-42.md): What imferno checks of ST 377-42.
+- [ST 378 Operational Pattern 1a](/imferno/pr-266/reference/requirements/st378.md): What imferno checks of ST 378.
+- [ST 379-1 Generic Container](/imferno/pr-266/reference/requirements/st379-1.md): What imferno checks of ST 379-1.
+- [ST 379-2 Constrained Generic Container](/imferno/pr-266/reference/requirements/st379-2.md): What imferno checks of ST 379-2.
+- [ST 382 AES3 and BWF in MXF](/imferno/pr-266/reference/requirements/st382.md): What imferno checks of ST 382, and every requirement of each edition.
+- [ST 410 Generic Stream Partition](/imferno/pr-266/reference/requirements/st410.md): What imferno checks of ST 410.
+- [ST 422 JPEG 2000 in MXF](/imferno/pr-266/reference/requirements/st422.md): What imferno checks of ST 422.
+- [ST 429-5 Timed Text Track File](/imferno/pr-266/reference/requirements/st429-5.md): What imferno checks of ST 429-5.
+- [ST 429-6 Track File Encryption](/imferno/pr-266/reference/requirements/st429-6.md): What imferno checks of ST 429-6, and every requirement of each edition.
+- [ST 429-8 Packing List](/imferno/pr-266/reference/requirements/st429-8.md): What imferno checks of ST 429-8, and every requirement of each edition.
+- [ST 429-9 Asset Map](/imferno/pr-266/reference/requirements/st429-9.md): What imferno checks of ST 429-9, and every requirement of each edition.
+- [ST 430-2 Digital Certificate](/imferno/pr-266/reference/requirements/st430-2.md): What imferno checks of ST 430-2, and every requirement of each edition.
+- [ST 433 XML Data Types](/imferno/pr-266/reference/requirements/st433.md): What imferno checks of ST 433.
+- [ST 436-1 VI Lines and Ancillary Data in MXF](/imferno/pr-266/reference/requirements/st436-1.md): What imferno checks of ST 436-1.
+- [W3C IMSC1](/imferno/pr-266/reference/requirements/w3c-imsc1.md): What imferno checks of W3C IMSC1, and every requirement of each edition.
+- [Standards](/imferno/pr-266/reference/standards.md): Which SMPTE standards imferno checks, which editions, and how much of each.
+- [WASM API](/imferno/pr-266/reference/wasm.md): @imferno/wasm — WebAssembly bindings for JavaScript and TypeScript.

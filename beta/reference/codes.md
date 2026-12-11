@@ -289,6 +289,10 @@ severity is the default of that edition.
 | --- | --- | --- |
 | [`ST377-4:2012:6.3/MCALinkIDMissing`](/imferno/beta/reference/requirements/st377-4#ST377-4:2012:6.3/MCALinkIDMissing) | error |  |
 | [`ST377-4:2021:6.3/MCALinkIDMissing`](/imferno/beta/reference/requirements/st377-4#ST377-4:2021:6.3/MCALinkIDMissing) | error |  |
+| [`ST377-4:2012:6.3/MCALabelDictionaryIDMissing`](/imferno/beta/reference/requirements/st377-4#ST377-4:2012:6.3/MCALabelDictionaryIDMissing) | error |  |
+| [`ST377-4:2021:6.3/MCALabelDictionaryIDMissing`](/imferno/beta/reference/requirements/st377-4#ST377-4:2021:6.3/MCALabelDictionaryIDMissing) | error |  |
+| [`ST377-4:2012:6.3/MCATagSymbolMissing`](/imferno/beta/reference/requirements/st377-4#ST377-4:2012:6.3/MCATagSymbolMissing) | error |  |
+| [`ST377-4:2021:6.3/MCATagSymbolMissing`](/imferno/beta/reference/requirements/st377-4#ST377-4:2021:6.3/MCATagSymbolMissing) | error |  |
 | [`ST377-4:2012:6.4.1/SoundfieldGroupLinkIDMismatch`](/imferno/beta/reference/requirements/st377-4#ST377-4:2012:6.4.1/SoundfieldGroupLinkIDMismatch) | error |  |
 | [`ST377-4:2021:6.4.1/SoundfieldGroupLinkIDMismatch`](/imferno/beta/reference/requirements/st377-4#ST377-4:2021:6.4.1/SoundfieldGroupLinkIDMismatch) | error |  |
 | [`ST377-4:2012:6.3.2/MCALinkIDNotUnique`](/imferno/beta/reference/requirements/st377-4#ST377-4:2012:6.3.2/MCALinkIDNotUnique) | error |  |
@@ -310,12 +314,30 @@ severity is the default of that edition.
 
 
 
+## SMPTE ST 382 — AES3 and Broadcast Wave Audio in MXF
+
+| Code | Severity | Reports |
+| --- | --- | --- |
+| [`ST382:2007:6/SoundTrackPerStream`](/imferno/beta/reference/requirements/st382#ST382:2007:6/SoundTrackPerStream) | error |  |
+| [`ST382:2007-Am1-Am2:6/SoundTrackPerStream`](/imferno/beta/reference/requirements/st382#ST382:2007-Am1-Am2:6/SoundTrackPerStream) | error |  |
+| [`ST382:2007:6.5.4/WaveElementNumber`](/imferno/beta/reference/requirements/st382#ST382:2007:6.5.4/WaveElementNumber) | error |  |
+| [`ST382:2007-Am1-Am2:6.5.4/WaveElementNumber`](/imferno/beta/reference/requirements/st382#ST382:2007-Am1-Am2:6.5.4/WaveElementNumber) | error |  |
+| [`ST382:2007:6.5.6/WaveClipShorterThanTrack`](/imferno/beta/reference/requirements/st382#ST382:2007:6.5.6/WaveClipShorterThanTrack) | warning |  |
+| [`ST382:2007-Am1-Am2:6.5.6/WaveClipShorterThanTrack`](/imferno/beta/reference/requirements/st382#ST382:2007-Am1-Am2:6.5.6/WaveClipShorterThanTrack) | warning |  |
+| [`ST382:2007:7.2/SampleRateNotAudioSamplingRate`](/imferno/beta/reference/requirements/st382#ST382:2007:7.2/SampleRateNotAudioSamplingRate) | warning |  |
+| [`ST382:2007-Am1-Am2:7.2/SampleRateNotAudioSamplingRate`](/imferno/beta/reference/requirements/st382#ST382:2007-Am1-Am2:7.2/SampleRateNotAudioSamplingRate) | warning |  |
+
+
+
 ## SMPTE ST 429-6 — MXF Track File Essence Encryption
 
 | Code | Severity | Reports |
 | --- | --- | --- |
 | [`ST429-6:2006:4/EncryptedContainerLabelMissing`](/imferno/beta/reference/requirements/st429-6#ST429-6:2006:4/EncryptedContainerLabelMissing) | error |  |
 | [`ST429-6:2006:4/FileDescriptorContainerEncrypted`](/imferno/beta/reference/requirements/st429-6#ST429-6:2006:4/FileDescriptorContainerEncrypted) | error |  |
+| [`ST429-6:2006:4/PlaintextContainerLabelListed`](/imferno/beta/reference/requirements/st429-6#ST429-6:2006:4/PlaintextContainerLabelListed) | error |  |
+| [`ST429-6:2006:4/FileDescriptorContainerNotSource`](/imferno/beta/reference/requirements/st429-6#ST429-6:2006:4/FileDescriptorContainerNotSource) | error |  |
+| [`ST429-6:2006:6.7/CryptographicKeyIdNotUuid`](/imferno/beta/reference/requirements/st429-6#ST429-6:2006:6.7/CryptographicKeyIdNotUuid) | error |  |
 | [`ST429-6:2006:5/CryptographicFrameworkLabelMissing`](/imferno/beta/reference/requirements/st429-6#ST429-6:2006:5/CryptographicFrameworkLabelMissing) | error |  |
 | [`ST429-6:2006:5/CryptographicContextMissing`](/imferno/beta/reference/requirements/st429-6#ST429-6:2006:5/CryptographicContextMissing) | error |  |
 | [`ST429-6:2006:6.5/CipherAlgorithmNotListed`](/imferno/beta/reference/requirements/st429-6#ST429-6:2006:6.5/CipherAlgorithmNotListed) | error |  |
@@ -1233,6 +1255,26 @@ severity is the default of that edition.
 | [`ST2067-20:2016:6.1.2/CodestreamSubDescriptorMismatch`](/imferno/beta/reference/requirements/st2067-20#ST2067-20:2016:6.1.2/CodestreamSubDescriptorMismatch) | error |  |
 | [`ST2067-20:2013:6.1.2.3.1/ComponentDepthValue`](/imferno/beta/reference/requirements/st2067-20#ST2067-20:2013:6.1.2.3.1/ComponentDepthValue) | error |  |
 | [`ST2067-20:2016:6.1.2.3.1/ComponentDepthValue`](/imferno/beta/reference/requirements/st2067-20#ST2067-20:2016:6.1.2.3.1/ComponentDepthValue) | error |  |
+| [`ST2067-20:2013:6.1.2/WrappingNotP1`](/imferno/beta/reference/requirements/st2067-20#ST2067-20:2013:6.1.2/WrappingNotP1) | error |  |
+| [`ST2067-20:2016:6.1.2/WrappingNotP1`](/imferno/beta/reference/requirements/st2067-20#ST2067-20:2016:6.1.2/WrappingNotP1) | error |  |
+| [`ST2067-20:2013:6.1.2/WrappingNotI1`](/imferno/beta/reference/requirements/st2067-20#ST2067-20:2013:6.1.2/WrappingNotI1) | error |  |
+| [`ST2067-20:2016:6.1.2/WrappingNotI1`](/imferno/beta/reference/requirements/st2067-20#ST2067-20:2016:6.1.2/WrappingNotI1) | error |  |
+| [`ST2067-20:2013:6.1.2/PictureElementNumber`](/imferno/beta/reference/requirements/st2067-20#ST2067-20:2013:6.1.2/PictureElementNumber) | error |  |
+| [`ST2067-20:2016:6.1.2/PictureElementNumber`](/imferno/beta/reference/requirements/st2067-20#ST2067-20:2016:6.1.2/PictureElementNumber) | error |  |
+| [`ST2067-20:2013:6.1.2/DescriptorNotCdciOrRgba`](/imferno/beta/reference/requirements/st2067-20#ST2067-20:2013:6.1.2/DescriptorNotCdciOrRgba) | error |  |
+| [`ST2067-20:2016:6.1.2/DescriptorNotCdciOrRgba`](/imferno/beta/reference/requirements/st2067-20#ST2067-20:2016:6.1.2/DescriptorNotCdciOrRgba) | error |  |
+| [`ST2067-20:2013:6.1.2.4.1/Jpeg2000SubDescriptorMissing`](/imferno/beta/reference/requirements/st2067-20#ST2067-20:2013:6.1.2.4.1/Jpeg2000SubDescriptorMissing) | error |  |
+| [`ST2067-20:2016:6.1.2.4.1/Jpeg2000SubDescriptorMissing`](/imferno/beta/reference/requirements/st2067-20#ST2067-20:2016:6.1.2.4.1/Jpeg2000SubDescriptorMissing) | error |  |
+| [`ST2067-20:2013:5.1.3.3/InterlacedLinesOdd`](/imferno/beta/reference/requirements/st2067-20#ST2067-20:2013:5.1.3.3/InterlacedLinesOdd) | error |  |
+| [`ST2067-20:2016:5.1.3.3/InterlacedLinesOdd`](/imferno/beta/reference/requirements/st2067-20#ST2067-20:2016:5.1.3.3/InterlacedLinesOdd) | error |  |
+| [`ST2067-20:2013:5.1.3.9/Sampling444`](/imferno/beta/reference/requirements/st2067-20#ST2067-20:2013:5.1.3.9/Sampling444) | error |  |
+| [`ST2067-20:2016:5.1.3.9/Sampling444`](/imferno/beta/reference/requirements/st2067-20#ST2067-20:2016:5.1.3.9/Sampling444) | error |  |
+| [`ST2067-20:2013:5.1.3.9/Sampling422`](/imferno/beta/reference/requirements/st2067-20#ST2067-20:2013:5.1.3.9/Sampling422) | error |  |
+| [`ST2067-20:2016:5.1.3.9/Sampling422`](/imferno/beta/reference/requirements/st2067-20#ST2067-20:2016:5.1.3.9/Sampling422) | error |  |
+| [`ST2067-20:2013:5.1.4.2/ComponentOrder`](/imferno/beta/reference/requirements/st2067-20#ST2067-20:2013:5.1.4.2/ComponentOrder) | error |  |
+| [`ST2067-20:2016:5.1.4.2/ComponentOrder`](/imferno/beta/reference/requirements/st2067-20#ST2067-20:2016:5.1.4.2/ComponentOrder) | error |  |
+| [`ST2067-20:2013:6.1.2/RgbaDescriptorSubsampled`](/imferno/beta/reference/requirements/st2067-20#ST2067-20:2013:6.1.2/RgbaDescriptorSubsampled) | error |  |
+| [`ST2067-20:2016:6.1.2/RgbaDescriptorSubsampled`](/imferno/beta/reference/requirements/st2067-20#ST2067-20:2016:6.1.2/RgbaDescriptorSubsampled) | error |  |
 
 
 
@@ -1479,6 +1521,9 @@ severity is the default of that edition.
 | [`ST2067-21:2020:6.1.1/WrappingNotI1`](/imferno/beta/reference/requirements/st2067-21#ST2067-21:2020:6.1.1/WrappingNotI1) | error |  |
 | [`ST2067-21:2023:6.1.1/WrappingNotI1`](/imferno/beta/reference/requirements/st2067-21#ST2067-21:2023:6.1.1/WrappingNotI1) | error |  |
 | [`ST2067-21:2026:7.1.2/WrappingNotI1`](/imferno/beta/reference/requirements/st2067-21#ST2067-21:2026:7.1.2/WrappingNotI1) | error |  |
+| [`ST2067-21:2020:6.1.1/PictureElementNumber`](/imferno/beta/reference/requirements/st2067-21#ST2067-21:2020:6.1.1/PictureElementNumber) | error |  |
+| [`ST2067-21:2023:6.1.1/PictureElementNumber`](/imferno/beta/reference/requirements/st2067-21#ST2067-21:2023:6.1.1/PictureElementNumber) | error |  |
+| [`ST2067-21:2026:7.1.2/PictureElementNumber`](/imferno/beta/reference/requirements/st2067-21#ST2067-21:2026:7.1.2/PictureElementNumber) | error |  |
 | [`ST2067-21:2020:6.5.1/Jpeg2000SubDescriptorMissing`](/imferno/beta/reference/requirements/st2067-21#ST2067-21:2020:6.5.1/Jpeg2000SubDescriptorMissing) | error |  |
 | [`ST2067-21:2023:6.5.1/Jpeg2000SubDescriptorMissing`](/imferno/beta/reference/requirements/st2067-21#ST2067-21:2023:6.5.1/Jpeg2000SubDescriptorMissing) | error |  |
 | [`ST2067-21:2026:7.5.1/Jpeg2000SubDescriptorMissing`](/imferno/beta/reference/requirements/st2067-21#ST2067-21:2026:7.5.1/Jpeg2000SubDescriptorMissing) | error |  |

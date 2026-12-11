@@ -1,13 +1,13 @@
 {
   "counts": {
-    "checkedRequirements": 1244,
-    "checkedRequirementsEditionExplicit": 562,
-    "checkedRequirementsWithTests": 1110,
-    "rules": 854,
+    "checkedRequirements": 1253,
+    "checkedRequirementsEditionExplicit": 571,
+    "checkedRequirementsWithTests": 1119,
+    "rules": 874,
     "rulesNegativeOnly": 0,
-    "rulesWithTests": 805,
+    "rulesWithTests": 825,
     "rulesWithoutTests": 49,
-    "testFunctions": 2181
+    "testFunctions": 2195
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -6258,6 +6258,8 @@
       "summary": "Table 4: the descriptor's Sample Rate equals its audio sampling rate",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/wave.rs:adm_audio_is_checked_against_2067_2_2020_and_382_2007",
+        "crates/imferno-core/src/mxf/wave.rs:st2067_2_2020_sample_rate_on_the_track_file",
         "crates/imferno-core/tests/core_constraints.rs:sample_rate_differing_from_audio_sample_rate_is_reported_under_2020_only"
       ]
     },
@@ -18924,14 +18926,19 @@
       "clause": "5.1.3.3",
       "document": "https://pub.smpte.org/doc/st2067-20/20130829-pub/",
       "edition": "2013",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "not checked: imferno reads the main header and tile-part headers of the codestream of each frame only, and does not check this there",
-      "rules": [],
+      "rules": [
+        "ST2067-20:2013:5.1.3.3/InterlacedLinesOdd"
+      ],
       "spec": "ST 2067-20",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "Interlaced frames have an even number of lines",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:st2067_20_checks_the_track_file_too"
+      ]
     },
     {
       "clause": "5.1.3.4",
@@ -19002,27 +19009,39 @@
       "clause": "5.1.3.9",
       "document": "https://pub.smpte.org/doc/st2067-20/20130829-pub/",
       "edition": "2013",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "not checked: imferno reads the main header and tile-part headers of the codestream of each frame only, and does not check this there",
-      "rules": [],
+      "rules": [
+        "ST2067-20:2013:5.1.3.9/Sampling444",
+        "ST2067-20:2013:6.1.2/RgbaDescriptorSubsampled"
+      ],
       "spec": "ST 2067-20",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "In 4:4:4 sampling each component is sampled at every pixel",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:st2067_20_checks_the_track_file_too",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_is_sampled_as_the_descriptor_says"
+      ]
     },
     {
       "clause": "5.1.3.9",
       "document": "https://pub.smpte.org/doc/st2067-20/20130829-pub/",
       "edition": "2013",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "not checked: imferno reads the main header and tile-part headers of the codestream of each frame only, and does not check this there",
-      "rules": [],
+      "rules": [
+        "ST2067-20:2013:5.1.3.9/Sampling422"
+      ],
       "spec": "ST 2067-20",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "In 4:2:2 sampling C'B and C'R are halved horizontally, co-sited with even Y' samples",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:st2067_20_checks_the_track_file_too"
+      ]
     },
     {
       "clause": "5.1.3.10",
@@ -19072,14 +19091,20 @@
       "clause": "5.1.4.2",
       "document": "https://pub.smpte.org/doc/st2067-20/20130829-pub/",
       "edition": "2013",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "not checked: imferno reads the main header and tile-part headers of the codestream of each frame only, and does not check this there",
-      "rules": [],
+      "reason": "which component holds which colour when all are sampled alike (R'G'B', Y'C'BC'R 4:4:4), and whether C'B comes before C'R, cannot be told from the files: SIZ gives only bit depth and sub-sampling per component, and an MXF picture element has no JP2 channel definition box",
+      "rules": [
+        "ST2067-20:2013:5.1.4.2/ComponentOrder"
+      ],
       "spec": "ST 2067-20",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Codestream components are ordered as Table 6 gives",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_is_sampled_as_the_descriptor_says"
+      ]
     },
     {
       "clause": "6.1.1",
@@ -19092,8 +19117,6 @@
       "openClauses": [
         "5.1.3.2.2",
         "5.1.3.2.3",
-        "5.1.3.3",
-        "5.1.3.9",
         "5.1.3.10",
         "5.1.4.1",
         "5.1.4.2"
@@ -19112,10 +19135,13 @@
       "edition": "2013",
       "editionExplicit": true,
       "n": 1,
-      "reason": "the Picture Essence Coding is checked to be JPEG 2000, and the JPEG 2000 sub-descriptor of the Track File against the main header of the codestream of each frame; the essence container and the wrapping of the codestreams are not checked against ST 422",
+      "reason": "the Picture Essence Coding is checked to be JPEG 2000, the wrapping mode the essence container label names against the frame structure, the element numbers of the picture element keys, and the JPEG 2000 sub-descriptor of the Track File against the main header of the codestream of each frame; the rest of ST 422 (the Generic Container layout of the elements, index tables, KAG and Fill use) is not checked against it",
       "rules": [
         "ST2067-20:2013:6.1.2/J2KRequired",
-        "ST2067-20:2013:6.1.2/CodestreamSubDescriptorMismatch"
+        "ST2067-20:2013:6.1.2/CodestreamSubDescriptorMismatch",
+        "ST2067-20:2013:6.1.2/WrappingNotP1",
+        "ST2067-20:2013:6.1.2/WrappingNotI1",
+        "ST2067-20:2013:6.1.2/PictureElementNumber"
       ],
       "spec": "ST 2067-20",
       "status": "Not covered",
@@ -19125,6 +19151,9 @@
       "tests": [
         "crates/corpus-tests/tests/app2.rs:app2_non_jpeg2000_coding",
         "crates/corpus-tests/tests/app2.rs:app2e_2014_non_jpeg2000_coding",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:picture_element_numbers_stay_the_same",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:progressive_essence_is_labelled_p1",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:st2067_20_checks_the_track_file_too",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_descriptors_carry_the_codestream_values",
         "crates/imferno-core/src/validation/mod.rs:app2e_2014_does_not_apply_later_edition_rules"
       ]
@@ -19133,40 +19162,68 @@
       "clause": "6.1.2",
       "document": "https://pub.smpte.org/doc/st2067-20/20130829-pub/",
       "edition": "2013",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "needs the ST 422 wrapping modes of the essence container labels, which imferno does not check yet",
-      "rules": [],
+      "reason": "the wrapping mode is read from the essence container label of the Track File's descriptor (and, for I1, from the element count in the key of the first picture element); how the essence elements hold the codestreams is checked by FrameNotOneCodestream and PictureElementNumber, but that an I1 container holds its fields in pairs of elements is not",
+      "rules": [
+        "ST2067-20:2013:6.1.2/WrappingNotP1",
+        "ST2067-20:2013:5.1.4.1/FrameNotOneCodestream",
+        "ST2067-20:2013:6.1.2/PictureElementNumber"
+      ],
       "spec": "ST 2067-20",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Progressive essence is wrapped in ST 422 mode P1 (frame wrapping)",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:picture_element_numbers_stay_the_same",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:progressive_essence_is_labelled_p1",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_descriptors_carry_the_codestream_values"
+      ]
     },
     {
       "clause": "6.1.2",
       "document": "https://pub.smpte.org/doc/st2067-20/20130829-pub/",
       "edition": "2013",
+      "editionExplicit": true,
       "n": 3,
-      "reason": "needs the ST 422 wrapping modes of the essence container labels, which imferno does not check yet",
-      "rules": [],
+      "reason": "the wrapping mode is read from the essence container label of the Track File's descriptor (and, for I1, from the element count in the key of the first picture element); how the essence elements hold the codestreams is checked by FrameNotOneCodestream and PictureElementNumber, but that an I1 container holds its fields in pairs of elements is not",
+      "rules": [
+        "ST2067-20:2013:6.1.2/WrappingNotI1",
+        "ST2067-20:2013:5.1.4.1/FrameNotOneCodestream",
+        "ST2067-20:2013:6.1.2/PictureElementNumber"
+      ],
       "spec": "ST 2067-20",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Interlaced essence is wrapped in ST 422 mode I1 (one field per KLV element)",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:picture_element_numbers_stay_the_same",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:st2067_20_checks_the_track_file_too",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_descriptors_carry_the_codestream_values"
+      ]
     },
     {
       "clause": "6.1.2",
       "document": "https://pub.smpte.org/doc/st2067-20/20130829-pub/",
       "edition": "2013",
+      "editionExplicit": true,
       "n": 4,
-      "reason": "the required ST 377-1 items of the descriptor are checked; whether its kind matches the colour components of the codestream is not checked (the main header does not name them)",
-      "rules": [],
+      "reason": "whether the pixel values of a 4:4:4 image are R'G'B' or Y'C'BC'R is not recorded in the files",
+      "rules": [
+        "ST2067-20:2013:6.1.2/DescriptorNotCdciOrRgba",
+        "ST2067-20:2013:6.1.2/RgbaDescriptorSubsampled"
+      ],
       "spec": "ST 2067-20",
       "status": "Not covered",
       "strength": "shall",
       "summary": "The Top-Level File Package references a CDCI descriptor (Y'C'BC'R) or an RGBA descriptor (R'G'B')",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/validation/app2e.rs:main_image_descriptor_is_cdci_or_rgba",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_is_sampled_as_the_descriptor_says"
+      ]
     },
     {
       "clause": "6.1.2.1.1",
@@ -19454,18 +19511,19 @@
       "clause": "6.1.2.1.2",
       "document": "https://pub.smpte.org/doc/st2067-20/20130829-pub/",
       "edition": "2013",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 1,
-      "reason": "checked on the values the CPL's JPEG 2000 sub-descriptor copies from the codestream; the codestream itself is not compared",
       "rules": [
         "ST2067-20:2013:6.1.2.1.2/StoredSize"
       ],
       "spec": "ST 2067-20",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "StoredWidth and StoredHeight follow Table 8 (the field height for interlaced images)",
-      "testedInEdition": false,
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:st2067_20_checks_the_track_file_too"
+      ]
     },
     {
       "clause": "6.1.2.1.3",
@@ -19950,17 +20008,19 @@
       "edition": "2013",
       "editionExplicit": true,
       "n": 1,
-      "reason": "checked on the CPL copy of the image descriptor, which often leaves the JPEG 2000 sub-descriptor out; the Track File header is not checked",
       "rules": [
+        "ST2067-20:2013:6.1.2.4.1/Jpeg2000SubDescriptorMissing",
         "ST2067-20:2013:6.1.2.4.1/Jpeg2000SubDescriptor"
       ],
       "spec": "ST 2067-20",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "The Top-Level File Package references a JPEG 2000 Picture Sub Descriptor",
       "testedInEdition": true,
       "tests": [
-        "crates/corpus-tests/tests/app2.rs:app2_missing_jpeg2000_sub_descriptor"
+        "crates/corpus-tests/tests/app2.rs:app2_missing_jpeg2000_sub_descriptor",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:st2067_20_checks_the_track_file_too",
+        "crates/imferno-core/src/validation/mod.rs:app2_warns_j2k_sub_descriptor_missing"
       ]
     },
     {
@@ -20055,10 +20115,8 @@
       "n": 1,
       "openClauses": [
         "6.1.2",
-        "6.1.2.1.2",
         "6.1.2.1.3",
         "6.1.2.1.8",
-        "6.1.2.4.1",
         "6.1.2.4.2"
       ],
       "reason": "derived from the clauses or the standard it names: not all of their requirements are checked",
@@ -20275,14 +20333,19 @@
       "clause": "5.1.3.3",
       "document": "https://pub.smpte.org/doc/st2067-20/20160518-pub/",
       "edition": "2016",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "not checked: imferno reads the main header and tile-part headers of the codestream of each frame only, and does not check this there",
-      "rules": [],
+      "rules": [
+        "ST2067-20:2016:5.1.3.3/InterlacedLinesOdd"
+      ],
       "spec": "ST 2067-20",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "Interlaced frames have an even number of lines",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:st2067_20_checks_the_track_file_too"
+      ]
     },
     {
       "clause": "5.1.3.4",
@@ -20353,27 +20416,39 @@
       "clause": "5.1.3.9",
       "document": "https://pub.smpte.org/doc/st2067-20/20160518-pub/",
       "edition": "2016",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "not checked: imferno reads the main header and tile-part headers of the codestream of each frame only, and does not check this there",
-      "rules": [],
+      "rules": [
+        "ST2067-20:2016:5.1.3.9/Sampling444",
+        "ST2067-20:2016:6.1.2/RgbaDescriptorSubsampled"
+      ],
       "spec": "ST 2067-20",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "In 4:4:4 sampling each component is sampled at every pixel",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:st2067_20_checks_the_track_file_too",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_is_sampled_as_the_descriptor_says"
+      ]
     },
     {
       "clause": "5.1.3.9",
       "document": "https://pub.smpte.org/doc/st2067-20/20160518-pub/",
       "edition": "2016",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "not checked: imferno reads the main header and tile-part headers of the codestream of each frame only, and does not check this there",
-      "rules": [],
+      "rules": [
+        "ST2067-20:2016:5.1.3.9/Sampling422"
+      ],
       "spec": "ST 2067-20",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "In 4:2:2 sampling C'B and C'R are halved horizontally, co-sited with even Y' samples",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:st2067_20_checks_the_track_file_too"
+      ]
     },
     {
       "clause": "5.1.3.10",
@@ -20423,13 +20498,17 @@
       "clause": "5.1.4.2",
       "document": "https://pub.smpte.org/doc/st2067-20/20160518-pub/",
       "edition": "2016",
+      "editionExplicit": false,
       "n": 1,
-      "reason": "not checked: imferno reads the main header and tile-part headers of the codestream of each frame only, and does not check this there",
-      "rules": [],
+      "reason": "which component holds which colour when all are sampled alike (R'G'B', Y'C'BC'R 4:4:4), and whether C'B comes before C'R, cannot be told from the files: SIZ gives only bit depth and sub-sampling per component, and an MXF picture element has no JP2 channel definition box",
+      "rules": [
+        "ST2067-20:2016:5.1.4.2/ComponentOrder"
+      ],
       "spec": "ST 2067-20",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Codestream components are ordered as Table 6 gives",
+      "testedInEdition": false,
       "tests": []
     },
     {
@@ -20443,8 +20522,6 @@
       "openClauses": [
         "5.1.3.2.2",
         "5.1.3.2.3",
-        "5.1.3.3",
-        "5.1.3.9",
         "5.1.3.10",
         "5.1.4.1",
         "5.1.4.2"
@@ -20463,10 +20540,13 @@
       "edition": "2016",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the Picture Essence Coding is checked to be JPEG 2000, and the JPEG 2000 sub-descriptor of the Track File against the main header of the codestream of each frame; the essence container and the wrapping of the codestreams are not checked against ST 422",
+      "reason": "the Picture Essence Coding is checked to be JPEG 2000, the wrapping mode the essence container label names against the frame structure, the element numbers of the picture element keys, and the JPEG 2000 sub-descriptor of the Track File against the main header of the codestream of each frame; the rest of ST 422 (the Generic Container layout of the elements, index tables, KAG and Fill use) is not checked against it",
       "rules": [
         "ST2067-20:2016:6.1.2/J2KRequired",
-        "ST2067-20:2016:6.1.2/CodestreamSubDescriptorMismatch"
+        "ST2067-20:2016:6.1.2/CodestreamSubDescriptorMismatch",
+        "ST2067-20:2016:6.1.2/WrappingNotP1",
+        "ST2067-20:2016:6.1.2/WrappingNotI1",
+        "ST2067-20:2016:6.1.2/PictureElementNumber"
       ],
       "spec": "ST 2067-20",
       "status": "Not covered",
@@ -20474,6 +20554,9 @@
       "summary": "Image Track Files conform to ST 422",
       "testedInEdition": false,
       "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:picture_element_numbers_stay_the_same",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:progressive_essence_is_labelled_p1",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:st2067_20_checks_the_track_file_too",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_descriptors_carry_the_codestream_values"
       ]
     },
@@ -20481,40 +20564,69 @@
       "clause": "6.1.2",
       "document": "https://pub.smpte.org/doc/st2067-20/20160518-pub/",
       "edition": "2016",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "needs the ST 422 wrapping modes of the essence container labels, which imferno does not check yet",
-      "rules": [],
+      "reason": "the wrapping mode is read from the essence container label of the Track File's descriptor (and, for I1, from the element count in the key of the first picture element); how the essence elements hold the codestreams is checked by FrameNotOneCodestream and PictureElementNumber, but that an I1 container holds its fields in pairs of elements is not",
+      "rules": [
+        "ST2067-20:2016:6.1.2/WrappingNotP1",
+        "ST2067-20:2016:5.1.4.1/FrameNotOneCodestream",
+        "ST2067-20:2016:6.1.2/PictureElementNumber"
+      ],
       "spec": "ST 2067-20",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Progressive essence is wrapped in ST 422 mode P1 (frame wrapping)",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:picture_element_numbers_stay_the_same",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:progressive_essence_is_labelled_p1",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_descriptors_carry_the_codestream_values"
+      ]
     },
     {
       "clause": "6.1.2",
       "document": "https://pub.smpte.org/doc/st2067-20/20160518-pub/",
       "edition": "2016",
+      "editionExplicit": true,
       "n": 3,
-      "reason": "needs the ST 422 wrapping modes of the essence container labels, which imferno does not check yet",
-      "rules": [],
+      "reason": "the wrapping mode is read from the essence container label of the Track File's descriptor (and, for I1, from the element count in the key of the first picture element); how the essence elements hold the codestreams is checked by FrameNotOneCodestream and PictureElementNumber, but that an I1 container holds its fields in pairs of elements is not",
+      "rules": [
+        "ST2067-20:2016:6.1.2/WrappingNotI1",
+        "ST2067-20:2016:5.1.4.1/FrameNotOneCodestream",
+        "ST2067-20:2016:6.1.2/PictureElementNumber"
+      ],
       "spec": "ST 2067-20",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Interlaced essence is wrapped in ST 422 mode I1 (one field per KLV element)",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:picture_element_numbers_stay_the_same",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:st2067_20_checks_the_track_file_too",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_descriptors_carry_the_codestream_values"
+      ]
     },
     {
       "clause": "6.1.2",
       "document": "https://pub.smpte.org/doc/st2067-20/20160518-pub/",
       "edition": "2016",
+      "editionExplicit": false,
       "n": 4,
-      "reason": "the required ST 377-1 items of the descriptor are checked; whether its kind matches the colour components of the codestream is not checked (the main header does not name them)",
-      "rules": [],
+      "reason": "whether the pixel values of a 4:4:4 image are R'G'B' or Y'C'BC'R is not recorded in the files",
+      "rules": [
+        "ST2067-20:2016:6.1.2/DescriptorNotCdciOrRgba",
+        "ST2067-20:2016:6.1.2/RgbaDescriptorSubsampled",
+        "ST2067-20:2016:6.1.2.4.2/J2CLayoutValue"
+      ],
       "spec": "ST 2067-20",
       "status": "Not covered",
       "strength": "shall",
       "summary": "The Top-Level File Package references a CDCI descriptor (Y'C'BC'R) or an RGBA descriptor (R'G'B')",
-      "tests": []
+      "testedInEdition": false,
+      "tests": [
+        "crates/imferno-core/src/validation/app2e.rs:main_image_descriptor_is_cdci_or_rgba",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:st2067_20_checks_the_track_file_too"
+      ]
     },
     {
       "clause": "6.1.2.1.1",
@@ -20805,17 +20917,17 @@
       "edition": "2016",
       "editionExplicit": true,
       "n": 1,
-      "reason": "checked on the values the CPL's JPEG 2000 sub-descriptor copies from the codestream; the codestream itself is not compared",
       "rules": [
         "ST2067-20:2016:6.1.2.1.2/StoredSize"
       ],
       "spec": "ST 2067-20",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "StoredWidth and StoredHeight follow Table 8 (the field height for interlaced images)",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/validation/app2e.rs:stored_size_is_the_jpeg_2000_image_size"
+        "crates/imferno-core/src/validation/app2e.rs:stored_size_is_the_jpeg_2000_image_size",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_stored_size_is_the_codestream_size"
       ]
     },
     {
@@ -21274,18 +21386,21 @@
       "clause": "6.1.2.4.1",
       "document": "https://pub.smpte.org/doc/st2067-20/20160518-pub/",
       "edition": "2016",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 1,
-      "reason": "checked on the CPL copy of the image descriptor, which often leaves the JPEG 2000 sub-descriptor out; the Track File header is not checked",
       "rules": [
+        "ST2067-20:2016:6.1.2.4.1/Jpeg2000SubDescriptorMissing",
         "ST2067-20:2016:6.1.2.4.1/Jpeg2000SubDescriptor"
       ],
       "spec": "ST 2067-20",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "The Top-Level File Package references a JPEG 2000 Picture Sub Descriptor",
-      "testedInEdition": false,
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:st2067_20_checks_the_track_file_too",
+        "crates/imferno-core/src/validation/mod.rs:app2_warns_j2k_sub_descriptor_missing"
+      ]
     },
     {
       "clause": "6.1.2.4.1",
@@ -21378,10 +21493,8 @@
       "n": 1,
       "openClauses": [
         "6.1.2",
-        "6.1.2.1.2",
         "6.1.2.1.3",
-        "6.1.2.1.8",
-        "6.1.2.4.1"
+        "6.1.2.1.8"
       ],
       "reason": "derived from the clauses or the standard it names: not all of their requirements are checked",
       "rules": [],
@@ -21420,16 +21533,12 @@
         "4.2",
         "5.1.3.2.2",
         "5.1.3.2.3",
-        "5.1.3.3",
-        "5.1.3.9",
         "5.1.3.10",
         "5.1.4.1",
         "5.1.4.2",
         "6.1.2",
-        "6.1.2.1.2",
         "6.1.2.1.3",
         "6.1.2.1.8",
-        "6.1.2.4.1",
         "6.1.2.4.2"
       ],
       "reason": "derived from the clauses or the standard it names: not all of their requirements are checked",
@@ -21594,15 +21703,11 @@
         "4.2",
         "5.1.3.2.2",
         "5.1.3.2.3",
-        "5.1.3.3",
-        "5.1.3.9",
         "5.1.3.10",
         "5.1.4.1",
         "5.1.4.2",
         "6.1.2",
-        "6.1.2.1.2",
-        "6.1.2.1.3",
-        "6.1.2.4.1"
+        "6.1.2.1.3"
       ],
       "reason": "derived from the clauses or the standard it names: not all of their requirements are checked",
       "rules": [],
@@ -22577,12 +22682,13 @@
       "edition": "2020",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the Picture Essence Coding is checked to be JPEG 2000, the wrapping mode the essence container label names against the frame structure, and the JPEG 2000 sub-descriptor of the Track File against the main header of the codestream of each frame; the essence elements are not checked against ST 422 (but for the element count in the key of the first one of an I1 container)",
+      "reason": "the Picture Essence Coding is checked to be JPEG 2000, the wrapping mode the essence container label names against the frame structure, the element numbers of the picture element keys, and the JPEG 2000 sub-descriptor of the Track File against the main header of the codestream of each frame; the rest of ST 422 (the Generic Container layout of the elements, index tables, KAG and Fill use) is not checked against it",
       "rules": [
         "ST2067-21:2020:6.2.5/J2KRequired",
         "ST2067-21:2020:6.1.1/CodestreamSubDescriptorMismatch",
         "ST2067-21:2020:6.1.1/WrappingNotP1",
-        "ST2067-21:2020:6.1.1/WrappingNotI1"
+        "ST2067-21:2020:6.1.1/WrappingNotI1",
+        "ST2067-21:2020:6.1.1/PictureElementNumber"
       ],
       "spec": "ST 2067-21",
       "status": "Not covered",
@@ -22591,6 +22697,7 @@
       "testedInEdition": false,
       "tests": [
         "crates/imferno-core/src/validation/app2e/codestream.rs:interlaced_essence_is_wrapped_i1",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:picture_element_numbers_stay_the_same",
         "crates/imferno-core/src/validation/app2e/codestream.rs:progressive_essence_is_labelled_p1",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_descriptors_carry_the_codestream_values"
       ]
@@ -22601,9 +22708,11 @@
       "edition": "2020",
       "editionExplicit": true,
       "n": 2,
-      "reason": "the wrapping mode is read from the essence container label of the Track File's descriptor (and, for I1, from the element count in the key of the first picture element); the essence elements themselves are not read",
+      "reason": "the wrapping mode is read from the essence container label of the Track File's descriptor (and, for I1, from the element count in the key of the first picture element); how the essence elements hold the codestreams is checked by FrameNotOneCodestream and PictureElementNumber, but that an I1 container holds its fields in pairs of elements is not",
       "rules": [
-        "ST2067-21:2020:6.1.1/WrappingNotP1"
+        "ST2067-21:2020:6.1.1/WrappingNotP1",
+        "ST2067-21:2020:5.5.1/FrameNotOneCodestream",
+        "ST2067-21:2020:6.1.1/PictureElementNumber"
       ],
       "spec": "ST 2067-21",
       "status": "Not covered",
@@ -22611,6 +22720,8 @@
       "summary": "Progressive essence is wrapped in ST 422 mode P1 (frame wrapping)",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:a_frame_is_one_codestream",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:picture_element_numbers_stay_the_same",
         "crates/imferno-core/src/validation/app2e/codestream.rs:progressive_essence_is_labelled_p1"
       ]
     },
@@ -22620,9 +22731,11 @@
       "edition": "2020",
       "editionExplicit": true,
       "n": 3,
-      "reason": "the wrapping mode is read from the essence container label of the Track File's descriptor (and, for I1, from the element count in the key of the first picture element); the essence elements themselves are not read",
+      "reason": "the wrapping mode is read from the essence container label of the Track File's descriptor (and, for I1, from the element count in the key of the first picture element); how the essence elements hold the codestreams is checked by FrameNotOneCodestream and PictureElementNumber, but that an I1 container holds its fields in pairs of elements is not",
       "rules": [
-        "ST2067-21:2020:6.1.1/WrappingNotI1"
+        "ST2067-21:2020:6.1.1/WrappingNotI1",
+        "ST2067-21:2020:5.5.1/FrameNotOneCodestream",
+        "ST2067-21:2020:6.1.1/PictureElementNumber"
       ],
       "spec": "ST 2067-21",
       "status": "Not covered",
@@ -22630,7 +22743,9 @@
       "summary": "Interlaced essence is wrapped in ST 422 mode I1 (one field per KLV element)",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/validation/app2e/codestream.rs:interlaced_essence_is_wrapped_i1"
+        "crates/imferno-core/src/validation/app2e/codestream.rs:a_frame_is_one_codestream",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:interlaced_essence_is_wrapped_i1",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:picture_element_numbers_stay_the_same"
       ]
     },
     {
@@ -24336,12 +24451,13 @@
       "edition": "2023",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the Picture Essence Coding is checked to be JPEG 2000, the wrapping mode the essence container label names against the frame structure, and the JPEG 2000 sub-descriptor of the Track File against the main header of the codestream of each frame; the essence elements are not checked against ST 422 (but for the element count in the key of the first one of an I1 container)",
+      "reason": "the Picture Essence Coding is checked to be JPEG 2000, the wrapping mode the essence container label names against the frame structure, the element numbers of the picture element keys, and the JPEG 2000 sub-descriptor of the Track File against the main header of the codestream of each frame; the rest of ST 422 (the Generic Container layout of the elements, index tables, KAG and Fill use) is not checked against it",
       "rules": [
         "ST2067-21:2023:6.2.5/J2KRequired",
         "ST2067-21:2023:6.1.1/CodestreamSubDescriptorMismatch",
         "ST2067-21:2023:6.1.1/WrappingNotP1",
-        "ST2067-21:2023:6.1.1/WrappingNotI1"
+        "ST2067-21:2023:6.1.1/WrappingNotI1",
+        "ST2067-21:2023:6.1.1/PictureElementNumber"
       ],
       "spec": "ST 2067-21",
       "status": "Not covered",
@@ -24350,6 +24466,7 @@
       "testedInEdition": false,
       "tests": [
         "crates/imferno-core/src/validation/app2e/codestream.rs:interlaced_essence_is_wrapped_i1",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:picture_element_numbers_stay_the_same",
         "crates/imferno-core/src/validation/app2e/codestream.rs:progressive_essence_is_labelled_p1",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_descriptors_carry_the_codestream_values"
       ]
@@ -24360,9 +24477,11 @@
       "edition": "2023",
       "editionExplicit": true,
       "n": 2,
-      "reason": "the wrapping mode is read from the essence container label of the Track File's descriptor (and, for I1, from the element count in the key of the first picture element); the essence elements themselves are not read",
+      "reason": "the wrapping mode is read from the essence container label of the Track File's descriptor (and, for I1, from the element count in the key of the first picture element); how the essence elements hold the codestreams is checked by FrameNotOneCodestream and PictureElementNumber, but that an I1 container holds its fields in pairs of elements is not",
       "rules": [
-        "ST2067-21:2023:6.1.1/WrappingNotP1"
+        "ST2067-21:2023:6.1.1/WrappingNotP1",
+        "ST2067-21:2023:5.5.1/FrameNotOneCodestream",
+        "ST2067-21:2023:6.1.1/PictureElementNumber"
       ],
       "spec": "ST 2067-21",
       "status": "Not covered",
@@ -24370,6 +24489,11 @@
       "summary": "Progressive essence is wrapped in ST 422 mode P1 (frame wrapping)",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:a_codestream_without_a_tile_part_is_not_one_codestream",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:a_frame_is_one_codestream",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:a_rule_broken_in_later_frames_is_reported_once_with_a_count",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:frames_differing_only_in_trailing_bytes_form_one_group",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:picture_element_numbers_stay_the_same",
         "crates/imferno-core/src/validation/app2e/codestream.rs:progressive_essence_is_labelled_p1"
       ]
     },
@@ -24379,9 +24503,11 @@
       "edition": "2023",
       "editionExplicit": true,
       "n": 3,
-      "reason": "the wrapping mode is read from the essence container label of the Track File's descriptor (and, for I1, from the element count in the key of the first picture element); the essence elements themselves are not read",
+      "reason": "the wrapping mode is read from the essence container label of the Track File's descriptor (and, for I1, from the element count in the key of the first picture element); how the essence elements hold the codestreams is checked by FrameNotOneCodestream and PictureElementNumber, but that an I1 container holds its fields in pairs of elements is not",
       "rules": [
-        "ST2067-21:2023:6.1.1/WrappingNotI1"
+        "ST2067-21:2023:6.1.1/WrappingNotI1",
+        "ST2067-21:2023:5.5.1/FrameNotOneCodestream",
+        "ST2067-21:2023:6.1.1/PictureElementNumber"
       ],
       "spec": "ST 2067-21",
       "status": "Not covered",
@@ -24389,7 +24515,12 @@
       "summary": "Interlaced essence is wrapped in ST 422 mode I1 (one field per KLV element)",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/validation/app2e/codestream.rs:interlaced_essence_is_wrapped_i1"
+        "crates/imferno-core/src/validation/app2e/codestream.rs:a_codestream_without_a_tile_part_is_not_one_codestream",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:a_frame_is_one_codestream",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:a_rule_broken_in_later_frames_is_reported_once_with_a_count",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:frames_differing_only_in_trailing_bytes_form_one_group",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:interlaced_essence_is_wrapped_i1",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:picture_element_numbers_stay_the_same"
       ]
     },
     {
@@ -26599,12 +26730,13 @@
       "edition": "2026",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the Picture Essence Coding is checked to be JPEG 2000, the wrapping mode the essence container label names against the frame structure, and the JPEG 2000 sub-descriptor of the Track File against the main header of the codestream of each frame; the essence elements are not checked against ST 422 (but for the element count in the key of the first one of an I1 container)",
+      "reason": "the Picture Essence Coding is checked to be JPEG 2000, the wrapping mode the essence container label names against the frame structure, the element numbers of the picture element keys, and the JPEG 2000 sub-descriptor of the Track File against the main header of the codestream of each frame; the rest of ST 422 (the Generic Container layout of the elements, index tables, KAG and Fill use) is not checked against it",
       "rules": [
         "ST2067-21:2026:7.2.5/J2KRequired",
         "ST2067-21:2026:7.1.2/CodestreamSubDescriptorMismatch",
         "ST2067-21:2026:7.1.2/WrappingNotP1",
-        "ST2067-21:2026:7.1.2/WrappingNotI1"
+        "ST2067-21:2026:7.1.2/WrappingNotI1",
+        "ST2067-21:2026:7.1.2/PictureElementNumber"
       ],
       "spec": "ST 2067-21",
       "status": "Not covered",
@@ -26613,6 +26745,7 @@
       "testedInEdition": false,
       "tests": [
         "crates/imferno-core/src/validation/app2e/codestream.rs:interlaced_essence_is_wrapped_i1",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:picture_element_numbers_stay_the_same",
         "crates/imferno-core/src/validation/app2e/codestream.rs:progressive_essence_is_labelled_p1",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_descriptors_carry_the_codestream_values"
       ]
@@ -26623,9 +26756,11 @@
       "edition": "2026",
       "editionExplicit": true,
       "n": 2,
-      "reason": "the wrapping mode is read from the essence container label of the Track File's descriptor (and, for I1, from the element count in the key of the first picture element); the essence elements themselves are not read",
+      "reason": "the wrapping mode is read from the essence container label of the Track File's descriptor (and, for I1, from the element count in the key of the first picture element); how the essence elements hold the codestreams is checked by FrameNotOneCodestream and PictureElementNumber, but that an I1 container holds its fields in pairs of elements is not",
       "rules": [
-        "ST2067-21:2026:7.1.2/WrappingNotP1"
+        "ST2067-21:2026:7.1.2/WrappingNotP1",
+        "ST2067-21:2026:6.5.1/FrameNotOneCodestream",
+        "ST2067-21:2026:7.1.2/PictureElementNumber"
       ],
       "spec": "ST 2067-21",
       "status": "Not covered",
@@ -26633,6 +26768,8 @@
       "summary": "Progressive essence is wrapped in ST 422 mode P1 (frame wrapping)",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:a_frame_is_one_codestream",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:picture_element_numbers_stay_the_same",
         "crates/imferno-core/src/validation/app2e/codestream.rs:progressive_essence_is_labelled_p1"
       ]
     },
@@ -26642,9 +26779,11 @@
       "edition": "2026",
       "editionExplicit": true,
       "n": 3,
-      "reason": "the wrapping mode is read from the essence container label of the Track File's descriptor (and, for I1, from the element count in the key of the first picture element); the essence elements themselves are not read",
+      "reason": "the wrapping mode is read from the essence container label of the Track File's descriptor (and, for I1, from the element count in the key of the first picture element); how the essence elements hold the codestreams is checked by FrameNotOneCodestream and PictureElementNumber, but that an I1 container holds its fields in pairs of elements is not",
       "rules": [
-        "ST2067-21:2026:7.1.2/WrappingNotI1"
+        "ST2067-21:2026:7.1.2/WrappingNotI1",
+        "ST2067-21:2026:6.5.1/FrameNotOneCodestream",
+        "ST2067-21:2026:7.1.2/PictureElementNumber"
       ],
       "spec": "ST 2067-21",
       "status": "Not covered",
@@ -26652,7 +26791,9 @@
       "summary": "Interlaced essence is wrapped in ST 422 mode I1 (one field per KLV element)",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/validation/app2e/codestream.rs:interlaced_essence_is_wrapped_i1"
+        "crates/imferno-core/src/validation/app2e/codestream.rs:a_frame_is_one_codestream",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:interlaced_essence_is_wrapped_i1",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:picture_element_numbers_stay_the_same"
       ]
     },
     {
@@ -43198,14 +43339,22 @@
       "clause": "6",
       "document": "https://pub.smpte.org/doc/st382/20070710-pub/",
       "edition": "2007",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "the sound tracks of the top-level File Package are not counted against the audio streams of the essence",
-      "rules": [],
+      "reason": "the sound tracks of the top-level File Package are counted against the streams of sound elements (by Essence Element Number) of the Wave PCM Audio Track Files of a package, ADM Audio Track Files (ST 2067-204) included",
+      "rules": [
+        "ST382:2007:6/SoundTrackPerStream"
+      ],
       "spec": "ST 382",
       "status": "Not covered",
       "strength": "shall",
       "summary": "The top-level File Package has one track per wave audio stream it maps",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/wave.rs:adm_audio_is_checked_against_2067_2_2020_and_382_2007",
+        "crates/imferno-core/src/mxf/wave.rs:st382_one_sound_track_per_stream",
+        "crates/imferno-core/src/mxf/wave.rs:st382_sound_element_numbers"
+      ]
     },
     {
       "clause": "6",
@@ -43367,14 +43516,20 @@
       "clause": "6.5.4",
       "document": "https://pub.smpte.org/doc/st382/20070710-pub/",
       "edition": "2007",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "the element number of sound element keys is not checked",
-      "rules": [],
+      "reason": "checked on the sound element keys of the Wave PCM Audio Track Files of a package, ADM Audio Track Files (ST 2067-204) included: no number above 7Fh, and no more different numbers than the Essence Element Count allows; which element of an item carries which number is not compared",
+      "rules": [
+        "ST382:2007:6.5.4/WaveElementNumber"
+      ],
       "spec": "ST 382",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Each element of an item has its own element number (key byte 16), 0 to 7Fh, the same throughout the container",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/wave.rs:st382_sound_element_numbers"
+      ]
     },
     {
       "clause": "6.5.5",
@@ -43427,10 +43582,11 @@
       "edition": "2007",
       "editionExplicit": true,
       "n": 1,
-      "reason": "checked as one sound element in an IMF Audio Track File; that the element covers the duration the File Package gives is not compared",
+      "reason": "checked as one sound element in an IMF Audio Track File, and that element against the Duration of the File Package's sound track (a shorter element is a warning: the files do not tell whether the element or the Duration is wrong)",
       "rules": [
         "ST2067-2/AudioElementNotClipWrapped",
-        "ST2067-5/AudioEssenceNotClipWrapped"
+        "ST2067-5/AudioEssenceNotClipWrapped",
+        "ST382:2007:6.5.6/WaveClipShorterThanTrack"
       ],
       "spec": "ST 382",
       "status": "Not covered",
@@ -43441,7 +43597,8 @@
         "crates/imferno-core/src/mxf/partitions.rs:st2067_5_audio_in_more_than_one_element_is_not_clip_wrapped",
         "crates/imferno-core/src/mxf/partitions.rs:st2067_5_clip_wrapped_pcm_layout",
         "crates/imferno-core/src/mxf/partitions.rs:st382_sound_elements_are_wave_clip_wrapped",
-        "crates/imferno-core/src/mxf/partitions.rs:st382_wave_clip_audio_is_one_element"
+        "crates/imferno-core/src/mxf/partitions.rs:st382_wave_clip_audio_is_one_element",
+        "crates/imferno-core/src/mxf/wave.rs:st382_clip_holds_the_track"
       ]
     },
     {
@@ -43561,8 +43718,9 @@
       "edition": "2007",
       "editionExplicit": true,
       "n": 4,
-      "reason": "compared only under ST 2067-2:2020, on the CPL's copies of the Wave Audio Essence Descriptor, not on the Track File's own descriptor",
+      "reason": "compared on the Track File's own descriptor of the Wave PCM Audio Track Files of a package, and under ST 2067-2:2020 on the CPL's copies too; under ST 2067-2:2020, and always for an ADM Audio Track File (ST 2067-204), which complies with it, a differing Track File descriptor is reported by ST 2067-2 Table 4 as a \"shall\" in place of the ST 382 warning",
       "rules": [
+        "ST382:2007:7.2/SampleRateNotAudioSamplingRate",
         "ST2067-2/SampleRateNotAudioSampleRate"
       ],
       "spec": "ST 382",
@@ -43571,6 +43729,8 @@
       "summary": "In an audio-only file, Sample Rate equals Audio Sampling Rate",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/wave.rs:adm_audio_is_checked_against_2067_2_2020_and_382_2007",
+        "crates/imferno-core/src/mxf/wave.rs:st2067_2_2020_sample_rate_on_the_track_file",
         "crates/imferno-core/tests/core_constraints.rs:sample_rate_differing_from_audio_sample_rate_is_reported_under_2020_only"
       ]
     },
@@ -44701,14 +44861,20 @@
       "clause": "6",
       "document": "https://pub.smpte.org/doc/st382/",
       "edition": "2007-Am1-Am2",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "the sound tracks of the top-level File Package are not counted against the audio streams of the essence",
-      "rules": [],
+      "reason": "the sound tracks of the top-level File Package are counted against the streams of sound elements (by Essence Element Number) of the Wave PCM Audio Track Files of a package, ADM Audio Track Files (ST 2067-204) included",
+      "rules": [
+        "ST382:2007-Am1-Am2:6/SoundTrackPerStream"
+      ],
       "spec": "ST 382",
       "status": "Not covered",
       "strength": "shall",
       "summary": "The top-level File Package has one track per wave audio stream it maps",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/wave.rs:st382_one_sound_track_per_stream"
+      ]
     },
     {
       "clause": "6",
@@ -44896,13 +45062,17 @@
       "clause": "6.5.4",
       "document": "https://pub.smpte.org/doc/st382/",
       "edition": "2007-Am1-Am2",
+      "editionExplicit": false,
       "n": 1,
-      "reason": "the element number of sound element keys is not checked",
-      "rules": [],
+      "reason": "checked on the sound element keys of the Wave PCM Audio Track Files of a package, ADM Audio Track Files (ST 2067-204) included: no number above 7Fh, and no more different numbers than the Essence Element Count allows; which element of an item carries which number is not compared",
+      "rules": [
+        "ST382:2007-Am1-Am2:6.5.4/WaveElementNumber"
+      ],
       "spec": "ST 382",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Each element of an item has its own element number (key byte 16), 0 to 7Fh, the same throughout the container",
+      "testedInEdition": false,
       "tests": []
     },
     {
@@ -44954,18 +45124,19 @@
       "clause": "6.5.6",
       "document": "https://pub.smpte.org/doc/st382/",
       "edition": "2007-Am1-Am2",
-      "editionExplicit": true,
+      "editionExplicit": false,
       "n": 1,
-      "reason": "checked as one sound element in an IMF Audio Track File; that the element covers the duration the File Package gives is not compared",
+      "reason": "checked as one sound element in an IMF Audio Track File, and that element against the Duration of the File Package's sound track (a shorter element is a warning: the files do not tell whether the element or the Duration is wrong)",
       "rules": [
         "ST2067-2/AudioElementNotClipWrapped",
-        "ST2067-5/AudioEssenceNotClipWrapped"
+        "ST2067-5/AudioEssenceNotClipWrapped",
+        "ST382:2007-Am1-Am2:6.5.6/WaveClipShorterThanTrack"
       ],
       "spec": "ST 382",
       "status": "Not covered",
       "strength": "shall",
       "summary": "A clip-wrapped element holds all of the wave audio data",
-      "testedInEdition": true,
+      "testedInEdition": false,
       "tests": [
         "crates/imferno-core/src/mxf/partitions.rs:st2067_5_audio_in_more_than_one_element_is_not_clip_wrapped",
         "crates/imferno-core/src/mxf/partitions.rs:st2067_5_clip_wrapped_pcm_layout",
@@ -45090,8 +45261,9 @@
       "edition": "2007-Am1-Am2",
       "editionExplicit": true,
       "n": 4,
-      "reason": "compared only under ST 2067-2:2020, on the CPL's copies of the Wave Audio Essence Descriptor, not on the Track File's own descriptor",
+      "reason": "compared on the Track File's own descriptor of the Wave PCM Audio Track Files of a package, and under ST 2067-2:2020 on the CPL's copies too; under ST 2067-2:2020, and always for an ADM Audio Track File (ST 2067-204), which complies with it, a differing Track File descriptor is reported by ST 2067-2 Table 4 as a \"shall\" in place of the ST 382 warning",
       "rules": [
+        "ST382:2007-Am1-Am2:7.2/SampleRateNotAudioSamplingRate",
         "ST2067-2/SampleRateNotAudioSampleRate"
       ],
       "spec": "ST 382",
@@ -45100,6 +45272,9 @@
       "summary": "In an audio-only file, Sample Rate equals Audio Sampling Rate",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/wave.rs:adm_audio_is_checked_against_2067_2_2020_and_382_2007",
+        "crates/imferno-core/src/mxf/wave.rs:st2067_2_2020_sample_rate_on_the_track_file",
+        "crates/imferno-core/src/mxf/wave.rs:st382_sample_rate_is_the_audio_sampling_rate",
         "crates/imferno-core/tests/core_constraints.rs:sample_rate_differing_from_audio_sample_rate_is_reported_under_2020_only"
       ]
     },
@@ -46166,7 +46341,7 @@
       "document": "https://pub.smpte.org/doc/st382/20220608-pub/",
       "edition": "2023",
       "n": 1,
-      "reason": "the sound tracks of the top-level File Package are not counted against the audio streams of the essence",
+      "reason": "no IMF edition cites ST 382:2023 (ST 2067-2 cites 2007, with its amendments in 2013; ST 2067-204 names ST 382 only in its informative Bibliography), so no file is checked against this edition; the 2007 rows say what is checked",
       "rules": [],
       "spec": "ST 382",
       "status": "Not covered",
@@ -46178,22 +46353,14 @@
       "clause": "6",
       "document": "https://pub.smpte.org/doc/st382/20220608-pub/",
       "edition": "2023",
-      "editionExplicit": true,
       "n": 2,
-      "reason": "checked on IMF Audio Track Files: Block Align against Channel Count × the whole bytes Quantization Bits needs, and that the Wave clip-wrapped element holds whole sample frames of that size (of Block Align bytes when Channel Count or Quantization Bits is absent); the byte order of the samples is not read",
-      "rules": [
-        "ST2067-2/WaveBlockAlign",
-        "ST2067-2/WaveClipNotWholeSamples"
-      ],
+      "reason": "no IMF edition cites ST 382:2023 (ST 2067-2 cites 2007, with its amendments in 2013; ST 2067-204 names ST 382 only in its informative Bibliography), so no file is checked against this edition; the 2007 rows say what is checked",
+      "rules": [],
       "spec": "ST 382",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Each sample takes the fewest whole bytes that hold it, least significant byte first",
-      "testedInEdition": true,
-      "tests": [
-        "crates/imferno-core/src/mxf/audio_mca.rs:st382_block_align_and_data_rate_are_checked",
-        "crates/imferno-core/src/mxf/partitions.rs:st382_wave_clip_elements_hold_whole_sample_frames"
-      ]
+      "tests": []
     },
     {
       "clause": "6",
@@ -46212,22 +46379,14 @@
       "clause": "6",
       "document": "https://pub.smpte.org/doc/st382/20220608-pub/",
       "edition": "2023",
-      "editionExplicit": false,
       "n": 4,
-      "reason": "checked on IMF Audio Track Files as ST 2067-2 §5.3.4.2 asks (present, and the MCA label); other audio is not checked",
-      "rules": [
-        "ST2067-2/ChannelAssignmentMissing",
-        "ST2067-2/ChannelAssignmentNotMCA"
-      ],
+      "reason": "no IMF edition cites ST 382:2023 (ST 2067-2 cites 2007, with its amendments in 2013; ST 2067-204 names ST 382 only in its informative Bibliography), so no file is checked against this edition; the 2007 rows say what is checked",
+      "rules": [],
       "spec": "ST 382",
       "status": "Not covered",
       "strength": "should",
       "summary": "Encoders set Channel Assignment to the register label that describes the channels",
-      "testedInEdition": true,
-      "tests": [
-        "crates/imferno-core/src/mxf/audio_mca.rs:flags_missing_channel_assignment",
-        "crates/imferno-core/src/mxf/audio_mca.rs:flags_non_mca_channel_assignment_ul"
-      ]
+      "tests": []
     },
     {
       "clause": "6.1",
@@ -46298,24 +46457,14 @@
       "clause": "6.4",
       "document": "https://pub.smpte.org/doc/st382/20220608-pub/",
       "edition": "2023",
-      "editionExplicit": true,
       "n": 1,
-      "reason": "an IMF Audio Track File whose audio is in more than one element is reported as not clip-wrapped, which catches clip-wrapped keys on split audio; whether frame-wrapped elements are each about one edit unit long is not checked",
-      "rules": [
-        "ST2067-2/AudioElementNotClipWrapped",
-        "ST2067-5/AudioEssenceNotClipWrapped"
-      ],
+      "reason": "no IMF edition cites ST 382:2023 (ST 2067-2 cites 2007, with its amendments in 2013; ST 2067-204 names ST 382 only in its informative Bibliography), so no file is checked against this edition; the 2007 rows say what is checked",
+      "rules": [],
       "spec": "ST 382",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Audio elements that are neither frame- nor clip-wrapped use custom-wrapping keys",
-      "testedInEdition": true,
-      "tests": [
-        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_audio_in_more_than_one_element_is_not_clip_wrapped",
-        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_clip_wrapped_pcm_layout",
-        "crates/imferno-core/src/mxf/partitions.rs:st382_sound_elements_are_wave_clip_wrapped",
-        "crates/imferno-core/src/mxf/partitions.rs:st382_wave_clip_audio_is_one_element"
-      ]
+      "tests": []
     },
     {
       "clause": "6.4",
@@ -46361,7 +46510,7 @@
       "document": "https://pub.smpte.org/doc/st382/20220608-pub/",
       "edition": "2023",
       "n": 1,
-      "reason": "the element number of sound element keys is not checked",
+      "reason": "no IMF edition cites ST 382:2023 (ST 2067-2 cites 2007, with its amendments in 2013; ST 2067-204 names ST 382 only in its informative Bibliography), so no file is checked against this edition; the 2007 rows say what is checked",
       "rules": [],
       "spec": "ST 382",
       "status": "Not covered",
@@ -46386,20 +46535,14 @@
       "clause": "6.5.5",
       "document": "https://pub.smpte.org/doc/st382/20220608-pub/",
       "edition": "2023",
-      "editionExplicit": true,
       "n": 2,
-      "reason": "checked for Wave clip-wrapped elements (key byte 15 02h) of IMF Audio Track Files; AES clip-wrapped elements (04h) are not checked",
-      "rules": [
-        "ST2067-2/WaveClipLengthNotEightBytes"
-      ],
+      "reason": "no IMF edition cites ST 382:2023 (ST 2067-2 cites 2007, with its amendments in 2013; ST 2067-204 names ST 382 only in its informative Bibliography), so no file is checked against this edition; the 2007 rows say what is checked",
+      "rules": [],
       "spec": "ST 382",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Clip-wrapped elements have an 8-byte BER length (87h)",
-      "testedInEdition": true,
-      "tests": [
-        "crates/imferno-core/src/mxf/partitions.rs:st382_wave_clip_elements_have_an_8_byte_length"
-      ]
+      "tests": []
     },
     {
       "clause": "6.5.5",
@@ -46418,24 +46561,14 @@
       "clause": "6.5.6",
       "document": "https://pub.smpte.org/doc/st382/20220608-pub/",
       "edition": "2023",
-      "editionExplicit": true,
       "n": 1,
-      "reason": "checked as one sound element in an IMF Audio Track File; that the element covers the duration the File Package gives is not compared",
-      "rules": [
-        "ST2067-2/AudioElementNotClipWrapped",
-        "ST2067-5/AudioEssenceNotClipWrapped"
-      ],
+      "reason": "no IMF edition cites ST 382:2023 (ST 2067-2 cites 2007, with its amendments in 2013; ST 2067-204 names ST 382 only in its informative Bibliography), so no file is checked against this edition; the 2007 rows say what is checked",
+      "rules": [],
       "spec": "ST 382",
       "status": "Not covered",
       "strength": "shall",
       "summary": "A clip-wrapped element holds all of the wave audio data",
-      "testedInEdition": true,
-      "tests": [
-        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_audio_in_more_than_one_element_is_not_clip_wrapped",
-        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_clip_wrapped_pcm_layout",
-        "crates/imferno-core/src/mxf/partitions.rs:st382_sound_elements_are_wave_clip_wrapped",
-        "crates/imferno-core/src/mxf/partitions.rs:st382_wave_clip_audio_is_one_element"
-      ]
+      "tests": []
     },
     {
       "clause": "6.5.6",
@@ -46467,21 +46600,14 @@
       "clause": "6.6",
       "document": "https://pub.smpte.org/doc/st382/20220608-pub/",
       "edition": "2023",
-      "editionExplicit": true,
       "n": 1,
-      "reason": "the KAG size of an IMF Track File is checked to be 1 (ST 2067-5), at which every item is aligned; the ST 377 alignment rules for larger KAG sizes are not checked",
-      "rules": [
-        "ST2067-5/KagSizeNotOne"
-      ],
+      "reason": "no IMF edition cites ST 382:2023 (ST 2067-2 cites 2007, with its amendments in 2013; ST 2067-204 names ST 382 only in its informative Bibliography), so no file is checked against this edition; the 2007 rows say what is checked",
+      "rules": [],
       "spec": "ST 382",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Files follow the KAG rules of ST 377 and of the specifications of their essence container and operational pattern",
-      "testedInEdition": true,
-      "tests": [
-        "crates/imferno-core/src/mxf/essence.rs:kag_size_not_one",
-        "crates/imferno-core/tests/mxf_structure.rs:kag_size_not_one_is_reported"
-      ]
+      "tests": []
     },
     {
       "clause": "7.1",
@@ -46552,38 +46678,27 @@
       "clause": "7.2",
       "document": "https://pub.smpte.org/doc/st382/20220608-pub/",
       "edition": "2023",
-      "editionExplicit": true,
       "n": 4,
-      "reason": "compared only under ST 2067-2:2020, on the CPL's copies of the Wave Audio Essence Descriptor, not on the Track File's own descriptor",
-      "rules": [
-        "ST2067-2/SampleRateNotAudioSampleRate"
-      ],
+      "reason": "no IMF edition cites ST 382:2023 (ST 2067-2 cites 2007, with its amendments in 2013; ST 2067-204 names ST 382 only in its informative Bibliography), so no file is checked against this edition; the 2007 rows say what is checked",
+      "rules": [],
       "spec": "ST 382",
       "status": "Not covered",
       "strength": "should",
       "summary": "In an audio-only file, Sample Rate equals Audio Sampling Rate",
-      "testedInEdition": true,
-      "tests": [
-        "crates/imferno-core/tests/core_constraints.rs:sample_rate_differing_from_audio_sample_rate_is_reported_under_2020_only"
-      ]
+      "tests": []
     },
     {
       "clause": "7.2.1",
       "document": "https://pub.smpte.org/doc/st382/20220608-pub/",
       "edition": "2023",
-      "editionExplicit": true,
       "n": 1,
-      "rules": [
-        "ST2067-2/SoundEssenceCodingPresent"
-      ],
+      "reason": "no IMF edition cites ST 382:2023 (ST 2067-2 cites 2007, with its amendments in 2013; ST 2067-204 names ST 382 only in its informative Bibliography), so no file is checked against this edition; the 2007 rows say what is checked",
+      "rules": [],
       "spec": "ST 382",
-      "status": "Covered",
+      "status": "Not covered",
       "strength": "should",
       "summary": "Uncompressed PCM packed as AES31-2 leaves Sound Essence Coding out",
-      "testedInEdition": true,
-      "tests": [
-        "crates/imferno-core/src/mxf/audio_mca.rs:st382_sound_essence_coding_is_checked"
-      ]
+      "tests": []
     },
     {
       "clause": "7.2.1",
@@ -47928,8 +48043,9 @@
       "edition": "2012",
       "editionExplicit": false,
       "n": 1,
-      "reason": "checked only on the ST 2067-201 IAB Soundfield label; a channel, soundfield group or group of soundfield groups label without one is not reported",
+      "reason": "checked on every label of Wave PCM Audio Track Files and on the ST 2067-201 IAB Soundfield label; the ADM soundfield group labels of ST 2131 (ADM Audio Track Files) and the MGA soundfield group labels of ST 2127-1 (MGA S-ADM Track Files), subclasses of this standard's soundfield group label, are not read by the rule",
       "rules": [
+        "ST377-4:2012:6.3/MCALabelDictionaryIDMissing",
         "ST2067-201/MCALabelDictionaryIDMissing"
       ],
       "spec": "ST 377-4",
@@ -47937,7 +48053,10 @@
       "strength": "shall",
       "summary": "Table 3: every label carries an MCA Label Dictionary ID",
       "testedInEdition": false,
-      "tests": []
+      "tests": [
+        "crates/imferno-core/src/mxf/audio_mca.rs:absent_label_items_are_reported_by_st377_4_only",
+        "crates/imferno-core/src/mxf/audio_mca.rs:st377_4_labels_carry_a_dictionary_id_and_a_tag_symbol"
+      ]
     },
     {
       "clause": "6.3",
@@ -47966,8 +48085,9 @@
       "edition": "2012",
       "editionExplicit": true,
       "n": 3,
-      "reason": "checked only on the ST 2067-201 IAB Soundfield label; a channel, soundfield group or group of soundfield groups label without one is not reported",
+      "reason": "checked on every label of Wave PCM Audio Track Files and on the ST 2067-201 IAB Soundfield label; the ADM soundfield group labels of ST 2131 (ADM Audio Track Files) and the MGA soundfield group labels of ST 2127-1 (MGA S-ADM Track Files), subclasses of this standard's soundfield group label, are not read by the rule",
       "rules": [
+        "ST377-4:2012:6.3/MCATagSymbolMissing",
         "ST2067-201/MCATagSymbolMissing"
       ],
       "spec": "ST 377-4",
@@ -47976,7 +48096,8 @@
       "summary": "Table 3: every label carries an MCA Tag Symbol",
       "testedInEdition": true,
       "tests": [
-        "crates/corpus-tests/tests/app2e_iab.rs:iab2021_invalid_wrong_subdescriptor_values"
+        "crates/corpus-tests/tests/app2e_iab.rs:iab2021_invalid_wrong_subdescriptor_values",
+        "crates/imferno-core/src/mxf/audio_mca.rs:absent_label_items_are_reported_by_st377_4_only"
       ]
     },
     {
@@ -48260,9 +48381,11 @@
       "edition": "2012",
       "editionExplicit": true,
       "n": 1,
-      "reason": "of the items Table 3 requires, only the MCA Link ID is checked on the three label kinds of this standard in Wave PCM Audio Track Files, not on the ADM (ST 2131) or MGA (ST 2127-1) soundfield group labels; the MCA Label Dictionary ID and MCA Tag Symbol are checked to be present only on the ST 2067-201 IAB label",
+      "reason": "the items Table 3 requires (MCA Label Dictionary ID, MCA Link ID, MCA Tag Symbol) are checked to be present on the three label kinds of this standard in Wave PCM Audio Track Files and on the ST 2067-201 IAB label, not on the ADM (ST 2131) or MGA (ST 2127-1) soundfield group labels",
       "rules": [
-        "ST377-4:2012:6.3/MCALinkIDMissing"
+        "ST377-4:2012:6.3/MCALinkIDMissing",
+        "ST377-4:2012:6.3/MCALabelDictionaryIDMissing",
+        "ST377-4:2012:6.3/MCATagSymbolMissing"
       ],
       "spec": "ST 377-4",
       "status": "Not covered",
@@ -48270,9 +48393,11 @@
       "summary": "A channel label carries the required items of Table 4",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/audio_mca.rs:absent_label_items_are_reported_by_st377_4_only",
         "crates/imferno-core/src/mxf/audio_mca.rs:flags_missing_mca_link_ids",
         "crates/imferno-core/src/mxf/audio_mca.rs:gosg_link_id_does_not_hide_a_channel_without_one",
-        "crates/imferno-core/src/mxf/audio_mca.rs:st377_4_label_rules_run_on_the_iab_soundfield_label"
+        "crates/imferno-core/src/mxf/audio_mca.rs:st377_4_label_rules_run_on_the_iab_soundfield_label",
+        "crates/imferno-core/src/mxf/audio_mca.rs:st377_4_labels_carry_a_dictionary_id_and_a_tag_symbol"
       ]
     },
     {
@@ -48319,9 +48444,11 @@
       "edition": "2012",
       "editionExplicit": true,
       "n": 1,
-      "reason": "of the items Table 3 requires, only the MCA Link ID is checked on the three label kinds of this standard in Wave PCM Audio Track Files, not on the ADM (ST 2131) or MGA (ST 2127-1) soundfield group labels; the MCA Label Dictionary ID and MCA Tag Symbol are checked to be present only on the ST 2067-201 IAB label",
+      "reason": "the items Table 3 requires (MCA Label Dictionary ID, MCA Link ID, MCA Tag Symbol) are checked to be present on the three label kinds of this standard in Wave PCM Audio Track Files and on the ST 2067-201 IAB label, not on the ADM (ST 2131) or MGA (ST 2127-1) soundfield group labels",
       "rules": [
-        "ST377-4:2012:6.3/MCALinkIDMissing"
+        "ST377-4:2012:6.3/MCALinkIDMissing",
+        "ST377-4:2012:6.3/MCALabelDictionaryIDMissing",
+        "ST377-4:2012:6.3/MCATagSymbolMissing"
       ],
       "spec": "ST 377-4",
       "status": "Not covered",
@@ -48329,9 +48456,11 @@
       "summary": "A soundfield group label carries the required items of Table 5",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/audio_mca.rs:absent_label_items_are_reported_by_st377_4_only",
         "crates/imferno-core/src/mxf/audio_mca.rs:flags_missing_mca_link_ids",
         "crates/imferno-core/src/mxf/audio_mca.rs:gosg_link_id_does_not_hide_a_channel_without_one",
-        "crates/imferno-core/src/mxf/audio_mca.rs:st377_4_label_rules_run_on_the_iab_soundfield_label"
+        "crates/imferno-core/src/mxf/audio_mca.rs:st377_4_label_rules_run_on_the_iab_soundfield_label",
+        "crates/imferno-core/src/mxf/audio_mca.rs:st377_4_labels_carry_a_dictionary_id_and_a_tag_symbol"
       ]
     },
     {
@@ -48353,9 +48482,11 @@
       "edition": "2012",
       "editionExplicit": true,
       "n": 1,
-      "reason": "of the items Table 3 requires, only the MCA Link ID is checked on the three label kinds of this standard in Wave PCM Audio Track Files, not on the ADM (ST 2131) or MGA (ST 2127-1) soundfield group labels; the MCA Label Dictionary ID and MCA Tag Symbol are checked to be present only on the ST 2067-201 IAB label",
+      "reason": "the items Table 3 requires (MCA Label Dictionary ID, MCA Link ID, MCA Tag Symbol) are checked to be present on the three label kinds of this standard in Wave PCM Audio Track Files and on the ST 2067-201 IAB label, not on the ADM (ST 2131) or MGA (ST 2127-1) soundfield group labels",
       "rules": [
-        "ST377-4:2012:6.3/MCALinkIDMissing"
+        "ST377-4:2012:6.3/MCALinkIDMissing",
+        "ST377-4:2012:6.3/MCALabelDictionaryIDMissing",
+        "ST377-4:2012:6.3/MCATagSymbolMissing"
       ],
       "spec": "ST 377-4",
       "status": "Not covered",
@@ -48363,9 +48494,11 @@
       "summary": "A group of soundfield groups label carries the required items of Table 6",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/audio_mca.rs:absent_label_items_are_reported_by_st377_4_only",
         "crates/imferno-core/src/mxf/audio_mca.rs:flags_missing_mca_link_ids",
         "crates/imferno-core/src/mxf/audio_mca.rs:gosg_link_id_does_not_hide_a_channel_without_one",
-        "crates/imferno-core/src/mxf/audio_mca.rs:st377_4_label_rules_run_on_the_iab_soundfield_label"
+        "crates/imferno-core/src/mxf/audio_mca.rs:st377_4_label_rules_run_on_the_iab_soundfield_label",
+        "crates/imferno-core/src/mxf/audio_mca.rs:st377_4_labels_carry_a_dictionary_id_and_a_tag_symbol"
       ]
     },
     {
@@ -48833,8 +48966,9 @@
       "edition": "2021",
       "editionExplicit": false,
       "n": 1,
-      "reason": "checked only on the ST 2067-201 IAB Soundfield label; a channel, soundfield group or group of soundfield groups label without one is not reported",
+      "reason": "checked on every label of Wave PCM Audio Track Files and on the ST 2067-201 IAB Soundfield label; the ADM soundfield group labels of ST 2131 (ADM Audio Track Files) and the MGA soundfield group labels of ST 2127-1 (MGA S-ADM Track Files), subclasses of this standard's soundfield group label, are not read by the rule",
       "rules": [
+        "ST377-4:2021:6.3/MCALabelDictionaryIDMissing",
         "ST2067-201/MCALabelDictionaryIDMissing"
       ],
       "spec": "ST 377-4",
@@ -48872,8 +49006,9 @@
       "edition": "2021",
       "editionExplicit": true,
       "n": 3,
-      "reason": "checked only on the ST 2067-201 IAB Soundfield label; a channel, soundfield group or group of soundfield groups label without one is not reported",
+      "reason": "checked on every label of Wave PCM Audio Track Files and on the ST 2067-201 IAB Soundfield label; the ADM soundfield group labels of ST 2131 (ADM Audio Track Files) and the MGA soundfield group labels of ST 2127-1 (MGA S-ADM Track Files), subclasses of this standard's soundfield group label, are not read by the rule",
       "rules": [
+        "ST377-4:2021:6.3/MCATagSymbolMissing",
         "ST2067-201/MCATagSymbolMissing"
       ],
       "spec": "ST 377-4",
@@ -48882,7 +49017,8 @@
       "summary": "Table 3: every label carries an MCA Tag Symbol",
       "testedInEdition": true,
       "tests": [
-        "crates/corpus-tests/tests/app2e_iab.rs:iab2021_invalid_wrong_subdescriptor_values"
+        "crates/corpus-tests/tests/app2e_iab.rs:iab2021_invalid_wrong_subdescriptor_values",
+        "crates/imferno-core/src/mxf/audio_mca.rs:st377_4_labels_carry_a_dictionary_id_and_a_tag_symbol"
       ]
     },
     {
@@ -49301,22 +49437,25 @@
       "clause": "6.4",
       "document": "https://pub.smpte.org/doc/st377-4/20210205-pub/",
       "edition": "2021",
-      "editionExplicit": true,
+      "editionExplicit": false,
       "n": 1,
-      "reason": "of the items Table 3 requires, only the MCA Link ID is checked on the three label kinds of this standard in Wave PCM Audio Track Files, not on the ADM (ST 2131) or MGA (ST 2127-1) soundfield group labels; the MCA Label Dictionary ID and MCA Tag Symbol are checked to be present only on the ST 2067-201 IAB label",
+      "reason": "the items Table 3 requires (MCA Label Dictionary ID, MCA Link ID, MCA Tag Symbol) are checked to be present on the three label kinds of this standard in Wave PCM Audio Track Files and on the ST 2067-201 IAB label, not on the ADM (ST 2131) or MGA (ST 2127-1) soundfield group labels",
       "rules": [
-        "ST377-4:2021:6.3/MCALinkIDMissing"
+        "ST377-4:2021:6.3/MCALinkIDMissing",
+        "ST377-4:2021:6.3/MCALabelDictionaryIDMissing",
+        "ST377-4:2021:6.3/MCATagSymbolMissing"
       ],
       "spec": "ST 377-4",
       "status": "Not covered",
       "strength": "shall",
       "summary": "A channel label carries the required items of Table 4",
-      "testedInEdition": true,
+      "testedInEdition": false,
       "tests": [
         "crates/imferno-core/src/mxf/audio_mca.rs:flags_missing_mca_link_ids",
         "crates/imferno-core/src/mxf/audio_mca.rs:gosg_link_id_does_not_hide_a_channel_without_one",
         "crates/imferno-core/src/mxf/audio_mca.rs:iab_soundfield_label_without_mca_link_id_fires",
-        "crates/imferno-core/src/mxf/audio_mca.rs:st377_4_label_rules_run_on_the_iab_soundfield_label"
+        "crates/imferno-core/src/mxf/audio_mca.rs:st377_4_label_rules_run_on_the_iab_soundfield_label",
+        "crates/imferno-core/src/mxf/audio_mca.rs:st377_4_labels_carry_a_dictionary_id_and_a_tag_symbol"
       ]
     },
     {
@@ -49361,22 +49500,25 @@
       "clause": "6.5",
       "document": "https://pub.smpte.org/doc/st377-4/20210205-pub/",
       "edition": "2021",
-      "editionExplicit": true,
+      "editionExplicit": false,
       "n": 1,
-      "reason": "of the items Table 3 requires, only the MCA Link ID is checked on the three label kinds of this standard in Wave PCM Audio Track Files, not on the ADM (ST 2131) or MGA (ST 2127-1) soundfield group labels; the MCA Label Dictionary ID and MCA Tag Symbol are checked to be present only on the ST 2067-201 IAB label",
+      "reason": "the items Table 3 requires (MCA Label Dictionary ID, MCA Link ID, MCA Tag Symbol) are checked to be present on the three label kinds of this standard in Wave PCM Audio Track Files and on the ST 2067-201 IAB label, not on the ADM (ST 2131) or MGA (ST 2127-1) soundfield group labels",
       "rules": [
-        "ST377-4:2021:6.3/MCALinkIDMissing"
+        "ST377-4:2021:6.3/MCALinkIDMissing",
+        "ST377-4:2021:6.3/MCALabelDictionaryIDMissing",
+        "ST377-4:2021:6.3/MCATagSymbolMissing"
       ],
       "spec": "ST 377-4",
       "status": "Not covered",
       "strength": "shall",
       "summary": "A soundfield group label carries the required items of Table 5",
-      "testedInEdition": true,
+      "testedInEdition": false,
       "tests": [
         "crates/imferno-core/src/mxf/audio_mca.rs:flags_missing_mca_link_ids",
         "crates/imferno-core/src/mxf/audio_mca.rs:gosg_link_id_does_not_hide_a_channel_without_one",
         "crates/imferno-core/src/mxf/audio_mca.rs:iab_soundfield_label_without_mca_link_id_fires",
-        "crates/imferno-core/src/mxf/audio_mca.rs:st377_4_label_rules_run_on_the_iab_soundfield_label"
+        "crates/imferno-core/src/mxf/audio_mca.rs:st377_4_label_rules_run_on_the_iab_soundfield_label",
+        "crates/imferno-core/src/mxf/audio_mca.rs:st377_4_labels_carry_a_dictionary_id_and_a_tag_symbol"
       ]
     },
     {
@@ -49396,22 +49538,25 @@
       "clause": "6.6",
       "document": "https://pub.smpte.org/doc/st377-4/20210205-pub/",
       "edition": "2021",
-      "editionExplicit": true,
+      "editionExplicit": false,
       "n": 1,
-      "reason": "of the items Table 3 requires, only the MCA Link ID is checked on the three label kinds of this standard in Wave PCM Audio Track Files, not on the ADM (ST 2131) or MGA (ST 2127-1) soundfield group labels; the MCA Label Dictionary ID and MCA Tag Symbol are checked to be present only on the ST 2067-201 IAB label",
+      "reason": "the items Table 3 requires (MCA Label Dictionary ID, MCA Link ID, MCA Tag Symbol) are checked to be present on the three label kinds of this standard in Wave PCM Audio Track Files and on the ST 2067-201 IAB label, not on the ADM (ST 2131) or MGA (ST 2127-1) soundfield group labels",
       "rules": [
-        "ST377-4:2021:6.3/MCALinkIDMissing"
+        "ST377-4:2021:6.3/MCALinkIDMissing",
+        "ST377-4:2021:6.3/MCALabelDictionaryIDMissing",
+        "ST377-4:2021:6.3/MCATagSymbolMissing"
       ],
       "spec": "ST 377-4",
       "status": "Not covered",
       "strength": "shall",
       "summary": "A group of soundfield groups label carries the required items of Table 6",
-      "testedInEdition": true,
+      "testedInEdition": false,
       "tests": [
         "crates/imferno-core/src/mxf/audio_mca.rs:flags_missing_mca_link_ids",
         "crates/imferno-core/src/mxf/audio_mca.rs:gosg_link_id_does_not_hide_a_channel_without_one",
         "crates/imferno-core/src/mxf/audio_mca.rs:iab_soundfield_label_without_mca_link_id_fires",
-        "crates/imferno-core/src/mxf/audio_mca.rs:st377_4_label_rules_run_on_the_iab_soundfield_label"
+        "crates/imferno-core/src/mxf/audio_mca.rs:st377_4_label_rules_run_on_the_iab_soundfield_label",
+        "crates/imferno-core/src/mxf/audio_mca.rs:st377_4_labels_carry_a_dictionary_id_and_a_tag_symbol"
       ]
     },
     {
@@ -49420,9 +49565,10 @@
       "edition": "2006",
       "editionExplicit": true,
       "n": 1,
-      "reason": "checked that the encrypted label is listed (byte 8 not compared); that the plaintext label was taken out is not checked",
+      "reason": "checked that the encrypted label is listed and that the plaintext label (the context's Source Essence Container Label, or the File Descriptor's label) is no longer listed next to it, byte 8 not compared; a partition pack with an empty batch is skipped, and without a Cryptographic Context or a plaintext File Descriptor label the plaintext label is not known",
       "rules": [
-        "ST429-6:2006:4/EncryptedContainerLabelMissing"
+        "ST429-6:2006:4/EncryptedContainerLabelMissing",
+        "ST429-6:2006:4/PlaintextContainerLabelListed"
       ],
       "spec": "ST 429-6",
       "status": "Not covered",
@@ -49430,7 +49576,8 @@
       "summary": "A track with encrypted triplets has its essence container label replaced by the Encrypted Essence Container label",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/encryption.rs:st429_6_header_labels_and_context_are_checked"
+        "crates/imferno-core/src/mxf/encryption.rs:st429_6_header_labels_and_context_are_checked",
+        "crates/imferno-core/src/mxf/encryption.rs:st429_6_plaintext_label_and_key_id_are_checked"
       ]
     },
     {
@@ -49439,9 +49586,10 @@
       "edition": "2006",
       "editionExplicit": true,
       "n": 2,
-      "reason": "checked that the encrypted label is listed in the Preface and in each partition pack whose Essence Containers batch is not empty; byte 8 (the version) is not compared, a partition pack with an empty batch is skipped, and that the plaintext label was taken out is not checked",
+      "reason": "checked that the encrypted label is listed in the Preface and in each partition pack whose Essence Containers batch is not empty, and that none of them lists the plaintext label next to the encrypted one; byte 8 (the version) is not compared, a partition pack with an empty batch is skipped",
       "rules": [
-        "ST429-6:2006:4/EncryptedContainerLabelMissing"
+        "ST429-6:2006:4/EncryptedContainerLabelMissing",
+        "ST429-6:2006:4/PlaintextContainerLabelListed"
       ],
       "spec": "ST 429-6",
       "status": "Not covered",
@@ -49449,7 +49597,8 @@
       "summary": "The replacement is made both in the Preface and in the partition packs",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/encryption.rs:st429_6_header_labels_and_context_are_checked"
+        "crates/imferno-core/src/mxf/encryption.rs:st429_6_header_labels_and_context_are_checked",
+        "crates/imferno-core/src/mxf/encryption.rs:st429_6_plaintext_label_and_key_id_are_checked"
       ]
     },
     {
@@ -49458,9 +49607,10 @@
       "edition": "2006",
       "editionExplicit": true,
       "n": 3,
-      "reason": "checked that no File Descriptor names the encrypted label; that the label it names is that of the plaintext essence (the Source Essence Container Label of the Cryptographic Context) is not compared",
+      "reason": "checked that no File Descriptor names the encrypted label, and that the label it names is the Source Essence Container Label (§6.4) of a Cryptographic Context of the file (byte 8 not compared); without a Cryptographic Context nothing says what the plaintext label is",
       "rules": [
-        "ST429-6:2006:4/FileDescriptorContainerEncrypted"
+        "ST429-6:2006:4/FileDescriptorContainerEncrypted",
+        "ST429-6:2006:4/FileDescriptorContainerNotSource"
       ],
       "spec": "ST 429-6",
       "status": "Not covered",
@@ -49468,7 +49618,8 @@
       "summary": "The File Descriptor keeps the label of the plaintext essence",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/encryption.rs:st429_6_header_labels_and_context_are_checked"
+        "crates/imferno-core/src/mxf/encryption.rs:st429_6_header_labels_and_context_are_checked",
+        "crates/imferno-core/src/mxf/encryption.rs:st429_6_plaintext_label_and_key_id_are_checked"
       ]
     },
     {
@@ -49601,14 +49752,20 @@
       "clause": "6.7",
       "document": "https://pub.smpte.org/doc/st429-6/20061003-pub/",
       "edition": "2006",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "the length and form of the item are not checked",
-      "rules": [],
+      "reason": "a value shorter than 16 bytes is reported; one longer than 16 bytes is cut to 16 by the RegXML conversion the item is read from and is not seen",
+      "rules": [
+        "ST429-6:2006:6.7/CryptographicKeyIdNotUuid"
+      ],
       "spec": "ST 429-6",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Cryptographic Key ID is encoded as a UUID",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/encryption.rs:st429_6_plaintext_label_and_key_id_are_checked"
+      ]
     },
     {
       "clause": "7.4",
@@ -68403,6 +68560,7 @@
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/validation/app2e.rs:stored_size_is_the_jpeg_2000_image_size",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:st2067_20_checks_the_track_file_too",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_stored_size_is_the_codestream_size"
       ]
     },
@@ -68424,6 +68582,7 @@
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/validation/app2e.rs:stored_size_is_the_jpeg_2000_image_size",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:st2067_20_checks_the_track_file_too",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_stored_size_is_the_codestream_size"
       ]
     },
@@ -81676,6 +81835,7 @@
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/validation/app2e.rs:stored_size_is_the_jpeg_2000_image_size",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:st2067_20_checks_the_track_file_too",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_stored_size_is_the_codestream_size"
       ]
     },
@@ -81697,6 +81857,7 @@
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/validation/app2e.rs:stored_size_is_the_jpeg_2000_image_size",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:st2067_20_checks_the_track_file_too",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_stored_size_is_the_codestream_size"
       ]
     },
@@ -95055,6 +95216,7 @@
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/validation/app2e.rs:stored_size_is_the_jpeg_2000_image_size",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:st2067_20_checks_the_track_file_too",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_stored_size_is_the_codestream_size"
       ]
     },
@@ -95076,6 +95238,7 @@
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/validation/app2e.rs:stored_size_is_the_jpeg_2000_image_size",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:st2067_20_checks_the_track_file_too",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_stored_size_is_the_codestream_size"
       ]
     },
@@ -97392,6 +97555,22 @@
       ]
     },
     {
+      "id": "ST377-4/MCALabelDictionaryIDMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/audio_mca.rs:absent_label_items_are_reported_by_st377_4_only",
+        "crates/imferno-core/src/mxf/audio_mca.rs:st377_4_labels_carry_a_dictionary_id_and_a_tag_symbol"
+      ]
+    },
+    {
+      "id": "ST377-4/MCATagSymbolMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/audio_mca.rs:absent_label_items_are_reported_by_st377_4_only",
+        "crates/imferno-core/src/mxf/audio_mca.rs:st377_4_labels_carry_a_dictionary_id_and_a_tag_symbol"
+      ]
+    },
+    {
       "id": "ST377-4/SoundfieldGroupLinkIDMismatch",
       "negativeTests": [
         "crates/imferno-core/src/mxf/audio_mca.rs:adm_channel_assignment_label_skips_mca_subdescriptor_rules",
@@ -97493,10 +97672,46 @@
       ]
     },
     {
+      "id": "ST382/SoundTrackPerStream",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/wave.rs:adm_audio_is_checked_against_2067_2_2020_and_382_2007",
+        "crates/imferno-core/src/mxf/wave.rs:st382_one_sound_track_per_stream",
+        "crates/imferno-core/src/mxf/wave.rs:st382_sound_element_numbers"
+      ]
+    },
+    {
+      "id": "ST382/WaveElementNumber",
+      "negativeTests": [
+        "crates/imferno-core/src/mxf/wave.rs:st382_sound_element_numbers"
+      ],
+      "tests": [
+        "crates/imferno-core/src/mxf/wave.rs:st382_sound_element_numbers"
+      ]
+    },
+    {
+      "id": "ST382/WaveClipShorterThanTrack",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/wave.rs:st382_clip_holds_the_track"
+      ]
+    },
+    {
+      "id": "ST382/SampleRateNotAudioSamplingRate",
+      "negativeTests": [
+        "crates/imferno-core/src/mxf/wave.rs:st382_sample_rate_is_the_audio_sampling_rate"
+      ],
+      "tests": [
+        "crates/imferno-core/src/mxf/wave.rs:st2067_2_2020_sample_rate_on_the_track_file",
+        "crates/imferno-core/src/mxf/wave.rs:st382_sample_rate_is_the_audio_sampling_rate"
+      ]
+    },
+    {
       "id": "ST429-6/EncryptedContainerLabelMissing",
       "negativeTests": [],
       "tests": [
-        "crates/imferno-core/src/mxf/encryption.rs:st429_6_header_labels_and_context_are_checked"
+        "crates/imferno-core/src/mxf/encryption.rs:st429_6_header_labels_and_context_are_checked",
+        "crates/imferno-core/src/mxf/encryption.rs:st429_6_plaintext_label_and_key_id_are_checked"
       ]
     },
     {
@@ -97504,6 +97719,27 @@
       "negativeTests": [],
       "tests": [
         "crates/imferno-core/src/mxf/encryption.rs:st429_6_header_labels_and_context_are_checked"
+      ]
+    },
+    {
+      "id": "ST429-6/PlaintextContainerLabelListed",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/encryption.rs:st429_6_plaintext_label_and_key_id_are_checked"
+      ]
+    },
+    {
+      "id": "ST429-6/FileDescriptorContainerNotSource",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/encryption.rs:st429_6_plaintext_label_and_key_id_are_checked"
+      ]
+    },
+    {
+      "id": "ST429-6/CryptographicKeyIdNotUuid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/encryption.rs:st429_6_plaintext_label_and_key_id_are_checked"
       ]
     },
     {
@@ -98931,6 +99167,8 @@
         "crates/imferno-core/tests/core_constraints.rs:sample_rate_differing_from_audio_sample_rate_is_reported_under_2020_only"
       ],
       "tests": [
+        "crates/imferno-core/src/mxf/wave.rs:adm_audio_is_checked_against_2067_2_2020_and_382_2007",
+        "crates/imferno-core/src/mxf/wave.rs:st2067_2_2020_sample_rate_on_the_track_file",
         "crates/imferno-core/tests/core_constraints.rs:sample_rate_differing_from_audio_sample_rate_is_reported_under_2020_only"
       ]
     },
@@ -100721,7 +100959,8 @@
       "id": "ST2067-20/Jpeg2000SubDescriptor",
       "negativeTests": [],
       "tests": [
-        "crates/corpus-tests/tests/app2.rs:app2_missing_jpeg2000_sub_descriptor"
+        "crates/corpus-tests/tests/app2.rs:app2_missing_jpeg2000_sub_descriptor",
+        "crates/imferno-core/src/validation/mod.rs:app2_warns_j2k_sub_descriptor_missing"
       ]
     },
     {
@@ -100759,7 +100998,9 @@
       "id": "ST2067-20/StoredSize",
       "negativeTests": [],
       "tests": [
-        "crates/imferno-core/src/validation/app2e.rs:stored_size_is_the_jpeg_2000_image_size"
+        "crates/imferno-core/src/validation/app2e.rs:stored_size_is_the_jpeg_2000_image_size",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:st2067_20_checks_the_track_file_too",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_stored_size_is_the_codestream_size"
       ]
     },
     {
@@ -100781,6 +101022,78 @@
       "negativeTests": [],
       "tests": [
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_descriptors_carry_the_codestream_values"
+      ]
+    },
+    {
+      "id": "ST2067-20/WrappingNotP1",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:progressive_essence_is_labelled_p1"
+      ]
+    },
+    {
+      "id": "ST2067-20/WrappingNotI1",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:st2067_20_checks_the_track_file_too"
+      ]
+    },
+    {
+      "id": "ST2067-20/PictureElementNumber",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:picture_element_numbers_stay_the_same"
+      ]
+    },
+    {
+      "id": "ST2067-20/DescriptorNotCdciOrRgba",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/validation/app2e.rs:main_image_descriptor_is_cdci_or_rgba"
+      ]
+    },
+    {
+      "id": "ST2067-20/Jpeg2000SubDescriptorMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:st2067_20_checks_the_track_file_too"
+      ]
+    },
+    {
+      "id": "ST2067-20/InterlacedLinesOdd",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:st2067_20_checks_the_track_file_too"
+      ]
+    },
+    {
+      "id": "ST2067-20/Sampling444",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:st2067_20_checks_the_track_file_too",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_is_sampled_as_the_descriptor_says"
+      ]
+    },
+    {
+      "id": "ST2067-20/Sampling422",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:st2067_20_checks_the_track_file_too"
+      ]
+    },
+    {
+      "id": "ST2067-20/ComponentOrder",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_is_sampled_as_the_descriptor_says"
+      ]
+    },
+    {
+      "id": "ST2067-20/RgbaDescriptorSubsampled",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:st2067_20_checks_the_track_file_too",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_codestream_is_sampled_as_the_descriptor_says"
       ]
     },
     {
@@ -101421,6 +101734,13 @@
       ]
     },
     {
+      "id": "ST2067-21/PictureElementNumber",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:picture_element_numbers_stay_the_same"
+      ]
+    },
+    {
       "id": "ST2067-21/Jpeg2000SubDescriptorMissing",
       "negativeTests": [],
       "tests": [
@@ -101429,9 +101749,7 @@
     },
     {
       "id": "ST2067-21/DescriptorNotCdciOrRgba",
-      "negativeTests": [
-        "crates/imferno-core/src/validation/app2e.rs:main_image_descriptor_is_cdci_or_rgba"
-      ],
+      "negativeTests": [],
       "tests": [
         "crates/imferno-core/src/validation/app2e.rs:main_image_descriptor_is_cdci_or_rgba",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_track_file_descriptor_is_cdci_or_rgba"

@@ -234,7 +234,12 @@ html:not(.rp-dark) .homepage {
   border-bottom: 1px solid var(--hp-border);
   color: var(--hp-text);
 }
-.homepage .std-table tr:last-child td { border-bottom: none; }
+.homepage .std-table tbody:last-child tr:last-child td { border-bottom: none; }
+.homepage .std-table .stdt-block th {
+  padding: 22px 24px 8px;
+  color: var(--hp-text);
+}
+.homepage .std-table .stdt-brief td { padding: 6px 24px; border-bottom: none; }
 .homepage .std-table .nowrap { white-space: nowrap; }
 .homepage .std-table .std-doc { color: var(--hp-accent); text-decoration: none; }
 .homepage .std-table .std-doc:hover { text-decoration: underline; }
@@ -251,6 +256,8 @@ html:not(.rp-dark) .homepage {
   .homepage .std-table th,
   .homepage .std-table td { padding: 10px 12px; }
   .homepage .std-table .col-title { display: none; }
+  .homepage .std-table .stdt-block th { padding: 18px 12px 6px; }
+  .homepage .std-table .stdt-brief td { padding: 4px 12px; }
 }
 .homepage .section-row {
   background: #1a1a1e;

@@ -117,7 +117,8 @@ export default function Homepage() {
         </p>
         <p className="std-legend">
           Per edition: shall and should requirements covered, of those that can be checked from
-          the files. A line starting with + is a standard that edition makes apply, with its own
+          the files. Partly means some of a requirement is checked; those are not counted as
+          covered. A line starting with + is a standard that edition makes apply, with its own
           score; the edition counts it as one requirement.
         </p>
         <CoverageLegend />

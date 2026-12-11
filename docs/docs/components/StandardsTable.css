@@ -75,6 +75,35 @@ html:not(.rp-dark) .stdt-legend {
 .stdt-open {
   background: var(--cov-open);
 }
+.stdt-partly {
+  background: repeating-linear-gradient(135deg, var(--cov-checked) 0 2px, transparent 2px 4px);
+}
+.stdt-swatch.stdt-partly {
+  outline: 1px solid var(--cov-checked);
+  outline-offset: -1px;
+}
+.stdt-partly-num {
+  opacity: 0.7;
+}
+/* A block's heading row ("IMF itself"). */
+.stdt .stdt-block th {
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.75;
+  padding-top: 18px;
+}
+/* A standard not checked yet: one short line. */
+.stdt .stdt-brief td {
+  padding-top: 4px;
+  padding-bottom: 4px;
+  font-size: 13px;
+}
+.stdt-brief-title {
+  opacity: 0.7;
+}
 .stdt-nmc {
   background: repeating-linear-gradient(135deg, var(--cov-nmc) 0 2px, transparent 2px 4px);
 }

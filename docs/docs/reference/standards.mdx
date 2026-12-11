@@ -15,7 +15,8 @@ The SMPTE standards imferno checks and the editions it validates against.
 Every requirement of every edition is listed on the standard's page.[^lists]
 Shall requirements are errors when broken, should requirements are warnings.
 Covered counts the requirements imferno checks, out of those software can
-check; n/m\* counts those no software can check from the files.
+check; "partly" counts those it checks only in part, which are not counted
+as covered. n/m\* counts those no software can check from the files.
 
 <CoverageLegend />
 
@@ -57,7 +58,7 @@ Each requirement has one of these statuses:
 - **Not covered**: software could check it from the delivered files (if
   need be by decoding the essence or verifying a signature), but imferno
   does not yet, or only in part. A requirement covered only in part counts
-  here.
+  here; the table shows how many of them as "partly".
 - **Not machine-checkable (n/m\*)**: no validator can check it from the delivered
   files: what free text means, intent or the intended audience, or keys
   that are not delivered with the package. A requirement whose

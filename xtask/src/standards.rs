@@ -503,6 +503,7 @@ fn counts_json(c: &Counts) -> serde_json::Value {
         "byRules": c.checked,
         "bySchema": c.xsd,
         "notCovered": c.not_checked,
+        "partly": c.partly,
         "nmc": c.not_machine_checkable,
         "listed": c.applicable(),
         "notApplicable": c.not_applicable,
@@ -1288,17 +1289,110 @@ fn covers_cell(page: Spec, edition: &str, covers: &[Cover]) -> String {
 /// Sidebar label and page title of the page for imferno's own checks.
 const OWN_CHECKS_TITLE: &str = "imferno checks";
 
+/// The blocks of the standards table, in order, each with its heading and
+/// its standards in reading order. A standard whose status is "Not
+/// checked" goes to [`NOT_CHECKED_BLOCK`] instead, whatever block it is
+/// listed in here, so it moves up by itself once it is checked.
+const BLOCKS: &[(&str, &[&str])] = &[
+    (
+        "IMF itself",
+        &[
+            "ST 2067-2",
+            "ST 2067-3",
+            "ST 2067-5",
+            "ST 2067-9",
+            "ST 2067-20",
+            "ST 2067-21",
+            "ST 2067-50",
+            "ST 2067-201",
+            "ST 2067-202",
+            "ST 2067-203",
+            "ST 2067-204",
+            "ST 2067-100",
+            "ST 2067-101",
+            "ST 2067-102",
+            "ST 2067-103",
+        ],
+    ),
+    (
+        "Packaging from D-Cinema",
+        &[
+            "ST 429-8", "ST 429-9", "ST 429-6", "ST 429-5", "ST 430-2", "ST 433",
+        ],
+    ),
+    (
+        "MXF and essence",
+        &[
+            // The file format and its operational pattern and container.
+            "ST 377-1",
+            "ST 378",
+            "ST 379-1",
+            "ST 379-2",
+            "ST 410",
+            // Audio channel labels.
+            "ST 377-4",
+            "ST 377-41",
+            "ST 377-42",
+            "ST 2067-8",
+            // Picture.
+            "ST 422",
+            "ISO/IEC 15444-1",
+            "ST 2065-5",
+            // Audio.
+            "ST 382",
+            "ST 2098-2",
+            "ST 2127-1",
+            "ST 2127-10",
+            "ST 2131",
+            // Data, metadata and timed text.
+            "ST 436-1",
+            "ST 334-1",
+            "ST 2001-1",
+            "RP 2057",
+            "W3C IMSC1",
+            "ST 12-1",
+        ],
+    ),
+];
+
+/// Heading of the block of the standards imferno does not check yet.
+const NOT_CHECKED_BLOCK: &str = "Referenced but not checked yet";
+
+/// The standards table's rows in block order, each with its block's heading.
+fn table_rows() -> Vec<(&'static str, &'static Row)> {
+    let row = |doc: &str| -> &'static Row {
+        ROWS.iter()
+            .find(|r| r.doc == doc)
+            .unwrap_or_else(|| panic!("{doc} has no row"))
+    };
+    let not_checked = |r: &Row| about(r).status == "Not checked";
+    let mut out: Vec<(&'static str, &'static Row)> = BLOCKS
+        .iter()
+        .flat_map(|(block, docs)| docs.iter().map(move |d| (*block, row(d))))
+        .filter(|(_, r)| !not_checked(r))
+        .collect();
+    out.extend(
+        BLOCKS
+            .iter()
+            .flat_map(|(_, docs)| docs.iter().map(|d| row(d)))
+            .filter(|r| not_checked(r))
+            .map(|r| (NOT_CHECKED_BLOCK, r)),
+    );
+    out
+}
+
 /// The standards table, for the standards page and the docs homepage:
-/// per standard its page, and per edition of a standard with a
+/// per standard its block, its page, and per edition of a standard with a
 /// requirement list the shall and should counts. `counting` orders the
 /// standards with a requirement list as the counting table lists them.
 pub fn json() -> String {
-    let rows: Vec<serde_json::Value> = ROWS
-        .iter()
-        .map(|r| {
+    let rows: Vec<serde_json::Value> = table_rows()
+        .into_iter()
+        .map(|(block, r)| {
             // Relative to the site base: the components prefix it.
             let link = page_link(r).trim_start_matches('/').to_string();
             let mut v = serde_json::json!({
+                "block": block,
                 "doc": r.doc,
                 "title": r.title,
                 "pageTitle": page_title(r),
@@ -1357,6 +1451,44 @@ mod tests {
         serde_json::from_str(&json()).unwrap()
     }
 
+    /// Every standard is in one block of the standards table, once, and
+    /// the not-checked ones are in the last block.
+    #[test]
+    fn every_standard_is_in_one_block() {
+        let mut listed: Vec<&str> = BLOCKS.iter().flat_map(|(_, d)| d.iter().copied()).collect();
+        listed.sort_unstable();
+        let mut want: Vec<&str> = ROWS.iter().map(|r| r.doc).collect();
+        want.sort_unstable();
+        assert_eq!(listed, want, "BLOCKS against ROWS");
+        for r in table() {
+            let not_checked = r["status"] == "Not checked";
+            assert_eq!(r["block"] == NOT_CHECKED_BLOCK, not_checked, "{}", r["doc"]);
+        }
+    }
+
+    /// The partly-checked count is a part of the not-covered ones: the
+    /// covered and checkable numbers stay as they are.
+    #[test]
+    fn partly_is_part_of_not_covered() {
+        let mut partly = 0;
+        for r in table() {
+            for e in r["coverage"].as_array().into_iter().flatten() {
+                for k in ["shall", "should"] {
+                    let c = &e[k];
+                    assert!(n(&c["partly"]) <= n(&c["notCovered"]), "{} {k}", r["doc"]);
+                    assert_eq!(
+                        n(&c["checkable"]),
+                        n(&c["covered"]) + n(&c["notCovered"]),
+                        "{} {k}",
+                        r["doc"]
+                    );
+                    partly += n(&c["partly"]);
+                }
+            }
+        }
+        assert!(partly > 0);
+    }
+
     /// The specs with a requirement list get numbers in the standards
     /// table and a requirement list on their page; the others keep their
     /// status. Every standard has a page.
@@ -1366,8 +1498,11 @@ mod tests {
         let pages = all_pages();
         assert_eq!(pages.len(), ROWS.len() + 1);
         assert_eq!(rows.len(), ROWS.len());
-        for (row, t) in ROWS.iter().zip(&rows) {
-            assert_eq!(t["doc"], row.doc);
+        for row in ROWS {
+            let t = rows
+                .iter()
+                .find(|t| t["doc"] == row.doc)
+                .unwrap_or_else(|| panic!("{} is not in the table", row.doc));
             assert_eq!(t["link"], page_link(row).trim_start_matches('/'));
             assert_eq!(
                 t.get("coverage").is_some(),

@@ -1,4 +1,4 @@
-format = 5
+format = 6
 name = "entity-declared-or-referenced"
 case = "mutations/imsc1-1-1/entity-declared-or-referenced"
 seed = 5

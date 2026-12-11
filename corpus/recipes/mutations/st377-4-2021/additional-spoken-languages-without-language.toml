@@ -1,4 +1,4 @@
-format = 5
+format = 6
 name = "additional-spoken-languages-without-language"
 case = "mutations/st377-4-2021/additional-spoken-languages-without-language"
 seed = 16

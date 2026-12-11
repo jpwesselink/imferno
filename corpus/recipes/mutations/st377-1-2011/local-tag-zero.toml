@@ -1,4 +1,4 @@
-format = 5
+format = 6
 name = "local-tag-zero"
 case = "mutations/st377-1-2011/local-tag-zero"
 seed = 5

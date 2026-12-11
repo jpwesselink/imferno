@@ -1,4 +1,4 @@
-format = 5
+format = 6
 name = "certificate-required-extension-missing"
 case = "mutations/st430-2-2017/certificate-required-extension-missing"
 seed = 24

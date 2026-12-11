@@ -1,4 +1,4 @@
-format = 5
+format = 6
 name = "bitstream-not-homogeneous"
 case = "mutations/st2067-201-2026/bitstream-not-homogeneous"
 seed = 30

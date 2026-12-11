@@ -1,4 +1,4 @@
-format = 5
+format = 6
 name = "signature-not-enveloped"
 case = "mutations/st429-8-2007/signature-not-enveloped"
 seed = 24

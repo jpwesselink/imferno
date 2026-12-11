@@ -1,4 +1,4 @@
-format = 5
+format = 6
 name = "ancillary-resource-stream-mismatch"
 case = "mutations/st429-5-2017/ancillary-resource-stream-mismatch"
 seed = 40
@@ -23,11 +23,11 @@ track_files = ["picture", "audio", "timed-text"]
 
 [[mutation]]
 target = "trackfile/timed-text/timed_text_resource"
-value = "font JetBrains Mono"
+value = "font Monoid"
 
 [[mutation]]
 target = "trackfile/timed-text/essence"
-value = 'replace:<p begin==><p tts:fontFamily="JetBrains Mono" begin='
+value = 'replace:<p begin==><p tts:fontFamily="Monoid" begin='
 
 [[mutation]]
 target = "trackfile/timed-text/item/DCTimedTextResourceSubDescriptor/EssenceStreamID"

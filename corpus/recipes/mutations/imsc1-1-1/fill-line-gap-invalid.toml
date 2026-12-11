@@ -1,4 +1,4 @@
-format = 5
+format = 6
 name = "fill-line-gap-invalid"
 case = "mutations/imsc1-1-1/fill-line-gap-invalid"
 seed = 5

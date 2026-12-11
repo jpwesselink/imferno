@@ -1,4 +1,4 @@
-format = 5
+format = 6
 name = "reference-audio-alignment-level-missing"
 case = "mutations/st2067-2-2020/reference-audio-alignment-level-missing"
 seed = 5

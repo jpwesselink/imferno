@@ -1,4 +1,4 @@
-format = 5
+format = 6
 name = "frame-integrity-plaintext-offset"
 case = "mutations/st2067-2-2020/frame-integrity-plaintext-offset"
 seed = 28

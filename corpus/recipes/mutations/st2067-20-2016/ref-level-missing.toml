@@ -1,4 +1,4 @@
-format = 5
+format = 6
 name = "ref-level-missing"
 case = "mutations/st2067-20-2016/ref-level-missing"
 seed = 2

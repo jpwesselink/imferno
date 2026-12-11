@@ -1,4 +1,4 @@
-format = 5
+format = 6
 name = "partition-operational-pattern-mismatch"
 case = "mutations/st377-1-2011/partition-operational-pattern-mismatch"
 seed = 5

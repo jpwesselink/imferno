@@ -1,4 +1,4 @@
-format = 5
+format = 6
 name = "container-constraints-sub-descriptor-missing"
 case = "mutations/st2067-202-2023/container-constraints-sub-descriptor-missing"
 seed = 15

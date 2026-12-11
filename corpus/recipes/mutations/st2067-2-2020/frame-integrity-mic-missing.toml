@@ -1,4 +1,4 @@
-format = 5
+format = 6
 name = "frame-integrity-mic-missing"
 case = "mutations/st2067-2-2020/frame-integrity-mic-missing"
 seed = 28

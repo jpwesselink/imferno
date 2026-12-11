@@ -1,4 +1,4 @@
-format = 5
+format = 6
 name = "root-container-units-wrong-axis"
 case = "mutations/imsc1-1-1/root-container-units-wrong-axis"
 seed = 5

@@ -1,4 +1,4 @@
-format = 5
+format = 6
 name = "component-depth-value"
 case = "mutations/st2067-21-2020/component-depth-value"
 seed = 7

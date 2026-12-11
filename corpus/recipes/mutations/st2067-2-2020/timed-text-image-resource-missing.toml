@@ -1,4 +1,4 @@
-format = 5
+format = 6
 name = "timed-text-image-resource-missing"
 case = "mutations/st2067-2-2020/timed-text-image-resource-missing"
 seed = 5

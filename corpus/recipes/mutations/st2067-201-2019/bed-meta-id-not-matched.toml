@@ -1,4 +1,4 @@
-format = 5
+format = 6
 name = "bed-meta-id-not-matched"
 case = "mutations/st2067-201-2019/bed-meta-id-not-matched"
 seed = 17

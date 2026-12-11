@@ -1,4 +1,4 @@
-format = 5
+format = 6
 name = "additional-language-attributes-count"
 case = "mutations/st377-4-2021/additional-language-attributes-count"
 seed = 16

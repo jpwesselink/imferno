@@ -1,4 +1,4 @@
-format = 5
+format = 6
 name = "partition-status-unknown"
 case = "mutations/st377-1-2011/partition-status-unknown"
 seed = 5

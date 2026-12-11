@@ -69,9 +69,9 @@ checked against its profile: ST 2067-20 cites ISO/IEC 15444-1 Amendment 3.
 
 ## The card
 
-`card.html`: black background, two lines in JetBrains Mono
-(`../fonts/JetBrainsMono-Regular.otf`, SIL Open Font License 1.1, see
-`../fonts/OFL.txt`) on `#121212` boxes, "Imferno testing materials." in
+`card.html`: black background, two lines in Monoid
+(`../fonts/Monoid-Regular.ttf`, MIT License, see
+`../fonts/LICENSE-Monoid.txt`) on `#121212` boxes, "Imferno testing materials." in
 `#f97316` and the rest in `#dfdfd6`, and a small third line naming the
 variant, taken from the query string.
 
@@ -86,7 +86,7 @@ with ffmpeg, encodes it, and runs `fixup.py` (drop the COM marker; set Rsiz
 or Ccap15 where the encoder has no option for it). `ppm.py` writes the
 10-bit PPM OpenJPH reads. Output is deterministic with these versions:
 
-- Google Chrome 158.0.8127.108 (headless), macOS
+- Google Chrome 158.0.8127.109 (headless), macOS
 - ffmpeg 9.0.2 (Homebrew)
 - OpenJPEG `opj_compress` 2.5.4 (Homebrew `openjpeg`)
 - OpenJPH `ojph_compress` 0.33.0 (Homebrew `openjph`)

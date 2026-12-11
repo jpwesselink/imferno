@@ -1,4 +1,4 @@
-format = 5
+format = 6
 name = "wave-clip-length-not-eight-bytes"
 case = "mutations/st2067-2-2020/wave-clip-length-not-eight-bytes"
 seed = 5

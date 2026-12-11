@@ -1,4 +1,4 @@
-format = 5
+format = 6
 name = "jpeg2000-sub-descriptor"
 case = "mutations/st2067-20-2016/jpeg2000-sub-descriptor"
 seed = 2

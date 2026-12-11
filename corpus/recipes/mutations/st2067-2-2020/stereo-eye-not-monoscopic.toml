@@ -1,4 +1,4 @@
-format = 5
+format = 6
 name = "stereo-eye-not-monoscopic"
 case = "mutations/st2067-2-2020/stereo-eye-not-monoscopic"
 seed = 33

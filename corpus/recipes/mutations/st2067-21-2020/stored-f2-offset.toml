@@ -1,4 +1,4 @@
-format = 5
+format = 6
 name = "stored-f2-offset"
 case = "mutations/st2067-21-2020/stored-f2-offset"
 seed = 5

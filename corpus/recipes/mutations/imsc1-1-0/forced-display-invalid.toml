@@ -1,4 +1,4 @@
-format = 5
+format = 6
 name = "forced-display-invalid"
 case = "mutations/imsc1-1-0/forced-display-invalid"
 seed = 2

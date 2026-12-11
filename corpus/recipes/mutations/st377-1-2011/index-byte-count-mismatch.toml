@@ -1,4 +1,4 @@
-format = 5
+format = 6
 name = "index-byte-count-mismatch"
 case = "mutations/st377-1-2011/index-byte-count-mismatch"
 seed = 5

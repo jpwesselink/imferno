@@ -1,4 +1,4 @@
-format = 5
+format = 6
 name = "target-frame-file-format"
 case = "mutations/st2067-50-2018/target-frame-file-format"
 seed = 20

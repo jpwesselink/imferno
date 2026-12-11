@@ -1,4 +1,4 @@
-format = 5
+format = 6
 name = "chunk-length-mismatch"
 case = "mutations/st429-9-2014/chunk-length-mismatch"
 seed = 5

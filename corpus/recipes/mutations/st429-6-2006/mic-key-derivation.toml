@@ -1,4 +1,4 @@
-format = 5
+format = 6
 name = "mic-key-derivation"
 case = "mutations/st429-6-2006/mic-key-derivation"
 seed = 28

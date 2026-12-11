@@ -2024,6 +2024,58 @@ IMSC1/ImageNotPng | 1.0 | absent
 IMSC1/ImageNotPng | 1.1 | IMSC1:1.1:9.4.5.1/ImageNotPng | Error | shall | verified
 IMSC1/ImagePixelsNotSquare | 1.0 | IMSC1:1.0:8.3/ImagePixelsNotSquare | Error | shall | verified
 IMSC1/ImagePixelsNotSquare | 1.1 | IMSC1:1.1:9.3/ImagePixelsNotSquare | Error | shall | verified
+IMSC1/AspectRatioInvalid | 1.0 | IMSC1:1.0:6.7.1/AspectRatioInvalid | Error | shall | verified
+IMSC1/AspectRatioInvalid | 1.1 | IMSC1:1.1:7.8.1/AspectRatioInvalid | Error | shall | verified
+IMSC1/ProgressivelyDecodableInvalid | 1.0 | IMSC1:1.0:6.7.2/ProgressivelyDecodableInvalid | Error | shall | verified
+IMSC1/ProgressivelyDecodableInvalid | 1.1 | IMSC1:1.1:7.8.2/ProgressivelyDecodableInvalid | Error | shall | verified
+IMSC1/ForcedDisplayInvalid | 1.0 | IMSC1:1.0:6.7.3/ForcedDisplayInvalid | Error | shall | verified
+IMSC1/ForcedDisplayInvalid | 1.1 | IMSC1:1.1:7.8.3/ForcedDisplayInvalid | Error | shall | verified
+IMSC1/ActiveAreaInvalid | 1.0 | absent
+IMSC1/ActiveAreaInvalid | 1.1 | IMSC1:1.1:7.8.5/ActiveAreaInvalid | Error | shall | verified
+IMSC1/FillLineGapInvalid | 1.0 | absent
+IMSC1/FillLineGapInvalid | 1.1 | IMSC1:1.1:7.8.6/FillLineGapInvalid | Error | shall | verified
+IMSC1/AspectRatioWithDisplayAspectRatio | 1.0 | absent
+IMSC1/AspectRatioWithDisplayAspectRatio | 1.1 | IMSC1:1.1:7.12.4/AspectRatioWithDisplayAspectRatio | Error | shall | verified
+IMSC1/CellUnitsOutsideLinePadding | 1.0 | IMSC1:1.0:6.11/CellUnitsOutsideLinePadding | Error | shall | verified
+IMSC1/CellUnitsOutsideLinePadding | 1.1 | IMSC1:1.1:7.12.8/CellUnitsOutsideLinePadding | Error | shall | verified
+IMSC1/CellResolutionMissing | 1.0 | IMSC1:1.0:6.11/CellResolutionMissing | Warning | should | verified
+IMSC1/CellResolutionMissing | 1.1 | absent
+IMSC1/NegativeLength | 1.0 | IMSC1:1.0:6.11/NegativeLength | Error | shall | verified
+IMSC1/NegativeLength | 1.1 | IMSC1:1.1:8.4.5/NegativeLength | Error | shall | verified
+IMSC1/ImageProfileNegativeLength | 1.0 | absent
+IMSC1/ImageProfileNegativeLength | 1.1 | IMSC1:1.1:9.4.3/ImageProfileNegativeLength | Error | shall | verified
+IMSC1/OriginUnits | 1.0 | IMSC1:1.0:7.4/OriginUnits | Error | shall | verified
+IMSC1/OriginUnits | 1.1 | IMSC1:1.1:8.4.7/OriginUnits | Error | shall | verified
+IMSC1/OriginWithPosition | 1.0 | absent
+IMSC1/OriginWithPosition | 1.1 | IMSC1:1.1:8.4.7/OriginWithPosition | Error | shall | verified
+IMSC1/PositionUnits | 1.0 | absent
+IMSC1/PositionUnits | 1.1 | IMSC1:1.1:8.4.8/PositionUnits | Error | shall | verified
+IMSC1/RootContainerUnitsWrongAxis | 1.0 | absent
+IMSC1/RootContainerUnitsWrongAxis | 1.1 | IMSC1:1.1:7.12.9/RootContainerUnitsWrongAxis | Error | shall | verified
+IMSC1/TextShadowTooMany | 1.0 | absent
+IMSC1/TextShadowTooMany | 1.1 | IMSC1:1.1:8.4.11/TextShadowTooMany | Error | shall | verified
+IMSC1/FontFamilyWhiteSpace | 1.0 | absent
+IMSC1/FontFamilyWhiteSpace | 1.1 | IMSC1:1.1:8.4.4/FontFamilyWhiteSpace | Warning | should | verified
+IMSC1/RegionExtent | 1.0 | IMSC1:1.0:7.4/RegionExtent | Error | shall | verified
+IMSC1/RegionExtent | 1.1 | IMSC1:1.1:8.4.2/RegionExtent | Error | shall | verified
+IMSC1/ImageProfileRegionExtent | 1.0 | IMSC1:1.0:8.4/ImageProfileRegionExtent | Error | shall | verified
+IMSC1/ImageProfileRegionExtent | 1.1 | IMSC1:1.1:9.4.2/ImageProfileRegionExtent | Error | shall | verified
+IMSC1/TextProfileImage | 1.0 | IMSC1:1.0:7.4/TextProfileImage | Error | shall | verified
+IMSC1/TextProfileImage | 1.1 | IMSC1:1.1:6/TextProfileImage | Error | shall | verified
+IMSC1/AnamorphicFontSize | 1.0 | IMSC1:1.0:7.4/AnamorphicFontSize | Error | shall | verified
+IMSC1/AnamorphicFontSize | 1.1 | IMSC1:1.1:6/AnamorphicFontSize | Error | shall | verified
+IMSC1/BlurredTextOutline | 1.0 | IMSC1:1.0:7.4/BlurredTextOutline | Error | shall | verified
+IMSC1/BlurredTextOutline | 1.1 | IMSC1:1.1:6/BlurredTextOutline | Error | shall | verified
+IMSC1/ImageProfileNestedDiv | 1.0 | IMSC1:1.0:8.4/ImageProfileNestedDiv | Error | shall | verified
+IMSC1/ImageProfileNestedDiv | 1.1 | IMSC1:1.1:6/ImageProfileNestedDiv | Error | shall | verified
+IMSC1/BackgroundImageHorizontalVertical | 1.0 | IMSC1:1.0:8.4/BackgroundImageHorizontalVertical | Error | shall | verified
+IMSC1/BackgroundImageHorizontalVertical | 1.1 | IMSC1:1.1:9.4.5.2/BackgroundImageHorizontalVertical | Error | shall | verified
+IMSC1/SmpteImageElement | 1.0 | IMSC1:1.0:8.4/SmpteImageElement | Error | shall | verified
+IMSC1/SmpteImageElement | 1.1 | IMSC1:1.1:9.4.5.3/SmpteImageElement | Error | shall | verified
+IMSC1/MixedTimeExpressions | 1.0 | IMSC1:1.0:6.11/MixedTimeExpressions | Warning | should | verified
+IMSC1/MixedTimeExpressions | 1.1 | absent
+IMSC1/ContentNotTimed | 1.0 | IMSC1:1.0:6.11/ContentNotTimed | Warning | should | verified
+IMSC1/ContentNotTimed | 1.1 | IMSC1:1.1:7.12.13/ContentNotTimed | Warning | should | verified
 XSD/ElementMissing | CPL-2013 | XSD:CPL-2013:5.1/ElementMissing | Error | shall | unverified
 XSD/ElementMissing | CPL-2016 | XSD:CPL-2016:5.1/ElementMissing | Error | shall | unverified
 XSD/ElementMissing | CPL-2020 | XSD:CPL-2020:5.1/ElementMissing | Error | shall | unverified

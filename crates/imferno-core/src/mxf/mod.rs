@@ -94,6 +94,7 @@ pub mod timed_text;
 /// ST 2067-2 §5.4 rules on the timed text document of a Timed Text Track
 /// File, read from its essence element.
 pub mod ttml;
+pub(crate) mod ttml_imsc;
 /// A bounded reading of the TTML timing model: when the last element of a
 /// timed text document stops being active (ST 2067-2 §6.3.3).
 pub mod ttml_timing;

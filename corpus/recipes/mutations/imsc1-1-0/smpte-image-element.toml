@@ -1,0 +1,34 @@
+format = 5
+name = "smpte-image-element"
+case = "mutations/imsc1-1-0/smpte-image-element"
+seed = 2
+description = 'The App #2 2016 base package with these changes: in the timed text Track File, the NamespaceURI of the File Descriptor is set to "http://www.w3.org/ns/ttml/profile/imsc1/image"; in the essence, "<body>" is replaced with "<body><div><smpte:image xmlns:smpte="http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt" imagetype="PNG" encoding="Base64">iVBORw0KGgo=</smpte:image></div><!--"; in the essence, "</div></body>" is replaced with "</div>--></body>". This breaks IMSC1:1.0 §8.4 (smpte image element), reported as an error.'
+expect = "IMSC1:1.0:8.4/SmpteImageElement Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2016"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/timed-text/item/descriptor/NamespaceURI"
+value = "hex:0068007400740070003a002f002f007700770077002e00770033002e006f00720067002f006e0073002f00740074006d006c002f00700072006f00660069006c0065002f0069006d007300630031002f0069006d006100670065"
+
+[[mutation]]
+target = "trackfile/timed-text/essence"
+value = 'replace:<body>=><body><div><smpte:image xmlns:smpte="http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt" imagetype="PNG" encoding="Base64">iVBORw0KGgo=</smpte:image></div><!--'
+
+[[mutation]]
+target = "trackfile/timed-text/essence"
+value = "replace:</div></body>=></div>--></body>"

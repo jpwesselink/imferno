@@ -1,0 +1,26 @@
+format = 5
+name = "forced-display-invalid"
+case = "mutations/imsc1-1-1/forced-display-invalid"
+seed = 5
+description = 'The App #2E 2020 base package with one change: in the timed text Track File, in the essence, "<p begin=" is replaced with "<p xmlns:itts="http://www.w3.org/ns/ttml/profile/imsc1#styling" itts:forcedDisplay="True" begin=". This breaks IMSC1:1.1 §7.8.3 (forced display invalid), reported as an error.'
+expect = "IMSC1:1.1:7.8.3/ForcedDisplayInvalid Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/timed-text/essence"
+value = 'replace:<p begin==><p xmlns:itts="http://www.w3.org/ns/ttml/profile/imsc1#styling" itts:forcedDisplay="True" begin='

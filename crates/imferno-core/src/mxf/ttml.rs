@@ -32,10 +32,13 @@ use crate::catalogue::imsc1;
 use crate::catalogue::st2067_2::{self, St2067_2Edition};
 use crate::diagnostics::{Location, ValidationIssue};
 use crate::mxf::audio_mca::{extract_all_fields, extract_field};
+use crate::mxf::ttml_imsc;
 
 const XML_NS: &str = "http://www.w3.org/XML/1998/namespace";
 const TTS_NS: &str = "http://www.w3.org/ns/ttml#styling";
-const SMPTE_TT_NS: &str = "http://www.smpte-ra.org/schemas/2052-1/2010/smpte";
+/// The SMPTE-TT Extension namespace: ST 2052-1:2010 Table 3, IMSC 1.0 §6.3,
+/// IMSC 1.1 §7.3.
+const SMPTE_TT_NS: &str = "http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt";
 const TT_NS: &str = "http://www.w3.org/ns/ttml";
 const TTP_NS: &str = "http://www.w3.org/ns/ttml#parameter";
 
@@ -50,16 +53,6 @@ const IMSC_PROHIBITED_PARAMETERS: [&str; 5] = [
     "pixelAspectRatio",
     "subFrameRate",
 ];
-
-/// The IMSC Image Profile designator of the IMSC edition `spec_ed`
-/// references (§5.4.2): IMSC 1.0 for 2016, IMSC 1.1 for 2020.
-fn imsc_image_designator(spec_ed: St2067_2Edition) -> Option<&'static str> {
-    match spec_ed {
-        St2067_2Edition::V2013 => None,
-        St2067_2Edition::V2016 => Some("http://www.w3.org/ns/ttml/profile/imsc1/image"),
-        St2067_2Edition::V2020 => Some("http://www.w3.org/ns/ttml/profile/imsc1.1/image"),
-    }
-}
 
 /// The metric of a TTML time expression (TTML1 and TTML2 §10.3.1): `f`
 /// for a clock time with a frames term or an offset time in frames, `t`
@@ -230,6 +223,8 @@ struct Document {
     /// Entity declarations (`<!ENTITY name>`) and references to entities
     /// other than the predefined ones (`&name;`), as written, each once.
     entities: BTreeSet<String>,
+    /// The IMSC attribute checks, when the edition cites IMSC.
+    imsc: Option<ttml_imsc::Scan>,
 }
 
 /// Why a document is not well-formed XML: the byte offset in the
@@ -630,8 +625,14 @@ fn entity_reference(
     }
 }
 
-/// Read `doc`, or say why it is not well-formed XML.
-fn read_document(doc: &str, spec_ed: St2067_2Edition) -> Result<Document, NotWellFormed> {
+/// Read `doc`, or say why it is not well-formed XML. `scan`, when given,
+/// is fed every element and text of the document (the IMSC attribute
+/// checks) and returned in [`Document::imsc`].
+fn read_document(
+    doc: &str,
+    spec_ed: St2067_2Edition,
+    scan: Option<ttml_imsc::Scan>,
+) -> Result<Document, NotWellFormed> {
     use quick_xml::events::Event;
     use quick_xml::name::ResolveResult;
 
@@ -643,7 +644,10 @@ fn read_document(doc: &str, spec_ed: St2067_2Edition) -> Result<Document, NotWel
     }
     let mut reader = quick_xml::NsReader::from_str(doc);
     reader.config_mut().check_comments = true;
-    let mut out = Document::default();
+    let mut out = Document {
+        imsc: scan,
+        ..Document::default()
+    };
     let mut doctype = Doctype::default();
     let mut doctypes = 0usize;
     let mut roots = 0usize;
@@ -663,6 +667,10 @@ fn read_document(doc: &str, spec_ed: St2067_2Edition) -> Result<Document, NotWel
         };
         let here = |what: &str| NotWellFormed::new(before, what);
         let in_tt = matches!(&element_ns, ResolveResult::Bound(n) if n.as_ref() == TT_NS);
+        let element_ns: String = match &element_ns {
+            ResolveResult::Bound(n) if out.imsc.is_some() => n.as_ref().to_owned(),
+            _ => String::new(),
+        };
         match event {
             Event::Decl(d) => {
                 // Only the very first thing (after a byte order mark, which
@@ -711,6 +719,13 @@ fn read_document(doc: &str, spec_ed: St2067_2Edition) -> Result<Document, NotWel
                     return Err(here("a reference outside the root element"));
                 }
                 entity_reference(r, &doctype, &mut out.entities).map_err(|w| here(&w))?;
+                // A reference in content stands for a character of text
+                // (a character reference to white space does not count).
+                if let Some(scan) = out.imsc.as_mut() {
+                    if !matches!(r.resolve_char_ref(), Ok(Some(c)) if xml_space(c)) {
+                        scan.text();
+                    }
+                }
                 if in_resource_id {
                     match r.resolve_char_ref() {
                         Ok(Some(c)) => text.push(c),
@@ -724,6 +739,13 @@ fn read_document(doc: &str, spec_ed: St2067_2Edition) -> Result<Document, NotWel
             }
             Event::CData(_) if path.is_empty() => {
                 return Err(here("a CDATA section outside the root element"));
+            }
+            Event::CData(ref c) => {
+                if let Some(scan) = out.imsc.as_mut() {
+                    if !AsRef::<str>::as_ref(c).chars().all(xml_space) {
+                        scan.text();
+                    }
+                }
             }
             Event::Text(ref t) if path.is_empty() && !t.chars().all(xml_space) => {
                 return Err(here("text outside the root element"));
@@ -748,6 +770,9 @@ fn read_document(doc: &str, spec_ed: St2067_2Edition) -> Result<Document, NotWel
                     || (path.len() == 1 && local == "body");
                 let mut own_lang: Option<String> = None;
                 let mut background_image = false;
+                // (namespace, local name, value) of each attribute, for the
+                // IMSC attribute checks.
+                let mut scanned: Vec<(String, String, String)> = Vec::new();
                 for a in e.attributes() {
                     let a = a.map_err(|err| here(&format!("a malformed attribute: {err}")))?;
                     attribute_references(&a.value, &doctype, &mut out.entities)
@@ -763,6 +788,9 @@ fn read_document(doc: &str, spec_ed: St2067_2Edition) -> Result<Document, NotWel
                     };
                     if ns == XML_NS && alocal == "lang" {
                         own_lang = Some(value.trim().to_string());
+                    }
+                    if out.imsc.is_some() {
+                        scanned.push((ns.clone(), alocal.clone(), value.to_string()));
                     }
                     match (ns.as_str(), alocal.as_str()) {
                         (TTP_NS, name) if IMSC_PROHIBITED_PARAMETERS.contains(&name) => {
@@ -841,6 +869,13 @@ fn read_document(doc: &str, spec_ed: St2067_2Edition) -> Result<Document, NotWel
                     out.text_langs.insert(own_lang.clone().unwrap_or(inherited));
                 }
                 let is_start = matches!(event, Event::Start(_));
+                if let Some(scan) = out.imsc.as_mut() {
+                    let attrs: Vec<ttml_imsc::Attr> = scanned
+                        .iter()
+                        .map(|(ns, local, value)| ttml_imsc::Attr { ns, local, value })
+                        .collect();
+                    scan.start(before as usize, &element_ns, &local, &attrs, !is_start);
+                }
                 if is_start {
                     in_resource_id = local == "TimedTextResourceID"
                         && path.len() == 3
@@ -855,6 +890,11 @@ fn read_document(doc: &str, spec_ed: St2067_2Edition) -> Result<Document, NotWel
             Event::Text(t) => {
                 if in_resource_id {
                     text.push_str(&t);
+                }
+                if let Some(scan) = out.imsc.as_mut() {
+                    if !AsRef::<str>::as_ref(&t).chars().all(xml_space) {
+                        scan.text();
+                    }
                 }
                 if path.get(1).map(String::as_str) == Some("body")
                     && !AsRef::<str>::as_ref(&t).trim().is_empty()
@@ -871,6 +911,9 @@ fn read_document(doc: &str, spec_ed: St2067_2Edition) -> Result<Document, NotWel
                 }
                 path.pop();
                 lang_stack.pop();
+                if let Some(scan) = out.imsc.as_mut() {
+                    scan.end();
+                }
             }
             Event::Eof => {
                 return match (path.last(), roots) {
@@ -923,7 +966,8 @@ pub fn check_timed_text_document(
     };
     let text = text.strip_prefix('\u{feff}').unwrap_or(text);
     let imsc = imsc1::edition_for(spec_ed);
-    let d = match read_document(text, spec_ed) {
+    let scan = imsc.map(|ed| ttml_imsc::Scan::new(ed, ttml_imsc::profile(regxml, spec_ed)));
+    let mut d = match read_document(text, spec_ed, scan) {
         Ok(d) => d,
         Err(why) => {
             // IMSC 1.0 §4 / 1.1 §7.1; 2013 §5.4.2 (SMPTE-TT).
@@ -1220,9 +1264,9 @@ pub fn check_timed_text_document(
             ));
         }
     }
-    let image_profile = imsc_image_designator(spec_ed).is_some_and(|image| {
-        extract_field(regxml, "NamespaceURI").is_some_and(|v| v.trim() == image)
-    });
+    // 2013 cites SMPTE-TT, not IMSC.
+    let image_profile =
+        imsc.is_some() && ttml_imsc::profile(regxml, spec_ed) == Some(ttml_imsc::Profile::Image);
     if image_profile && d.text_elements > 0 {
         // At the descriptor, which says so.
         issues.push(
@@ -1234,12 +1278,22 @@ pub fn check_timed_text_document(
             .with_detail(format!(
                 "MXF {file}: {} p, span or br element(s); NamespaceURI {}",
                 d.text_elements,
-                imsc_image_designator(spec_ed).unwrap_or_default()
+                extract_field(regxml, "NamespaceURI").unwrap_or_default().trim()
             ))
             .with_location(Location::mxf_set(
                 path,
                 crate::mxf::places::file_descriptor(regxml),
             )),
+        );
+    }
+
+    // IMSC 1.0 / 1.1: attribute values, lengths, region extents, the image
+    // vocabulary each profile leaves out, and timing.
+    if let (Some(ed), Some(scan)) = (imsc, d.imsc.take()) {
+        issues.extend(
+            imsc_findings(scan, ed, text, &file.to_string())
+                .into_iter()
+                .map(on_file),
         );
     }
 
@@ -1302,6 +1356,60 @@ pub fn check_timed_text_document(
         ));
     }
     issues
+}
+
+/// The issues of the IMSC attribute checks, each naming its places in the
+/// document by line and column.
+fn imsc_findings(
+    scan: ttml_imsc::Scan,
+    ed: imsc1::Imsc1Edition,
+    doc: &str,
+    file: &str,
+) -> Vec<ValidationIssue> {
+    let findings = scan.finish();
+    let offsets: Vec<usize> = findings
+        .iter()
+        .flat_map(|f| f.places.iter().map(|(at, _)| *at))
+        .collect();
+    let places = ttml_imsc::line_columns(doc, &offsets);
+    findings
+        .into_iter()
+        .filter(|f| f.rule.in_edition(ed))
+        .map(|f| {
+            let shown: Vec<String> = f
+                .places
+                .iter()
+                .map(|(at, what)| {
+                    let place = places.get(at).cloned().unwrap_or_default();
+                    let what = if what.is_empty() {
+                        start_tag(doc, *at)
+                    } else {
+                        what.clone()
+                    };
+                    format!("{place}: {what}")
+                })
+                .collect();
+            let more = if f.total > shown.len() {
+                format!(" (and {} more; {} in all)", f.total - shown.len(), f.total)
+            } else {
+                String::new()
+            };
+            ValidationIssue::from_rule(f.rule, ed, f.message)
+                .with_detail(format!("MXF {file}: {}{more}", shown.join("; ")))
+        })
+        .collect()
+}
+
+/// The start tag at byte offset `at` of `doc`, at most 80 characters.
+fn start_tag(doc: &str, at: usize) -> String {
+    let rest = doc.get(at..).unwrap_or_default();
+    let end = rest.find('>').map_or(rest.len(), |i| i + 1);
+    let tag = &rest[..end];
+    let mut out: String = tag.chars().take(80).collect();
+    if tag.chars().nth(80).is_some() {
+        out.push('…');
+    }
+    out
 }
 
 /// (2013, 2016 §5.4.5) no two image resources share a URI. Read from the
@@ -1783,7 +1891,7 @@ fn png_pixels_not_square(head: &[u8]) -> Option<String> {
 pub fn referenced_image_ids(doc: &[u8], spec_ed: St2067_2Edition) -> Option<BTreeSet<String>> {
     imsc_png(spec_ed).or(imsc_phys(spec_ed))?;
     let text = std::str::from_utf8(doc).ok()?;
-    let d = read_document(text.strip_prefix('\u{feff}').unwrap_or(text), spec_ed).ok()?;
+    let d = read_document(text.strip_prefix('\u{feff}').unwrap_or(text), spec_ed, None).ok()?;
     Some(
         d.images
             .iter()
@@ -1885,8 +1993,8 @@ mod tests {
             .unwrap_or_default();
         format!(
             r#"<?xml version="1.0" encoding="UTF-8"?>
-<tt xmlns="http://www.w3.org/ns/ttml" xmlns:tts="http://www.w3.org/ns/ttml#styling" xmlns:smpte="http://www.smpte-ra.org/schemas/2052-1/2010/smpte" xml:lang="{lang}">
-<head>{meta}</head><body>{body}</body></tt>"#
+<tt xmlns="http://www.w3.org/ns/ttml" xmlns:tts="http://www.w3.org/ns/ttml#styling" xmlns:smpte="http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt" xml:lang="{lang}">
+<head>{meta}</head><body begin="0s" end="1s">{body}</body></tt>"#
         )
     }
 
@@ -2174,7 +2282,7 @@ mod tests {
                 );
             }
             let body =
-                doc("en", Some(RID), "<p>x</p>").replace("<body>", r#"<body xml:lang="fr">"#);
+                doc("en", Some(RID), "<p>x</p>").replace("<body ", r#"<body xml:lang="fr" "#);
             assert_eq!(codes(&body, &en, ed), [code]);
         }
     }
@@ -2607,8 +2715,29 @@ mod tests {
                 "http://www.w3.org/ns/ttml/profile/imsc1.1/image",
                 "ST2067-2:2020:5.4.2/TimedTextImscImageProfileText",
             ),
+            // An IMSC 1.0 Image Profile document is an IMSC 1.1 one too.
+            (
+                St2067_2Edition::V2020,
+                "http://www.w3.org/ns/ttml/profile/imsc1/image",
+                "ST2067-2:2020:5.4.2/TimedTextImscImageProfileText",
+            ),
         ] {
             assert_eq!(imsc_codes(&text, &image(designator), ed), [code]);
+            // The detail names the designator the descriptor has.
+            let detail = check_timed_text_document(
+                text.as_bytes(),
+                &image(designator),
+                Path::new("/tt.mxf"),
+                ed,
+            )
+            .into_iter()
+            .find(|i| i.code == code)
+            .and_then(|i| i.detail)
+            .unwrap_or_default();
+            assert!(
+                detail.ends_with(&format!("NamespaceURI {designator}")),
+                "{detail}"
+            );
             assert!(imsc_codes(&images, &image(designator), ed).is_empty());
             let text_profile = designator.replace("image", "text");
             assert!(imsc_codes(&text, &image(&text_profile), ed).is_empty());
@@ -2807,7 +2936,7 @@ mod tests {
             "<!DOCTYPE tt [<!ENTITY 😀 \"a\"><!ENTITY a、 \"b\"><!ENTITY x‿y \"c\"><!ENTITY e\u{301} \"d\">]>\n<tt ",
             1,
         );
-        let read = read_document(&d, St2067_2Edition::V2020);
+        let read = read_document(&d, St2067_2Edition::V2020, None);
         assert!(read.is_ok(), "{read:?}");
         // White space around '=', single quotes, a byte order mark, a
         // standalone declaration, an xml-stylesheet instruction.
@@ -2841,7 +2970,7 @@ mod tests {
             .iter()
             .all(|c| c.ends_with("/TimedTextResourceIdMissing")));
         // A declaration inside an entity value is not one either.
-        let d = read_document(&with("<!ENTITY a \"<!ENTITY b 'c'>\">"), ed).unwrap();
+        let d = read_document(&with("<!ENTITY a \"<!ENTITY b 'c'>\">"), ed, None).unwrap();
         assert_eq!(
             d.entities.iter().map(String::as_str).collect::<Vec<_>>(),
             ["<!ENTITY a>"]
@@ -2849,7 +2978,7 @@ mod tests {
         // A parameter entity reference is recorded, and may declare what
         // the document references.
         let pe = with("<!ENTITY % p SYSTEM \"p.ent\"> %p;").replace("<p>ab</p>", "<p>&q;</p>");
-        let d = read_document(&pe, ed).unwrap();
+        let d = read_document(&pe, ed, None).unwrap();
         assert!(d.entities.contains("%p;"), "{:?}", d.entities);
         assert!(d.entities.contains("<!ENTITY % p>"), "{:?}", d.entities);
         assert!(d.entities.contains("&q;"), "{:?}", d.entities);
@@ -2861,6 +2990,7 @@ mod tests {
                 1,
             ),
             ed,
+            None,
         )
         .unwrap();
         assert!(d.entities.contains("&q;"));
@@ -2975,5 +3105,680 @@ mod tests {
             referenced_image_ids(b"<tt><p></tt>", St2067_2Edition::V2020),
             None
         );
+    }
+
+    /// smpte:backgroundImage is read in the SMPTE-TT namespace
+    /// (ST 2052-1:2010 Table 3, IMSC 1.0 §6.3, IMSC 1.1 §7.3) and in no
+    /// other.
+    #[test]
+    fn background_images_are_read_in_the_smpte_tt_namespace() {
+        let with_ns = |ns: &str| {
+            format!(
+                r#"<tt xmlns="http://www.w3.org/ns/ttml" xmlns:smpte="{ns}" xml:lang="en"><body><div smpte:backgroundImage="a.png"/></body></tt>"#
+            )
+        };
+        let ids = |d: &str| referenced_image_ids(d.as_bytes(), St2067_2Edition::V2020);
+        let right = with_ns("http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt");
+        assert_eq!(ids(&right).map(|s| s.len()), Some(1));
+        let wrong = with_ns("http://www.smpte-ra.org/schemas/2052-1/2010/smpte");
+        assert_eq!(ids(&wrong), Some(BTreeSet::new()));
+        // Missing resource for the image, in an Image Profile document.
+        let x = named(IMAGE_1_1);
+        assert!(codes(&right, &x, St2067_2Edition::V2020)
+            .contains(&"ST2067-2:2020:5.4.5/TimedTextImageResourceMissing".to_string()));
+        assert!(!codes(&wrong, &x, St2067_2Edition::V2020)
+            .contains(&"ST2067-2:2020:5.4.5/TimedTextImageResourceMissing".to_string()));
+    }
+
+    // ── IMSC attribute checks (IMSC 1.0 under 2016, 1.1 under 2020) ──────
+
+    const TEXT_1_0: &str = "http://www.w3.org/ns/ttml/profile/imsc1/text";
+    const IMAGE_1_0: &str = "http://www.w3.org/ns/ttml/profile/imsc1/image";
+    const TEXT_1_1: &str = "http://www.w3.org/ns/ttml/profile/imsc1.1/text";
+    const IMAGE_1_1: &str = "http://www.w3.org/ns/ttml/profile/imsc1.1/image";
+
+    /// A descriptor naming `designator`.
+    fn named(designator: &str) -> String {
+        regxml("en", &[]).replace(
+            "<ns2:RFC5646LanguageTagList>",
+            &format!(
+                "<ns2:NamespaceURI>{designator}</ns2:NamespaceURI><ns2:RFC5646LanguageTagList>"
+            ),
+        )
+    }
+
+    /// A timed document with `tt_attrs` on tt, `layout` in head and `body`
+    /// in a timed body, with the IMSC, EBU-TT and SMPTE-TT namespaces.
+    fn attrs_doc(tt_attrs: &str, layout: &str, body: &str) -> String {
+        format!(
+            r#"<?xml version="1.0" encoding="UTF-8"?>
+<tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttp="http://www.w3.org/ns/ttml#parameter" xmlns:tts="http://www.w3.org/ns/ttml#styling" xmlns:ittp="http://www.w3.org/ns/ttml/profile/imsc1#parameter" xmlns:itts="http://www.w3.org/ns/ttml/profile/imsc1#styling" xmlns:ebutts="urn:ebu:tt:style" xmlns:smpte="http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt" xml:lang="en" {tt_attrs}>
+<head><metadata><TimedTextResourceID xmlns="http://www.smpte-ra.org/schemas/2067-2/2013">urn:uuid:{RID}</TimedTextResourceID></metadata><layout>{layout}</layout></head>
+<body begin="0s" end="10s">{body}</body></tt>"#
+        )
+    }
+
+    /// The IMSC1 codes of a document.
+    fn imsc1_codes(d: &str, x: &str, ed: St2067_2Edition) -> Vec<String> {
+        codes(d, x, ed)
+            .into_iter()
+            .filter(|c| c.starts_with("IMSC1:"))
+            .collect()
+    }
+
+    #[test]
+    fn a_document_within_the_attribute_rules_is_accepted() {
+        let d = attrs_doc(
+            r#"ittp:aspectRatio="16 9" ittp:progressivelyDecodable="false" ttp:cellResolution="32 15""#,
+            r#"<region xml:id="r1" tts:origin="10% 80%" tts:extent="80% 10%" itts:forcedDisplay="true" ebutts:linePadding="0.5c"/>"#,
+            r#"<div><p region="r1" tts:fontSize="80%" tts:textOutline="black 5%" tts:fontFamily="Arial,proportionalSansSerif">x<span>y</span><br/></p></div>"#,
+        );
+        let font = type5(&NAMESPACE_FONT, "Arial");
+        for (ed, designator) in [
+            (St2067_2Edition::V2016, TEXT_1_0),
+            (St2067_2Edition::V2020, TEXT_1_0),
+            (St2067_2Edition::V2020, TEXT_1_1),
+        ] {
+            let x = named(designator).replace(
+                "</ns1:DCTimedTextDescriptor>",
+                &format!("<ns1:DCTimedTextResourceSubDescriptor><ns2:AncillaryResourceID>urn:uuid:{font}</ns2:AncillaryResourceID><ns2:MIMEType>application/x-font-opentype</ns2:MIMEType></ns1:DCTimedTextResourceSubDescriptor></ns1:DCTimedTextDescriptor>"),
+            );
+            assert!(
+                codes(&d, &x, ed).is_empty(),
+                "{ed:?} {designator}: {:?}",
+                codes(&d, &x, ed)
+            );
+        }
+    }
+
+    /// ST 2067-2:2013 cites SMPTE-TT, so none of the IMSC rules apply.
+    #[test]
+    fn the_attribute_rules_are_not_applied_in_2013() {
+        let d = attrs_doc(
+            r#"ittp:aspectRatio="16:9""#,
+            r#"<region xml:id="r1"/>"#,
+            r#"<div><div><p tts:fontSize="1c" tts:origin="-1em 0%">x</p></div></div>"#,
+        );
+        assert!(imsc1_codes(&d, &named(TEXT_1_0), St2067_2Edition::V2013).is_empty());
+        assert!(imsc1_codes(&d, &named(IMAGE_1_0), St2067_2Edition::V2013).is_empty());
+    }
+
+    /// One case per rule and edition: the code each reports, exactly.
+    #[test]
+    fn each_attribute_rule_is_reported_under_its_edition() {
+        use St2067_2Edition::{V2016, V2020};
+        let p = |a: &str| format!(r#"<div><p {a}>x</p></div>"#);
+        let s = |b: &str| b.to_string();
+        // (edition, designator, tt attributes, layout, body, codes)
+        type Case<'a> = (
+            St2067_2Edition,
+            &'a str,
+            &'a str,
+            &'a str,
+            String,
+            &'a [&'a str],
+        );
+        let cases: Vec<Case> = vec![
+            (
+                V2016,
+                TEXT_1_0,
+                r#"ittp:aspectRatio="4 0""#,
+                "",
+                p(""),
+                &["IMSC1:1.0:6.7.1/AspectRatioInvalid"],
+            ),
+            (
+                V2020,
+                TEXT_1_1,
+                r#"ittp:aspectRatio="16:9""#,
+                "",
+                p(""),
+                &["IMSC1:1.1:7.8.1/AspectRatioInvalid"],
+            ),
+            (
+                V2016,
+                TEXT_1_0,
+                r#"ittp:progressivelyDecodable="TRUE""#,
+                "",
+                p(""),
+                &["IMSC1:1.0:6.7.2/ProgressivelyDecodableInvalid"],
+            ),
+            (
+                V2020,
+                TEXT_1_1,
+                r#"ittp:progressivelyDecodable="1""#,
+                "",
+                p(""),
+                &["IMSC1:1.1:7.8.2/ProgressivelyDecodableInvalid"],
+            ),
+            (
+                V2016,
+                TEXT_1_0,
+                "",
+                "",
+                p(r#"itts:forcedDisplay="True""#),
+                &["IMSC1:1.0:6.7.3/ForcedDisplayInvalid"],
+            ),
+            (
+                V2020,
+                TEXT_1_1,
+                "",
+                "",
+                p(r#"itts:forcedDisplay="yes""#),
+                &["IMSC1:1.1:7.8.3/ForcedDisplayInvalid"],
+            ),
+            // IMSC 1.0 has no ittp:activeArea, itts:fillLineGap or
+            // ttp:displayAspectRatio.
+            (
+                V2016,
+                TEXT_1_0,
+                r#"ittp:activeArea="0% 0% 120% 10%" ittp:aspectRatio="4 3" ttp:displayAspectRatio="4 3""#,
+                "",
+                p(r#"itts:fillLineGap="1""#),
+                &[],
+            ),
+            (
+                V2020,
+                TEXT_1_1,
+                r#"ittp:activeArea="0% 0% 120% 10%""#,
+                "",
+                p(""),
+                &["IMSC1:1.1:7.8.5/ActiveAreaInvalid"],
+            ),
+            (
+                V2020,
+                TEXT_1_1,
+                "",
+                "",
+                p(r#"itts:fillLineGap="1""#),
+                &["IMSC1:1.1:7.8.6/FillLineGapInvalid"],
+            ),
+            (
+                V2020,
+                TEXT_1_1,
+                r#"ittp:aspectRatio="4 3" ttp:displayAspectRatio="4 3""#,
+                "",
+                p(""),
+                &["IMSC1:1.1:7.12.4/AspectRatioWithDisplayAspectRatio"],
+            ),
+            // c units: outside linePadding an error; without
+            // ttp:cellResolution an IMSC 1.0 warning.
+            (
+                V2016,
+                TEXT_1_0,
+                r#"ttp:cellResolution="32 15""#,
+                "",
+                p(r#"tts:fontSize="1c""#),
+                &["IMSC1:1.0:6.11/CellUnitsOutsideLinePadding"],
+            ),
+            (
+                V2016,
+                TEXT_1_0,
+                "",
+                "",
+                p(r#"ebutts:linePadding="0.5c""#),
+                &["IMSC1:1.0:6.11/CellResolutionMissing"],
+            ),
+            (
+                V2020,
+                TEXT_1_1,
+                "",
+                "",
+                p(r#"tts:fontSize="1c" ebutts:linePadding="0.5c""#),
+                &["IMSC1:1.1:7.12.8/CellUnitsOutsideLinePadding"],
+            ),
+            // Negative lengths: none in IMSC 1.0 (either profile); IMSC 1.1
+            // allows them in textShadow (Text) and disparity.
+            (
+                V2016,
+                TEXT_1_0,
+                "",
+                "",
+                p(r#"tts:padding="-5%""#),
+                &["IMSC1:1.0:6.11/NegativeLength"],
+            ),
+            (
+                V2016,
+                IMAGE_1_0,
+                "",
+                "",
+                s(r#"<div tts:padding="-5%"/>"#),
+                &["IMSC1:1.0:6.11/NegativeLength"],
+            ),
+            (
+                V2020,
+                TEXT_1_1,
+                "",
+                "",
+                p(r#"tts:padding="-5%" tts:textShadow="-1% 1%" tts:disparity="-1%""#),
+                &["IMSC1:1.1:8.4.5/NegativeLength"],
+            ),
+            (V2020, TEXT_1_1, "", "", p(r#"tts:padding="-0%""#), &[]),
+            (
+                V2020,
+                IMAGE_1_1,
+                "",
+                "",
+                s(r#"<div tts:padding="-5%" tts:disparity="-1%"/>"#),
+                &["IMSC1:1.1:9.4.3/ImageProfileNegativeLength"],
+            ),
+            // Origin and position (Text Profile).
+            (
+                V2016,
+                TEXT_1_0,
+                "",
+                "",
+                p(r#"tts:origin="1em 1em""#),
+                &["IMSC1:1.0:7.4/OriginUnits"],
+            ),
+            (
+                V2020,
+                TEXT_1_1,
+                "",
+                "",
+                p(r#"tts:origin="10rw 10%""#),
+                &["IMSC1:1.1:8.4.7/OriginUnits"],
+            ),
+            // auto, the initial value, has no units to judge.
+            (V2016, TEXT_1_0, "", "", p(r#"tts:origin=" auto ""#), &[]),
+            (V2020, TEXT_1_1, "", "", p(r#"tts:origin="auto""#), &[]),
+            (
+                V2020,
+                TEXT_1_1,
+                "",
+                "",
+                p(r#"tts:origin="auto 10%""#),
+                &["IMSC1:1.1:8.4.7/OriginUnits"],
+            ),
+            (
+                V2020,
+                TEXT_1_1,
+                "",
+                "",
+                p(r#"tts:origin="10% 10%" tts:position="center""#),
+                &["IMSC1:1.1:8.4.7/OriginWithPosition"],
+            ),
+            (
+                V2020,
+                TEXT_1_1,
+                "",
+                "",
+                p(r#"tts:position="left 2em top 10%""#),
+                &["IMSC1:1.1:8.4.8/PositionUnits"],
+            ),
+            (
+                V2020,
+                TEXT_1_1,
+                "",
+                "",
+                p(r#"tts:position="10rh 10%""#),
+                &["IMSC1:1.1:7.12.9/RootContainerUnitsWrongAxis"],
+            ),
+            (
+                V2020,
+                TEXT_1_1,
+                "",
+                r#"<region xml:id="r1" tts:extent="80% 10rw"/>"#,
+                p(""),
+                &["IMSC1:1.1:7.12.9/RootContainerUnitsWrongAxis"],
+            ),
+            // Each part of tts:extent on its own axis, also next to a
+            // keyword.
+            (
+                V2020,
+                TEXT_1_1,
+                "",
+                "",
+                p(r#"tts:extent="fitContent 10rw""#),
+                &["IMSC1:1.1:7.12.9/RootContainerUnitsWrongAxis"],
+            ),
+            (
+                V2020,
+                TEXT_1_1,
+                "",
+                "",
+                p(r#"tts:extent="10rh auto""#),
+                &["IMSC1:1.1:7.12.9/RootContainerUnitsWrongAxis"],
+            ),
+            (
+                V2020,
+                TEXT_1_1,
+                "",
+                "",
+                p(r#"tts:extent="10rw fitContent""#),
+                &[],
+            ),
+            (
+                V2020,
+                TEXT_1_1,
+                "",
+                "",
+                p(r#"tts:textShadow="1% 1% rgb(1,2,3), 1% 1%, 1% 1%, 1% 1%, 1% 1%""#),
+                &["IMSC1:1.1:8.4.11/TextShadowTooMany"],
+            ),
+            (
+                V2020,
+                TEXT_1_1,
+                "",
+                "",
+                p(r#"tts:textShadow="1% 1% rgb(1,2,3), 1% 1%, 1% 1%, 1% 1%""#),
+                &[],
+            ),
+            (
+                V2020,
+                TEXT_1_1,
+                "",
+                "",
+                p(r#"tts:fontFamily="monospaceSerif, proportionalSansSerif""#),
+                &["IMSC1:1.1:8.4.4/FontFamilyWhiteSpace"],
+            ),
+            // Region extents.
+            (
+                V2016,
+                TEXT_1_0,
+                "",
+                r#"<region xml:id="r1"/>"#,
+                p(""),
+                &["IMSC1:1.0:7.4/RegionExtent"],
+            ),
+            (
+                V2016,
+                TEXT_1_0,
+                "",
+                r#"<region xml:id="r1" tts:extent="10rw 10rh"/>"#,
+                p(""),
+                &["IMSC1:1.0:7.4/RegionExtent"],
+            ),
+            (
+                V2020,
+                TEXT_1_1,
+                "",
+                r#"<region xml:id="r1" tts:extent="auto"/>"#,
+                p(""),
+                &["IMSC1:1.1:8.4.2/RegionExtent"],
+            ),
+            (
+                V2020,
+                TEXT_1_1,
+                "",
+                r#"<region xml:id="r1" tts:extent="80rw 10rh"/>"#,
+                p(""),
+                &[],
+            ),
+            (
+                V2016,
+                IMAGE_1_0,
+                r#"tts:extent="1920px 1080px""#,
+                r#"<region xml:id="r1" tts:extent="50% 10px"/>"#,
+                s("<div/>"),
+                &["IMSC1:1.0:8.4/ImageProfileRegionExtent"],
+            ),
+            (
+                V2020,
+                IMAGE_1_1,
+                "",
+                r#"<region xml:id="r1"/>"#,
+                s("<div/>"),
+                &["IMSC1:1.1:9.4.2/ImageProfileRegionExtent"],
+            ),
+            // Text Profile documents use no images.
+            (
+                V2016,
+                TEXT_1_0,
+                "",
+                "",
+                s(r##"<div smpte:backgroundImage="#i1"/>"##),
+                &["IMSC1:1.0:7.4/TextProfileImage"],
+            ),
+            (
+                V2020,
+                TEXT_1_1,
+                "",
+                "",
+                s(
+                    r#"<div><smpte:image imagetype="PNG" encoding="Base64">AAAA</smpte:image></div>"#,
+                ),
+                &["IMSC1:1.1:6/TextProfileImage"],
+            ),
+            (
+                V2020,
+                TEXT_1_1,
+                "",
+                "",
+                s(r#"<div><image src="data:image/png;base64,AAAA" type="image/png"/></div>"#),
+                &["IMSC1:1.1:6/TextProfileImage"],
+            ),
+            // The TTML2 image element is not IMSC 1.0 vocabulary.
+            (
+                V2016,
+                TEXT_1_0,
+                "",
+                "",
+                s(r#"<div><image src="data:," type="image/png"/></div>"#),
+                &[],
+            ),
+            // Anamorphic font sizes and blurred outlines: the IMSC 1.0 Text
+            // Profile, all of IMSC 1.1.
+            (
+                V2016,
+                TEXT_1_0,
+                "",
+                "",
+                p(r#"tts:fontSize="80% 100%""#),
+                &["IMSC1:1.0:7.4/AnamorphicFontSize"],
+            ),
+            (
+                V2016,
+                TEXT_1_0,
+                "",
+                "",
+                p(r#"tts:fontSize="80%" tts:textOutline="black 5%""#),
+                &[],
+            ),
+            // TTML1 D.1.32 and D.1.89: two lengths are anamorphic even when
+            // equal (also when written differently), and a blur radius of
+            // zero is still a blur radius.
+            (
+                V2016,
+                TEXT_1_0,
+                "",
+                "",
+                p(r#"tts:fontSize="80% 80%" tts:textOutline="black 5% 0%""#),
+                &[
+                    "IMSC1:1.0:7.4/AnamorphicFontSize",
+                    "IMSC1:1.0:7.4/BlurredTextOutline",
+                ],
+            ),
+            (
+                V2020,
+                TEXT_1_1,
+                "",
+                "",
+                p(r#"tts:fontSize="40% 40.0%""#),
+                &["IMSC1:1.1:6/AnamorphicFontSize"],
+            ),
+            (
+                V2020,
+                IMAGE_1_1,
+                "",
+                "",
+                s(r#"<div tts:fontSize="80% 100%"/>"#),
+                &["IMSC1:1.1:6/AnamorphicFontSize"],
+            ),
+            (
+                V2016,
+                TEXT_1_0,
+                "",
+                "",
+                p(r#"tts:textOutline="black 5% 2%""#),
+                &["IMSC1:1.0:7.4/BlurredTextOutline"],
+            ),
+            (
+                V2020,
+                TEXT_1_1,
+                "",
+                "",
+                p(r#"tts:textOutline="rgb(0,0,0) 5% 2%""#),
+                &["IMSC1:1.1:6/BlurredTextOutline"],
+            ),
+            // Image Profile structure.
+            (
+                V2016,
+                IMAGE_1_0,
+                "",
+                "",
+                s("<div><div/></div>"),
+                &["IMSC1:1.0:8.4/ImageProfileNestedDiv"],
+            ),
+            (
+                V2020,
+                IMAGE_1_1,
+                "",
+                "",
+                s("<div><div/></div>"),
+                &["IMSC1:1.1:6/ImageProfileNestedDiv"],
+            ),
+            (
+                V2020,
+                TEXT_1_1,
+                "",
+                "",
+                s("<div><div><p>x</p></div></div>"),
+                &[],
+            ),
+            (
+                V2016,
+                IMAGE_1_0,
+                "",
+                "",
+                s(r#"<div smpte:backgroundImageVertical="top"/>"#),
+                &["IMSC1:1.0:8.4/BackgroundImageHorizontalVertical"],
+            ),
+            (
+                V2020,
+                IMAGE_1_1,
+                "",
+                "",
+                s(r#"<div smpte:backgroundImageHorizontal="left"/>"#),
+                &["IMSC1:1.1:9.4.5.2/BackgroundImageHorizontalVertical"],
+            ),
+            (
+                V2016,
+                IMAGE_1_0,
+                "",
+                "",
+                s(
+                    r#"<div><smpte:image imagetype="PNG" encoding="Base64">AAAA</smpte:image></div>"#,
+                ),
+                &["IMSC1:1.0:8.4/SmpteImageElement"],
+            ),
+            (
+                V2020,
+                IMAGE_1_1,
+                "",
+                "",
+                s(
+                    r#"<div><smpte:image imagetype="PNG" encoding="Base64">AAAA</smpte:image></div>"#,
+                ),
+                &["IMSC1:1.1:9.4.5.3/SmpteImageElement"],
+            ),
+            // A descriptor naming another profile: only the common rules.
+            (
+                V2020,
+                "http://example.com/superset",
+                "",
+                r#"<region xml:id="r1"/>"#,
+                s("<div><div/></div>"),
+                &[],
+            ),
+        ];
+        for (ed, designator, tt_attrs, layout, body, expected) in cases {
+            let d = attrs_doc(tt_attrs, layout, &body);
+            assert_eq!(
+                imsc1_codes(&d, &named(designator), ed),
+                expected,
+                "{ed:?} {designator} {tt_attrs} {layout} {body}"
+            );
+        }
+    }
+
+    /// Timing: the body of these documents carries no timing.
+    #[test]
+    fn untimed_content_and_mixed_time_syntax_are_warnings() {
+        use St2067_2Edition::{V2016, V2020};
+        let doc = |body: &str| {
+            attrs_doc("", "", body).replace(r#"<body begin="0s" end="10s">"#, "<body>")
+        };
+        let found = |d: &str, designator: &str, ed| {
+            check_timed_text_document(d.as_bytes(), &named(designator), Path::new("/tt.mxf"), ed)
+                .into_iter()
+                .filter(|i| i.code.starts_with("IMSC1:"))
+                .collect::<Vec<_>>()
+        };
+        let codes_of = |d: &str, ed| {
+            found(d, TEXT_1_0, ed)
+                .into_iter()
+                .map(|i| (i.code, i.severity))
+                .collect::<Vec<_>>()
+        };
+        let w = crate::diagnostics::Severity::Warning;
+        // begin and dur: timed in IMSC 1.1, not in IMSC 1.0 (end asked).
+        let dur = doc(r#"<div><p begin="0s" dur="1s">x</p></div>"#);
+        assert_eq!(
+            codes_of(&dur, V2016),
+            [("IMSC1:1.0:6.11/ContentNotTimed".to_string(), w)]
+        );
+        assert!(codes_of(&dur, V2020).is_empty());
+        // begin on the div, end on the p.
+        let split = doc(r#"<div begin="0s"><p end="1s">x<span>y</span></p></div>"#);
+        assert!(codes_of(&split, V2016).is_empty());
+        // No begin anywhere: text, a br and an image count as content,
+        // white space does not.
+        let untimed = doc(
+            r#"<div> <p end="1s">x</p><p end="1s"><br/></p><div end="1s" smpte:backgroundImage="a.png"/></div>"#,
+        );
+        let timed = found(&untimed, TEXT_1_1, V2020)
+            .into_iter()
+            .filter(|i| i.code == "IMSC1:1.1:7.12.13/ContentNotTimed")
+            .collect::<Vec<_>>();
+        assert_eq!(timed.len(), 1);
+        let detail = timed[0].detail.as_deref().unwrap_or_default();
+        assert_eq!(detail.matches("line 4").count(), 3, "{detail}");
+        assert!(detail.contains("<p end=\"1s\">"), "{detail}");
+        // Clock and offset times (IMSC 1.0 only).
+        let mixed = doc(r#"<div begin="00:00:00:00" end="10s"><p>x</p></div>"#);
+        assert_eq!(
+            codes_of(&mixed, V2016),
+            [("IMSC1:1.0:6.11/MixedTimeExpressions".to_string(), w)]
+        );
+        assert!(codes_of(&mixed, V2020).is_empty());
+    }
+
+    /// A finding names at most five places and how many more there are; a
+    /// c unit in tts:origin is reported once, as a c unit.
+    #[test]
+    fn attribute_findings_are_bounded_and_not_reported_twice() {
+        let regions: String = (0..12)
+            .map(|i| format!(r#"<region xml:id="r{i}"/>"#))
+            .collect();
+        let d = attrs_doc("", &regions, r#"<div><p tts:origin="1c 1c">x</p></div>"#);
+        let found = check_timed_text_document(
+            d.as_bytes(),
+            &named(TEXT_1_1),
+            Path::new("/tt.mxf"),
+            St2067_2Edition::V2020,
+        );
+        let codes: Vec<&str> = found.iter().map(|i| i.code.as_str()).collect();
+        assert_eq!(
+            codes,
+            [
+                "IMSC1:1.1:7.12.8/CellUnitsOutsideLinePadding",
+                "IMSC1:1.1:8.4.2/RegionExtent"
+            ]
+        );
+        let detail = found[1].detail.as_deref().unwrap_or_default();
+        assert_eq!(detail.matches("has no tts:extent").count(), 5, "{detail}");
+        assert!(detail.ends_with("(and 7 more; 12 in all)"), "{detail}");
+        assert!(detail.contains("line 3, column "), "{detail}");
     }
 }

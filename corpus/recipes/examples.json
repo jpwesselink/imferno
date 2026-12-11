@@ -10905,10 +10905,10 @@
         "severity": "Error"
       },
       "kind": "mutation",
-      "name": "mutations/st2067-2-2016/timed-text-image-png-bad-crc",
+      "name": "mutations/st2067-2-2016/timed-text-image-not-png-bad-crc",
       "rule": "The format of each image resource of a timed text Track File shall be PNG as specified in SMPTE ST 2052-1 (2013, 2016 §5.4.5).",
       "standard": "ST 2067-2:2016",
-      "title": "Timed text image not PNG (changed: timed_text_resource, preset app2v2016-base)"
+      "title": "Timed text image not PNG (changed: bad crc)"
     },
     {
       "base": "presets/app2v2016-base",
@@ -10918,10 +10918,10 @@
         "severity": "Error"
       },
       "kind": "mutation",
-      "name": "mutations/st2067-2-2016/timed-text-image-png-truncated-idat",
+      "name": "mutations/st2067-2-2016/timed-text-image-not-png-truncated-idat",
       "rule": "The format of each image resource of a timed text Track File shall be PNG as specified in SMPTE ST 2052-1 (2013, 2016 §5.4.5).",
       "standard": "ST 2067-2:2016",
-      "title": "Timed text image not PNG (changed: timed_text_resource, preset app2v2016-base)"
+      "title": "Timed text image not PNG (changed: truncated idat)"
     },
     {
       "base": "presets/app2v2016-base",
@@ -10931,10 +10931,10 @@
         "severity": "Error"
       },
       "kind": "mutation",
-      "name": "mutations/st2067-2-2016/timed-text-image-png-bad-ihdr",
+      "name": "mutations/st2067-2-2016/timed-text-image-not-png-bad-ihdr",
       "rule": "The format of each image resource of a timed text Track File shall be PNG as specified in SMPTE ST 2052-1 (2013, 2016 §5.4.5).",
       "standard": "ST 2067-2:2016",
-      "title": "Timed text image not PNG (changed: timed_text_resource, preset app2v2016-base)"
+      "title": "Timed text image not PNG (changed: bad ihdr)"
     },
     {
       "base": "presets/app2v2013-base",
@@ -10944,7 +10944,7 @@
         "severity": "Error"
       },
       "kind": "mutation",
-      "name": "mutations/st2067-2-2013/timed-text-image-png-bad-crc",
+      "name": "mutations/st2067-2-2013/timed-text-image-not-png-bad-crc",
       "rule": "The format of each image resource of a timed text Track File shall be PNG as specified in SMPTE ST 2052-1 (2013, 2016 §5.4.5).",
       "standard": "ST 2067-2:2013",
       "title": "Timed text image not PNG"

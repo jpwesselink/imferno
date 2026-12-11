@@ -105,6 +105,10 @@
     {
       "label": "#223 fix/iab-2026-partitions",
       "path": "/pr-223/"
+    },
+    {
+      "label": "#273 fix/hostile-debug-limit",
+      "path": "/pr-273/"
     }
   ],
   "latest": "/v3.0.1/"

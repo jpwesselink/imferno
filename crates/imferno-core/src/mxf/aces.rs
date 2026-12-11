@@ -18,6 +18,7 @@ use crate::catalogue::st2067_50::{self, St2067_50Edition};
 use crate::diagnostics::rule::{Edition, Rule};
 use crate::diagnostics::{Location, ValidationIssue};
 use crate::mxf::partitions::GenericStream;
+use crate::mxf::png;
 
 /// Whether `regxml` (the header metadata of a Track File) describes ACES
 /// essence: an essence container label of ST 2065-5 (0d010301.0219).
@@ -248,7 +249,7 @@ impl Resource<'_, '_> {
 }
 
 fn format_of(b: &[u8]) -> Format {
-    if b.starts_with(&[0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a]) {
+    if b.starts_with(&png::SIGNATURE) {
         Format::Png
     } else if b.starts_with(b"MM\0*") {
         Format::TiffBig
@@ -260,26 +261,39 @@ fn format_of(b: &[u8]) -> Format {
 }
 
 /// Annex B Table 22 on a PNG resource: what is wrong, if anything. The
-/// chunk headers and the IHDR data are read; the image data is skipped.
+/// chunk headers and the IHDR data are read ([`png::chunk_header`],
+/// [`png::Ihdr`]); the image data is skipped, and the rest of what
+/// ISO 15948 asks of a PNG file (CRCs, chunk order, the image data, which
+/// [`png::problems`] checks for timed text) is not reported here.
 fn png_problems(b: &mut Resource) -> Vec<String> {
     let mut out = Vec::new();
     let mut pos = 8u64;
     let mut first = true;
     for _ in 0..MAX_PNG_CHUNKS {
-        let Some(head) = b.get(pos, 8) else { break };
-        let len = u32::from_be_bytes([head[0], head[1], head[2], head[3]]);
-        let kind = &head[4..8];
+        let Some((len, kind)) = b.get(pos, 8).as_deref().and_then(png::chunk_header) else {
+            break;
+        };
+        let kind = &kind[..];
         if first {
-            match (kind, b.get(pos + 8, 13)) {
-                (b"IHDR", Some(d)) if len >= 13 => {
-                    if d[8] != 16 {
-                        out.push(format!("IHDR bit depth {} (16 required)", d[8]));
+            match (
+                kind,
+                b.get(pos + 8, 13).as_deref().and_then(png::Ihdr::parse),
+            ) {
+                (b"IHDR", Some(h)) if len >= 13 => {
+                    if h.bit_depth != 16 {
+                        out.push(format!("IHDR bit depth {} (16 required)", h.bit_depth));
                     }
-                    if !matches!(d[9], 2 | 6) {
-                        out.push(format!("IHDR colour type {} (2 or 6 required)", d[9]));
+                    if !matches!(h.colour_type, 2 | 6) {
+                        out.push(format!(
+                            "IHDR colour type {} (2 or 6 required)",
+                            h.colour_type
+                        ));
                     }
-                    if d[12] != 0 {
-                        out.push(format!("IHDR interlace method {} (0 required)", d[12]));
+                    if h.interlace != 0 {
+                        out.push(format!(
+                            "IHDR interlace method {} (0 required)",
+                            h.interlace
+                        ));
                     }
                 }
                 _ => {

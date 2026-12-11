@@ -79,6 +79,9 @@ pub mod outline;
 pub mod partitions;
 /// The byte offset of a finding about a header metadata set.
 pub(crate) mod places;
+/// PNG datastreams (ISO/IEC 15948): the chunk layout, the image header
+/// and a conformance check of a whole datastream.
+pub mod png;
 /// ST 2067-203 / ST 2067-204 Track File rules (MGA S-ADM and ADM audio)
 /// applied against RegXML.
 pub mod sadm_track_file;

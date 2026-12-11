@@ -10726,7 +10726,109 @@
               "category": "Subtitle",
               "code": "IMSC1:1.0:8.3/ImagePixelsNotSquare",
               "defaultSeverity": "error",
-              "description": "If a pHYs chunk is present in the PNG datastream an image references, it shall indicate square pixels (IMSC 1.0 §8.3, IMSC 1.1 §9.3)."
+              "description": "A PNG image the document references has square pixels, whenever its pHYs chunk gives a pixel shape at all (IMSC 1.0 §8.3, IMSC 1.1 §9.3)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.0:6.7.1/AspectRatioInvalid",
+              "defaultSeverity": "error",
+              "description": "An ittp:aspectRatio value is two whole numbers, numerator then denominator, and neither may be zero (IMSC 1.0 §6.7.1, IMSC 1.1 §7.8.1)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.0:6.7.2/ProgressivelyDecodableInvalid",
+              "defaultSeverity": "error",
+              "description": "The only values ittp:progressivelyDecodable can take are \"true\" and \"false\" (IMSC 1.0 §6.7.2, IMSC 1.1 §7.8.2)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.0:6.7.3/ForcedDisplayInvalid",
+              "defaultSeverity": "error",
+              "description": "The only values itts:forcedDisplay can take are \"true\" and \"false\" (IMSC 1.0 §6.7.3, IMSC 1.1 §7.8.3)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.0:6.11/CellUnitsOutsideLinePadding",
+              "defaultSeverity": "error",
+              "description": "The c (cell) unit is allowed in ebutts:linePadding only; no other length may use it (IMSC 1.0 §6.11 #length-cell, IMSC 1.1 §7.12.8)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.0:6.11/CellResolutionMissing",
+              "defaultSeverity": "warn",
+              "description": "A document that uses c (cell) units ought to set ttp:cellResolution on its tt element (IMSC 1.0 §6.11 #cellResolution)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.0:6.11/NegativeLength",
+              "defaultSeverity": "error",
+              "description": "IMSC 1.0 allows no length below zero (§6.11 #length-negative); the IMSC 1.1 Text Profile allows one in tts:disparity and tts:textShadow only (§8.4.5)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.0:7.4/OriginUnits",
+              "defaultSeverity": "error",
+              "description": "In the Text Profile, the lengths of tts:origin are in px or % only (IMSC 1.0 §7.4, which also rules out em by name; IMSC 1.1 §8.4.7)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.0:7.4/RegionExtent",
+              "defaultSeverity": "error",
+              "description": "In the Text Profile, each region element carries its own tts:extent, in px or % (IMSC 1.0 §7.4), and under IMSC 1.1 also in rw or rh (§8.4.2)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.0:8.4/ImageProfileRegionExtent",
+              "defaultSeverity": "error",
+              "description": "In the Image Profile, each region element carries its own tts:extent, in px (IMSC 1.0 §8.4 #extent-region, IMSC 1.1 §9.4.2)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.0:7.4/TextProfileImage",
+              "defaultSeverity": "error",
+              "description": "A Text Profile document holds no images: none of the SMPTE-TT #image vocabulary (IMSC 1.0 §7.4, IMSC 1.1 §6), and under IMSC 1.1 no TTML image element either (#image, #image-png, #extent-image, #visibility-image; §6)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.0:7.4/AnamorphicFontSize",
+              "defaultSeverity": "error",
+              "description": "A tts:fontSize of two lengths (#fontSize-anamorphic) is ruled out by the IMSC 1.0 Text Profile (§7.4) and, as its feature table leaves it out, by all of IMSC 1.1 (§6)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.0:7.4/BlurredTextOutline",
+              "defaultSeverity": "error",
+              "description": "A tts:textOutline with a blur radius (#textOutline-blurred) is ruled out by the IMSC 1.0 Text Profile (§7.4) and, as its feature table leaves it out, by all of IMSC 1.1 (§6)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.0:8.4/ImageProfileNestedDiv",
+              "defaultSeverity": "error",
+              "description": "An Image Profile document keeps its div elements flat: none sits inside another (#nested-div; IMSC 1.0 §8.4, IMSC 1.1 §6)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.0:8.4/BackgroundImageHorizontalVertical",
+              "defaultSeverity": "error",
+              "description": "An Image Profile document places its images without smpte:backgroundImageHorizontal or smpte:backgroundImageVertical (IMSC 1.0 §8.4, IMSC 1.1 §9.4.5.2)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.0:8.4/SmpteImageElement",
+              "defaultSeverity": "error",
+              "description": "An Image Profile document does not embed images with the smpte:image element (IMSC 1.0 §8.4, IMSC 1.1 §9.4.5.3)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.0:6.11/MixedTimeExpressions",
+              "defaultSeverity": "warn",
+              "description": "A document ought to write all its times one way: only clock times or only offset times (IMSC 1.0 §6.11 #timing)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.0:6.11/ContentNotTimed",
+              "defaultSeverity": "warn",
+              "description": "Text, line breaks and background images ought to be timed by begin and end on their own element or one above it (IMSC 1.0 §6.11); IMSC 1.1 accepts dur in place of end (§7.12.13)."
             }
           ],
           "title": "1.0"
@@ -10749,13 +10851,157 @@
               "category": "Subtitle",
               "code": "IMSC1:1.1:9.4.5.1/ImageNotPng",
               "defaultSeverity": "error",
-              "description": "smpte:backgroundImage, and the src of an image element, shall reference an image resource that is a PNG datastream (IMSC 1.1 §9.4.5.1, and the TTML #image feature clause for the image element, with the image resources of IMSC 1.1 §9.3)."
+              "description": "The images smpte:backgroundImage and the src of an image element point to are PNG datastreams (IMSC 1.1 §9.4.5.1, and the TTML #image feature clause for the image element, with the image resources of IMSC 1.1 §9.3)."
             },
             {
               "category": "Subtitle",
               "code": "IMSC1:1.1:9.3/ImagePixelsNotSquare",
               "defaultSeverity": "error",
-              "description": "If a pHYs chunk is present in the PNG datastream an image references, it shall indicate square pixels (IMSC 1.0 §8.3, IMSC 1.1 §9.3)."
+              "description": "A PNG image the document references has square pixels, whenever its pHYs chunk gives a pixel shape at all (IMSC 1.0 §8.3, IMSC 1.1 §9.3)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.1:7.8.1/AspectRatioInvalid",
+              "defaultSeverity": "error",
+              "description": "An ittp:aspectRatio value is two whole numbers, numerator then denominator, and neither may be zero (IMSC 1.0 §6.7.1, IMSC 1.1 §7.8.1)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.1:7.8.2/ProgressivelyDecodableInvalid",
+              "defaultSeverity": "error",
+              "description": "The only values ittp:progressivelyDecodable can take are \"true\" and \"false\" (IMSC 1.0 §6.7.2, IMSC 1.1 §7.8.2)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.1:7.8.3/ForcedDisplayInvalid",
+              "defaultSeverity": "error",
+              "description": "The only values itts:forcedDisplay can take are \"true\" and \"false\" (IMSC 1.0 §6.7.3, IMSC 1.1 §7.8.3)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.1:7.8.5/ActiveAreaInvalid",
+              "defaultSeverity": "error",
+              "description": "An ittp:activeArea value is four percentages between 0% and 100%: the left and top offsets, then the width and height (IMSC 1.1 §7.8.5)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.1:7.8.6/FillLineGapInvalid",
+              "defaultSeverity": "error",
+              "description": "The only values itts:fillLineGap can take are \"true\" and \"false\" (IMSC 1.1 §7.8.6)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.1:7.12.4/AspectRatioWithDisplayAspectRatio",
+              "defaultSeverity": "error",
+              "description": "A document may use ittp:aspectRatio or ttp:displayAspectRatio, but not both (IMSC 1.1 §7.12.4, which the clause after it repeats from the other side)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.1:7.12.8/CellUnitsOutsideLinePadding",
+              "defaultSeverity": "error",
+              "description": "The c (cell) unit is allowed in ebutts:linePadding only; no other length may use it (IMSC 1.0 §6.11 #length-cell, IMSC 1.1 §7.12.8)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.1:8.4.5/NegativeLength",
+              "defaultSeverity": "error",
+              "description": "IMSC 1.0 allows no length below zero (§6.11 #length-negative); the IMSC 1.1 Text Profile allows one in tts:disparity and tts:textShadow only (§8.4.5)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.1:9.4.3/ImageProfileNegativeLength",
+              "defaultSeverity": "error",
+              "description": "In the IMSC 1.1 Image Profile, tts:disparity is the only attribute that may take a length below zero (§9.4.3)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.1:8.4.7/OriginUnits",
+              "defaultSeverity": "error",
+              "description": "In the Text Profile, the lengths of tts:origin are in px or % only (IMSC 1.0 §7.4, which also rules out em by name; IMSC 1.1 §8.4.7)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.1:8.4.7/OriginWithPosition",
+              "defaultSeverity": "error",
+              "description": "In the IMSC 1.1 Text Profile, a document may use tts:origin or tts:position, but not both (§8.4.7, which the clause after it repeats from the other side)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.1:8.4.8/PositionUnits",
+              "defaultSeverity": "error",
+              "description": "In the IMSC 1.1 Text Profile, the lengths of tts:position are in px, %, rw or rh only (§8.4.8)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.1:7.12.9/RootContainerUnitsWrongAxis",
+              "defaultSeverity": "error",
+              "description": "On tts:extent and tts:position, rw goes with widths and horizontal offsets and rh with heights and vertical offsets, never the other way round (IMSC 1.1 §7.12.9)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.1:8.4.11/TextShadowTooMany",
+              "defaultSeverity": "error",
+              "description": "In the IMSC 1.1 Text Profile, a tts:textShadow lists at most 4 shadows (§8.4.11)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.1:8.4.4/FontFamilyWhiteSpace",
+              "defaultSeverity": "warn",
+              "description": "In the IMSC 1.1 Text Profile, the family names of tts:fontFamily ought to be separated by bare commas, with no spaces or tabs around them (§8.4.4)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.1:8.4.2/RegionExtent",
+              "defaultSeverity": "error",
+              "description": "In the Text Profile, each region element carries its own tts:extent, in px or % (IMSC 1.0 §7.4), and under IMSC 1.1 also in rw or rh (§8.4.2)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.1:9.4.2/ImageProfileRegionExtent",
+              "defaultSeverity": "error",
+              "description": "In the Image Profile, each region element carries its own tts:extent, in px (IMSC 1.0 §8.4 #extent-region, IMSC 1.1 §9.4.2)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.1:6/TextProfileImage",
+              "defaultSeverity": "error",
+              "description": "A Text Profile document holds no images: none of the SMPTE-TT #image vocabulary (IMSC 1.0 §7.4, IMSC 1.1 §6), and under IMSC 1.1 no TTML image element either (#image, #image-png, #extent-image, #visibility-image; §6)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.1:6/AnamorphicFontSize",
+              "defaultSeverity": "error",
+              "description": "A tts:fontSize of two lengths (#fontSize-anamorphic) is ruled out by the IMSC 1.0 Text Profile (§7.4) and, as its feature table leaves it out, by all of IMSC 1.1 (§6)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.1:6/BlurredTextOutline",
+              "defaultSeverity": "error",
+              "description": "A tts:textOutline with a blur radius (#textOutline-blurred) is ruled out by the IMSC 1.0 Text Profile (§7.4) and, as its feature table leaves it out, by all of IMSC 1.1 (§6)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.1:6/ImageProfileNestedDiv",
+              "defaultSeverity": "error",
+              "description": "An Image Profile document keeps its div elements flat: none sits inside another (#nested-div; IMSC 1.0 §8.4, IMSC 1.1 §6)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.1:9.4.5.2/BackgroundImageHorizontalVertical",
+              "defaultSeverity": "error",
+              "description": "An Image Profile document places its images without smpte:backgroundImageHorizontal or smpte:backgroundImageVertical (IMSC 1.0 §8.4, IMSC 1.1 §9.4.5.2)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.1:9.4.5.3/SmpteImageElement",
+              "defaultSeverity": "error",
+              "description": "An Image Profile document does not embed images with the smpte:image element (IMSC 1.0 §8.4, IMSC 1.1 §9.4.5.3)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.1:7.12.13/ContentNotTimed",
+              "defaultSeverity": "warn",
+              "description": "Text, line breaks and background images ought to be timed by begin and end on their own element or one above it (IMSC 1.0 §6.11); IMSC 1.1 accepts dur in place of end (§7.12.13)."
             }
           ],
           "title": "1.1"

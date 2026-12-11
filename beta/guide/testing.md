@@ -19,10 +19,10 @@ one row in a traceability matrix: standard, edition, clause, requirement, the
 rules that check it, and the tests of those rules.
 
 - 6148 requirement rows, for 48 editions of 25 standards.
-- 1227 requirements are checked by rules. For 1093 of them, each of
+- 1244 requirements are checked by rules. For 1110 of them, each of
   their rules has a test that asserts the rule fires. A test that only shows a
   rule stays silent does not count.
-- 779 of the 828 rules have such a test. The rest are listed in
+- 805 of the 854 rules have such a test. The rest are listed in
   `xtask/known-untested.txt`, which may only shrink.
 
 The counts are per edition: a test that names a rule in another edition does
@@ -53,7 +53,7 @@ under `test-data/generated/`; the last part of the name is enough when no
 other case ends the same way. The package's README and CPL Annotation carry the
 case name, the recipe hash and the builder format, so they say which recipe
 made the bytes. The same recipe and builder format give the same bytes: the
-802 recipes are committed with the SHA-256 of each
+843 recipes are committed with the SHA-256 of each
 package's files, and a test fails when those bytes change while the recipe
 and the builder format did not.
 
@@ -134,10 +134,10 @@ thing and must give exactly the findings expected.
 
 
 
-**One fault, one rule.** 727 rule cases each start from the
+**One fault, one rule.** 768 rule cases each start from the
 `app2e2020-base` preset and change exactly one thing. Each must raise exactly its
-rule, with its severity, and nothing else. 678 of the 828
-checks have such a sample package (711 of the 1838 rule codes,
+rule, with its severity, and nothing else. 704 of the 854
+checks have such a sample package (752 of the 1879 rule codes,
 counting each edition of a check separately). More are added with every
 release: first the checks on CPL, Packing List and Asset Map XML, then the
 MXF header metadata items, then the package kinds the builder cannot make yet.
@@ -168,7 +168,7 @@ The Rules section of each standard's page links the package, for example
 | [SMPTE ST 2067-101 — OPL Common Image Definitions and Macros](/imferno/beta/reference/requirements/st2067-101#rules) | 12 | 6 |
 | [SMPTE ST 2067-102 — Common Image Pixel Color Schemes](/imferno/beta/reference/requirements/st2067-102#rules) | 4 | 2 |
 | [SMPTE ST 2067-103 — OPL Common Audio Definition and Macros](/imferno/beta/reference/requirements/st2067-103#rules) | 6 | 3 |
-| [W3C IMSC1 — TTML Profiles for Internet Media Subtitles and Captions](/imferno/beta/reference/requirements/w3c-imsc1#rules) | 6 | 6 |
+| [W3C IMSC1 — TTML Profiles for Internet Media Subtitles and Captions](/imferno/beta/reference/requirements/w3c-imsc1#rules) | 47 | 47 |
 
 
 
@@ -267,15 +267,15 @@ seed once the crash is fixed, so every such pull request checks it again.
 Rules are edition-exact. Each rule lists, per edition of its standard, the
 clause it comes from, or that the edition does not contain it. A finding's
 code names the edition that was applied, for example
-`ST2067-3:2016:7.2/SegmentDuration`. There are 1838 rule codes, one per
-rule and edition; 1738 of them have been checked against that edition's
+`ST2067-3:2016:7.2/SegmentDuration`. There are 1879 rule codes, one per
+rule and edition; 1779 of them have been checked against that edition's
 text (marked `✓` in the Rules sections).
 
 Where a standard is unclear, or two clauses contradict each other, the rule
 records an interpretation: what imferno does and why. It is shown as
 "Interpretation" under the rule in the Rules section of the standard's page,
 for example [ST 2067-2](/imferno/beta/reference/requirements/st2067-2.md#rules).
-1186 rule codes carry one. 0 clauses known or suspected to be
+1227 rule codes carry one. 0 clauses known or suspected to be
 wrong are marked `†` until they are corrected.
 
 ## Reproduce

@@ -1,13 +1,13 @@
 {
   "counts": {
-    "checkedRequirements": 1227,
-    "checkedRequirementsEditionExplicit": 545,
-    "checkedRequirementsWithTests": 1093,
-    "rules": 828,
+    "checkedRequirements": 1244,
+    "checkedRequirementsEditionExplicit": 562,
+    "checkedRequirementsWithTests": 1110,
+    "rules": 854,
     "rulesNegativeOnly": 0,
-    "rulesWithTests": 779,
+    "rulesWithTests": 805,
     "rulesWithoutTests": 49,
-    "testFunctions": 2167
+    "testFunctions": 2181
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -6860,6 +6860,7 @@
       "summary": "Each referenced image is carried as an Ancillary Resource of the same Track File",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:background_images_are_read_in_the_smpte_tt_namespace",
         "crates/imferno-core/src/mxf/ttml.rs:image_elements_reference_images_in_2020"
       ]
     },
@@ -6898,6 +6899,7 @@
       "summary": "The MIME type of an image resource is image/png",
       "testedInEdition": false,
       "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:background_images_are_read_in_the_smpte_tt_namespace",
         "crates/imferno-core/src/mxf/ttml.rs:image_elements_reference_images_in_2020"
       ]
     },
@@ -6916,6 +6918,7 @@
       "summary": "An image resource's AncillaryResourceID is a Type 5 UUID of its URI",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:background_images_are_read_in_the_smpte_tt_namespace",
         "crates/imferno-core/src/mxf/ttml.rs:image_elements_reference_images_in_2020"
       ]
     },
@@ -51990,9 +51993,7 @@
       "n": 1,
       "openClauses": [
         "6.4",
-        "6.7.1",
         "6.7.2",
-        "6.7.3",
         "6.7.4",
         "6.8.2",
         "6.8.3",
@@ -52223,14 +52224,19 @@
       "clause": "6.7.1",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "the value of this attribute is not read",
-      "rules": [],
+      "rules": [
+        "IMSC1:1.0:6.7.1/AspectRatioInvalid"
+      ],
       "spec": "IMSC1",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "ittp:aspectRatio is two non-zero whole numbers",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6.7.1",
@@ -52275,14 +52281,19 @@
       "clause": "6.7.2",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "the value of this attribute is not read",
-      "rules": [],
+      "rules": [
+        "IMSC1:1.0:6.7.2/ProgressivelyDecodableInvalid"
+      ],
       "spec": "IMSC1",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "ittp:progressivelyDecodable is true or false",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6.7.2",
@@ -52327,14 +52338,19 @@
       "clause": "6.7.3",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "the value of this attribute is not read",
-      "rules": [],
+      "rules": [
+        "IMSC1:1.0:6.7.3/ForcedDisplayInvalid"
+      ],
       "spec": "IMSC1",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "itts:forcedDisplay takes the value true or false",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6.7.3",
@@ -52393,7 +52409,7 @@
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
       "n": 1,
-      "reason": "the regions' tts:extent and tts:origin are not read",
+      "reason": "the units of tts:extent and tts:origin are read, but they are not resolved into region areas and compared with the root container",
       "rules": [],
       "spec": "IMSC1",
       "status": "Not covered",
@@ -52522,14 +52538,19 @@
       "clause": "6.11",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "not checked; only frames, ticks and px are",
-      "rules": [],
+      "rules": [
+        "IMSC1:1.0:6.11/CellResolutionMissing"
+      ],
       "spec": "IMSC1",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "should",
       "summary": "With lengths in c units, ttp:cellResolution is on tt",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6.11",
@@ -52571,14 +52592,19 @@
       "clause": "6.11",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 4,
-      "reason": "the units of lengths are not read, apart from finding px for tts:extent on tt",
-      "rules": [],
+      "rules": [
+        "IMSC1:1.0:6.11/CellUnitsOutsideLinePadding"
+      ],
       "spec": "IMSC1",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall not",
       "summary": "c units appear only in ebutts:linePadding",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6.11",
@@ -52602,27 +52628,38 @@
       "clause": "6.11",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 6,
-      "reason": "the syntax of each time expression is read only for frames and ticks",
-      "rules": [],
+      "rules": [
+        "IMSC1:1.0:6.11/MixedTimeExpressions"
+      ],
       "spec": "IMSC1",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "should",
       "summary": "All time expressions use one syntax, clock time or offset time",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:untimed_content_and_mixed_time_syntax_are_warnings"
+      ]
     },
     {
       "clause": "6.11",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 7,
-      "reason": "which timing attributes each content element inherits is not worked out",
-      "rules": [],
+      "reason": "the timing attributes on each content element and its ancestors are read; text nodes of white space only are not counted as text, and begin and end may come from different ancestors",
+      "rules": [
+        "IMSC1:1.0:6.11/ContentNotTimed"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "should",
       "summary": "Content with text, br or a background image has begin and end on itself or an ancestor",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:untimed_content_and_mixed_time_syntax_are_warnings"
+      ]
     },
     {
       "clause": "6.11",
@@ -52898,14 +52935,19 @@
       "clause": "6.11",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 23,
-      "reason": "the units of lengths are not read, apart from finding px for tts:extent on tt",
-      "rules": [],
+      "rules": [
+        "IMSC1:1.0:6.11/NegativeLength"
+      ],
       "spec": "IMSC1",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall not",
       "summary": "#length-negative is not used",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "7.2",
@@ -52937,40 +52979,58 @@
       "clause": "7.4",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "a tts:fontSize of two lengths, equal or not, is reported when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling is not read",
+      "rules": [
+        "IMSC1:1.0:7.4/AnamorphicFontSize"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "A Text Profile document does not use #fontSize-anamorphic",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "7.4",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "a tts:textOutline with a blur radius, zero included, is reported when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling is not read",
+      "rules": [
+        "IMSC1:1.0:7.4/BlurredTextOutline"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "A Text Profile document does not use #textOutline-blurred",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "7.4",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 3,
-      "reason": "the image element and the metadata of div elements are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling is not read",
+      "rules": [
+        "IMSC1:1.0:7.4/TextProfileImage"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "A Text Profile document does not use the SMPTE-TT #image extension",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "7.4",
@@ -52989,14 +53049,21 @@
       "clause": "7.4",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 5,
-      "reason": "the regions' tts:extent and tts:origin are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling is not read",
+      "rules": [
+        "IMSC1:1.0:7.4/RegionExtent",
+        "IMSC1:1.0:6.11/CellUnitsOutsideLinePadding"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Every region has a tts:extent, in px or percentages",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "7.4",
@@ -53054,14 +53121,21 @@
       "clause": "7.4",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 10,
-      "reason": "the units of lengths are not read, apart from finding px for tts:extent on tt",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling is not read",
+      "rules": [
+        "IMSC1:1.0:7.4/OriginUnits",
+        "IMSC1:1.0:6.11/CellUnitsOutsideLinePadding"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "tts:origin uses px or percentages, and no em units",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "7.4",
@@ -53444,14 +53518,20 @@
       "clause": "8.4",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 18,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling is not read",
+      "rules": [
+        "IMSC1:1.0:8.4/ImageProfileNestedDiv"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #nested-div",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "8.4",
@@ -53742,40 +53822,59 @@
       "clause": "8.4",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 40,
-      "reason": "the regions' tts:extent and tts:origin are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling is not read",
+      "rules": [
+        "IMSC1:1.0:8.4/ImageProfileRegionExtent",
+        "IMSC1:1.0:6.11/CellUnitsOutsideLinePadding"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Every region has a tts:extent in px",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "8.4",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 41,
-      "reason": "the value of this attribute is not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling is not read",
+      "rules": [
+        "IMSC1:1.0:8.4/BackgroundImageHorizontalVertical"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "smpte:backgroundImageHorizontal and smpte:backgroundImageVertical are not used",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "8.4",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 42,
-      "reason": "smpte:image elements are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling is not read",
+      "rules": [
+        "IMSC1:1.0:8.4/SmpteImageElement"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "smpte:image is not used",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "9.2",
@@ -54169,12 +54268,8 @@
         "6",
         "7.1",
         "7.4",
-        "7.8.1",
         "7.8.2",
-        "7.8.3",
         "7.8.4",
-        "7.8.5",
-        "7.8.6",
         "7.9.1",
         "7.9.2",
         "7.10",
@@ -54183,9 +54278,6 @@
         "7.12.2",
         "7.12.3",
         "7.12.4",
-        "7.12.5",
-        "7.12.8",
-        "7.12.9",
         "7.12.13",
         "8.2",
         "8.4.2",
@@ -54336,66 +54428,96 @@
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "the image element and the metadata of div elements are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling is not read",
+      "rules": [
+        "IMSC1:1.1:6/TextProfileImage"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "A Text Profile document does not use the SMPTE-TT #image extension",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "the image element and the metadata of div elements are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling is not read",
+      "rules": [
+        "IMSC1:1.1:6/TextProfileImage"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "A Text Profile document does not use #extent-image",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 3,
-      "reason": "the image element and the metadata of div elements are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling is not read",
+      "rules": [
+        "IMSC1:1.1:6/TextProfileImage"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "A Text Profile document does not use #image",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 4,
-      "reason": "the image element and the metadata of div elements are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling is not read",
+      "rules": [
+        "IMSC1:1.1:6/TextProfileImage"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "A Text Profile document does not use #image-png",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 5,
-      "reason": "the image element and the metadata of div elements are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling is not read",
+      "rules": [
+        "IMSC1:1.1:6/TextProfileImage"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "A Text Profile document does not use #visibility-image",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
@@ -54713,14 +54835,20 @@
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 30,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling is not read",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileNestedDiv"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #nested-div",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
@@ -55189,9 +55317,11 @@
       "edition": "1.1",
       "editionExplicit": true,
       "n": 66,
-      "reason": "checked for ttp:clockMode, ttp:dropMode, ttp:markerMode, ttp:pixelAspectRatio, ttp:subFrameRate and a ttp:timeBase other than media; the other TTML2 features the table leaves out are not",
+      "reason": "checked for ttp:clockMode, ttp:dropMode, ttp:markerMode, ttp:pixelAspectRatio, ttp:subFrameRate, a ttp:timeBase other than media, #fontSize-anamorphic (a tts:fontSize of two lengths) and #textOutline-blurred (a tts:textOutline with a blur radius); the other TTML2 features the table leaves out are not",
       "rules": [
-        "ST2067-2/TimedTextImscProhibitedParameter"
+        "ST2067-2/TimedTextImscProhibitedParameter",
+        "IMSC1:1.1:6/AnamorphicFontSize",
+        "IMSC1:1.1:6/BlurredTextOutline"
       ],
       "spec": "IMSC1",
       "status": "Not covered",
@@ -55199,6 +55329,7 @@
       "summary": "A document uses no TTML2 feature the table does not list",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition",
         "crates/imferno-core/src/mxf/ttml.rs:imsc_parameters_are_checked_from_2016"
       ]
     },
@@ -55317,27 +55448,37 @@
       "clause": "7.8.1",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "the value of this attribute is not read",
-      "rules": [],
+      "rules": [
+        "IMSC1:1.1:7.8.1/AspectRatioInvalid"
+      ],
       "spec": "IMSC1",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "ittp:aspectRatio is two non-zero whole numbers",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "7.8.2",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "the value of this attribute is not read",
-      "rules": [],
+      "rules": [
+        "IMSC1:1.1:7.8.2/ProgressivelyDecodableInvalid"
+      ],
       "spec": "IMSC1",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "ittp:progressivelyDecodable is true or false",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "7.8.2",
@@ -55382,14 +55523,19 @@
       "clause": "7.8.3",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "the value of this attribute is not read",
-      "rules": [],
+      "rules": [
+        "IMSC1:1.1:7.8.3/ForcedDisplayInvalid"
+      ],
       "spec": "IMSC1",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "itts:forcedDisplay takes the value true or false",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "7.8.3",
@@ -55447,14 +55593,19 @@
       "clause": "7.8.5",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "the value of this attribute is not read",
-      "rules": [],
+      "rules": [
+        "IMSC1:1.1:7.8.5/ActiveAreaInvalid"
+      ],
       "spec": "IMSC1",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "ittp:activeArea is four percentages from 0 to 100",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "7.8.5",
@@ -55499,14 +55650,19 @@
       "clause": "7.8.6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "the value of this attribute is not read",
-      "rules": [],
+      "rules": [
+        "IMSC1:1.1:7.8.6/FillLineGapInvalid"
+      ],
       "spec": "IMSC1",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "itts:fillLineGap takes the value true or false",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "7.9.1",
@@ -55565,7 +55721,7 @@
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
       "n": 1,
-      "reason": "the regions' tts:extent and tts:origin are not read",
+      "reason": "the units of tts:extent and tts:origin are read, but they are not resolved into region areas and compared with the root container",
       "rules": [],
       "spec": "IMSC1",
       "status": "Not covered",
@@ -55655,27 +55811,37 @@
       "clause": "7.12.4",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "the value of this attribute is not read",
-      "rules": [],
+      "rules": [
+        "IMSC1:1.1:7.12.4/AspectRatioWithDisplayAspectRatio"
+      ],
       "spec": "IMSC1",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall not",
       "summary": "No ittp:aspectRatio when a ttp:displayAspectRatio is present",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "7.12.5",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "the value of this attribute is not read",
-      "rules": [],
+      "rules": [
+        "IMSC1:1.1:7.12.4/AspectRatioWithDisplayAspectRatio"
+      ],
       "spec": "IMSC1",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall not",
       "summary": "No ttp:displayAspectRatio when an ittp:aspectRatio is present",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "7.12.6",
@@ -55717,40 +55883,56 @@
       "clause": "7.12.8",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "the units of lengths are not read, apart from finding px for tts:extent on tt",
-      "rules": [],
+      "rules": [
+        "IMSC1:1.1:7.12.8/CellUnitsOutsideLinePadding"
+      ],
       "spec": "IMSC1",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall not",
       "summary": "c units appear only in ebutts:linePadding",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:attribute_findings_are_bounded_and_not_reported_twice",
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "7.12.9",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "the units of lengths are not read, apart from finding px for tts:extent on tt",
-      "rules": [],
+      "rules": [
+        "IMSC1:1.1:7.12.9/RootContainerUnitsWrongAxis"
+      ],
       "spec": "IMSC1",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall not",
       "summary": "rh units are not used for the horizontal part of tts:extent or tts:position",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "7.12.9",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "the units of lengths are not read, apart from finding px for tts:extent on tt",
-      "rules": [],
+      "rules": [
+        "IMSC1:1.1:7.12.9/RootContainerUnitsWrongAxis"
+      ],
       "spec": "IMSC1",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall not",
       "summary": "rw units are not used for the vertical part of tts:extent or tts:position",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "7.12.10",
@@ -55774,14 +55956,20 @@
       "clause": "7.12.13",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "which timing attributes each content element inherits is not worked out",
-      "rules": [],
+      "reason": "the timing attributes on each content element and its ancestors are read; text nodes of white space only are not counted as text, and begin and end may come from different ancestors",
+      "rules": [
+        "IMSC1:1.1:7.12.13/ContentNotTimed"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "should",
       "summary": "Content with text, br or a background image has begin, and end or dur, on itself or an ancestor",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:untimed_content_and_mixed_time_syntax_are_warnings"
+      ]
     },
     {
       "clause": "8.2",
@@ -55826,14 +56014,22 @@
       "clause": "8.4.2",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "the regions' tts:extent and tts:origin are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling is not read",
+      "rules": [
+        "IMSC1:1.1:8.4.2/RegionExtent",
+        "IMSC1:1.1:7.12.8/CellUnitsOutsideLinePadding"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Every region has a tts:extent, in px, percentages or root container units",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:attribute_findings_are_bounded_and_not_reported_twice",
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "8.4.3",
@@ -55852,27 +56048,39 @@
       "clause": "8.4.4",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "the value of this attribute is not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling is not read",
+      "rules": [
+        "IMSC1:1.1:8.4.4/FontFamilyWhiteSpace"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "should not",
       "summary": "tts:fontFamily has no white space between its parts",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "8.4.5",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "the units of lengths are not read, apart from finding px for tts:extent on tt",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling is not read",
+      "rules": [
+        "IMSC1:1.1:8.4.5/NegativeLength"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "Negative lengths appear only in tts:disparity and tts:textShadow",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "8.4.6",
@@ -55891,53 +56099,81 @@
       "clause": "8.4.7",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "the units of lengths are not read, apart from finding px for tts:extent on tt",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling is not read",
+      "rules": [
+        "IMSC1:1.1:8.4.7/OriginUnits",
+        "IMSC1:1.1:7.12.8/CellUnitsOutsideLinePadding"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "tts:origin uses px or percentages",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:attribute_findings_are_bounded_and_not_reported_twice",
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "8.4.7",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "the value of this attribute is not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling is not read",
+      "rules": [
+        "IMSC1:1.1:8.4.7/OriginWithPosition"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "No tts:origin when a tts:position is present",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "8.4.8",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "the units of lengths are not read, apart from finding px for tts:extent on tt",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling is not read",
+      "rules": [
+        "IMSC1:1.1:8.4.8/PositionUnits",
+        "IMSC1:1.1:7.12.8/CellUnitsOutsideLinePadding"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "tts:position uses px, percentages or root container units",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:attribute_findings_are_bounded_and_not_reported_twice",
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "8.4.8",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "the value of this attribute is not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling is not read",
+      "rules": [
+        "IMSC1:1.1:8.4.7/OriginWithPosition"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "No tts:position when a tts:origin is present",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "8.4.9",
@@ -55969,14 +56205,20 @@
       "clause": "8.4.11",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "the value of this attribute is not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling is not read",
+      "rules": [
+        "IMSC1:1.1:8.4.11/TextShadowTooMany"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "tts:textShadow has at most 4 shadows",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "8.4.12",
@@ -56098,27 +56340,41 @@
       "clause": "9.4.2",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "the regions' tts:extent and tts:origin are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling is not read",
+      "rules": [
+        "IMSC1:1.1:9.4.2/ImageProfileRegionExtent",
+        "IMSC1:1.1:7.12.8/CellUnitsOutsideLinePadding"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Every region has a tts:extent in px",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:attribute_findings_are_bounded_and_not_reported_twice",
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "9.4.3",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "the units of lengths are not read, apart from finding px for tts:extent on tt",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling is not read",
+      "rules": [
+        "IMSC1:1.1:9.4.3/ImageProfileNegativeLength"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "Negative lengths appear only in tts:disparity",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "9.4.4",
@@ -56281,27 +56537,39 @@
       "clause": "9.4.5.2",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "the value of this attribute is not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling is not read",
+      "rules": [
+        "IMSC1:1.1:9.4.5.2/BackgroundImageHorizontalVertical"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "smpte:backgroundImageHorizontal and smpte:backgroundImageVertical are not used",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "9.4.5.3",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "smpte:image elements are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling is not read",
+      "rules": [
+        "IMSC1:1.1:9.4.5.3/SmpteImageElement"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "smpte:image is not used",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "10.2",
@@ -98930,9 +99198,12 @@
     },
     {
       "id": "ST2067-2/TimedTextImageResourceMissing",
-      "negativeTests": [],
+      "negativeTests": [
+        "crates/imferno-core/src/mxf/ttml.rs:background_images_are_read_in_the_smpte_tt_namespace"
+      ],
       "tests": [
         "crates/imferno-core/src/mxf/ttml.rs:an_image_without_a_resource_is_reported_in_2013_and_2016",
+        "crates/imferno-core/src/mxf/ttml.rs:background_images_are_read_in_the_smpte_tt_namespace",
         "crates/imferno-core/src/mxf/ttml.rs:image_elements_reference_images_in_2020"
       ]
     },
@@ -102721,6 +102992,190 @@
       "negativeTests": [],
       "tests": [
         "crates/imferno-core/src/mxf/ttml.rs:images_the_document_shows_have_square_pixels"
+      ]
+    },
+    {
+      "id": "IMSC1/AspectRatioInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
+    },
+    {
+      "id": "IMSC1/ProgressivelyDecodableInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
+    },
+    {
+      "id": "IMSC1/ForcedDisplayInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
+    },
+    {
+      "id": "IMSC1/ActiveAreaInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
+    },
+    {
+      "id": "IMSC1/FillLineGapInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
+    },
+    {
+      "id": "IMSC1/AspectRatioWithDisplayAspectRatio",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
+    },
+    {
+      "id": "IMSC1/CellUnitsOutsideLinePadding",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:attribute_findings_are_bounded_and_not_reported_twice",
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
+    },
+    {
+      "id": "IMSC1/CellResolutionMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
+    },
+    {
+      "id": "IMSC1/NegativeLength",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
+    },
+    {
+      "id": "IMSC1/ImageProfileNegativeLength",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
+    },
+    {
+      "id": "IMSC1/OriginUnits",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
+    },
+    {
+      "id": "IMSC1/OriginWithPosition",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
+    },
+    {
+      "id": "IMSC1/PositionUnits",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
+    },
+    {
+      "id": "IMSC1/RootContainerUnitsWrongAxis",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
+    },
+    {
+      "id": "IMSC1/TextShadowTooMany",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
+    },
+    {
+      "id": "IMSC1/FontFamilyWhiteSpace",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
+    },
+    {
+      "id": "IMSC1/RegionExtent",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:attribute_findings_are_bounded_and_not_reported_twice",
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
+    },
+    {
+      "id": "IMSC1/ImageProfileRegionExtent",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
+    },
+    {
+      "id": "IMSC1/TextProfileImage",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
+    },
+    {
+      "id": "IMSC1/AnamorphicFontSize",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
+    },
+    {
+      "id": "IMSC1/BlurredTextOutline",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
+    },
+    {
+      "id": "IMSC1/ImageProfileNestedDiv",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
+    },
+    {
+      "id": "IMSC1/BackgroundImageHorizontalVertical",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
+    },
+    {
+      "id": "IMSC1/SmpteImageElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
+    },
+    {
+      "id": "IMSC1/MixedTimeExpressions",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:untimed_content_and_mixed_time_syntax_are_warnings"
+      ]
+    },
+    {
+      "id": "IMSC1/ContentNotTimed",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:untimed_content_and_mixed_time_syntax_are_warnings"
       ]
     },
     {

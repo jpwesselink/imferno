@@ -1921,6 +1921,47 @@ severity is the default of that edition.
 | [`IMSC1:1.1:9.4.5.1/ImageNotPng`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:9.4.5.1/ImageNotPng) | error |  |
 | [`IMSC1:1.0:8.3/ImagePixelsNotSquare`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.0:8.3/ImagePixelsNotSquare) | error |  |
 | [`IMSC1:1.1:9.3/ImagePixelsNotSquare`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:9.3/ImagePixelsNotSquare) | error |  |
+| [`IMSC1:1.0:6.7.1/AspectRatioInvalid`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.0:6.7.1/AspectRatioInvalid) | error |  |
+| [`IMSC1:1.1:7.8.1/AspectRatioInvalid`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:7.8.1/AspectRatioInvalid) | error |  |
+| [`IMSC1:1.0:6.7.2/ProgressivelyDecodableInvalid`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.0:6.7.2/ProgressivelyDecodableInvalid) | error |  |
+| [`IMSC1:1.1:7.8.2/ProgressivelyDecodableInvalid`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:7.8.2/ProgressivelyDecodableInvalid) | error |  |
+| [`IMSC1:1.0:6.7.3/ForcedDisplayInvalid`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.0:6.7.3/ForcedDisplayInvalid) | error |  |
+| [`IMSC1:1.1:7.8.3/ForcedDisplayInvalid`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:7.8.3/ForcedDisplayInvalid) | error |  |
+| [`IMSC1:1.1:7.8.5/ActiveAreaInvalid`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:7.8.5/ActiveAreaInvalid) | error |  |
+| [`IMSC1:1.1:7.8.6/FillLineGapInvalid`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:7.8.6/FillLineGapInvalid) | error |  |
+| [`IMSC1:1.1:7.12.4/AspectRatioWithDisplayAspectRatio`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:7.12.4/AspectRatioWithDisplayAspectRatio) | error |  |
+| [`IMSC1:1.0:6.11/CellUnitsOutsideLinePadding`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.0:6.11/CellUnitsOutsideLinePadding) | error |  |
+| [`IMSC1:1.1:7.12.8/CellUnitsOutsideLinePadding`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:7.12.8/CellUnitsOutsideLinePadding) | error |  |
+| [`IMSC1:1.0:6.11/CellResolutionMissing`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.0:6.11/CellResolutionMissing) | warning |  |
+| [`IMSC1:1.0:6.11/NegativeLength`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.0:6.11/NegativeLength) | error |  |
+| [`IMSC1:1.1:8.4.5/NegativeLength`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:8.4.5/NegativeLength) | error |  |
+| [`IMSC1:1.1:9.4.3/ImageProfileNegativeLength`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:9.4.3/ImageProfileNegativeLength) | error |  |
+| [`IMSC1:1.0:7.4/OriginUnits`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.0:7.4/OriginUnits) | error |  |
+| [`IMSC1:1.1:8.4.7/OriginUnits`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:8.4.7/OriginUnits) | error |  |
+| [`IMSC1:1.1:8.4.7/OriginWithPosition`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:8.4.7/OriginWithPosition) | error |  |
+| [`IMSC1:1.1:8.4.8/PositionUnits`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:8.4.8/PositionUnits) | error |  |
+| [`IMSC1:1.1:7.12.9/RootContainerUnitsWrongAxis`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:7.12.9/RootContainerUnitsWrongAxis) | error |  |
+| [`IMSC1:1.1:8.4.11/TextShadowTooMany`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:8.4.11/TextShadowTooMany) | error |  |
+| [`IMSC1:1.1:8.4.4/FontFamilyWhiteSpace`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:8.4.4/FontFamilyWhiteSpace) | warning |  |
+| [`IMSC1:1.0:7.4/RegionExtent`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.0:7.4/RegionExtent) | error |  |
+| [`IMSC1:1.1:8.4.2/RegionExtent`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:8.4.2/RegionExtent) | error |  |
+| [`IMSC1:1.0:8.4/ImageProfileRegionExtent`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.0:8.4/ImageProfileRegionExtent) | error |  |
+| [`IMSC1:1.1:9.4.2/ImageProfileRegionExtent`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:9.4.2/ImageProfileRegionExtent) | error |  |
+| [`IMSC1:1.0:7.4/TextProfileImage`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.0:7.4/TextProfileImage) | error |  |
+| [`IMSC1:1.1:6/TextProfileImage`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:6/TextProfileImage) | error |  |
+| [`IMSC1:1.0:7.4/AnamorphicFontSize`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.0:7.4/AnamorphicFontSize) | error |  |
+| [`IMSC1:1.1:6/AnamorphicFontSize`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:6/AnamorphicFontSize) | error |  |
+| [`IMSC1:1.0:7.4/BlurredTextOutline`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.0:7.4/BlurredTextOutline) | error |  |
+| [`IMSC1:1.1:6/BlurredTextOutline`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:6/BlurredTextOutline) | error |  |
+| [`IMSC1:1.0:8.4/ImageProfileNestedDiv`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.0:8.4/ImageProfileNestedDiv) | error |  |
+| [`IMSC1:1.1:6/ImageProfileNestedDiv`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:6/ImageProfileNestedDiv) | error |  |
+| [`IMSC1:1.0:8.4/BackgroundImageHorizontalVertical`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.0:8.4/BackgroundImageHorizontalVertical) | error |  |
+| [`IMSC1:1.1:9.4.5.2/BackgroundImageHorizontalVertical`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:9.4.5.2/BackgroundImageHorizontalVertical) | error |  |
+| [`IMSC1:1.0:8.4/SmpteImageElement`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.0:8.4/SmpteImageElement) | error |  |
+| [`IMSC1:1.1:9.4.5.3/SmpteImageElement`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:9.4.5.3/SmpteImageElement) | error |  |
+| [`IMSC1:1.0:6.11/MixedTimeExpressions`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.0:6.11/MixedTimeExpressions) | warning |  |
+| [`IMSC1:1.0:6.11/ContentNotTimed`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.0:6.11/ContentNotTimed) | warning |  |
+| [`IMSC1:1.1:7.12.13/ContentNotTimed`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:7.12.13/ContentNotTimed) | warning |  |
 
 
 

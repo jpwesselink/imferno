@@ -3,7 +3,8 @@ name: Robustness
 # Nightly: the heavy hostile packages of imferno-builder (a CPL of 100 000
 # Segments, 1 000 000-deep XML, a 128 MiB text, a 4 GiB sparse Track File),
 # each validated in a child process with a time and memory limit. The light
-# cases run with every `cargo test`. The cases of known bugs run as a report:
+# cases run with every `cargo test` (a debug build gets more time) and here
+# in release under the plain limit. The cases of known bugs run as a report:
 # they are expected to fail, and do not fail the job.
 
 on:
@@ -27,6 +28,9 @@ jobs:
 
       - name: Cache Rust
         uses: Swatinem/rust-cache@v2
+
+      - name: Hostile packages, light cases under the release time limit
+        run: cargo test --release -p corpus-tests --test robustness -- --exact hostile_cases hostile_cases_random_access --nocapture
 
       - name: Hostile packages, heavy cases
         run: cargo test --release -p corpus-tests --test robustness -- --ignored hostile_cases_heavy --nocapture

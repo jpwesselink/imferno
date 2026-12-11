@@ -105,6 +105,10 @@
     {
       "label": "#223 fix/iab-2026-partitions",
       "path": "/pr-223/"
+    },
+    {
+      "label": "#266 docs/imf-block-heading",
+      "path": "/pr-266/"
     }
   ],
   "latest": "/v3.0.1/"

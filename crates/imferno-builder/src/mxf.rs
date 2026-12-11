@@ -575,7 +575,20 @@ impl TrackFileModel {
         let (essence, offsets) = self.essence_bytes();
         let indexed = &offsets[..self.index_units.unwrap_or(offsets.len()).min(offsets.len())];
         let index = self.index_bytes(indexed);
-        let header = self.header_metadata_bytes(self.header_fill);
+        let mut header = self.header_metadata_bytes(self.header_fill);
+        // ST 377-1 §6.3.3: no KLV Fill right after another. With a KAG,
+        // the header metadata's own fill takes the alignment to the next
+        // gridline.
+        if self.header_fill > 0 {
+            // The fill written: at least a key and a 4-byte length.
+            let written = self.header_fill.max(20);
+            let at = self.run_in.len() as u64 + self.pack_len(Kind::Header);
+            let start = at + self.align(at).len() as u64;
+            let pad = self.align(start + header.len() as u64).len() as u64;
+            if pad > 0 {
+                header = self.header_metadata_bytes(written + pad);
+            }
+        }
 
         let mut parts = vec![Part {
             kind: Kind::Header,
@@ -985,6 +998,34 @@ mod tests {
                 checked += 1;
             }
             assert!(checked >= 2, "{}", tf.role);
+        }
+    }
+
+    /// ST 377-1 §6.3.3: with a KAG, a header fill of fewer bytes than a
+    /// fill item takes still ends the header metadata on a gridline, with
+    /// no second KLV Fill item after it.
+    #[test]
+    fn small_header_fill_keeps_the_kag() {
+        for header_fill in [1, 19, 20, 21, 600] {
+            let mut tf = TrackFile::timed_text().build();
+            tf.model.kag_size = 512;
+            tf.model.header_fill = header_fill;
+            let (bytes, layout) = tf.model.write_with_layout();
+            for (_, off) in &layout.partitions {
+                assert_eq!(
+                    off % 512,
+                    0,
+                    "header_fill {header_fill}: partition at {off}"
+                );
+            }
+            let items = walk(&bytes);
+            for w in items.windows(2) {
+                assert!(
+                    !(is_fill(&w[0].0) && is_fill(&w[1].0)),
+                    "header_fill {header_fill}: fill at {} after another",
+                    w[1].1
+                );
+            }
         }
     }
 

@@ -1137,6 +1137,15 @@ fn mxf_places(
             match op {
                 // The set is gone: the header metadata that lacks it.
                 "remove" => header_metadata,
+                // The first KLV Fill item is in the header metadata of the
+                // header partition; an index table segment is no set.
+                "duplicate" if value.trim() == "fill" => o
+                    .partitions
+                    .iter()
+                    .filter(|p| p.kind == PartitionKind::Header)
+                    .filter_map(|p| p.header_metadata.map(|r| range(r.offset, r.length)))
+                    .collect(),
+                "duplicate" if value.trim() == "IndexTableSegment" => index,
                 "duplicate" => of_class(value.trim()),
                 // The Primer Pack is not a set: the header metadata it
                 // starts.
@@ -1160,13 +1169,13 @@ fn mxf_places(
                 // The item whose length field lies; the first Primer Pack
                 // and KLV Fill are in the header metadata of the header
                 // partition.
-                "length" if matches!(arg, "primer" | "fill") => o
+                "length" | "ber" if matches!(arg, "primer" | "fill") => o
                     .partitions
                     .iter()
                     .filter(|p| p.kind == PartitionKind::Header)
                     .filter_map(|p| p.header_metadata.map(|r| range(r.offset, r.length)))
                     .collect(),
-                "length" => of_class(arg),
+                "length" | "ber" => of_class(arg),
                 // A Primer Pack entry: every Primer Pack changes, and each
                 // starts the header metadata of its partition.
                 "primer" => o

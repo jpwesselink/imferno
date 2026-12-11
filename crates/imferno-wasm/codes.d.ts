@@ -71,6 +71,21 @@ export declare const codes: {
     readonly LocalTagZero: "ST377-1/LocalTagZero";
     readonly StaticLocalTagUnknown: "ST377-1/StaticLocalTagUnknown";
     readonly StaticLocalTagMismatch: "ST377-1/StaticLocalTagMismatch";
+    readonly KlvNotContiguous: "ST377-1/KlvNotContiguous";
+    readonly KlvLengthForm: "ST377-1/KlvLengthForm";
+    readonly KlvFillAdjacent: "ST377-1/KlvFillAdjacent";
+    readonly PartitionItemOrder: "ST377-1/PartitionItemOrder";
+    readonly HeaderByteCountMismatch: "ST377-1/HeaderByteCountMismatch";
+    readonly IndexByteCountMismatch: "ST377-1/IndexByteCountMismatch";
+    readonly IndexSegmentItemMissing: "ST377-1/IndexSegmentItemMissing";
+    readonly IndexDurationMismatch: "ST377-1/IndexDurationMismatch";
+    readonly CbrIndexDurationMismatch: "ST377-1/CbrIndexDurationMismatch";
+    readonly CbrIndexSegmentCopiesDiffer: "ST377-1/CbrIndexSegmentCopiesDiffer";
+    readonly IndexPredictionFlags: "ST377-1/IndexPredictionFlags";
+    readonly IndexSegmentsOverlap: "ST377-1/IndexSegmentsOverlap";
+    readonly IndexRepeatBeforeComplete: "ST377-1/IndexRepeatBeforeComplete";
+    readonly IndexRepeatOffsetMismatch: "ST377-1/IndexRepeatOffsetMismatch";
+    readonly IndexEditRatesDiffer: "ST377-1/IndexEditRatesDiffer";
   };
   readonly ST377_4: {
     readonly MCALinkIDMissing: "ST377-4/MCALinkIDMissing";

@@ -786,13 +786,40 @@ fn track_change(role: &str, field: &str, value: &str) -> Said {
                 let (n, tag) = p["index/".len()..].split_once('/').unwrap_or(("0", "?"));
                 let n: usize = n.parse().unwrap_or(0);
                 let item = match tag {
+                    "3c0a" => "Instance UID".to_string(),
                     "3f06" => "IndexSID".to_string(),
                     "3f07" => "BodySID".to_string(),
+                    "3f0a" => "Index Entry Array".to_string(),
+                    "3f0b" => "Index Edit Rate".to_string(),
+                    "3f0c" => "Index Start Position".to_string(),
+                    "3f0d" => "Index Duration".to_string(),
                     t => format!("local tag {t}"),
                 };
+                let n = n + 1;
+                if v == "remove" {
+                    format!("the {item} item is left out of index table segment {n}")
+                } else if let Some(h) = v.strip_prefix("hex:") {
+                    format!("the {item} item of index table segment {n} is set to {h}h")
+                } else {
+                    let (at, h) = v
+                        .strip_prefix("patch:")
+                        .and_then(|x| x.split_once(':'))
+                        .unwrap_or(("?", v));
+                    format!(
+                        "bytes {h}h are written over the {item} item of index table segment {n} from its byte {at}"
+                    )
+                }
+            }
+            p if p.starts_with("ber/") => {
+                let item = match &p["ber/".len()..] {
+                    "fill" => "the first KLV Fill item".to_string(),
+                    "primer" => "the Primer Pack".to_string(),
+                    "descriptor" => "the File Descriptor".to_string(),
+                    s => format!("the {s} set"),
+                };
                 format!(
-                    "the {item} item is left out of index table segment {}",
-                    n + 1
+                    "the length field of {item} is written in {} bytes",
+                    v.strip_prefix("bytes:").unwrap_or(v)
                 )
             }
             p if p.starts_with("length/") => {

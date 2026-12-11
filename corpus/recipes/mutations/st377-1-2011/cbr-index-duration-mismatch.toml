@@ -1,0 +1,26 @@
+format = 5
+name = "cbr-index-duration-mismatch"
+case = "mutations/st377-1-2011/cbr-index-duration-mismatch"
+seed = 5
+description = "The App #2E 2020 base package with one change: in the audio Track File, the Index Duration item of index table segment 1 is set to 000000000000176fh. This breaks ST 377-1:2011 §11.1.9 (cbr index duration mismatch), reported as an error."
+expect = "ST377-1:2011:11.1.9/CbrIndexDurationMismatch Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/audio/klv/index/0/3f0d"
+value = "hex:000000000000176f"

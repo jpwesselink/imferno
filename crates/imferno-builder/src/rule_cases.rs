@@ -1352,6 +1352,76 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
         E,
         &[("trackfile/picture/klv/primer/3c01", "ul:urn:smpte:ul:060e2b34.0101010e.0f000000.00000001")],
     ),
+    // The header partition's HeaderByteCount stops at the last header
+    // metadata set and leaves out the KLV Fill item right after it.
+    m(
+        "ST377-1:2011:7.1/HeaderByteCountMismatch",
+        E,
+        &[("trackfile/picture/klv/partition/0/header_byte_count", "u64:4154")],
+    ),
+    // The index partition's IndexByteCount is one byte more than its index
+    // table segment, so it ends inside the footer partition pack.
+    m(
+        "ST377-1:2011:7.1/IndexByteCountMismatch",
+        E,
+        &[("trackfile/picture/klv/partition/2/index_byte_count", "u64:174")],
+    ),
+    // The header metadata's KLV Fill item declares 100 bytes fewer than it
+    // holds: those 100 zero bytes are no KLV item.
+    m(
+        "ST377-1:2011:6.3.1/KlvNotContiguous",
+        E,
+        &[("trackfile/picture/klv/length/fill", "u64:8072")],
+    ),
+    // The KLV Fill item's length field is 10 bytes long (8Ah ...).
+    m(
+        "ST377-1:2011:6.3.4/KlvLengthForm",
+        E,
+        &[("trackfile/picture/klv/ber/fill", "bytes:10")],
+    ),
+    m(
+        "ST377-1:2011:6.3.3/KlvFillAdjacent",
+        W,
+        &[("trackfile/picture/klv/duplicate", "fill")],
+    ),
+    m(
+        "ST377-1:2011:11.2.3/IndexSegmentItemMissing",
+        E,
+        &[("trackfile/picture/klv/index/0/3c0a", "remove")],
+    ),
+    // Index Duration 0 for three index entries, without an Edit Unit Byte
+    // Count.
+    m(
+        "ST377-1:2011:11.2.3/IndexDurationMismatch",
+        E,
+        &[("trackfile/picture/klv/index/0/3f0d", "hex:0000000000000000")],
+    ),
+    // Index Duration 5 999 for the 6 000 audio samples of 6 bytes.
+    m(
+        "ST377-1:2011:11.1.9/CbrIndexDurationMismatch",
+        E,
+        &[("trackfile/audio/klv/index/0/3f0d", "hex:000000000000176f")],
+    ),
+    // The first index entry of the JPEG 2000 picture gives Flags A0h:
+    // random access and forward prediction.
+    m(
+        "ST377-1:2011:11.2.3/IndexPredictionFlags",
+        E,
+        &[("trackfile/picture/klv/index/0/3f0a", "patch:10:a0")],
+    ),
+    // The index partition holds its index table segment twice.
+    m(
+        "ST377-1:2011:11.2.1/IndexSegmentsOverlap",
+        E,
+        &[("trackfile/picture/klv/duplicate", "IndexTableSegment")],
+    ),
+    // The timed text index table segment, repeated in the footer, gives
+    // Stream Offset 5 for edit unit 0 there.
+    m(
+        "ST377-1:2011:11.2.1/IndexRepeatOffsetMismatch",
+        E,
+        &[("trackfile/timed-text/klv/index/1/3f0a", "patch:11:0000000000000005")],
+    ),
     // ── ST 2067-2:2020 (Core Constraints), Track Files ──
     m(
         "ST2067-2:2020:5.1.1/OperationalPatternNotOP1A",

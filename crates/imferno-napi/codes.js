@@ -443,6 +443,7 @@ const codes = {
     AudioIndexNotCalculated: "ST2067-5/AudioIndexNotCalculated",
     PictureNotFrameWrapped: "ST2067-5/PictureNotFrameWrapped",
     SystemItemPresent: "ST2067-5/SystemItemPresent",
+    SystemItemTimecodeNotInFilePackage: "ST2067-5/SystemItemTimecodeNotInFilePackage",
     FooterNotClosedComplete: "ST2067-5/FooterNotClosedComplete",
     PrimaryPackageNotFilePackage: "ST2067-5/PrimaryPackageNotFilePackage",
     EssenceContainerDataStreamIds: "ST2067-5/EssenceContainerDataStreamIds",

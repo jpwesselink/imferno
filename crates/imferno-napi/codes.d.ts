@@ -443,6 +443,7 @@ export declare const codes: {
     readonly AudioIndexNotCalculated: "ST2067-5/AudioIndexNotCalculated";
     readonly PictureNotFrameWrapped: "ST2067-5/PictureNotFrameWrapped";
     readonly SystemItemPresent: "ST2067-5/SystemItemPresent";
+    readonly SystemItemTimecodeNotInFilePackage: "ST2067-5/SystemItemTimecodeNotInFilePackage";
     readonly FooterNotClosedComplete: "ST2067-5/FooterNotClosedComplete";
     readonly PrimaryPackageNotFilePackage: "ST2067-5/PrimaryPackageNotFilePackage";
     readonly EssenceContainerDataStreamIds: "ST2067-5/EssenceContainerDataStreamIds";

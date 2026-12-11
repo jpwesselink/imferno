@@ -212,6 +212,33 @@ rule!(
     "Checked on the first item of each essence partition: a content package starts with its system item when it has one (ST 379-1)."
 );
 
+/// What SystemItemTimecodeNotInFilePackage reads, in both editions.
+macro_rules! sys_item_tc_reading {
+    () => {
+        "No document ST 2067-5 cites normatively defines the layout of the system item's metadata; it is known only from documents cited informatively, along two paths. ST 377-1:2011 lists ST 385:2004 in its bibliography. ST 2067-2 (all editions) and ST 2067-5:2020 cite ST 436-1:2013 normatively, and its bibliography lists ST 385:2012 and ST 331:2011. ST 379-1:2009, which ST 2067-5 cites for the system item, refers to SMPTE 326M for the item type only informatively (Table 1). ST 385:2004 and ST 385:2012 agree on everything read here: the key, the bitmap and the places of the time stamps in the System Metadata Pack (§5.2). Only the System Metadata Pack of a CP-compatible system item (key 060e2b34.02xx0101.0d010301.04010100) is read, in the first content package of each essence partition: its bitmap says whether a creation (b5) or user (b4) date/time stamp is present, and a stamp counts as a timecode when its type byte is 81h, which ST 331:2011 §9.2 defines as an ST 12-1 timecode. Type 82h, an ST 309 date and time of day (ST 331:2011 §9.3), is not source timecode and is not counted. Reported when such a pack is found and no track of the top-level File Package has a timecode data definition (060e2b34.0401010x.01030201.01 to 03). The timecode values are not compared with the track and discontinuities are not looked for, since that would mean decoding the system item of every content package. Timecode in a GC-compatible system item (ST 394, ST 405) is not read."
+    };
+}
+
+/// A system item carries a timecode, but the top-level File Package has no
+/// timecode track to copy it to.
+pub static SystemItemTimecodeNotInFilePackage: Rule<E> = Rule {
+    name: "SystemItemTimecodeNotInFilePackage",
+    category: Category::Container,
+    description: "With sys_item_tc true (ST 2067-2 Table 2), a timecode carried in a system item belongs in the file package as well, so that the source timecode is kept, breaks and all (§5.2.3). Reported when a system item carries a timecode and the top-level File Package has no timecode track.",
+    example: Some("A track file whose System Metadata Pack has the creation date/time stamp bit set and a stamp of type 81h (timecode), and whose File Package has only its picture track."),
+    editions: &[
+        checked(E::V2013, "5.2.3", Should)
+            .interpret(concat!("ST 2067-5:2013 lists sys_item_tc among recommendations a shim may apply, so it is read as a recommendation, though its definition uses shall. ", sys_item_tc_reading!()), None),
+        checked(E::V2020, "5.2.3", Shall)
+            .severity(Severity::Warning)
+            .reason(SYS_ITEM_TC_CONTESTED)
+            .interpret(concat!("ST 2067-5:2020 requires the sys_item_tc value, where present, to be as Table 8 defines it. ", sys_item_tc_reading!()), None),
+    ],
+};
+
+/// Why SystemItemTimecodeNotInFilePackage is a Warning under ST 2067-5:2020.
+const SYS_ITEM_TC_CONTESTED: &str = "Contested: ST 2067-2 Table 2, which sets sys_item_tc true for IMF, only notes that System Item metadata can be copied or moved to header metadata, while Table 8 requires the copy; §5.2.3 recommends that IMF Essence Components not use the system item at all; and where the timecode sits in the system item is known only from documents cited informatively (ST 385 through the bibliographies of ST 377-1:2011 and ST 436-1:2013, and ST 331:2011 through that of ST 436-1:2013).";
+
 rule!(
     /// The footer partition carries header metadata but is not closed and complete.
     FooterNotClosedComplete, Container, Shall, "5.3",
@@ -310,6 +337,7 @@ pub static ALL: &[&dyn AnyRule] = &[
     &AudioIndexNotCalculated,
     &PictureNotFrameWrapped,
     &SystemItemPresent,
+    &SystemItemTimecodeNotInFilePackage,
     &FooterNotClosedComplete,
     &PrimaryPackageNotFilePackage,
     &EssenceContainerDataStreamIds,

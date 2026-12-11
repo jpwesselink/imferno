@@ -191,6 +191,10 @@ pub struct TrackFileModel {
     /// starts with its system item (ST 379-2 §6.2), which the index
     /// entries point at.
     pub system_item: bool,
+    /// With `system_item`: each System Metadata Pack carries a creation
+    /// date/time stamp of type 81h (timecode) and the essence container
+    /// label (ST 385:2004 §5.2.3).
+    pub system_item_timecode: bool,
     /// The VBR index lists only the first n essence elements; `None`:
     /// all of them.
     pub index_units: Option<usize>,
@@ -351,6 +355,17 @@ impl TrackFileModel {
                 // content package.
                 let mut pack = vec![0u8; 57];
                 pack[5..7].copy_from_slice(&((i / per_unit) as u16).to_be_bytes());
+                if self.system_item_timecode {
+                    // Bitmap b6 (label) and b5 (creation date/time
+                    // stamp); the label at byte 7, the stamp at byte 23,
+                    // its type byte 81h (timecode), the timecode bytes
+                    // left zero.
+                    pack[0] = 0x60;
+                    if let Some(label) = self.essence_containers.first() {
+                        pack[7..23].copy_from_slice(&label.0);
+                    }
+                    pack[23] = 0x81;
+                }
                 Klv::new(SYSTEM_METADATA_PACK, pack).encode_into(&mut out);
             }
             let key = self

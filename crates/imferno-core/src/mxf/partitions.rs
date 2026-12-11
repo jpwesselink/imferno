@@ -1592,6 +1592,112 @@ pub fn first_essence_keys<R: Read + Seek>(
     Some((labels, keys))
 }
 
+/// What [`system_item_timecode`] found in the System Metadata Packs of the
+/// CP-compatible system items (ST 385:2004 and :2012 §5.2).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct SystemItemTimecode {
+    /// Essence partitions whose first content package starts with a
+    /// System Metadata Pack.
+    pub packs: usize,
+    /// Of those, the packs that were read (the walk stops at the first
+    /// that carries a timecode).
+    pub read: usize,
+    /// Essence partitions in the file.
+    pub partitions: usize,
+    /// The first pack that carries a timecode: its offset, and which time
+    /// stamp ("creation" or "user") is of type 81h.
+    pub first: Option<(u64, &'static str)>,
+}
+
+/// Whether `k` is the key of a System Metadata Pack (ST 385:2004 §5.2.1
+/// Table 1: 060e2b34.02xx0101.0d010301.04010100, the first element of a
+/// CP-compatible system item, ST 379-1:2009 §6.2.1). Byte 6 is left open:
+/// ST 385 says fixed-length pack (05h), some writers use another coding.
+fn is_system_metadata_pack_key(k: &[u8; 16]) -> bool {
+    is_system_item_key(k) && k[12] == 0x04 && k[13] == 0x01 && k[14] == 0x01
+}
+
+/// The time stamps of a System Metadata Pack value that carry a timecode
+/// (ST 385:2004 and :2012 §5.2.3, which agree on all of this): the bitmap
+/// (byte 0) says which items are present, b6 the 16-byte SMPTE Universal
+/// Label, b5 the 17-byte creation and b4 the 17-byte user date/time
+/// stamp, in that order after the first 7 bytes. Each time stamp starts
+/// with its type byte; only 81h, an ST 12-1 timecode (ST 331:2011 §9.2),
+/// counts. 82h is an ST 309 date-time stamp (ST 331:2011 §9.3): a date
+/// and time of day, not a source timecode. The items are read packed by
+/// the bitmap; a pack of all 57 bytes is read at the full layout's fixed
+/// places. A value of neither length is not read.
+fn pack_timecode_stamps(v: &[u8]) -> Vec<&'static str> {
+    let Some(&bitmap) = v.first() else {
+        return Vec::new();
+    };
+    let label = bitmap & 0x40 != 0;
+    let creation = bitmap & 0x20 != 0;
+    let user = bitmap & 0x10 != 0;
+    let packed = 7 + 16 * usize::from(label) + 17 * usize::from(creation) + 17 * usize::from(user);
+    let (creation_at, user_at) = if v.len() == packed {
+        let c = 7 + 16 * usize::from(label);
+        (c, c + 17 * usize::from(creation))
+    } else if v.len() == 57 {
+        (23, 40)
+    } else {
+        return Vec::new();
+    };
+    [("creation", creation, creation_at), ("user", user, user_at)]
+        .into_iter()
+        .filter(|(_, present, _)| *present)
+        .filter_map(|(name, _, at)| (*v.get(at)? == 0x81).then_some(name))
+        .collect()
+}
+
+/// The longest System Metadata Pack value (ST 385:2004 §5.2.3: 7 bytes and
+/// up to 50 more).
+const SYSTEM_METADATA_PACK_MAX: u64 = 57;
+
+/// Whether the system items of the Track File `r` reads carry a timecode
+/// (ST 2067-5 §5.2.3, sys_item_tc). Only the first content package of
+/// each essence partition is read: system items repeat in every content
+/// package, so reading them all would mean walking the whole essence.
+/// The walk stops at the first pack with a timecode. `None` when the
+/// partitions cannot be read.
+pub fn system_item_timecode<R: Read + Seek>(r: &mut R) -> Option<SystemItemTimecode> {
+    let l = read_layout(r)?;
+    let mut out = SystemItemTimecode::default();
+    for (p, e) in l.packs.iter().zip(&l.essence) {
+        if p.body_sid == 0 {
+            continue;
+        }
+        let Essence::Yes(at, k, _) = e else {
+            continue;
+        };
+        out.partitions += 1;
+        if !is_system_metadata_pack_key(k) {
+            continue;
+        }
+        out.packs += 1;
+        if out.first.is_some() {
+            continue;
+        }
+        out.read += 1;
+        let value = r
+            .seek(SeekFrom::Start(at.saturating_add(16)))
+            .ok()
+            .and_then(|_| {
+                let (len, _) = read_ber(r)?;
+                if len > SYSTEM_METADATA_PACK_MAX {
+                    return None;
+                }
+                let mut v = vec![0u8; len as usize];
+                r.read_exact(&mut v).ok()?;
+                Some(v)
+            });
+        if let Some(name) = value.and_then(|v| pack_timecode_stamps(&v).first().copied()) {
+            out.first = Some((*at, name));
+        }
+    }
+    Some(out)
+}
+
 /// Most essence partitions [`essence_element_keys`] reads, and most items
 /// it reads from each.
 const ELEMENT_KEY_PARTITIONS: usize = 64;
@@ -7038,6 +7144,90 @@ mod tests {
             let codes = ec_codes_of(clip_file(J2K_FRAME, same, segment(0, &offsets)), ed);
             assert!(codes.is_empty(), "{codes:?}");
         }
+    }
+
+    /// ST 385:2004 §5.2.3: the time stamps of a System Metadata Pack, packed
+    /// by the bitmap or at the places of the full 57-byte layout.
+    #[test]
+    fn system_metadata_pack_time_stamps() {
+        // Full layout: label (b6) and creation stamp (b5), type 81h.
+        let mut full = vec![0u8; 57];
+        full[0] = 0x60;
+        full[23] = 0x81;
+        assert_eq!(pack_timecode_stamps(&full), ["creation"]);
+        // Full layout, both stamps timecodes.
+        full[0] = 0x70;
+        full[40] = 0x81;
+        assert_eq!(pack_timecode_stamps(&full), ["creation", "user"]);
+        // An 82h stamp is an ST 309 date-time stamp (ST 331:2011 §9.3),
+        // not a timecode: a pack whose only stamp is 82h has none.
+        full[40] = 0x82;
+        assert_eq!(pack_timecode_stamps(&full), ["creation"]);
+        full[23] = 0x82;
+        assert!(pack_timecode_stamps(&full).is_empty());
+        full[23] = 0x81;
+        // Bit unset: the stamp is not read, whatever its bytes.
+        full[0] = 0x40;
+        assert!(pack_timecode_stamps(&full).is_empty());
+        // Packed: no label, the creation stamp right after the 7 bytes.
+        let mut packed = vec![0u8; 24];
+        packed[0] = 0x20;
+        packed[7] = 0x81;
+        assert_eq!(pack_timecode_stamps(&packed), ["creation"]);
+        // Another stamp type is no timecode, 82h included.
+        packed[7] = 0x82;
+        assert!(pack_timecode_stamps(&packed).is_empty());
+        packed[7] = 0x00;
+        assert!(pack_timecode_stamps(&packed).is_empty());
+        // A length that fits neither layout, and an empty value.
+        assert!(pack_timecode_stamps(&[0x20; 30]).is_empty());
+        assert!(pack_timecode_stamps(&[]).is_empty());
+    }
+
+    /// The System Metadata Pack in front of the first content package of
+    /// an essence partition is read; a GC-compatible system item is not.
+    #[test]
+    fn system_item_timecode_is_read_from_the_first_content_package() {
+        let pack_key = [
+            0x06, 0x0e, 0x2b, 0x34, 0x02, 0x05, 0x01, 0x01, 0x0d, 0x01, 0x03, 0x01, 0x04, 0x01,
+            0x01, 0x00,
+        ];
+        let with = |key: &[u8; 16], value: &[u8]| {
+            let mut parts = frame_layout(&[24]);
+            let mut essence = Vec::new();
+            klv(&mut essence, key, value);
+            essence.extend(frames(24));
+            parts[1].essence = essence;
+            system_item_timecode(&mut Cursor::new(file(&parts))).unwrap()
+        };
+        let mut value = vec![0u8; 57];
+        value[0] = 0x60;
+        value[23] = 0x81;
+        let found = with(&pack_key, &value);
+        assert_eq!((found.packs, found.read, found.partitions), (1, 1, 1));
+        assert!(matches!(found.first, Some((_, "creation"))));
+        // Only an 82h date-time stamp: read, but no timecode.
+        value[23] = 0x82;
+        let found = with(&pack_key, &value);
+        assert_eq!((found.packs, found.read, found.first), (1, 1, None));
+        value[23] = 0x81;
+        // No stamp bit set.
+        value[0] = 0x40;
+        assert_eq!(with(&pack_key, &value).first, None);
+        // A GC-compatible system item (byte 13 14h) is not read.
+        value[0] = 0x60;
+        let mut gc = pack_key;
+        gc[12] = 0x14;
+        let found = with(&gc, &value);
+        assert_eq!((found.packs, found.first), (0, None));
+        // A pack longer than 57 bytes is not read.
+        let long = [value.clone(), vec![0; 8]].concat();
+        assert_eq!(with(&pack_key, &long).first, None);
+        // No system item.
+        let mut parts = frame_layout(&[24]);
+        parts[1].essence = frames(24);
+        let found = system_item_timecode(&mut Cursor::new(file(&parts))).unwrap();
+        assert_eq!((found.packs, found.partitions, found.first), (0, 1, None));
     }
 
     #[test]

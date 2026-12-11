@@ -786,6 +786,59 @@ pub fn check_header_metadata(
     check(&analyse(regxml), raw, path, ed)
 }
 
+/// ST 2067-5 §5.2.3 sys_item_tc (set true by ST 2067-2 Table 2): a system
+/// item that carries a timecode (`found`, from
+/// [`crate::mxf::partitions::system_item_timecode`]) in a Track File whose
+/// top-level File Package (from the RegXML of its header metadata) has no
+/// timecode track. Nothing is reported when no top-level File Package is
+/// found.
+pub fn check_system_item_timecode(
+    regxml: &str,
+    found: Option<&crate::mxf::partitions::SystemItemTimecode>,
+    path: &Path,
+    ed: St2067_5Edition,
+) -> Option<ValidationIssue> {
+    let found = found?;
+    let (at, stamp) = found.first?;
+    let facts = analyse(regxml);
+    let top: Vec<&Package> = facts.top_level().collect();
+    let timecode = |t: &Track| {
+        let ul = t
+            .data_def
+            .as_deref()
+            .and_then(crate::mxf::audio_mca::parse_ul_bytes);
+        role_of(ul.as_ref()) == TrackRole::Timecode
+    };
+    if top.is_empty() || top.iter().any(|p| p.tracks.iter().any(timecode)) {
+        return None;
+    }
+    let package = top
+        .first()
+        .and_then(|p| p.id.as_deref())
+        .unwrap_or("the top-level File Package");
+    Some(
+        ValidationIssue::from_rule(
+            &st2067_5::SystemItemTimecodeNotInFilePackage,
+            ed,
+            "This track file's system items carry a timecode, but its file package has no timecode track.",
+        )
+        .with_suggestion("Copy the system item timecode to a timecode track of the file package.")
+        .with_detail(format!(
+            "MXF {}: the System Metadata Pack at byte {at} has a {stamp} date/time stamp of type \
+             81h (ST 12-1 timecode); the File Package {package} has no track with a timecode data \
+             definition. {} of the {} essence partitions start with a System Metadata Pack; only \
+             the first content package of a partition is read, up to the first that carries a \
+             timecode ({} of {} read). The timecode values are not compared with any track",
+            path.display(),
+            found.packs,
+            found.partitions,
+            found.read,
+            found.packs,
+        ))
+        .with_location(Location::at_offset(path, at)),
+    )
+}
+
 /// What the local sets of the header metadata show that the RegXML leaves
 /// out: items and sets the registers do not know are not in it, and a
 /// missing item is easier to see on the sets themselves.
@@ -5953,5 +6006,68 @@ mod tests {
         let f = header_partition_with(0, Some(Vec::new()), &Packages::default().sets());
         assert!(set_codes(f, St377_1Edition::V2019)
             .contains(&"ST377-1:2019:9.2.1/LocalTagNotInPrimer".to_string()));
+    }
+
+    /// §5.2.3 sys_item_tc: a system item timecode with no timecode track
+    /// in the File Package is a Warning in both editions (2013: a
+    /// recommendation; 2020: contested against ST 2067-2 Table 2).
+    #[test]
+    fn system_item_timecode_without_a_file_package_timecode_track() {
+        use crate::diagnostics::Severity;
+        use crate::mxf::partitions::SystemItemTimecode;
+        let found = SystemItemTimecode {
+            packs: 3,
+            read: 1,
+            partitions: 3,
+            first: Some((4096, "creation")),
+        };
+        let without = Doc {
+            fp_tracks: track(PICTURE, "24/1"),
+            ..Doc::default()
+        };
+        for (ed, code) in [
+            (
+                St2067_5Edition::V2013,
+                "ST2067-5:2013:5.2.3/SystemItemTimecodeNotInFilePackage",
+            ),
+            (
+                St2067_5Edition::V2020,
+                "ST2067-5:2020:5.2.3/SystemItemTimecodeNotInFilePackage",
+            ),
+        ] {
+            let issue =
+                check_system_item_timecode(&without.xml(), Some(&found), Path::new("a.mxf"), ed)
+                    .expect("reported");
+            assert_eq!(issue.code, code);
+            assert_eq!(issue.severity, Severity::Warning);
+            assert!(issue.message.len() < 140);
+            assert!(issue
+                .detail
+                .as_deref()
+                .is_some_and(|d| d.contains("type 81h") && d.contains("(1 of 3 read)")));
+            // A timecode track in the File Package (the default fixture
+            // has one) meets it.
+            assert!(check_system_item_timecode(
+                &Doc::default().xml(),
+                Some(&found),
+                Path::new("a.mxf"),
+                ed
+            )
+            .is_none());
+        }
+        // No timecode in the system items, or nothing read: no finding.
+        let none = SystemItemTimecode {
+            first: None,
+            ..found.clone()
+        };
+        for f in [Some(&none), None] {
+            assert!(check_system_item_timecode(
+                &without.xml(),
+                f,
+                Path::new("a.mxf"),
+                St2067_5Edition::V2020
+            )
+            .is_none());
+        }
     }
 }

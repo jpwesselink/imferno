@@ -533,7 +533,19 @@ pub struct RuleMutation {
 /// essence track a timecode track: the Material Package then has no
 /// essence track (ST 2067-5 §5.1.3, EssenceTrackNotSingle) and names no
 /// top-level File Package (ST 2067-5 §5.3, ContentStoragePackages).
+///
+/// A system item timecode the File Package has no track for (ST 2067-5
+/// §5.2.3, SystemItemTimecodeNotInFilePackage) needs a system item, which
+/// the same clause recommends against (SystemItemPresent).
 pub const COMPANIONS: &[(&str, &[&str])] = &[
+    (
+        "ST2067-5:2020:5.2.3/SystemItemTimecodeNotInFilePackage",
+        &["ST2067-5:2020:5.2.3/SystemItemPresent"],
+    ),
+    (
+        "ST2067-5:2013:5.2.3/SystemItemTimecodeNotInFilePackage",
+        &["ST2067-5:2013:5.2.3/SystemItemPresent"],
+    ),
     // ST 2067-201:2026 §5.10.3 recommends both MCA Content and MCA Use
     // Class, so a label with only one of them also misses the other.
     (
@@ -950,6 +962,9 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     m("ST2067-5:2020:5.1.5/ClipWrappedPartitions", E, CLIP_PARTITIONS),
     m("ST2067-5:2020:5.1.8/AudioIndexNotCalculated", E, &[("trackfile/audio/index_table", "entries")]),
     m("ST2067-5:2020:5.2.3/SystemItemPresent", W, &[("trackfile/picture/system_item", "true")]),
+    // The system item carries a timecode; the File Package has no
+    // timecode track (and the system item is there at all).
+    m("ST2067-5:2020:5.2.3/SystemItemTimecodeNotInFilePackage", W, &[("trackfile/picture/system_item", "timecode")]),
     m("ST2067-5:2020:5.3/MultipleDescriptorNotAllowed", E, &[("trackfile/picture/multiple_descriptor", "true")]),
     m("ST2067-5:2020:5.3/LocatorPresent", W, &[("trackfile/picture/locator", "network https://example.com/picture.mxf")]),
     m("ST2067-5:2020:5.3/ContentStoragePackages", E, &[("trackfile/picture/material_packages", "2")]),
@@ -985,6 +1000,7 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     on(APP2_2013, "ST2067-5:2013:5.1.5/ClipWrappedPartitions", E, CLIP_PARTITIONS),
     on(APP2_2013, "ST2067-5:2013:5.1.8/AudioIndexNotCalculated", E, &[("trackfile/audio/index_table", "entries")]),
     on(APP2_2013, "ST2067-5:2013:5.2.3/SystemItemPresent", W, &[("trackfile/picture/system_item", "true")]),
+    on(APP2_2013, "ST2067-5:2013:5.2.3/SystemItemTimecodeNotInFilePackage", W, &[("trackfile/picture/system_item", "timecode")]),
     on(APP2_2013, "ST2067-5:2013:5.3/MultipleDescriptorNotAllowed", E, &[("trackfile/picture/multiple_descriptor", "true")]),
     on(APP2_2013, "ST2067-5:2013:5.3/LocatorPresent", W, &[("trackfile/picture/locator", "text Vault 7, shelf 3")]),
     on(APP2_2013, "ST2067-5:2013:5.3/ContentStoragePackages", E, &[("trackfile/picture/material_packages", "2")]),

@@ -547,6 +547,7 @@ mutations/st2067-5-2013/multiple-descriptor-not-allowed	62c3f76a	4040ccc482c5705
 mutations/st2067-5-2013/primary-package-not-file-package	a6763456	9491149df98e0f44bbbabdb1e62e9684b612b904e57391b7da9739083aaf0a61
 mutations/st2067-5-2013/static-track-metadata	d678a5ab	66a94412a5cee073c35cd63c747546e51ff4ef23ce06adb751e6654eb48314c0
 mutations/st2067-5-2013/system-item-present	3aa361a7	e1b31a138fa5045c4d5ad9baafc94a3334b8af430d67e785240cc0553b7c04d3
+mutations/st2067-5-2013/system-item-timecode-not-in-file-package	144214e9	b7991313fc31f5e1c96d265e1eacecb79bf06ac79f1cd7130b90d375fa732edd
 mutations/st2067-5-2013/track-edit-rate	fcbbe642	ad15380e5af48b6752e7519bd9a9bafafcac6ffe643dea8108f755c355a79d28
 mutations/st2067-5-2013/vbi-descriptor-missing	71cc093d	df45ed1337d863a060db6d50f986d15788ddb033ec0e395beec1abe50c39aa59
 mutations/st2067-5-2020/anc-descriptor-missing	600c9083	089936f7dffc9458e8d28be81ebd69b4eabb8746a0ea1f316b2919778ddf81f6
@@ -580,6 +581,7 @@ mutations/st2067-5-2020/primary-package-not-file-package	24866b11	a27bf4bee86ac1
 mutations/st2067-5-2020/random-index-pack-missing	9b156c33	524c6deb5c12861e233b46c2cfe41b8b3b1fc6009a2664751f32f64cc30eb683
 mutations/st2067-5-2020/static-track-metadata	32c059d1	8575bac2ab77b23e3967a92c1e70f734ea0136bf16c398ef38e7653390413495
 mutations/st2067-5-2020/system-item-present	b885291c	4ba804548d70c3b9ec6b9a7942a80e16edc0a4a706f90ba1106ac006098ba774
+mutations/st2067-5-2020/system-item-timecode-not-in-file-package	4291b3c1	9ab9ccc76127ec8f9bd900c27f85f0186c4ba532ba9ded9fbb9d621856345cd3
 mutations/st2067-5-2020/track-edit-rate	b19d8a7e	849e59ae98ec71df447ac369deb1c15700688c53be87a3070f8f0e89f14358e1
 mutations/st2067-5-2020/vbi-descriptor-missing	75cb839a	62515f00099dae268a64ec4575d47a54deb13c8343e61cfebaeb64845014390d
 mutations/st2067-50-2018/color-primaries	a7b3f563	edb72034b49c6d67351f807780d4f6353e3934eff55513089607cb24b0e12038

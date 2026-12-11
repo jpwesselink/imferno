@@ -445,7 +445,9 @@ pub struct CplRecipe {
 ///   in one partition after the first essence partition),
 ///   `essence_key#<k>` (a UL: the key of essence element k, from 0),
 ///   `system_item` (`true`: a Generic Container system item before each
-///   essence element), `index_units` (`<n>`: the VBR index of only the
+///   essence element; `timecode`: the same, each System Metadata Pack
+///   carrying a creation date/time stamp of type 81h, timecode),
+///   `index_units` (`<n>`: the VBR index of only the
 ///   first n elements), `second_container` (`<n>`: a second essence
 ///   container after the first, of a BodySID of its own, holding a copy of
 ///   the first n edit units and followed by their index table),
@@ -1573,6 +1575,9 @@ enum Change {
     ElementKey(usize, Ul),
     /// A Generic Container system item in front of each essence element.
     SystemItem,
+    /// A system item in front of each essence element, its System
+    /// Metadata Pack carrying a timecode.
+    SystemItemTimecode,
     /// The VBR index lists only the first `.0` essence elements.
     IndexUnits(usize),
     /// A constant bit rate index written with an index entry per edit
@@ -2258,6 +2263,7 @@ fn parse_mutation(m: &MutationSpec, r: &Recipe) -> Result<Mutation, RecipeError>
             Ul::parse_urn(v).ok_or_else(|| bad("not a UL"))?,
         ),
         "system_item" if v == "true" => Change::SystemItem,
+        "system_item" if v == "timecode" => Change::SystemItemTimecode,
         "second_container" => Change::SecondContainer(
             v.parse()
                 .ok()
@@ -3083,6 +3089,10 @@ fn apply(tf: &mut TrackFile, change: Change) -> Result<(), RecipeError> {
             model.element_keys.push((k, key));
         }
         Change::SystemItem => model.system_item = true,
+        Change::SystemItemTimecode => {
+            model.system_item = true;
+            model.system_item_timecode = true;
+        }
         Change::SecondContainer(n) => {
             if model.essence.wrapping != crate::mxf::Wrapping::Frame
                 || !matches!(model.index, Some(crate::mxf::IndexTable::Vbr { .. }))

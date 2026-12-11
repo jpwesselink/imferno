@@ -1122,6 +1122,7 @@ fn track_change(role: &str, field: &str, value: &str) -> Said {
                 )
             }
             "essence_partitions" => format!("the essence is written in {v} body partitions"),
+            "system_item" if v == "timecode" => "each essence element is preceded by a Generic Container system item whose System Metadata Pack carries a timecode".into(),
             "system_item" => "each essence element is preceded by a Generic Container system item".into(),
             "second_container" => format!(
                 "a second essence container, of a BodySID of its own, holds a copy of the first {v} edit units and is indexed in the partition after it"

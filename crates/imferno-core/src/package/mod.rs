@@ -6420,6 +6420,21 @@ impl Imferno {
                                 let issue = issue.with_context("asset_uuid", asset.id.to_string());
                                 report.add(issue);
                             }
+                            // ST 2067-5 §5.2.3 sys_item_tc: a system item
+                            // timecode the File Package has no track for.
+                            let system_item = reader().ok().and_then(|mut r| {
+                                crate::mxf::partitions::system_item_timecode(&mut r)
+                            });
+                            if let Some(issue) =
+                                crate::mxf::essence_component::check_system_item_timecode(
+                                    &regxml,
+                                    system_item.as_ref(),
+                                    path,
+                                    st2067_5_ed,
+                                )
+                            {
+                                report.add(issue.with_context("asset_uuid", asset.id.to_string()));
+                            }
                             // ACES Image Track Files: ST 2065-5 §7.1 and
                             // the ST 2067-50 Target Frames.
                             if crate::mxf::aces::is_aces(&regxml) {

@@ -78,7 +78,7 @@ Per edition: shall and should requirements covered, of those that can be checked
 
 | Standard | Title | Editions | Shall (covered / checkable) | Should (covered / checkable) | Not checkable (n/m*) |
 | --- | --- | --- | --- | --- | --- |
-| IMF itself |
+| IMF (ST 2067) |
 | [ST 2067-2](/imferno/beta/reference/requirements/st2067-2) | Core Constraints | [2013](/imferno/beta/reference/requirements/st2067-2#2013) | 69 + 12 partly / 87+ ST 2067-5:2013 42 / 65 | 1 / 2 | 19 |
 | [2016](/imferno/beta/reference/requirements/st2067-2#2016) | 94 + 15 partly / 115+ ST 2067-5:2013 42 / 65 | 4 / 5 | 20 |
 | [2020](/imferno/beta/reference/requirements/st2067-2#2020) | 93 + 16 partly / 113+ ST 2067-5:2020 46 / 68 | 5 / 6 | 19 |

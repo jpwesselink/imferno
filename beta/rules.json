@@ -309,6 +309,108 @@
               "code": "ST377-1:2011:9.5.5/ContainerDurationMismatch",
               "defaultSeverity": "error",
               "description": "The Container Duration of a File Descriptor counts the Edit Units from the first to the last non-empty Essence Element its Essence Track describes (§9.5.5): the descriptor of the top-level File Package gives another count than the edit units the index tables index."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:B.7/TrackIdMissing",
+              "defaultSeverity": "error",
+              "description": "The Track ID is always encoded, so that every track of a package can be referenced (Annex B.7): a Timeline, Event or Static Track set has no Track ID item."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:B.7/TrackIdZero",
+              "defaultSeverity": "error",
+              "description": "Encoders do not write Track ID zero (Annex B.7), which is reserved for the end of a chain of source references: a Timeline, Event or Static Track set has Track ID 0."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:B.7/PackageTrackIdNotUnique",
+              "defaultSeverity": "error",
+              "description": "The Track ID identifies a track uniquely within its package (Annex B.7): two tracks that one package lists have the same Track ID."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:9.5.7/SourceClipTrackUnresolved",
+              "defaultSeverity": "error",
+              "description": "A Source Clip's SourceTrackID identifies the track, within the package its SourcePackageID names, that it references (§9.5.7): the package is in the file but has no track with that Track ID."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:9.5.3/MaterialPackageClipNotEssence",
+              "defaultSeverity": "error",
+              "description": "The Source Clips of an essence track of the Material Package link to an essence track of a top-level Source Package (§9.5.3 item 4): the track the Source Clip names is a timecode, descriptive metadata or other track."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:9.5.7/SourceClipChainEnd",
+              "defaultSeverity": "error",
+              "description": "The chain of source references ends with a Source Clip whose SourcePackageID and SourceTrackID are both zero (§9.5.7): a Source Clip has a zero SourcePackageID and a non-zero SourceTrackID, or SourceTrackID 0 with a SourcePackageID that no package of the file has."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:9.5.3/MaterialPackageOriginNotZero",
+              "defaultSeverity": "error",
+              "description": "The Origin of every essence and timecode track of the Material Package is zero (§9.5.3 item 7): a Material Package Timeline Track has another Origin."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:9.5.3/MaterialPackageDescriptor",
+              "defaultSeverity": "error",
+              "description": "The Material Package has no Descriptor set (§9.5.3 item 8): a Material Package set carries a Descriptor item."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:B.6/TrackNumberNotZero",
+              "defaultSeverity": "warn",
+              "description": "Track Number should be zero on the essence tracks of the Material Package and of lower-level Source Packages and on descriptive metadata tracks (Annex B.6): such a track has another Track Number."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:E.1/MaterialPackageTrackNumberNotZero",
+              "defaultSeverity": "warn",
+              "description": "Following Annex B.6, Annex E.1 has Track Number zero on every track of a Material Package: a timecode or other track of the Material Package has another Track Number."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:9.5.7/EssenceTrackNumberMismatch",
+              "defaultSeverity": "error",
+              "description": "File Package essence tracks have the Track Number the essence container specification defines (§9.5.7), and each essence element has a track of its kind; for the Generic Container that number is bytes 13 to 16 of the element key (ST 379-1 §7.3): an essence element has no top-level File Package track with its number or of its kind, or such a track's number is on no essence element."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:9.2.1/LocalTagNotInPrimer",
+              "defaultSeverity": "error",
+              "description": "The Primer Pack contains every local tag used in the header metadata sets with 2-byte local tags of its partition (§9.2.1): a set uses a tag the Primer Pack does not list."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:9.2/LocalTagListedTwice",
+              "defaultSeverity": "error",
+              "description": "There is one entry for each local tag in the Primer Pack (§9.2): the Primer Pack lists a local tag more than once."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:9.2/DynamicLocalTagNotSingle",
+              "defaultSeverity": "error",
+              "description": "For each AUID the Primer Pack lists, there is zero or one dynamically allocated local tag (§9.2): two dynamic tags (8000h and up, §9.2.2) map to the same UL or UUID."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:9.2.2/LocalTagZero",
+              "defaultSeverity": "error",
+              "description": "Local tag 00.00h is not used (§9.2.2): the Primer Pack lists tag 0000h, or a header metadata set has an item with it."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:H/StaticLocalTagUnknown",
+              "defaultSeverity": "error",
+              "description": "Encoders use no static local tags (00.01h to 7F.FFh) other than those of Table H.1 (Annex H): the Primer Pack lists a static tag the table does not."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:H/StaticLocalTagMismatch",
+              "defaultSeverity": "error",
+              "description": "A static local tag maps to the UL Table H.1 gives it (Annex H): the Primer Pack maps a tag of the table to another UL."
             }
           ],
           "title": "2011"
@@ -626,6 +728,108 @@
               "code": "ST377-1:2011-Am1-Am2:9.5.5/ContainerDurationMismatch",
               "defaultSeverity": "error",
               "description": "The Container Duration of a File Descriptor counts the Edit Units from the first to the last non-empty Essence Element its Essence Track describes (§9.5.5): the descriptor of the top-level File Package gives another count than the edit units the index tables index."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:B.7/TrackIdMissing",
+              "defaultSeverity": "error",
+              "description": "The Track ID is always encoded, so that every track of a package can be referenced (Annex B.7): a Timeline, Event or Static Track set has no Track ID item."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:B.7/TrackIdZero",
+              "defaultSeverity": "error",
+              "description": "Encoders do not write Track ID zero (Annex B.7), which is reserved for the end of a chain of source references: a Timeline, Event or Static Track set has Track ID 0."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:B.7/PackageTrackIdNotUnique",
+              "defaultSeverity": "error",
+              "description": "The Track ID identifies a track uniquely within its package (Annex B.7): two tracks that one package lists have the same Track ID."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:9.5.7/SourceClipTrackUnresolved",
+              "defaultSeverity": "error",
+              "description": "A Source Clip's SourceTrackID identifies the track, within the package its SourcePackageID names, that it references (§9.5.7): the package is in the file but has no track with that Track ID."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:9.5.3/MaterialPackageClipNotEssence",
+              "defaultSeverity": "error",
+              "description": "The Source Clips of an essence track of the Material Package link to an essence track of a top-level Source Package (§9.5.3 item 4): the track the Source Clip names is a timecode, descriptive metadata or other track."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:9.5.7/SourceClipChainEnd",
+              "defaultSeverity": "error",
+              "description": "The chain of source references ends with a Source Clip whose SourcePackageID and SourceTrackID are both zero (§9.5.7): a Source Clip has a zero SourcePackageID and a non-zero SourceTrackID, or SourceTrackID 0 with a SourcePackageID that no package of the file has."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:9.5.3/MaterialPackageOriginNotZero",
+              "defaultSeverity": "error",
+              "description": "The Origin of every essence and timecode track of the Material Package is zero (§9.5.3 item 7): a Material Package Timeline Track has another Origin."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:9.5.3/MaterialPackageDescriptor",
+              "defaultSeverity": "error",
+              "description": "The Material Package has no Descriptor set (§9.5.3 item 8): a Material Package set carries a Descriptor item."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:B.6/TrackNumberNotZero",
+              "defaultSeverity": "warn",
+              "description": "Track Number should be zero on the essence tracks of the Material Package and of lower-level Source Packages and on descriptive metadata tracks (Annex B.6): such a track has another Track Number."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:E.1/MaterialPackageTrackNumberNotZero",
+              "defaultSeverity": "warn",
+              "description": "Following Annex B.6, Annex E.1 has Track Number zero on every track of a Material Package: a timecode or other track of the Material Package has another Track Number."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:9.5.7/EssenceTrackNumberMismatch",
+              "defaultSeverity": "error",
+              "description": "File Package essence tracks have the Track Number the essence container specification defines (§9.5.7), and each essence element has a track of its kind; for the Generic Container that number is bytes 13 to 16 of the element key (ST 379-1 §7.3): an essence element has no top-level File Package track with its number or of its kind, or such a track's number is on no essence element."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:9.2.1/LocalTagNotInPrimer",
+              "defaultSeverity": "error",
+              "description": "The Primer Pack contains every local tag used in the header metadata sets with 2-byte local tags of its partition (§9.2.1): a set uses a tag the Primer Pack does not list."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:9.2/LocalTagListedTwice",
+              "defaultSeverity": "error",
+              "description": "There is one entry for each local tag in the Primer Pack (§9.2): the Primer Pack lists a local tag more than once."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:9.2/DynamicLocalTagNotSingle",
+              "defaultSeverity": "error",
+              "description": "For each AUID the Primer Pack lists, there is zero or one dynamically allocated local tag (§9.2): two dynamic tags (8000h and up, §9.2.2) map to the same UL or UUID."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:9.2.2/LocalTagZero",
+              "defaultSeverity": "error",
+              "description": "Local tag 00.00h is not used (§9.2.2): the Primer Pack lists tag 0000h, or a header metadata set has an item with it."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:H/StaticLocalTagUnknown",
+              "defaultSeverity": "error",
+              "description": "Encoders use no static local tags (00.01h to 7F.FFh) other than those of Table H.1 (Annex H): the Primer Pack lists a static tag the table does not."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:H/StaticLocalTagMismatch",
+              "defaultSeverity": "error",
+              "description": "A static local tag maps to the UL Table H.1 gives it (Annex H): the Primer Pack maps a tag of the table to another UL."
             }
           ],
           "title": "2011-Am1-Am2"
@@ -943,6 +1147,108 @@
               "code": "ST377-1:2019:9.5.5/ContainerDurationMismatch",
               "defaultSeverity": "error",
               "description": "The Container Duration of a File Descriptor counts the Edit Units from the first to the last non-empty Essence Element its Essence Track describes (§9.5.5): the descriptor of the top-level File Package gives another count than the edit units the index tables index."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:B.7/TrackIdMissing",
+              "defaultSeverity": "error",
+              "description": "The Track ID is always encoded, so that every track of a package can be referenced (Annex B.7): a Timeline, Event or Static Track set has no Track ID item."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:B.7/TrackIdZero",
+              "defaultSeverity": "error",
+              "description": "Encoders do not write Track ID zero (Annex B.7), which is reserved for the end of a chain of source references: a Timeline, Event or Static Track set has Track ID 0."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:B.7/PackageTrackIdNotUnique",
+              "defaultSeverity": "error",
+              "description": "The Track ID identifies a track uniquely within its package (Annex B.7): two tracks that one package lists have the same Track ID."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:9.5.7/SourceClipTrackUnresolved",
+              "defaultSeverity": "error",
+              "description": "A Source Clip's SourceTrackID identifies the track, within the package its SourcePackageID names, that it references (§9.5.7): the package is in the file but has no track with that Track ID."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:9.5.3/MaterialPackageClipNotEssence",
+              "defaultSeverity": "error",
+              "description": "The Source Clips of an essence track of the Material Package link to an essence track of a top-level Source Package (§9.5.3 item 4): the track the Source Clip names is a timecode, descriptive metadata or other track."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:9.5.7/SourceClipChainEnd",
+              "defaultSeverity": "error",
+              "description": "The chain of source references ends with a Source Clip whose SourcePackageID and SourceTrackID are both zero (§9.5.7): a Source Clip has a zero SourcePackageID and a non-zero SourceTrackID, or SourceTrackID 0 with a SourcePackageID that no package of the file has."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:9.5.3/MaterialPackageOriginNotZero",
+              "defaultSeverity": "error",
+              "description": "The Origin of every essence and timecode track of the Material Package is zero (§9.5.3 item 7): a Material Package Timeline Track has another Origin."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:9.5.3/MaterialPackageDescriptor",
+              "defaultSeverity": "error",
+              "description": "The Material Package has no Descriptor set (§9.5.3 item 8): a Material Package set carries a Descriptor item."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:B.6/TrackNumberNotZero",
+              "defaultSeverity": "warn",
+              "description": "Track Number should be zero on the essence tracks of the Material Package and of lower-level Source Packages and on descriptive metadata tracks (Annex B.6): such a track has another Track Number."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:E.1/MaterialPackageTrackNumberNotZero",
+              "defaultSeverity": "warn",
+              "description": "Following Annex B.6, Annex E.1 has Track Number zero on every track of a Material Package: a timecode or other track of the Material Package has another Track Number."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:9.5.7/EssenceTrackNumberMismatch",
+              "defaultSeverity": "error",
+              "description": "File Package essence tracks have the Track Number the essence container specification defines (§9.5.7), and each essence element has a track of its kind; for the Generic Container that number is bytes 13 to 16 of the element key (ST 379-1 §7.3): an essence element has no top-level File Package track with its number or of its kind, or such a track's number is on no essence element."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:9.2.1/LocalTagNotInPrimer",
+              "defaultSeverity": "error",
+              "description": "The Primer Pack contains every local tag used in the header metadata sets with 2-byte local tags of its partition (§9.2.1): a set uses a tag the Primer Pack does not list."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:9.2/LocalTagListedTwice",
+              "defaultSeverity": "error",
+              "description": "There is one entry for each local tag in the Primer Pack (§9.2): the Primer Pack lists a local tag more than once."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:9.2/DynamicLocalTagNotSingle",
+              "defaultSeverity": "error",
+              "description": "For each AUID the Primer Pack lists, there is zero or one dynamically allocated local tag (§9.2): two dynamic tags (8000h and up, §9.2.2) map to the same UL or UUID."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:9.2.2/LocalTagZero",
+              "defaultSeverity": "error",
+              "description": "Local tag 00.00h is not used (§9.2.2): the Primer Pack lists tag 0000h, or a header metadata set has an item with it."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:H/StaticLocalTagUnknown",
+              "defaultSeverity": "error",
+              "description": "Encoders use no static local tags (00.01h to 7F.FFh) other than those of Table H.1 (Annex H): the Primer Pack lists a static tag the table does not."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:H/StaticLocalTagMismatch",
+              "defaultSeverity": "error",
+              "description": "A static local tag maps to the UL Table H.1 gives it (Annex H): the Primer Pack maps a tag of the table to another UL."
             }
           ],
           "title": "2019"

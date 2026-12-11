@@ -3,11 +3,11 @@
     "checkedRequirements": 1227,
     "checkedRequirementsEditionExplicit": 545,
     "checkedRequirementsWithTests": 1093,
-    "rules": 796,
+    "rules": 813,
     "rulesNegativeOnly": 0,
-    "rulesWithTests": 747,
+    "rulesWithTests": 764,
     "rulesWithoutTests": 49,
-    "testFunctions": 2113
+    "testFunctions": 2141
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -58999,14 +58999,20 @@
       "clause": "6.3.10",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": false,
       "n": 1,
-      "reason": "not checked: an item whose local tag the Primer Pack does not list is passed over, not reported",
-      "rules": [],
+      "reason": "checked on the Primer Pack and the sets with 2-byte local tags and lengths of the header metadata of the header partition and of the footer partition; header metadata repeated in body partitions is not read",
+      "rules": [
+        "ST377-1:2011:9.2.1/LocalTagNotInPrimer"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Encoders that extend header metadata with local sets give their local tags in the Primer Pack",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:strong_references_name_sets_of_the_file"
+      ]
     },
     {
       "clause": "6.3.10",
@@ -61058,66 +61064,98 @@
       "clause": "9.2",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": true,
       "n": 6,
-      "reason": "not checked: a local tag listed twice in the Primer Pack is not reported",
-      "rules": [],
+      "reason": "checked on the Primer Pack and the sets with 2-byte local tags and lengths of the header metadata of the header partition and of the footer partition; header metadata repeated in body partitions is not read",
+      "rules": [
+        "ST377-1:2011:9.2/LocalTagListedTwice"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Each local tag has one entry in the Primer Pack",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_local_tag_listed_twice_is_reported"
+      ]
     },
     {
       "clause": "9.2",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": true,
       "n": 7,
-      "reason": "not checked: an AUID with two dynamic tags is not reported",
-      "rules": [],
+      "reason": "checked on the Primer Pack and the sets with 2-byte local tags and lengths of the header metadata of the header partition and of the footer partition; header metadata repeated in body partitions is not read",
+      "rules": [
+        "ST377-1:2011:9.2/DynamicLocalTagNotSingle"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Each AUID has at most one dynamic local tag in the Primer Pack",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:two_dynamic_tags_for_one_item_are_reported"
+      ]
     },
     {
       "clause": "9.2.1",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": false,
       "n": 1,
-      "reason": "not checked: a local tag the Primer Pack does not list is not reported (sets with such tags are passed over by some checks)",
-      "rules": [],
+      "reason": "checked on the Primer Pack and the sets with 2-byte local tags and lengths of the header metadata of the header partition and of the footer partition; header metadata repeated in body partitions is not read",
+      "rules": [
+        "ST377-1:2011:9.2.1/LocalTagNotInPrimer"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "The Primer Pack lists every 2-byte local tag the partition's header metadata uses",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:strong_references_name_sets_of_the_file"
+      ]
     },
     {
       "clause": "9.2.2",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "not checked: local tag values are not compared with the ranges",
-      "rules": [],
+      "reason": "every value but 00.00h lies in a range, so tag 0000h is reported (LocalTagZero), and a static tag (00.01h to 7F.FFh) of the Primer Pack that Annex H does not assign (StaticLocalTagUnknown); checked on the header metadata of the header partition and of the footer partition, header metadata repeated in body partitions not read",
+      "rules": [
+        "ST377-1:2011:9.2.2/LocalTagZero",
+        "ST377-1:2011:H/StaticLocalTagUnknown"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Local tags lie in the ranges of the allocation table",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_static_tag_outside_table_h1_is_reported",
+        "crates/imferno-core/src/mxf/essence_component.rs:local_tag_zero_is_reported"
+      ]
     },
     {
       "clause": "9.2.2",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "not checked: a local tag 00.00h is not reported",
-      "rules": [],
+      "reason": "checked on the Primer Pack and the sets with 2-byte local tags and lengths of the header metadata of the header partition and of the footer partition; header metadata repeated in body partitions is not read",
+      "rules": [
+        "ST377-1:2011:9.2.2/LocalTagZero"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "Local tag 00.00h is not used",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:local_tag_zero_is_reported"
+      ]
     },
     {
       "clause": "9.2.2",
@@ -61136,27 +61174,41 @@
       "clause": "9.2.2",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": true,
       "n": 4,
-      "reason": "not checked: static tags are not compared with the tags the MXF specifications assign",
-      "rules": [],
+      "reason": "a static tag of the Primer Pack that Annex H does not assign is reported; whether a property is new is not known, so a new property given a static tag of the table under its own UL shows as StaticLocalTagMismatch; checked on the header metadata of the header partition and of the footer partition",
+      "rules": [
+        "ST377-1:2011:H/StaticLocalTagUnknown",
+        "ST377-1:2011:H/StaticLocalTagMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "New MXF set properties use dynamically allocated local tags",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_static_tag_mapped_to_another_item_is_reported",
+        "crates/imferno-core/src/mxf/essence_component.rs:a_static_tag_outside_table_h1_is_reported"
+      ]
     },
     {
       "clause": "9.2.3",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": false,
       "n": 1,
-      "reason": "not checked: a local tag the Primer Pack does not list is not reported",
-      "rules": [],
+      "reason": "checked on the Primer Pack and the sets with 2-byte local tags and lengths of the header metadata of the header partition and of the footer partition; header metadata repeated in body partitions is not read",
+      "rules": [
+        "ST377-1:2011:9.2.1/LocalTagNotInPrimer"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Extensions to 2-byte tag sets put their tags in the Primer Pack",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:strong_references_name_sets_of_the_file"
+      ]
     },
     {
       "clause": "9.2.3",
@@ -61741,9 +61793,11 @@
       "edition": "2011",
       "editionExplicit": true,
       "n": 6,
-      "reason": "an IMF rule (ST 2067-5 ContentStoragePackages) matches the Source Package ID with a package of the file; the Source Track ID is not checked to name an essence track of it",
+      "reason": "an IMF rule (ST 2067-5 ContentStoragePackages) matches the Source Package ID with a package of the file, on the one copy of the header metadata it reads; the SourceTrackID is checked to name a track of that package (SourceClipTrackUnresolved) that is an essence track (MaterialPackageClipNotEssence), on the header metadata of the header partition and of the footer partition",
       "rules": [
-        "ST2067-5/ContentStoragePackages"
+        "ST2067-5/ContentStoragePackages",
+        "ST377-1:2011:9.5.7/SourceClipTrackUnresolved",
+        "ST377-1:2011:9.5.3/MaterialPackageClipNotEssence"
       ],
       "spec": "ST 377-1",
       "status": "Not covered",
@@ -61751,8 +61805,11 @@
       "summary": "Source Clips of a Material Package essence track link to an essence track of a top-level source package",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_material_package_clip_naming_a_timecode_track_is_reported",
         "crates/imferno-core/src/mxf/essence_component.rs:a_package_without_an_essence_track_is_reported",
+        "crates/imferno-core/src/mxf/essence_component.rs:a_source_clip_naming_a_missing_track_is_reported",
         "crates/imferno-core/src/mxf/essence_component.rs:content_storage_holds_one_material_and_one_file_package",
+        "crates/imferno-core/src/mxf/essence_component.rs:mono_source_track_ids_set_aside_the_source_track_id",
         "crates/imferno-core/src/mxf/essence_component.rs:one_essence_container_data_for_the_file_package"
       ]
     },
@@ -61786,27 +61843,39 @@
       "clause": "9.5.3",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": true,
       "n": 9,
-      "reason": "not checked: Origin of the Material Package tracks is not read",
-      "rules": [],
+      "reason": "checked on the header metadata of the header partition and of the footer partition; header metadata repeated in body partitions is not read",
+      "rules": [
+        "ST377-1:2011:9.5.3/MaterialPackageOriginNotZero"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Origin is zero on every essence and timecode track of the Material Package",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_material_package_origin_is_reported"
+      ]
     },
     {
       "clause": "9.5.3",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": true,
       "n": 10,
-      "reason": "not checked: a Descriptor on the Material Package is not reported",
-      "rules": [],
+      "reason": "checked on the header metadata of the header partition and of the footer partition; header metadata repeated in body partitions is not read",
+      "rules": [
+        "ST377-1:2011:9.5.3/MaterialPackageDescriptor"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "The Material Package has no Descriptor",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_material_package_descriptor_is_reported"
+      ]
     },
     {
       "clause": "9.5.3",
@@ -61916,53 +61985,77 @@
       "clause": "9.5.5",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": true,
       "n": 4,
-      "reason": "not checked: the essence elements of the container are not compared with the tracks of the File Package",
-      "rules": [],
+      "reason": "compared on the essence elements of the MXF Generic Container that the first 8 items of each of the first 64 partitions holding essence show (the Source Key of an encrypted triplet in its place), against the picture, sound and data tracks of the top-level File Package, in the header metadata of the header partition and of the footer partition; an element that first appears later, and essence outside the Generic Container, are not checked",
+      "rules": [
+        "ST377-1:2011:9.5.7/EssenceTrackNumberMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Each picture element has at least one picture track",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:essence_elements_match_the_file_package_tracks"
+      ]
     },
     {
       "clause": "9.5.5",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": true,
       "n": 5,
-      "reason": "not checked: the essence elements of the container are not compared with the tracks of the File Package",
-      "rules": [],
+      "reason": "compared on the essence elements of the MXF Generic Container that the first 8 items of each of the first 64 partitions holding essence show (the Source Key of an encrypted triplet in its place), against the picture, sound and data tracks of the top-level File Package, in the header metadata of the header partition and of the footer partition; an element that first appears later, and essence outside the Generic Container, are not checked",
+      "rules": [
+        "ST377-1:2011:9.5.7/EssenceTrackNumberMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Each sound element has at least one sound track",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:essence_elements_match_the_file_package_tracks"
+      ]
     },
     {
       "clause": "9.5.5",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": true,
       "n": 6,
-      "reason": "not checked: the essence elements of the container are not compared with the tracks of the File Package",
-      "rules": [],
+      "reason": "compared on the essence elements of the MXF Generic Container that the first 8 items of each of the first 64 partitions holding essence show (the Source Key of an encrypted triplet in its place), against the picture, sound and data tracks of the top-level File Package, in the header metadata of the header partition and of the footer partition; an element that first appears later, and essence outside the Generic Container, are not checked",
+      "rules": [
+        "ST377-1:2011:9.5.7/EssenceTrackNumberMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Each data element has at least one data track",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:essence_elements_match_the_file_package_tracks"
+      ]
     },
     {
       "clause": "9.5.5",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": true,
       "n": 7,
-      "reason": "not checked: the essence elements of the container are not compared with the tracks of the File Package",
-      "rules": [],
+      "reason": "compared on the essence elements of the MXF Generic Container that the first 8 items of each of the first 64 partitions holding essence show (the Source Key of an encrypted triplet in its place), against the picture, sound and data tracks of the top-level File Package, in the header metadata of the header partition and of the footer partition; an element that first appears later, and essence outside the Generic Container, are not checked",
+      "rules": [
+        "ST377-1:2011:9.5.7/EssenceTrackNumberMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Each compound element has at least one picture, sound or data track",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:essence_elements_match_the_file_package_tracks"
+      ]
     },
     {
       "clause": "9.5.5",
@@ -62437,14 +62530,20 @@
       "clause": "9.5.7",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": true,
       "n": 3,
-      "reason": "not checked: Track Number is not compared with the essence element keys",
-      "rules": [],
+      "reason": "for the Generic Container (ST 379-1 §7.3: bytes 13 to 16 of the element key) on the top-level File Package; lower-level File Packages have no essence to compare with; compared on the essence elements of the MXF Generic Container that the first 8 items of each of the first 64 partitions holding essence show (the Source Key of an encrypted triplet in its place), against the picture, sound and data tracks of the top-level File Package, in the header metadata of the header partition and of the footer partition; an element that first appears later, and essence outside the Generic Container, are not checked",
+      "rules": [
+        "ST377-1:2011:9.5.7/EssenceTrackNumberMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "File Package essence tracks carry the Track Number the essence container specification defines",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:essence_elements_match_the_file_package_tracks"
+      ]
     },
     {
       "clause": "9.5.7",
@@ -62482,14 +62581,23 @@
       "clause": "9.5.7",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": true,
       "n": 6,
-      "reason": "not checked: the Source Clips of the File Package are not followed to the end of the chain",
-      "rules": [],
+      "reason": "a Source Clip with one of the two IDs zero and not the other is reported, and a SourceTrackID that names no track of a package of the file; a chain that ends at a package kept outside the file is not followed; checked on the header metadata of the header partition and of the footer partition",
+      "rules": [
+        "ST377-1:2011:9.5.7/SourceClipChainEnd",
+        "ST377-1:2011:9.5.7/SourceClipTrackUnresolved"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "The chain of source references ends with a zero SourcePackageID and SourceTrackID",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_chain_ending_with_one_zero_id_is_reported",
+        "crates/imferno-core/src/mxf/essence_component.rs:a_source_clip_naming_a_missing_track_is_reported",
+        "crates/imferno-core/src/mxf/essence_component.rs:mono_source_track_ids_set_aside_the_source_track_id"
+      ]
     },
     {
       "clause": "9.5.8",
@@ -65804,14 +65912,22 @@
       "clause": "B.6",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "not checked: a track without Track ID, or with Track ID 0, is not reported",
-      "rules": [],
+      "reason": "checked on the header metadata of the header partition and of the footer partition; header metadata repeated in body partitions is not read",
+      "rules": [
+        "ST377-1:2011:B.7/TrackIdMissing",
+        "ST377-1:2011:B.7/TrackIdZero"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Track ID is present and non-zero (table note, after B.7)",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_track_with_track_id_zero_is_reported",
+        "crates/imferno-core/src/mxf/essence_component.rs:a_track_without_a_track_id_is_reported"
+      ]
     },
     {
       "clause": "B.6",
@@ -65830,14 +65946,20 @@
       "clause": "B.6",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": true,
       "n": 3,
-      "reason": "not checked: Track Numbers outside the top-level File Package are not looked at",
-      "rules": [],
+      "reason": "checked on the header metadata of the header partition and of the footer partition; which Source Packages are lower-level is judged only when every package the Material Package essence tracks name is in the file",
+      "rules": [
+        "ST377-1:2011:B.6/TrackNumberNotZero"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "should",
       "summary": "Track Number is zero on the essence tracks of the Material Package and lower-level Source Packages and on DM tracks",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_material_package_track_number_is_a_warning"
+      ]
     },
     {
       "clause": "B.6",
@@ -65856,27 +65978,39 @@
       "clause": "B.7",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "not checked: two tracks of one package with the same Track ID are not reported",
-      "rules": [],
+      "reason": "checked on the header metadata of the header partition and of the footer partition; header metadata repeated in body partitions is not read",
+      "rules": [
+        "ST377-1:2011:B.7/PackageTrackIdNotUnique"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Track ID identifies a track uniquely within its package",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:two_tracks_of_a_package_with_one_track_id_are_reported"
+      ]
     },
     {
       "clause": "B.7",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "not checked: a track without Track ID is not reported",
-      "rules": [],
+      "reason": "checked on the header metadata of the header partition and of the footer partition; header metadata repeated in body partitions is not read",
+      "rules": [
+        "ST377-1:2011:B.7/TrackIdMissing"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Track ID is always encoded",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_track_without_a_track_id_is_reported"
+      ]
     },
     {
       "clause": "B.7",
@@ -65895,14 +66029,20 @@
       "clause": "B.7",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": true,
       "n": 4,
-      "reason": "not checked: a track with Track ID 0 is not reported",
-      "rules": [],
+      "reason": "checked on the header metadata of the header partition and of the footer partition; header metadata repeated in body partitions is not read",
+      "rules": [
+        "ST377-1:2011:B.7/TrackIdZero"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "Encoders do not write Track ID zero",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_track_with_track_id_zero_is_reported"
+      ]
     },
     {
       "clause": "B.8",
@@ -66552,14 +66692,22 @@
       "clause": "E.1",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": true,
       "n": 3,
-      "reason": "not checked: the Track Number of Material Package tracks is not read",
-      "rules": [],
+      "reason": "the essence tracks are reported under Annex B.6 (TrackNumberNotZero), the other tracks under E.1 (MaterialPackageTrackNumberNotZero); Track Number 1 on one of several timecode tracks is left to B.15; checked on the header metadata of the header partition and of the footer partition",
+      "rules": [
+        "ST377-1:2011:B.6/TrackNumberNotZero",
+        "ST377-1:2011:E.1/MaterialPackageTrackNumberNotZero"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "should",
       "summary": "Every track of a Material Package has Track Number 0",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_material_package_timecode_track_number_is_a_warning",
+        "crates/imferno-core/src/mxf/essence_component.rs:a_material_package_track_number_is_a_warning"
+      ]
     },
     {
       "clause": "E.2",
@@ -69470,27 +69618,39 @@
       "clause": "H",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "not checked: the Primer Pack's static local tags (below 8000h) are not compared with the table",
-      "rules": [],
+      "reason": "the static tags (00.01h to 7F.FFh) of the Primer Pack are compared with Table H.1 of the edition (3F.11h to 3F.13h only from Amendment 2); only the tags a set uses are compared (Primer Pack entries no set uses are allowed by 9.2.1); a static tag a set uses that the Primer Pack does not list is LocalTagNotInPrimer; checked on the header metadata of the header partition and of the footer partition",
+      "rules": [
+        "ST377-1:2011:H/StaticLocalTagUnknown"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "Encoders use no static local tags besides those of the table",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_static_tag_outside_table_h1_is_reported"
+      ]
     },
     {
       "clause": "H",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "not checked: the Primer Pack's mapping of static local tags is not compared with the table",
-      "rules": [],
+      "reason": "the Primer Pack's mapping of each static tag of Table H.1 that a set uses is compared with the table, the UL version byte aside; checked on the header metadata of the header partition and of the footer partition",
+      "rules": [
+        "ST377-1:2011:H/StaticLocalTagMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "A static local tag maps to the UL the table gives it",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_static_tag_mapped_to_another_item_is_reported"
+      ]
     },
     {
       "clause": "4.1",
@@ -69714,8 +69874,10 @@
       "status": "Not covered",
       "strength": "shall",
       "summary": "The target of every strong reference is in the same file",
-      "testedInEdition": false,
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:strong_references_name_sets_of_the_file"
+      ]
     },
     {
       "clause": "4.1",
@@ -71760,14 +71922,20 @@
       "clause": "6.3.10",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": false,
       "n": 1,
-      "reason": "not checked: an item whose local tag the Primer Pack does not list is passed over, not reported",
-      "rules": [],
+      "reason": "checked on the Primer Pack and the sets with 2-byte local tags and lengths of the header metadata of the header partition and of the footer partition; header metadata repeated in body partitions is not read",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:9.2.1/LocalTagNotInPrimer"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Encoders that extend header metadata with local sets give their local tags in the Primer Pack",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:strong_references_name_sets_of_the_file"
+      ]
     },
     {
       "clause": "6.3.10",
@@ -73772,66 +73940,98 @@
       "clause": "9.2",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": true,
       "n": 6,
-      "reason": "not checked: a local tag listed twice in the Primer Pack is not reported",
-      "rules": [],
+      "reason": "checked on the Primer Pack and the sets with 2-byte local tags and lengths of the header metadata of the header partition and of the footer partition; header metadata repeated in body partitions is not read",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:9.2/LocalTagListedTwice"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Each local tag has one entry in the Primer Pack",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_local_tag_listed_twice_is_reported"
+      ]
     },
     {
       "clause": "9.2",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": true,
       "n": 7,
-      "reason": "not checked: an AUID with two dynamic tags is not reported",
-      "rules": [],
+      "reason": "checked on the Primer Pack and the sets with 2-byte local tags and lengths of the header metadata of the header partition and of the footer partition; header metadata repeated in body partitions is not read",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:9.2/DynamicLocalTagNotSingle"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Each AUID has at most one dynamic local tag in the Primer Pack",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:two_dynamic_tags_for_one_item_are_reported"
+      ]
     },
     {
       "clause": "9.2.1",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": false,
       "n": 1,
-      "reason": "not checked: a local tag the Primer Pack does not list is not reported (sets with such tags are passed over by some checks)",
-      "rules": [],
+      "reason": "checked on the Primer Pack and the sets with 2-byte local tags and lengths of the header metadata of the header partition and of the footer partition; header metadata repeated in body partitions is not read",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:9.2.1/LocalTagNotInPrimer"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "The Primer Pack lists every 2-byte local tag the partition's header metadata uses",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:strong_references_name_sets_of_the_file"
+      ]
     },
     {
       "clause": "9.2.2",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "not checked: local tag values are not compared with the ranges",
-      "rules": [],
+      "reason": "every value but 00.00h lies in a range, so tag 0000h is reported (LocalTagZero), and a static tag (00.01h to 7F.FFh) of the Primer Pack that Annex H does not assign (StaticLocalTagUnknown); checked on the header metadata of the header partition and of the footer partition, header metadata repeated in body partitions not read",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:9.2.2/LocalTagZero",
+        "ST377-1:2011-Am1-Am2:H/StaticLocalTagUnknown"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Local tags lie in the ranges of the allocation table",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_static_tag_outside_table_h1_is_reported",
+        "crates/imferno-core/src/mxf/essence_component.rs:local_tag_zero_is_reported"
+      ]
     },
     {
       "clause": "9.2.2",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "not checked: a local tag 00.00h is not reported",
-      "rules": [],
+      "reason": "checked on the Primer Pack and the sets with 2-byte local tags and lengths of the header metadata of the header partition and of the footer partition; header metadata repeated in body partitions is not read",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:9.2.2/LocalTagZero"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "Local tag 00.00h is not used",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:local_tag_zero_is_reported"
+      ]
     },
     {
       "clause": "9.2.2",
@@ -73850,27 +74050,41 @@
       "clause": "9.2.2",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": true,
       "n": 4,
-      "reason": "not checked: static tags are not compared with the tags the MXF specifications assign",
-      "rules": [],
+      "reason": "a static tag of the Primer Pack that Annex H does not assign is reported; whether a property is new is not known, so a new property given a static tag of the table under its own UL shows as StaticLocalTagMismatch; checked on the header metadata of the header partition and of the footer partition",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:H/StaticLocalTagUnknown",
+        "ST377-1:2011-Am1-Am2:H/StaticLocalTagMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "New MXF set properties use dynamically allocated local tags",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_static_tag_mapped_to_another_item_is_reported",
+        "crates/imferno-core/src/mxf/essence_component.rs:a_static_tag_outside_table_h1_is_reported"
+      ]
     },
     {
       "clause": "9.2.3",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": false,
       "n": 1,
-      "reason": "not checked: a local tag the Primer Pack does not list is not reported",
-      "rules": [],
+      "reason": "checked on the Primer Pack and the sets with 2-byte local tags and lengths of the header metadata of the header partition and of the footer partition; header metadata repeated in body partitions is not read",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:9.2.1/LocalTagNotInPrimer"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Extensions to 2-byte tag sets put their tags in the Primer Pack",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:strong_references_name_sets_of_the_file"
+      ]
     },
     {
       "clause": "9.2.3",
@@ -74046,8 +74260,10 @@
       "status": "Not covered",
       "strength": "shall",
       "summary": "A Strong Reference names the InstanceUID of another set",
-      "testedInEdition": false,
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:strong_references_name_sets_of_the_file"
+      ]
     },
     {
       "clause": "9.3.2",
@@ -74445,9 +74661,11 @@
       "edition": "2011-Am1-Am2",
       "editionExplicit": true,
       "n": 6,
-      "reason": "an IMF rule (ST 2067-5 ContentStoragePackages) matches the Source Package ID with a package of the file; the Source Track ID is not checked to name an essence track of it",
+      "reason": "an IMF rule (ST 2067-5 ContentStoragePackages) matches the Source Package ID with a package of the file, on the one copy of the header metadata it reads; the SourceTrackID is checked to name a track of that package (SourceClipTrackUnresolved) that is an essence track (MaterialPackageClipNotEssence), on the header metadata of the header partition and of the footer partition",
       "rules": [
-        "ST2067-5/ContentStoragePackages"
+        "ST2067-5/ContentStoragePackages",
+        "ST377-1:2011-Am1-Am2:9.5.7/SourceClipTrackUnresolved",
+        "ST377-1:2011-Am1-Am2:9.5.3/MaterialPackageClipNotEssence"
       ],
       "spec": "ST 377-1",
       "status": "Not covered",
@@ -74455,7 +74673,9 @@
       "summary": "Source Clips of a Material Package essence track link to an essence track of a top-level source package",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_material_package_clip_naming_a_timecode_track_is_reported",
         "crates/imferno-core/src/mxf/essence_component.rs:a_package_without_an_essence_track_is_reported",
+        "crates/imferno-core/src/mxf/essence_component.rs:a_source_clip_naming_a_missing_track_is_reported",
         "crates/imferno-core/src/mxf/essence_component.rs:content_storage_holds_one_material_and_one_file_package",
         "crates/imferno-core/src/mxf/essence_component.rs:one_essence_container_data_for_the_file_package"
       ]
@@ -74490,27 +74710,39 @@
       "clause": "9.5.3",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": true,
       "n": 9,
-      "reason": "not checked: Origin of the Material Package tracks is not read",
-      "rules": [],
+      "reason": "checked on the header metadata of the header partition and of the footer partition; header metadata repeated in body partitions is not read",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:9.5.3/MaterialPackageOriginNotZero"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Origin is zero on every essence and timecode track of the Material Package",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_material_package_origin_is_reported"
+      ]
     },
     {
       "clause": "9.5.3",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": true,
       "n": 10,
-      "reason": "not checked: a Descriptor on the Material Package is not reported",
-      "rules": [],
+      "reason": "checked on the header metadata of the header partition and of the footer partition; header metadata repeated in body partitions is not read",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:9.5.3/MaterialPackageDescriptor"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "The Material Package has no Descriptor",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_material_package_descriptor_is_reported"
+      ]
     },
     {
       "clause": "9.5.3",
@@ -74618,53 +74850,77 @@
       "clause": "9.5.5",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": true,
       "n": 4,
-      "reason": "not checked: the essence elements of the container are not compared with the tracks of the File Package",
-      "rules": [],
+      "reason": "compared on the essence elements of the MXF Generic Container that the first 8 items of each of the first 64 partitions holding essence show (the Source Key of an encrypted triplet in its place), against the picture, sound and data tracks of the top-level File Package, in the header metadata of the header partition and of the footer partition; an element that first appears later, and essence outside the Generic Container, are not checked",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:9.5.7/EssenceTrackNumberMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Each picture element has at least one picture track",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:essence_elements_match_the_file_package_tracks"
+      ]
     },
     {
       "clause": "9.5.5",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": true,
       "n": 5,
-      "reason": "not checked: the essence elements of the container are not compared with the tracks of the File Package",
-      "rules": [],
+      "reason": "compared on the essence elements of the MXF Generic Container that the first 8 items of each of the first 64 partitions holding essence show (the Source Key of an encrypted triplet in its place), against the picture, sound and data tracks of the top-level File Package, in the header metadata of the header partition and of the footer partition; an element that first appears later, and essence outside the Generic Container, are not checked",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:9.5.7/EssenceTrackNumberMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Each sound element has at least one sound track",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:essence_elements_match_the_file_package_tracks"
+      ]
     },
     {
       "clause": "9.5.5",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": true,
       "n": 6,
-      "reason": "not checked: the essence elements of the container are not compared with the tracks of the File Package",
-      "rules": [],
+      "reason": "compared on the essence elements of the MXF Generic Container that the first 8 items of each of the first 64 partitions holding essence show (the Source Key of an encrypted triplet in its place), against the picture, sound and data tracks of the top-level File Package, in the header metadata of the header partition and of the footer partition; an element that first appears later, and essence outside the Generic Container, are not checked",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:9.5.7/EssenceTrackNumberMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Each data element has at least one data track",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:essence_elements_match_the_file_package_tracks"
+      ]
     },
     {
       "clause": "9.5.5",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": true,
       "n": 7,
-      "reason": "not checked: the essence elements of the container are not compared with the tracks of the File Package",
-      "rules": [],
+      "reason": "compared on the essence elements of the MXF Generic Container that the first 8 items of each of the first 64 partitions holding essence show (the Source Key of an encrypted triplet in its place), against the picture, sound and data tracks of the top-level File Package, in the header metadata of the header partition and of the footer partition; an element that first appears later, and essence outside the Generic Container, are not checked",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:9.5.7/EssenceTrackNumberMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Each compound element has at least one picture, sound or data track",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:essence_elements_match_the_file_package_tracks"
+      ]
     },
     {
       "clause": "9.5.5",
@@ -75133,14 +75389,20 @@
       "clause": "9.5.7",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": true,
       "n": 3,
-      "reason": "not checked: Track Number is not compared with the essence element keys",
-      "rules": [],
+      "reason": "for the Generic Container (ST 379-1 §7.3: bytes 13 to 16 of the element key) on the top-level File Package; lower-level File Packages have no essence to compare with; compared on the essence elements of the MXF Generic Container that the first 8 items of each of the first 64 partitions holding essence show (the Source Key of an encrypted triplet in its place), against the picture, sound and data tracks of the top-level File Package, in the header metadata of the header partition and of the footer partition; an element that first appears later, and essence outside the Generic Container, are not checked",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:9.5.7/EssenceTrackNumberMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "File Package essence tracks carry the Track Number the essence container specification defines",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:essence_elements_match_the_file_package_tracks"
+      ]
     },
     {
       "clause": "9.5.7",
@@ -75176,14 +75438,22 @@
       "clause": "9.5.7",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": true,
       "n": 6,
-      "reason": "not checked: the Source Clips of the File Package are not followed to the end of the chain",
-      "rules": [],
+      "reason": "a Source Clip with one of the two IDs zero and not the other is reported, and a SourceTrackID that names no track of a package of the file; a chain that ends at a package kept outside the file is not followed; checked on the header metadata of the header partition and of the footer partition",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:9.5.7/SourceClipChainEnd",
+        "ST377-1:2011-Am1-Am2:9.5.7/SourceClipTrackUnresolved"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "The chain of source references ends with a zero SourcePackageID and SourceTrackID",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_chain_ending_with_one_zero_id_is_reported",
+        "crates/imferno-core/src/mxf/essence_component.rs:a_source_clip_naming_a_missing_track_is_reported"
+      ]
     },
     {
       "clause": "9.5.8",
@@ -78158,8 +78428,10 @@
       "status": "Not covered",
       "strength": "shall",
       "summary": "Strong references address sets by their Instance UID",
-      "testedInEdition": false,
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:strong_references_name_sets_of_the_file"
+      ]
     },
     {
       "clause": "A.1",
@@ -78688,14 +78960,22 @@
       "clause": "B.6",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "not checked: a track without Track ID, or with Track ID 0, is not reported",
-      "rules": [],
+      "reason": "checked on the header metadata of the header partition and of the footer partition; header metadata repeated in body partitions is not read",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:B.7/TrackIdMissing",
+        "ST377-1:2011-Am1-Am2:B.7/TrackIdZero"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Track ID is present and non-zero (table note, after B.7)",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_track_with_track_id_zero_is_reported",
+        "crates/imferno-core/src/mxf/essence_component.rs:a_track_without_a_track_id_is_reported"
+      ]
     },
     {
       "clause": "B.6",
@@ -78714,14 +78994,20 @@
       "clause": "B.6",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": true,
       "n": 3,
-      "reason": "not checked: Track Numbers outside the top-level File Package are not looked at",
-      "rules": [],
+      "reason": "checked on the header metadata of the header partition and of the footer partition; which Source Packages are lower-level is judged only when every package the Material Package essence tracks name is in the file",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:B.6/TrackNumberNotZero"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "should",
       "summary": "Track Number is zero on the essence tracks of the Material Package and lower-level Source Packages and on DM tracks",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_material_package_track_number_is_a_warning"
+      ]
     },
     {
       "clause": "B.6",
@@ -78740,27 +79026,39 @@
       "clause": "B.7",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "not checked: two tracks of one package with the same Track ID are not reported",
-      "rules": [],
+      "reason": "checked on the header metadata of the header partition and of the footer partition; header metadata repeated in body partitions is not read",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:B.7/PackageTrackIdNotUnique"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Track ID identifies a track uniquely within its package",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:two_tracks_of_a_package_with_one_track_id_are_reported"
+      ]
     },
     {
       "clause": "B.7",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "not checked: a track without Track ID is not reported",
-      "rules": [],
+      "reason": "checked on the header metadata of the header partition and of the footer partition; header metadata repeated in body partitions is not read",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:B.7/TrackIdMissing"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Track ID is always encoded",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_track_without_a_track_id_is_reported"
+      ]
     },
     {
       "clause": "B.7",
@@ -78779,14 +79077,20 @@
       "clause": "B.7",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": true,
       "n": 4,
-      "reason": "not checked: a track with Track ID 0 is not reported",
-      "rules": [],
+      "reason": "checked on the header metadata of the header partition and of the footer partition; header metadata repeated in body partitions is not read",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:B.7/TrackIdZero"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "Encoders do not write Track ID zero",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_track_with_track_id_zero_is_reported"
+      ]
     },
     {
       "clause": "B.8",
@@ -79490,14 +79794,22 @@
       "clause": "E.1",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": true,
       "n": 3,
-      "reason": "not checked: the Track Number of Material Package tracks is not read",
-      "rules": [],
+      "reason": "the essence tracks are reported under Annex B.6 (TrackNumberNotZero), the other tracks under E.1 (MaterialPackageTrackNumberNotZero); Track Number 1 on one of several timecode tracks is left to B.15; checked on the header metadata of the header partition and of the footer partition",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:B.6/TrackNumberNotZero",
+        "ST377-1:2011-Am1-Am2:E.1/MaterialPackageTrackNumberNotZero"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "should",
       "summary": "Every track of a Material Package has Track Number 0",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_material_package_timecode_track_number_is_a_warning",
+        "crates/imferno-core/src/mxf/essence_component.rs:a_material_package_track_number_is_a_warning"
+      ]
     },
     {
       "clause": "E.2",
@@ -82445,27 +82757,39 @@
       "clause": "H",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "not checked: the Primer Pack's static local tags (below 8000h) are not compared with the table",
-      "rules": [],
+      "reason": "the static tags (00.01h to 7F.FFh) of the Primer Pack are compared with Table H.1 of the edition (3F.11h to 3F.13h only from Amendment 2); only the tags a set uses are compared (Primer Pack entries no set uses are allowed by 9.2.1); a static tag a set uses that the Primer Pack does not list is LocalTagNotInPrimer; checked on the header metadata of the header partition and of the footer partition",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:H/StaticLocalTagUnknown"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "Encoders use no static local tags besides those of the table",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_static_tag_outside_table_h1_is_reported"
+      ]
     },
     {
       "clause": "H",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "not checked: the Primer Pack's mapping of static local tags is not compared with the table",
-      "rules": [],
+      "reason": "the Primer Pack's mapping of each static tag of Table H.1 that a set uses is compared with the table, the UL version byte aside; checked on the header metadata of the header partition and of the footer partition",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:H/StaticLocalTagMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "A static local tag maps to the UL the table gives it",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_static_tag_mapped_to_another_item_is_reported"
+      ]
     },
     {
       "clause": "4.1",
@@ -84763,14 +85087,22 @@
       "clause": "6.3.10",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "not checked: an item whose local tag the Primer Pack does not list is passed over, not reported",
-      "rules": [],
+      "reason": "checked on the Primer Pack and the sets with 2-byte local tags and lengths of the header metadata of the header partition and of the footer partition; header metadata repeated in body partitions is not read",
+      "rules": [
+        "ST377-1:2019:9.2.1/LocalTagNotInPrimer"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Encoders that extend header metadata with local sets give their local tags in the Primer Pack",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_set_not_read_is_not_reported_missing",
+        "crates/imferno-core/src/mxf/essence_component.rs:an_empty_primer_lists_no_tag",
+        "crates/imferno-core/src/mxf/essence_component.rs:strong_references_name_sets_of_the_file"
+      ]
     },
     {
       "clause": "6.3.10",
@@ -86797,66 +87129,100 @@
       "clause": "9.2",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 6,
-      "reason": "not checked: a local tag listed twice in the Primer Pack is not reported",
-      "rules": [],
+      "reason": "checked on the Primer Pack and the sets with 2-byte local tags and lengths of the header metadata of the header partition and of the footer partition; header metadata repeated in body partitions is not read",
+      "rules": [
+        "ST377-1:2019:9.2/LocalTagListedTwice"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Each local tag has one entry in the Primer Pack",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_local_tag_listed_twice_is_reported"
+      ]
     },
     {
       "clause": "9.2",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 7,
-      "reason": "not checked: an AUID with two dynamic tags is not reported",
-      "rules": [],
+      "reason": "checked on the Primer Pack and the sets with 2-byte local tags and lengths of the header metadata of the header partition and of the footer partition; header metadata repeated in body partitions is not read",
+      "rules": [
+        "ST377-1:2019:9.2/DynamicLocalTagNotSingle"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Each AUID has at most one dynamic local tag in the Primer Pack",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:two_dynamic_tags_for_one_item_are_reported"
+      ]
     },
     {
       "clause": "9.2.1",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "not checked: a local tag the Primer Pack does not list is not reported (sets with such tags are passed over by some checks)",
-      "rules": [],
+      "reason": "checked on the Primer Pack and the sets with 2-byte local tags and lengths of the header metadata of the header partition and of the footer partition; header metadata repeated in body partitions is not read",
+      "rules": [
+        "ST377-1:2019:9.2.1/LocalTagNotInPrimer"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "The Primer Pack lists every 2-byte local tag the partition's header metadata uses",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_set_not_read_is_not_reported_missing",
+        "crates/imferno-core/src/mxf/essence_component.rs:an_empty_primer_lists_no_tag",
+        "crates/imferno-core/src/mxf/essence_component.rs:strong_references_name_sets_of_the_file"
+      ]
     },
     {
       "clause": "9.2.2",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "not checked: local tag values are not compared with the ranges",
-      "rules": [],
+      "reason": "every value but 00.00h lies in a range, so tag 0000h is reported (LocalTagZero), and a static tag (00.01h to 7F.FFh) of the Primer Pack that Annex H does not assign (StaticLocalTagUnknown); checked on the header metadata of the header partition and of the footer partition, header metadata repeated in body partitions not read",
+      "rules": [
+        "ST377-1:2019:9.2.2/LocalTagZero",
+        "ST377-1:2019:H/StaticLocalTagUnknown"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Local tags lie in the ranges of the allocation table",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_static_tag_outside_table_h1_is_reported",
+        "crates/imferno-core/src/mxf/essence_component.rs:local_tag_zero_is_reported"
+      ]
     },
     {
       "clause": "9.2.2",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "not checked: a local tag 00.00h is not reported",
-      "rules": [],
+      "reason": "checked on the Primer Pack and the sets with 2-byte local tags and lengths of the header metadata of the header partition and of the footer partition; header metadata repeated in body partitions is not read",
+      "rules": [
+        "ST377-1:2019:9.2.2/LocalTagZero"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "Local tag 00.00h is not used",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:local_tag_zero_is_reported"
+      ]
     },
     {
       "clause": "9.2.2",
@@ -86875,27 +87241,43 @@
       "clause": "9.2.2",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 4,
-      "reason": "not checked: static tags are not compared with the tags the MXF specifications assign",
-      "rules": [],
+      "reason": "a static tag of the Primer Pack that Annex H does not assign is reported; whether a property is new is not known, so a new property given a static tag of the table under its own UL shows as StaticLocalTagMismatch; checked on the header metadata of the header partition and of the footer partition",
+      "rules": [
+        "ST377-1:2019:H/StaticLocalTagUnknown",
+        "ST377-1:2019:H/StaticLocalTagMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "New MXF set properties use dynamically allocated local tags",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_static_tag_mapped_to_another_item_is_reported",
+        "crates/imferno-core/src/mxf/essence_component.rs:a_static_tag_outside_table_h1_is_reported"
+      ]
     },
     {
       "clause": "9.2.3",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "not checked: a local tag the Primer Pack does not list is not reported",
-      "rules": [],
+      "reason": "checked on the Primer Pack and the sets with 2-byte local tags and lengths of the header metadata of the header partition and of the footer partition; header metadata repeated in body partitions is not read",
+      "rules": [
+        "ST377-1:2019:9.2.1/LocalTagNotInPrimer"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Extensions to 2-byte tag sets put their tags in the Primer Pack",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_set_not_read_is_not_reported_missing",
+        "crates/imferno-core/src/mxf/essence_component.rs:an_empty_primer_lists_no_tag",
+        "crates/imferno-core/src/mxf/essence_component.rs:strong_references_name_sets_of_the_file"
+      ]
     },
     {
       "clause": "9.2.3",
@@ -87480,9 +87862,11 @@
       "edition": "2019",
       "editionExplicit": true,
       "n": 6,
-      "reason": "an IMF rule (ST 2067-5 ContentStoragePackages) matches the Source Package ID with a package of the file; the Source Track ID is not checked to name an essence track of it",
+      "reason": "an IMF rule (ST 2067-5 ContentStoragePackages) matches the Source Package ID with a package of the file, on the one copy of the header metadata it reads; the SourceTrackID is checked to name a track of that package (SourceClipTrackUnresolved) that is an essence track (MaterialPackageClipNotEssence), on the header metadata of the header partition and of the footer partition",
       "rules": [
-        "ST2067-5/ContentStoragePackages"
+        "ST2067-5/ContentStoragePackages",
+        "ST377-1:2019:9.5.7/SourceClipTrackUnresolved",
+        "ST377-1:2019:9.5.3/MaterialPackageClipNotEssence"
       ],
       "spec": "ST 377-1",
       "status": "Not covered",
@@ -87490,9 +87874,13 @@
       "summary": "Source Clips of a Material Package essence track link to an essence track of a top-level source package",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_material_package_clip_naming_a_timecode_track_is_reported",
         "crates/imferno-core/src/mxf/essence_component.rs:a_package_without_an_essence_track_is_reported",
+        "crates/imferno-core/src/mxf/essence_component.rs:a_source_clip_naming_a_missing_track_is_reported",
         "crates/imferno-core/src/mxf/essence_component.rs:content_storage_holds_one_material_and_one_file_package",
-        "crates/imferno-core/src/mxf/essence_component.rs:one_essence_container_data_for_the_file_package"
+        "crates/imferno-core/src/mxf/essence_component.rs:findings_other_rules_explain_are_left_out",
+        "crates/imferno-core/src/mxf/essence_component.rs:one_essence_container_data_for_the_file_package",
+        "crates/imferno-core/src/mxf/essence_component.rs:repeated_strong_references_stay_bounded"
       ]
     },
     {
@@ -87525,27 +87913,40 @@
       "clause": "9.5.3",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 9,
-      "reason": "not checked: Origin of the Material Package tracks is not read",
-      "rules": [],
+      "reason": "checked on the header metadata of the header partition and of the footer partition; header metadata repeated in body partitions is not read",
+      "rules": [
+        "ST377-1:2019:9.5.3/MaterialPackageOriginNotZero"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Origin is zero on every essence and timecode track of the Material Package",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_material_package_origin_is_reported"
+      ]
     },
     {
       "clause": "9.5.3",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 10,
-      "reason": "not checked: a Descriptor on the Material Package is not reported",
-      "rules": [],
+      "reason": "checked on the header metadata of the header partition and of the footer partition; header metadata repeated in body partitions is not read",
+      "rules": [
+        "ST377-1:2019:9.5.3/MaterialPackageDescriptor"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "The Material Package has no Descriptor",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_material_package_descriptor_is_reported",
+        "crates/imferno-core/src/mxf/essence_component.rs:repeated_strong_references_stay_bounded"
+      ]
     },
     {
       "clause": "9.5.3",
@@ -87655,53 +88056,85 @@
       "clause": "9.5.5",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 4,
-      "reason": "not checked: the essence elements of the container are not compared with the tracks of the File Package",
-      "rules": [],
+      "reason": "compared on the essence elements of the MXF Generic Container that the first 8 items of each of the first 64 partitions holding essence show (the Source Key of an encrypted triplet in its place), against the picture, sound and data tracks of the top-level File Package, in the header metadata of the header partition and of the footer partition; an element that first appears later, and essence outside the Generic Container, are not checked",
+      "rules": [
+        "ST377-1:2019:9.5.7/EssenceTrackNumberMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Each picture element has at least one picture track",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_track_without_an_element_needs_every_element_read",
+        "crates/imferno-core/src/mxf/essence_component.rs:essence_elements_match_the_file_package_tracks",
+        "crates/imferno-core/src/mxf/essence_component.rs:findings_other_rules_explain_are_left_out"
+      ]
     },
     {
       "clause": "9.5.5",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 5,
-      "reason": "not checked: the essence elements of the container are not compared with the tracks of the File Package",
-      "rules": [],
+      "reason": "compared on the essence elements of the MXF Generic Container that the first 8 items of each of the first 64 partitions holding essence show (the Source Key of an encrypted triplet in its place), against the picture, sound and data tracks of the top-level File Package, in the header metadata of the header partition and of the footer partition; an element that first appears later, and essence outside the Generic Container, are not checked",
+      "rules": [
+        "ST377-1:2019:9.5.7/EssenceTrackNumberMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Each sound element has at least one sound track",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_track_without_an_element_needs_every_element_read",
+        "crates/imferno-core/src/mxf/essence_component.rs:essence_elements_match_the_file_package_tracks",
+        "crates/imferno-core/src/mxf/essence_component.rs:findings_other_rules_explain_are_left_out"
+      ]
     },
     {
       "clause": "9.5.5",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 6,
-      "reason": "not checked: the essence elements of the container are not compared with the tracks of the File Package",
-      "rules": [],
+      "reason": "compared on the essence elements of the MXF Generic Container that the first 8 items of each of the first 64 partitions holding essence show (the Source Key of an encrypted triplet in its place), against the picture, sound and data tracks of the top-level File Package, in the header metadata of the header partition and of the footer partition; an element that first appears later, and essence outside the Generic Container, are not checked",
+      "rules": [
+        "ST377-1:2019:9.5.7/EssenceTrackNumberMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Each data element has at least one data track",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_track_without_an_element_needs_every_element_read",
+        "crates/imferno-core/src/mxf/essence_component.rs:essence_elements_match_the_file_package_tracks",
+        "crates/imferno-core/src/mxf/essence_component.rs:findings_other_rules_explain_are_left_out"
+      ]
     },
     {
       "clause": "9.5.5",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 7,
-      "reason": "not checked: the essence elements of the container are not compared with the tracks of the File Package",
-      "rules": [],
+      "reason": "compared on the essence elements of the MXF Generic Container that the first 8 items of each of the first 64 partitions holding essence show (the Source Key of an encrypted triplet in its place), against the picture, sound and data tracks of the top-level File Package, in the header metadata of the header partition and of the footer partition; an element that first appears later, and essence outside the Generic Container, are not checked",
+      "rules": [
+        "ST377-1:2019:9.5.7/EssenceTrackNumberMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Each compound element has at least one picture, sound or data track",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_track_without_an_element_needs_every_element_read",
+        "crates/imferno-core/src/mxf/essence_component.rs:essence_elements_match_the_file_package_tracks",
+        "crates/imferno-core/src/mxf/essence_component.rs:findings_other_rules_explain_are_left_out"
+      ]
     },
     {
       "clause": "9.5.5",
@@ -88177,14 +88610,22 @@
       "clause": "9.5.7",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 3,
-      "reason": "not checked: Track Number is not compared with the essence element keys",
-      "rules": [],
+      "reason": "for the Generic Container (ST 379-1 §7.3: bytes 13 to 16 of the element key) on the top-level File Package; lower-level File Packages have no essence to compare with; compared on the essence elements of the MXF Generic Container that the first 8 items of each of the first 64 partitions holding essence show (the Source Key of an encrypted triplet in its place), against the picture, sound and data tracks of the top-level File Package, in the header metadata of the header partition and of the footer partition; an element that first appears later, and essence outside the Generic Container, are not checked",
+      "rules": [
+        "ST377-1:2019:9.5.7/EssenceTrackNumberMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "File Package essence tracks carry the Track Number the essence container specification defines",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_track_without_an_element_needs_every_element_read",
+        "crates/imferno-core/src/mxf/essence_component.rs:essence_elements_match_the_file_package_tracks",
+        "crates/imferno-core/src/mxf/essence_component.rs:findings_other_rules_explain_are_left_out"
+      ]
     },
     {
       "clause": "9.5.7",
@@ -88220,14 +88661,23 @@
       "clause": "9.5.7",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 6,
-      "reason": "not checked: the Source Clips of the File Package are not followed to the end of the chain",
-      "rules": [],
+      "reason": "a Source Clip with one of the two IDs zero and not the other is reported, and a SourceTrackID that names no track of a package of the file; a chain that ends at a package kept outside the file is not followed; checked on the header metadata of the header partition and of the footer partition",
+      "rules": [
+        "ST377-1:2019:9.5.7/SourceClipChainEnd",
+        "ST377-1:2019:9.5.7/SourceClipTrackUnresolved"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "The chain of source references ends with a zero SourcePackageID and SourceTrackID",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_chain_ending_with_one_zero_id_is_reported",
+        "crates/imferno-core/src/mxf/essence_component.rs:a_source_clip_naming_a_missing_track_is_reported",
+        "crates/imferno-core/src/mxf/essence_component.rs:repeated_strong_references_stay_bounded"
+      ]
     },
     {
       "clause": "9.5.8",
@@ -91744,14 +92194,22 @@
       "clause": "B.6",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "not checked: a track without Track ID, or with Track ID 0, is not reported",
-      "rules": [],
+      "reason": "checked on the header metadata of the header partition and of the footer partition; header metadata repeated in body partitions is not read",
+      "rules": [
+        "ST377-1:2019:B.7/TrackIdMissing",
+        "ST377-1:2019:B.7/TrackIdZero"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Track ID is present and non-zero (table note, after B.7)",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_track_with_track_id_zero_is_reported",
+        "crates/imferno-core/src/mxf/essence_component.rs:a_track_without_a_track_id_is_reported"
+      ]
     },
     {
       "clause": "B.6",
@@ -91770,14 +92228,20 @@
       "clause": "B.6",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 3,
-      "reason": "not checked: Track Numbers outside the top-level File Package are not looked at",
-      "rules": [],
+      "reason": "checked on the header metadata of the header partition and of the footer partition; which Source Packages are lower-level is judged only when every package the Material Package essence tracks name is in the file",
+      "rules": [
+        "ST377-1:2019:B.6/TrackNumberNotZero"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "should",
       "summary": "Track Number is zero on the essence tracks of the Material Package and lower-level Source Packages and on DM tracks",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_material_package_track_number_is_a_warning"
+      ]
     },
     {
       "clause": "B.6",
@@ -91796,27 +92260,39 @@
       "clause": "B.7",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "not checked: two tracks of one package with the same Track ID are not reported",
-      "rules": [],
+      "reason": "checked on the header metadata of the header partition and of the footer partition; header metadata repeated in body partitions is not read",
+      "rules": [
+        "ST377-1:2019:B.7/PackageTrackIdNotUnique"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Track ID identifies a track uniquely within its package",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:two_tracks_of_a_package_with_one_track_id_are_reported"
+      ]
     },
     {
       "clause": "B.7",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "not checked: a track without Track ID is not reported",
-      "rules": [],
+      "reason": "checked on the header metadata of the header partition and of the footer partition; header metadata repeated in body partitions is not read",
+      "rules": [
+        "ST377-1:2019:B.7/TrackIdMissing"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Track ID is always encoded",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_track_without_a_track_id_is_reported"
+      ]
     },
     {
       "clause": "B.7",
@@ -91835,14 +92311,20 @@
       "clause": "B.7",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 4,
-      "reason": "not checked: a track with Track ID 0 is not reported",
-      "rules": [],
+      "reason": "checked on the header metadata of the header partition and of the footer partition; header metadata repeated in body partitions is not read",
+      "rules": [
+        "ST377-1:2019:B.7/TrackIdZero"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "Encoders do not write Track ID zero",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_track_with_track_id_zero_is_reported"
+      ]
     },
     {
       "clause": "B.8",
@@ -92546,14 +93028,22 @@
       "clause": "E.1",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 3,
-      "reason": "not checked: the Track Number of Material Package tracks is not read",
-      "rules": [],
+      "reason": "the essence tracks are reported under Annex B.6 (TrackNumberNotZero), the other tracks under E.1 (MaterialPackageTrackNumberNotZero); Track Number 1 on one of several timecode tracks is left to B.15; checked on the header metadata of the header partition and of the footer partition",
+      "rules": [
+        "ST377-1:2019:B.6/TrackNumberNotZero",
+        "ST377-1:2019:E.1/MaterialPackageTrackNumberNotZero"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "should",
       "summary": "Every track of a Material Package has Track Number 0",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_material_package_timecode_track_number_is_a_warning",
+        "crates/imferno-core/src/mxf/essence_component.rs:a_material_package_track_number_is_a_warning"
+      ]
     },
     {
       "clause": "E.2",
@@ -95503,27 +95993,39 @@
       "clause": "H",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "not checked: the Primer Pack's static local tags (below 8000h) are not compared with the table",
-      "rules": [],
+      "reason": "the static tags (00.01h to 7F.FFh) of the Primer Pack are compared with Table H.1 of the edition (3F.11h to 3F.13h only from Amendment 2); only the tags a set uses are compared (Primer Pack entries no set uses are allowed by 9.2.1); a static tag a set uses that the Primer Pack does not list is LocalTagNotInPrimer; checked on the header metadata of the header partition and of the footer partition",
+      "rules": [
+        "ST377-1:2019:H/StaticLocalTagUnknown"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "Encoders use no static local tags besides those of the table",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_static_tag_outside_table_h1_is_reported"
+      ]
     },
     {
       "clause": "H",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "not checked: the Primer Pack's mapping of static local tags is not compared with the table",
-      "rules": [],
+      "reason": "the Primer Pack's mapping of each static tag of Table H.1 that a set uses is compared with the table, the UL version byte aside; checked on the header metadata of the header partition and of the footer partition",
+      "rules": [
+        "ST377-1:2019:H/StaticLocalTagMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "A static local tag maps to the UL the table gives it",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_static_tag_mapped_to_another_item_is_reported"
+      ]
     }
   ],
   "rules": [
@@ -95946,6 +96448,136 @@
       "negativeTests": [],
       "tests": [
         "crates/imferno-core/src/mxf/essence_component.rs:st377_1_container_duration_matches_the_index_tables"
+      ]
+    },
+    {
+      "id": "ST377-1/TrackIdMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_track_without_a_track_id_is_reported"
+      ]
+    },
+    {
+      "id": "ST377-1/TrackIdZero",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_track_with_track_id_zero_is_reported"
+      ]
+    },
+    {
+      "id": "ST377-1/PackageTrackIdNotUnique",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:two_tracks_of_a_package_with_one_track_id_are_reported"
+      ]
+    },
+    {
+      "id": "ST377-1/SourceClipTrackUnresolved",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_source_clip_naming_a_missing_track_is_reported",
+        "crates/imferno-core/src/mxf/essence_component.rs:mono_source_track_ids_set_aside_the_source_track_id",
+        "crates/imferno-core/src/mxf/essence_component.rs:repeated_strong_references_stay_bounded"
+      ]
+    },
+    {
+      "id": "ST377-1/MaterialPackageClipNotEssence",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_material_package_clip_naming_a_timecode_track_is_reported",
+        "crates/imferno-core/src/mxf/essence_component.rs:findings_other_rules_explain_are_left_out"
+      ]
+    },
+    {
+      "id": "ST377-1/SourceClipChainEnd",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_chain_ending_with_one_zero_id_is_reported",
+        "crates/imferno-core/src/mxf/essence_component.rs:mono_source_track_ids_set_aside_the_source_track_id"
+      ]
+    },
+    {
+      "id": "ST377-1/MaterialPackageOriginNotZero",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_material_package_origin_is_reported"
+      ]
+    },
+    {
+      "id": "ST377-1/MaterialPackageDescriptor",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_material_package_descriptor_is_reported",
+        "crates/imferno-core/src/mxf/essence_component.rs:repeated_strong_references_stay_bounded"
+      ]
+    },
+    {
+      "id": "ST377-1/TrackNumberNotZero",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_material_package_track_number_is_a_warning"
+      ]
+    },
+    {
+      "id": "ST377-1/MaterialPackageTrackNumberNotZero",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_material_package_timecode_track_number_is_a_warning"
+      ]
+    },
+    {
+      "id": "ST377-1/EssenceTrackNumberMismatch",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_track_without_an_element_needs_every_element_read",
+        "crates/imferno-core/src/mxf/essence_component.rs:essence_elements_match_the_file_package_tracks",
+        "crates/imferno-core/src/mxf/essence_component.rs:findings_other_rules_explain_are_left_out"
+      ]
+    },
+    {
+      "id": "ST377-1/LocalTagNotInPrimer",
+      "negativeTests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_local_tag_missing_from_the_primer_is_reported"
+      ],
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_set_not_read_is_not_reported_missing",
+        "crates/imferno-core/src/mxf/essence_component.rs:an_empty_primer_lists_no_tag",
+        "crates/imferno-core/src/mxf/essence_component.rs:strong_references_name_sets_of_the_file"
+      ]
+    },
+    {
+      "id": "ST377-1/LocalTagListedTwice",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_local_tag_listed_twice_is_reported"
+      ]
+    },
+    {
+      "id": "ST377-1/DynamicLocalTagNotSingle",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:two_dynamic_tags_for_one_item_are_reported"
+      ]
+    },
+    {
+      "id": "ST377-1/LocalTagZero",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:local_tag_zero_is_reported"
+      ]
+    },
+    {
+      "id": "ST377-1/StaticLocalTagUnknown",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_static_tag_outside_table_h1_is_reported"
+      ]
+    },
+    {
+      "id": "ST377-1/StaticLocalTagMismatch",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_static_tag_mapped_to_another_item_is_reported"
       ]
     },
     {

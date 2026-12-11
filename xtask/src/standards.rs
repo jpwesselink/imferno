@@ -1295,7 +1295,7 @@ const OWN_CHECKS_TITLE: &str = "imferno checks";
 /// listed in here, so it moves up by itself once it is checked.
 const BLOCKS: &[(&str, &[&str])] = &[
     (
-        "IMF itself",
+        "IMF (ST 2067)",
         &[
             "ST 2067-2",
             "ST 2067-3",

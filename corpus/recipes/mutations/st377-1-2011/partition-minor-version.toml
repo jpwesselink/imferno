@@ -1,0 +1,38 @@
+format = 5
+name = "partition-minor-version"
+case = "mutations/st377-1-2011/partition-minor-version"
+seed = 5
+description = "The App #2E 2020 base package with these changes: in the picture Track File, the Minor Version of the header partition's partition pack is set to 2; the Minor Version of partition 2's partition pack is set to 2; the Minor Version of partition 3's partition pack is set to 2; the Minor Version of the last partition's partition pack is set to 2. This goes against ST 377-1:2011 §7.1 (partition minor version); imferno reports it as a warning."
+expect = "ST377-1:2011:7.1/PartitionMinorVersion Warning"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/klv/partition/0/minor_version"
+value = "u64:2"
+
+[[mutation]]
+target = "trackfile/picture/klv/partition/1/minor_version"
+value = "u64:2"
+
+[[mutation]]
+target = "trackfile/picture/klv/partition/2/minor_version"
+value = "u64:2"
+
+[[mutation]]
+target = "trackfile/picture/klv/partition/last/minor_version"
+value = "u64:2"

@@ -32,6 +32,11 @@ pub(super) const MAX_INDEX_BYTES: u64 = 256 * 1024 * 1024;
 pub(super) struct Pack {
     /// Absolute offset of the pack key.
     pub(super) at: u64,
+    /// The pack key.
+    pub(super) key: [u8; 16],
+    /// Major Version and Minor Version (§7.1 Table 5).
+    pub(super) major: u16,
+    pub(super) minor: u16,
     /// Key byte 14: 02h header, 03h body, 04h footer.
     pub(super) kind: u8,
     /// Key byte 15: 11h is a Generic Stream Partition (ST 410).
@@ -83,6 +88,9 @@ pub(super) struct IndexSegment {
     /// The BodySID of the essence container it indexes; 0 when the
     /// segment does not give it.
     pub(super) body_sid: u32,
+    /// Whether the segment carries an IndexSID item and a BodySID item.
+    pub(super) has_index_sid: bool,
+    pub(super) has_body_sid: bool,
     pub(super) edit_unit_byte_count: u32,
     /// Stream offset of each edit unit from `start` (VBR).
     pub(super) offsets: Vec<u64>,
@@ -154,6 +162,9 @@ pub(super) fn read_pack<R: Read + Seek>(r: &mut R, at: u64, file_len: u64) -> Op
         .collect();
     Some(Pack {
         at,
+        key,
+        major: u16::from_be_bytes(v.get(..2)?.try_into().ok()?),
+        minor: u16::from_be_bytes(v.get(2..4)?.try_into().ok()?),
         kind: key[13],
         status: key[14],
         end,
@@ -408,8 +419,14 @@ pub(super) fn parse_segment(v: &[u8], partition: u64) -> Option<IndexSegment> {
             0x3f0c if len == 8 => s.start = i64::from_be_bytes(item.try_into().ok()?),
             0x3f0d if len == 8 => s.duration = i64::from_be_bytes(item.try_into().ok()?),
             0x3f05 if len == 4 => s.edit_unit_byte_count = u32_at(item, 0)?,
-            0x3f06 if len == 4 => s.index_sid = u32_at(item, 0)?,
-            0x3f07 if len == 4 => s.body_sid = u32_at(item, 0)?,
+            0x3f06 if len == 4 => {
+                s.index_sid = u32_at(item, 0)?;
+                s.has_index_sid = true;
+            }
+            0x3f07 if len == 4 => {
+                s.body_sid = u32_at(item, 0)?;
+                s.has_body_sid = true;
+            }
             0x3f0a if len >= 8 => {
                 let size = u32_at(item, 4)? as usize;
                 if size >= 11 {
@@ -1310,24 +1327,135 @@ fn first_body_key<R: Read + Seek>(
     None
 }
 
+/// Whether a partition holds essence, as [`partition_essence`] finds it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Essence {
+    /// The first essence item of the partition: its offset and key, and
+    /// where the essence of the partition starts (see
+    /// [`partition_essence`]).
+    Yes(u64, [u8; 16], u64),
+    No,
+    /// The items of the partition could not be walked far enough to tell.
+    Unknown,
+}
+
+impl Essence {
+    /// Whether the partition may hold essence: it does, or that is not
+    /// known.
+    fn maybe(self) -> bool {
+        self != Essence::No
+    }
+}
+
+/// Whether partition `i` of `packs` holds essence: a header or body
+/// partition, not a Generic Stream partition, with an essence item (see
+/// [`is_essence_item`]; KLV Fill and index table segments are not)
+/// between the end of its header metadata and the next partition pack.
+/// The items are walked by their lengths, so index table segments that
+/// IndexByteCount leaves out, or more than a few KLV Fill items, do not
+/// hide the essence after them. [`Essence::Unknown`] when the walk cannot
+/// reach an essence item or the end of the partition (bytes that are no
+/// SMPTE key, a length that cannot be read or that runs past the
+/// partition, too many items).
+///
+/// The essence starts after the header metadata and index tables as the
+/// partition pack counts them, or, when index table segments run past
+/// that count, after the last of them (and never after the first essence
+/// item).
+fn partition_essence<R: Read + Seek>(
+    r: &mut R,
+    packs: &[Pack],
+    i: usize,
+    file_len: u64,
+) -> Essence {
+    let p = &packs[i];
+    if !matches!(p.kind, 0x02 | 0x03) || p.status == 0x11 {
+        return Essence::No;
+    }
+    let end = packs.get(i + 1).map_or(file_len, |n| n.at).min(file_len);
+    let Some(mut pos) = p.end.checked_add(p.header_byte_count) else {
+        return Essence::Unknown;
+    };
+    // Where the last item that is neither KLV Fill nor essence ends.
+    let mut after = pos;
+    for _ in 0..MAX_ITEMS {
+        if pos == end {
+            return Essence::No;
+        }
+        if !klv_fits(pos, end) {
+            return Essence::Unknown;
+        }
+        let mut key = [0u8; 16];
+        if r.seek(SeekFrom::Start(pos)).is_err()
+            || r.read_exact(&mut key).is_err()
+            || key[..4] != [0x06, 0x0e, 0x2b, 0x34]
+        {
+            return Essence::Unknown;
+        }
+        // A partition pack the packs found do not list, or the Random
+        // Index Pack: the items of this partition end there.
+        if is_partition_key(&key) || key[8..14] == [0x0d, 0x01, 0x02, 0x01, 0x01, 0x11] {
+            return Essence::No;
+        }
+        let fill = is_fill_key(&key);
+        if !fill && is_essence_item(&key) {
+            return Essence::Yes(pos, key, p.essence_at().max(after).min(pos));
+        }
+        let Some(next) = read_ber(r).and_then(|(len, len_size)| {
+            pos.checked_add(16 + len_size)?
+                .checked_add(len)
+                .filter(|n| *n <= end)
+        }) else {
+            return Essence::Unknown;
+        };
+        if !fill {
+            after = next;
+        }
+        pos = next;
+    }
+    Essence::Unknown
+}
+
 /// Most KLV items walked in one file.
 const MAX_ITEMS: usize = 10_000_000;
 
-/// The KLV items, walked from each partition pack to the next one (the end
-/// of the file after the last), whose declared length runs past it: (item
-/// offset, declared length, where the partition ends); at most 8. The walk
-/// of a partition stops at bytes that are no SMPTE key and at a length it
-/// cannot read.
-fn klv_overruns<R: Read + Seek>(r: &mut R, packs: &[Pack], file_len: u64) -> Vec<(u64, u64, u64)> {
-    let mut out = Vec::new();
+/// What walking the KLV items of a partition by their lengths found
+/// ([`walk_partitions`]).
+#[derive(Debug, Clone, Copy, Default)]
+struct PartitionWalk {
+    /// The item whose declared length runs past the partition: (item
+    /// offset, declared length, where the partition ends).
+    overrun: Option<(u64, u64, u64)>,
+    /// Whether the items end exactly where the partition ends, with no
+    /// partition pack among them.
+    complete: bool,
+    /// Where the last item that is not KLV Fill ends (the end of the
+    /// partition pack when there is none).
+    data_end: u64,
+}
+
+/// The KLV items of each partition, walked from its partition pack to the
+/// next one (the end of the file after the last). The walk of a partition
+/// stops at bytes that are no SMPTE key, at a length it cannot read and at
+/// an item that runs past the partition; at most [`MAX_ITEMS`] items are
+/// walked in all. Nothing is walked when scans of the essence are off.
+fn walk_partitions<R: Read + Seek>(r: &mut R, packs: &[Pack], file_len: u64) -> Vec<PartitionWalk> {
+    let mut out = vec![PartitionWalk::default(); packs.len()];
     if !crate::mxf::essence_scans::allowed() {
         return out;
     }
     let mut items = 0usize;
     for (i, p) in packs.iter().enumerate() {
         let end = packs.get(i + 1).map_or(file_len, |n| n.at).min(file_len);
+        let w = &mut out[i];
         let mut pos = p.end;
-        while klv_fits(pos, end) && items < MAX_ITEMS && out.len() < 8 {
+        let mut clean = true;
+        w.data_end = p.end;
+        while klv_fits(pos, end) {
+            if items >= MAX_ITEMS {
+                clean = false;
+                break;
+            }
             items += 1;
             // Bytes that are no SMPTE key (a gap, zeros after the RIP)
             // are not walked.
@@ -1336,18 +1464,30 @@ fn klv_overruns<R: Read + Seek>(r: &mut R, packs: &[Pack], file_len: u64) -> Vec
                 || r.read_exact(&mut key).is_err()
                 || key[..4] != [0x06, 0x0e, 0x2b, 0x34]
             {
+                clean = false;
                 break;
             }
+            // A partition pack no Random Index Pack entry named: where this
+            // partition ends is not known.
+            if is_partition_key(&key) {
+                clean = false;
+            }
             let Some((len, len_size)) = read_ber(r) else {
+                clean = false;
                 break;
             };
             let next = (pos + 16 + len_size).checked_add(len);
-            if next.is_none_or(|n| n > end) {
-                out.push((pos, len, end));
+            let Some(next) = next.filter(|n| *n <= end) else {
+                w.overrun = Some((pos, len, end));
+                clean = false;
                 break;
+            };
+            if !is_fill_key(&key) {
+                w.data_end = next;
             }
-            pos = next.unwrap_or(end);
+            pos = next;
         }
+        w.complete = clean && pos == end;
     }
     out
 }
@@ -1404,6 +1544,8 @@ struct Layout {
     packs: Vec<Pack>,
     segments: Vec<IndexSegment>,
     first_keys: Vec<Option<[u8; 16]>>,
+    /// Whether each partition holds essence ([`partition_essence`]).
+    essence: Vec<Essence>,
 }
 
 fn read_layout<R: Read + Seek>(r: &mut R) -> Option<Layout> {
@@ -1433,11 +1575,15 @@ fn layout_of<R: Read + Seek>(
             }
         })
         .collect();
+    let essence = (0..packs.len())
+        .map(|i| partition_essence(r, &packs, i, file_len))
+        .collect();
     Some(Layout {
         header_at,
         packs,
         segments,
         first_keys,
+        essence,
     })
 }
 
@@ -1917,14 +2063,22 @@ pub fn check_essence_component<R: Read + Seek>(
         .first()
         .map(|h| h.essence_containers.clone())
         .unwrap_or_default();
-    // A partition holds essence when an item other than fill follows its
-    // header metadata and index tables (and it is not a Generic Stream
-    // partition).
+    // A partition with a BodySID holds essence when an essence item
+    // follows its header metadata ([`partition_essence`]; a Generic Stream
+    // partition does not). Where its items cannot be walked far enough to
+    // tell, it is taken as an essence partition, but not reported as
+    // holding essence besides other data.
     let holds_essence: Vec<bool> = l
         .packs
         .iter()
-        .zip(&l.first_keys)
-        .map(|(p, k)| p.status != 0x11 && p.body_sid != 0 && k.is_some())
+        .zip(&l.essence)
+        .map(|(p, e)| p.body_sid != 0 && e.maybe())
+        .collect();
+    let known_essence: Vec<bool> = l
+        .packs
+        .iter()
+        .zip(&l.essence)
+        .map(|(p, e)| p.body_sid != 0 && matches!(e, Essence::Yes(..)))
         .collect();
 
     // §5.2.2: one essence container label in every partition pack (the
@@ -1966,7 +2120,7 @@ pub fn check_essence_component<R: Read + Seek>(
     let mixed: Vec<(u64, String)> = l
         .packs
         .iter()
-        .zip(&holds_essence)
+        .zip(&known_essence)
         .filter(|(p, _)| p.status != 0x11)
         .filter_map(|(p, e)| {
             let kinds: Vec<&str> = [
@@ -2534,16 +2688,19 @@ pub fn check_essence_component<R: Read + Seek>(
     }
 
     // §5.2.3: no system item.
-    if let Some((p, k)) = l
+    if let Some((p, at, k)) = l
         .packs
         .iter()
-        .zip(&l.first_keys)
+        .zip(&l.essence)
         .zip(&holds_essence)
         .filter(|(_, e)| **e)
-        .find_map(|((p, k), _)| k.filter(is_system_item_key).map(|k| (p, k)))
+        .find_map(|((p, e), _)| match e {
+            Essence::Yes(at, k, _) if is_system_item_key(k) => Some((p, *at, *k)),
+            _ => None,
+        })
     {
         add(
-            p.essence_at(),
+            at,
             &st2067_5::SystemItemPresent,
             "This track file has a Generic Container system item.",
             format!(
@@ -2554,6 +2711,809 @@ pub fn check_essence_component<R: Read + Seek>(
         );
     }
     issues
+}
+
+/// Whether `k`, an item of a partition after its header metadata, is
+/// essence (KLV Fill aside, which [`partition_essence`] passes over): an
+/// SMPTE key that is not a set or pack of the MXF file structure
+/// (partition packs, primer, index table segments, Random Index Pack), of
+/// the header metadata or of descriptive metadata (060e2b34.xxxxxxxx.0d0101,
+/// 0d0102, 0d0104).
+fn is_essence_item(k: &[u8; 16]) -> bool {
+    k[..4] == [0x06, 0x0e, 0x2b, 0x34]
+        && !(k[8..10] == [0x0d, 0x01] && matches!(k[10], 0x01 | 0x02 | 0x04))
+}
+
+/// Whether partition `i` of `l` holds essence, for the ST 377-1 rules: a
+/// header or body partition, not a Generic Stream partition, with an
+/// essence item after its header metadata ([`partition_essence`]).
+fn holds_essence(l: &Layout, i: usize) -> Essence {
+    if matches!(l.packs[i].kind, 0x02 | 0x03) {
+        l.essence[i]
+    } else {
+        Essence::No
+    }
+}
+
+/// The kind of partition `p` is, as findings name it.
+fn kind_name(p: &Pack) -> &'static str {
+    match (p.kind, p.status) {
+        (0x02, _) => "header",
+        (0x03, 0x11) => "Generic Stream",
+        (0x03, _) => "body",
+        _ => "footer",
+    }
+}
+
+/// The first five of `items`, joined, and how many more there are.
+fn first_five(items: &[String]) -> String {
+    let n = items.len();
+    let mut out = items[..n.min(5)].join("; ");
+    if n > 5 {
+        out.push_str(&format!(" (and {} more)", n - 5));
+    }
+    out
+}
+
+/// The bytes of the essence of a partition, from `start` (where its
+/// essence starts) to `end` (the next partition pack): all of them, and
+/// those up to the end of the last KLV item that is not KLV Fill. `None`
+/// when the KLV items of the partition (`walk`) do not end at `end`
+/// exactly, or scans of the essence are off.
+fn container_bytes(walk: &PartitionWalk, start: u64, end: u64) -> Option<(u64, u64)> {
+    (walk.complete && start <= end)
+        .then(|| (end - start, walk.data_end.max(start).min(end) - start))
+}
+
+/// A finding of [`pack_values`]: where, the rule, the message and the
+/// detail.
+type PackFinding = (
+    u64,
+    &'static crate::diagnostics::rule::Rule<St377_1Edition>,
+    String,
+    String,
+);
+
+/// ST 377-1 §6.2.5, §6.2.6, §6.2.7, §7.1, §7.4.2 and §11.2.1 on the
+/// partition packs and index table segments of `l`: one header partition,
+/// the footer last, the pack keys, versions and Operational Patterns,
+/// FooterPartition, BodySID, IndexSID and BodyOffset. Checked only when
+/// the first partition is a header partition.
+fn pack_values(
+    l: &Layout,
+    walks: &[PartitionWalk],
+    file_len: u64,
+    ed: St377_1Edition,
+) -> Vec<PackFinding> {
+    let mut out: Vec<PackFinding> = Vec::new();
+    let rel = |p: &Pack| p.at - l.header_at;
+    let packs = &l.packs;
+    let Some(h) = packs
+        .first()
+        .filter(|h| h.at == l.header_at && h.kind == 0x02)
+    else {
+        return out;
+    };
+    let generic_stream = |p: &Pack| p.kind == 0x03 && p.status == 0x11;
+    let essence: Vec<Essence> = (0..packs.len()).map(|i| holds_essence(l, i)).collect();
+
+    // §6.2.5: one header partition.
+    if let Some(p) = packs[1..].iter().find(|p| p.kind == 0x02) {
+        let at: Vec<String> = packs
+            .iter()
+            .filter(|p| p.kind == 0x02)
+            .map(|p| rel(p).to_string())
+            .collect();
+        out.push((
+            p.at,
+            &st377_1::HeaderPartitionNotSingle,
+            "This MXF file has more than one header partition.".into(),
+            format!(
+                "header partition packs at bytes {}; §6.2.5: an MXF file has one header partition only",
+                at.join(", ")
+            ),
+        ));
+    }
+
+    // §6.2.7: at most one footer partition, and it is the last.
+    let last = packs.len() - 1;
+    let footers: Vec<usize> = (0..packs.len())
+        .filter(|i| packs[*i].kind == 0x04)
+        .collect();
+    if let Some(&i) = footers.iter().find(|i| **i != last) {
+        let next = &packs[i + 1];
+        out.push((
+            packs[i].at,
+            &st377_1::FooterPartitionNotLast,
+            "A footer partition of this MXF file is not its last partition.".into(),
+            format!(
+                "the footer partition at byte {} is followed by the {} partition at byte {} ({} footer partition(s)); §6.2.7: the footer partition is the last partition, and there is at most one",
+                rel(&packs[i]),
+                kind_name(next),
+                rel(next),
+                footers.len()
+            ),
+        ));
+    }
+
+    // §7.1 Table 4 with Tables 6 to 8: the partition pack keys. An Open
+    // footer with header metadata is ST 2067-5 FooterNotClosedComplete.
+    // Byte 15 of a body partition pack may take values other MXF standards
+    // define (§7.1): one imferno does not know is PartitionStatusUnknown.
+    let unknown_status = |p: &Pack| p.kind == 0x03 && !matches!(p.status, 0x01..=0x04 | 0x11);
+    let bad_keys: Vec<(u64, String)> = packs
+        .iter()
+        .filter(|p| {
+            let status = match p.kind {
+                0x04 => {
+                    matches!(p.status, 0x02 | 0x04)
+                        || (p.header_byte_count > 0 && matches!(p.status, 0x01 | 0x03))
+                }
+                0x03 => true,
+                _ => matches!(p.status, 0x01..=0x04),
+            };
+            p.key[6] != 0x01 || p.key[15] != 0x00 || !status
+        })
+        .map(|p| {
+            (
+                p.at,
+                format!(
+                    "the {} partition pack at byte {} has the key {}",
+                    kind_name(p),
+                    rel(p),
+                    hex(&p.key)
+                ),
+            )
+        })
+        .collect();
+    if let Some((at, _)) = bad_keys.first() {
+        let list: Vec<String> = bad_keys.iter().map(|(_, s)| s.clone()).collect();
+        out.push((
+            *at,
+            &st377_1::PartitionPackKeyInvalid,
+            "A partition pack key of this MXF file has a value the standard does not allow.".into(),
+            format!(
+                "{}; §7.1 Table 4: byte 7 is 01h and byte 16 00h; byte 15 is 01h-04h for a header partition pack (Table 6), 02h or 04h for a footer partition pack (Table 8)",
+                first_five(&list)
+            ),
+        ));
+    }
+    let unknown: Vec<(u64, String)> = packs
+        .iter()
+        .filter(|p| p.key[6] == 0x01 && p.key[15] == 0x00 && unknown_status(p))
+        .map(|p| {
+            (
+                p.at,
+                format!(
+                    "the body partition pack at byte {} has Partition Status {:02x}h",
+                    rel(p),
+                    p.status
+                ),
+            )
+        })
+        .collect();
+    if let Some((at, _)) = unknown.first() {
+        let list: Vec<String> = unknown.iter().map(|(_, s)| s.clone()).collect();
+        out.push((
+            *at,
+            &st377_1::PartitionStatusUnknown,
+            "A body partition pack key of this MXF file gives a partition status imferno does not know.".into(),
+            format!(
+                "{}; §7.3.1 Table 7: byte 15 is 01h-04h; §7.1: other MXF standards may define more values (ST 410 defines 11h)",
+                first_five(&list)
+            ),
+        ));
+    }
+
+    // §7.1: Major and Minor Version, the same in every partition pack.
+    let other_version: Vec<(u64, String)> = packs[1..]
+        .iter()
+        .filter(|p| (p.major, p.minor) != (h.major, h.minor))
+        .map(|p| {
+            (
+                p.at,
+                format!(
+                    "{} partition at byte {}: {}.{}",
+                    kind_name(p),
+                    rel(p),
+                    p.major,
+                    p.minor
+                ),
+            )
+        })
+        .collect();
+    if let Some((at, _)) = other_version.first() {
+        let list: Vec<String> = other_version.iter().map(|(_, s)| s.clone()).collect();
+        out.push((
+            *at,
+            &st377_1::PartitionVersionMismatch,
+            "The partition packs of this MXF file give different MXF versions.".into(),
+            format!(
+                "header partition pack {}.{}; {}; §7.1: Major Version and Minor Version are the same in every partition pack",
+                h.major,
+                h.minor,
+                first_five(&list)
+            ),
+        ));
+    }
+    if h.major != 1 {
+        out.push((
+            h.at,
+            &st377_1::PartitionMajorVersion,
+            format!(
+                "The header partition pack of this MXF file gives MXF major version {}, not 1.",
+                h.major
+            ),
+            format!(
+                "Major Version {:04x}h; §7.1 Table 5: it is set to 0001h",
+                h.major
+            ),
+        ));
+    }
+    if h.minor != 3 {
+        let rewrite = if matches!(ed, St377_1Edition::V2011) {
+            "§5.2.3"
+        } else {
+            "§6.5"
+        };
+        out.push((
+            h.at,
+            &st377_1::PartitionMinorVersion,
+            format!(
+                "The header partition pack of this MXF file gives MXF minor version {}, not 3.",
+                h.minor
+            ),
+            format!(
+                "Minor Version {:04x}h; §7.1 Table 5: it is set to 0003h ({rewrite}: a rewritten SMPTE 377M-2004 file may keep 0002h)",
+                h.minor
+            ),
+        ));
+    }
+
+    // §7.1: the Operational Pattern of the file in every partition pack.
+    // A pack that is not OP1a is ST 2067-2 OperationalPatternNotOP1A.
+    let is_op1a = crate::mxf::essence::is_op1a;
+    if is_op1a(&h.op) {
+        let same = |a: &[u8; 16], b: &[u8; 16]| a[..7] == b[..7] && a[8..] == b[8..];
+        let other: Vec<(u64, String)> = packs[1..]
+            .iter()
+            .filter(|p| is_op1a(&p.op) && !same(&p.op, &h.op))
+            .map(|p| {
+                (
+                    p.at,
+                    format!(
+                        "{} partition at byte {}: {}",
+                        kind_name(p),
+                        rel(p),
+                        hex(&p.op)
+                    ),
+                )
+            })
+            .collect();
+        if let Some((at, _)) = other.first() {
+            let list: Vec<String> = other.iter().map(|(_, s)| s.clone()).collect();
+            out.push((
+                *at,
+                &st377_1::PartitionOperationalPatternMismatch,
+                "A partition pack of this MXF file names another operational pattern than its header partition pack.".into(),
+                format!(
+                    "header partition pack {}; {}; §7.1: the Operational Pattern item is the UL of the operational pattern of the file",
+                    hex(&h.op),
+                    first_five(&list)
+                ),
+            ));
+        }
+    }
+
+    // §7.1 with §7.2.2, §7.3.2 and §7.4.2: FooterPartition, when the file
+    // has one footer partition and it is the last.
+    if footers == [last] {
+        let f = &packs[last];
+        let footer_at = rel(f);
+        let mut wrong: Vec<(u64, String)> = Vec::new();
+        let mut zero: Vec<(u64, String)> = Vec::new();
+        if f.footer != footer_at {
+            wrong.push((
+                f.at,
+                format!("the footer partition pack gives {}", f.footer),
+            ));
+        }
+        for p in packs[..last]
+            .iter()
+            .filter(|p| matches!(p.kind, 0x02 | 0x03) && !generic_stream(p))
+        {
+            if p.footer == footer_at {
+                continue;
+            }
+            let closed = matches!(p.status, 0x02 | 0x04);
+            let text = format!(
+                "the {} {} partition pack at byte {} gives {}",
+                if closed { "Closed" } else { "Open" },
+                kind_name(p),
+                rel(p),
+                p.footer
+            );
+            // 0 in a Closed pack: wrong in the 2011 text, contested after
+            // Amendment 2:2012.
+            if p.footer != 0 || (closed && matches!(ed, St377_1Edition::V2011)) {
+                wrong.push((p.at, text));
+            } else if closed {
+                zero.push((p.at, text));
+            }
+        }
+        if let Some((at, _)) = wrong.first() {
+            let list: Vec<String> = wrong.iter().map(|(_, s)| s.clone()).collect();
+            let rules = if matches!(ed, St377_1Edition::V2011) {
+                "§7.2.2 and §7.3.2: a Closed header or body partition pack gives the footer's offset, an Open one the offset or 0"
+            } else {
+                "§7.2.2 and §7.3.2: a header or body partition pack gives the footer's offset or 0"
+            };
+            out.push((
+                *at,
+                &st377_1::FooterPartitionOffset,
+                "A partition pack of this MXF file gives a wrong offset for the footer partition.".into(),
+                format!(
+                    "{}; the footer partition is at byte {footer_at}; §7.1: FooterPartition is the byte offset of the footer partition; {rules}; §7.4.2: the footer partition pack gives its own offset",
+                    first_five(&list)
+                ),
+            ));
+        }
+        if let Some((at, _)) = zero.first() {
+            let list: Vec<String> = zero.iter().map(|(_, s)| s.clone()).collect();
+            out.push((
+                *at,
+                &st377_1::ClosedPartitionFooterPartitionZero,
+                "A closed partition pack of this MXF file does not give the offset of the footer partition.".into(),
+                format!(
+                    "{}; the footer partition is at byte {footer_at}; §6.2.7: any Closed partition pack gives the footer partition in a non-zero FooterPartition, while §7.2.2 and §7.3.2 allow 0",
+                    first_five(&list)
+                ),
+            ));
+        }
+    }
+
+    // §7.4.2: no BodySID and no BodyOffset in the footer partition pack.
+    if let Some(f) = packs
+        .iter()
+        .find(|p| p.kind == 0x04 && (p.body_sid != 0 || p.body_offset != 0))
+    {
+        out.push((
+            f.at,
+            &st377_1::FooterPartitionBodyNotZero,
+            "The footer partition pack of this MXF file gives a BodySID or a BodyOffset.".into(),
+            format!(
+                "footer partition at byte {}: BodySID {}, BodyOffset {}; §7.4.2: both are zero, as a footer holds no essence container",
+                rel(f),
+                f.body_sid,
+                f.body_offset
+            ),
+        ));
+    }
+
+    // §7.1: BodySID is zero exactly when the partition holds no essence.
+    let mut without: Vec<(u64, String)> = Vec::new();
+    let mut missing: Vec<(u64, String)> = Vec::new();
+    for (i, p) in packs.iter().enumerate() {
+        if !matches!(p.kind, 0x02 | 0x03) || generic_stream(p) {
+            continue;
+        }
+        if essence[i] == Essence::No && p.body_sid != 0 {
+            without.push((
+                p.at,
+                format!(
+                    "the {} partition at byte {} gives BodySID {}",
+                    kind_name(p),
+                    rel(p),
+                    p.body_sid
+                ),
+            ));
+        }
+        if let (Essence::Yes(at, k, _), 0) = (essence[i], p.body_sid) {
+            missing.push((
+                p.at,
+                format!(
+                    "the {} partition at byte {} holds the essence item {} at byte {}",
+                    kind_name(p),
+                    rel(p),
+                    hex(&k),
+                    at.saturating_sub(l.header_at)
+                ),
+            ));
+        }
+    }
+    if let Some((at, _)) = without.first() {
+        let list: Vec<String> = without.iter().map(|(_, s)| s.clone()).collect();
+        out.push((
+            *at,
+            &st377_1::BodySidWithoutEssence,
+            "A partition pack of this MXF file gives a BodySID, but no essence follows it.".into(),
+            format!(
+                "{}; §7.1: BodySID is zero when the partition holds no essence container data",
+                first_five(&list)
+            ),
+        ));
+    }
+    if let Some((at, _)) = missing.first() {
+        let list: Vec<String> = missing.iter().map(|(_, s)| s.clone()).collect();
+        out.push((
+            *at,
+            &st377_1::EssenceWithoutBodySid,
+            "Essence follows a partition pack of this MXF file whose BodySID is 0.".into(),
+            format!(
+                "{}, with BodySID 0; §7.1: BodySID names the essence container of the partition and is zero only without essence",
+                first_five(&list)
+            ),
+        ));
+    }
+
+    // §7.1, §6.2.1: the IndexSID of a partition pack is that of its index
+    // table segments, and zero without them.
+    let mut other_index: Vec<(u64, String)> = Vec::new();
+    for p in packs {
+        let segments: Vec<&IndexSegment> =
+            l.segments.iter().filter(|s| s.partition == p.at).collect();
+        if segments.is_empty() {
+            if p.index_sid != 0 {
+                other_index.push((
+                    p.at,
+                    format!(
+                        "the {} partition at byte {} gives IndexSID {} and holds no index table segment",
+                        kind_name(p),
+                        rel(p),
+                        p.index_sid
+                    ),
+                ));
+            }
+            continue;
+        }
+        let mut sids: Vec<u32> = segments
+            .iter()
+            .filter(|s| s.has_index_sid && s.index_sid != p.index_sid)
+            .map(|s| s.index_sid)
+            .collect();
+        sids.sort_unstable();
+        sids.dedup();
+        if !sids.is_empty() {
+            other_index.push((
+                p.at,
+                format!(
+                    "the {} partition at byte {} gives IndexSID {}, its index table segments {}",
+                    kind_name(p),
+                    rel(p),
+                    p.index_sid,
+                    sids.iter()
+                        .map(u32::to_string)
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                ),
+            ));
+        }
+    }
+    if let Some((at, _)) = other_index.first() {
+        let list: Vec<String> = other_index.iter().map(|(_, s)| s.clone()).collect();
+        out.push((
+            *at,
+            &st377_1::PartitionIndexSidMismatch,
+            "A partition pack of this MXF file gives another IndexSID than the index table segments it holds.".into(),
+            format!(
+                "{}; §7.1: IndexSID is the Stream ID of the index table segments of the partition, zero when it has none",
+                first_five(&list)
+            ),
+        ));
+    }
+
+    // §11.2.1: every index table segment gives its IndexSID and BodySID.
+    let no_sid: Vec<(u64, String)> = l
+        .segments
+        .iter()
+        .filter(|s| !s.has_index_sid || !s.has_body_sid)
+        .map(|s| {
+            let what = match (s.has_index_sid, s.has_body_sid) {
+                (false, false) => "IndexSID and no BodySID",
+                (false, true) => "IndexSID",
+                _ => "BodySID",
+            };
+            (
+                s.at,
+                format!(
+                    "the index table segment at byte {} has no {what}",
+                    s.at.saturating_sub(l.header_at)
+                ),
+            )
+        })
+        .collect();
+    if let Some((at, _)) = no_sid.first() {
+        let list: Vec<String> = no_sid.iter().map(|(_, s)| s.clone()).collect();
+        out.push((
+            *at,
+            &st377_1::IndexSegmentStreamIdMissing,
+            "An index table segment of this MXF file does not say which index table or essence container it belongs to.".into(),
+            format!(
+                "{}; §11.2.1: every index table segment gives its IndexSID and the BodySID it indexes",
+                first_five(&list)
+            ),
+        ));
+    }
+
+    // §7.1: BodyOffset, per BodySID, follows the essence before it.
+    let mut sids: Vec<u32> = Vec::new();
+    for (i, p) in packs.iter().enumerate() {
+        if essence[i].maybe() && p.body_sid != 0 && !sids.contains(&p.body_sid) {
+            sids.push(p.body_sid);
+        }
+    }
+    let stream = |sid: u32| -> Vec<usize> {
+        (0..packs.len())
+            .filter(|i| essence[*i].maybe() && packs[*i].body_sid == sid)
+            .collect()
+    };
+    let mut discontinuous: Vec<(u64, String)> = Vec::new();
+    for &sid in &sids {
+        let parts = stream(sid);
+        let first = &packs[parts[0]];
+        if first.body_offset != 0 {
+            discontinuous.push((
+                first.at,
+                format!(
+                    "the first essence partition of BodySID {sid}, at byte {}, gives BodyOffset {}",
+                    rel(first),
+                    first.body_offset
+                ),
+            ));
+        }
+        for w in parts.windows(2) {
+            let (a, b) = (&packs[w[0]], &packs[w[1]]);
+            let end = packs.get(w[0] + 1).map_or(file_len, |n| n.at);
+            let start = match essence[w[0]] {
+                Essence::Yes(.., start) => start,
+                _ => a.essence_at(),
+            };
+            let Some((all, no_fill)) = walks
+                .get(w[0])
+                .and_then(|walk| container_bytes(walk, start, end))
+            else {
+                continue;
+            };
+            if [all, no_fill]
+                .iter()
+                .any(|n| a.body_offset.checked_add(*n) == Some(b.body_offset))
+            {
+                continue;
+            }
+            discontinuous.push((
+                b.at,
+                format!(
+                    "the essence partition at byte {} gives BodyOffset {}; the one before it, at byte {}, gives {} and holds {all} bytes of essence{}",
+                    rel(b),
+                    b.body_offset,
+                    rel(a),
+                    a.body_offset,
+                    if no_fill == all {
+                        String::new()
+                    } else {
+                        format!(" ({no_fill} without the KLV Fill at its end)")
+                    }
+                ),
+            ));
+        }
+    }
+    if let Some((at, _)) = discontinuous.first() {
+        let list: Vec<String> = discontinuous.iter().map(|(_, s)| s.clone()).collect();
+        out.push((
+            *at,
+            &st377_1::BodyOffsetDiscontinuous,
+            "A partition pack of this MXF file gives a wrong BodyOffset for its essence.".into(),
+            format!(
+                "{}; §7.1: BodyOffset is the byte offset of the partition's essence from the start of its essence container",
+                first_five(&list)
+            ),
+        ));
+    }
+
+    // §6.2.6: essence partitions start on an edit unit boundary, from the
+    // Index Entries of frame-wrapped variable bit rate essence.
+    if discontinuous.is_empty()
+        && frame_wrapped(&h.essence_containers)
+        && l.segments.iter().all(|s| s.edit_unit_byte_count == 0)
+    {
+        let mut off: Vec<(u64, String)> = Vec::new();
+        for &sid in &sids {
+            // (edit unit, stream offset), in edit unit order.
+            let mut units: Vec<(i64, u64)> = l
+                .segments
+                .iter()
+                .filter(|s| !s.has_body_sid || s.body_sid == sid)
+                .flat_map(|s| {
+                    s.offsets
+                        .iter()
+                        .enumerate()
+                        .map(move |(i, o)| (s.start.saturating_add(i as i64), *o))
+                })
+                .collect();
+            units.sort_unstable();
+            units.dedup_by_key(|u| u.0);
+            // (first stream offset, next edit unit's, edit unit) of each
+            // edit unit whose next one the index gives, in edit unit order.
+            let spans: Vec<(u64, u64, i64)> = units
+                .windows(2)
+                .filter(|w| w[1].0 == w[0].0.saturating_add(1) && w[0].1 < w[1].1)
+                .map(|w| (w[0].1, w[1].1, w[0].0))
+                .collect();
+            // Stream offsets that grow with the edit units (as they do in
+            // any index of one stream) make the spans disjoint and sorted,
+            // so the span of an offset is found by binary search.
+            let ordered = spans.windows(2).all(|w| w[0].1 <= w[1].0);
+            let inside = |x: u64| -> Option<(u64, u64, i64)> {
+                if ordered {
+                    let n = spans.partition_point(|s| s.0 < x);
+                    spans[..n].last().filter(|s| x < s.1).copied()
+                } else {
+                    spans.iter().find(|s| s.0 < x && x < s.1).copied()
+                }
+            };
+            for i in stream(sid) {
+                let p = &packs[i];
+                if let Some((from, to, unit)) = inside(p.body_offset) {
+                    off.push((
+                        p.at,
+                        format!(
+                            "the essence partition at byte {} gives BodyOffset {}, inside edit unit {unit} (stream offsets {from} to {to})",
+                            rel(p),
+                            p.body_offset,
+                        ),
+                    ));
+                }
+            }
+        }
+        if let Some((at, _)) = off.first() {
+            let list: Vec<String> = off.iter().map(|(_, s)| s.clone()).collect();
+            out.push((
+                *at,
+                &st377_1::BodyPartitionNotOnEditUnit,
+                "An essence partition of this MXF file does not start on an edit unit boundary.".into(),
+                format!(
+                    "{}; §6.2.6: essence container segments in body partitions start and end on edit unit boundaries",
+                    first_five(&list)
+                ),
+            ));
+        }
+    }
+    out
+}
+
+/// ST 377-1 §9.4.3 and §6.2.1: the BodySID and IndexSID the Essence
+/// Container Data sets link (`linked`: (BodySID, IndexSID) of each, as
+/// read from the header metadata) against the partitions that hold
+/// essence and the index table segments. Not checked when a set lacks
+/// either value, gives 0 or gives one value for both (ST 2067-5
+/// EssenceContainerDataStreamIds), when
+/// the essence partitions carry more than one BodySID (ST 2067-5
+/// InterleavedEssenceContainers), or when the partitions cannot be read.
+pub fn check_essence_container_data_sids<R: Read + Seek>(
+    r: &mut R,
+    linked: &[(Option<u32>, Option<u32>)],
+    path: &Path,
+    ed: St377_1Edition,
+) -> Vec<ValidationIssue> {
+    let pairs: Option<Vec<(u32, u32)>> = linked
+        .iter()
+        .map(|(b, i)| {
+            Some((
+                b.filter(|v| *v != 0)?,
+                i.filter(|v| *v != 0 && Some(*v) != *b)?,
+            ))
+        })
+        .collect();
+    let Some(pairs) = pairs.filter(|p| !p.is_empty()) else {
+        return Vec::new();
+    };
+    let Some(l) = read_layout(r) else {
+        return Vec::new();
+    };
+    let mut body: Vec<(u64, u32)> = Vec::new();
+    for i in 0..l.packs.len() {
+        if holds_essence(&l, i).maybe() && l.packs[i].body_sid != 0 {
+            body.push((l.packs[i].at, l.packs[i].body_sid));
+        }
+    }
+    let mut sids: Vec<u32> = body.iter().map(|(_, s)| *s).collect();
+    sids.sort_unstable();
+    sids.dedup();
+    if sids.len() > 1 {
+        return Vec::new();
+    }
+    let mut wrong: Vec<(u64, String)> = Vec::new();
+    for (at, sid) in &body {
+        if !pairs.iter().any(|(b, _)| b == sid) {
+            wrong.push((
+                *at,
+                format!(
+                    "the essence partition at byte {} gives BodySID {sid}",
+                    at - l.header_at
+                ),
+            ));
+            break;
+        }
+    }
+    if !sids.is_empty() {
+        for (b, _) in pairs.iter().filter(|(b, _)| !sids.contains(b)) {
+            wrong.push((
+                l.header_at,
+                format!("an Essence Container Data set gives BodySID {b}, which no essence partition carries"),
+            ));
+        }
+    }
+    // §6.2.1: the (BodySID, IndexSID) of each index table segment is a
+    // pair a set links. A segment whose BodySID no set gives, when an
+    // essence partition with that BodySID is reported above, is that
+    // finding.
+    let mut unlinked: Vec<(u64, String)> = Vec::new();
+    let mut seen: Vec<(u32, u32)> = Vec::new();
+    for s in l
+        .segments
+        .iter()
+        .filter(|s| s.has_index_sid && s.has_body_sid)
+    {
+        let pair = (s.body_sid, s.index_sid);
+        if pairs.contains(&pair) || seen.contains(&pair) {
+            continue;
+        }
+        if !wrong.is_empty() && !pairs.iter().any(|(b, _)| *b == s.body_sid) {
+            continue;
+        }
+        seen.push(pair);
+        unlinked.push((
+            s.at,
+            format!(
+                "the index table segment at byte {} gives IndexSID {} for BodySID {}",
+                s.at - l.header_at,
+                s.index_sid,
+                s.body_sid
+            ),
+        ));
+    }
+    let linked: Vec<String> = pairs
+        .iter()
+        .map(|(b, i)| format!("BodySID {b} with IndexSID {i}"))
+        .collect();
+    let mut out = Vec::new();
+    if !wrong.is_empty() {
+        let list: Vec<String> = wrong.iter().map(|(_, s)| s.clone()).collect();
+        out.push(
+            ValidationIssue::from_rule(
+                &st377_1::EssenceContainerDataSidMismatch,
+                ed,
+                "The Essence Container Data of this MXF file does not name the BodySID its essence partitions use.",
+            )
+            .with_detail(format!(
+                "MXF {}: {}; the Essence Container Data links {}; §9.4.3: its BodySID identifies the partitions holding the essence container",
+                path.display(),
+                first_five(&list),
+                linked.join(", ")
+            ))
+            // At the Essence Container Data set, one side of every
+            // comparison.
+            .with_location(Location::mxf_set(path, "EssenceData")),
+        );
+    }
+    if !unlinked.is_empty() {
+        let list: Vec<String> = unlinked.iter().map(|(_, s)| s.clone()).collect();
+        out.push(
+            ValidationIssue::from_rule(
+                &st377_1::EssenceContainerDataIndexSidMismatch,
+                ed,
+                "The Essence Container Data of this MXF file does not link the IndexSID its index table segments use with their BodySID.",
+            )
+            .with_detail(format!(
+                "MXF {}: {}; the Essence Container Data links {}; §6.2.1: the Essence Container Data set links the IndexSID of the index table with the BodySID of the essence container",
+                path.display(),
+                first_five(&list),
+                linked.join(", ")
+            ))
+            .with_location(Location::mxf_set(path, "EssenceData")),
+        );
+    }
+    out
 }
 
 /// ST 377-1 §7.1 on every partition pack found: ThisPartition is the
@@ -2602,6 +3562,61 @@ pub fn check_partition_packs<R: Read + Seek>(
             ),
         );
     }
+    // §12.2: the pairs in ascending offset order. An offset where no
+    // partition pack starts is RandomIndexPackOffset only.
+    let unordered: Vec<String> = rip
+        .iter()
+        .flatten()
+        .filter(|e| e.pack.is_some())
+        .collect::<Vec<_>>()
+        .windows(2)
+        .filter(|w| w[1].rel <= w[0].rel)
+        .take(5)
+        .map(|w| format!("byte offset {} after {}", w[1].rel, w[0].rel))
+        .collect();
+    if !unordered.is_empty() {
+        add(
+            rip_at,
+            &st377_1::RandomIndexPackOrder,
+            "The Random Index Pack of this MXF file does not list the partitions in file order.",
+            format!(
+                "{}; §12.2: the pairs are stored in ascending Byte Offset order",
+                unordered.join("; ")
+            ),
+        );
+    }
+    // The partitions and what they hold, read before anything about them
+    // is reported: a Random Index Pack entry that gives the BodySID its
+    // partition pack should give is not reported against the RIP.
+    let indexed = rip_packs(rip.as_deref());
+    let via_rip = indexed.is_some();
+    let found = partitions_with(r, header_at, file_len, indexed);
+    let layout = found
+        .clone()
+        .and_then(|packs| layout_of(r, header_at, file_len, packs));
+    let pack_is_wrong = |p: &Pack, rip_sid: u32| {
+        let Some(l) = &layout else {
+            return false;
+        };
+        let Some(i) = l.packs.iter().position(|q| q.at == p.at) else {
+            return false;
+        };
+        match p.kind {
+            // FooterPartitionBodyNotZero.
+            0x04 => rip_sid == 0,
+            // EssenceWithoutBodySid and BodySidWithoutEssence.
+            0x02 | 0x03 if p.status != 0x11 => {
+                let essence = match holds_essence(l, i) {
+                    Essence::Yes(..) => true,
+                    Essence::No => false,
+                    // Neither rule is reported.
+                    Essence::Unknown => return false,
+                };
+                essence == (rip_sid != 0) && (p.body_sid != 0) != (rip_sid != 0)
+            }
+            _ => false,
+        }
+    };
     // §12.2: each pair relates the offset of a partition pack to the
     // BodySID in that partition.
     let other_sid: Vec<String> = rip
@@ -2609,7 +3624,7 @@ pub fn check_partition_packs<R: Read + Seek>(
         .flatten()
         .filter_map(|e| {
             let p = e.pack.as_ref()?;
-            (p.body_sid != e.body_sid).then(|| {
+            (p.body_sid != e.body_sid && !pack_is_wrong(p, e.body_sid)).then(|| {
                 format!(
                     "the entry for the partition at byte {} gives BodySID {}, its partition pack {}",
                     e.rel, e.body_sid, p.body_sid
@@ -2634,12 +3649,11 @@ pub fn check_partition_packs<R: Read + Seek>(
             ),
         );
     }
-    let indexed = rip_packs(rip.as_deref());
-    let via_rip = indexed.is_some();
-    let Some(packs) = partitions_with(r, header_at, file_len, indexed) else {
+    let Some(packs) = found else {
         return issues;
     };
-    let overrun = klv_overruns(r, &packs, file_len);
+    let walks = walk_partitions(r, &packs, file_len);
+    let overrun: Vec<(u64, u64, u64)> = walks.iter().filter_map(|w| w.overrun).take(8).collect();
     if let Some((at, ..)) = overrun.first() {
         add(
             *at,
@@ -2659,7 +3673,8 @@ pub fn check_partition_packs<R: Read + Seek>(
             ),
         );
     }
-    let Some(l) = layout_of(r, header_at, file_len, packs) else {
+    drop(packs);
+    let Some(l) = layout else {
         return issues;
     };
     let wrong: Vec<String> = l
@@ -2747,6 +3762,9 @@ pub fn check_partition_packs<R: Read + Seek>(
                 h.previous
             ),
         );
+    }
+    for (at, rule, message, detail) in pack_values(&l, &walks, file_len, ed) {
+        add(at, rule, &message, detail);
     }
     issues
 }
@@ -2863,7 +3881,14 @@ pub fn check_partitions<R: Read + Seek>(
             None => return issues,
         }
     }
-    let essence: Vec<&Pack> = packs.iter().filter(|p| p.has_essence()).collect();
+    // A partition with a BodySID but no essence after its header metadata
+    // is not an essence partition here: ST 377-1 BodySidWithoutEssence
+    // reports its BodySID. One whose items cannot be walked far enough to
+    // tell is.
+    let essence: Vec<&Pack> = (0..packs.len())
+        .filter(|i| packs[*i].has_essence() && partition_essence(r, &packs, *i, file_len).maybe())
+        .map(|i| &packs[i])
+        .collect();
 
     // §5.1.4: the partition after essence partition j (the next partition
     // in the file) holds its index. A segment is placed against every
@@ -3321,6 +4346,9 @@ mod tests {
         // names the footer at 300.
         let pack = |at: u64, previous: u64, footer: u64| Pack {
             at: 100 + at,
+            key: [0; 16],
+            major: 1,
+            minor: 3,
             kind: 0x03,
             status: 0x04,
             end: 100 + at + 20,
@@ -3377,6 +4405,555 @@ mod tests {
             pack_codes(bytes, St377_1Edition::V2019),
             ["ST377-1:2019:6.3.1/KlvLengthOverrun"]
         );
+    }
+
+    /// `bytes` gives exactly the code of each edition: 2011, 2011-Am1-Am2
+    /// and 2019, in that order.
+    fn in_every_edition(bytes: &[u8], codes: [&str; 3]) {
+        for (ed, code) in [
+            St377_1Edition::V2011,
+            St377_1Edition::V2011Am1Am2,
+            St377_1Edition::V2019,
+        ]
+        .into_iter()
+        .zip(codes)
+        {
+            assert_eq!(pack_codes(bytes.to_vec(), ed), [code], "{}", ed.label());
+        }
+    }
+
+    /// Header, essence (3 frames), index, essence (2 frames), index,
+    /// footer: every value as ST 377-1 asks.
+    fn small() -> Vec<u8> {
+        file(&frame_layout(&[3, 2]))
+    }
+
+    /// A u32 or u64 item of the partition pack whose value starts at `v`.
+    fn put32(bytes: &mut [u8], v: usize, at: usize, value: u32) {
+        bytes[v + at..v + at + 4].copy_from_slice(&value.to_be_bytes());
+    }
+
+    fn put64(bytes: &mut [u8], v: usize, at: usize, value: u64) {
+        bytes[v + at..v + at + 8].copy_from_slice(&value.to_be_bytes());
+    }
+
+    #[test]
+    fn st377_1_the_test_layout_passes() {
+        for ed in [
+            St377_1Edition::V2011,
+            St377_1Edition::V2011Am1Am2,
+            St377_1Edition::V2019,
+        ] {
+            assert!(pack_codes(small(), ed).is_empty());
+            assert!(pack_codes(file(&frame_layout(&[1440, 240])), ed).is_empty());
+        }
+    }
+
+    /// ST 377-1 §6.2.5: one header partition only.
+    #[test]
+    fn a_second_header_partition_is_reported() {
+        let mut bytes = small();
+        let v = pack_values(&bytes)[2];
+        bytes[v - 20 + 13] = 0x02;
+        in_every_edition(
+            &bytes,
+            [
+                "ST377-1:2011:6.2.5/HeaderPartitionNotSingle",
+                "ST377-1:2011-Am1-Am2:6.2.5/HeaderPartitionNotSingle",
+                "ST377-1:2019:6.2.5/HeaderPartitionNotSingle",
+            ],
+        );
+    }
+
+    /// ST 377-1 §6.2.7: the footer partition is the last, and there is at
+    /// most one.
+    #[test]
+    fn a_footer_partition_that_is_not_last_is_reported() {
+        let mut bytes = small();
+        let v = pack_values(&bytes)[4];
+        bytes[v - 20 + 13] = 0x04;
+        in_every_edition(
+            &bytes,
+            [
+                "ST377-1:2011:6.2.7/FooterPartitionNotLast",
+                "ST377-1:2011-Am1-Am2:6.2.7/FooterPartitionNotLast",
+                "ST377-1:2019:6.2.7/FooterPartitionNotLast",
+            ],
+        );
+    }
+
+    /// ST 377-1 §7.1 Table 4, §7.4.1 Table 8: an Open footer, a reserved
+    /// byte that is not zero, another Structure Designator. A Generic
+    /// Stream partition pack (byte 15 11h) is accepted.
+    #[test]
+    fn partition_pack_keys_have_the_values_of_the_tables() {
+        let packs = pack_values(&small());
+        let footer = *packs.last().unwrap();
+        for (at, byte) in [
+            (footer - 20 + 14, 0x03),
+            (packs[1] - 20 + 15, 0x01),
+            (packs[2] - 20 + 6, 0x02),
+        ] {
+            let mut bytes = small();
+            bytes[at] = byte;
+            in_every_edition(
+                &bytes,
+                [
+                    "ST377-1:2011:7.1/PartitionPackKeyInvalid",
+                    "ST377-1:2011-Am1-Am2:7.1/PartitionPackKeyInvalid",
+                    "ST377-1:2019:7.1/PartitionPackKeyInvalid",
+                ],
+            );
+        }
+        // An Open footer with header metadata is ST 2067-5
+        // FooterNotClosedComplete.
+        let mut bytes = small();
+        bytes[footer - 20 + 14] = 0x03;
+        put64(&mut bytes, footer, 32, 1);
+        assert!(pack_codes(bytes, St377_1Edition::V2019).is_empty());
+        // A Generic Stream partition pack.
+        let mut bytes = small();
+        bytes[packs[2] - 20 + 14] = 0x11;
+        assert!(pack_codes(bytes, St377_1Edition::V2019).is_empty());
+        // Another status on a body partition pack may be one another MXF
+        // standard defines; on a header partition pack Table 6 rules it out.
+        let mut bytes = small();
+        bytes[packs[2] - 20 + 14] = 0x05;
+        in_every_edition(
+            &bytes,
+            [
+                "ST377-1:2011:7.3.1/PartitionStatusUnknown",
+                "ST377-1:2011-Am1-Am2:7.3.1/PartitionStatusUnknown",
+                "ST377-1:2019:7.3.1/PartitionStatusUnknown",
+            ],
+        );
+        let mut bytes = small();
+        bytes[packs[0] - 20 + 14] = 0x11;
+        assert_eq!(
+            pack_codes(bytes, St377_1Edition::V2019),
+            ["ST377-1:2019:7.1/PartitionPackKeyInvalid"]
+        );
+    }
+
+    /// ST 377-1 §12.2: the pairs of the Random Index Pack are in ascending
+    /// offset order.
+    #[test]
+    fn random_index_pack_pairs_are_in_file_order() {
+        let mut bytes = small();
+        let n = bytes.len();
+        let rip_len = u32::from_be_bytes(bytes[n - 4..].try_into().unwrap()) as usize;
+        let first = n - rip_len + 20;
+        let (a, b) = (first + 12, first + 24);
+        let one: Vec<u8> = bytes[a..a + 12].to_vec();
+        let two: Vec<u8> = bytes[b..b + 12].to_vec();
+        bytes[a..a + 12].copy_from_slice(&two);
+        bytes[b..b + 12].copy_from_slice(&one);
+        in_every_edition(
+            &bytes,
+            [
+                "ST377-1:2011:12.2/RandomIndexPackOrder",
+                "ST377-1:2011-Am1-Am2:12.2/RandomIndexPackOrder",
+                "ST377-1:2019:12.2/RandomIndexPackOrder",
+            ],
+        );
+    }
+
+    /// ST 377-1 §7.1: Major and Minor Version, the same in every partition
+    /// pack, 1 and 3.
+    #[test]
+    fn partition_pack_versions_are_1_3_in_every_pack() {
+        let mut bytes = small();
+        let packs = pack_values(&bytes);
+        bytes[packs[2] + 2..packs[2] + 4].copy_from_slice(&2u16.to_be_bytes());
+        in_every_edition(
+            &bytes,
+            [
+                "ST377-1:2011:7.1/PartitionVersionMismatch",
+                "ST377-1:2011-Am1-Am2:7.1/PartitionVersionMismatch",
+                "ST377-1:2019:7.1/PartitionVersionMismatch",
+            ],
+        );
+        // Every pack 2.3: the header partition pack's value.
+        let mut bytes = small();
+        for v in &packs {
+            bytes[*v..*v + 2].copy_from_slice(&2u16.to_be_bytes());
+        }
+        in_every_edition(
+            &bytes,
+            [
+                "ST377-1:2011:7.1/PartitionMajorVersion",
+                "ST377-1:2011-Am1-Am2:7.1/PartitionMajorVersion",
+                "ST377-1:2019:7.1/PartitionMajorVersion",
+            ],
+        );
+        // Every pack 1.2, a Warning: a rewritten 2004 file keeps it.
+        let mut bytes = small();
+        for v in &packs {
+            bytes[*v + 2..*v + 4].copy_from_slice(&2u16.to_be_bytes());
+        }
+        in_every_edition(
+            &bytes,
+            [
+                "ST377-1:2011:7.1/PartitionMinorVersion",
+                "ST377-1:2011-Am1-Am2:7.1/PartitionMinorVersion",
+                "ST377-1:2019:7.1/PartitionMinorVersion",
+            ],
+        );
+        let found = check_partition_packs(
+            &mut Cursor::new(bytes),
+            Path::new("/v.mxf"),
+            St377_1Edition::V2019,
+        );
+        assert_eq!(found[0].severity, crate::diagnostics::Severity::Warning);
+    }
+
+    /// ST 377-1 §7.1: every partition pack names the Operational Pattern of
+    /// the file. A qualifier other than the header's; a pack that is not
+    /// OP1a is ST 2067-2's.
+    #[test]
+    fn partition_packs_name_one_operational_pattern() {
+        let mut bytes = small();
+        let footer = *pack_values(&bytes).last().unwrap();
+        bytes[footer + 64 + 14] = 0x09;
+        in_every_edition(
+            &bytes,
+            [
+                "ST377-1:2011:7.1/PartitionOperationalPatternMismatch",
+                "ST377-1:2011-Am1-Am2:7.1/PartitionOperationalPatternMismatch",
+                "ST377-1:2019:7.1/PartitionOperationalPatternMismatch",
+            ],
+        );
+        let mut bytes = small();
+        bytes[footer + 64 + 13] = 0x02;
+        assert!(pack_codes(bytes, St377_1Edition::V2019).is_empty());
+    }
+
+    /// ST 377-1 §7.1 with §7.2.2, §7.3.2 and §7.4.2: FooterPartition. The
+    /// footer gives its own offset; a Closed body partition pack giving 0
+    /// is wrong in the 2011 text, and contested (§6.2.7, a Warning) after
+    /// Amendment 2:2012; an Open one may give 0.
+    #[test]
+    fn footer_partition_is_the_offset_of_the_footer() {
+        let packs = pack_values(&small());
+        let footer = *packs.last().unwrap();
+        for (v, value) in [(footer, 8000), (packs[1], 123), (packs[0], 7)] {
+            let mut bytes = small();
+            put64(&mut bytes, v, 24, value);
+            in_every_edition(
+                &bytes,
+                [
+                    "ST377-1:2011:7.1/FooterPartitionOffset",
+                    "ST377-1:2011-Am1-Am2:7.1/FooterPartitionOffset",
+                    "ST377-1:2019:7.1/FooterPartitionOffset",
+                ],
+            );
+        }
+        let mut closed = small();
+        put64(&mut closed, packs[1], 24, 0);
+        assert_eq!(
+            pack_codes(closed.clone(), St377_1Edition::V2011),
+            ["ST377-1:2011:7.1/FooterPartitionOffset"]
+        );
+        assert_eq!(
+            pack_codes(closed.clone(), St377_1Edition::V2011Am1Am2),
+            ["ST377-1:2011-Am1-Am2:6.2.7/ClosedPartitionFooterPartitionZero"]
+        );
+        let found = check_partition_packs(
+            &mut Cursor::new(closed),
+            Path::new("/v.mxf"),
+            St377_1Edition::V2019,
+        );
+        assert_eq!(
+            found.iter().map(|i| i.code.as_str()).collect::<Vec<_>>(),
+            ["ST377-1:2019:6.2.7/ClosedPartitionFooterPartitionZero"]
+        );
+        assert_eq!(found[0].severity, crate::diagnostics::Severity::Warning);
+        // Open and Complete: the offset or 0, in every edition.
+        let mut open = small();
+        put64(&mut open, packs[1], 24, 0);
+        open[packs[1] - 20 + 14] = 0x03;
+        for ed in [St377_1Edition::V2011, St377_1Edition::V2019] {
+            assert!(pack_codes(open.clone(), ed).is_empty());
+        }
+    }
+
+    /// ST 377-1 §7.4.2: the footer partition pack gives no BodySID and no
+    /// BodyOffset. The Random Index Pack entry giving it BodySID 0 is
+    /// right and not reported.
+    #[test]
+    fn the_footer_has_no_body_sid_or_offset() {
+        let footer = *pack_values(&small()).last().unwrap();
+        for (at, value) in [(60, 1u32), (52 + 4, 5)] {
+            let mut bytes = small();
+            put32(&mut bytes, footer, at, value);
+            in_every_edition(
+                &bytes,
+                [
+                    "ST377-1:2011:7.4.2/FooterPartitionBodyNotZero",
+                    "ST377-1:2011-Am1-Am2:7.4.2/FooterPartitionBodyNotZero",
+                    "ST377-1:2019:7.4.2/FooterPartitionBodyNotZero",
+                ],
+            );
+        }
+    }
+
+    /// ST 377-1 §7.1: BodySID is zero exactly when the partition holds no
+    /// essence. The Random Index Pack entries, which give the right value,
+    /// are not reported.
+    #[test]
+    fn body_sid_is_given_exactly_with_essence() {
+        let packs = pack_values(&small());
+        let mut bytes = small();
+        put32(&mut bytes, packs[2], 60, 1);
+        in_every_edition(
+            &bytes,
+            [
+                "ST377-1:2011:7.1/BodySidWithoutEssence",
+                "ST377-1:2011-Am1-Am2:7.1/BodySidWithoutEssence",
+                "ST377-1:2019:7.1/BodySidWithoutEssence",
+            ],
+        );
+        let mut bytes = small();
+        put32(&mut bytes, packs[3], 60, 0);
+        in_every_edition(
+            &bytes,
+            [
+                "ST377-1:2011:7.1/EssenceWithoutBodySid",
+                "ST377-1:2011-Am1-Am2:7.1/EssenceWithoutBodySid",
+                "ST377-1:2019:7.1/EssenceWithoutBodySid",
+            ],
+        );
+        // An entry that does not give the BodySID the pack should give is
+        // still the Random Index Pack's.
+        let n = bytes.len();
+        let rip_len = u32::from_be_bytes(bytes[n - 4..].try_into().unwrap()) as usize;
+        let entry = n - rip_len + 20 + 3 * 12;
+        bytes[entry..entry + 4].copy_from_slice(&0u32.to_be_bytes());
+        assert_eq!(
+            pack_codes(bytes, St377_1Edition::V2019),
+            ["ST377-1:2019:7.1/EssenceWithoutBodySid"]
+        );
+    }
+
+    /// Whether a partition holds essence is told by its items, not by the
+    /// first one after IndexByteCount: index table segments the count
+    /// leaves out, then essence, are an essence partition.
+    #[test]
+    fn index_segments_past_index_byte_count_do_not_hide_essence() {
+        let with_segment = |offset: u64| {
+            let mut parts = frame_layout(&[3, 2]);
+            let offsets: Vec<u64> = (0..3).map(|i| i * FRAME).collect();
+            parts[1] = part(
+                0x03,
+                1,
+                0,
+                vec![],
+                [segment(0, &offsets), frames(3)].concat(),
+            );
+            parts[3].body_offset = offset;
+            file(&parts)
+        };
+        for ed in [
+            St377_1Edition::V2011,
+            St377_1Edition::V2011Am1Am2,
+            St377_1Edition::V2019,
+        ] {
+            assert!(
+                pack_codes(with_segment(3 * FRAME), ed).is_empty(),
+                "{}",
+                ed.label()
+            );
+        }
+        // Still an essence partition: the BodyOffset after it is checked.
+        in_every_edition(
+            &with_segment(2 * FRAME),
+            [
+                "ST377-1:2011:7.1/BodyOffsetDiscontinuous",
+                "ST377-1:2011-Am1-Am2:7.1/BodyOffsetDiscontinuous",
+                "ST377-1:2019:7.1/BodyOffsetDiscontinuous",
+            ],
+        );
+        // ST 2067-2 and ST 2067-5 take it as an essence partition too.
+        assert_eq!(
+            codes(with_segment(3 * FRAME), St2067_2Edition::V2020),
+            codes(small(), St2067_2Edition::V2020)
+        );
+        assert_eq!(ec_codes(with_segment(3 * FRAME)), ec_codes(small()));
+        // Items that cannot be walked: whether essence follows is not
+        // known, and neither BodySID rule is reported.
+        let mut parts = frame_layout(&[3, 2]);
+        parts[1].essence = [vec![0xaa; 40], frames(3)].concat();
+        assert!(pack_codes(file(&parts), St377_1Edition::V2019).is_empty());
+        let mut parts = frame_layout(&[3, 2]);
+        parts[2].essence = vec![0xaa; 40];
+        parts[2].body_sid = 1;
+        parts[2].body_offset = 3 * FRAME;
+        assert!(pack_codes(file(&parts), St377_1Edition::V2019).is_empty());
+    }
+
+    /// ST 377-1 §7.1, §6.2.1: the IndexSID of a partition pack is that of
+    /// its index table segments, and zero without them.
+    #[test]
+    fn index_sid_is_that_of_the_segments() {
+        let packs = pack_values(&small());
+        for (v, value) in [(packs[2], 0u32), (packs[2], 7), (packs[1], 1)] {
+            let mut bytes = small();
+            put32(&mut bytes, v, 48, value);
+            in_every_edition(
+                &bytes,
+                [
+                    "ST377-1:2011:7.1/PartitionIndexSidMismatch",
+                    "ST377-1:2011-Am1-Am2:7.1/PartitionIndexSidMismatch",
+                    "ST377-1:2019:7.1/PartitionIndexSidMismatch",
+                ],
+            );
+        }
+    }
+
+    /// ST 377-1 §11.2.1: every index table segment gives its IndexSID and
+    /// BodySID.
+    #[test]
+    fn index_segments_give_their_stream_ids() {
+        for tag in [0x3f06u16, 0x3f07] {
+            let mut bytes = small();
+            // The first segment, in the partition after the first essence.
+            let v = pack_values(&bytes)[2];
+            let pack_len =
+                u32::from_be_bytes([0, bytes[v - 3], bytes[v - 2], bytes[v - 1]]) as usize;
+            let segment = v + pack_len + 20;
+            let mut at = segment;
+            while u16::from_be_bytes([bytes[at], bytes[at + 1]]) != tag {
+                at += 4 + usize::from(u16::from_be_bytes([bytes[at + 2], bytes[at + 3]]));
+            }
+            // Another tag of the same length, which nothing reads.
+            bytes[at..at + 2].copy_from_slice(&0x3f99u16.to_be_bytes());
+            in_every_edition(
+                &bytes,
+                [
+                    "ST377-1:2011:11.2.1/IndexSegmentStreamIdMissing",
+                    "ST377-1:2011-Am1-Am2:11.2.1/IndexSegmentStreamIdMissing",
+                    "ST377-1:2019:11.2.1/IndexSegmentStreamIdMissing",
+                ],
+            );
+        }
+    }
+
+    /// ST 377-1 §7.1: BodyOffset follows the essence of the partitions
+    /// before it, of its BodySID; the first is 0.
+    #[test]
+    fn body_offset_follows_the_essence_before_it() {
+        let packs = pack_values(&small());
+        for (v, value) in [(packs[3], 7u64), (packs[1], 21)] {
+            let mut bytes = small();
+            put64(&mut bytes, v, 52, value);
+            in_every_edition(
+                &bytes,
+                [
+                    "ST377-1:2011:7.1/BodyOffsetDiscontinuous",
+                    "ST377-1:2011-Am1-Am2:7.1/BodyOffsetDiscontinuous",
+                    "ST377-1:2019:7.1/BodyOffsetDiscontinuous",
+                ],
+            );
+        }
+    }
+
+    /// KLV Fill at the end of an essence partition may or may not be
+    /// counted in the next BodyOffset: the text does not settle it.
+    #[test]
+    fn body_offset_may_count_trailing_fill_or_not() {
+        let fill_key = [
+            0x06, 0x0e, 0x2b, 0x34, 0x01, 0x01, 0x01, 0x02, 0x03, 0x01, 0x02, 0x10, 0x01, 0x00,
+            0x00, 0x00,
+        ];
+        let mut fill = Vec::new();
+        klv(&mut fill, &fill_key, &[0; 9]);
+        for counted in [false, true] {
+            let mut parts = frame_layout(&[3, 2]);
+            parts[1].essence.extend_from_slice(&fill);
+            if counted {
+                parts[3].body_offset += fill.len() as u64;
+            }
+            let bytes = file(&parts);
+            // The index offsets of the second partition do not move.
+            assert_eq!(
+                pack_codes(bytes, St377_1Edition::V2019)
+                    .into_iter()
+                    .filter(|c| c.ends_with("BodyOffsetDiscontinuous"))
+                    .count(),
+                0
+            );
+        }
+    }
+
+    /// ST 377-1 §6.2.6: an essence partition starts on an edit unit
+    /// boundary, which the Index Entries give.
+    #[test]
+    fn essence_partitions_start_on_an_edit_unit() {
+        let parts = vec![
+            part(0x02, 0, 0, vec![], vec![]),
+            part(0x03, 1, 0, vec![], frames(3)),
+            part(0x03, 0, 0, segment(0, &[0, 30, 70]), vec![]),
+            part(0x03, 1, 63, vec![], frames(2)),
+            part(0x03, 0, 0, segment(3, &[90, 110]), vec![]),
+            part(0x04, 0, 0, vec![], vec![]),
+        ];
+        in_every_edition(
+            &file(&parts),
+            [
+                "ST377-1:2011:6.2.6/BodyPartitionNotOnEditUnit",
+                "ST377-1:2011-Am1-Am2:6.2.6/BodyPartitionNotOnEditUnit",
+                "ST377-1:2019:6.2.6/BodyPartitionNotOnEditUnit",
+            ],
+        );
+    }
+
+    fn ecd_codes(linked: &[(Option<u32>, Option<u32>)], ed: St377_1Edition) -> Vec<String> {
+        check_essence_container_data_sids(
+            &mut Cursor::new(small()),
+            linked,
+            Path::new("/v.mxf"),
+            ed,
+        )
+        .into_iter()
+        .map(|i| i.code)
+        .collect()
+    }
+
+    /// ST 377-1 §9.4.3, §6.2.1: the Essence Container Data links the
+    /// BodySID of the essence partitions with the IndexSID of the index
+    /// table segments (both 1 in the test layout).
+    #[test]
+    fn essence_container_data_links_the_stream_ids_used() {
+        assert!(ecd_codes(&[(Some(1), Some(1))], St377_1Edition::V2011).is_empty());
+        // Another BodySID is §9.4.3's; the segments' IndexSID 1 for
+        // BodySID 1, which a set links with IndexSID 2, §6.2.1's. The
+        // segments of BodySID 1 in the first case are left to §9.4.3.
+        for (linked, rule) in [
+            ((Some(3), Some(1)), "9.4.3/EssenceContainerDataSidMismatch"),
+            (
+                (Some(1), Some(2)),
+                "6.2.1/EssenceContainerDataIndexSidMismatch",
+            ),
+        ] {
+            for ed in [
+                St377_1Edition::V2011,
+                St377_1Edition::V2011Am1Am2,
+                St377_1Edition::V2019,
+            ] {
+                assert_eq!(
+                    ecd_codes(&[linked], ed),
+                    [format!("ST377-1:{}:{rule}", ed.label())]
+                );
+            }
+        }
+        // A set without a BodySID or with IndexSID 0 is ST 2067-5's.
+        assert!(ecd_codes(&[(None, Some(1))], St377_1Edition::V2019).is_empty());
+        assert!(ecd_codes(&[(Some(3), Some(0))], St377_1Edition::V2019).is_empty());
+        assert!(ecd_codes(
+            &[(Some(1), Some(1)), (Some(3), Some(3))],
+            St377_1Edition::V2019
+        )
+        .is_empty());
     }
 
     fn klv(out: &mut Vec<u8>, key: &[u8; 16], value: &[u8]) {
@@ -3451,7 +5028,15 @@ mod tests {
             v.extend_from_slice(&0u64.to_be_bytes()); // footer, unknown
             v.extend_from_slice(&0u64.to_be_bytes()); // header byte count
             v.extend_from_slice(&(p.index.len() as u64).to_be_bytes());
-            v.extend_from_slice(&u32::from(!p.index.is_empty()).to_be_bytes());
+            // IndexSID: that of the first index table segment.
+            let index_sid = p
+                .index
+                .get(17..20)
+                .map(|l| u32::from_be_bytes([0, l[0], l[1], l[2]]) as usize)
+                .and_then(|len| p.index.get(20..20 + len))
+                .and_then(|v| parse_segment(v, 0))
+                .map_or(u32::from(!p.index.is_empty()), |s| s.index_sid);
+            v.extend_from_slice(&index_sid.to_be_bytes());
             v.extend_from_slice(&p.body_offset.to_be_bytes());
             v.extend_from_slice(&p.body_sid.to_be_bytes());
             v.extend_from_slice(&OP1A);
@@ -3466,6 +5051,19 @@ mod tests {
             out.extend_from_slice(&p.index);
             out.extend_from_slice(&p.essence);
             prev = at;
+        }
+        // FooterPartition of every pack: the footer's offset (ST 377-1
+        // §7.2.2, §7.3.2, §7.4.2).
+        if let Some((_, footer)) = parts
+            .iter()
+            .zip(&offsets)
+            .rfind(|(p, _)| p.kind == 0x04)
+            .map(|(_, o)| *o)
+        {
+            for (_, at) in &offsets {
+                let v = *at as usize + 20;
+                out[v + 24..v + 32].copy_from_slice(&footer.to_be_bytes());
+            }
         }
         let mut rip = Vec::new();
         for (sid, at) in &offsets {
@@ -3724,6 +5322,8 @@ mod tests {
         let mut bytes = layout(24 * 70, 24 * 10, true);
         let len = bytes.len();
         bytes[len - 1] ^= 0xff; // break the RIP length
+                                // No FooterPartition to walk back from.
+        bytes[20 + 24..20 + 32].copy_from_slice(&0u64.to_be_bytes());
         assert!(codes(bytes, St2067_2Edition::V2016).is_empty());
     }
 

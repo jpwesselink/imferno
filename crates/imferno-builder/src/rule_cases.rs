@@ -429,6 +429,11 @@ pub struct RuleMutation {
 /// checking the file against its IDs (TrackFileIdentityNotValidated, not
 /// fully validated).
 ///
+/// Essence after a partition pack whose BodySID is 0 (ST 377-1 §7.1,
+/// EssenceWithoutBodySid) is not found by imferno's JPEG 2000 reader,
+/// which takes the essence partitions by their BodySID, so imferno also
+/// says it did not check the codestreams (CodestreamNotChecked).
+///
 /// A picture Track File of ST 2067-5:2020 labelled clip-wrapped
 /// (PictureNotFrameWrapped, §5.1.7) is either labelled so over
 /// frame-wrapped elements, which the label then does not correspond to
@@ -571,6 +576,10 @@ pub const COMPANIONS: &[(&str, &[&str])] = &[
     (
         "ST377-1:2011:6.1.1/NotMxf",
         &["IMFERNO:Mxf/TrackFileIdentityNotValidated"],
+    ),
+    (
+        "ST377-1:2011:7.1/EssenceWithoutBodySid",
+        &["IMFERNO:Mxf/CodestreamNotChecked"],
     ),
     (
         "ST2067-5:2020:5.1.7/PictureNotFrameWrapped",
@@ -970,6 +979,141 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
         "ST377-1:2011:12.2/RandomIndexPackBodySid",
         E,
         &[("trackfile/picture/klv/rip/1/body_sid", "u32:7")],
+    ),
+    // The index partition carries a header partition pack key.
+    m(
+        "ST377-1:2011:6.2.5/HeaderPartitionNotSingle",
+        E,
+        &[("trackfile/picture/klv/partition/2/key", "urn:smpte:ul:060e2b34.02050101.0d010201.01020400")],
+    ),
+    // The index partition carries a footer partition pack key, before the
+    // footer.
+    m(
+        "ST377-1:2011:6.2.7/FooterPartitionNotLast",
+        E,
+        &[("trackfile/picture/klv/partition/2/key", "urn:smpte:ul:060e2b34.02050101.0d010201.01040400")],
+    ),
+    // The reserved last byte of the essence partition pack key is 01h.
+    m(
+        "ST377-1:2011:7.1/PartitionPackKeyInvalid",
+        E,
+        &[("trackfile/picture/klv/partition/1/key", "urn:smpte:ul:060e2b34.02050101.0d010201.01030401")],
+    ),
+    // The essence partition pack key gives Partition Status 05h, which
+    // neither Table 7 nor ST 410 defines.
+    m(
+        "ST377-1:2011:7.3.1/PartitionStatusUnknown",
+        W,
+        &[("trackfile/picture/klv/partition/1/key", "urn:smpte:ul:060e2b34.02050101.0d010201.01030500")],
+    ),
+    m(
+        "ST377-1:2011:12.2/RandomIndexPackOrder",
+        E,
+        &[("trackfile/picture/klv/rip/1/swap", "entry:2")],
+    ),
+    // The index partition pack gives version 1.2, the others 1.3.
+    m(
+        "ST377-1:2011:7.1/PartitionVersionMismatch",
+        E,
+        &[("trackfile/picture/klv/partition/2/minor_version", "u64:2")],
+    ),
+    m(
+        "ST377-1:2011:7.1/PartitionMajorVersion",
+        E,
+        &[
+            ("trackfile/picture/klv/partition/0/major_version", "u64:2"),
+            ("trackfile/picture/klv/partition/1/major_version", "u64:2"),
+            ("trackfile/picture/klv/partition/2/major_version", "u64:2"),
+            ("trackfile/picture/klv/partition/last/major_version", "u64:2"),
+        ],
+    ),
+    m(
+        "ST377-1:2011:7.1/PartitionMinorVersion",
+        W,
+        &[
+            ("trackfile/picture/klv/partition/0/minor_version", "u64:2"),
+            ("trackfile/picture/klv/partition/1/minor_version", "u64:2"),
+            ("trackfile/picture/klv/partition/2/minor_version", "u64:2"),
+            ("trackfile/picture/klv/partition/last/minor_version", "u64:2"),
+        ],
+    ),
+    // The footer names OP1a with qualifier 09h, the header 01h.
+    m(
+        "ST377-1:2011:7.1/PartitionOperationalPatternMismatch",
+        E,
+        &[("trackfile/picture/klv/partition/last/op_qualifier", "u64:9")],
+    ),
+    m(
+        "ST377-1:2011:7.1/FooterPartitionOffset",
+        E,
+        &[("trackfile/picture/klv/partition/last/footer", "u64:1")],
+    ),
+    // A Closed body partition pack gives FooterPartition 0, which
+    // Amendment 2:2012 allows in §7.3.2 and §6.2.7 does not.
+    on(
+        APP2_2013,
+        "ST377-1:2011-Am1-Am2:6.2.7/ClosedPartitionFooterPartitionZero",
+        W,
+        &[("trackfile/picture/klv/partition/1/footer", "u64:0")],
+    ),
+    m(
+        "ST377-1:2011:7.4.2/FooterPartitionBodyNotZero",
+        E,
+        &[("trackfile/picture/klv/partition/last/body_sid", "u64:1")],
+    ),
+    // The index partition, which holds no essence, gives BodySID 1.
+    m(
+        "ST377-1:2011:7.1/BodySidWithoutEssence",
+        E,
+        &[("trackfile/picture/klv/partition/2/body_sid", "u64:1")],
+    ),
+    m(
+        "ST377-1:2011:7.1/EssenceWithoutBodySid",
+        E,
+        &[("trackfile/picture/klv/partition/1/body_sid", "u64:0")],
+    ),
+    m(
+        "ST377-1:2011:7.1/PartitionIndexSidMismatch",
+        E,
+        &[("trackfile/picture/klv/partition/2/index_sid", "u64:5")],
+    ),
+    m(
+        "ST377-1:2011:11.2.1/IndexSegmentStreamIdMissing",
+        E,
+        &[("trackfile/picture/klv/index/0/3f07", "remove")],
+    ),
+    // The Essence Container Data gives BodySID 3; the partitions use 1.
+    m(
+        "ST377-1:2011:9.4.3/EssenceContainerDataSidMismatch",
+        E,
+        &[("trackfile/picture/item/EssenceData/EssenceStreamID", "hex:00000003")],
+    ),
+    // The Essence Container Data links IndexSID 9 with BodySID 1; the
+    // index table segments give IndexSID 2 for BodySID 1.
+    m(
+        "ST377-1:2011:6.2.1/EssenceContainerDataIndexSidMismatch",
+        E,
+        &[("trackfile/picture/item/EssenceData/IndexStreamID", "hex:00000009")],
+    ),
+    m(
+        "ST377-1:2011:7.1/BodyOffsetDiscontinuous",
+        E,
+        &[("trackfile/picture/klv/partition/1/body_offset", "u64:7")],
+    ),
+    // 2 904 frames at 24/1 in partitions of 60 s, 60 s and 1 s, the Stream
+    // Offsets of the index from edit unit 1 on 5 bytes later than the
+    // essence: the second and third essence partitions start inside an
+    // edit unit the index gives.
+    on(APP2E_2020_PICTURE_ONLY, "ST377-1:2011:6.2.6/BodyPartitionNotOnEditUnit", E, &[
+        ("trackfile/picture/frames", "2904"),
+        ("trackfile/picture/essence_partitions", "1440,1440,24"),
+        ("trackfile/picture/index_offsets#1", "shift:5"),
+    ]),
+    // ContainerDuration 255 for the 3 frames the index tables index.
+    m(
+        "ST377-1:2011:9.5.5/ContainerDurationMismatch",
+        E,
+        &[("trackfile/picture/item/descriptor/EssenceLength", "hex:00000000000000ff")],
     ),
     // The File Descriptor's Locators item names a set the file does not
     // have.

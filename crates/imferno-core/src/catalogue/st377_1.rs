@@ -25,7 +25,7 @@
 #![allow(non_upper_case_globals)]
 
 use crate::diagnostics::rule::Strength::{Shall, Should};
-use crate::diagnostics::rule::{checked, AnyRule, Rule, Spec};
+use crate::diagnostics::rule::{absent, checked, AnyRule, Rule, Spec};
 use crate::diagnostics::{Category, Severity};
 
 crate::diagnostics::rule::editions! {
@@ -179,7 +179,7 @@ pub static PartitionEssenceContainersIncomplete: Rule<E> = Rule {
     ],
 };
 
-const PARTITION_BATCH: &str = "Checked on the header partition pack and, when found, the footer partition pack, against the ContainerFormat of the File Descriptors without Locators in the Top-Level File Packages (the Source Packages the Material Package's Source Clips reference). ULs are compared ignoring the version byte (byte 8), as §6.3 notes ST 336 allows. An empty batch is NoEssenceContainers. The batch is read as its item count of 16-byte ULs (Table 5: Batch of UL, 8+16n bytes); the item length in its header (§4.3: the length of each element) is not checked, so a batch that gives another item length is read as ULs all the same and not reported. In an IMF Track File a batch of one label that leaves out the descriptor's also names another container than the one used, which ST 2067-5 §5.2.2 reports (EssenceContainerLabelMismatch).";
+const PARTITION_BATCH: &str = "Checked on the header partition pack, the footer partition pack when found, and the body partition packs found through the Random Index Pack or back from the footer along PreviousPartition (Generic Stream partitions left out; of the body partition packs only the first that lacks a value is reported), against the ContainerFormat of the File Descriptors without Locators in the Top-Level File Packages (the Source Packages the Material Package's Source Clips reference). ULs are compared ignoring the version byte (byte 8), as §6.3 notes ST 336 allows. An empty batch is NoEssenceContainers. The batch is read as its item count of 16-byte ULs (Table 5: Batch of UL, 8+16n bytes); the item length in its header (§4.3: the length of each element) is not checked, so a batch that gives another item length is read as ULs all the same and not reported. In an IMF Track File a batch of one label that leaves out the descriptor's also names another container than the one used, which ST 2067-5 §5.2.2 reports (EssenceContainerLabelMismatch).";
 
 /// An Open Partition Pack's EssenceContainers batch lacks the Essence Container of a File Descriptor (§7.1, should).
 pub static OpenPartitionEssenceContainersIncomplete: Rule<E> = Rule {
@@ -501,6 +501,253 @@ pub static KlvLengthOverrun: Rule<E> = Rule {
 
 const KLV_OVERRUN: &str = "Checked when the partitions of the file can be found (through the Random Index Pack, else back from the footer along PreviousPartition): the KLV items of each partition are walked by their lengths from the end of the partition pack; an item that ends past the next partition pack (past the end of the file after the last) is reported. The walk of a partition stops at bytes that do not start with an SMPTE key (06.0E.2B.34) and at a length field it cannot read (a BER length over 9 bytes). Items that end short of the next partition, leaving a gap, are not reported. An item of the header metadata or of the index tables that runs into the next partition also leaves the HeaderByteCount or IndexByteCount of its partition pack (§7.1) short of the bytes the items declare, as the counts give the bytes written; imferno does not compare those counts with the items, so that is not reported on its own.";
 
+/// A rule of the Container category checked at the same clause, with the
+/// same reading, in every edition.
+macro_rules! rule {
+    ($(#[$m:meta])* $name:ident, $strength:ident, $clause:literal, $desc:literal,
+     $example:literal, $interp:expr) => {
+        $(#[$m])*
+        pub static $name: Rule<E> = Rule {
+            name: stringify!($name),
+            category: Category::Container,
+            description: $desc,
+            example: Some($example),
+            editions: &[
+                checked(E::V2011, $clause, $strength).interpret($interp, None),
+                checked(E::V2011Am1Am2, $clause, $strength).interpret($interp, None),
+                checked(E::V2019, $clause, $strength).interpret($interp, None),
+            ],
+        };
+    };
+}
+
+rule!(
+    /// A second header partition pack (§6.2.5).
+    HeaderPartitionNotSingle, Shall, "6.2.5",
+    "An MXF file has one Header Partition only (§6.2.5): a partition after the first carries a header partition pack.",
+    "A Track File whose third partition pack has the header partition key (byte 14 02h).",
+    "Checked on the partition packs found through the Random Index Pack, else back from the footer along PreviousPartition, when the first of them is a header partition pack (a file that does not start with one is NonHeaderFirstPartition)."
+);
+
+rule!(
+    /// A footer partition that is not the last partition, or a second
+    /// footer partition (§6.2.7).
+    FooterPartitionNotLast, Shall, "6.2.7",
+    "The Footer Partition, when present, is the last Partition of the file, and a file has at most one (§6.2.7): a footer partition pack is followed by another partition pack.",
+    "A Track File with a footer partition pack between two body partitions, or with two footer partition packs.",
+    "Checked on the partition packs found through the Random Index Pack, else back from the footer along PreviousPartition: a footer partition pack that is not the last of them is reported, which also covers a second footer partition (the first is then not last). Items after the footer partition that are not partition packs are not looked for."
+);
+
+rule!(
+    /// A partition pack key byte that Tables 4, 6, 7 and 8 do not allow
+    /// (§7.1).
+    PartitionPackKeyInvalid, Shall, "7.1",
+    "The key of a Partition Pack has the value Table 4 gives, with the Partition Status Tables 6 to 8 allow for its kind (§7.1): a partition pack key has another Structure Designator, Partition Status or reserved byte.",
+    "A footer partition pack whose key byte 15 is 03h (Open and Complete), which Table 8 does not allow; or a body partition pack whose reserved byte 16 is 01h.",
+    PACK_KEY
+);
+
+const PACK_KEY: &str = "A partition pack is recognised by key bytes 1-6 and 9-13 and by byte 14 (02h-04h). Checked on each one found (through the Random Index Pack, else back from the footer): byte 7 (Structure Designator) is 01h, byte 16 (reserved) is 00h, and byte 15 (Partition Status) is 01h-04h for a header partition pack (Table 6) and 02h or 04h for a footer partition pack (Table 8: Open footers are not permitted). Byte 15 11h on a body partition pack marks a Generic Stream Partition (ST 410), which §7.1 lets other MXF standards define, and is accepted; any other value outside 01h-04h on a body partition pack may be one another MXF standard defines, and is PartitionStatusUnknown (a Warning) rather than this rule. An Open footer partition pack with header metadata is reported by ST 2067-5 FooterNotClosedComplete instead.";
+
+/// A body partition pack key gives a Partition Status that is neither one
+/// of Table 7 nor the Generic Stream Partition's (ST 410); a Warning, as
+/// other MXF standards may define more values (§7.1).
+pub static PartitionStatusUnknown: Rule<E> = Rule {
+    name: "PartitionStatusUnknown",
+    category: Category::Container,
+    description: "Byte 15 of a Body Partition Pack key gives the Partition Status, 01h to 04h (§7.3.1 Table 7); by the text under Table 4, other MXF standards that define other types of partitions may define additional values: a body partition pack key gives a value that is neither, as far as imferno knows.",
+    example: Some("A body partition pack whose key byte 15 is 05h."),
+    editions: &[
+        checked(E::V2011, "7.3.1", Shall).severity(Severity::Warning).reason(STATUS_UNKNOWN_REASON).interpret(STATUS_UNKNOWN, None),
+        checked(E::V2011Am1Am2, "7.3.1", Shall).severity(Severity::Warning).reason(STATUS_UNKNOWN_REASON).interpret(STATUS_UNKNOWN, None),
+        checked(E::V2019, "7.3.1", Shall).severity(Severity::Warning).reason(STATUS_UNKNOWN_REASON).interpret(STATUS_UNKNOWN, None),
+    ],
+};
+
+const STATUS_UNKNOWN_REASON: &str = "§7.1 lets other MXF standards that define other types of partitions define additional values of byte 15, so the pack may belong to a partition type imferno does not know; it knows only the Generic Stream Partition of ST 410 (11h).";
+
+const STATUS_UNKNOWN: &str = "Checked on the body partition packs found (through the Random Index Pack, else back from the footer) whose Structure Designator and reserved byte are right (else PartitionPackKeyInvalid reports the pack): byte 15 is 01h-04h, or 11h for a Generic Stream Partition (ST 410). The pack is otherwise read as a body partition pack. A header or footer partition pack with another value is PartitionPackKeyInvalid, as Tables 6 and 8 list the values of those kinds.";
+
+rule!(
+    /// The pairs of the Random Index Pack are not in ascending offset
+    /// order (§12.2).
+    RandomIndexPackOrder, Shall, "12.2",
+    "The pairs of the Random Index Pack are stored in ascending Byte Offset order (§12.2): a pair gives an offset that is not above the one before it.",
+    "A Random Index Pack listing the footer partition before the body partition.",
+    "Checked when the Random Index Pack can be read: each Byte Offset has to be greater than the one before it, so a pair given twice is reported too. Whether each offset is that of a partition pack is RandomIndexPackOffset."
+);
+
+rule!(
+    /// The partition packs of one file give different Major or Minor
+    /// Versions (§7.1).
+    PartitionVersionMismatch, Shall, "7.1",
+    "Major Version and Minor Version are the same in every Partition Pack of a file (§7.1): a partition pack gives another version than the header partition pack.",
+    "A Track File whose header and essence partition packs give version 1.3 and whose index partition pack gives 1.2.",
+    "Checked on every partition pack found (through the Random Index Pack, else back from the footer), Generic Stream partition packs included, against the header partition pack. The value of the header partition pack itself is PartitionMajorVersion and PartitionMinorVersion."
+);
+
+rule!(
+    /// Major Version is not 0001h (§7.1 Table 5).
+    PartitionMajorVersion, Shall, "7.1",
+    "The Major Version of a Partition Pack is set to 0001h (§7.1 Table 5): the header partition pack gives another value.",
+    "A header partition pack whose Major Version is 0002h.",
+    "Checked on the header partition pack; another partition pack that differs from it is PartitionVersionMismatch."
+);
+
+/// Minor Version is not 0003h (§7.1 Table 5); a Warning, as a rewritten
+/// 2004 file may keep 0002h.
+pub static PartitionMinorVersion: Rule<E> = Rule {
+    name: "PartitionMinorVersion",
+    category: Category::Container,
+    description: "The Minor Version of a Partition Pack is set to 0003h (§7.1 Table 5): the header partition pack gives another value.",
+    example: Some("A header partition pack whose Minor Version is 0002h, the value of SMPTE 377M-2004 files."),
+    editions: &[
+        checked(E::V2011, "7.1", Shall).severity(Severity::Warning).reason("§5.2.3 asks an encoder that rewrites a 2004 file to keep its 2004 version numbers unless it is sure the result conforms to this edition, so 0002h can be right for such a file; whether a file was rewritten is not recorded in it.").interpret(MINOR, None),
+        checked(E::V2011Am1Am2, "7.1", Shall).severity(Severity::Warning).reason("§6.5 asks an encoder that rewrites a 2004 file to keep its 2004 version numbers unless it is sure the result conforms to this edition, so 0002h can be right for such a file; whether a file was rewritten is not recorded in it.").interpret(MINOR, None),
+        checked(E::V2019, "7.1", Shall).severity(Severity::Warning).reason("§6.5 asks an encoder that rewrites a 2004 file to keep its 2004 version numbers unless it is sure the result conforms to this edition, so 0002h can be right for such a file; whether a file was rewritten is not recorded in it.").interpret(MINOR, None),
+    ],
+};
+
+const MINOR: &str = "Checked on the header partition pack; another partition pack that differs from it is PartitionVersionMismatch.";
+
+rule!(
+    /// A partition pack names another Operational Pattern than the header
+    /// partition pack (§7.1).
+    PartitionOperationalPatternMismatch, Shall, "7.1",
+    "The Operational Pattern item of a Partition Pack is the UL of the Operational Pattern of the file (§7.1): a body or footer partition pack names another one than the header partition pack.",
+    "A footer partition pack whose Operational Pattern qualifier byte is 09h while the header partition pack's is 01h.",
+    "Compared with the header partition pack, the version byte (byte 8) ignored. A partition pack whose UL is not OP1a, or a header partition pack that is not, is reported by ST 2067-2 OperationalPatternNotOP1A, which IMF Track Files are checked against, and not again here: what is left are differences in the bytes OP1a leaves open, the registry designator (byte 6), the qualifier (byte 15) and the reserved byte 16."
+);
+
+/// FooterPartition is not the offset of the footer partition (§7.1, with
+/// the rules of §7.2.2, §7.3.2 and §7.4.2).
+pub static FooterPartitionOffset: Rule<E> = Rule {
+    name: "FooterPartitionOffset",
+    category: Category::Container,
+    description: "FooterPartition gives the byte offset of the Footer Partition from the start of the Header Partition, set by the rules for each kind of Partition Pack (§7.1): a partition pack gives another value.",
+    example: Some("A footer partition pack at byte 9 000 whose FooterPartition is 8 000; or, in the 2011 text, a Closed body partition pack whose FooterPartition is 0."),
+    editions: &[
+        checked(E::V2011, "7.1", Shall).interpret(FOOTER_OFFSET_2011, None),
+        checked(E::V2011Am1Am2, "7.1", Shall).interpret(FOOTER_OFFSET_AM2, None),
+        checked(E::V2019, "7.1", Shall).interpret(FOOTER_OFFSET_AM2, None),
+    ],
+};
+
+const FOOTER_OFFSET_2011: &str = "Checked when the partitions are found (through the Random Index Pack, else back from the footer) and the last of them is the only footer partition: the footer partition pack gives its own offset (§7.4.2); a Closed header or body partition pack gives the footer's offset (§7.2.2, §7.3.2, and §6.2.7: non-zero in any Closed partition pack); an Open one the footer's offset or 0. Generic Stream partition packs (ST 410) are not checked. A footer partition pack whose ThisPartition is wrong as well is also ThisPartitionOffset, for that other item. In a file without a footer partition, which FooterPartitionMissing reports, FooterPartition is not looked at.";
+
+const FOOTER_OFFSET_AM2: &str = "Checked when the partitions are found (through the Random Index Pack, else back from the footer) and the last of them is the only footer partition: the footer partition pack gives its own offset (§7.4.2); a header or body partition pack, Open or Closed, gives the footer's offset or 0 (§7.2.2 and §7.3.2 as Amendment 2:2012 changed them). A Closed one that gives 0 is ClosedPartitionFooterPartitionZero (§6.2.7). Generic Stream partition packs (ST 410) are not checked. A footer partition pack whose ThisPartition is wrong as well is also ThisPartitionOffset, for that other item. In a file without a footer partition, which FooterPartitionMissing reports, FooterPartition is not looked at.";
+
+/// A Closed header or body partition pack whose FooterPartition is 0
+/// while the file has a footer (§6.2.7); in the 2011 text
+/// FooterPartitionOffset reports it.
+pub static ClosedPartitionFooterPartitionZero: Rule<E> = Rule {
+    name: "ClosedPartitionFooterPartitionZero",
+    category: Category::Container,
+    description: "Any Closed Partition Pack indicates the presence and location of the Footer Partition by a non-zero FooterPartition (§6.2.7): a Closed header or body partition pack gives 0 although the file has a footer partition.",
+    example: Some("A Closed Complete body partition pack whose FooterPartition is 0, in a file whose footer partition is at byte 79 481 686."),
+    editions: &[
+        absent(E::V2011).verified().interpret("In the 2011 text §7.2.2 and §7.3.2 also ask a Closed header or body partition pack for the footer's offset; FooterPartitionOffset reports that pack (an Error), so it is not reported twice.", None),
+        checked(E::V2011Am1Am2, "6.2.7", Shall).severity(Severity::Warning).reason(CLOSED_ZERO_REASON).interpret(CLOSED_ZERO, None),
+        checked(E::V2019, "6.2.7", Shall).severity(Severity::Warning).reason(CLOSED_ZERO_REASON).interpret(CLOSED_ZERO, None),
+    ],
+};
+
+const CLOSED_ZERO_REASON: &str = "Contested: §6.2.7 asks any Closed partition pack for a non-zero FooterPartition, while §7.2.2 and §7.3.2, as Amendment 2:2012 changed them, let a Closed header or body partition pack give the footer's offset or zero.";
+
+const CLOSED_ZERO: &str = "Checked when the partitions are found (through the Random Index Pack, else back from the footer) and the last of them is the only footer partition: a header or body partition pack whose status is Closed (key byte 15 02h or 04h) and whose FooterPartition is 0. Generic Stream partition packs are not checked. A non-zero value other than the footer's offset is FooterPartitionOffset.";
+
+rule!(
+    /// The footer partition pack gives a BodySID or BodyOffset (§7.4.2).
+    FooterPartitionBodyNotZero, Shall, "7.4.2",
+    "BodyOffset and BodySID of the Footer Partition Pack are zero, as a footer holds no Essence Container (§7.4.2): the footer partition pack gives another value.",
+    "A footer partition pack with BodySID 1.",
+    "Checked on every footer partition pack found (through the Random Index Pack, else back from the footer). A Random Index Pack entry that gives the footer BodySID 0 while its pack gives another value is not also reported as RandomIndexPackBodySid: the entry is the one that is right."
+);
+
+rule!(
+    /// A partition pack gives a BodySID but no essence follows (§7.1).
+    BodySidWithoutEssence, Shall, "7.1",
+    "BodySID is zero when the Partition holds no Essence Container data (§7.1): a header or body partition pack gives a BodySID but no essence follows its header metadata and index table segments.",
+    "A body partition holding only index table segments whose partition pack gives BodySID 1.",
+    ESSENCE_SID
+);
+
+rule!(
+    /// Essence follows a partition pack whose BodySID is zero (§7.1).
+    EssenceWithoutBodySid, Shall, "7.1",
+    "BodySID gives the Stream ID of the Essence Container in the Partition, non-zero when it holds Essence Container data (§7.1): essence follows a header or body partition pack whose BodySID is 0.",
+    "A body partition holding frame-wrapped picture elements whose partition pack gives BodySID 0.",
+    ESSENCE_SID
+);
+
+const ESSENCE_SID: &str = "Checked on the header and body partition packs found (through the Random Index Pack, else back from the footer), Generic Stream partitions left out. A partition holds essence when, between the end of its header metadata (HeaderByteCount taken as given) and the next partition pack, a KLV item occurs that is not KLV Fill, a partition pack, the Random Index Pack, or a header metadata, primer, index table or descriptive metadata set or pack (keys 060e2b34.xxxxxxxx.0d0101, 0d0102 and 0d0104). The items are walked by their lengths, so index table segments that IndexByteCount leaves out do not hide the essence after them. When the walk cannot tell (bytes that are not an SMPTE key, a length that cannot be read or that runs past the next partition pack), neither rule is reported for the partition, and the other partition rules take it as holding essence when it gives a BodySID. A Random Index Pack entry that gives the partition the BodySID its pack should give is not also reported as RandomIndexPackBodySid. The footer partition is FooterPartitionBodyNotZero.";
+
+rule!(
+    /// A partition pack's IndexSID is not that of its index table segments
+    /// (§7.1).
+    PartitionIndexSidMismatch, Shall, "7.1",
+    "IndexSID gives the Stream ID of the Index Table Segments in the Partition and is zero when there are none, so the segments of one Partition share it (§7.1): a partition pack gives another IndexSID than its segments, or one without segments.",
+    "A body partition holding index table segments of IndexSID 2 whose partition pack gives IndexSID 0.",
+    "Checked on every partition pack found (through the Random Index Pack, else back from the footer) against the index table segments read from its IndexByteCount. A segment without an IndexSID item is IndexSegmentStreamIdMissing and is not compared."
+);
+
+rule!(
+    /// An index table segment without IndexSID or BodySID (§11.2.1).
+    IndexSegmentStreamIdMissing, Shall, "11.2.1",
+    "Every Index Table Segment gives the IndexSID of the Index Table it is part of and the BodySID of the Essence Container it indexes (§11.2.1): a segment lacks one of the two items.",
+    "An index table segment without a BodySID item (local tag 3F07).",
+    "Checked on the index table segments of every partition found (through the Random Index Pack, else back from the footer). The items are found by their static local tags (3F06 IndexSID, 3F07 BodySID) with a 4-byte value."
+);
+
+rule!(
+    /// The Essence Container Data set does not give the BodySID of the
+    /// essence partitions (§9.4.3).
+    EssenceContainerDataSidMismatch, Shall, "9.4.3",
+    "Each EssenceContainerData set has a BodySID that identifies the Partitions holding its Essence Container (§9.4.3): an essence partition uses a BodySID no set gives, or a set's BodySID names no essence partition.",
+    "A Track File whose essence partitions use BodySID 1 while the EssenceContainerData set gives BodySID 3.",
+    "Checked when every EssenceContainerData set of the header metadata imferno reads gives a non-zero BodySID and another non-zero IndexSID (else ST 2067-5 EssenceContainerDataStreamIds reports the set), and the partitions that hold essence carry one BodySID (several are ST 2067-5 InterleavedEssenceContainers). Compared: the BodySID of the partitions that hold essence (see EssenceWithoutBodySid; Generic Stream partitions left out, and a partition whose items cannot be walked far enough to tell taken as holding essence) with the BodySIDs of the sets, both ways. The IndexSID of a set is not part of this rule: §9.4.3 says a set may have one; how it pairs with the index table segments is EssenceContainerDataIndexSidMismatch (§6.2.1)."
+);
+
+rule!(
+    /// The Essence Container Data set does not link the IndexSID of the
+    /// index table segments with their BodySID (§6.2.1).
+    EssenceContainerDataIndexSidMismatch, Shall, "6.2.1",
+    "The relationship between the Index Table and the Essence Container is defined in the EssenceContainerData set by linking the values of an IndexSID with a BodySID (§6.2.1): an index table segment gives an IndexSID and BodySID that no set links.",
+    "A Track File whose index table segments give IndexSID 2 for BodySID 1 while the EssenceContainerData set links IndexSID 9 with BodySID 1.",
+    "Checked under the same conditions as EssenceContainerDataSidMismatch (every set gives a non-zero BodySID and another non-zero IndexSID, and the essence partitions carry one BodySID). Compared: the (IndexSID, BodySID) pair of every index table segment that gives both items (IndexSegmentStreamIdMissing reports the others) with the pairs of the sets. A segment whose BodySID no set gives, in a file where EssenceContainerDataSidMismatch already reports the BodySID of the essence partitions, is left to that finding."
+);
+
+rule!(
+    /// BodyOffset is not the offset of the partition's essence within its
+    /// essence container (§7.1).
+    BodyOffsetDiscontinuous, Shall, "7.1",
+    "BodyOffset gives the byte offset of the Partition's Essence Container segment from the start of the Essence Container with its BodySID, KLV Fill of the container included (§7.1): a partition pack gives another offset than the bytes of that container in the partitions before it.",
+    "A second essence partition whose BodyOffset is 0 after a first essence partition of 2 000 000 bytes.",
+    BODY_OFFSET
+);
+
+const BODY_OFFSET: &str = "Checked on the header and body partitions found (through the Random Index Pack, else back from the footer) that hold essence (see EssenceWithoutBodySid), per BodySID in file order, Generic Stream partitions left out: the first has BodyOffset 0, and each next one the BodyOffset of the one before plus the bytes of its essence. The text does not settle whether KLV Fill after the last essence element of a partition, before the next partition pack, belongs to the container, so both counts are accepted: up to the next partition pack, or up to the end of the last item that is not KLV Fill. Not checked when the KLV items of a partition cannot be walked (bytes that are not an SMPTE key, a length that cannot be read or that runs past the next partition, the last being KlvLengthOverrun).";
+
+rule!(
+    /// An essence partition does not start on an edit unit boundary
+    /// (§6.2.6).
+    BodyPartitionNotOnEditUnit, Shall, "6.2.6",
+    "Essence Container segments in Body Partitions start and end on the boundaries of Edit Units of the stored Essence (§6.2.6): the essence of a body partition starts at a stream offset where the index tables give no edit unit.",
+    "A frame-wrapped Track File whose second essence partition has BodyOffset 1 000 000, inside its 20th edit unit.",
+    "Checked on frame-wrapped essence whose index table segments carry Index Entries (variable bit rate): the BodyOffset of each body partition that holds essence (see EssenceWithoutBodySid) has to be the Stream Offset of an edit unit its index table segments give, or, past the last one, is not checked. The end of one essence partition is the start of the next of its BodySID, so this checks the ends too. Not checked when BodyOffsetDiscontinuous is reported for the file, or for constant bit rate index tables."
+);
+
+rule!(
+    /// Container Duration is not the edit units the index tables give
+    /// (§9.5.5).
+    ContainerDurationMismatch, Shall, "9.5.5",
+    "The Container Duration of a File Descriptor counts the Edit Units from the first to the last non-empty Essence Element its Essence Track describes (§9.5.5): the descriptor of the top-level File Package gives another count than the edit units the index tables index.",
+    "A frame-wrapped picture Track File of 240 indexed edit units whose RGBADescriptor gives ContainerDuration 241.",
+    CONTAINER_DURATION
+);
+
+const CONTAINER_DURATION: &str = "Checked on the File Descriptor of the top-level File Package when it carries ContainerDuration (an Opt item), against the edit units the index tables index (frame-wrapped essence, and clip-wrapped PCM audio by its constant EditUnitByteCount), when the index edit rate is the Edit Rate of the essence track. A count in units of the descriptor's Sample Rate, where that differs from the Edit Rate, is accepted too. When the Sequence Duration of the essence track gives the same value as ContainerDuration, the index tables disagree with both and ST 2067-5 DurationNotAccurate reports it, so this rule does not. Not checked for timed text, IAB and other essence whose index does not count the edit units of the timeline, nor for a Multiple Descriptor.";
+
 /// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[
     &NotMxf,
@@ -534,4 +781,25 @@ pub static ALL: &[&dyn AnyRule] = &[
     &RandomIndexPackIncomplete,
     &RandomIndexPackBodySid,
     &KlvLengthOverrun,
+    &HeaderPartitionNotSingle,
+    &FooterPartitionNotLast,
+    &PartitionPackKeyInvalid,
+    &PartitionStatusUnknown,
+    &RandomIndexPackOrder,
+    &PartitionVersionMismatch,
+    &PartitionMajorVersion,
+    &PartitionMinorVersion,
+    &PartitionOperationalPatternMismatch,
+    &FooterPartitionOffset,
+    &ClosedPartitionFooterPartitionZero,
+    &FooterPartitionBodyNotZero,
+    &BodySidWithoutEssence,
+    &EssenceWithoutBodySid,
+    &PartitionIndexSidMismatch,
+    &IndexSegmentStreamIdMissing,
+    &EssenceContainerDataSidMismatch,
+    &EssenceContainerDataIndexSidMismatch,
+    &BodyOffsetDiscontinuous,
+    &BodyPartitionNotOnEditUnit,
+    &ContainerDurationMismatch,
 ];

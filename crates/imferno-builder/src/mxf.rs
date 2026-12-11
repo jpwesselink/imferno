@@ -194,6 +194,9 @@ pub struct TrackFileModel {
     /// The VBR index lists only the first n essence elements; `None`:
     /// all of them.
     pub index_units: Option<usize>,
+    /// The Stream Offsets of the VBR index of the essence, from edit unit
+    /// `.1` on, shifted by `.0` bytes (the essence stays where it is).
+    pub index_shift: Option<(i64, u64)>,
     /// A second essence container (ST 2067-5 §5.1.4 forbids it) after the
     /// first: a body partition of a BodySID of its own holding a copy of
     /// the first n essence elements, followed by an index partition with
@@ -495,9 +498,16 @@ impl TrackFileModel {
                     seg.set(e("DeltaEntryArray"), delta);
                     let mut entries = val::u32(chunk.len() as u32);
                     entries.extend(val::u32(11));
-                    for off in chunk {
+                    for (i, off) in chunk.iter().enumerate() {
+                        let unit = start + i as u64;
+                        let off = match self.index_shift {
+                            Some((n, from)) if second.is_none() && unit >= from => {
+                                off.saturating_add_signed(n)
+                            }
+                            _ => *off,
+                        };
                         entries.extend([0u8, 0u8, *flags]);
-                        entries.extend(val::u64(*off));
+                        entries.extend(val::u64(off));
                     }
                     seg.set(e("IndexEntryArray"), entries);
                     segments.push(seg);

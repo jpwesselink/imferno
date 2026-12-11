@@ -153,7 +153,7 @@ rule!(
     PartitionMixedContent, Container, Shall, "5.1.5",
     "A partition in an IMF Essence Component shall only have one of header metadata, essence, index table or ST 410 generic stream (§5.1.5).",
     "A body partition whose partition pack has an IndexByteCount and a BodySID, followed by both an index table segment and essence.",
-    "Read from the partition packs (HeaderByteCount, IndexByteCount, BodySID) and the first item after the index tables: a partition holds essence when a key other than fill follows its header metadata and index tables. A Generic Stream partition counts as one kind. Not checked when the partitions cannot be found without walking the essence."
+    "Read from the partition packs (HeaderByteCount, IndexByteCount, BodySID) and the KLV items of the partition: a partition with a non-zero BodySID holds essence when, between the end of its header metadata and the next partition pack, an item occurs that is not KLV Fill, an index table segment, or another set or pack of the MXF file structure, header metadata or descriptive metadata (as for ST 377-1 BodySidWithoutEssence). A partition whose items cannot be walked far enough to tell is not reported. A Generic Stream partition counts as one kind. Not checked when the partitions cannot be found without walking the essence."
 );
 
 rule!(

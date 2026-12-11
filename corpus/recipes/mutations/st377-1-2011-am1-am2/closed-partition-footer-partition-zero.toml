@@ -1,0 +1,26 @@
+format = 5
+name = "closed-partition-footer-partition-zero"
+case = "mutations/st377-1-2011-am1-am2/closed-partition-footer-partition-zero"
+seed = 1
+description = "The App #2 2013 base package with one change: in the picture Track File, the FooterPartition of partition 2's partition pack is set to 0. This goes against ST 377-1:2011-Am1-Am2 §6.2.7 (closed partition footer partition zero); imferno reports it as a warning."
+expect = "ST377-1:2011-Am1-Am2:6.2.7/ClosedPartitionFooterPartitionZero Warning"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2013"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/klv/partition/1/footer"
+value = "u64:0"

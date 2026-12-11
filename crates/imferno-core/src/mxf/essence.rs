@@ -724,6 +724,34 @@ pub fn validate_mxf_essence_from_reader<R: Read + Seek>(
                         holds_triplets,
                     ));
                 }
+                // The body partition packs (Generic Stream partitions left
+                // out), reported once, for the first that lacks a label.
+                let file_len = reader.seek(std::io::SeekFrom::End(0)).unwrap_or(0);
+                let body: Vec<u64> =
+                    crate::mxf::partitions::partitions(&mut reader, header_offset, file_len)
+                        .unwrap_or_default()
+                        .iter()
+                        .filter(|p| p.kind == 0x03 && p.status != 0x11)
+                        .map(|p| p.at)
+                        .collect();
+                for at in body {
+                    let Ok(Some(partition)) =
+                        read_partition_pack_at(&mut reader, at, Some(64 * 1024))
+                    else {
+                        continue;
+                    };
+                    if let Some(issue) = partition_batch_issue(
+                        Location::at_offset(path, at),
+                        path,
+                        &partition,
+                        descriptor,
+                        st377_1,
+                        holds_triplets,
+                    ) {
+                        issues.push(issue);
+                        break;
+                    }
+                }
                 issues.extend(partition_label_mismatch(
                     path,
                     &partitions,
@@ -1963,6 +1991,65 @@ mod tests {
 
     fn codes(issues: &[ValidationIssue]) -> Vec<&str> {
         issues.iter().map(|i| i.code.as_str()).collect()
+    }
+
+    /// ST 377-1 §7.1: the EssenceContainers batch of a body partition pack
+    /// holds the File Descriptor's label too: a shall when the partition is
+    /// Closed, a should when it is Open. Every edition.
+    #[test]
+    fn body_partition_packs_list_the_essence_container() {
+        let file = |status: u8, ecs: &[[u8; 16]]| {
+            let header_len = 16 + 5 + pack_value(1, 0, &[WAV_CLIP]).len();
+            let body_len = 16 + 5 + pack_value(1, 0, ecs).len();
+            let footer_at = (header_len + body_len) as u64;
+            let mut buf = Vec::new();
+            for (kind, status, ecs) in [
+                (0x02, 0x04, &[WAV_CLIP][..]),
+                (0x03, status, ecs),
+                (0x04, 0x04, &[WAV_CLIP][..]),
+            ] {
+                let mut key = Vec::new();
+                write_partition_key(&mut key, kind, status);
+                write_klv(&mut buf, &key, &pack_value(1, footer_at, ecs));
+            }
+            append_rip(&mut buf, &[0, header_len as u64, footer_at]);
+            buf
+        };
+        let codes_of = |bytes: Vec<u8>, ed: St377_1Edition| -> Vec<String> {
+            let descriptor = [format!("urn:smpte:ul:{}", format_ul(&WAV_CLIP))];
+            validate_mxf_essence_from_reader(
+                Ok(std::io::Cursor::new(bytes)),
+                Path::new("t.mxf"),
+                St2067_2Edition::V2020,
+                ed,
+                Some(&descriptor),
+            )
+            .into_iter()
+            .filter(|i| i.severity != Severity::Info)
+            .map(|i| i.code)
+            .collect()
+        };
+        assert!(codes_of(file(0x04, &[WAV_CLIP]), St377_1Edition::V2011).is_empty());
+        for (ed, closed, open) in [
+            (
+                St377_1Edition::V2011,
+                "ST377-1:2011:7.1/PartitionEssenceContainersIncomplete",
+                "ST377-1:2011:7.1/OpenPartitionEssenceContainersIncomplete",
+            ),
+            (
+                St377_1Edition::V2011Am1Am2,
+                "ST377-1:2011-Am1-Am2:7.1/PartitionEssenceContainersIncomplete",
+                "ST377-1:2011-Am1-Am2:7.1/OpenPartitionEssenceContainersIncomplete",
+            ),
+            (
+                St377_1Edition::V2019,
+                "ST377-1:2019:7.1/PartitionEssenceContainersIncomplete",
+                "ST377-1:2019:7.1/OpenPartitionEssenceContainersIncomplete",
+            ),
+        ] {
+            assert_eq!(codes_of(file(0x04, &[J2K_FRAME]), ed), [closed]);
+            assert_eq!(codes_of(file(0x03, &[J2K_FRAME]), ed), [open]);
+        }
     }
 
     #[test]

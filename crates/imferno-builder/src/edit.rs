@@ -139,6 +139,8 @@ fn kind_of(k: &Ul) -> ItemKind {
 /// A field of a partition pack (ST 377-1 §7.1 Table 4).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PartitionField {
+    MajorVersion,
+    MinorVersion,
     KagSize,
     This,
     Previous,
@@ -148,12 +150,16 @@ pub enum PartitionField {
     IndexSid,
     BodyOffset,
     BodySid,
+    /// Byte 15 of the Operational Pattern UL, its qualifier.
+    OpQualifier,
 }
 
 impl PartitionField {
     /// Byte offset in the pack value and width.
     fn at(self) -> (usize, usize) {
         match self {
+            Self::MajorVersion => (0, 2),
+            Self::MinorVersion => (2, 2),
             Self::KagSize => (4, 4),
             Self::This => (8, 8),
             Self::Previous => (16, 8),
@@ -163,6 +169,7 @@ impl PartitionField {
             Self::IndexSid => (48, 4),
             Self::BodyOffset => (52, 8),
             Self::BodySid => (60, 4),
+            Self::OpQualifier => (78, 1),
         }
     }
 }
@@ -225,6 +232,8 @@ pub enum Edit {
     /// Entry `entry` of the RIP left out (its length and Overall Length
     /// follow).
     RipRemove(usize),
+    /// Entries `.0` and `.1` of the RIP swapped, each pair kept whole.
+    RipSwap(usize, usize),
     /// The file cut after `len` bytes.
     Truncate(u64),
     /// The file cut in the middle of the value of item `n`.
@@ -241,6 +250,7 @@ impl Edit {
                 | Edit::RipOffset { .. }
                 | Edit::RipBodySid { .. }
                 | Edit::RipRemove(_)
+                | Edit::RipSwap(..)
                 | Edit::Truncate(_)
                 | Edit::TruncateInItem(_)
         )
@@ -469,6 +479,17 @@ impl KlvFile {
                     let n = rip.value.len();
                     rip.value[n - 4..].copy_from_slice(&total.to_be_bytes());
                 }
+                Edit::RipSwap(a, b) => {
+                    let at = items
+                        .iter()
+                        .rposition(|i| i.kind() == ItemKind::RandomIndexPack)
+                        .expect("a Random Index Pack");
+                    let v = &mut items[at].value;
+                    let one: Vec<u8> = v[12 * a..12 * a + 12].to_vec();
+                    let two: Vec<u8> = v[12 * b..12 * b + 12].to_vec();
+                    v[12 * a..12 * a + 12].copy_from_slice(&two);
+                    v[12 * b..12 * b + 12].copy_from_slice(&one);
+                }
                 Edit::Truncate(n) => cut = Some(cut.map_or(*n, |c| c.min(*n))),
                 Edit::TruncateInItem(i) => {
                     let start = self.run_in.len() as u64
@@ -529,6 +550,14 @@ pub enum KlvOp {
     },
     /// Entry `entry` of the RIP left out.
     RipRemove(usize),
+    /// Two entries of the RIP swapped.
+    RipSwap(usize, usize),
+    /// The item of local tag `tag` left out of index table segment
+    /// `segment` (from 0, in file order).
+    IndexItemRemove {
+        segment: usize,
+        tag: u16,
+    },
     /// The key of a partition pack; `None`: the last partition.
     PartitionKey(Option<usize>, Ul),
     /// The length field of an item says `length`.
@@ -631,6 +660,39 @@ impl KlvFile {
                 self.rip_entry(*entry)?;
                 self.edit(Edit::RipRemove(*entry))
             }
+            KlvOp::RipSwap(a, b) => {
+                self.rip_entry(*a)?;
+                self.rip_entry(*b)?;
+                self.edit(Edit::RipSwap(*a, *b))
+            }
+            KlvOp::IndexItemRemove { segment, tag } => {
+                let i = (0..self.items.len())
+                    .filter(|i| self.items[*i].kind() == ItemKind::IndexSegment)
+                    .nth(*segment)
+                    .ok_or_else(|| {
+                        format!("KLV edit: the file has no index table segment {segment}")
+                    })?;
+                let v = &self.items[i].value;
+                let mut out = Vec::with_capacity(v.len());
+                let mut at = 0;
+                let mut found = false;
+                while at + 4 <= v.len() {
+                    let len = usize::from(u16::from_be_bytes([v[at + 2], v[at + 3]]));
+                    let end = (at + 4 + len).min(v.len());
+                    if u16::from_be_bytes([v[at], v[at + 1]]) == *tag {
+                        found = true;
+                    } else {
+                        out.extend_from_slice(&v[at..end]);
+                    }
+                    at = end;
+                }
+                if !found {
+                    return Err(format!(
+                        "KLV edit: index table segment {segment} has no item {tag:04x}"
+                    ));
+                }
+                self.edit(Edit::SetValue(i, out))
+            }
             KlvOp::PartitionKey(partition, key) => {
                 let i = self.partition(*partition)?;
                 self.edit(Edit::SetKey(i, *key))
@@ -669,6 +731,9 @@ impl PartitionField {
     /// By its recipe name.
     pub fn from_name(s: &str) -> Option<Self> {
         Some(match s {
+            "major_version" => Self::MajorVersion,
+            "minor_version" => Self::MinorVersion,
+            "op_qualifier" => Self::OpQualifier,
             "kag_size" => Self::KagSize,
             "this" => Self::This,
             "previous" => Self::Previous,

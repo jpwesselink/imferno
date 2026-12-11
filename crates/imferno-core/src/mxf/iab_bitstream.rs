@@ -2221,10 +2221,8 @@ pub fn check_virtual_tracks(
                 &st2067_201::BitstreamNotHomogeneous,
                 spec_ed,
                 format!(
-                    "The IAB bitstreams of one Virtual Track differ: '{}' is coded {}, '{}' {}.",
-                    name(&first.0),
+                    "The IAB Track Files of one Virtual Track are coded differently: {} and {}.",
                     what(&first.2),
-                    name(&odd.0),
                     what(&odd.2)
                 ),
             )
@@ -3273,8 +3271,16 @@ mod tests {
             let found = check_virtual_tracks(&cpl, &frames(h(1, 1, 0)), ed);
             assert_eq!(
                 found[0].message,
-                "The IAB bitstreams of one Virtual Track differ: 'a.mxf' is coded 48 kHz, 24 \
-                 bits, 24 fps, 'b.mxf' 96 kHz, 24 bits, 24 fps."
+                "The IAB Track Files of one Virtual Track are coded differently: 48 kHz, 24 \
+                 bits, 24 fps and 96 kHz, 24 bits, 24 fps."
+            );
+            assert!(
+                found[0]
+                    .detail
+                    .as_deref()
+                    .is_some_and(|d| d.contains("a.mxf (48 kHz") && d.contains("b.mxf (96 kHz")),
+                "{:?}",
+                found[0].detail
             );
             // A Track File not read is left out.
             let only_a = HashMap::from([(id(a), (PathBuf::from("/a.mxf"), 0, h(0, 1, 0)))]);

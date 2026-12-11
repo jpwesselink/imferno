@@ -189,6 +189,126 @@
               "code": "ST377-1:2011:6.3.1/KlvLengthOverrun",
               "defaultSeverity": "error",
               "description": "MXF files shall consist of a contiguous sequence of KLV coded data packets; all data within an MXF file (except for the optional Run-In) shall be KLV coded with no gaps (§6.3.1): a KLV item declares a length that runs past the partition pack of the next partition or the end of the file."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:6.2.5/HeaderPartitionNotSingle",
+              "defaultSeverity": "error",
+              "description": "An MXF file has one Header Partition only (§6.2.5): a partition after the first carries a header partition pack."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:6.2.7/FooterPartitionNotLast",
+              "defaultSeverity": "error",
+              "description": "The Footer Partition, when present, is the last Partition of the file, and a file has at most one (§6.2.7): a footer partition pack is followed by another partition pack."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:7.1/PartitionPackKeyInvalid",
+              "defaultSeverity": "error",
+              "description": "The key of a Partition Pack has the value Table 4 gives, with the Partition Status Tables 6 to 8 allow for its kind (§7.1): a partition pack key has another Structure Designator, Partition Status or reserved byte."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:7.3.1/PartitionStatusUnknown",
+              "defaultSeverity": "warn",
+              "description": "Byte 15 of a Body Partition Pack key gives the Partition Status, 01h to 04h (§7.3.1 Table 7); by the text under Table 4, other MXF standards that define other types of partitions may define additional values: a body partition pack key gives a value that is neither, as far as imferno knows."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:12.2/RandomIndexPackOrder",
+              "defaultSeverity": "error",
+              "description": "The pairs of the Random Index Pack are stored in ascending Byte Offset order (§12.2): a pair gives an offset that is not above the one before it."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:7.1/PartitionVersionMismatch",
+              "defaultSeverity": "error",
+              "description": "Major Version and Minor Version are the same in every Partition Pack of a file (§7.1): a partition pack gives another version than the header partition pack."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:7.1/PartitionMajorVersion",
+              "defaultSeverity": "error",
+              "description": "The Major Version of a Partition Pack is set to 0001h (§7.1 Table 5): the header partition pack gives another value."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:7.1/PartitionMinorVersion",
+              "defaultSeverity": "warn",
+              "description": "The Minor Version of a Partition Pack is set to 0003h (§7.1 Table 5): the header partition pack gives another value."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:7.1/PartitionOperationalPatternMismatch",
+              "defaultSeverity": "error",
+              "description": "The Operational Pattern item of a Partition Pack is the UL of the Operational Pattern of the file (§7.1): a body or footer partition pack names another one than the header partition pack."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:7.1/FooterPartitionOffset",
+              "defaultSeverity": "error",
+              "description": "FooterPartition gives the byte offset of the Footer Partition from the start of the Header Partition, set by the rules for each kind of Partition Pack (§7.1): a partition pack gives another value."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:7.4.2/FooterPartitionBodyNotZero",
+              "defaultSeverity": "error",
+              "description": "BodyOffset and BodySID of the Footer Partition Pack are zero, as a footer holds no Essence Container (§7.4.2): the footer partition pack gives another value."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:7.1/BodySidWithoutEssence",
+              "defaultSeverity": "error",
+              "description": "BodySID is zero when the Partition holds no Essence Container data (§7.1): a header or body partition pack gives a BodySID but no essence follows its header metadata and index table segments."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:7.1/EssenceWithoutBodySid",
+              "defaultSeverity": "error",
+              "description": "BodySID gives the Stream ID of the Essence Container in the Partition, non-zero when it holds Essence Container data (§7.1): essence follows a header or body partition pack whose BodySID is 0."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:7.1/PartitionIndexSidMismatch",
+              "defaultSeverity": "error",
+              "description": "IndexSID gives the Stream ID of the Index Table Segments in the Partition and is zero when there are none, so the segments of one Partition share it (§7.1): a partition pack gives another IndexSID than its segments, or one without segments."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:11.2.1/IndexSegmentStreamIdMissing",
+              "defaultSeverity": "error",
+              "description": "Every Index Table Segment gives the IndexSID of the Index Table it is part of and the BodySID of the Essence Container it indexes (§11.2.1): a segment lacks one of the two items."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:9.4.3/EssenceContainerDataSidMismatch",
+              "defaultSeverity": "error",
+              "description": "Each EssenceContainerData set has a BodySID that identifies the Partitions holding its Essence Container (§9.4.3): an essence partition uses a BodySID no set gives, or a set's BodySID names no essence partition."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:6.2.1/EssenceContainerDataIndexSidMismatch",
+              "defaultSeverity": "error",
+              "description": "The relationship between the Index Table and the Essence Container is defined in the EssenceContainerData set by linking the values of an IndexSID with a BodySID (§6.2.1): an index table segment gives an IndexSID and BodySID that no set links."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:7.1/BodyOffsetDiscontinuous",
+              "defaultSeverity": "error",
+              "description": "BodyOffset gives the byte offset of the Partition's Essence Container segment from the start of the Essence Container with its BodySID, KLV Fill of the container included (§7.1): a partition pack gives another offset than the bytes of that container in the partitions before it."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:6.2.6/BodyPartitionNotOnEditUnit",
+              "defaultSeverity": "error",
+              "description": "Essence Container segments in Body Partitions start and end on the boundaries of Edit Units of the stored Essence (§6.2.6): the essence of a body partition starts at a stream offset where the index tables give no edit unit."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:9.5.5/ContainerDurationMismatch",
+              "defaultSeverity": "error",
+              "description": "The Container Duration of a File Descriptor counts the Edit Units from the first to the last non-empty Essence Element its Essence Track describes (§9.5.5): the descriptor of the top-level File Package gives another count than the edit units the index tables index."
             }
           ],
           "title": "2011"
@@ -380,6 +500,132 @@
               "code": "ST377-1:2011-Am1-Am2:6.3.1/KlvLengthOverrun",
               "defaultSeverity": "error",
               "description": "MXF files shall consist of a contiguous sequence of KLV coded data packets; all data within an MXF file (except for the optional Run-In) shall be KLV coded with no gaps (§6.3.1): a KLV item declares a length that runs past the partition pack of the next partition or the end of the file."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:6.2.5/HeaderPartitionNotSingle",
+              "defaultSeverity": "error",
+              "description": "An MXF file has one Header Partition only (§6.2.5): a partition after the first carries a header partition pack."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:6.2.7/FooterPartitionNotLast",
+              "defaultSeverity": "error",
+              "description": "The Footer Partition, when present, is the last Partition of the file, and a file has at most one (§6.2.7): a footer partition pack is followed by another partition pack."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:7.1/PartitionPackKeyInvalid",
+              "defaultSeverity": "error",
+              "description": "The key of a Partition Pack has the value Table 4 gives, with the Partition Status Tables 6 to 8 allow for its kind (§7.1): a partition pack key has another Structure Designator, Partition Status or reserved byte."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:7.3.1/PartitionStatusUnknown",
+              "defaultSeverity": "warn",
+              "description": "Byte 15 of a Body Partition Pack key gives the Partition Status, 01h to 04h (§7.3.1 Table 7); by the text under Table 4, other MXF standards that define other types of partitions may define additional values: a body partition pack key gives a value that is neither, as far as imferno knows."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:12.2/RandomIndexPackOrder",
+              "defaultSeverity": "error",
+              "description": "The pairs of the Random Index Pack are stored in ascending Byte Offset order (§12.2): a pair gives an offset that is not above the one before it."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:7.1/PartitionVersionMismatch",
+              "defaultSeverity": "error",
+              "description": "Major Version and Minor Version are the same in every Partition Pack of a file (§7.1): a partition pack gives another version than the header partition pack."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:7.1/PartitionMajorVersion",
+              "defaultSeverity": "error",
+              "description": "The Major Version of a Partition Pack is set to 0001h (§7.1 Table 5): the header partition pack gives another value."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:7.1/PartitionMinorVersion",
+              "defaultSeverity": "warn",
+              "description": "The Minor Version of a Partition Pack is set to 0003h (§7.1 Table 5): the header partition pack gives another value."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:7.1/PartitionOperationalPatternMismatch",
+              "defaultSeverity": "error",
+              "description": "The Operational Pattern item of a Partition Pack is the UL of the Operational Pattern of the file (§7.1): a body or footer partition pack names another one than the header partition pack."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:7.1/FooterPartitionOffset",
+              "defaultSeverity": "error",
+              "description": "FooterPartition gives the byte offset of the Footer Partition from the start of the Header Partition, set by the rules for each kind of Partition Pack (§7.1): a partition pack gives another value."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:6.2.7/ClosedPartitionFooterPartitionZero",
+              "defaultSeverity": "warn",
+              "description": "Any Closed Partition Pack indicates the presence and location of the Footer Partition by a non-zero FooterPartition (§6.2.7): a Closed header or body partition pack gives 0 although the file has a footer partition."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:7.4.2/FooterPartitionBodyNotZero",
+              "defaultSeverity": "error",
+              "description": "BodyOffset and BodySID of the Footer Partition Pack are zero, as a footer holds no Essence Container (§7.4.2): the footer partition pack gives another value."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:7.1/BodySidWithoutEssence",
+              "defaultSeverity": "error",
+              "description": "BodySID is zero when the Partition holds no Essence Container data (§7.1): a header or body partition pack gives a BodySID but no essence follows its header metadata and index table segments."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:7.1/EssenceWithoutBodySid",
+              "defaultSeverity": "error",
+              "description": "BodySID gives the Stream ID of the Essence Container in the Partition, non-zero when it holds Essence Container data (§7.1): essence follows a header or body partition pack whose BodySID is 0."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:7.1/PartitionIndexSidMismatch",
+              "defaultSeverity": "error",
+              "description": "IndexSID gives the Stream ID of the Index Table Segments in the Partition and is zero when there are none, so the segments of one Partition share it (§7.1): a partition pack gives another IndexSID than its segments, or one without segments."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:11.2.1/IndexSegmentStreamIdMissing",
+              "defaultSeverity": "error",
+              "description": "Every Index Table Segment gives the IndexSID of the Index Table it is part of and the BodySID of the Essence Container it indexes (§11.2.1): a segment lacks one of the two items."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:9.4.3/EssenceContainerDataSidMismatch",
+              "defaultSeverity": "error",
+              "description": "Each EssenceContainerData set has a BodySID that identifies the Partitions holding its Essence Container (§9.4.3): an essence partition uses a BodySID no set gives, or a set's BodySID names no essence partition."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:6.2.1/EssenceContainerDataIndexSidMismatch",
+              "defaultSeverity": "error",
+              "description": "The relationship between the Index Table and the Essence Container is defined in the EssenceContainerData set by linking the values of an IndexSID with a BodySID (§6.2.1): an index table segment gives an IndexSID and BodySID that no set links."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:7.1/BodyOffsetDiscontinuous",
+              "defaultSeverity": "error",
+              "description": "BodyOffset gives the byte offset of the Partition's Essence Container segment from the start of the Essence Container with its BodySID, KLV Fill of the container included (§7.1): a partition pack gives another offset than the bytes of that container in the partitions before it."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:6.2.6/BodyPartitionNotOnEditUnit",
+              "defaultSeverity": "error",
+              "description": "Essence Container segments in Body Partitions start and end on the boundaries of Edit Units of the stored Essence (§6.2.6): the essence of a body partition starts at a stream offset where the index tables give no edit unit."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:9.5.5/ContainerDurationMismatch",
+              "defaultSeverity": "error",
+              "description": "The Container Duration of a File Descriptor counts the Edit Units from the first to the last non-empty Essence Element its Essence Track describes (§9.5.5): the descriptor of the top-level File Package gives another count than the edit units the index tables index."
             }
           ],
           "title": "2011-Am1-Am2"
@@ -571,6 +817,132 @@
               "code": "ST377-1:2019:6.3.1/KlvLengthOverrun",
               "defaultSeverity": "error",
               "description": "MXF files shall consist of a contiguous sequence of KLV coded data packets; all data within an MXF file (except for the optional Run-In) shall be KLV coded with no gaps (§6.3.1): a KLV item declares a length that runs past the partition pack of the next partition or the end of the file."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:6.2.5/HeaderPartitionNotSingle",
+              "defaultSeverity": "error",
+              "description": "An MXF file has one Header Partition only (§6.2.5): a partition after the first carries a header partition pack."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:6.2.7/FooterPartitionNotLast",
+              "defaultSeverity": "error",
+              "description": "The Footer Partition, when present, is the last Partition of the file, and a file has at most one (§6.2.7): a footer partition pack is followed by another partition pack."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:7.1/PartitionPackKeyInvalid",
+              "defaultSeverity": "error",
+              "description": "The key of a Partition Pack has the value Table 4 gives, with the Partition Status Tables 6 to 8 allow for its kind (§7.1): a partition pack key has another Structure Designator, Partition Status or reserved byte."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:7.3.1/PartitionStatusUnknown",
+              "defaultSeverity": "warn",
+              "description": "Byte 15 of a Body Partition Pack key gives the Partition Status, 01h to 04h (§7.3.1 Table 7); by the text under Table 4, other MXF standards that define other types of partitions may define additional values: a body partition pack key gives a value that is neither, as far as imferno knows."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:12.2/RandomIndexPackOrder",
+              "defaultSeverity": "error",
+              "description": "The pairs of the Random Index Pack are stored in ascending Byte Offset order (§12.2): a pair gives an offset that is not above the one before it."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:7.1/PartitionVersionMismatch",
+              "defaultSeverity": "error",
+              "description": "Major Version and Minor Version are the same in every Partition Pack of a file (§7.1): a partition pack gives another version than the header partition pack."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:7.1/PartitionMajorVersion",
+              "defaultSeverity": "error",
+              "description": "The Major Version of a Partition Pack is set to 0001h (§7.1 Table 5): the header partition pack gives another value."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:7.1/PartitionMinorVersion",
+              "defaultSeverity": "warn",
+              "description": "The Minor Version of a Partition Pack is set to 0003h (§7.1 Table 5): the header partition pack gives another value."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:7.1/PartitionOperationalPatternMismatch",
+              "defaultSeverity": "error",
+              "description": "The Operational Pattern item of a Partition Pack is the UL of the Operational Pattern of the file (§7.1): a body or footer partition pack names another one than the header partition pack."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:7.1/FooterPartitionOffset",
+              "defaultSeverity": "error",
+              "description": "FooterPartition gives the byte offset of the Footer Partition from the start of the Header Partition, set by the rules for each kind of Partition Pack (§7.1): a partition pack gives another value."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:6.2.7/ClosedPartitionFooterPartitionZero",
+              "defaultSeverity": "warn",
+              "description": "Any Closed Partition Pack indicates the presence and location of the Footer Partition by a non-zero FooterPartition (§6.2.7): a Closed header or body partition pack gives 0 although the file has a footer partition."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:7.4.2/FooterPartitionBodyNotZero",
+              "defaultSeverity": "error",
+              "description": "BodyOffset and BodySID of the Footer Partition Pack are zero, as a footer holds no Essence Container (§7.4.2): the footer partition pack gives another value."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:7.1/BodySidWithoutEssence",
+              "defaultSeverity": "error",
+              "description": "BodySID is zero when the Partition holds no Essence Container data (§7.1): a header or body partition pack gives a BodySID but no essence follows its header metadata and index table segments."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:7.1/EssenceWithoutBodySid",
+              "defaultSeverity": "error",
+              "description": "BodySID gives the Stream ID of the Essence Container in the Partition, non-zero when it holds Essence Container data (§7.1): essence follows a header or body partition pack whose BodySID is 0."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:7.1/PartitionIndexSidMismatch",
+              "defaultSeverity": "error",
+              "description": "IndexSID gives the Stream ID of the Index Table Segments in the Partition and is zero when there are none, so the segments of one Partition share it (§7.1): a partition pack gives another IndexSID than its segments, or one without segments."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:11.2.1/IndexSegmentStreamIdMissing",
+              "defaultSeverity": "error",
+              "description": "Every Index Table Segment gives the IndexSID of the Index Table it is part of and the BodySID of the Essence Container it indexes (§11.2.1): a segment lacks one of the two items."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:9.4.3/EssenceContainerDataSidMismatch",
+              "defaultSeverity": "error",
+              "description": "Each EssenceContainerData set has a BodySID that identifies the Partitions holding its Essence Container (§9.4.3): an essence partition uses a BodySID no set gives, or a set's BodySID names no essence partition."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:6.2.1/EssenceContainerDataIndexSidMismatch",
+              "defaultSeverity": "error",
+              "description": "The relationship between the Index Table and the Essence Container is defined in the EssenceContainerData set by linking the values of an IndexSID with a BodySID (§6.2.1): an index table segment gives an IndexSID and BodySID that no set links."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:7.1/BodyOffsetDiscontinuous",
+              "defaultSeverity": "error",
+              "description": "BodyOffset gives the byte offset of the Partition's Essence Container segment from the start of the Essence Container with its BodySID, KLV Fill of the container included (§7.1): a partition pack gives another offset than the bytes of that container in the partitions before it."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:6.2.6/BodyPartitionNotOnEditUnit",
+              "defaultSeverity": "error",
+              "description": "Essence Container segments in Body Partitions start and end on the boundaries of Edit Units of the stored Essence (§6.2.6): the essence of a body partition starts at a stream offset where the index tables give no edit unit."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:9.5.5/ContainerDurationMismatch",
+              "defaultSeverity": "error",
+              "description": "The Container Duration of a File Descriptor counts the Edit Units from the first to the last non-empty Essence Element its Essence Track describes (§9.5.5): the descriptor of the top-level File Package gives another count than the edit units the index tables index."
             }
           ],
           "title": "2019"

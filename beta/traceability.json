@@ -1,13 +1,13 @@
 {
   "counts": {
-    "checkedRequirements": 1224,
+    "checkedRequirements": 1227,
     "checkedRequirementsEditionExplicit": 545,
-    "checkedRequirementsWithTests": 1090,
-    "rules": 775,
+    "checkedRequirementsWithTests": 1093,
+    "rules": 796,
     "rulesNegativeOnly": 0,
-    "rulesWithTests": 726,
+    "rulesWithTests": 747,
     "rulesWithoutTests": 49,
-    "testFunctions": 2094
+    "testFunctions": 2113
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -15803,6 +15803,7 @@
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/mxf/essence.rs:an_empty_essence_container_batch_is_reported",
+        "crates/imferno-core/src/mxf/essence.rs:body_partition_packs_list_the_essence_container",
         "crates/imferno-core/src/mxf/essence.rs:partition_batch_against_the_descriptor",
         "crates/imferno-core/src/mxf/essence.rs:partition_batch_of_an_encrypted_file",
         "crates/imferno-core/src/mxf/essence.rs:the_one_partition_label_is_the_descriptors",
@@ -17512,6 +17513,7 @@
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/mxf/essence.rs:an_empty_essence_container_batch_is_reported",
+        "crates/imferno-core/src/mxf/essence.rs:body_partition_packs_list_the_essence_container",
         "crates/imferno-core/src/mxf/essence.rs:one_essence_container_label",
         "crates/imferno-core/src/mxf/essence.rs:partition_batch_against_the_descriptor",
         "crates/imferno-core/src/mxf/essence.rs:partition_batch_of_an_encrypted_file",
@@ -57541,14 +57543,20 @@
       "clause": "6.1.3",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "not checked: the footer is found through FooterPartition, the Random Index Pack or a walk of the KLV items, and nothing reports partitions or items after it other than the Random Index Pack",
-      "rules": [],
+      "reason": "a footer partition pack followed by another partition pack is reported, on the partitions found through the Random Index Pack or back from the footer along PreviousPartition; items after the footer partition that are not partition packs are not looked for",
+      "rules": [
+        "ST377-1:2011:6.2.7/FooterPartitionNotLast"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "The File Footer is at the end of the file",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:a_footer_partition_that_is_not_last_is_reported"
+      ]
     },
     {
       "clause": "6.1.3",
@@ -57648,9 +57656,10 @@
       "edition": "2011",
       "editionExplicit": true,
       "n": 2,
-      "reason": "the first partition is checked to be a header partition; a second header partition later in the file is not reported",
+      "reason": "the first partition is checked to be a header partition, and the partitions found through the Random Index Pack or back from the footer along PreviousPartition are checked for a second header partition pack; a partition neither names is not seen",
       "rules": [
-        "ST377-1:2011:6.2.5/NonHeaderFirstPartition"
+        "ST377-1:2011:6.2.5/NonHeaderFirstPartition",
+        "ST377-1:2011:6.2.5/HeaderPartitionNotSingle"
       ],
       "spec": "ST 377-1",
       "status": "Not covered",
@@ -57659,6 +57668,7 @@
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/mxf/essence.rs:a_file_starting_with_a_body_partition_is_reported",
+        "crates/imferno-core/src/mxf/partitions.rs:a_second_header_partition_is_reported",
         "crates/imferno-core/tests/mxf_structure.rs:first_partition_not_header_follows_the_cited_st377_1_edition"
       ]
     },
@@ -57668,10 +57678,11 @@
       "edition": "2011",
       "editionExplicit": true,
       "n": 3,
-      "reason": "checked for Generalized Operational Patterns (ST 2067-5 asks a footer of every IMF Track File and reports it for the other patterns); a Specialized Operational Pattern's own rule on the footer is not looked up",
+      "reason": "checked for Generalized Operational Patterns (ST 2067-5 asks a footer of every IMF Track File and reports it for the other patterns), and a footer partition followed by another partition pack is reported; a Specialized Operational Pattern's own rule on the footer is not looked up",
       "rules": [
         "ST377-1:2011:6.2.7/FooterPartitionMissing",
-        "ST2067-5/FooterPartitionMissing"
+        "ST2067-5/FooterPartitionMissing",
+        "ST377-1:2011:6.2.7/FooterPartitionNotLast"
       ],
       "spec": "ST 377-1",
       "status": "Not covered",
@@ -57681,6 +57692,7 @@
       "tests": [
         "crates/imferno-core/src/mxf/essence.rs:footer_missing_or_not_located",
         "crates/imferno-core/src/mxf/essence.rs:missing_footer_without_a_generalized_op_is_reported",
+        "crates/imferno-core/src/mxf/partitions.rs:a_footer_partition_that_is_not_last_is_reported",
         "crates/imferno-core/tests/mxf_structure.rs:missing_footer_partition_is_reported"
       ]
     },
@@ -57690,9 +57702,10 @@
       "edition": "2011",
       "editionExplicit": true,
       "n": 1,
-      "reason": "ST 2067-5 checks the BodySID of every Essence Container Data set to be present and not 0; the BodySID of partition packs that carry essence is not checked to be non-zero",
+      "reason": "ST 2067-5 checks the BodySID of every Essence Container Data set to be present and not 0, and essence after a partition pack whose BodySID is 0 is reported; partitions that neither the Random Index Pack nor the PreviousPartition chain names are not seen",
       "rules": [
-        "ST2067-5/EssenceContainerDataStreamIds"
+        "ST2067-5/EssenceContainerDataStreamIds",
+        "ST377-1:2011:7.1/EssenceWithoutBodySid"
       ],
       "spec": "ST 377-1",
       "status": "Not covered",
@@ -57700,7 +57713,8 @@
       "summary": "Each Essence Container has a non-zero BodySID",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/essence_component.rs:body_and_index_sids_are_present_and_differ"
+        "crates/imferno-core/src/mxf/essence_component.rs:body_and_index_sids_are_present_and_differ",
+        "crates/imferno-core/src/mxf/partitions.rs:body_sid_is_given_exactly_with_essence"
       ]
     },
     {
@@ -57796,11 +57810,12 @@
       "clause": "6.2.1",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
-      "editionExplicit": true,
+      "editionExplicit": false,
       "n": 7,
-      "reason": "ST 2067-5 checks the IndexSID of every Essence Container Data set to be present and not 0; the IndexSID of partition packs and index table segments is not checked to be non-zero",
+      "reason": "ST 2067-5 checks the IndexSID of every Essence Container Data set to be present and not 0, and the IndexSID of each index table segment is compared with the sets' (so a segment with IndexSID 0 is reported when every set gives a BodySID and another IndexSID); partitions not found are not seen",
       "rules": [
-        "ST2067-5/EssenceContainerDataStreamIds"
+        "ST2067-5/EssenceContainerDataStreamIds",
+        "ST377-1:2011:6.2.1/EssenceContainerDataIndexSidMismatch"
       ],
       "spec": "ST 377-1",
       "status": "Not covered",
@@ -57808,7 +57823,8 @@
       "summary": "Each index table has a non-zero IndexSID",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/essence_component.rs:body_and_index_sids_are_present_and_differ"
+        "crates/imferno-core/src/mxf/essence_component.rs:body_and_index_sids_are_present_and_differ",
+        "crates/imferno-core/src/mxf/partitions.rs:essence_container_data_links_the_stream_ids_used"
       ]
     },
     {
@@ -57867,14 +57883,22 @@
       "clause": "6.2.1",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": true,
       "n": 12,
-      "reason": "not checked: the IndexSIDs of the segments in a partition are not compared with each other or with the partition pack's",
-      "rules": [],
+      "reason": "every segment of a partition is compared with the IndexSID of its partition pack, which makes them equal; checked on the partitions found through the Random Index Pack or back from the footer along PreviousPartition, segments without an IndexSID item reported on their own",
+      "rules": [
+        "ST377-1:2011:7.1/PartitionIndexSidMismatch",
+        "ST377-1:2011:11.2.1/IndexSegmentStreamIdMissing"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "All index table segments in one partition carry the same IndexSID",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:index_segments_give_their_stream_ids",
+        "crates/imferno-core/src/mxf/partitions.rs:index_sid_is_that_of_the_segments"
+      ]
     },
     {
       "clause": "6.2.1",
@@ -57893,14 +57917,20 @@
       "clause": "6.2.1",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": false,
       "n": 14,
-      "reason": "not checked: the IndexSID of the Essence Container Data set is not compared with the IndexSID of the partitions that index its BodySID (ST 2067-5 only checks it present, non-zero and unlike the BodySID)",
-      "rules": [],
+      "reason": "the (IndexSID, BodySID) of each index table segment is compared with the pairs the Essence Container Data sets give, when every set gives a BodySID and another IndexSID and the essence partitions carry one BodySID (ST 2067-5 reports the other cases)",
+      "rules": [
+        "ST377-1:2011:6.2.1/EssenceContainerDataIndexSidMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "The Essence Container Data set links an IndexSID to a BodySID",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:essence_container_data_links_the_stream_ids_used"
+      ]
     },
     {
       "clause": "6.2.1",
@@ -58098,14 +58128,20 @@
       "clause": "6.2.1",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": true,
       "n": 26,
-      "reason": "not checked: the footer is found through FooterPartition, the Random Index Pack or a walk of the KLV items, and nothing reports partitions or items after it other than the Random Index Pack",
-      "rules": [],
+      "reason": "a footer partition pack followed by another partition pack is reported, on the partitions found through the Random Index Pack or back from the footer; items after the footer partition that are not partition packs are not looked for",
+      "rules": [
+        "ST377-1:2011:6.2.7/FooterPartitionNotLast"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "The footer partition, when present, is at the end of the file",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:a_footer_partition_that_is_not_last_is_reported"
+      ]
     },
     {
       "clause": "6.2.1",
@@ -58382,14 +58418,20 @@
       "clause": "6.2.5",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "not checked: the partitions found are not checked for a second header partition pack",
-      "rules": [],
+      "reason": "checked on the partition packs imferno finds, through the Random Index Pack or else back from the footer along PreviousPartition; when neither works (no Random Index Pack and no footer found) nothing is checked, and a partition that neither names is not seen",
+      "rules": [
+        "ST377-1:2011:6.2.5/HeaderPartitionNotSingle"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "A file has one header partition only",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:a_second_header_partition_is_reported"
+      ]
     },
     {
       "clause": "6.2.6",
@@ -58408,40 +58450,58 @@
       "clause": "6.2.6",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "not checked: whether each essence partition starts and ends on an edit unit boundary (from the index tables or the essence) is not checked",
-      "rules": [],
+      "reason": "checked for frame-wrapped essence with Index Entries: the BodyOffset of each essence partition has to be the Stream Offset of an indexed edit unit; constant bit rate and clip-wrapped essence are not checked",
+      "rules": [
+        "ST377-1:2011:6.2.6/BodyPartitionNotOnEditUnit"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Essence in body partitions starts and ends on edit unit boundaries",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:essence_partitions_start_on_an_edit_unit"
+      ]
     },
     {
       "clause": "6.2.7",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "not checked: the footer is found through FooterPartition, the Random Index Pack or a walk of the KLV items, and nothing reports partitions or items after it other than the Random Index Pack",
-      "rules": [],
+      "reason": "checked on the partition packs imferno finds, through the Random Index Pack or else back from the footer along PreviousPartition; when neither works (no Random Index Pack and no footer found) nothing is checked, and a partition that neither names is not seen",
+      "rules": [
+        "ST377-1:2011:6.2.7/FooterPartitionNotLast"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "The footer partition, when present, is the last partition",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:a_footer_partition_that_is_not_last_is_reported"
+      ]
     },
     {
       "clause": "6.2.7",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "not checked: the partitions found are not checked for a second footer partition pack",
-      "rules": [],
+      "reason": "a second footer partition makes the first one not the last partition, which is reported; checked on the partitions found through the Random Index Pack or back from the footer along PreviousPartition",
+      "rules": [
+        "ST377-1:2011:6.2.7/FooterPartitionNotLast"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "A file has at most one footer partition",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:a_footer_partition_that_is_not_last_is_reported"
+      ]
     },
     {
       "clause": "6.2.7",
@@ -58449,8 +58509,9 @@
       "edition": "2011",
       "editionExplicit": true,
       "n": 3,
-      "reason": "ST 2067-5 checks a footer with header metadata to be Closed and Complete, and the header or footer to be Closed and Complete; a footer without header metadata marked Open is not reported",
+      "reason": "checked on the footer partition pack found (through the Random Index Pack, else back from the footer along PreviousPartition): an Open footer without header metadata is PartitionPackKeyInvalid (Table 8 lists the Closed values only), one with header metadata ST 2067-5 FooterNotClosedComplete; a footer partition imferno does not find is not checked",
       "rules": [
+        "ST377-1:2011:7.1/PartitionPackKeyInvalid",
         "ST2067-5/FooterNotClosedComplete",
         "ST2067-5/NotClosedComplete"
       ],
@@ -58461,7 +58522,8 @@
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/mxf/essence.rs:footer_with_header_metadata_is_closed_complete",
-        "crates/imferno-core/src/mxf/essence.rs:neither_partition_closed_and_complete"
+        "crates/imferno-core/src/mxf/essence.rs:neither_partition_closed_and_complete",
+        "crates/imferno-core/src/mxf/partitions.rs:partition_pack_keys_have_the_values_of_the_tables"
       ]
     },
     {
@@ -58529,14 +58591,20 @@
       "clause": "6.2.7",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": true,
       "n": 8,
-      "reason": "not checked: the FooterPartition of Closed partition packs is not compared with the offset of the footer found",
-      "rules": [],
+      "reason": "checked when the last partition found is the only footer partition, together with 7.2.2 and 7.3.2 of this text, which ask the same of Closed header and body partition packs; Generic Stream partitions are not checked",
+      "rules": [
+        "ST377-1:2011:7.1/FooterPartitionOffset"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Every Closed partition pack gives the footer's offset in a non-zero FooterPartition",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:footer_partition_is_the_offset_of_the_footer"
+      ]
     },
     {
       "clause": "6.3.1",
@@ -59330,40 +59398,60 @@
       "clause": "7.1",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": true,
       "n": 3,
-      "reason": "not checked: no rule compares this partition pack item with the partition's contents",
-      "rules": [],
+      "reason": "checked on the header partition pack; the other partition packs found are compared with it",
+      "rules": [
+        "ST377-1:2011:7.1/PartitionMajorVersion",
+        "ST377-1:2011:7.1/PartitionVersionMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Major Version is 0001h",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:partition_pack_versions_are_1_3_in_every_pack"
+      ]
     },
     {
       "clause": "7.1",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": true,
       "n": 4,
-      "reason": "not checked: no rule compares this partition pack item with the partition's contents",
-      "rules": [],
+      "reason": "checked on the header partition pack (as a warning: a rewritten 2004 file may keep 0002h, and whether it was rewritten is not in the file); the other partition packs found are compared with it",
+      "rules": [
+        "ST377-1:2011:7.1/PartitionMinorVersion",
+        "ST377-1:2011:7.1/PartitionVersionMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Minor Version is 0003h",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:partition_pack_versions_are_1_3_in_every_pack"
+      ]
     },
     {
       "clause": "7.1",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": true,
       "n": 5,
-      "reason": "not checked: the versions of the partition packs are not compared",
-      "rules": [],
+      "reason": "checked on the partition packs imferno finds, through the Random Index Pack or else back from the footer along PreviousPartition; when neither works (no Random Index Pack and no footer found) nothing is checked, and a partition that neither names is not seen",
+      "rules": [
+        "ST377-1:2011:7.1/PartitionVersionMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Major and Minor Version are the same in every partition pack of the file",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:partition_pack_versions_are_1_3_in_every_pack"
+      ]
     },
     {
       "clause": "7.1",
@@ -59441,14 +59529,20 @@
       "clause": "7.1",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": true,
       "n": 10,
-      "reason": "not checked: FooterPartition is used to find the footer, not checked against where the footer is",
-      "rules": [],
+      "reason": "checked when the last partition found (through the Random Index Pack or back from the footer) is the only footer partition, by the rules of 7.2.2, 7.3.2 and 7.4.2 of each edition; Generic Stream partition packs are not checked, nor a file without a footer",
+      "rules": [
+        "ST377-1:2011:7.1/FooterPartitionOffset"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "FooterPartition gives the byte offset of the footer partition",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:footer_partition_is_the_offset_of_the_footer"
+      ]
     },
     {
       "clause": "7.1",
@@ -59532,53 +59626,81 @@
       "clause": "7.1",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": false,
       "n": 17,
-      "reason": "not checked: IndexSID is not compared with the IndexSID of the segments or of the Essence Container Data",
-      "rules": [],
+      "reason": "compared with the IndexSID of the segments the partition holds (by its IndexByteCount), and that with the Essence Container Data; partitions not found are not seen",
+      "rules": [
+        "ST377-1:2011:7.1/PartitionIndexSidMismatch",
+        "ST377-1:2011:6.2.1/EssenceContainerDataIndexSidMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "IndexSID gives the stream ID of the partition's index table segments",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:essence_container_data_links_the_stream_ids_used",
+        "crates/imferno-core/src/mxf/partitions.rs:index_sid_is_that_of_the_segments"
+      ]
     },
     {
       "clause": "7.1",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": true,
       "n": 18,
-      "reason": "not checked: no rule compares this partition pack item with the partition's contents",
-      "rules": [],
+      "reason": "checked on the partitions found, IndexByteCount taken as given: segments it leaves out are not looked for",
+      "rules": [
+        "ST377-1:2011:7.1/PartitionIndexSidMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "IndexSID is zero when the partition has no index table segments",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:index_sid_is_that_of_the_segments"
+      ]
     },
     {
       "clause": "7.1",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": true,
       "n": 19,
-      "reason": "not checked: BodyOffset is read to match index segments to essence partitions, not checked against the essence before it",
-      "rules": [],
+      "reason": "checked per BodySID on the essence partitions found: the first gives 0, each next one the offset of the one before plus its essence bytes; not checked where the KLV items cannot be walked",
+      "rules": [
+        "ST377-1:2011:7.1/BodyOffsetDiscontinuous"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "BodyOffset gives the offset of the partition's essence within its essence container",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:body_offset_follows_the_essence_before_it",
+        "crates/imferno-core/src/mxf/partitions.rs:index_segments_past_index_byte_count_do_not_hide_essence"
+      ]
     },
     {
       "clause": "7.1",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": true,
       "n": 20,
-      "reason": "not checked: BodyOffset is not checked against the essence before it",
-      "rules": [],
+      "reason": "KLV Fill between essence elements is counted; KLV Fill at the end of a partition is accepted counted or not, as the text does not settle whether it belongs to the container",
+      "rules": [
+        "ST377-1:2011:7.1/BodyOffsetDiscontinuous"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "BodyOffset counts the KLV Fill items that belong to the essence container",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:body_offset_follows_the_essence_before_it",
+        "crates/imferno-core/src/mxf/partitions.rs:index_segments_past_index_byte_count_do_not_hide_essence"
+      ]
     },
     {
       "clause": "7.1",
@@ -59597,27 +59719,43 @@
       "clause": "7.1",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": false,
       "n": 22,
-      "reason": "not checked: BodySID is not compared with the BodySID of the Essence Container Data",
-      "rules": [],
+      "reason": "a partition holding essence has to give a BodySID, and that BodySID has to be the one the Essence Container Data gives; which container the essence belongs to is not read from the essence",
+      "rules": [
+        "ST377-1:2011:7.1/EssenceWithoutBodySid",
+        "ST377-1:2011:9.4.3/EssenceContainerDataSidMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "BodySID gives the stream ID of the essence container in the partition",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:body_sid_is_given_exactly_with_essence",
+        "crates/imferno-core/src/mxf/partitions.rs:essence_container_data_links_the_stream_ids_used"
+      ]
     },
     {
       "clause": "7.1",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": true,
       "n": 23,
-      "reason": "not checked: no rule compares this partition pack item with the partition's contents",
-      "rules": [],
+      "reason": "checked on the header and body partitions found (Generic Stream partitions left out); whether essence follows is told by walking the KLV items from the end of the header metadata (HeaderByteCount taken as given) to the next partition pack, so index table segments IndexByteCount leaves out do not hide it; a partition whose items cannot be walked that far is not reported; the footer's is FooterPartitionBodyNotZero",
+      "rules": [
+        "ST377-1:2011:7.1/BodySidWithoutEssence",
+        "ST377-1:2011:7.4.2/FooterPartitionBodyNotZero"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "BodySID is zero when the partition has no essence container data",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:body_sid_is_given_exactly_with_essence",
+        "crates/imferno-core/src/mxf/partitions.rs:the_footer_has_no_body_sid_or_offset"
+      ]
     },
     {
       "clause": "7.1",
@@ -59625,9 +59763,10 @@
       "edition": "2011",
       "editionExplicit": true,
       "n": 24,
-      "reason": "checked on the header partition pack against OP1a, which IMF requires (ST 2067-2); any other Operational Pattern is reported as not OP1a, and the body and footer partition packs are not compared",
+      "reason": "every partition pack is checked against OP1a, which IMF requires (ST 2067-2), and the body and footer partition packs against the header partition pack's UL; the UL is not compared with the Preface",
       "rules": [
-        "ST2067-2/OperationalPatternNotOP1A"
+        "ST2067-2/OperationalPatternNotOP1A",
+        "ST377-1:2011:7.1/PartitionOperationalPatternMismatch"
       ],
       "spec": "ST 377-1",
       "status": "Not covered",
@@ -59637,6 +59776,7 @@
       "tests": [
         "crates/imferno-core/src/mxf/essence.rs:validate_mxf_essence_flags_non_op1a_pattern",
         "crates/imferno-core/src/mxf/partitions.rs:a_body_or_footer_partition_not_op1a_is_reported",
+        "crates/imferno-core/src/mxf/partitions.rs:partition_packs_name_one_operational_pattern",
         "crates/imferno-core/src/mxf/structural.rs:the_preface_operational_pattern_is_op1a",
         "crates/imferno-core/src/package/mod.rs:mxf_validation_flags_non_op1a"
       ]
@@ -59647,7 +59787,7 @@
       "edition": "2011",
       "editionExplicit": true,
       "n": 25,
-      "reason": "checked on the header and footer partition packs: the File Descriptors' containers have to be in the batch, and for IMF one label naming the container used (ST 2067-5); body partition packs are not compared",
+      "reason": "checked on the header, body and footer partition packs: the File Descriptors' containers have to be in the batch, and for IMF one label naming the container used (ST 2067-5, header and footer)",
       "rules": [
         "ST377-1:2011:7.1/PartitionEssenceContainersIncomplete",
         "ST2067-5/EssenceContainerLabelMismatch"
@@ -59658,6 +59798,7 @@
       "summary": "EssenceContainers is a batch of ULs naming every essence container the file uses",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/essence.rs:body_partition_packs_list_the_essence_container",
         "crates/imferno-core/src/mxf/essence.rs:partition_batch_against_the_descriptor",
         "crates/imferno-core/src/mxf/essence.rs:partition_batch_of_an_encrypted_file",
         "crates/imferno-core/src/mxf/essence.rs:the_one_partition_label_is_the_descriptors",
@@ -59680,7 +59821,7 @@
       "edition": "2011",
       "editionExplicit": false,
       "n": 26,
-      "reason": "checked on the header and footer partition packs (an empty batch is reported as NoEssenceContainers, a Warning); body partition packs are not compared",
+      "reason": "checked on the header, body and footer partition packs (an empty header batch is reported as NoEssenceContainers, a Warning); a label the file does not use is checked by ST 2067-5 on the header and footer only",
       "rules": [
         "ST377-1:2011:7.1/PartitionEssenceContainersIncomplete",
         "ST377-1:2011:7.1/NoEssenceContainers"
@@ -59691,6 +59832,7 @@
       "summary": "In a Closed partition the EssenceContainers values are complete and correct",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/essence.rs:body_partition_packs_list_the_essence_container",
         "crates/imferno-core/src/mxf/essence.rs:partition_batch_against_the_descriptor",
         "crates/imferno-core/src/mxf/essence.rs:partition_batch_of_an_encrypted_file",
         "crates/imferno-core/src/package/loading_tests.rs:mxf_without_essence_containers_is_reported",
@@ -59706,7 +59848,7 @@
       "edition": "2011",
       "editionExplicit": true,
       "n": 27,
-      "reason": "checked on the header and footer partition packs; body partition packs are not compared",
+      "reason": "checked on the header, body and footer partition packs for the File Descriptors' labels; a label the file does not use is not reported here",
       "rules": [
         "ST377-1:2011:7.1/OpenPartitionEssenceContainersIncomplete"
       ],
@@ -59716,6 +59858,7 @@
       "summary": "In an Open partition the EssenceContainers values are complete and correct",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/essence.rs:body_partition_packs_list_the_essence_container",
         "crates/imferno-core/src/mxf/essence.rs:partition_batch_against_the_descriptor"
       ]
     },
@@ -59725,7 +59868,7 @@
       "edition": "2011",
       "editionExplicit": true,
       "n": 28,
-      "reason": "checked on the header and footer partition packs against the File Descriptors without Locators of the top-level File Packages; body partition packs are not compared",
+      "reason": "checked on the header, body and footer partition packs found against the File Descriptors without Locators of the top-level File Packages; in an encrypted Track File the batch is not compared",
       "rules": [
         "ST377-1:2011:7.1/PartitionEssenceContainersIncomplete"
       ],
@@ -59735,6 +59878,7 @@
       "summary": "The batch holds every Essence Container value of the File Descriptors of top-level File Packages of internal essence",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/essence.rs:body_partition_packs_list_the_essence_container",
         "crates/imferno-core/src/mxf/essence.rs:partition_batch_against_the_descriptor",
         "crates/imferno-core/src/mxf/essence.rs:partition_batch_of_an_encrypted_file",
         "crates/imferno-core/tests/mxf_structure.rs:partition_batch_missing_descriptor_container_is_reported",
@@ -59771,16 +59915,17 @@
       "edition": "2011",
       "editionExplicit": false,
       "n": 1,
-      "reason": "a file that does not start with a partition pack key is reported (NotMxf); a key with a byte the table does not allow (byte 15 outside 01h-04h) is not reported as such",
       "rules": [
-        "ST377-1:2011:6.1.1/NotMxf"
+        "ST377-1:2011:6.1.1/NotMxf",
+        "ST377-1:2011:7.1/PartitionPackKeyInvalid"
       ],
       "spec": "ST 377-1",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "The header partition pack key has the value of the table",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:partition_pack_keys_have_the_values_of_the_tables",
         "crates/imferno-core/src/package/loading_tests.rs:mxf_swapped_after_the_containment_check_is_not_read",
         "crates/imferno-core/src/package/mod.rs:mxf_validation_warns_invalid_mxf"
       ]
@@ -59802,27 +59947,39 @@
       "clause": "7.2.2",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "not checked: FooterPartition is used to find the footer, not checked against where the footer is",
-      "rules": [],
+      "reason": "checked when the last partition found is the only footer partition; in a file without a footer FooterPartition is not looked at",
+      "rules": [
+        "ST377-1:2011:7.1/FooterPartitionOffset"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "In a Closed header partition FooterPartition is the footer's offset",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:footer_partition_is_the_offset_of_the_footer"
+      ]
     },
     {
       "clause": "7.2.2",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "not checked: FooterPartition is used to find the footer, not checked against where the footer is",
-      "rules": [],
+      "reason": "checked when the last partition found is the only footer partition; in a file without a footer FooterPartition is not looked at",
+      "rules": [
+        "ST377-1:2011:7.1/FooterPartitionOffset"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "In an Open header partition FooterPartition is the footer's offset or zero",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:footer_partition_is_the_offset_of_the_footer"
+      ]
     },
     {
       "clause": "7.2.2",
@@ -59913,14 +60070,21 @@
       "clause": "7.2.2",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": true,
       "n": 8,
-      "reason": "not checked: no rule compares this partition pack item with the partition's contents",
-      "rules": [],
+      "reason": "whether essence follows is told by walking the KLV items from the end of the header metadata (HeaderByteCount taken as given) to the next partition pack, so index table segments IndexByteCount leaves out do not hide it; a partition whose items cannot be walked that far is not reported",
+      "rules": [
+        "ST377-1:2011:7.1/BodySidWithoutEssence",
+        "ST377-1:2011:7.1/EssenceWithoutBodySid"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "BodySID of the header partition is zero exactly when it holds no essence",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:body_sid_is_given_exactly_with_essence"
+      ]
     },
     {
       "clause": "7.3",
@@ -59945,14 +60109,21 @@
       "clause": "7.3.1",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "not checked: a pack with another key is not taken for a body partition pack and not reported",
-      "rules": [],
+      "reason": "the Structure Designator, Partition Status and reserved bytes of the body partition packs found are checked; a Partition Status other than 01h-04h and the Generic Stream Partition's 11h (ST 410) is reported as a warning, as §7.1 lets other MXF standards define more values; a pack with another kind byte is not taken for a body partition pack",
+      "rules": [
+        "ST377-1:2011:7.1/PartitionPackKeyInvalid",
+        "ST377-1:2011:7.3.1/PartitionStatusUnknown"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "The body partition pack key has the value of the table",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:partition_pack_keys_have_the_values_of_the_tables"
+      ]
     },
     {
       "clause": "7.3.1",
@@ -59971,27 +60142,39 @@
       "clause": "7.3.2",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "not checked: FooterPartition of body partition packs is not looked at",
-      "rules": [],
+      "reason": "checked when the last partition found is the only footer partition (Generic Stream partitions left out); in a file without a footer FooterPartition is not looked at",
+      "rules": [
+        "ST377-1:2011:7.1/FooterPartitionOffset"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "In a Closed body partition FooterPartition is the footer's offset",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:footer_partition_is_the_offset_of_the_footer"
+      ]
     },
     {
       "clause": "7.3.2",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "not checked: FooterPartition of body partition packs is not looked at",
-      "rules": [],
+      "reason": "checked when the last partition found is the only footer partition (Generic Stream partitions left out); in a file without a footer FooterPartition is not looked at",
+      "rules": [
+        "ST377-1:2011:7.1/FooterPartitionOffset"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "In an Open body partition FooterPartition is the footer's offset or zero",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:footer_partition_is_the_offset_of_the_footer"
+      ]
     },
     {
       "clause": "7.3.2",
@@ -60055,14 +60238,21 @@
       "clause": "7.3.2",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": true,
       "n": 7,
-      "reason": "not checked: no rule compares this partition pack item with the partition's contents",
-      "rules": [],
+      "reason": "whether essence follows is told by walking the KLV items from the end of the header metadata (HeaderByteCount taken as given) to the next partition pack, so index table segments IndexByteCount leaves out do not hide it; a partition whose items cannot be walked that far is not reported; Generic Stream partitions are not checked",
+      "rules": [
+        "ST377-1:2011:7.1/BodySidWithoutEssence",
+        "ST377-1:2011:7.1/EssenceWithoutBodySid"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "BodySID of a body partition is zero exactly when it holds no essence",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:body_sid_is_given_exactly_with_essence"
+      ]
     },
     {
       "clause": "7.4",
@@ -60090,14 +60280,23 @@
       "clause": "7.4.1",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "not checked: a pack with another key is not taken for a footer partition pack; the file is then reported as having no footer, not as having a wrong key",
-      "rules": [],
+      "reason": "the Structure Designator, Partition Status (Closed only) and reserved bytes of the footer partition packs found are checked, an Open footer with header metadata by ST 2067-5; a pack with another kind byte is not taken for a footer partition pack",
+      "rules": [
+        "ST377-1:2011:7.1/PartitionPackKeyInvalid",
+        "ST2067-5/FooterNotClosedComplete"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "The footer partition pack key has the value of the table",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence.rs:footer_with_header_metadata_is_closed_complete",
+        "crates/imferno-core/src/mxf/essence.rs:neither_partition_closed_and_complete",
+        "crates/imferno-core/src/mxf/partitions.rs:partition_pack_keys_have_the_values_of_the_tables"
+      ]
     },
     {
       "clause": "7.4.1",
@@ -60116,40 +60315,61 @@
       "clause": "7.4.2",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "not checked: the two items of the footer pack are not compared",
-      "rules": [],
+      "reason": "both items are compared with the offset of the footer partition, which makes them equal; checked when the last partition found is the only footer partition",
+      "rules": [
+        "ST377-1:2011:7.1/FooterPartitionOffset",
+        "ST377-1:2011:7.1/ThisPartitionOffset"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "FooterPartition of the footer partition pack equals its ThisPartition",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/corpus-tests/tests/mxf_outline.rs:a_finding_offset_is_where_the_outline_shows_its_set_or_partition",
+        "crates/imferno-core/src/mxf/partitions.rs:footer_partition_is_the_offset_of_the_footer",
+        "crates/imferno-core/src/mxf/partitions.rs:this_partition_is_the_offset_of_the_partition"
+      ]
     },
     {
       "clause": "7.4.2",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "not checked: no rule compares this partition pack item with the partition's contents",
-      "rules": [],
+      "reason": "checked on the partition packs imferno finds, through the Random Index Pack or else back from the footer along PreviousPartition; when neither works (no Random Index Pack and no footer found) nothing is checked, and a partition that neither names is not seen",
+      "rules": [
+        "ST377-1:2011:7.4.2/FooterPartitionBodyNotZero"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "BodyOffset of the footer partition pack is zero",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:the_footer_has_no_body_sid_or_offset"
+      ]
     },
     {
       "clause": "7.4.2",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": true,
       "n": 3,
-      "reason": "not checked: no rule compares this partition pack item with the partition's contents",
-      "rules": [],
+      "reason": "checked on the partition packs imferno finds, through the Random Index Pack or else back from the footer along PreviousPartition; when neither works (no Random Index Pack and no footer found) nothing is checked, and a partition that neither names is not seen",
+      "rules": [
+        "ST377-1:2011:7.4.2/FooterPartitionBodyNotZero"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "BodySID of the footer partition pack is zero",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:the_footer_has_no_body_sid_or_offset"
+      ]
     },
     {
       "clause": "7.4.2",
@@ -60391,7 +60611,7 @@
       "edition": "2011",
       "editionExplicit": true,
       "n": 1,
-      "reason": "checked on the header partition pack against OP1a, which IMF requires (ST 2067-2); any other Operational Pattern is reported as not OP1a, and the body and footer partition packs are not compared",
+      "reason": "checked against OP1a, which IMF requires (ST 2067-2): the Operational Pattern of the header partition pack and of every other partition pack found (through the Random Index Pack, else back from the footer) is reported when it is not OP1a, and a body or footer partition pack that names another OP1a UL than the header partition pack (other qualifier, registry designator or reserved byte) is PartitionOperationalPatternMismatch; whether the file really is of the simplest pattern it meets is not read from its contents, as IMF fixes OP1a",
       "rules": [
         "ST2067-2/OperationalPatternNotOP1A"
       ],
@@ -60434,9 +60654,10 @@
       "edition": "2011",
       "editionExplicit": true,
       "n": 2,
-      "reason": "IMF files are checked to be labelled OP1a on the header partition pack (ST 2067-2) and to have one Material Package Source Clip and one top-level File Package (ST 2067-5); the body and footer partition packs are not compared",
+      "reason": "IMF files are checked to be labelled OP1a on every partition pack (ST 2067-2), the body and footer partition packs to give the header's UL, and to have one Material Package Source Clip and one top-level File Package (ST 2067-5)",
       "rules": [
         "ST2067-2/OperationalPatternNotOP1A",
+        "ST377-1:2011:7.1/PartitionOperationalPatternMismatch",
         "ST2067-5/MaterialPackageSourceClipNotSingle",
         "ST2067-5/ContentStoragePackages"
       ],
@@ -60452,6 +60673,7 @@
         "crates/imferno-core/src/mxf/essence_component.rs:one_essence_container_data_for_the_file_package",
         "crates/imferno-core/src/mxf/essence_component.rs:the_material_package_plays_the_file_package_once",
         "crates/imferno-core/src/mxf/partitions.rs:a_body_or_footer_partition_not_op1a_is_reported",
+        "crates/imferno-core/src/mxf/partitions.rs:partition_packs_name_one_operational_pattern",
         "crates/imferno-core/src/mxf/structural.rs:the_preface_operational_pattern_is_op1a",
         "crates/imferno-core/src/package/mod.rs:mxf_validation_flags_non_op1a"
       ]
@@ -60462,9 +60684,10 @@
       "edition": "2011",
       "editionExplicit": true,
       "n": 3,
-      "reason": "checked on the header partition pack against OP1a, which IMF requires (ST 2067-2); any other Operational Pattern is reported as not OP1a, and the body and footer partition packs are not compared",
+      "reason": "checked against OP1a, which IMF requires (ST 2067-2): the Operational Pattern of the header partition pack and of every other partition pack found (through the Random Index Pack, else back from the footer) is reported when it is not OP1a, and a body or footer partition pack that names another OP1a UL than the header partition pack (other qualifier, registry designator or reserved byte) is PartitionOperationalPatternMismatch; whether the file really is of the simplest pattern it meets is not read from its contents, as IMF fixes OP1a",
       "rules": [
-        "ST2067-2/OperationalPatternNotOP1A"
+        "ST2067-2/OperationalPatternNotOP1A",
+        "ST377-1:2011:7.1/PartitionOperationalPatternMismatch"
       ],
       "spec": "ST 377-1",
       "status": "Not covered",
@@ -60474,6 +60697,7 @@
       "tests": [
         "crates/imferno-core/src/mxf/essence.rs:validate_mxf_essence_flags_non_op1a_pattern",
         "crates/imferno-core/src/mxf/partitions.rs:a_body_or_footer_partition_not_op1a_is_reported",
+        "crates/imferno-core/src/mxf/partitions.rs:partition_packs_name_one_operational_pattern",
         "crates/imferno-core/src/mxf/structural.rs:the_preface_operational_pattern_is_op1a",
         "crates/imferno-core/src/package/mod.rs:mxf_validation_flags_non_op1a"
       ]
@@ -60484,9 +60708,10 @@
       "edition": "2011",
       "editionExplicit": true,
       "n": 4,
-      "reason": "checked on the header partition pack against OP1a, which IMF requires (ST 2067-2); any other Operational Pattern is reported as not OP1a, and the body and footer partition packs are not compared",
+      "reason": "checked against OP1a, which IMF requires (ST 2067-2): the Operational Pattern of the header partition pack and of every other partition pack found (through the Random Index Pack, else back from the footer) is reported when it is not OP1a, and a body or footer partition pack that names another OP1a UL than the header partition pack (other qualifier, registry designator or reserved byte) is PartitionOperationalPatternMismatch; whether the file really is of the simplest pattern it meets is not read from its contents, as IMF fixes OP1a",
       "rules": [
-        "ST2067-2/OperationalPatternNotOP1A"
+        "ST2067-2/OperationalPatternNotOP1A",
+        "ST377-1:2011:7.1/PartitionOperationalPatternMismatch"
       ],
       "spec": "ST 377-1",
       "status": "Not covered",
@@ -60496,6 +60721,7 @@
       "tests": [
         "crates/imferno-core/src/mxf/essence.rs:validate_mxf_essence_flags_non_op1a_pattern",
         "crates/imferno-core/src/mxf/partitions.rs:a_body_or_footer_partition_not_op1a_is_reported",
+        "crates/imferno-core/src/mxf/partitions.rs:partition_packs_name_one_operational_pattern",
         "crates/imferno-core/src/mxf/structural.rs:the_preface_operational_pattern_is_op1a",
         "crates/imferno-core/src/package/mod.rs:mxf_validation_flags_non_op1a"
       ]
@@ -61387,10 +61613,11 @@
       "clause": "9.4.3",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
-      "editionExplicit": true,
+      "editionExplicit": false,
       "n": 4,
-      "reason": "an IMF rule (ST 2067-5 EssenceContainerDataStreamIds) checks BodySID and IndexSID are present, non-zero and different; BodySID is not compared with the BodySID of the partition packs",
+      "reason": "compared with the BodySID of the partitions found that hold essence, both ways, when every set gives a BodySID and another IndexSID (ST 2067-5 EssenceContainerDataStreamIds) and the partitions carry one BodySID (ST 2067-5 InterleavedEssenceContainers)",
       "rules": [
+        "ST377-1:2011:9.4.3/EssenceContainerDataSidMismatch",
         "ST2067-5/EssenceContainerDataStreamIds"
       ],
       "spec": "ST 377-1",
@@ -61399,7 +61626,8 @@
       "summary": "An Essence Container Data set's BodySID names the partitions holding its essence container",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/essence_component.rs:body_and_index_sids_are_present_and_differ"
+        "crates/imferno-core/src/mxf/essence_component.rs:body_and_index_sids_are_present_and_differ",
+        "crates/imferno-core/src/mxf/partitions.rs:essence_container_data_links_the_stream_ids_used"
       ]
     },
     {
@@ -61995,14 +62223,20 @@
       "clause": "9.5.5",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": true,
       "n": 25,
-      "reason": "not checked: Container Duration is not compared with the essence",
-      "rules": [],
+      "reason": "compared with the edit units the index tables index, for frame-wrapped essence and clip-wrapped PCM audio when the index runs at the track's Edit Rate; empty elements are not looked for, and other essence is not checked",
+      "rules": [
+        "ST377-1:2011:9.5.5/ContainerDurationMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Container Duration of a File Descriptor counts the edit units from the first to the last non-empty element of its track",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:st377_1_container_duration_matches_the_index_tables"
+      ]
     },
     {
       "clause": "9.5.5",
@@ -63211,6 +63445,7 @@
       "summary": "The container specification has a registered UL, used in the partition pack, descriptor and Preface",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/essence.rs:body_partition_packs_list_the_essence_container",
         "crates/imferno-core/src/mxf/essence.rs:partition_batch_against_the_descriptor",
         "crates/imferno-core/src/mxf/essence.rs:partition_batch_of_an_encrypted_file",
         "crates/imferno-core/src/mxf/essence.rs:the_one_partition_label_is_the_descriptors",
@@ -63755,14 +63990,20 @@
       "clause": "11.1",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": false,
       "n": 4,
-      "reason": "not checked: the index table segments of one IndexSID are not compared for their BodySID",
-      "rules": [],
+      "reason": "the (IndexSID, BodySID) of every index table segment has to be a pair the Essence Container Data gives, which holds one BodySID per IndexSID in an IMF Track File; checked when the sets give both values",
+      "rules": [
+        "ST377-1:2011:6.2.1/EssenceContainerDataIndexSidMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "An index table indexes one essence container",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:essence_container_data_links_the_stream_ids_used"
+      ]
     },
     {
       "clause": "11.1",
@@ -64155,14 +64396,20 @@
       "clause": "11.2.1",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "not checked: an index table segment without IndexSID or BodySID is not reported",
-      "rules": [],
+      "reason": "checked on the partition packs imferno finds, through the Random Index Pack or else back from the footer along PreviousPartition; when neither works (no Random Index Pack and no footer found) nothing is checked, and a partition that neither names is not seen",
+      "rules": [
+        "ST377-1:2011:11.2.1/IndexSegmentStreamIdMissing"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Every index table segment gives its IndexSID and the BodySID it indexes",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:index_segments_give_their_stream_ids"
+      ]
     },
     {
       "clause": "11.2.1",
@@ -64311,27 +64558,39 @@
       "clause": "11.2.3",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": true,
       "n": 3,
-      "reason": "not checked: index table segments are read only for the ST 2067-5 checks (which edit units they index, in which partitions, at which edit rate), not against this",
-      "rules": [],
+      "reason": "every segment of a partition is compared with the IndexSID of its partition pack, which makes them equal; checked on the partitions found",
+      "rules": [
+        "ST377-1:2011:7.1/PartitionIndexSidMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "All index table segments of one partition have the same IndexSID",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:index_sid_is_that_of_the_segments"
+      ]
     },
     {
       "clause": "11.2.3",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": false,
       "n": 4,
-      "reason": "not checked: index table segments are read only for the ST 2067-5 checks (which edit units they index, in which partitions, at which edit rate), not against this",
-      "rules": [],
+      "reason": "the BodySID of each segment has to be the one the Essence Container Data pairs with its IndexSID; Slice Count and the Delta Entry Array are not compared",
+      "rules": [
+        "ST377-1:2011:6.2.1/EssenceContainerDataIndexSidMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "The segments of one IndexSID have the same BodySID, Slice Count and Delta Entry Array",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:essence_container_data_links_the_stream_ids_used"
+      ]
     },
     {
       "clause": "11.2.3",
@@ -65053,14 +65312,22 @@
       "clause": "12.2",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": true,
       "n": 3,
-      "reason": "not checked: the order of the pairs is not compared (a missing partition is RandomIndexPackIncomplete, listed with the previous requirement)",
-      "rules": [],
+      "reason": "the order of the pairs whose offsets are partition packs is checked; a partition is found missing only when the PreviousPartition of a listed partition names it",
+      "rules": [
+        "ST377-1:2011:12.2/RandomIndexPackOrder",
+        "ST377-1:2011:12.2/RandomIndexPackIncomplete"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "The RIP pairs are in ascending byte offset order, every partition indexed",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:a_partition_missing_from_the_random_index_pack_is_reported",
+        "crates/imferno-core/src/mxf/partitions.rs:random_index_pack_pairs_are_in_file_order"
+      ]
     },
     {
       "clause": "A",
@@ -70060,14 +70327,20 @@
       "clause": "6.1.3",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "not checked: the footer is found through FooterPartition, the Random Index Pack or a walk of the KLV items, and nothing reports partitions or items after it other than the Random Index Pack",
-      "rules": [],
+      "reason": "a footer partition pack followed by another partition pack is reported, on the partitions found through the Random Index Pack or back from the footer along PreviousPartition; items after the footer partition that are not partition packs are not looked for",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:6.2.7/FooterPartitionNotLast"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "The File Footer is at the end of the file",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:a_footer_partition_that_is_not_last_is_reported"
+      ]
     },
     {
       "clause": "6.1.3",
@@ -70161,9 +70434,10 @@
       "edition": "2011-Am1-Am2",
       "editionExplicit": true,
       "n": 2,
-      "reason": "the first partition is checked to be a header partition; a second header partition later in the file is not reported",
+      "reason": "the first partition is checked to be a header partition, and the partitions found through the Random Index Pack or back from the footer along PreviousPartition are checked for a second header partition pack; a partition neither names is not seen",
       "rules": [
-        "ST377-1:2011-Am1-Am2:6.2.5/NonHeaderFirstPartition"
+        "ST377-1:2011-Am1-Am2:6.2.5/NonHeaderFirstPartition",
+        "ST377-1:2011-Am1-Am2:6.2.5/HeaderPartitionNotSingle"
       ],
       "spec": "ST 377-1",
       "status": "Not covered",
@@ -70171,6 +70445,7 @@
       "summary": "The partitions start with one header partition",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:a_second_header_partition_is_reported",
         "crates/imferno-core/tests/mxf_structure.rs:first_partition_not_header_follows_the_cited_st377_1_edition"
       ]
     },
@@ -70180,10 +70455,11 @@
       "edition": "2011-Am1-Am2",
       "editionExplicit": false,
       "n": 3,
-      "reason": "checked for Generalized Operational Patterns (ST 2067-5 asks a footer of every IMF Track File and reports it for the other patterns); a Specialized Operational Pattern's own rule on the footer is not looked up",
+      "reason": "checked for Generalized Operational Patterns (ST 2067-5 asks a footer of every IMF Track File and reports it for the other patterns), and a footer partition followed by another partition pack is reported; a Specialized Operational Pattern's own rule on the footer is not looked up",
       "rules": [
         "ST377-1:2011-Am1-Am2:6.2.7/FooterPartitionMissing",
-        "ST2067-5/FooterPartitionMissing"
+        "ST2067-5/FooterPartitionMissing",
+        "ST377-1:2011-Am1-Am2:6.2.7/FooterPartitionNotLast"
       ],
       "spec": "ST 377-1",
       "status": "Not covered",
@@ -70192,6 +70468,7 @@
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/mxf/essence.rs:missing_footer_without_a_generalized_op_is_reported",
+        "crates/imferno-core/src/mxf/partitions.rs:a_footer_partition_that_is_not_last_is_reported",
         "crates/imferno-core/tests/mxf_structure.rs:missing_footer_partition_is_reported"
       ]
     },
@@ -70201,9 +70478,10 @@
       "edition": "2011-Am1-Am2",
       "editionExplicit": true,
       "n": 1,
-      "reason": "ST 2067-5 checks the BodySID of every Essence Container Data set to be present and not 0; the BodySID of partition packs that carry essence is not checked to be non-zero",
+      "reason": "ST 2067-5 checks the BodySID of every Essence Container Data set to be present and not 0, and essence after a partition pack whose BodySID is 0 is reported; partitions that neither the Random Index Pack nor the PreviousPartition chain names are not seen",
       "rules": [
-        "ST2067-5/EssenceContainerDataStreamIds"
+        "ST2067-5/EssenceContainerDataStreamIds",
+        "ST377-1:2011-Am1-Am2:7.1/EssenceWithoutBodySid"
       ],
       "spec": "ST 377-1",
       "status": "Not covered",
@@ -70211,7 +70489,8 @@
       "summary": "Each Essence Container has a non-zero BodySID",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/essence_component.rs:body_and_index_sids_are_present_and_differ"
+        "crates/imferno-core/src/mxf/essence_component.rs:body_and_index_sids_are_present_and_differ",
+        "crates/imferno-core/src/mxf/partitions.rs:body_sid_is_given_exactly_with_essence"
       ]
     },
     {
@@ -70307,11 +70586,12 @@
       "clause": "6.2.1",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
-      "editionExplicit": true,
+      "editionExplicit": false,
       "n": 7,
-      "reason": "ST 2067-5 checks the IndexSID of every Essence Container Data set to be present and not 0; the IndexSID of partition packs and index table segments is not checked to be non-zero",
+      "reason": "ST 2067-5 checks the IndexSID of every Essence Container Data set to be present and not 0, and the IndexSID of each index table segment is compared with the sets' (so a segment with IndexSID 0 is reported when every set gives a BodySID and another IndexSID); partitions not found are not seen",
       "rules": [
-        "ST2067-5/EssenceContainerDataStreamIds"
+        "ST2067-5/EssenceContainerDataStreamIds",
+        "ST377-1:2011-Am1-Am2:6.2.1/EssenceContainerDataIndexSidMismatch"
       ],
       "spec": "ST 377-1",
       "status": "Not covered",
@@ -70319,7 +70599,8 @@
       "summary": "Each index table has a non-zero IndexSID",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/essence_component.rs:body_and_index_sids_are_present_and_differ"
+        "crates/imferno-core/src/mxf/essence_component.rs:body_and_index_sids_are_present_and_differ",
+        "crates/imferno-core/src/mxf/partitions.rs:essence_container_data_links_the_stream_ids_used"
       ]
     },
     {
@@ -70378,14 +70659,22 @@
       "clause": "6.2.1",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": true,
       "n": 12,
-      "reason": "not checked: the IndexSIDs of the segments in a partition are not compared with each other or with the partition pack's",
-      "rules": [],
+      "reason": "every segment of a partition is compared with the IndexSID of its partition pack, which makes them equal; checked on the partitions found through the Random Index Pack or back from the footer along PreviousPartition, segments without an IndexSID item reported on their own",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:7.1/PartitionIndexSidMismatch",
+        "ST377-1:2011-Am1-Am2:11.2.1/IndexSegmentStreamIdMissing"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "All index table segments in one partition carry the same IndexSID",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:index_segments_give_their_stream_ids",
+        "crates/imferno-core/src/mxf/partitions.rs:index_sid_is_that_of_the_segments"
+      ]
     },
     {
       "clause": "6.2.1",
@@ -70404,14 +70693,20 @@
       "clause": "6.2.1",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": false,
       "n": 14,
-      "reason": "not checked: the IndexSID of the Essence Container Data set is not compared with the IndexSID of the partitions that index its BodySID (ST 2067-5 only checks it present, non-zero and unlike the BodySID)",
-      "rules": [],
+      "reason": "the (IndexSID, BodySID) of each index table segment is compared with the pairs the Essence Container Data sets give, when every set gives a BodySID and another IndexSID and the essence partitions carry one BodySID (ST 2067-5 reports the other cases)",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:6.2.1/EssenceContainerDataIndexSidMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "The Essence Container Data set links an IndexSID to a BodySID",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:essence_container_data_links_the_stream_ids_used"
+      ]
     },
     {
       "clause": "6.2.1",
@@ -70603,14 +70898,20 @@
       "clause": "6.2.1",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": true,
       "n": 26,
-      "reason": "not checked: the footer is found through FooterPartition, the Random Index Pack or a walk of the KLV items, and nothing reports partitions or items after it other than the Random Index Pack",
-      "rules": [],
+      "reason": "a footer partition pack followed by another partition pack is reported, on the partitions found through the Random Index Pack or back from the footer; items after the footer partition that are not partition packs are not looked for",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:6.2.7/FooterPartitionNotLast"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "The footer partition, when present, is at the end of the file",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:a_footer_partition_that_is_not_last_is_reported"
+      ]
     },
     {
       "clause": "6.2.1",
@@ -70882,14 +71183,20 @@
       "clause": "6.2.5",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "not checked: the partitions found are not checked for a second header partition pack",
-      "rules": [],
+      "reason": "checked on the partition packs imferno finds, through the Random Index Pack or else back from the footer along PreviousPartition; when neither works (no Random Index Pack and no footer found) nothing is checked, and a partition that neither names is not seen",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:6.2.5/HeaderPartitionNotSingle"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "A file has one header partition only",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:a_second_header_partition_is_reported"
+      ]
     },
     {
       "clause": "6.2.6",
@@ -70908,40 +71215,58 @@
       "clause": "6.2.6",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "not checked: whether each essence partition starts and ends on an edit unit boundary (from the index tables or the essence) is not checked",
-      "rules": [],
+      "reason": "checked for frame-wrapped essence with Index Entries: the BodyOffset of each essence partition has to be the Stream Offset of an indexed edit unit; constant bit rate and clip-wrapped essence are not checked",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:6.2.6/BodyPartitionNotOnEditUnit"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Essence in body partitions starts and ends on edit unit boundaries",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:essence_partitions_start_on_an_edit_unit"
+      ]
     },
     {
       "clause": "6.2.7",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "not checked: the footer is found through FooterPartition, the Random Index Pack or a walk of the KLV items, and nothing reports partitions or items after it other than the Random Index Pack",
-      "rules": [],
+      "reason": "checked on the partition packs imferno finds, through the Random Index Pack or else back from the footer along PreviousPartition; when neither works (no Random Index Pack and no footer found) nothing is checked, and a partition that neither names is not seen",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:6.2.7/FooterPartitionNotLast"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "The footer partition, when present, is the last partition",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:a_footer_partition_that_is_not_last_is_reported"
+      ]
     },
     {
       "clause": "6.2.7",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "not checked: the partitions found are not checked for a second footer partition pack",
-      "rules": [],
+      "reason": "a second footer partition makes the first one not the last partition, which is reported; checked on the partitions found through the Random Index Pack or back from the footer along PreviousPartition",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:6.2.7/FooterPartitionNotLast"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "A file has at most one footer partition",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:a_footer_partition_that_is_not_last_is_reported"
+      ]
     },
     {
       "clause": "6.2.7",
@@ -70949,8 +71274,9 @@
       "edition": "2011-Am1-Am2",
       "editionExplicit": true,
       "n": 3,
-      "reason": "ST 2067-5 checks a footer with header metadata to be Closed and Complete, and the header or footer to be Closed and Complete; a footer without header metadata marked Open is not reported",
+      "reason": "checked on the footer partition pack found (through the Random Index Pack, else back from the footer along PreviousPartition): an Open footer without header metadata is PartitionPackKeyInvalid (Table 8 lists the Closed values only), one with header metadata ST 2067-5 FooterNotClosedComplete; a footer partition imferno does not find is not checked",
       "rules": [
+        "ST377-1:2011-Am1-Am2:7.1/PartitionPackKeyInvalid",
         "ST2067-5/FooterNotClosedComplete",
         "ST2067-5/NotClosedComplete"
       ],
@@ -70961,7 +71287,8 @@
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/mxf/essence.rs:footer_with_header_metadata_is_closed_complete",
-        "crates/imferno-core/src/mxf/essence.rs:neither_partition_closed_and_complete"
+        "crates/imferno-core/src/mxf/essence.rs:neither_partition_closed_and_complete",
+        "crates/imferno-core/src/mxf/partitions.rs:partition_pack_keys_have_the_values_of_the_tables"
       ]
     },
     {
@@ -71028,14 +71355,21 @@
       "clause": "6.2.7",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": true,
       "n": 8,
-      "reason": "not checked: the FooterPartition of Closed partition packs is not compared with the offset of the footer found",
-      "rules": [],
+      "reason": "checked when the last partition found is the only footer partition; a Closed header or body partition pack giving 0 is reported as a warning, as 7.2.2 and 7.3.2 of this text allow 0; Generic Stream partitions are not checked",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:6.2.7/ClosedPartitionFooterPartitionZero",
+        "ST377-1:2011-Am1-Am2:7.1/FooterPartitionOffset"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Every Closed partition pack gives the footer's offset in a non-zero FooterPartition",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:footer_partition_is_the_offset_of_the_footer"
+      ]
     },
     {
       "clause": "6.3.1",
@@ -71846,40 +72180,60 @@
       "clause": "7.1",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": true,
       "n": 3,
-      "reason": "not checked: no rule compares this partition pack item with the partition's contents",
-      "rules": [],
+      "reason": "checked on the header partition pack; the other partition packs found are compared with it",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:7.1/PartitionMajorVersion",
+        "ST377-1:2011-Am1-Am2:7.1/PartitionVersionMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Major Version is 0001h",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:partition_pack_versions_are_1_3_in_every_pack"
+      ]
     },
     {
       "clause": "7.1",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": true,
       "n": 4,
-      "reason": "not checked: no rule compares this partition pack item with the partition's contents",
-      "rules": [],
+      "reason": "checked on the header partition pack (as a warning: a rewritten 2004 file may keep 0002h, and whether it was rewritten is not in the file); the other partition packs found are compared with it",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:7.1/PartitionMinorVersion",
+        "ST377-1:2011-Am1-Am2:7.1/PartitionVersionMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Minor Version is 0003h",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:partition_pack_versions_are_1_3_in_every_pack"
+      ]
     },
     {
       "clause": "7.1",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": true,
       "n": 5,
-      "reason": "not checked: the versions of the partition packs are not compared",
-      "rules": [],
+      "reason": "checked on the partition packs imferno finds, through the Random Index Pack or else back from the footer along PreviousPartition; when neither works (no Random Index Pack and no footer found) nothing is checked, and a partition that neither names is not seen",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:7.1/PartitionVersionMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Major and Minor Version are the same in every partition pack of the file",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:partition_pack_versions_are_1_3_in_every_pack"
+      ]
     },
     {
       "clause": "7.1",
@@ -71949,14 +72303,20 @@
       "clause": "7.1",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": true,
       "n": 10,
-      "reason": "not checked: FooterPartition is used to find the footer, not checked against where the footer is",
-      "rules": [],
+      "reason": "checked when the last partition found (through the Random Index Pack or back from the footer) is the only footer partition, by the rules of 7.2.2, 7.3.2 and 7.4.2 of each edition; Generic Stream partition packs are not checked, nor a file without a footer",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:7.1/FooterPartitionOffset"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "FooterPartition gives the byte offset of the footer partition",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:footer_partition_is_the_offset_of_the_footer"
+      ]
     },
     {
       "clause": "7.1",
@@ -72040,53 +72400,81 @@
       "clause": "7.1",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": false,
       "n": 17,
-      "reason": "not checked: IndexSID is not compared with the IndexSID of the segments or of the Essence Container Data",
-      "rules": [],
+      "reason": "compared with the IndexSID of the segments the partition holds (by its IndexByteCount), and that with the Essence Container Data; partitions not found are not seen",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:7.1/PartitionIndexSidMismatch",
+        "ST377-1:2011-Am1-Am2:6.2.1/EssenceContainerDataIndexSidMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "IndexSID gives the stream ID of the partition's index table segments",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:essence_container_data_links_the_stream_ids_used",
+        "crates/imferno-core/src/mxf/partitions.rs:index_sid_is_that_of_the_segments"
+      ]
     },
     {
       "clause": "7.1",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": true,
       "n": 18,
-      "reason": "not checked: no rule compares this partition pack item with the partition's contents",
-      "rules": [],
+      "reason": "checked on the partitions found, IndexByteCount taken as given: segments it leaves out are not looked for",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:7.1/PartitionIndexSidMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "IndexSID is zero when the partition has no index table segments",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:index_sid_is_that_of_the_segments"
+      ]
     },
     {
       "clause": "7.1",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": true,
       "n": 19,
-      "reason": "not checked: BodyOffset is read to match index segments to essence partitions, not checked against the essence before it",
-      "rules": [],
+      "reason": "checked per BodySID on the essence partitions found: the first gives 0, each next one the offset of the one before plus its essence bytes; not checked where the KLV items cannot be walked",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:7.1/BodyOffsetDiscontinuous"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "BodyOffset gives the offset of the partition's essence within its essence container",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:body_offset_follows_the_essence_before_it",
+        "crates/imferno-core/src/mxf/partitions.rs:index_segments_past_index_byte_count_do_not_hide_essence"
+      ]
     },
     {
       "clause": "7.1",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": true,
       "n": 20,
-      "reason": "not checked: BodyOffset is not checked against the essence before it",
-      "rules": [],
+      "reason": "KLV Fill between essence elements is counted; KLV Fill at the end of a partition is accepted counted or not, as the text does not settle whether it belongs to the container",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:7.1/BodyOffsetDiscontinuous"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "BodyOffset counts the KLV Fill items that belong to the essence container",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:body_offset_follows_the_essence_before_it",
+        "crates/imferno-core/src/mxf/partitions.rs:index_segments_past_index_byte_count_do_not_hide_essence"
+      ]
     },
     {
       "clause": "7.1",
@@ -72105,27 +72493,43 @@
       "clause": "7.1",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": false,
       "n": 22,
-      "reason": "not checked: BodySID is not compared with the BodySID of the Essence Container Data",
-      "rules": [],
+      "reason": "a partition holding essence has to give a BodySID, and that BodySID has to be the one the Essence Container Data gives; which container the essence belongs to is not read from the essence",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:7.1/EssenceWithoutBodySid",
+        "ST377-1:2011-Am1-Am2:9.4.3/EssenceContainerDataSidMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "BodySID gives the stream ID of the essence container in the partition",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:body_sid_is_given_exactly_with_essence",
+        "crates/imferno-core/src/mxf/partitions.rs:essence_container_data_links_the_stream_ids_used"
+      ]
     },
     {
       "clause": "7.1",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": true,
       "n": 23,
-      "reason": "not checked: no rule compares this partition pack item with the partition's contents",
-      "rules": [],
+      "reason": "checked on the header and body partitions found (Generic Stream partitions left out); whether essence follows is told by walking the KLV items from the end of the header metadata (HeaderByteCount taken as given) to the next partition pack, so index table segments IndexByteCount leaves out do not hide it; a partition whose items cannot be walked that far is not reported; the footer's is FooterPartitionBodyNotZero",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:7.1/BodySidWithoutEssence",
+        "ST377-1:2011-Am1-Am2:7.4.2/FooterPartitionBodyNotZero"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "BodySID is zero when the partition has no essence container data",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:body_sid_is_given_exactly_with_essence",
+        "crates/imferno-core/src/mxf/partitions.rs:the_footer_has_no_body_sid_or_offset"
+      ]
     },
     {
       "clause": "7.1",
@@ -72133,9 +72537,10 @@
       "edition": "2011-Am1-Am2",
       "editionExplicit": true,
       "n": 24,
-      "reason": "checked on the header partition pack against OP1a, which IMF requires (ST 2067-2); any other Operational Pattern is reported as not OP1a, and the body and footer partition packs are not compared",
+      "reason": "every partition pack is checked against OP1a, which IMF requires (ST 2067-2), and the body and footer partition packs against the header partition pack's UL; the UL is not compared with the Preface",
       "rules": [
-        "ST2067-2/OperationalPatternNotOP1A"
+        "ST2067-2/OperationalPatternNotOP1A",
+        "ST377-1:2011-Am1-Am2:7.1/PartitionOperationalPatternMismatch"
       ],
       "spec": "ST 377-1",
       "status": "Not covered",
@@ -72145,6 +72550,7 @@
       "tests": [
         "crates/imferno-core/src/mxf/essence.rs:validate_mxf_essence_flags_non_op1a_pattern",
         "crates/imferno-core/src/mxf/partitions.rs:a_body_or_footer_partition_not_op1a_is_reported",
+        "crates/imferno-core/src/mxf/partitions.rs:partition_packs_name_one_operational_pattern",
         "crates/imferno-core/src/mxf/structural.rs:the_preface_operational_pattern_is_op1a",
         "crates/imferno-core/src/package/mod.rs:mxf_validation_flags_non_op1a"
       ]
@@ -72153,9 +72559,9 @@
       "clause": "7.1",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 25,
-      "reason": "checked on the header and footer partition packs: the File Descriptors' containers have to be in the batch, and for IMF one label naming the container used (ST 2067-5); body partition packs are not compared",
+      "reason": "checked on the header, body and footer partition packs: the File Descriptors' containers have to be in the batch, and for IMF one label naming the container used (ST 2067-5, header and footer)",
       "rules": [
         "ST377-1:2011-Am1-Am2:7.1/PartitionEssenceContainersIncomplete",
         "ST2067-5/EssenceContainerLabelMismatch"
@@ -72166,6 +72572,7 @@
       "summary": "EssenceContainers is a batch of ULs naming every essence container the file uses",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/essence.rs:body_partition_packs_list_the_essence_container",
         "crates/imferno-core/src/mxf/essence.rs:partition_batch_against_the_descriptor",
         "crates/imferno-core/src/mxf/essence.rs:partition_batch_of_an_encrypted_file",
         "crates/imferno-core/src/mxf/essence.rs:the_one_partition_label_is_the_descriptors",
@@ -72188,7 +72595,7 @@
       "edition": "2011-Am1-Am2",
       "editionExplicit": false,
       "n": 26,
-      "reason": "checked on the header and footer partition packs (an empty batch is reported as NoEssenceContainers, a Warning); body partition packs are not compared",
+      "reason": "checked on the header, body and footer partition packs (an empty header batch is reported as NoEssenceContainers, a Warning); a label the file does not use is checked by ST 2067-5 on the header and footer only",
       "rules": [
         "ST377-1:2011-Am1-Am2:7.1/PartitionEssenceContainersIncomplete",
         "ST377-1:2011-Am1-Am2:7.1/NoEssenceContainers"
@@ -72199,6 +72606,7 @@
       "summary": "In a Closed partition the EssenceContainers values are complete and correct",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/essence.rs:body_partition_packs_list_the_essence_container",
         "crates/imferno-core/src/package/loading_tests.rs:mxf_without_essence_containers_is_reported",
         "crates/imferno-core/tests/mxf_structure.rs:partition_batch_missing_descriptor_container_is_reported",
         "crates/imferno-core/tests/plugin_track_files.rs:isxd_track_file_with_another_descriptor_ul",
@@ -72210,9 +72618,9 @@
       "clause": "7.1",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 27,
-      "reason": "checked on the header and footer partition packs; body partition packs are not compared",
+      "reason": "checked on the header, body and footer partition packs for the File Descriptors' labels; a label the file does not use is not reported here",
       "rules": [
         "ST377-1:2011-Am1-Am2:7.1/OpenPartitionEssenceContainersIncomplete"
       ],
@@ -72220,16 +72628,18 @@
       "status": "Not covered",
       "strength": "should",
       "summary": "In an Open partition the EssenceContainers values are complete and correct",
-      "testedInEdition": false,
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence.rs:body_partition_packs_list_the_essence_container"
+      ]
     },
     {
       "clause": "7.1",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 28,
-      "reason": "checked on the header and footer partition packs against the File Descriptors without Locators of the top-level File Packages; body partition packs are not compared",
+      "reason": "checked on the header, body and footer partition packs found against the File Descriptors without Locators of the top-level File Packages; in an encrypted Track File the batch is not compared",
       "rules": [
         "ST377-1:2011-Am1-Am2:7.1/PartitionEssenceContainersIncomplete"
       ],
@@ -72239,6 +72649,7 @@
       "summary": "The batch holds every Essence Container value of the File Descriptors of top-level File Packages of internal essence",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/essence.rs:body_partition_packs_list_the_essence_container",
         "crates/imferno-core/tests/mxf_structure.rs:partition_batch_missing_descriptor_container_is_reported",
         "crates/imferno-core/tests/plugin_track_files.rs:isxd_track_file_with_another_descriptor_ul",
         "crates/imferno-core/tests/plugin_track_files.rs:isxd_track_file_with_another_essence_container_ul",
@@ -72272,16 +72683,17 @@
       "edition": "2011-Am1-Am2",
       "editionExplicit": false,
       "n": 1,
-      "reason": "a file that does not start with a partition pack key is reported (NotMxf); a key with a byte the table does not allow (byte 15 outside 01h-04h) is not reported as such",
       "rules": [
-        "ST377-1:2011-Am1-Am2:6.1.1/NotMxf"
+        "ST377-1:2011-Am1-Am2:6.1.1/NotMxf",
+        "ST377-1:2011-Am1-Am2:7.1/PartitionPackKeyInvalid"
       ],
       "spec": "ST 377-1",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "The header partition pack key has the value of the table",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:partition_pack_keys_have_the_values_of_the_tables",
         "crates/imferno-core/src/package/loading_tests.rs:mxf_swapped_after_the_containment_check_is_not_read",
         "crates/imferno-core/src/package/mod.rs:mxf_validation_warns_invalid_mxf"
       ]
@@ -72303,14 +72715,20 @@
       "clause": "7.2.2",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "not checked: FooterPartition is used to find the footer, not checked against where the footer is",
-      "rules": [],
+      "reason": "checked when the last partition found is the only footer partition; in a file without a footer FooterPartition is not looked at",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:7.1/FooterPartitionOffset"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "FooterPartition of the header partition is the footer's offset or zero",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:footer_partition_is_the_offset_of_the_footer"
+      ]
     },
     {
       "clause": "7.2.2",
@@ -72398,14 +72816,21 @@
       "clause": "7.2.2",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": true,
       "n": 7,
-      "reason": "not checked: no rule compares this partition pack item with the partition's contents",
-      "rules": [],
+      "reason": "whether essence follows is told by walking the KLV items from the end of the header metadata (HeaderByteCount taken as given) to the next partition pack, so index table segments IndexByteCount leaves out do not hide it; a partition whose items cannot be walked that far is not reported",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:7.1/BodySidWithoutEssence",
+        "ST377-1:2011-Am1-Am2:7.1/EssenceWithoutBodySid"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "BodySID of the header partition is zero exactly when it holds no essence",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:body_sid_is_given_exactly_with_essence"
+      ]
     },
     {
       "clause": "7.3",
@@ -72428,14 +72853,21 @@
       "clause": "7.3.1",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "not checked: a pack with another key is not taken for a body partition pack and not reported",
-      "rules": [],
+      "reason": "the Structure Designator, Partition Status and reserved bytes of the body partition packs found are checked; a Partition Status other than 01h-04h and the Generic Stream Partition's 11h (ST 410) is reported as a warning, as §7.1 lets other MXF standards define more values; a pack with another kind byte is not taken for a body partition pack",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:7.1/PartitionPackKeyInvalid",
+        "ST377-1:2011-Am1-Am2:7.3.1/PartitionStatusUnknown"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "The body partition pack key has the value of the table",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:partition_pack_keys_have_the_values_of_the_tables"
+      ]
     },
     {
       "clause": "7.3.1",
@@ -72454,14 +72886,20 @@
       "clause": "7.3.2",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "not checked: FooterPartition of body partition packs is not looked at",
-      "rules": [],
+      "reason": "checked when the last partition found is the only footer partition (Generic Stream partitions left out); in a file without a footer FooterPartition is not looked at",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:7.1/FooterPartitionOffset"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "FooterPartition of a body partition is the footer's offset or zero",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:footer_partition_is_the_offset_of_the_footer"
+      ]
     },
     {
       "clause": "7.3.2",
@@ -72523,14 +72961,21 @@
       "clause": "7.3.2",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": true,
       "n": 6,
-      "reason": "not checked: no rule compares this partition pack item with the partition's contents",
-      "rules": [],
+      "reason": "whether essence follows is told by walking the KLV items from the end of the header metadata (HeaderByteCount taken as given) to the next partition pack, so index table segments IndexByteCount leaves out do not hide it; a partition whose items cannot be walked that far is not reported; Generic Stream partitions are not checked",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:7.1/BodySidWithoutEssence",
+        "ST377-1:2011-Am1-Am2:7.1/EssenceWithoutBodySid"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "BodySID of a body partition is zero exactly when it holds no essence",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:body_sid_is_given_exactly_with_essence"
+      ]
     },
     {
       "clause": "7.4",
@@ -72557,14 +73002,23 @@
       "clause": "7.4.1",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "not checked: a pack with another key is not taken for a footer partition pack; the file is then reported as having no footer, not as having a wrong key",
-      "rules": [],
+      "reason": "the Structure Designator, Partition Status (Closed only) and reserved bytes of the footer partition packs found are checked, an Open footer with header metadata by ST 2067-5; a pack with another kind byte is not taken for a footer partition pack",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:7.1/PartitionPackKeyInvalid",
+        "ST2067-5/FooterNotClosedComplete"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "The footer partition pack key has the value of the table",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence.rs:footer_with_header_metadata_is_closed_complete",
+        "crates/imferno-core/src/mxf/essence.rs:neither_partition_closed_and_complete",
+        "crates/imferno-core/src/mxf/partitions.rs:partition_pack_keys_have_the_values_of_the_tables"
+      ]
     },
     {
       "clause": "7.4.1",
@@ -72583,40 +73037,59 @@
       "clause": "7.4.2",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": false,
       "n": 1,
-      "reason": "not checked: the two items of the footer pack are not compared",
-      "rules": [],
+      "reason": "both items are compared with the offset of the footer partition, which makes them equal; checked when the last partition found is the only footer partition",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:7.1/FooterPartitionOffset",
+        "ST377-1:2011-Am1-Am2:7.1/ThisPartitionOffset"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "FooterPartition of the footer partition pack equals its ThisPartition",
-      "tests": []
+      "testedInEdition": false,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:footer_partition_is_the_offset_of_the_footer"
+      ]
     },
     {
       "clause": "7.4.2",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "not checked: no rule compares this partition pack item with the partition's contents",
-      "rules": [],
+      "reason": "checked on the partition packs imferno finds, through the Random Index Pack or else back from the footer along PreviousPartition; when neither works (no Random Index Pack and no footer found) nothing is checked, and a partition that neither names is not seen",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:7.4.2/FooterPartitionBodyNotZero"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "BodyOffset of the footer partition pack is zero",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:the_footer_has_no_body_sid_or_offset"
+      ]
     },
     {
       "clause": "7.4.2",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": true,
       "n": 3,
-      "reason": "not checked: no rule compares this partition pack item with the partition's contents",
-      "rules": [],
+      "reason": "checked on the partition packs imferno finds, through the Random Index Pack or else back from the footer along PreviousPartition; when neither works (no Random Index Pack and no footer found) nothing is checked, and a partition that neither names is not seen",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:7.4.2/FooterPartitionBodyNotZero"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "BodySID of the footer partition pack is zero",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:the_footer_has_no_body_sid_or_offset"
+      ]
     },
     {
       "clause": "7.4.2",
@@ -72856,7 +73329,7 @@
       "edition": "2011-Am1-Am2",
       "editionExplicit": true,
       "n": 1,
-      "reason": "checked on the header partition pack against OP1a, which IMF requires (ST 2067-2); any other Operational Pattern is reported as not OP1a, and the body and footer partition packs are not compared",
+      "reason": "checked against OP1a, which IMF requires (ST 2067-2): the Operational Pattern of the header partition pack and of every other partition pack found (through the Random Index Pack, else back from the footer) is reported when it is not OP1a, and a body or footer partition pack that names another OP1a UL than the header partition pack (other qualifier, registry designator or reserved byte) is PartitionOperationalPatternMismatch; whether the file really is of the simplest pattern it meets is not read from its contents, as IMF fixes OP1a",
       "rules": [
         "ST2067-2/OperationalPatternNotOP1A"
       ],
@@ -72899,9 +73372,10 @@
       "edition": "2011-Am1-Am2",
       "editionExplicit": true,
       "n": 2,
-      "reason": "IMF files are checked to be labelled OP1a on the header partition pack (ST 2067-2) and to have one Material Package Source Clip and one top-level File Package (ST 2067-5); the body and footer partition packs are not compared",
+      "reason": "IMF files are checked to be labelled OP1a on every partition pack (ST 2067-2), the body and footer partition packs to give the header's UL, and to have one Material Package Source Clip and one top-level File Package (ST 2067-5)",
       "rules": [
         "ST2067-2/OperationalPatternNotOP1A",
+        "ST377-1:2011-Am1-Am2:7.1/PartitionOperationalPatternMismatch",
         "ST2067-5/MaterialPackageSourceClipNotSingle",
         "ST2067-5/ContentStoragePackages"
       ],
@@ -72917,6 +73391,7 @@
         "crates/imferno-core/src/mxf/essence_component.rs:one_essence_container_data_for_the_file_package",
         "crates/imferno-core/src/mxf/essence_component.rs:the_material_package_plays_the_file_package_once",
         "crates/imferno-core/src/mxf/partitions.rs:a_body_or_footer_partition_not_op1a_is_reported",
+        "crates/imferno-core/src/mxf/partitions.rs:partition_packs_name_one_operational_pattern",
         "crates/imferno-core/src/mxf/structural.rs:the_preface_operational_pattern_is_op1a",
         "crates/imferno-core/src/package/mod.rs:mxf_validation_flags_non_op1a"
       ]
@@ -72927,9 +73402,10 @@
       "edition": "2011-Am1-Am2",
       "editionExplicit": true,
       "n": 3,
-      "reason": "checked on the header partition pack against OP1a, which IMF requires (ST 2067-2); any other Operational Pattern is reported as not OP1a, and the body and footer partition packs are not compared",
+      "reason": "checked against OP1a, which IMF requires (ST 2067-2): the Operational Pattern of the header partition pack and of every other partition pack found (through the Random Index Pack, else back from the footer) is reported when it is not OP1a, and a body or footer partition pack that names another OP1a UL than the header partition pack (other qualifier, registry designator or reserved byte) is PartitionOperationalPatternMismatch; whether the file really is of the simplest pattern it meets is not read from its contents, as IMF fixes OP1a",
       "rules": [
-        "ST2067-2/OperationalPatternNotOP1A"
+        "ST2067-2/OperationalPatternNotOP1A",
+        "ST377-1:2011-Am1-Am2:7.1/PartitionOperationalPatternMismatch"
       ],
       "spec": "ST 377-1",
       "status": "Not covered",
@@ -72939,6 +73415,7 @@
       "tests": [
         "crates/imferno-core/src/mxf/essence.rs:validate_mxf_essence_flags_non_op1a_pattern",
         "crates/imferno-core/src/mxf/partitions.rs:a_body_or_footer_partition_not_op1a_is_reported",
+        "crates/imferno-core/src/mxf/partitions.rs:partition_packs_name_one_operational_pattern",
         "crates/imferno-core/src/mxf/structural.rs:the_preface_operational_pattern_is_op1a",
         "crates/imferno-core/src/package/mod.rs:mxf_validation_flags_non_op1a"
       ]
@@ -72949,9 +73426,10 @@
       "edition": "2011-Am1-Am2",
       "editionExplicit": true,
       "n": 4,
-      "reason": "checked on the header partition pack against OP1a, which IMF requires (ST 2067-2); any other Operational Pattern is reported as not OP1a, and the body and footer partition packs are not compared",
+      "reason": "checked against OP1a, which IMF requires (ST 2067-2): the Operational Pattern of the header partition pack and of every other partition pack found (through the Random Index Pack, else back from the footer) is reported when it is not OP1a, and a body or footer partition pack that names another OP1a UL than the header partition pack (other qualifier, registry designator or reserved byte) is PartitionOperationalPatternMismatch; whether the file really is of the simplest pattern it meets is not read from its contents, as IMF fixes OP1a",
       "rules": [
-        "ST2067-2/OperationalPatternNotOP1A"
+        "ST2067-2/OperationalPatternNotOP1A",
+        "ST377-1:2011-Am1-Am2:7.1/PartitionOperationalPatternMismatch"
       ],
       "spec": "ST 377-1",
       "status": "Not covered",
@@ -72961,6 +73439,7 @@
       "tests": [
         "crates/imferno-core/src/mxf/essence.rs:validate_mxf_essence_flags_non_op1a_pattern",
         "crates/imferno-core/src/mxf/partitions.rs:a_body_or_footer_partition_not_op1a_is_reported",
+        "crates/imferno-core/src/mxf/partitions.rs:partition_packs_name_one_operational_pattern",
         "crates/imferno-core/src/mxf/structural.rs:the_preface_operational_pattern_is_op1a",
         "crates/imferno-core/src/package/mod.rs:mxf_validation_flags_non_op1a"
       ]
@@ -73843,10 +74322,11 @@
       "clause": "9.4.3",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
-      "editionExplicit": true,
+      "editionExplicit": false,
       "n": 4,
-      "reason": "an IMF rule (ST 2067-5 EssenceContainerDataStreamIds) checks BodySID and IndexSID are present, non-zero and different; BodySID is not compared with the BodySID of the partition packs",
+      "reason": "compared with the BodySID of the partitions found that hold essence, both ways, when every set gives a BodySID and another IndexSID (ST 2067-5 EssenceContainerDataStreamIds) and the partitions carry one BodySID (ST 2067-5 InterleavedEssenceContainers)",
       "rules": [
+        "ST377-1:2011-Am1-Am2:9.4.3/EssenceContainerDataSidMismatch",
         "ST2067-5/EssenceContainerDataStreamIds"
       ],
       "spec": "ST 377-1",
@@ -73855,7 +74335,8 @@
       "summary": "An Essence Container Data set's BodySID names the partitions holding its essence container",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/essence_component.rs:body_and_index_sids_are_present_and_differ"
+        "crates/imferno-core/src/mxf/essence_component.rs:body_and_index_sids_are_present_and_differ",
+        "crates/imferno-core/src/mxf/partitions.rs:essence_container_data_links_the_stream_ids_used"
       ]
     },
     {
@@ -74444,14 +74925,20 @@
       "clause": "9.5.5",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": true,
       "n": 25,
-      "reason": "not checked: Container Duration is not compared with the essence",
-      "rules": [],
+      "reason": "compared with the edit units the index tables index, for frame-wrapped essence and clip-wrapped PCM audio when the index runs at the track's Edit Rate; empty elements are not looked for, and other essence is not checked",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:9.5.5/ContainerDurationMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Container Duration of a File Descriptor counts the edit units from the first to the last non-empty element of its track",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:st377_1_container_duration_matches_the_index_tables"
+      ]
     },
     {
       "clause": "9.5.5",
@@ -75689,6 +76176,7 @@
       "summary": "The container specification has a registered UL, used in the partition pack, descriptor and Preface",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/essence.rs:body_partition_packs_list_the_essence_container",
         "crates/imferno-core/src/mxf/essence.rs:partition_batch_against_the_descriptor",
         "crates/imferno-core/src/mxf/essence.rs:partition_batch_of_an_encrypted_file",
         "crates/imferno-core/src/mxf/essence.rs:the_one_partition_label_is_the_descriptors",
@@ -76233,14 +76721,20 @@
       "clause": "11.1",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": false,
       "n": 4,
-      "reason": "not checked: the index table segments of one IndexSID are not compared for their BodySID",
-      "rules": [],
+      "reason": "the (IndexSID, BodySID) of every index table segment has to be a pair the Essence Container Data gives, which holds one BodySID per IndexSID in an IMF Track File; checked when the sets give both values",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:6.2.1/EssenceContainerDataIndexSidMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "An index table indexes one essence container",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:essence_container_data_links_the_stream_ids_used"
+      ]
     },
     {
       "clause": "11.1",
@@ -76633,14 +77127,20 @@
       "clause": "11.2.1",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "not checked: an index table segment without IndexSID or BodySID is not reported",
-      "rules": [],
+      "reason": "checked on the partition packs imferno finds, through the Random Index Pack or else back from the footer along PreviousPartition; when neither works (no Random Index Pack and no footer found) nothing is checked, and a partition that neither names is not seen",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:11.2.1/IndexSegmentStreamIdMissing"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Every index table segment gives its IndexSID and the BodySID it indexes",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:index_segments_give_their_stream_ids"
+      ]
     },
     {
       "clause": "11.2.1",
@@ -76789,27 +77289,39 @@
       "clause": "11.2.3",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": true,
       "n": 3,
-      "reason": "not checked: index table segments are read only for the ST 2067-5 checks (which edit units they index, in which partitions, at which edit rate), not against this",
-      "rules": [],
+      "reason": "every segment of a partition is compared with the IndexSID of its partition pack, which makes them equal; checked on the partitions found",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:7.1/PartitionIndexSidMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "All index table segments of one partition have the same IndexSID",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:index_sid_is_that_of_the_segments"
+      ]
     },
     {
       "clause": "11.2.3",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": false,
       "n": 4,
-      "reason": "not checked: index table segments are read only for the ST 2067-5 checks (which edit units they index, in which partitions, at which edit rate), not against this",
-      "rules": [],
+      "reason": "the BodySID of each segment has to be the one the Essence Container Data pairs with its IndexSID; Slice Count and the Delta Entry Array are not compared",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:6.2.1/EssenceContainerDataIndexSidMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "The segments of one IndexSID have the same BodySID, Slice Count and Delta Entry Array",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:essence_container_data_links_the_stream_ids_used"
+      ]
     },
     {
       "clause": "11.2.3",
@@ -77590,14 +78102,21 @@
       "clause": "12.2",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": false,
       "n": 3,
-      "reason": "not checked: the order of the pairs is not compared (a missing partition is RandomIndexPackIncomplete, listed with the previous requirement)",
-      "rules": [],
+      "reason": "the order of the pairs whose offsets are partition packs is checked; a partition is found missing only when the PreviousPartition of a listed partition names it",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:12.2/RandomIndexPackOrder",
+        "ST377-1:2011-Am1-Am2:12.2/RandomIndexPackIncomplete"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "The RIP pairs are in ascending byte offset order, every partition indexed",
-      "tests": []
+      "testedInEdition": false,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:random_index_pack_pairs_are_in_file_order"
+      ]
     },
     {
       "clause": "A",
@@ -82796,14 +83315,20 @@
       "clause": "6.1.3",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "not checked: the footer is found through FooterPartition, the Random Index Pack or a walk of the KLV items, and nothing reports partitions or items after it other than the Random Index Pack",
-      "rules": [],
+      "reason": "a footer partition pack followed by another partition pack is reported, on the partitions found through the Random Index Pack or back from the footer along PreviousPartition; items after the footer partition that are not partition packs are not looked for",
+      "rules": [
+        "ST377-1:2019:6.2.7/FooterPartitionNotLast"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "The File Footer is at the end of the file",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:a_footer_partition_that_is_not_last_is_reported"
+      ]
     },
     {
       "clause": "6.1.3",
@@ -82901,9 +83426,10 @@
       "edition": "2019",
       "editionExplicit": true,
       "n": 2,
-      "reason": "the first partition is checked to be a header partition; a second header partition later in the file is not reported",
+      "reason": "the first partition is checked to be a header partition, and the partitions found through the Random Index Pack or back from the footer along PreviousPartition are checked for a second header partition pack; a partition neither names is not seen",
       "rules": [
-        "ST377-1:2019:6.2.5/NonHeaderFirstPartition"
+        "ST377-1:2019:6.2.5/NonHeaderFirstPartition",
+        "ST377-1:2019:6.2.5/HeaderPartitionNotSingle"
       ],
       "spec": "ST 377-1",
       "status": "Not covered",
@@ -82911,7 +83437,8 @@
       "summary": "The partitions start with one header partition",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/essence.rs:a_file_starting_with_a_body_partition_is_reported"
+        "crates/imferno-core/src/mxf/essence.rs:a_file_starting_with_a_body_partition_is_reported",
+        "crates/imferno-core/src/mxf/partitions.rs:a_second_header_partition_is_reported"
       ]
     },
     {
@@ -82920,10 +83447,11 @@
       "edition": "2019",
       "editionExplicit": false,
       "n": 3,
-      "reason": "checked for Generalized Operational Patterns (ST 2067-5 asks a footer of every IMF Track File and reports it for the other patterns); a Specialized Operational Pattern's own rule on the footer is not looked up",
+      "reason": "checked for Generalized Operational Patterns (ST 2067-5 asks a footer of every IMF Track File and reports it for the other patterns), and a footer partition followed by another partition pack is reported; a Specialized Operational Pattern's own rule on the footer is not looked up",
       "rules": [
         "ST377-1:2019:6.2.7/FooterPartitionMissing",
-        "ST2067-5/FooterPartitionMissing"
+        "ST2067-5/FooterPartitionMissing",
+        "ST377-1:2019:6.2.7/FooterPartitionNotLast"
       ],
       "spec": "ST 377-1",
       "status": "Not covered",
@@ -82932,6 +83460,7 @@
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/mxf/essence.rs:missing_footer_without_a_generalized_op_is_reported",
+        "crates/imferno-core/src/mxf/partitions.rs:a_footer_partition_that_is_not_last_is_reported",
         "crates/imferno-core/tests/mxf_structure.rs:missing_footer_partition_is_reported"
       ]
     },
@@ -82941,9 +83470,10 @@
       "edition": "2019",
       "editionExplicit": true,
       "n": 1,
-      "reason": "ST 2067-5 checks the BodySID of every Essence Container Data set to be present and not 0; the BodySID of partition packs that carry essence is not checked to be non-zero",
+      "reason": "ST 2067-5 checks the BodySID of every Essence Container Data set to be present and not 0, and essence after a partition pack whose BodySID is 0 is reported; partitions that neither the Random Index Pack nor the PreviousPartition chain names are not seen",
       "rules": [
-        "ST2067-5/EssenceContainerDataStreamIds"
+        "ST2067-5/EssenceContainerDataStreamIds",
+        "ST377-1:2019:7.1/EssenceWithoutBodySid"
       ],
       "spec": "ST 377-1",
       "status": "Not covered",
@@ -82951,7 +83481,8 @@
       "summary": "Each Essence Container has a non-zero BodySID",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/essence_component.rs:body_and_index_sids_are_present_and_differ"
+        "crates/imferno-core/src/mxf/essence_component.rs:body_and_index_sids_are_present_and_differ",
+        "crates/imferno-core/src/mxf/partitions.rs:body_sid_is_given_exactly_with_essence"
       ]
     },
     {
@@ -83047,11 +83578,12 @@
       "clause": "6.2.1",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
-      "editionExplicit": true,
+      "editionExplicit": false,
       "n": 7,
-      "reason": "ST 2067-5 checks the IndexSID of every Essence Container Data set to be present and not 0; the IndexSID of partition packs and index table segments is not checked to be non-zero",
+      "reason": "ST 2067-5 checks the IndexSID of every Essence Container Data set to be present and not 0, and the IndexSID of each index table segment is compared with the sets' (so a segment with IndexSID 0 is reported when every set gives a BodySID and another IndexSID); partitions not found are not seen",
       "rules": [
-        "ST2067-5/EssenceContainerDataStreamIds"
+        "ST2067-5/EssenceContainerDataStreamIds",
+        "ST377-1:2019:6.2.1/EssenceContainerDataIndexSidMismatch"
       ],
       "spec": "ST 377-1",
       "status": "Not covered",
@@ -83059,7 +83591,8 @@
       "summary": "Each index table has a non-zero IndexSID",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/essence_component.rs:body_and_index_sids_are_present_and_differ"
+        "crates/imferno-core/src/mxf/essence_component.rs:body_and_index_sids_are_present_and_differ",
+        "crates/imferno-core/src/mxf/partitions.rs:essence_container_data_links_the_stream_ids_used"
       ]
     },
     {
@@ -83118,14 +83651,22 @@
       "clause": "6.2.1",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 12,
-      "reason": "not checked: the IndexSIDs of the segments in a partition are not compared with each other or with the partition pack's",
-      "rules": [],
+      "reason": "every segment of a partition is compared with the IndexSID of its partition pack, which makes them equal; checked on the partitions found through the Random Index Pack or back from the footer along PreviousPartition, segments without an IndexSID item reported on their own",
+      "rules": [
+        "ST377-1:2019:7.1/PartitionIndexSidMismatch",
+        "ST377-1:2019:11.2.1/IndexSegmentStreamIdMissing"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "All index table segments in one partition carry the same IndexSID",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:index_segments_give_their_stream_ids",
+        "crates/imferno-core/src/mxf/partitions.rs:index_sid_is_that_of_the_segments"
+      ]
     },
     {
       "clause": "6.2.1",
@@ -83144,14 +83685,20 @@
       "clause": "6.2.1",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": false,
       "n": 14,
-      "reason": "not checked: the IndexSID of the Essence Container Data set is not compared with the IndexSID of the partitions that index its BodySID (ST 2067-5 only checks it present, non-zero and unlike the BodySID)",
-      "rules": [],
+      "reason": "the (IndexSID, BodySID) of each index table segment is compared with the pairs the Essence Container Data sets give, when every set gives a BodySID and another IndexSID and the essence partitions carry one BodySID (ST 2067-5 reports the other cases)",
+      "rules": [
+        "ST377-1:2019:6.2.1/EssenceContainerDataIndexSidMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "The Essence Container Data set links an IndexSID to a BodySID",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:essence_container_data_links_the_stream_ids_used"
+      ]
     },
     {
       "clause": "6.2.1",
@@ -83345,14 +83892,20 @@
       "clause": "6.2.1",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 26,
-      "reason": "not checked: the footer is found through FooterPartition, the Random Index Pack or a walk of the KLV items, and nothing reports partitions or items after it other than the Random Index Pack",
-      "rules": [],
+      "reason": "a footer partition pack followed by another partition pack is reported, on the partitions found through the Random Index Pack or back from the footer; items after the footer partition that are not partition packs are not looked for",
+      "rules": [
+        "ST377-1:2019:6.2.7/FooterPartitionNotLast"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "The footer partition, when present, is at the end of the file",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:a_footer_partition_that_is_not_last_is_reported"
+      ]
     },
     {
       "clause": "6.2.1",
@@ -83629,14 +84182,20 @@
       "clause": "6.2.5",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "not checked: the partitions found are not checked for a second header partition pack",
-      "rules": [],
+      "reason": "checked on the partition packs imferno finds, through the Random Index Pack or else back from the footer along PreviousPartition; when neither works (no Random Index Pack and no footer found) nothing is checked, and a partition that neither names is not seen",
+      "rules": [
+        "ST377-1:2019:6.2.5/HeaderPartitionNotSingle"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "A file has one header partition only",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:a_second_header_partition_is_reported"
+      ]
     },
     {
       "clause": "6.2.6",
@@ -83655,40 +84214,58 @@
       "clause": "6.2.6",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "not checked: whether each essence partition starts and ends on an edit unit boundary (from the index tables or the essence) is not checked",
-      "rules": [],
+      "reason": "checked for frame-wrapped essence with Index Entries: the BodyOffset of each essence partition has to be the Stream Offset of an indexed edit unit; constant bit rate and clip-wrapped essence are not checked",
+      "rules": [
+        "ST377-1:2019:6.2.6/BodyPartitionNotOnEditUnit"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Essence in body partitions starts and ends on edit unit boundaries",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:essence_partitions_start_on_an_edit_unit"
+      ]
     },
     {
       "clause": "6.2.7",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "not checked: the footer is found through FooterPartition, the Random Index Pack or a walk of the KLV items, and nothing reports partitions or items after it other than the Random Index Pack",
-      "rules": [],
+      "reason": "checked on the partition packs imferno finds, through the Random Index Pack or else back from the footer along PreviousPartition; when neither works (no Random Index Pack and no footer found) nothing is checked, and a partition that neither names is not seen",
+      "rules": [
+        "ST377-1:2019:6.2.7/FooterPartitionNotLast"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "The footer partition, when present, is the last partition",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:a_footer_partition_that_is_not_last_is_reported"
+      ]
     },
     {
       "clause": "6.2.7",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "not checked: the partitions found are not checked for a second footer partition pack",
-      "rules": [],
+      "reason": "a second footer partition makes the first one not the last partition, which is reported; checked on the partitions found through the Random Index Pack or back from the footer along PreviousPartition",
+      "rules": [
+        "ST377-1:2019:6.2.7/FooterPartitionNotLast"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "A file has at most one footer partition",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:a_footer_partition_that_is_not_last_is_reported"
+      ]
     },
     {
       "clause": "6.2.7",
@@ -83696,8 +84273,9 @@
       "edition": "2019",
       "editionExplicit": true,
       "n": 3,
-      "reason": "ST 2067-5 checks a footer with header metadata to be Closed and Complete, and the header or footer to be Closed and Complete; a footer without header metadata marked Open is not reported",
+      "reason": "checked on the footer partition pack found (through the Random Index Pack, else back from the footer along PreviousPartition): an Open footer without header metadata is PartitionPackKeyInvalid (Table 8 lists the Closed values only), one with header metadata ST 2067-5 FooterNotClosedComplete; a footer partition imferno does not find is not checked",
       "rules": [
+        "ST377-1:2019:7.1/PartitionPackKeyInvalid",
         "ST2067-5/FooterNotClosedComplete",
         "ST2067-5/NotClosedComplete"
       ],
@@ -83708,7 +84286,8 @@
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/mxf/essence.rs:footer_with_header_metadata_is_closed_complete",
-        "crates/imferno-core/src/mxf/essence.rs:neither_partition_closed_and_complete"
+        "crates/imferno-core/src/mxf/essence.rs:neither_partition_closed_and_complete",
+        "crates/imferno-core/src/mxf/partitions.rs:partition_pack_keys_have_the_values_of_the_tables"
       ]
     },
     {
@@ -83775,14 +84354,21 @@
       "clause": "6.2.7",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 8,
-      "reason": "not checked: the FooterPartition of Closed partition packs is not compared with the offset of the footer found",
-      "rules": [],
+      "reason": "checked when the last partition found is the only footer partition; a Closed header or body partition pack giving 0 is reported as a warning, as 7.2.2 and 7.3.2 of this text allow 0; Generic Stream partitions are not checked",
+      "rules": [
+        "ST377-1:2019:6.2.7/ClosedPartitionFooterPartitionZero",
+        "ST377-1:2019:7.1/FooterPartitionOffset"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Every Closed partition pack gives the footer's offset in a non-zero FooterPartition",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:footer_partition_is_the_offset_of_the_footer"
+      ]
     },
     {
       "clause": "6.3.1",
@@ -84599,40 +85185,60 @@
       "clause": "7.1",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 3,
-      "reason": "not checked: no rule compares this partition pack item with the partition's contents",
-      "rules": [],
+      "reason": "checked on the header partition pack; the other partition packs found are compared with it",
+      "rules": [
+        "ST377-1:2019:7.1/PartitionMajorVersion",
+        "ST377-1:2019:7.1/PartitionVersionMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Major Version is 0001h",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:partition_pack_versions_are_1_3_in_every_pack"
+      ]
     },
     {
       "clause": "7.1",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 4,
-      "reason": "not checked: no rule compares this partition pack item with the partition's contents",
-      "rules": [],
+      "reason": "checked on the header partition pack (as a warning: a rewritten 2004 file may keep 0002h, and whether it was rewritten is not in the file); the other partition packs found are compared with it",
+      "rules": [
+        "ST377-1:2019:7.1/PartitionMinorVersion",
+        "ST377-1:2019:7.1/PartitionVersionMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Minor Version is 0003h",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:partition_pack_versions_are_1_3_in_every_pack"
+      ]
     },
     {
       "clause": "7.1",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 5,
-      "reason": "not checked: the versions of the partition packs are not compared",
-      "rules": [],
+      "reason": "checked on the partition packs imferno finds, through the Random Index Pack or else back from the footer along PreviousPartition; when neither works (no Random Index Pack and no footer found) nothing is checked, and a partition that neither names is not seen",
+      "rules": [
+        "ST377-1:2019:7.1/PartitionVersionMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Major and Minor Version are the same in every partition pack of the file",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:partition_pack_versions_are_1_3_in_every_pack"
+      ]
     },
     {
       "clause": "7.1",
@@ -84710,14 +85316,20 @@
       "clause": "7.1",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 10,
-      "reason": "not checked: FooterPartition is used to find the footer, not checked against where the footer is",
-      "rules": [],
+      "reason": "checked when the last partition found (through the Random Index Pack or back from the footer) is the only footer partition, by the rules of 7.2.2, 7.3.2 and 7.4.2 of each edition; Generic Stream partition packs are not checked, nor a file without a footer",
+      "rules": [
+        "ST377-1:2019:7.1/FooterPartitionOffset"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "FooterPartition gives the byte offset of the footer partition",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:footer_partition_is_the_offset_of_the_footer"
+      ]
     },
     {
       "clause": "7.1",
@@ -84801,53 +85413,81 @@
       "clause": "7.1",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": false,
       "n": 17,
-      "reason": "not checked: IndexSID is not compared with the IndexSID of the segments or of the Essence Container Data",
-      "rules": [],
+      "reason": "compared with the IndexSID of the segments the partition holds (by its IndexByteCount), and that with the Essence Container Data; partitions not found are not seen",
+      "rules": [
+        "ST377-1:2019:7.1/PartitionIndexSidMismatch",
+        "ST377-1:2019:6.2.1/EssenceContainerDataIndexSidMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "IndexSID gives the stream ID of the partition's index table segments",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:essence_container_data_links_the_stream_ids_used",
+        "crates/imferno-core/src/mxf/partitions.rs:index_sid_is_that_of_the_segments"
+      ]
     },
     {
       "clause": "7.1",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 18,
-      "reason": "not checked: no rule compares this partition pack item with the partition's contents",
-      "rules": [],
+      "reason": "checked on the partitions found, IndexByteCount taken as given: segments it leaves out are not looked for",
+      "rules": [
+        "ST377-1:2019:7.1/PartitionIndexSidMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "IndexSID is zero when the partition has no index table segments",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:index_sid_is_that_of_the_segments"
+      ]
     },
     {
       "clause": "7.1",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 19,
-      "reason": "not checked: BodyOffset is read to match index segments to essence partitions, not checked against the essence before it",
-      "rules": [],
+      "reason": "checked per BodySID on the essence partitions found: the first gives 0, each next one the offset of the one before plus its essence bytes; not checked where the KLV items cannot be walked",
+      "rules": [
+        "ST377-1:2019:7.1/BodyOffsetDiscontinuous"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "BodyOffset gives the offset of the partition's essence within its essence container",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:body_offset_follows_the_essence_before_it",
+        "crates/imferno-core/src/mxf/partitions.rs:index_segments_past_index_byte_count_do_not_hide_essence"
+      ]
     },
     {
       "clause": "7.1",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 20,
-      "reason": "not checked: BodyOffset is not checked against the essence before it",
-      "rules": [],
+      "reason": "KLV Fill between essence elements is counted; KLV Fill at the end of a partition is accepted counted or not, as the text does not settle whether it belongs to the container",
+      "rules": [
+        "ST377-1:2019:7.1/BodyOffsetDiscontinuous"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "BodyOffset counts the KLV Fill items that belong to the essence container",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:body_offset_follows_the_essence_before_it",
+        "crates/imferno-core/src/mxf/partitions.rs:index_segments_past_index_byte_count_do_not_hide_essence"
+      ]
     },
     {
       "clause": "7.1",
@@ -84866,27 +85506,43 @@
       "clause": "7.1",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": false,
       "n": 22,
-      "reason": "not checked: BodySID is not compared with the BodySID of the Essence Container Data",
-      "rules": [],
+      "reason": "a partition holding essence has to give a BodySID, and that BodySID has to be the one the Essence Container Data gives; which container the essence belongs to is not read from the essence",
+      "rules": [
+        "ST377-1:2019:7.1/EssenceWithoutBodySid",
+        "ST377-1:2019:9.4.3/EssenceContainerDataSidMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "BodySID gives the stream ID of the essence container in the partition",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:body_sid_is_given_exactly_with_essence",
+        "crates/imferno-core/src/mxf/partitions.rs:essence_container_data_links_the_stream_ids_used"
+      ]
     },
     {
       "clause": "7.1",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 23,
-      "reason": "not checked: no rule compares this partition pack item with the partition's contents",
-      "rules": [],
+      "reason": "checked on the header and body partitions found (Generic Stream partitions left out); whether essence follows is told by walking the KLV items from the end of the header metadata (HeaderByteCount taken as given) to the next partition pack, so index table segments IndexByteCount leaves out do not hide it; a partition whose items cannot be walked that far is not reported; the footer's is FooterPartitionBodyNotZero",
+      "rules": [
+        "ST377-1:2019:7.1/BodySidWithoutEssence",
+        "ST377-1:2019:7.4.2/FooterPartitionBodyNotZero"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "BodySID is zero when the partition has no essence container data",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:body_sid_is_given_exactly_with_essence",
+        "crates/imferno-core/src/mxf/partitions.rs:the_footer_has_no_body_sid_or_offset"
+      ]
     },
     {
       "clause": "7.1",
@@ -84894,9 +85550,10 @@
       "edition": "2019",
       "editionExplicit": true,
       "n": 24,
-      "reason": "checked on the header partition pack against OP1a, which IMF requires (ST 2067-2); any other Operational Pattern is reported as not OP1a, and the body and footer partition packs are not compared",
+      "reason": "every partition pack is checked against OP1a, which IMF requires (ST 2067-2), and the body and footer partition packs against the header partition pack's UL; the UL is not compared with the Preface",
       "rules": [
-        "ST2067-2/OperationalPatternNotOP1A"
+        "ST2067-2/OperationalPatternNotOP1A",
+        "ST377-1:2019:7.1/PartitionOperationalPatternMismatch"
       ],
       "spec": "ST 377-1",
       "status": "Not covered",
@@ -84906,6 +85563,7 @@
       "tests": [
         "crates/imferno-core/src/mxf/essence.rs:validate_mxf_essence_flags_non_op1a_pattern",
         "crates/imferno-core/src/mxf/partitions.rs:a_body_or_footer_partition_not_op1a_is_reported",
+        "crates/imferno-core/src/mxf/partitions.rs:partition_packs_name_one_operational_pattern",
         "crates/imferno-core/src/mxf/structural.rs:the_preface_operational_pattern_is_op1a",
         "crates/imferno-core/src/package/mod.rs:mxf_validation_flags_non_op1a"
       ]
@@ -84916,7 +85574,7 @@
       "edition": "2019",
       "editionExplicit": true,
       "n": 25,
-      "reason": "checked on the header and footer partition packs: the File Descriptors' containers have to be in the batch, and for IMF one label naming the container used (ST 2067-5); body partition packs are not compared",
+      "reason": "checked on the header, body and footer partition packs: the File Descriptors' containers have to be in the batch, and for IMF one label naming the container used (ST 2067-5, header and footer)",
       "rules": [
         "ST377-1:2019:7.1/PartitionEssenceContainersIncomplete",
         "ST2067-5/EssenceContainerLabelMismatch"
@@ -84927,6 +85585,7 @@
       "summary": "EssenceContainers is a batch of ULs naming every essence container the file uses",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/essence.rs:body_partition_packs_list_the_essence_container",
         "crates/imferno-core/src/mxf/essence.rs:partition_batch_against_the_descriptor",
         "crates/imferno-core/src/mxf/essence.rs:partition_batch_of_an_encrypted_file",
         "crates/imferno-core/src/mxf/essence.rs:the_one_partition_label_is_the_descriptors",
@@ -84949,7 +85608,7 @@
       "edition": "2019",
       "editionExplicit": false,
       "n": 26,
-      "reason": "checked on the header and footer partition packs (an empty batch is reported as NoEssenceContainers, a Warning); body partition packs are not compared",
+      "reason": "checked on the header, body and footer partition packs (an empty header batch is reported as NoEssenceContainers, a Warning); a label the file does not use is checked by ST 2067-5 on the header and footer only",
       "rules": [
         "ST377-1:2019:7.1/PartitionEssenceContainersIncomplete",
         "ST377-1:2019:7.1/NoEssenceContainers"
@@ -84960,6 +85619,7 @@
       "summary": "In a Closed partition the EssenceContainers values are complete and correct",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/essence.rs:body_partition_packs_list_the_essence_container",
         "crates/imferno-core/src/package/loading_tests.rs:mxf_without_essence_containers_is_reported",
         "crates/imferno-core/tests/mxf_structure.rs:partition_batch_missing_descriptor_container_is_reported",
         "crates/imferno-core/tests/plugin_track_files.rs:isxd_track_file_with_another_descriptor_ul",
@@ -84971,9 +85631,9 @@
       "clause": "7.1",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 27,
-      "reason": "checked on the header and footer partition packs; body partition packs are not compared",
+      "reason": "checked on the header, body and footer partition packs for the File Descriptors' labels; a label the file does not use is not reported here",
       "rules": [
         "ST377-1:2019:7.1/OpenPartitionEssenceContainersIncomplete"
       ],
@@ -84981,8 +85641,10 @@
       "status": "Not covered",
       "strength": "should",
       "summary": "In an Open partition the EssenceContainers values are complete and correct",
-      "testedInEdition": false,
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence.rs:body_partition_packs_list_the_essence_container"
+      ]
     },
     {
       "clause": "7.1",
@@ -84990,7 +85652,7 @@
       "edition": "2019",
       "editionExplicit": true,
       "n": 28,
-      "reason": "checked on the header and footer partition packs against the File Descriptors without Locators of the top-level File Packages; body partition packs are not compared",
+      "reason": "checked on the header, body and footer partition packs found against the File Descriptors without Locators of the top-level File Packages; in an encrypted Track File the batch is not compared",
       "rules": [
         "ST377-1:2019:7.1/PartitionEssenceContainersIncomplete"
       ],
@@ -85000,6 +85662,7 @@
       "summary": "The batch holds every Essence Container value of the File Descriptors of top-level File Packages of internal essence",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/essence.rs:body_partition_packs_list_the_essence_container",
         "crates/imferno-core/tests/mxf_structure.rs:partition_batch_missing_descriptor_container_is_reported",
         "crates/imferno-core/tests/plugin_track_files.rs:isxd_track_file_with_another_descriptor_ul",
         "crates/imferno-core/tests/plugin_track_files.rs:isxd_track_file_with_another_essence_container_ul",
@@ -85033,16 +85696,17 @@
       "edition": "2019",
       "editionExplicit": false,
       "n": 1,
-      "reason": "a file that does not start with a partition pack key is reported (NotMxf); a key with a byte the table does not allow (byte 15 outside 01h-04h) is not reported as such",
       "rules": [
-        "ST377-1:2019:6.1.1/NotMxf"
+        "ST377-1:2019:6.1.1/NotMxf",
+        "ST377-1:2019:7.1/PartitionPackKeyInvalid"
       ],
       "spec": "ST 377-1",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "The header partition pack key has the value of the table",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:partition_pack_keys_have_the_values_of_the_tables",
         "crates/imferno-core/src/package/loading_tests.rs:mxf_swapped_after_the_containment_check_is_not_read",
         "crates/imferno-core/src/package/mod.rs:mxf_validation_warns_invalid_mxf"
       ]
@@ -85064,14 +85728,20 @@
       "clause": "7.2.2",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "not checked: FooterPartition is used to find the footer, not checked against where the footer is",
-      "rules": [],
+      "reason": "checked when the last partition found is the only footer partition; in a file without a footer FooterPartition is not looked at",
+      "rules": [
+        "ST377-1:2019:7.1/FooterPartitionOffset"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "FooterPartition of the header partition is the footer's offset or zero",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:footer_partition_is_the_offset_of_the_footer"
+      ]
     },
     {
       "clause": "7.2.2",
@@ -85161,14 +85831,21 @@
       "clause": "7.2.2",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 7,
-      "reason": "not checked: no rule compares this partition pack item with the partition's contents",
-      "rules": [],
+      "reason": "whether essence follows is told by walking the KLV items from the end of the header metadata (HeaderByteCount taken as given) to the next partition pack, so index table segments IndexByteCount leaves out do not hide it; a partition whose items cannot be walked that far is not reported",
+      "rules": [
+        "ST377-1:2019:7.1/BodySidWithoutEssence",
+        "ST377-1:2019:7.1/EssenceWithoutBodySid"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "BodySID of the header partition is zero exactly when it holds no essence",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:body_sid_is_given_exactly_with_essence"
+      ]
     },
     {
       "clause": "7.3",
@@ -85193,14 +85870,21 @@
       "clause": "7.3.1",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "not checked: a pack with another key is not taken for a body partition pack and not reported",
-      "rules": [],
+      "reason": "the Structure Designator, Partition Status and reserved bytes of the body partition packs found are checked; a Partition Status other than 01h-04h and the Generic Stream Partition's 11h (ST 410) is reported as a warning, as §7.1 lets other MXF standards define more values; a pack with another kind byte is not taken for a body partition pack",
+      "rules": [
+        "ST377-1:2019:7.1/PartitionPackKeyInvalid",
+        "ST377-1:2019:7.3.1/PartitionStatusUnknown"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "The body partition pack key has the value of the table",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:partition_pack_keys_have_the_values_of_the_tables"
+      ]
     },
     {
       "clause": "7.3.1",
@@ -85219,14 +85903,20 @@
       "clause": "7.3.2",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "not checked: FooterPartition of body partition packs is not looked at",
-      "rules": [],
+      "reason": "checked when the last partition found is the only footer partition (Generic Stream partitions left out); in a file without a footer FooterPartition is not looked at",
+      "rules": [
+        "ST377-1:2019:7.1/FooterPartitionOffset"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "FooterPartition of a body partition is the footer's offset or zero",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:footer_partition_is_the_offset_of_the_footer"
+      ]
     },
     {
       "clause": "7.3.2",
@@ -85290,14 +85980,21 @@
       "clause": "7.3.2",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 6,
-      "reason": "not checked: no rule compares this partition pack item with the partition's contents",
-      "rules": [],
+      "reason": "whether essence follows is told by walking the KLV items from the end of the header metadata (HeaderByteCount taken as given) to the next partition pack, so index table segments IndexByteCount leaves out do not hide it; a partition whose items cannot be walked that far is not reported; Generic Stream partitions are not checked",
+      "rules": [
+        "ST377-1:2019:7.1/BodySidWithoutEssence",
+        "ST377-1:2019:7.1/EssenceWithoutBodySid"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "BodySID of a body partition is zero exactly when it holds no essence",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:body_sid_is_given_exactly_with_essence"
+      ]
     },
     {
       "clause": "7.4",
@@ -85324,14 +86021,23 @@
       "clause": "7.4.1",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "not checked: a pack with another key is not taken for a footer partition pack; the file is then reported as having no footer, not as having a wrong key",
-      "rules": [],
+      "reason": "the Structure Designator, Partition Status (Closed only) and reserved bytes of the footer partition packs found are checked, an Open footer with header metadata by ST 2067-5; a pack with another kind byte is not taken for a footer partition pack",
+      "rules": [
+        "ST377-1:2019:7.1/PartitionPackKeyInvalid",
+        "ST2067-5/FooterNotClosedComplete"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "The footer partition pack key has the value of the table",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence.rs:footer_with_header_metadata_is_closed_complete",
+        "crates/imferno-core/src/mxf/essence.rs:neither_partition_closed_and_complete",
+        "crates/imferno-core/src/mxf/partitions.rs:partition_pack_keys_have_the_values_of_the_tables"
+      ]
     },
     {
       "clause": "7.4.1",
@@ -85350,40 +86056,61 @@
       "clause": "7.4.2",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "not checked: the two items of the footer pack are not compared",
-      "rules": [],
+      "reason": "both items are compared with the offset of the footer partition, which makes them equal; checked when the last partition found is the only footer partition",
+      "rules": [
+        "ST377-1:2019:7.1/FooterPartitionOffset",
+        "ST377-1:2019:7.1/ThisPartitionOffset"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "FooterPartition of the footer partition pack equals its ThisPartition",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:footer_partition_is_the_offset_of_the_footer",
+        "crates/imferno-core/src/mxf/partitions.rs:random_index_pack_offsets_are_partition_packs",
+        "crates/imferno-core/src/mxf/partitions.rs:this_partition_is_the_offset_of_the_partition"
+      ]
     },
     {
       "clause": "7.4.2",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "not checked: no rule compares this partition pack item with the partition's contents",
-      "rules": [],
+      "reason": "checked on the partition packs imferno finds, through the Random Index Pack or else back from the footer along PreviousPartition; when neither works (no Random Index Pack and no footer found) nothing is checked, and a partition that neither names is not seen",
+      "rules": [
+        "ST377-1:2019:7.4.2/FooterPartitionBodyNotZero"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "BodyOffset of the footer partition pack is zero",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:the_footer_has_no_body_sid_or_offset"
+      ]
     },
     {
       "clause": "7.4.2",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 3,
-      "reason": "not checked: no rule compares this partition pack item with the partition's contents",
-      "rules": [],
+      "reason": "checked on the partition packs imferno finds, through the Random Index Pack or else back from the footer along PreviousPartition; when neither works (no Random Index Pack and no footer found) nothing is checked, and a partition that neither names is not seen",
+      "rules": [
+        "ST377-1:2019:7.4.2/FooterPartitionBodyNotZero"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "BodySID of the footer partition pack is zero",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:the_footer_has_no_body_sid_or_offset"
+      ]
     },
     {
       "clause": "7.4.2",
@@ -85625,7 +86352,7 @@
       "edition": "2019",
       "editionExplicit": true,
       "n": 1,
-      "reason": "checked on the header partition pack against OP1a, which IMF requires (ST 2067-2); any other Operational Pattern is reported as not OP1a, and the body and footer partition packs are not compared",
+      "reason": "checked against OP1a, which IMF requires (ST 2067-2): the Operational Pattern of the header partition pack and of every other partition pack found (through the Random Index Pack, else back from the footer) is reported when it is not OP1a, and a body or footer partition pack that names another OP1a UL than the header partition pack (other qualifier, registry designator or reserved byte) is PartitionOperationalPatternMismatch; whether the file really is of the simplest pattern it meets is not read from its contents, as IMF fixes OP1a",
       "rules": [
         "ST2067-2/OperationalPatternNotOP1A"
       ],
@@ -85668,9 +86395,10 @@
       "edition": "2019",
       "editionExplicit": true,
       "n": 2,
-      "reason": "IMF files are checked to be labelled OP1a on the header partition pack (ST 2067-2) and to have one Material Package Source Clip and one top-level File Package (ST 2067-5); the body and footer partition packs are not compared",
+      "reason": "IMF files are checked to be labelled OP1a on every partition pack (ST 2067-2), the body and footer partition packs to give the header's UL, and to have one Material Package Source Clip and one top-level File Package (ST 2067-5)",
       "rules": [
         "ST2067-2/OperationalPatternNotOP1A",
+        "ST377-1:2019:7.1/PartitionOperationalPatternMismatch",
         "ST2067-5/MaterialPackageSourceClipNotSingle",
         "ST2067-5/ContentStoragePackages"
       ],
@@ -85686,6 +86414,7 @@
         "crates/imferno-core/src/mxf/essence_component.rs:one_essence_container_data_for_the_file_package",
         "crates/imferno-core/src/mxf/essence_component.rs:the_material_package_plays_the_file_package_once",
         "crates/imferno-core/src/mxf/partitions.rs:a_body_or_footer_partition_not_op1a_is_reported",
+        "crates/imferno-core/src/mxf/partitions.rs:partition_packs_name_one_operational_pattern",
         "crates/imferno-core/src/mxf/structural.rs:the_preface_operational_pattern_is_op1a",
         "crates/imferno-core/src/package/mod.rs:mxf_validation_flags_non_op1a"
       ]
@@ -85696,9 +86425,10 @@
       "edition": "2019",
       "editionExplicit": true,
       "n": 3,
-      "reason": "checked on the header partition pack against OP1a, which IMF requires (ST 2067-2); any other Operational Pattern is reported as not OP1a, and the body and footer partition packs are not compared",
+      "reason": "checked against OP1a, which IMF requires (ST 2067-2): the Operational Pattern of the header partition pack and of every other partition pack found (through the Random Index Pack, else back from the footer) is reported when it is not OP1a, and a body or footer partition pack that names another OP1a UL than the header partition pack (other qualifier, registry designator or reserved byte) is PartitionOperationalPatternMismatch; whether the file really is of the simplest pattern it meets is not read from its contents, as IMF fixes OP1a",
       "rules": [
-        "ST2067-2/OperationalPatternNotOP1A"
+        "ST2067-2/OperationalPatternNotOP1A",
+        "ST377-1:2019:7.1/PartitionOperationalPatternMismatch"
       ],
       "spec": "ST 377-1",
       "status": "Not covered",
@@ -85708,6 +86438,7 @@
       "tests": [
         "crates/imferno-core/src/mxf/essence.rs:validate_mxf_essence_flags_non_op1a_pattern",
         "crates/imferno-core/src/mxf/partitions.rs:a_body_or_footer_partition_not_op1a_is_reported",
+        "crates/imferno-core/src/mxf/partitions.rs:partition_packs_name_one_operational_pattern",
         "crates/imferno-core/src/mxf/structural.rs:the_preface_operational_pattern_is_op1a",
         "crates/imferno-core/src/package/mod.rs:mxf_validation_flags_non_op1a"
       ]
@@ -85718,9 +86449,10 @@
       "edition": "2019",
       "editionExplicit": true,
       "n": 4,
-      "reason": "checked on the header partition pack against OP1a, which IMF requires (ST 2067-2); any other Operational Pattern is reported as not OP1a, and the body and footer partition packs are not compared",
+      "reason": "checked against OP1a, which IMF requires (ST 2067-2): the Operational Pattern of the header partition pack and of every other partition pack found (through the Random Index Pack, else back from the footer) is reported when it is not OP1a, and a body or footer partition pack that names another OP1a UL than the header partition pack (other qualifier, registry designator or reserved byte) is PartitionOperationalPatternMismatch; whether the file really is of the simplest pattern it meets is not read from its contents, as IMF fixes OP1a",
       "rules": [
-        "ST2067-2/OperationalPatternNotOP1A"
+        "ST2067-2/OperationalPatternNotOP1A",
+        "ST377-1:2019:7.1/PartitionOperationalPatternMismatch"
       ],
       "spec": "ST 377-1",
       "status": "Not covered",
@@ -85730,6 +86462,7 @@
       "tests": [
         "crates/imferno-core/src/mxf/essence.rs:validate_mxf_essence_flags_non_op1a_pattern",
         "crates/imferno-core/src/mxf/partitions.rs:a_body_or_footer_partition_not_op1a_is_reported",
+        "crates/imferno-core/src/mxf/partitions.rs:partition_packs_name_one_operational_pattern",
         "crates/imferno-core/src/mxf/structural.rs:the_preface_operational_pattern_is_op1a",
         "crates/imferno-core/src/package/mod.rs:mxf_validation_flags_non_op1a"
       ]
@@ -86619,10 +87352,11 @@
       "clause": "9.4.3",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
-      "editionExplicit": true,
+      "editionExplicit": false,
       "n": 4,
-      "reason": "an IMF rule (ST 2067-5 EssenceContainerDataStreamIds) checks BodySID and IndexSID are present, non-zero and different; BodySID is not compared with the BodySID of the partition packs",
+      "reason": "compared with the BodySID of the partitions found that hold essence, both ways, when every set gives a BodySID and another IndexSID (ST 2067-5 EssenceContainerDataStreamIds) and the partitions carry one BodySID (ST 2067-5 InterleavedEssenceContainers)",
       "rules": [
+        "ST377-1:2019:9.4.3/EssenceContainerDataSidMismatch",
         "ST2067-5/EssenceContainerDataStreamIds"
       ],
       "spec": "ST 377-1",
@@ -86631,7 +87365,8 @@
       "summary": "An Essence Container Data set's BodySID names the partitions holding its essence container",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/essence_component.rs:body_and_index_sids_are_present_and_differ"
+        "crates/imferno-core/src/mxf/essence_component.rs:body_and_index_sids_are_present_and_differ",
+        "crates/imferno-core/src/mxf/partitions.rs:essence_container_data_links_the_stream_ids_used"
       ]
     },
     {
@@ -87227,14 +87962,20 @@
       "clause": "9.5.5",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 25,
-      "reason": "not checked: Container Duration is not compared with the essence",
-      "rules": [],
+      "reason": "compared with the edit units the index tables index, for frame-wrapped essence and clip-wrapped PCM audio when the index runs at the track's Edit Rate; empty elements are not looked for, and other essence is not checked",
+      "rules": [
+        "ST377-1:2019:9.5.5/ContainerDurationMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Container Duration of a File Descriptor counts the edit units from the first to the last non-empty element of its track",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:st377_1_container_duration_matches_the_index_tables"
+      ]
     },
     {
       "clause": "9.5.5",
@@ -88481,6 +89222,7 @@
       "summary": "The container specification has a registered UL, used in the partition pack, descriptor and Preface",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/essence.rs:body_partition_packs_list_the_essence_container",
         "crates/imferno-core/src/mxf/essence.rs:partition_batch_against_the_descriptor",
         "crates/imferno-core/src/mxf/essence.rs:partition_batch_of_an_encrypted_file",
         "crates/imferno-core/src/mxf/essence.rs:the_one_partition_label_is_the_descriptors",
@@ -89025,14 +89767,20 @@
       "clause": "11.1",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": false,
       "n": 4,
-      "reason": "not checked: the index table segments of one IndexSID are not compared for their BodySID",
-      "rules": [],
+      "reason": "the (IndexSID, BodySID) of every index table segment has to be a pair the Essence Container Data gives, which holds one BodySID per IndexSID in an IMF Track File; checked when the sets give both values",
+      "rules": [
+        "ST377-1:2019:6.2.1/EssenceContainerDataIndexSidMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "An index table indexes one essence container",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:essence_container_data_links_the_stream_ids_used"
+      ]
     },
     {
       "clause": "11.1",
@@ -89425,14 +90173,20 @@
       "clause": "11.2.1",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "not checked: an index table segment without IndexSID or BodySID is not reported",
-      "rules": [],
+      "reason": "checked on the partition packs imferno finds, through the Random Index Pack or else back from the footer along PreviousPartition; when neither works (no Random Index Pack and no footer found) nothing is checked, and a partition that neither names is not seen",
+      "rules": [
+        "ST377-1:2019:11.2.1/IndexSegmentStreamIdMissing"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Every index table segment gives its IndexSID and the BodySID it indexes",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:index_segments_give_their_stream_ids"
+      ]
     },
     {
       "clause": "11.2.1",
@@ -89581,27 +90335,39 @@
       "clause": "11.2.3",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 3,
-      "reason": "not checked: index table segments are read only for the ST 2067-5 checks (which edit units they index, in which partitions, at which edit rate), not against this",
-      "rules": [],
+      "reason": "every segment of a partition is compared with the IndexSID of its partition pack, which makes them equal; checked on the partitions found",
+      "rules": [
+        "ST377-1:2019:7.1/PartitionIndexSidMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "All index table segments of one partition have the same IndexSID",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:index_sid_is_that_of_the_segments"
+      ]
     },
     {
       "clause": "11.2.3",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": false,
       "n": 4,
-      "reason": "not checked: index table segments are read only for the ST 2067-5 checks (which edit units they index, in which partitions, at which edit rate), not against this",
-      "rules": [],
+      "reason": "the BodySID of each segment has to be the one the Essence Container Data pairs with its IndexSID; Slice Count and the Delta Entry Array are not compared",
+      "rules": [
+        "ST377-1:2019:6.2.1/EssenceContainerDataIndexSidMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "The segments of one IndexSID have the same BodySID, Slice Count and Delta Entry Array",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:essence_container_data_links_the_stream_ids_used"
+      ]
     },
     {
       "clause": "11.2.3",
@@ -90388,14 +91154,22 @@
       "clause": "12.2",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 3,
-      "reason": "not checked: the order of the pairs is not compared (a missing partition is RandomIndexPackIncomplete, listed with the previous requirement)",
-      "rules": [],
+      "reason": "the order of the pairs whose offsets are partition packs is checked; a partition is found missing only when the PreviousPartition of a listed partition names it",
+      "rules": [
+        "ST377-1:2019:12.2/RandomIndexPackOrder",
+        "ST377-1:2019:12.2/RandomIndexPackIncomplete"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "The RIP pairs are in ascending byte offset order, every partition indexed",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:a_partition_missing_from_the_random_index_pack_is_reported",
+        "crates/imferno-core/src/mxf/partitions.rs:random_index_pack_pairs_are_in_file_order"
+      ]
     },
     {
       "clause": "A",
@@ -94838,6 +95612,7 @@
         "crates/imferno-core/tests/plugin_track_files.rs:isxd_track_file_with_frame_wrapped_container_passes"
       ],
       "tests": [
+        "crates/imferno-core/src/mxf/essence.rs:body_partition_packs_list_the_essence_container",
         "crates/imferno-core/src/mxf/essence.rs:partition_batch_against_the_descriptor",
         "crates/imferno-core/src/mxf/essence.rs:partition_batch_of_an_encrypted_file",
         "crates/imferno-core/tests/mxf_structure.rs:partition_batch_missing_descriptor_container_is_reported",
@@ -94850,6 +95625,7 @@
       "id": "ST377-1/OpenPartitionEssenceContainersIncomplete",
       "negativeTests": [],
       "tests": [
+        "crates/imferno-core/src/mxf/essence.rs:body_partition_packs_list_the_essence_container",
         "crates/imferno-core/src/mxf/essence.rs:partition_batch_against_the_descriptor"
       ]
     },
@@ -95020,6 +95796,156 @@
       "negativeTests": [],
       "tests": [
         "crates/imferno-core/src/mxf/partitions.rs:a_klv_length_past_the_next_partition_is_reported"
+      ]
+    },
+    {
+      "id": "ST377-1/HeaderPartitionNotSingle",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:a_second_header_partition_is_reported"
+      ]
+    },
+    {
+      "id": "ST377-1/FooterPartitionNotLast",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:a_footer_partition_that_is_not_last_is_reported"
+      ]
+    },
+    {
+      "id": "ST377-1/PartitionPackKeyInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:partition_pack_keys_have_the_values_of_the_tables"
+      ]
+    },
+    {
+      "id": "ST377-1/PartitionStatusUnknown",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:partition_pack_keys_have_the_values_of_the_tables"
+      ]
+    },
+    {
+      "id": "ST377-1/RandomIndexPackOrder",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:random_index_pack_pairs_are_in_file_order"
+      ]
+    },
+    {
+      "id": "ST377-1/PartitionVersionMismatch",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:partition_pack_versions_are_1_3_in_every_pack"
+      ]
+    },
+    {
+      "id": "ST377-1/PartitionMajorVersion",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:partition_pack_versions_are_1_3_in_every_pack"
+      ]
+    },
+    {
+      "id": "ST377-1/PartitionMinorVersion",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:partition_pack_versions_are_1_3_in_every_pack"
+      ]
+    },
+    {
+      "id": "ST377-1/PartitionOperationalPatternMismatch",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:partition_packs_name_one_operational_pattern"
+      ]
+    },
+    {
+      "id": "ST377-1/FooterPartitionOffset",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:footer_partition_is_the_offset_of_the_footer"
+      ]
+    },
+    {
+      "id": "ST377-1/ClosedPartitionFooterPartitionZero",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:footer_partition_is_the_offset_of_the_footer"
+      ]
+    },
+    {
+      "id": "ST377-1/FooterPartitionBodyNotZero",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:the_footer_has_no_body_sid_or_offset"
+      ]
+    },
+    {
+      "id": "ST377-1/BodySidWithoutEssence",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:body_sid_is_given_exactly_with_essence"
+      ]
+    },
+    {
+      "id": "ST377-1/EssenceWithoutBodySid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:body_sid_is_given_exactly_with_essence"
+      ]
+    },
+    {
+      "id": "ST377-1/PartitionIndexSidMismatch",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:index_sid_is_that_of_the_segments"
+      ]
+    },
+    {
+      "id": "ST377-1/IndexSegmentStreamIdMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:index_segments_give_their_stream_ids"
+      ]
+    },
+    {
+      "id": "ST377-1/EssenceContainerDataSidMismatch",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:essence_container_data_links_the_stream_ids_used"
+      ]
+    },
+    {
+      "id": "ST377-1/EssenceContainerDataIndexSidMismatch",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:essence_container_data_links_the_stream_ids_used"
+      ]
+    },
+    {
+      "id": "ST377-1/BodyOffsetDiscontinuous",
+      "negativeTests": [
+        "crates/imferno-core/src/mxf/partitions.rs:body_offset_may_count_trailing_fill_or_not"
+      ],
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:body_offset_follows_the_essence_before_it",
+        "crates/imferno-core/src/mxf/partitions.rs:index_segments_past_index_byte_count_do_not_hide_essence"
+      ]
+    },
+    {
+      "id": "ST377-1/BodyPartitionNotOnEditUnit",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:essence_partitions_start_on_an_edit_unit"
+      ]
+    },
+    {
+      "id": "ST377-1/ContainerDurationMismatch",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:st377_1_container_duration_matches_the_index_tables"
       ]
     },
     {

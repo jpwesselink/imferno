@@ -91,6 +91,8 @@ pub(crate) mod static_tags;
 /// (Duration on Timeline Track components).
 pub mod structural;
 pub mod timed_text;
+/// ST 429-5 rules on the partitions of a Timed Text Track File.
+pub mod timed_text_partitions;
 /// ST 2067-2 §5.4 rules on the timed text document of a Timed Text Track
 /// File, read from its essence element.
 pub mod ttml;

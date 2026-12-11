@@ -16,6 +16,7 @@ use std::io::{Read, Seek};
 use std::path::Path;
 
 use crate::catalogue::st2067_2::{self, St2067_2Edition};
+use crate::catalogue::st436_1;
 use crate::diagnostics::{Location, ValidationIssue};
 use crate::mxf::audio_mca::{extract_field, parse_ul_bytes};
 
@@ -169,6 +170,8 @@ struct Structure {
     line: u16,
     wrapping: u8,
     coding: u8,
+    /// Payload Sample Count.
+    count: u16,
     /// Its first samples (at most five), for an 8-bit or 10-bit coding.
     samples: Vec<u16>,
 }
@@ -269,6 +272,7 @@ fn parse_element(value: &[u8], vi: bool) -> Result<Vec<Structure>, String> {
             line,
             wrapping,
             coding,
+            count: samples,
             samples: first_samples(coding, array, usize::from(samples), 5),
         });
         at = start + array.len();
@@ -280,6 +284,37 @@ fn parse_element(value: &[u8], vi: bool) -> Result<Vec<Structure>, String> {
         ));
     }
     Ok(out)
+}
+
+/// Why an ANC packet's Payload Sample Count is not the words from its DID
+/// to its last user data word (8-bit codings) or checksum (10-bit), or
+/// `None` when it is, for a coding with luma and color difference
+/// samples together, or for one of a packet known or found to be in error
+/// (codings 10 to 12), whose Data Count cannot be trusted (ST 436-1 §7.2).
+fn sample_count_problem(p: &Structure) -> Option<String> {
+    let extra = match p.coding {
+        4 | 5 => 3,
+        7 | 8 => 4,
+        _ => return None,
+    };
+    let Some(dc) = p.samples.get(2).map(|v| v & 0xff) else {
+        return Some(format!(
+            "{} samples, too few for a DID, an SDID or DBN and a Data Count",
+            p.count
+        ));
+    };
+    let want = dc + extra;
+    (p.count != want).then(|| {
+        format!(
+            "{} samples with Data Count {dc}; {want} expected ({})",
+            p.count,
+            if extra == 3 {
+                "DID to the last user data word"
+            } else {
+                "DID to the checksum"
+            }
+        )
+    })
 }
 
 /// Why a CDP Track File's packet is not the ST 334-1 caption distribution
@@ -307,7 +342,9 @@ fn not_cdp(p: &Structure) -> Option<String> {
     }
 }
 
-/// §5.5 (all editions): each ANC element (ANC Data Descriptor) or VI
+/// §5.5 (all editions), and ST 436-1:2013 itself (one ANC element key,
+/// progressive structures in line order, packet sample counts): each ANC
+/// element (ANC Data Descriptor) or VI
 /// element (VBI Data Descriptor) of the essence has the layout of ST 436-1
 /// Table 7 or Table 4, with a 4-byte BER length (§7.1, §6.1); and, with
 /// `cdp` (the Track File plays in a CDPSequence; 2016, 2020 §5.6), each
@@ -338,6 +375,15 @@ pub fn check_anc_essence<R: Read + Seek>(
     let mut bad_count = 0usize;
     let mut stray: Option<(u64, String)> = None;
     let mut stray_count = 0usize;
+    // ST 436-1 §7.1, §5.1, §7.2: the first element (or packet) of each
+    // finding and how many there are.
+    let mut first_key: Option<[u8; 16]> = None;
+    let mut keyed: Option<(u64, String)> = None;
+    let mut keyed_count = 0usize;
+    let mut order: Option<(u64, String)> = None;
+    let mut order_count = 0usize;
+    let mut counted: Option<(u64, String)> = None;
+    let mut counted_count = 0usize;
     for (frame, klv) in klvs
         .iter()
         .filter(|k| {
@@ -349,6 +395,23 @@ pub fn check_anc_essence<R: Read + Seek>(
         .enumerate()
     {
         let key_at = klv.value_at.saturating_sub(klv.kl);
+        if !vi {
+            let first = *first_key.get_or_insert(klv.key);
+            if klv.key != first {
+                keyed_count += 1;
+                keyed.get_or_insert_with(|| {
+                    (
+                        key_at,
+                        format!(
+                            "edit unit {} is keyed {}, the first ANC element {}",
+                            frame + 1,
+                            crate::mxf::format_ul(&klv.key),
+                            crate::mxf::format_ul(&first)
+                        ),
+                    )
+                });
+            }
+        }
         let problem = if klv.kl != 16 + 4 {
             Some(format!(
                 "has a {}-byte length field; ST 436-1 asks for 4 bytes, BER long form",
@@ -363,6 +426,43 @@ pub fn check_anc_essence<R: Read + Seek>(
                 None => continue,
                 Some(Err(why)) => Some(why),
                 Some(Ok(structures)) => {
+                    if let Some(w) = structures.windows(2).find(|w| {
+                        [w[0].wrapping, w[1].wrapping]
+                            .iter()
+                            .all(|t| matches!(t, 0x04 | 0x14))
+                            && w[1].line < w[0].line
+                    }) {
+                        order_count += 1;
+                        order.get_or_insert_with(|| {
+                            (
+                                klv.value_at + w[1].at as u64,
+                                format!(
+                                    "edit unit {}: line {} follows line {}",
+                                    frame + 1,
+                                    w[1].line,
+                                    w[0].line
+                                ),
+                            )
+                        });
+                    }
+                    if !vi {
+                        for (k, p) in structures.iter().enumerate() {
+                            if let Some(why) = sample_count_problem(p) {
+                                counted_count += 1;
+                                counted.get_or_insert_with(|| {
+                                    (
+                                        klv.value_at + p.at as u64,
+                                        format!(
+                                            "edit unit {}, packet {} (line {}): {why}",
+                                            frame + 1,
+                                            k + 1,
+                                            p.line
+                                        ),
+                                    )
+                                });
+                            }
+                        }
+                    }
                     if cdp {
                         for (k, p) in structures.iter().enumerate() {
                             let why = if vi {
@@ -419,6 +519,35 @@ pub fn check_anc_essence<R: Read + Seek>(
             ))
             .with_location(Location::at_offset(path, at)),
         );
+    }
+    let st436 = crate::catalogue::st436_1::St436_1Edition::V2013;
+    for (rule, found, n, message) in [
+        (
+            &st436_1::AncElementKeyNotConstant,
+            keyed,
+            keyed_count,
+            "The ANC elements of this ancillary data track file do not all carry the same key.",
+        ),
+        (
+            &st436_1::StructuresNotInLineOrder,
+            order,
+            order_count,
+            "The packets or lines of a progressive frame are not in line number order.",
+        ),
+        (
+            &st436_1::AncPacketSampleCount,
+            counted,
+            counted_count,
+            "An ANC packet's sample count does not match its Data Count.",
+        ),
+    ] {
+        if let Some((at, why)) = found {
+            out.push(
+                ValidationIssue::from_rule(rule, st436, message)
+                    .with_detail(format!("MXF {file}: {n} found; the first, {why}"))
+                    .with_location(Location::at_offset(path, at)),
+            );
+        }
     }
     if let Some((at, why)) = stray {
         out.push(
@@ -529,6 +658,190 @@ mod tests {
         assert!(parse_element(&element(0x11, 4, &CDP), false).is_ok());
         assert!(parse_element(&element(0x11, 4, &CDP), true).is_err());
         assert!(parse_element(&element(5, 4, &CDP), false).is_err());
+    }
+
+    /// The ANC element key (ST 436-1 Table 6), Essence Element Number 1.
+    const ANC_KEY: [u8; 16] = [
+        0x06, 0x0e, 0x2b, 0x34, 0x01, 0x02, 0x01, 0x01, 0x0d, 0x01, 0x03, 0x01, 0x17, 0x01, 0x02,
+        0x01,
+    ];
+
+    fn klv(out: &mut Vec<u8>, key: &[u8; 16], value: &[u8]) {
+        out.extend_from_slice(key);
+        out.push(0x83);
+        out.extend_from_slice(&(value.len() as u32).to_be_bytes()[1..]);
+        out.extend_from_slice(value);
+    }
+
+    /// An MXF file whose header partition holds the essence `elements`
+    /// (key, value), then a footer partition and a Random Index Pack.
+    fn anc_file(elements: &[([u8; 16], Vec<u8>)]) -> Vec<u8> {
+        let pack = |out: &mut Vec<u8>, kind: u8, body_sid: u32, prev: u64| {
+            let at = out.len() as u64;
+            let mut v = Vec::new();
+            v.extend_from_slice(&1u16.to_be_bytes());
+            v.extend_from_slice(&3u16.to_be_bytes());
+            v.extend_from_slice(&1u32.to_be_bytes());
+            v.extend_from_slice(&at.to_be_bytes());
+            v.extend_from_slice(&prev.to_be_bytes());
+            v.extend_from_slice(&0u64.to_be_bytes());
+            v.extend_from_slice(&0u64.to_be_bytes());
+            v.extend_from_slice(&0u64.to_be_bytes());
+            v.extend_from_slice(&0u32.to_be_bytes());
+            v.extend_from_slice(&0u64.to_be_bytes());
+            v.extend_from_slice(&body_sid.to_be_bytes());
+            v.extend_from_slice(&[
+                0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01, 0x01, 0x0d, 0x01, 0x02, 0x01, 0x01, 0x01,
+                0x09, 0x00,
+            ]);
+            v.extend_from_slice(&1u32.to_be_bytes());
+            v.extend_from_slice(&16u32.to_be_bytes());
+            v.extend_from_slice(&ANC_LABEL);
+            let key = [
+                0x06, 0x0e, 0x2b, 0x34, 0x02, 0x05, 0x01, 0x01, 0x0d, 0x01, 0x02, 0x01, 0x01, kind,
+                0x04, 0x00,
+            ];
+            klv(out, &key, &v);
+            (body_sid, at)
+        };
+        let mut out = Vec::new();
+        let header = pack(&mut out, 0x02, 1, 0);
+        for (key, value) in elements {
+            klv(&mut out, key, value);
+        }
+        let footer = pack(&mut out, 0x04, 0, 0);
+        for (_, at) in [header, footer] {
+            let v = at as usize + 20;
+            out[v + 24..v + 32].copy_from_slice(&footer.1.to_be_bytes());
+        }
+        let mut rip = Vec::new();
+        for (sid, at) in [header, footer] {
+            rip.extend_from_slice(&sid.to_be_bytes());
+            rip.extend_from_slice(&at.to_be_bytes());
+        }
+        let total = 16 + 4 + rip.len() + 4;
+        rip.extend_from_slice(&(total as u32).to_be_bytes());
+        let key = [
+            0x06, 0x0e, 0x2b, 0x34, 0x02, 0x05, 0x01, 0x01, 0x0d, 0x01, 0x02, 0x01, 0x01, 0x11,
+            0x01, 0x00,
+        ];
+        klv(&mut out, &key, &rip);
+        out
+    }
+
+    fn essence_codes(elements: &[([u8; 16], Vec<u8>)]) -> Vec<String> {
+        check_anc_essence(
+            &mut std::io::Cursor::new(anc_file(elements)),
+            &descriptor("ANCDataDescriptor", ANC),
+            Path::new("/anc.mxf"),
+            St2067_2Edition::V2020,
+            false,
+        )
+        .into_iter()
+        .map(|i| i.code)
+        .collect()
+    }
+
+    /// Two packets on lines `a` and `b`, both of `wrapping`.
+    fn two_packets(a: u16, b: u16, wrapping: u8) -> Vec<u8> {
+        let mut e = vec![0, 2];
+        for line in [a, b] {
+            let mut p = element(wrapping, 4, &CDP);
+            p[2..4].copy_from_slice(&line.to_be_bytes());
+            e.extend_from_slice(&p[2..]);
+        }
+        e
+    }
+
+    #[test]
+    fn st436_well_formed_elements_pass() {
+        let one = element(4, 4, &CDP);
+        assert!(essence_codes(&[(ANC_KEY, one.clone()), (ANC_KEY, one)]).is_empty());
+        assert!(essence_codes(&[(ANC_KEY, two_packets(8, 9, 4))]).is_empty());
+        // Several packets on one line.
+        assert!(essence_codes(&[(ANC_KEY, two_packets(9, 9, 4))]).is_empty());
+    }
+
+    /// ST 436-1 §7.1: one ANC element key throughout.
+    #[test]
+    fn st436_anc_key_is_constant() {
+        let one = element(4, 4, &CDP);
+        let mut other = ANC_KEY;
+        other[15] = 0x02;
+        assert_eq!(
+            essence_codes(&[(ANC_KEY, one.clone()), (other, one)]),
+            ["ST436-1:2013:7.1/AncElementKeyNotConstant"]
+        );
+    }
+
+    /// ST 436-1 §5.1: the structures of a progressive frame in line order;
+    /// interlaced frames are not checked.
+    #[test]
+    fn st436_progressive_structures_are_in_line_order() {
+        assert_eq!(
+            essence_codes(&[(ANC_KEY, two_packets(9, 8, 4))]),
+            ["ST436-1:2013:5.1/StructuresNotInLineOrder"]
+        );
+        assert_eq!(
+            essence_codes(&[(ANC_KEY, two_packets(9, 8, 0x14))]),
+            ["ST436-1:2013:5.1/StructuresNotInLineOrder"]
+        );
+        assert!(essence_codes(&[(ANC_KEY, two_packets(570, 8, 1))]).is_empty());
+    }
+
+    /// ST 436-1 §7.2: an 8-bit packet runs from its DID to its last user
+    /// data word, a 10-bit one to its checksum.
+    ///
+    /// covers: ST436-1:2013:7.2/AncPacketSampleCount
+    #[test]
+    fn st436_sample_count_is_reported() {
+        let mut more = CDP.to_vec();
+        more.push(0x33);
+        assert_eq!(
+            essence_codes(&[(ANC_KEY, element(4, 4, &more))]),
+            ["ST436-1:2013:7.2/AncPacketSampleCount"]
+        );
+    }
+
+    /// ST 436-1 §7.2: an 8-bit packet runs from its DID to its last user
+    /// data word, a 10-bit one to its checksum.
+    #[test]
+    fn st436_sample_count_follows_the_data_count() {
+        let first = |e: Vec<u8>| parse_element(&e, false).unwrap().remove(0);
+        // DID, SDID, DC 5 and five user data words.
+        assert!(sample_count_problem(&first(element(4, 4, &CDP))).is_none());
+        // A packet in error (codings 10 to 12): not checked.
+        for coding in [10, 11, 12] {
+            assert!(sample_count_problem(&first(element(4, coding, &CDP))).is_none());
+            assert!(sample_count_problem(&first(element(4, coding, &CDP[..2]))).is_none());
+        }
+        // One word more than the Data Count gives (a checksum kept).
+        let mut more = CDP.to_vec();
+        more.push(0x33);
+        assert!(sample_count_problem(&first(element(4, 4, &more))).is_some());
+        // One word fewer.
+        assert!(sample_count_problem(&first(element(4, 5, &CDP[..7]))).is_some());
+        // Too few for a Data Count.
+        assert!(sample_count_problem(&first(element(4, 4, &CDP[..2]))).is_some());
+        // Luma and color difference together: not checked.
+        assert!(sample_count_problem(&first(element(4, 6, &more))).is_none());
+        // 10-bit: DID 161h, SDID 101h, DC 1, one word, the checksum.
+        let ten = |words: &[u32]| {
+            let mut array = Vec::new();
+            for w in words.chunks(3) {
+                let w: Vec<u32> = (0..3).map(|i| w.get(i).copied().unwrap_or(0)).collect();
+                let v = w[0] << 22 | w[1] << 12 | w[2] << 2;
+                array.extend_from_slice(&v.to_be_bytes());
+            }
+            let mut e = vec![0, 1, 0, 9, 4, 7];
+            e.extend_from_slice(&(words.len() as u16).to_be_bytes());
+            e.extend_from_slice(&(array.len() as u32).to_be_bytes());
+            e.extend_from_slice(&1u32.to_be_bytes());
+            e.extend_from_slice(&array);
+            first(e)
+        };
+        assert!(sample_count_problem(&ten(&[0x161, 0x101, 0x101, 0x2aa, 0x10c])).is_none());
+        assert!(sample_count_problem(&ten(&[0x161, 0x101, 0x101, 0x2aa])).is_some());
     }
 
     #[test]

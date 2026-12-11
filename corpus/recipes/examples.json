@@ -10525,6 +10525,58 @@
       "title": "Ancillary element malformed"
     },
     {
+      "base": "presets/app2e2020-ttfont",
+      "description": "The App #2E 2020 \"app2e2020-ttfont\" package with one change: in the timed text Track File, the EssenceStreamID of the DCTimedTextResourceSubDescriptor is set to the bytes 00000063. This breaks ST 429-5:2017 §7.5 (ancillary resource stream mismatch), reported as an error.",
+      "expected": {
+        "code": "ST429-5:2017:7.5/AncillaryResourceStreamMismatch",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st429-5-2017/ancillary-resource-stream-mismatch",
+      "rule": "The TimedTextDescriptor shall have one TimedTextResource sub-descriptor for each Ancillary Resource, whose EssenceStreamID is the BodySID of the Generic Stream partition holding it (§7.5, Annex A.3): a sub-descriptor names no Generic Stream partition, two sub-descriptors name the same one, or a partition is described by no sub-descriptor.",
+      "standard": "ST 429-5:2017",
+      "title": "Ancillary resource stream mismatch"
+    },
+    {
+      "base": "presets/app2e2020-anc",
+      "description": "The App #2E 2020 \"app2e2020-anc\" package with one change: in the ancillary data Track File, essence element 1 is set to the bytes 000100090404000600000008000000014105021122000000. This breaks ST 436-1:2013 §7.2 (anc packet sample count), reported as an error.",
+      "expected": {
+        "code": "ST436-1:2013:7.2/AncPacketSampleCount",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st436-1-2013/anc-packet-sample-count",
+      "rule": "An 8-bit ANC Payload Array shall hold the packet's words from the DID to the last user data word, a 10-bit one from the DID to the checksum (§7.2): the Payload Sample Count is not the Data Count plus 3 (8-bit) or plus 4 (10-bit).",
+      "standard": "ST 436-1:2013",
+      "title": "Anc packet sample count"
+    },
+    {
+      "base": "presets/app2e2020-anc",
+      "description": "The App #2E 2020 \"app2e2020-anc\" package with one change: in the ancillary data Track File, essence element 1 is set to the bytes 00020009040400050000000800000001410502112200000000080404000500000008000000014105021122000000. This breaks ST 436-1:2013 §5.1 (structures not in line order), reported as an error.",
+      "expected": {
+        "code": "ST436-1:2013:5.1/StructuresNotInLineOrder",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st436-1-2013/structures-not-in-line-order",
+      "rule": "For progressive images, the VI Structures and ANC Structures of an element shall be in line number sequence (§5.1): a structure has a lower Line Number than the one before it.",
+      "standard": "ST 436-1:2013",
+      "title": "Structures not in line order"
+    },
+    {
+      "base": "presets/app2e2020-anc",
+      "description": "The App #2E 2020 \"app2e2020-anc\" package with one change: in the ancillary data Track File, essence element 2 is written with the key 060e2b34.01020102.0d010301.17010201. This breaks ST 436-1:2013 §7.1 (anc element key not constant), reported as an error.",
+      "expected": {
+        "code": "ST436-1:2013:7.1/AncElementKeyNotConstant",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st436-1-2013/anc-element-key-not-constant",
+      "rule": "The value of the ANC Element Key shall be constant throughout the entire Generic Container (§7.1): an ANC element carries another key than the first.",
+      "standard": "ST 436-1:2013",
+      "title": "Anc element key not constant"
+    },
+    {
       "base": "presets/app2e2020-cdp",
       "description": "The App #2E 2020 \"app2e2020-cdp\" package with one change: in the CDP captions Track File, essence element 1 is set to the bytes 000100090404000e000000100000000141050b96690b2f010000740000520000. This breaks ST 2067-2:2020 §5.6 (CDP track file non cdp packet), reported as an error.",
       "expected": {

@@ -457,3 +457,41 @@ reason = "The builder sizes the clip-wrapped audio element from the track it wri
 ["ST429-6/PlaintextContainerLabelListed"]
 kind = "never-alone"
 reason = "In an IMF Track File the plaintext label next to the encrypted one makes two labels, which ST 2067-5 §5.2.2 reports (EssenceContainerLabelNotSingle); in place of the encrypted one it is not reported, as EncryptedContainerLabelMissing is. Unit tests in mxf/encryption.rs cover it."
+
+# ── ST 429-5 ──
+
+["ST429-5/GenericStreamBodySidNotDistinct"]
+kind = "mxf-structure"
+reason = "Giving the font's Generic Stream partition the essence's BodySID also breaks its Random Index Pack entry (ST 377-1 RandomIndexPackBodySid), and the builder writes one resource per timed text Track File. Unit tests in mxf/timed_text_partitions.rs cover it."
+
+["ST429-5/GenericStreamFillBeforeResource"]
+kind = "mxf-structure"
+reason = "The builder writes a Generic Stream partition as its pack and the resource item, and has no edit that puts KLV Fill between them. Unit tests in mxf/timed_text_partitions.rs cover it."
+
+["ST429-5/GenericStreamMoreThanOneItem"]
+kind = "mxf-structure"
+reason = "The builder writes one item per Generic Stream partition and has no edit that adds a second. Unit tests in mxf/timed_text_partitions.rs cover it."
+
+["ST429-5/AncillaryResourceKey"]
+kind = "mxf-structure"
+reason = "The builder has no edit for the key of a Generic Stream resource item, only for its value. Unit tests in mxf/timed_text_partitions.rs cover it."
+
+["ST429-5/GenericStreamIndexed"]
+kind = "never-alone"
+reason = "An index table segment that gives a Generic Stream's BodySID pairs its IndexSID with a stream the Essence Container Data does not link it to, which ST 377-1 reports (EssenceContainerDataIndexSidMismatch); taking the essence's segment for it also leaves the essence unindexed. Index bytes in a Generic Stream partition whose pack keeps IndexSID 0 are ST 377-1 PartitionIndexSidMismatch, and the builder writes index table segments only with the essence. Unit tests in mxf/timed_text_partitions.rs cover it."
+
+["ST429-5/AncillaryResourceEncryptedAlone"]
+kind = "mxf-structure"
+reason = "The builder encrypts only the essence partitions of a Track File, never a Generic Stream resource. Unit tests in mxf/timed_text_partitions.rs cover it."
+
+["ST429-5/AncillaryResourceContextDiffers"]
+kind = "mxf-structure"
+reason = "The builder encrypts only the essence partitions of a Track File, never a Generic Stream resource. Unit tests in mxf/timed_text_partitions.rs cover it."
+
+["ST429-5/AncillaryResourceSequenceNumber"]
+kind = "mxf-structure"
+reason = "The builder encrypts only the essence partitions of a Track File, never a Generic Stream resource. Unit tests in mxf/timed_text_partitions.rs cover it."
+
+["ST429-5/PartitionsTooFew"]
+kind = "mxf-structure"
+reason = "Only the 2009 edition (ST 2067-2:2013 and 2016) has the rule, and the builder writes the essence of a timed text Track File in a body partition of its own, so a file with a resource always has four partitions or more. Unit tests in mxf/timed_text_partitions.rs cover it."

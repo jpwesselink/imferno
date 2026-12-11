@@ -65,10 +65,12 @@ pub mod st2067_9;
 pub mod st377_1;
 pub mod st377_4;
 pub mod st382;
+pub mod st429_5;
 pub mod st429_6;
 pub mod st429_8;
 pub mod st429_9;
 pub mod st430_2;
+pub mod st436_1;
 
 use crate::catalogue;
 use crate::diagnostics::rule::{AnyRule, Spec};
@@ -477,6 +479,8 @@ pub const SPECS_COVERED: &[Spec] = &[
     Spec::St430_2,
     Spec::Imsc1,
     Spec::St377_1,
+    Spec::St429_5,
+    Spec::St436_1,
 ];
 
 fn table(spec: Spec) -> Option<(&'static [Entry], &'static [Uncounted])> {
@@ -506,6 +510,8 @@ fn table(spec: Spec) -> Option<(&'static [Entry], &'static [Uncounted])> {
         Spec::St430_2 => (st430_2::ENTRIES, st430_2::UNCOUNTED),
         Spec::Imsc1 => (imsc1::ENTRIES, imsc1::UNCOUNTED),
         Spec::St377_1 => (st377_1::ENTRIES, st377_1::UNCOUNTED),
+        Spec::St429_5 => (st429_5::ENTRIES, st429_5::UNCOUNTED),
+        Spec::St436_1 => (st436_1::ENTRIES, st436_1::UNCOUNTED),
         _ => return None,
     })
 }

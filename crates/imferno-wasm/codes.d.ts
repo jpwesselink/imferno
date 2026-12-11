@@ -111,6 +111,18 @@ export declare const codes: {
     readonly WaveClipShorterThanTrack: "ST382/WaveClipShorterThanTrack";
     readonly SampleRateNotAudioSamplingRate: "ST382/SampleRateNotAudioSamplingRate";
   };
+  readonly ST429_5: {
+    readonly GenericStreamBodySidNotDistinct: "ST429-5/GenericStreamBodySidNotDistinct";
+    readonly GenericStreamFillBeforeResource: "ST429-5/GenericStreamFillBeforeResource";
+    readonly GenericStreamMoreThanOneItem: "ST429-5/GenericStreamMoreThanOneItem";
+    readonly AncillaryResourceKey: "ST429-5/AncillaryResourceKey";
+    readonly GenericStreamIndexed: "ST429-5/GenericStreamIndexed";
+    readonly AncillaryResourceStreamMismatch: "ST429-5/AncillaryResourceStreamMismatch";
+    readonly AncillaryResourceEncryptedAlone: "ST429-5/AncillaryResourceEncryptedAlone";
+    readonly AncillaryResourceContextDiffers: "ST429-5/AncillaryResourceContextDiffers";
+    readonly AncillaryResourceSequenceNumber: "ST429-5/AncillaryResourceSequenceNumber";
+    readonly PartitionsTooFew: "ST429-5/PartitionsTooFew";
+  };
   readonly ST429_6: {
     readonly EncryptedContainerLabelMissing: "ST429-6/EncryptedContainerLabelMissing";
     readonly FileDescriptorContainerEncrypted: "ST429-6/FileDescriptorContainerEncrypted";
@@ -199,6 +211,11 @@ export declare const codes: {
     readonly CertificateAuthorityKeyIdentifier: "ST430-2/CertificateAuthorityKeyIdentifier";
     readonly CertificateValidityNotNested: "ST430-2/CertificateValidityNotNested";
     readonly CertificateNotUnique: "ST430-2/CertificateNotUnique";
+  };
+  readonly ST436_1: {
+    readonly AncElementKeyNotConstant: "ST436-1/AncElementKeyNotConstant";
+    readonly StructuresNotInLineOrder: "ST436-1/StructuresNotInLineOrder";
+    readonly AncPacketSampleCount: "ST436-1/AncPacketSampleCount";
   };
   readonly ST2065_5: {
     readonly PictureElementKey: "ST2065-5/PictureElementKey";

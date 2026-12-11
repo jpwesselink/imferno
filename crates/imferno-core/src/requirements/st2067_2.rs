@@ -55,7 +55,11 @@ pub(crate) static ENTRIES: &[Entry] = &[
     c(&["5.3.5", "5.3.5", "5.3.5"], Should, "Table 6: Reference Audio Alignment Level is present", &["ReferenceAudioAlignmentLevelMissing"]),
     c(&["5.3.5", "", ""], Shall, "Table 6: Reference Image Edit Rate is present and equals the Composition Edit Rate", &["ReferenceImageEditRateMissing", "ReferenceImageEditRateMismatch"]),
     c(&["", "5.3.5", "5.3.5"], Should, "Table 6: Reference Image Edit Rate is present", &["ReferenceImageEditRateMissing"]),
-    part(&["5.3.6.1", "5.3.6.1", "5.3.6.1"], Shall, "An Audio Track File conforms to ST 377-4", "only the MCA Tag Symbol is checked here; ST 377-4 is covered in its own row", &["MCATagSymbol"]),
+    // 2013 and 2016 cite "ST 377-4:2011", an edition that was never
+    // published; per citation-map decision C17 it is read as the 2012
+    // edition, the oldest published one, and its list applies.
+    inc(&["5.3.6.1", "5.3.6.1", ""], Shall, "An Audio Track File conforms to ST 377-4 (the cited \"2011\" edition read as 2012)", Spec::St377_4, &["2012", "2012", ""], &[]).checked_by(&["MCATagSymbol"]),
+    inc(&["", "", "5.3.6.1"], Shall, "An Audio Track File conforms to ST 377-4", Spec::St377_4, &["", "", "2012"], &[]).checked_by(&["MCATagSymbol"]),
     c(&["5.3.6.2", "5.3.6.2", "5.3.6.2"], Shall, "Each audio channel has exactly one channel label, and each label one channel", &["MCASubDescriptors", "ChannelLabelCountMismatch", "MCAChannelIDConflict"]),
     c(&["5.3.6.3", "5.3.6.3", "5.3.6.3"], Shall, "Exactly one soundfield group label, which every channel label references", &["SoundfieldGroup", "SoundFieldGroupLabelCount"]),
     c(&["5.3.6.4", "5.3.6.4", "5.3.6.4"], Shall, "At most one group-of-soundfield-groups label", &["GroupOfSoundfieldGroupsLabelCount"]),
@@ -77,7 +81,9 @@ pub(crate) static ENTRIES: &[Entry] = &[
     // 5.4 Timed Text (2013, 2016: Data Essence) Track Files
     sum(&["5.4.1", "5.4.1", "5.4.1"], Shall, "A timed text Track File conforms to 5.1 and 5.4", &["5.1", "5.4"]),
     c(&["", "", "5.4.1"], ShallNot, "A Timed Text Track File carries no DataEssenceCoding item", &["TimedTextDataEssenceCodingPresent"]),
-    part(&["5.4.2", "5.4.2", "5.4.2"], Shall, "Timed text Track Files conform to ST 429-5", "the essence container label, the descriptor's sample rate, that the Timed Text Resource is one essence element and that the index table has one entry with EditUnitByteCount 0 are checked", &["TimedTextMappingKindNot0x13", "TimedTextSampleRate", "TimedTextNotSingleElement", "TimedTextIndexNotSingleEntry"]),
+    inc(&["5.4.2", "5.4.2", ""], Shall, "Timed text Track Files conform to ST 429-5", Spec::St429_5, &["2009", "2009", ""], &[]).checked_by(&["TimedTextMappingKindNot0x13", "TimedTextSampleRate", "TimedTextNotSingleElement", "TimedTextIndexNotSingleEntry"]),
+    // ST 429-5:2017 §11 concerns digital cinema Track Files only.
+    inc(&["", "", "5.4.2"], Shall, "Timed text Track Files conform to ST 429-5", Spec::St429_5, &["", "", "2017"], &["11"]).checked_by(&["TimedTextMappingKindNot0x13", "TimedTextSampleRate", "TimedTextNotSingleElement", "TimedTextIndexNotSingleEntry"]),
     part(&["5.4.2", "", ""], Shall, "The resource is one SMPTE-TT document, UTF-8 encoded, meeting the following clauses", "the encoding and that the document is well-formed XML are checked, and the following clauses are listed one by one; conformance of the document to SMPTE-TT needs a TTML validator, which imferno does not include", &["TimedTextUCSEncodingNotUTF8", "XmlDocumentNotUtf8", "TimedTextDocumentNotWellFormed"]),
     part(&["", "5.4.2", "5.4.2"], Shall, "The resource is one document of the IMSC Text or Image profile (IMSC 1.0 in 2016, 1.1 in 2020)", "the parameters both profiles prohibit (clock, drop and marker mode, pixel aspect ratio, sub-frame rate, a time base other than media), the frame rate, tick rate and root extent the document needs, and the absence of text under an Image Profile designator are checked, and the IMSC rules check that the document is well-formed XML, its entities and the images it references; the other features and their values, the layout and the Hypothetical Render Model need a full IMSC validator, which imferno does not include", &["TimedTextImscProhibitedParameter", "TimedTextImscParameterMissing", "TimedTextImscImageProfileText", "IMSC1/DocumentNotWellFormed", "IMSC1/EntityDeclaredOrReferenced", "IMSC1/ImageNotPng", "IMSC1/ImagePixelsNotSquare"]),
     part(&["", "5.4.2", "5.4.2"], Shall, "The descriptor's namespace item is the designator of a profile the document conforms to", "the value is checked to be an IMSC profile designator, and a document under an Image Profile designator to hold no text; full conformance to the profile needs a full IMSC validator, which imferno does not include", &["TimedTextNamespaceNotIMSC", "TimedTextImscImageProfileText"]),
@@ -104,7 +110,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     // 5.5, 5.6
     sum(&["5.5", "", ""], Shall, "An Ancillary Data Track File conforms to 5.1 and 5.5", &["5.1", "5.5"]),
     sum(&["", "5.5", "5.5"], Shall, "An Ancillary Data Track File conforms to 5.1", &["5.1"]),
-    part(&["5.5", "5.5", "5.5"], Shall, "An Ancillary Data Track File conforms to ST 436-1", "the descriptor, the essence container label and the layout of each ANC or VI element (length field, packet structures, codings, payload arrays) are checked; the rest of ST 436-1 is not: that the element key is the same throughout, the descriptor's items, and whether the samples are those of the source lines", &["AncillaryDataContainerLabel", "AncillaryElementMalformed"]),
+    inc(&["5.5", "5.5", "5.5"], Shall, "An Ancillary Data Track File conforms to ST 436-1", Spec::St436_1, &["2013", "2013", "2013"], &[]).checked_by(&["AncillaryDataContainerLabel", "AncillaryElementMalformed"]),
     c(&["", "5.6", "5.6"], Shall, "A CDP Track File carries only CEA-708 caption data packets", &["CDPTrackFileNonCdpPacket"]),
     // 6 Composition
     c(&["6.1", "6.1", "6.1"], Shall, "ExtensionProperties holds exactly one ApplicationIdentification", &["ApplicationIdentificationMissing", "ApplicationIdentificationDuplicate"]),
@@ -202,7 +208,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     na(&["I", "I", "H"], Shall, "The annex table defines the RFC 5646 Language Tag List item", DEF),
     c(&["I", "I", "H"], Shall, "The Language Tag List holds one or more RFC 5646 tags in the given syntax", &["TimedTextEmptyLanguageTag", "TimedTextMalformedLanguageTag"]),
     // IMF Packing List (2016 Annex K; 2020 Annex J)
-    part(&["", "K", "J"], Shall, "The IMF Packing List is an ST 429-8 Packing List with this annex's changes", "the document is checked against the schema, the asset sizes and hashes against the files, and its Signer and Signature as ST 429-8 requires them (reported under ST 429-8); the rest of ST 429-8 as its own row says", &["SizeMismatch", "ChecksumMismatch"]),
+    part(&["", "K", "J"], Shall, "The IMF Packing List is an ST 429-8 Packing List with this annex's changes", "the document is checked against the schema, the asset sizes and hashes against the files, and its Signer and Signature as ST 429-8 requires them (reported under ST 429-8); not derived from the ST 429-8:2007 list (leaving out its namespace, §4.1, and SHA-1 hash, §6.3, which this annex replaces): the rows of that list left open ask what its free-text items mean, which the files do not show", &["SizeMismatch", "ChecksumMismatch"]),
     c(&["", "K", "J"], Shall, "The Packing List namespace is the ST 2067-2 2016 PKL namespace", &["PklUnknownNamespace"]),
     x(&["", "K", "J"], Shall, "The Asset element follows the schema of the annex table"),
     c(&["", "K", "J"], Shall, "HashAlgorithm names the algorithm of the Hash value", &["ChecksumMismatch"]),

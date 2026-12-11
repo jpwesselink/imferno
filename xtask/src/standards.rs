@@ -149,8 +149,8 @@ const ROWS: &[Row] = &[
     },
     Row {
         doc: "ST 429-5",
-        spec: None,
-        editions: "2009, 2017",
+        spec: Some(Spec::St429_5),
+        editions: "",
         title: "D-Cinema Packaging — Timed Text Track File",
     },
     Row {
@@ -263,8 +263,8 @@ const ROWS: &[Row] = &[
     },
     Row {
         doc: "ST 436-1",
-        spec: None,
-        editions: "2013",
+        spec: Some(Spec::St436_1),
+        editions: "",
         title: "MXF Mappings for VI Lines and Ancillary Data Packets",
     },
     Row {

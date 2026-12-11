@@ -6323,7 +6323,19 @@ impl Imferno {
                                         }
                                         i
                                     })
-                                }));
+                                }))
+                                // ST 429-5: the Generic Stream partitions
+                                // of the Ancillary Resources.
+                                .chain(
+                                    reader()
+                                        .ok()
+                                        .map(|mut r| {
+                                            crate::mxf::timed_text_partitions::check_timed_text_partitions(
+                                                &mut r, &regxml, path, file_ed,
+                                            )
+                                        })
+                                        .unwrap_or_default(),
+                                );
                                 for issue in found {
                                     let issue =
                                         issue.with_context("asset_uuid", asset.id.to_string());

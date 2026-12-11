@@ -111,6 +111,18 @@ const codes = {
     WaveClipShorterThanTrack: "ST382/WaveClipShorterThanTrack",
     SampleRateNotAudioSamplingRate: "ST382/SampleRateNotAudioSamplingRate",
   },
+  ST429_5: {
+    GenericStreamBodySidNotDistinct: "ST429-5/GenericStreamBodySidNotDistinct",
+    GenericStreamFillBeforeResource: "ST429-5/GenericStreamFillBeforeResource",
+    GenericStreamMoreThanOneItem: "ST429-5/GenericStreamMoreThanOneItem",
+    AncillaryResourceKey: "ST429-5/AncillaryResourceKey",
+    GenericStreamIndexed: "ST429-5/GenericStreamIndexed",
+    AncillaryResourceStreamMismatch: "ST429-5/AncillaryResourceStreamMismatch",
+    AncillaryResourceEncryptedAlone: "ST429-5/AncillaryResourceEncryptedAlone",
+    AncillaryResourceContextDiffers: "ST429-5/AncillaryResourceContextDiffers",
+    AncillaryResourceSequenceNumber: "ST429-5/AncillaryResourceSequenceNumber",
+    PartitionsTooFew: "ST429-5/PartitionsTooFew",
+  },
   ST429_6: {
     EncryptedContainerLabelMissing: "ST429-6/EncryptedContainerLabelMissing",
     FileDescriptorContainerEncrypted: "ST429-6/FileDescriptorContainerEncrypted",
@@ -199,6 +211,11 @@ const codes = {
     CertificateAuthorityKeyIdentifier: "ST430-2/CertificateAuthorityKeyIdentifier",
     CertificateValidityNotNested: "ST430-2/CertificateValidityNotNested",
     CertificateNotUnique: "ST430-2/CertificateNotUnique",
+  },
+  ST436_1: {
+    AncElementKeyNotConstant: "ST436-1/AncElementKeyNotConstant",
+    StructuresNotInLineOrder: "ST436-1/StructuresNotInLineOrder",
+    AncPacketSampleCount: "ST436-1/AncPacketSampleCount",
   },
   ST2065_5: {
     PictureElementKey: "ST2065-5/PictureElementKey",

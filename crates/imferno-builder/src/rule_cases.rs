@@ -811,6 +811,17 @@ const fn on(
     }
 }
 
+/// The Timed Text Descriptor names the IMSC 1.0 Image Profile (UTF-16).
+const IMSC1_0_IMAGE: (&str, &str) = (
+    "trackfile/timed-text/item/descriptor/NamespaceURI",
+    "hex:0068007400740070003a002f002f007700770077002e00770033002e006f00720067002f006e0073002f00740074006d006c002f00700072006f00660069006c0065002f0069006d007300630031002f0069006d006100670065",
+);
+/// The Timed Text Descriptor names the IMSC 1.1 Image Profile (UTF-16).
+const IMSC1_1_IMAGE: (&str, &str) = (
+    "trackfile/timed-text/item/descriptor/NamespaceURI",
+    "hex:0068007400740070003a002f002f007700770077002e00770033002e006f00720067002f006e0073002f00740074006d006c002f00700072006f00660069006c0065002f0069006d007300630031002e0031002f0069006d006100670065",
+);
+
 const CLIP_PARTITIONS: &[(&str, &str)] = &[
     ("trackfile/audio/index", "footer"),
     ("trackfile/audio/footer_header_metadata", "false"),
@@ -2024,7 +2035,9 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     m("ST2067-2:2020:5.4.2/TimedTextImscParameterMissing", E, &[("trackfile/timed-text/essence", "replace:ttp:frameRate=>ttp:tickRate")]),
     // The IMSC 1.1 Image profile for a text document.
     m("ST2067-2:2020:5.4.2/TimedTextImscImageProfileText", E, &[("trackfile/timed-text/item/descriptor/NamespaceURI", "hex:0068007400740070003a002f002f007700770077002e00770033002e006f00720067002f006e0073002f00740074006d006c002f00700072006f00660069006c0065002f0069006d007300630031002e0031002f0069006d006100670065")]),
-    m("ST2067-2:2020:5.4.5/TimedTextImageResourceMissing", E, &[("trackfile/timed-text/essence", "replace:<div>=><div xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte\" smpte:backgroundImage=\"a.png\">")]),
+    // An Image Profile document (the paragraph commented out) whose div
+    // shows a.png, which the track file does not carry.
+    m("ST2067-2:2020:5.4.5/TimedTextImageResourceMissing", E, &[IMSC1_1_IMAGE, ("trackfile/timed-text/essence", "replace:<body>=><body><div xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" smpte:backgroundImage=\"a.png\" begin=\"0f\" end=\"1f\"/><!--"), ("trackfile/timed-text/essence", "replace:</div></body>=></div>--></body>")]),
     m("ST2067-2:2020:5.4.6/TimedTextFontResourceMissing", E, &[("trackfile/timed-text/essence", "replace:<p begin==><p tts:fontFamily=\"JetBrains Mono\" begin=")]),
     // en-! (UTF-16).
     m("ST2067-2:2020:H/TimedTextMalformedLanguageTag", E, &[("trackfile/timed-text/item/descriptor/RFC5646LanguageTagList", "hex:0065006e002d0021")]),
@@ -2036,19 +2049,27 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     // ── IMSC 1.1 §7.1: an entity declaration in the document type
     // declaration ──
     m("IMSC1:1.1:7.1/EntityDeclaredOrReferenced", W, &[("trackfile/timed-text/essence", "replace:<tt =><!DOCTYPE tt [<!ENTITY imf \"IMF\">]>\n<tt ")]),
-    // ── IMSC images: the first div shows a.png, carried as an image
-    // resource ──
+    // ── IMSC images: in an Image Profile document (the paragraph
+    // commented out, as the Text Profile has no images), a div shows
+    // a.png, carried as an image resource ──
     // Its resource holds the start of a JPEG file (2020: IMSC 1.1 §9.4.5.1;
     // 2016 is ST 2067-2 TimedTextImageNotPng).
     m("IMSC1:1.1:9.4.5.1/ImageNotPng", E, &[
         ("trackfile/timed-text/timed_text_resource", "image a.png"),
-        ("trackfile/timed-text/essence", "replace:<div>=><div xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte\" smpte:backgroundImage=\"a.png\">"),
+        IMSC1_1_IMAGE,
+        ("trackfile/timed-text/essence", "replace:<body>=><body><div xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" smpte:backgroundImage=\"a.png\" begin=\"0f\" end=\"1f\"/><!--"),
+        ("trackfile/timed-text/essence", "replace:</div></body>=></div>--></body>"),
         ("trackfile/timed-text/generic_stream/0", "hex:ffd8ffe000104a464946000101"),
     ]),
-    // The same JPEG, shown by a TTML2 image element (IMSC 1.1 §9.4.4).
+    // The same JPEG, shown by a TTML2 image element (IMSC 1.1 §9.4.4), in
+    // an Image Profile document: the Text Profile has no image element
+    // (TextProfileImage), so the descriptor names the Image Profile and the
+    // paragraph is commented out.
     m("IMSC1:1.1:9.4.5.1/ImageNotPng", E, &[
         ("trackfile/timed-text/timed_text_resource", "image a.png"),
-        ("trackfile/timed-text/essence", "replace:<div>=><div><image src=\"a.png\" type=\"image/png\"/>"),
+        IMSC1_1_IMAGE,
+        ("trackfile/timed-text/essence", "replace:<body>=><body><div><image src=\"a.png\" type=\"image/png\"/></div><!--"),
+        ("trackfile/timed-text/essence", "replace:</div></body>=></div>--></body>"),
         ("trackfile/timed-text/generic_stream/0", "hex:ffd8ffe000104a464946000101"),
     ])
     .named("image-not-png-image-element"),
@@ -2056,14 +2077,103 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     // 3780 down.
     on(APP2_2016, "IMSC1:1.0:8.3/ImagePixelsNotSquare", E, &[
         ("trackfile/timed-text/timed_text_resource", "image a.png"),
-        ("trackfile/timed-text/essence", "replace:<div>=><div xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte\" smpte:backgroundImage=\"a.png\">"),
+        IMSC1_0_IMAGE,
+        ("trackfile/timed-text/essence", "replace:<body>=><body><div xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" smpte:backgroundImage=\"a.png\" begin=\"0f\" end=\"1f\"/><!--"),
+        ("trackfile/timed-text/essence", "replace:</div></body>=></div>--></body>"),
         ("trackfile/timed-text/generic_stream/0", "hex:89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de000000097048597300000b1300000ec401c8280d2b0000000c49444154789c63606060000000040001f61738550000000049454e44ae426082"),
     ]),
     m("IMSC1:1.1:9.3/ImagePixelsNotSquare", E, &[
         ("trackfile/timed-text/timed_text_resource", "image a.png"),
-        ("trackfile/timed-text/essence", "replace:<div>=><div xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte\" smpte:backgroundImage=\"a.png\">"),
+        IMSC1_1_IMAGE,
+        ("trackfile/timed-text/essence", "replace:<body>=><body><div xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" smpte:backgroundImage=\"a.png\" begin=\"0f\" end=\"1f\"/><!--"),
+        ("trackfile/timed-text/essence", "replace:</div></body>=></div>--></body>"),
         ("trackfile/timed-text/generic_stream/0", "hex:89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de000000097048597300000b1300000ec401c8280d2b0000000c49444154789c63606060000000040001f61738550000000049454e44ae426082"),
     ]),
+    // ── IMSC attribute checks (IMSC 1.0 under 2016, 1.1 under 2020):
+    // values of the extension attributes, lengths, region extents, the
+    // image vocabulary each profile leaves out, and timing ──
+    // A colon in ittp:aspectRatio.
+    on(APP2_2016, "IMSC1:1.0:6.7.1/AspectRatioInvalid", E, &[("trackfile/timed-text/essence", "replace:ttp:timeBase=\"media\"=>ttp:timeBase=\"media\" xmlns:ittp=\"http://www.w3.org/ns/ttml/profile/imsc1#parameter\" ittp:aspectRatio=\"16:9\"")]),
+    // ittp:progressivelyDecodable neither true nor false.
+    on(APP2_2016, "IMSC1:1.0:6.7.2/ProgressivelyDecodableInvalid", E, &[("trackfile/timed-text/essence", "replace:ttp:timeBase=\"media\"=>ttp:timeBase=\"media\" xmlns:ittp=\"http://www.w3.org/ns/ttml/profile/imsc1#parameter\" ittp:progressivelyDecodable=\"yes\"")]),
+    // A capital T in itts:forcedDisplay.
+    on(APP2_2016, "IMSC1:1.0:6.7.3/ForcedDisplayInvalid", E, &[("trackfile/timed-text/essence", "replace:<p begin==><p xmlns:itts=\"http://www.w3.org/ns/ttml/profile/imsc1#styling\" itts:forcedDisplay=\"True\" begin=")]),
+    // A colon in ittp:aspectRatio.
+    m("IMSC1:1.1:7.8.1/AspectRatioInvalid", E, &[("trackfile/timed-text/essence", "replace:ttp:timeBase=\"media\"=>ttp:timeBase=\"media\" xmlns:ittp=\"http://www.w3.org/ns/ttml/profile/imsc1#parameter\" ittp:aspectRatio=\"16:9\"")]),
+    // ittp:progressivelyDecodable neither true nor false.
+    m("IMSC1:1.1:7.8.2/ProgressivelyDecodableInvalid", E, &[("trackfile/timed-text/essence", "replace:ttp:timeBase=\"media\"=>ttp:timeBase=\"media\" xmlns:ittp=\"http://www.w3.org/ns/ttml/profile/imsc1#parameter\" ittp:progressivelyDecodable=\"yes\"")]),
+    // A capital T in itts:forcedDisplay.
+    m("IMSC1:1.1:7.8.3/ForcedDisplayInvalid", E, &[("trackfile/timed-text/essence", "replace:<p begin==><p xmlns:itts=\"http://www.w3.org/ns/ttml/profile/imsc1#styling\" itts:forcedDisplay=\"True\" begin=")]),
+    // An active area 120% wide.
+    m("IMSC1:1.1:7.8.5/ActiveAreaInvalid", E, &[("trackfile/timed-text/essence", "replace:ttp:timeBase=\"media\"=>ttp:timeBase=\"media\" xmlns:ittp=\"http://www.w3.org/ns/ttml/profile/imsc1#parameter\" ittp:activeArea=\"10% 10% 120% 80%\"")]),
+    // itts:fillLineGap neither true nor false.
+    m("IMSC1:1.1:7.8.6/FillLineGapInvalid", E, &[("trackfile/timed-text/essence", "replace:<p begin==><p xmlns:itts=\"http://www.w3.org/ns/ttml/profile/imsc1#styling\" itts:fillLineGap=\"1\" begin=")]),
+    // Both aspect ratio attributes on tt.
+    m("IMSC1:1.1:7.12.4/AspectRatioWithDisplayAspectRatio", E, &[("trackfile/timed-text/essence", "replace:ttp:timeBase=\"media\"=>ttp:timeBase=\"media\" xmlns:ittp=\"http://www.w3.org/ns/ttml/profile/imsc1#parameter\" ittp:aspectRatio=\"16 9\" ttp:displayAspectRatio=\"16 9\"")]),
+    // A font size in c (with ttp:cellResolution on tt).
+    on(APP2_2016, "IMSC1:1.0:6.11/CellUnitsOutsideLinePadding", E, &[("trackfile/timed-text/essence", "replace:ttp:timeBase=\"media\"=>ttp:timeBase=\"media\" ttp:cellResolution=\"32 15\""), ("trackfile/timed-text/essence", "replace:<p begin==><p tts:fontSize=\"1c\" begin=")]),
+    // A font size in c.
+    m("IMSC1:1.1:7.12.8/CellUnitsOutsideLinePadding", E, &[("trackfile/timed-text/essence", "replace:<p begin==><p tts:fontSize=\"1c\" begin=")]),
+    // Line padding in c, no ttp:cellResolution on tt.
+    on(APP2_2016, "IMSC1:1.0:6.11/CellResolutionMissing", W, &[("trackfile/timed-text/essence", "replace:<p begin==><p xmlns:ebutts=\"urn:ebu:tt:style\" ebutts:linePadding=\"0.5c\" begin=")]),
+    // A negative padding.
+    on(APP2_2016, "IMSC1:1.0:6.11/NegativeLength", E, &[("trackfile/timed-text/essence", "replace:<p begin==><p tts:padding=\"-5%\" begin=")]),
+    // A negative padding.
+    m("IMSC1:1.1:8.4.5/NegativeLength", E, &[("trackfile/timed-text/essence", "replace:<p begin==><p tts:padding=\"-5%\" begin=")]),
+    // An origin in em.
+    on(APP2_2016, "IMSC1:1.0:7.4/OriginUnits", E, &[("trackfile/timed-text/essence", "replace:<p begin==><p tts:origin=\"1em 1em\" begin=")]),
+    // An origin in em.
+    m("IMSC1:1.1:8.4.7/OriginUnits", E, &[("trackfile/timed-text/essence", "replace:<p begin==><p tts:origin=\"1em 1em\" begin=")]),
+    // Both tts:origin and tts:position.
+    m("IMSC1:1.1:8.4.7/OriginWithPosition", E, &[("trackfile/timed-text/essence", "replace:<p begin==><p tts:origin=\"10% 10%\" tts:position=\"center\" begin=")]),
+    // A position in em.
+    m("IMSC1:1.1:8.4.8/PositionUnits", E, &[("trackfile/timed-text/essence", "replace:<p begin==><p tts:position=\"2em 2em\" begin=")]),
+    // rh for the horizontal offset of tts:position.
+    m("IMSC1:1.1:7.12.9/RootContainerUnitsWrongAxis", E, &[("trackfile/timed-text/essence", "replace:<p begin==><p tts:position=\"10rh 10rh\" begin=")]),
+    // Five text shadows.
+    m("IMSC1:1.1:8.4.11/TextShadowTooMany", E, &[("trackfile/timed-text/essence", "replace:<p begin==><p tts:textShadow=\"1% 1%, 1% 1%, 1% 1%, 1% 1%, 1% 1%\" begin=")]),
+    // A space after the comma in tts:fontFamily.
+    m("IMSC1:1.1:8.4.4/FontFamilyWhiteSpace", W, &[("trackfile/timed-text/essence", "replace:<p begin==><p tts:fontFamily=\"monospaceSerif, proportionalSansSerif\" begin=")]),
+    // A region without tts:extent.
+    on(APP2_2016, "IMSC1:1.0:7.4/RegionExtent", E, &[("trackfile/timed-text/essence", "replace:</head>=><layout><region xml:id=\"r1\" tts:origin=\"10% 80%\"/></layout></head>")]),
+    // A region without tts:extent.
+    m("IMSC1:1.1:8.4.2/RegionExtent", E, &[("trackfile/timed-text/essence", "replace:</head>=><layout><region xml:id=\"r1\" tts:origin=\"10% 80%\"/></layout></head>")]),
+    // A background image in a Text Profile document.
+    on(APP2_2016, "IMSC1:1.0:7.4/TextProfileImage", E, &[("trackfile/timed-text/essence", "replace:<p begin==><p xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" smpte:backgroundImage=\"#i1\" begin=")]),
+    // A background image in a Text Profile document.
+    m("IMSC1:1.1:6/TextProfileImage", E, &[("trackfile/timed-text/essence", "replace:<p begin==><p xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" smpte:backgroundImage=\"#i1\" begin=")]),
+    // Two font sizes.
+    on(APP2_2016, "IMSC1:1.0:7.4/AnamorphicFontSize", E, &[("trackfile/timed-text/essence", "replace:<p begin==><p tts:fontSize=\"80% 100%\" begin=")]),
+    // Two font sizes.
+    m("IMSC1:1.1:6/AnamorphicFontSize", E, &[("trackfile/timed-text/essence", "replace:<p begin==><p tts:fontSize=\"80% 100%\" begin=")]),
+    // An outline with a blur radius.
+    on(APP2_2016, "IMSC1:1.0:7.4/BlurredTextOutline", E, &[("trackfile/timed-text/essence", "replace:<p begin==><p tts:textOutline=\"black 5% 2%\" begin=")]),
+    // An outline with a blur radius.
+    m("IMSC1:1.1:6/BlurredTextOutline", E, &[("trackfile/timed-text/essence", "replace:<p begin==><p tts:textOutline=\"black 5% 2%\" begin=")]),
+    // A clock time beside an offset time.
+    on(APP2_2016, "IMSC1:1.0:6.11/MixedTimeExpressions", W, &[("trackfile/timed-text/essence", "replace:begin=\"0f\"=>begin=\"00:00:00:00\"")]),
+    // The paragraph has begin and dur, no end (IMSC 1.0 asks for end).
+    on(APP2_2016, "IMSC1:1.0:6.11/ContentNotTimed", W, &[("trackfile/timed-text/essence", "replace: end=\"=> dur=\"")]),
+    // The paragraph has an end, no begin.
+    m("IMSC1:1.1:7.12.13/ContentNotTimed", W, &[("trackfile/timed-text/essence", "replace:<p begin=\"0f\" =><p ")]),
+    // An Image Profile region whose extent is in %.
+    on(APP2_2016, "IMSC1:1.0:8.4/ImageProfileRegionExtent", E, &[IMSC1_0_IMAGE, ("trackfile/timed-text/essence", "replace:<body>=><body><div/><!--"), ("trackfile/timed-text/essence", "replace:</div></body>=></div>--></body>"), ("trackfile/timed-text/essence", "replace:</head>=><layout><region xml:id=\"r1\" tts:extent=\"50% 10%\"/></layout></head>")]),
+    // A div in a div of an Image Profile document.
+    on(APP2_2016, "IMSC1:1.0:8.4/ImageProfileNestedDiv", E, &[IMSC1_0_IMAGE, ("trackfile/timed-text/essence", "replace:<body>=><body><div><div/></div><!--"), ("trackfile/timed-text/essence", "replace:</div></body>=></div>--></body>")]),
+    // smpte:backgroundImageHorizontal in an Image Profile document.
+    on(APP2_2016, "IMSC1:1.0:8.4/BackgroundImageHorizontalVertical", E, &[IMSC1_0_IMAGE, ("trackfile/timed-text/essence", "replace:<body>=><body><div xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" smpte:backgroundImageHorizontal=\"left\"/><!--"), ("trackfile/timed-text/essence", "replace:</div></body>=></div>--></body>")]),
+    // An image embedded with smpte:image in an Image Profile document.
+    on(APP2_2016, "IMSC1:1.0:8.4/SmpteImageElement", E, &[IMSC1_0_IMAGE, ("trackfile/timed-text/essence", "replace:<body>=><body><div><smpte:image xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" imagetype=\"PNG\" encoding=\"Base64\">iVBORw0KGgo=</smpte:image></div><!--"), ("trackfile/timed-text/essence", "replace:</div></body>=></div>--></body>")]),
+    // An Image Profile region whose extent is in %.
+    m("IMSC1:1.1:9.4.2/ImageProfileRegionExtent", E, &[IMSC1_1_IMAGE, ("trackfile/timed-text/essence", "replace:<body>=><body><div/><!--"), ("trackfile/timed-text/essence", "replace:</div></body>=></div>--></body>"), ("trackfile/timed-text/essence", "replace:</head>=><layout><region xml:id=\"r1\" tts:extent=\"50% 10%\"/></layout></head>")]),
+    // A div in a div of an Image Profile document.
+    m("IMSC1:1.1:6/ImageProfileNestedDiv", E, &[IMSC1_1_IMAGE, ("trackfile/timed-text/essence", "replace:<body>=><body><div><div/></div><!--"), ("trackfile/timed-text/essence", "replace:</div></body>=></div>--></body>")]),
+    // smpte:backgroundImageHorizontal in an Image Profile document.
+    m("IMSC1:1.1:9.4.5.2/BackgroundImageHorizontalVertical", E, &[IMSC1_1_IMAGE, ("trackfile/timed-text/essence", "replace:<body>=><body><div xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" smpte:backgroundImageHorizontal=\"left\"/><!--"), ("trackfile/timed-text/essence", "replace:</div></body>=></div>--></body>")]),
+    // An image embedded with smpte:image in an Image Profile document.
+    m("IMSC1:1.1:9.4.5.3/SmpteImageElement", E, &[IMSC1_1_IMAGE, ("trackfile/timed-text/essence", "replace:<body>=><body><div><smpte:image xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" imagetype=\"PNG\" encoding=\"Base64\">iVBORw0KGgo=</smpte:image></div><!--"), ("trackfile/timed-text/essence", "replace:</div></body>=></div>--></body>")]),
+    // A negative padding in an Image Profile document.
+    m("IMSC1:1.1:9.4.3/ImageProfileNegativeLength", E, &[IMSC1_1_IMAGE, ("trackfile/timed-text/essence", "replace:<body>=><body><div tts:padding=\"-5%\"/><!--"), ("trackfile/timed-text/essence", "replace:</div></body>=></div>--></body>")]),
     // ── ST 2067-20:2016 (App #2), picture descriptor ──
     on(APP2_2016, "ST2067-20:2016:6.1.2.1.1/StoredF2Offset", E, &[("trackfile/picture/item/descriptor/StoredF2Offset", "u32:1")]),
     on(APP2_2016, "ST2067-20:2016:6.1.2.1.1/SampledWidth", E, &[("trackfile/picture/item/descriptor/SampledWidth", "u32:1000")]),

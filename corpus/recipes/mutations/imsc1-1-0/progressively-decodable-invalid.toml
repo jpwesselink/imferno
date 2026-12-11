@@ -1,0 +1,26 @@
+format = 5
+name = "progressively-decodable-invalid"
+case = "mutations/imsc1-1-0/progressively-decodable-invalid"
+seed = 2
+description = 'The App #2 2016 base package with one change: in the timed text Track File, in the essence, "ttp:timeBase="media"" is replaced with "ttp:timeBase="media" xmlns:ittp="http://www.w3.org/ns/ttml/profile/imsc1#parameter" ittp:progressivelyDecodable="yes"". This breaks IMSC1:1.0 §6.7.2 (progressively decodable invalid), reported as an error.'
+expect = "IMSC1:1.0:6.7.2/ProgressivelyDecodableInvalid Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2016"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/timed-text/essence"
+value = 'replace:ttp:timeBase="media"=>ttp:timeBase="media" xmlns:ittp="http://www.w3.org/ns/ttml/profile/imsc1#parameter" ittp:progressivelyDecodable="yes"'

@@ -2,7 +2,7 @@ format = 5
 name = "timed-text-image-resource-missing"
 case = "mutations/st2067-2-2020/timed-text-image-resource-missing"
 seed = 5
-description = 'The App #2E 2020 base package with one change: in the timed text Track File, in the essence, "<div>" is replaced with "<div xmlns:smpte="http://www.smpte-ra.org/schemas/2052-1/2010/smpte" smpte:backgroundImage="a.png">". This breaks ST 2067-2:2020 §5.4.5 (timed text image resource missing), reported as an error.'
+description = 'The App #2E 2020 base package with these changes: in the timed text Track File, the NamespaceURI of the File Descriptor is set to "http://www.w3.org/ns/ttml/profile/imsc1.1/image"; in the essence, "<body>" is replaced with "<body><div xmlns:smpte="http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt" smpte:backgroundImage="a.png" begin="0f" end="1f"/><!--"; in the essence, "</div></body>" is replaced with "</div>--></body>". This breaks ST 2067-2:2020 §5.4.5 (timed text image resource missing), reported as an error.'
 expect = "ST2067-2:2020:5.4.5/TimedTextImageResourceMissing Error"
 
 [[track_file]]
@@ -22,5 +22,13 @@ app = "app2e2020"
 track_files = ["picture", "audio", "timed-text"]
 
 [[mutation]]
+target = "trackfile/timed-text/item/descriptor/NamespaceURI"
+value = "hex:0068007400740070003a002f002f007700770077002e00770033002e006f00720067002f006e0073002f00740074006d006c002f00700072006f00660069006c0065002f0069006d007300630031002e0031002f0069006d006100670065"
+
+[[mutation]]
 target = "trackfile/timed-text/essence"
-value = 'replace:<div>=><div xmlns:smpte="http://www.smpte-ra.org/schemas/2052-1/2010/smpte" smpte:backgroundImage="a.png">'
+value = 'replace:<body>=><body><div xmlns:smpte="http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt" smpte:backgroundImage="a.png" begin="0f" end="1f"/><!--'
+
+[[mutation]]
+target = "trackfile/timed-text/essence"
+value = "replace:</div></body>=></div>--></body>"

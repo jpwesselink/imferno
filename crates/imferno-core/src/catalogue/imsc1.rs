@@ -7,8 +7,11 @@
 //! standard imferno checks.
 //!
 //! The rules here are those whose clause is an IMSC clause: that the
-//! document is well-formed XML, the entities it declares or uses, and the
-//! format and pixel shape of the images it references. What ST 2067-2
+//! document is well-formed XML, the entities it declares or uses, the
+//! format and pixel shape of the images it references, the values of the
+//! IMSC extension attributes, the units and limits of lengths, the extent
+//! of regions, the image vocabulary each profile leaves out, and which
+//! content is timed (read by `mxf::ttml_imsc`). What ST 2067-2
 //! §5.4.2 itself says of IMSC (some prohibited parameters, the parameters a
 //! document needs for frames, ticks and pixels, no text under the Image
 //! Profile) stays with the ST 2067-2 rules.
@@ -88,7 +91,7 @@ macro_rules! images { () => { "The images are those the document references with
 pub static ImageNotPng: Rule<E> = Rule {
     name: "ImageNotPng",
     category: Category::Subtitle,
-    description: "smpte:backgroundImage, and the src of an image element, shall reference an image resource that is a PNG datastream (IMSC 1.1 §9.4.5.1, and the TTML #image feature clause for the image element, with the image resources of IMSC 1.1 §9.3).",
+    description: "The images smpte:backgroundImage and the src of an image element point to are PNG datastreams (IMSC 1.1 §9.4.5.1, and the TTML #image feature clause for the image element, with the image resources of IMSC 1.1 §9.3).",
     example: Some("smpte:backgroundImage=\"a.png\" whose Ancillary Resource starts with FF D8 FF (a JPEG)"),
     editions: &[
         absent(E::V1_0).verified().interpret("Not checked under this rule for IMSC 1.0: §8.3 also asks smpte:backgroundImage to reference a PNG datastream, but ST 2067-2:2016, the edition that cites IMSC 1.0, asks the same of every image resource (§5.4.5), and that is reported as ST2067-2 TimedTextImageNotPng, so the same image is not reported twice.", None),
@@ -107,11 +110,355 @@ macro_rules! phys { () => { "The chunks of each image before its first IDAT chun
 pub static ImagePixelsNotSquare: Rule<E> = Rule {
     name: "ImagePixelsNotSquare",
     category: Category::Subtitle,
-    description: "If a pHYs chunk is present in the PNG datastream an image references, it shall indicate square pixels (IMSC 1.0 §8.3, IMSC 1.1 §9.3).",
+    description: "A PNG image the document references has square pixels, whenever its pHYs chunk gives a pixel shape at all (IMSC 1.0 §8.3, IMSC 1.1 §9.3).",
     example: Some("A PNG image resource whose pHYs chunk gives 2835 pixels per metre across and 3780 down"),
     editions: &[
         checked(E::V1_0, "8.3", Shall).interpret(concat!(phys!(), images!()), None),
         checked(E::V1_1, "9.3", Shall).interpret(concat!(phys!(), images!()), None),
+    ],
+};
+
+// ── Attribute values and the vocabulary a document uses ─────────────────
+//
+// The rules below read the attributes and elements of the document as
+// written: they do not resolve referential or inherited styling, and do
+// not compute style values. Each reports once per document, naming at most
+// five places (line and column of the element, and the attribute as
+// written) and how many more there are.
+
+/// How the rules that hold for one profile only tell the profile.
+macro_rules! profile { () => { "The profile is the one the NamespaceURI of the Timed Text Descriptor names (ST 2067-2 §5.4.2): the Text Profile for http://www.w3.org/ns/ttml/profile/imsc1/text, and under IMSC 1.1 also for .../imsc1.1/text (IMSC 1.1 Annex I.6: an IMSC 1.0 Text Profile document conforms to the IMSC 1.1 Text Profile); the Image Profile for .../imsc1/image, and under IMSC 1.1 also for .../imsc1.1/image. A descriptor that names another designator (a superset profile, which ST 2067-2:2020 allows) gives no profile, and these rules are not applied; the document's own profile signalling (ttp:profile, ttp:contentProfiles) is not read. " }; }
+
+/// What the length rules read.
+macro_rules! lengths { () => { "Lengths are read from the attributes whose values are lengths: tts:extent, tts:origin, tts:position, tts:fontSize, tts:lineHeight, tts:padding, tts:textOutline, tts:textShadow, tts:disparity, tts:rubyReserve, tts:letterSpacing, tts:bpd, tts:ipd, tts:border, tts:backgroundExtent, tts:backgroundPosition and ebutts:linePadding, on any element (style, region, set and content elements alike). A value is split at white space, commas and semicolons (not inside parentheses, so an rgb() colour stays whole); a part is a length when it is a number (optionally signed) followed by px, em, c, %, rw or rh. " }; }
+
+/// The SMPTE-TT namespace the SMPTE #image rules read.
+macro_rules! smpte_ns { () => { "SMPTE-TT vocabulary is that of the namespace http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt, which IMSC names for the SMPTE-TT Extension (IMSC 1.0 §6.3, IMSC 1.1 §7.3) and ST 2052-1:2010 defines (Table 3). " }; }
+
+/// ittp:aspectRatio is not two non-zero whole numbers (1.0 §6.7.1, 1.1
+/// §7.8.1).
+pub static AspectRatioInvalid: Rule<E> = Rule {
+    name: "AspectRatioInvalid",
+    category: Category::Subtitle,
+    description: "An ittp:aspectRatio value is two whole numbers, numerator then denominator, and neither may be zero (IMSC 1.0 §6.7.1, IMSC 1.1 §7.8.1).",
+    example: Some("<tt ittp:aspectRatio=\"16:9\">"),
+    editions: &[
+        checked(E::V1_0, "6.7.1", Shall).interpret("Every ittp:aspectRatio attribute is read, on any element (the syntax holds wherever the attribute is present, though only the one on tt is significant). Leading and trailing white space is ignored; the value must then be two runs of digits 0-9 separated by white space, neither all zeros. A sign, a decimal point, a colon or a third number is reported.", None),
+        checked(E::V1_1, "7.8.1", Shall).interpret("Every ittp:aspectRatio attribute is read, on any element (the syntax holds wherever the attribute is present, though only the one on tt is significant). Leading and trailing white space is ignored; the value must then be two runs of digits 0-9 separated by white space, neither all zeros. A sign, a decimal point, a colon or a third number is reported.", None),
+    ],
+};
+
+/// ittp:progressivelyDecodable is not true or false (1.0 §6.7.2, 1.1
+/// §7.8.2).
+pub static ProgressivelyDecodableInvalid: Rule<E> = Rule {
+    name: "ProgressivelyDecodableInvalid",
+    category: Category::Subtitle,
+    description: "The only values ittp:progressivelyDecodable can take are \"true\" and \"false\" (IMSC 1.0 §6.7.2, IMSC 1.1 §7.8.2).",
+    example: Some("<tt ittp:progressivelyDecodable=\"yes\">"),
+    editions: &[
+        checked(E::V1_0, "6.7.2", Shall).interpret("Every ittp:progressivelyDecodable attribute is read, on any element; leading and trailing white space is ignored and the comparison is case-sensitive. Whether a document marked true is progressively decodable is not checked.", None),
+        checked(E::V1_1, "7.8.2", Shall).interpret("Every ittp:progressivelyDecodable attribute is read, on any element; leading and trailing white space is ignored and the comparison is case-sensitive. Whether a document marked true is progressively decodable is not checked.", None),
+    ],
+};
+
+/// itts:forcedDisplay is not true or false (1.0 §6.7.3, 1.1 §7.8.3).
+pub static ForcedDisplayInvalid: Rule<E> = Rule {
+    name: "ForcedDisplayInvalid",
+    category: Category::Subtitle,
+    description: "The only values itts:forcedDisplay can take are \"true\" and \"false\" (IMSC 1.0 §6.7.3, IMSC 1.1 §7.8.3).",
+    example: Some("<p itts:forcedDisplay=\"True\">"),
+    editions: &[
+        checked(E::V1_0, "6.7.3", Shall).interpret("Every itts:forcedDisplay attribute is read, on any element (style elements included); leading and trailing white space is ignored and the comparison is case-sensitive, so \"True\" is reported.", None),
+        checked(E::V1_1, "7.8.3", Shall).interpret("Every itts:forcedDisplay attribute is read, on any element (style elements included); leading and trailing white space is ignored and the comparison is case-sensitive, so \"True\" is reported.", None),
+    ],
+};
+
+/// ittp:activeArea is not four percentages from 0 to 100 (1.1 §7.8.5).
+pub static ActiveAreaInvalid: Rule<E> = Rule {
+    name: "ActiveAreaInvalid",
+    category: Category::Subtitle,
+    description: "An ittp:activeArea value is four percentages between 0% and 100%: the left and top offsets, then the width and height (IMSC 1.1 §7.8.5).",
+    example: Some("<tt ittp:activeArea=\"10% 10% 120% 80%\">"),
+    editions: &[
+        absent(E::V1_0).verified().interpret("IMSC 1.0 has no ittp:activeArea; IMSC 1.0.1 added it.", None),
+        checked(E::V1_1, "7.8.5", Shall).interpret("Every ittp:activeArea attribute is read, on any element. The value, split at white space, must be four parts, each a number (digits with an optional decimal point and an optional plus sign) followed by %, from 0 to 100. A minus sign is accepted on zero only (-0% is zero, as NegativeLength also treats it).", None),
+    ],
+};
+
+/// itts:fillLineGap is not true or false (1.1 §7.8.6).
+pub static FillLineGapInvalid: Rule<E> = Rule {
+    name: "FillLineGapInvalid",
+    category: Category::Subtitle,
+    description: "The only values itts:fillLineGap can take are \"true\" and \"false\" (IMSC 1.1 §7.8.6).",
+    example: Some("<p itts:fillLineGap=\"1\">"),
+    editions: &[
+        absent(E::V1_0).verified().interpret("IMSC 1.0 has no itts:fillLineGap; IMSC 1.1 added it.", None),
+        checked(E::V1_1, "7.8.6", Shall).interpret("Every itts:fillLineGap attribute is read, on any element; leading and trailing white space is ignored and the comparison is case-sensitive.", None),
+    ],
+};
+
+/// ittp:aspectRatio and ttp:displayAspectRatio both present (1.1 §7.12.4,
+/// §7.12.5).
+pub static AspectRatioWithDisplayAspectRatio: Rule<E> = Rule {
+    name: "AspectRatioWithDisplayAspectRatio",
+    category: Category::Subtitle,
+    description: "A document may use ittp:aspectRatio or ttp:displayAspectRatio, but not both (IMSC 1.1 §7.12.4, which the clause after it repeats from the other side).",
+    example: Some("<tt ittp:aspectRatio=\"16 9\" ttp:displayAspectRatio=\"16 9\">"),
+    editions: &[
+        absent(E::V1_0).verified().interpret("IMSC 1.0 builds on TTML1, which has no ttp:displayAspectRatio.", None),
+        checked(E::V1_1, "7.12.4", Shall).interpret("Reported once per document when it holds at least one ittp:aspectRatio and at least one ttp:displayAspectRatio attribute, on any elements; §7.12.5 says the same from the other side and is not reported again.", None),
+    ],
+};
+
+/// c units outside ebutts:linePadding (1.0 §6.11, 1.1 §7.12.8).
+pub static CellUnitsOutsideLinePadding: Rule<E> = Rule {
+    name: "CellUnitsOutsideLinePadding",
+    category: Category::Subtitle,
+    description: "The c (cell) unit is allowed in ebutts:linePadding only; no other length may use it (IMSC 1.0 §6.11 #length-cell, IMSC 1.1 §7.12.8).",
+    example: Some("<style tts:fontSize=\"1c\"/>"),
+    editions: &[
+        checked(E::V1_0, "6.11", Shall).interpret(concat!(lengths!(), "Each attribute other than ebutts:linePadding with a length in c is reported. This holds for both profiles."), None),
+        checked(E::V1_1, "7.12.8", Shall).interpret(concat!(lengths!(), "Each attribute other than ebutts:linePadding with a length in c is reported. This holds for both profiles."), None),
+    ],
+};
+
+/// A length in c units without ttp:cellResolution on tt (1.0 §6.11,
+/// should).
+pub static CellResolutionMissing: Rule<E> = Rule {
+    name: "CellResolutionMissing",
+    category: Category::Subtitle,
+    description: "A document that uses c (cell) units ought to set ttp:cellResolution on its tt element (IMSC 1.0 §6.11 #cellResolution).",
+    example: Some("<style ebutts:linePadding=\"0.5c\"/> with no ttp:cellResolution on tt"),
+    editions: &[
+        checked(E::V1_0, "6.11", Should).interpret(concat!(lengths!(), "Reported once per document when a length in c is found (ebutts:linePadding included) and the root tt element has no ttp:cellResolution attribute."), None),
+        absent(E::V1_1).verified().interpret("IMSC 1.1 keeps #cellResolution permitted with no provision of its own.", None),
+    ],
+};
+
+/// A strictly negative length where the profile does not allow one (1.0
+/// §6.11; 1.1 §8.4.5, Text Profile).
+pub static NegativeLength: Rule<E> = Rule {
+    name: "NegativeLength",
+    category: Category::Subtitle,
+    description: "IMSC 1.0 allows no length below zero (§6.11 #length-negative); the IMSC 1.1 Text Profile allows one in tts:disparity and tts:textShadow only (§8.4.5).",
+    example: Some("<region tts:origin=\"-10% 80%\"/>"),
+    editions: &[
+        checked(E::V1_0, "6.11", Shall).interpret(concat!(lengths!(), "Each attribute with a length below zero is reported (a zero written with a minus sign is not), in either profile: #length-negative is in the table common to both."), None),
+        checked(E::V1_1, "8.4.5", Shall).interpret(concat!(lengths!(), profile!(), "Under the Text Profile, each attribute other than tts:disparity and tts:textShadow with a length below zero is reported (a zero written with a minus sign is not). tts:shear takes a percentage that is not a length and is not read. The Image Profile has its own rule, ImageProfileNegativeLength."), None),
+    ],
+};
+
+/// A strictly negative length outside tts:disparity in an Image Profile
+/// document (1.1 §9.4.3).
+pub static ImageProfileNegativeLength: Rule<E> = Rule {
+    name: "ImageProfileNegativeLength",
+    category: Category::Subtitle,
+    description: "In the IMSC 1.1 Image Profile, tts:disparity is the only attribute that may take a length below zero (§9.4.3).",
+    example: Some("<region tts:origin=\"-10px 900px\"/>"),
+    editions: &[
+        absent(E::V1_0).verified().interpret("IMSC 1.0 prohibits negative lengths in both profiles; that is NegativeLength (§6.11).", None),
+        checked(E::V1_1, "9.4.3", Shall).interpret(concat!(lengths!(), profile!(), "Under the Image Profile, each attribute other than tts:disparity with a length below zero is reported (a zero written with a minus sign is not)."), None),
+    ],
+};
+
+/// tts:origin in units other than px or % (1.0 §7.4, 1.1 §8.4.7; Text
+/// Profile).
+pub static OriginUnits: Rule<E> = Rule {
+    name: "OriginUnits",
+    category: Category::Subtitle,
+    description: "In the Text Profile, the lengths of tts:origin are in px or % only (IMSC 1.0 §7.4, which also rules out em by name; IMSC 1.1 §8.4.7).",
+    example: Some("<region tts:origin=\"1em 2em\"/>"),
+    editions: &[
+        checked(E::V1_0, "7.4", Shall).interpret(concat!(lengths!(), profile!(), "Under the Text Profile, the keyword auto (the initial value) has no units and is accepted; any other tts:origin attribute with a part that is not a length in px or % is reported: em, rw, rh, or a keyword next to a length. A length in c is reported by CellUnitsOutsideLinePadding instead, so it is not reported twice."), None),
+        checked(E::V1_1, "8.4.7", Shall).interpret(concat!(lengths!(), profile!(), "Under the Text Profile, the keyword auto (the initial value) has no units and is accepted; any other tts:origin attribute with a part that is not a length in px or % is reported: em, rw, rh, or a keyword next to a length. A length in c is reported by CellUnitsOutsideLinePadding instead, so it is not reported twice."), None),
+    ],
+};
+
+/// tts:origin and tts:position in one document (1.1 §8.4.7, §8.4.8; Text
+/// Profile).
+pub static OriginWithPosition: Rule<E> = Rule {
+    name: "OriginWithPosition",
+    category: Category::Subtitle,
+    description: "In the IMSC 1.1 Text Profile, a document may use tts:origin or tts:position, but not both (§8.4.7, which the clause after it repeats from the other side).",
+    example: Some("<region tts:origin=\"10% 80%\"/> and <region tts:position=\"center bottom\"/>"),
+    editions: &[
+        absent(E::V1_0).verified().interpret("IMSC 1.0 builds on TTML1, which has no tts:position.", None),
+        checked(E::V1_1, "8.4.7", Shall).interpret(concat!(profile!(), "Under the Text Profile, reported once per document when it holds at least one tts:origin and at least one tts:position attribute, on any elements; §8.4.8 says the same from the other side and is not reported again."), None),
+    ],
+};
+
+/// tts:position in units other than px, % or rw/rh (1.1 §8.4.8; Text
+/// Profile).
+pub static PositionUnits: Rule<E> = Rule {
+    name: "PositionUnits",
+    category: Category::Subtitle,
+    description: "In the IMSC 1.1 Text Profile, the lengths of tts:position are in px, %, rw or rh only (§8.4.8).",
+    example: Some("<region tts:position=\"left 2em top 2em\"/>"),
+    editions: &[
+        absent(E::V1_0).verified().interpret("IMSC 1.0 builds on TTML1, which has no tts:position.", None),
+        checked(E::V1_1, "8.4.8", Shall).interpret(concat!(lengths!(), profile!(), "Under the Text Profile, each tts:position attribute with a length in em, or a part that is neither a length nor one of the keywords left, center, right, top and bottom, is reported. A length in c is reported by CellUnitsOutsideLinePadding instead."), None),
+    ],
+};
+
+/// rh on a horizontal or rw on a vertical component of tts:extent or
+/// tts:position (1.1 §7.12.9).
+pub static RootContainerUnitsWrongAxis: Rule<E> = Rule {
+    name: "RootContainerUnitsWrongAxis",
+    category: Category::Subtitle,
+    description: "On tts:extent and tts:position, rw goes with widths and horizontal offsets and rh with heights and vertical offsets, never the other way round (IMSC 1.1 §7.12.9).",
+    example: Some("<region tts:extent=\"80rh 10rh\"/>"),
+    editions: &[
+        absent(E::V1_0).verified().interpret("IMSC 1.0 builds on TTML1, which has no rw and rh units.", None),
+        checked(E::V1_1, "7.12.9", Shall).interpret(concat!(lengths!(), "tts:extent is width then height, each part judged on its own, so a keyword in one (auto, fitContent) does not hide rh or rw in the other. In tts:position, a single length is horizontal; two parts are horizontal then vertical, unless the first is top or bottom or the second is left or right; in the three- and four-part forms an offset belongs to the edge keyword before it (left and right horizontal, top and bottom vertical). Both profiles."), None),
+    ],
+};
+
+/// More than 4 shadows in tts:textShadow (1.1 §8.4.11; Text Profile).
+pub static TextShadowTooMany: Rule<E> = Rule {
+    name: "TextShadowTooMany",
+    category: Category::Subtitle,
+    description: "In the IMSC 1.1 Text Profile, a tts:textShadow lists at most 4 shadows (§8.4.11).",
+    example: Some("<span tts:textShadow=\"1px 1px, 2px 2px, 3px 3px, 4px 4px, 5px 5px\">"),
+    editions: &[
+        absent(E::V1_0).verified().interpret("IMSC 1.0 builds on TTML1, which has no tts:textShadow.", None),
+        checked(E::V1_1, "8.4.11", Shall).interpret(concat!(profile!(), "Under the Text Profile, the shadows of each tts:textShadow attribute are counted as its comma-separated parts (commas inside parentheses, as in rgb(), do not count); more than 4 is reported."), None),
+    ],
+};
+
+/// White space between the parts of tts:fontFamily (1.1 §8.4.4; Text
+/// Profile; should not).
+pub static FontFamilyWhiteSpace: Rule<E> = Rule {
+    name: "FontFamilyWhiteSpace",
+    category: Category::Subtitle,
+    description: "In the IMSC 1.1 Text Profile, the family names of tts:fontFamily ought to be separated by bare commas, with no spaces or tabs around them (§8.4.4).",
+    example: Some("<style tts:fontFamily=\"Arial, proportionalSansSerif\"/>"),
+    editions: &[
+        absent(E::V1_0).verified().interpret("IMSC 1.0 has no provision on white space in tts:fontFamily.", None),
+        checked(E::V1_1, "8.4.4", Should).interpret(concat!(profile!(), "The components are the comma-separated family names. Under the Text Profile, each tts:fontFamily attribute with a space or tab next to a separating comma (outside quotes) is reported. White space inside a family name (Times New Roman) is part of the name, not between components, and white space before the first or after the last name is not between components; neither is reported."), None),
+    ],
+};
+
+/// A region without a tts:extent in px or % (1.0 §7.4; 1.1 §8.4.2 also
+/// rw and rh; Text Profile).
+pub static RegionExtent: Rule<E> = Rule {
+    name: "RegionExtent",
+    category: Category::Subtitle,
+    description: "In the Text Profile, each region element carries its own tts:extent, in px or % (IMSC 1.0 §7.4), and under IMSC 1.1 also in rw or rh (§8.4.2).",
+    example: Some("<region xml:id=\"r1\" tts:origin=\"10% 80%\"/>"),
+    editions: &[
+        checked(E::V1_0, "7.4", Shall).interpret(concat!(lengths!(), profile!(), "Under the Text Profile, each region element of the TTML namespace (in head/layout or anywhere else) is read: reported when it has no tts:extent attribute of its own, or when a part of it is not a length in px or %, such as auto, em, rw or rh. An extent that reaches the region only through a referenced or nested style does not count: the clause puts the attribute on the region element itself, and IMSC 1.2 (Annex L.2.2) lists allowing any way of associating the style as one of its changes, so IMSC 1.0 and 1.1 did not allow it. A length in c is reported by CellUnitsOutsideLinePadding instead."), None),
+        checked(E::V1_1, "8.4.2", Shall).interpret(concat!(lengths!(), profile!(), "Under the Text Profile, each region element of the TTML namespace (in head/layout, or inline in the body) is read: reported when it has no tts:extent attribute of its own, or when a part of it is not a length in px, %, rw or rh, such as auto or em. An extent that reaches the region only through a referenced or nested style does not count: the clause puts the attribute on the region element itself, and IMSC 1.2 (Annex L.2.2) lists allowing any way of associating the style as one of its changes, so IMSC 1.1 did not allow it. A length in c is reported by CellUnitsOutsideLinePadding instead."), None),
+    ],
+};
+
+/// A region without a tts:extent in px (1.0 §8.4, 1.1 §9.4.2; Image
+/// Profile).
+pub static ImageProfileRegionExtent: Rule<E> = Rule {
+    name: "ImageProfileRegionExtent",
+    category: Category::Subtitle,
+    description: "In the Image Profile, each region element carries its own tts:extent, in px (IMSC 1.0 §8.4 #extent-region, IMSC 1.1 §9.4.2).",
+    example: Some("<region xml:id=\"r1\" tts:extent=\"80% 10%\"/>"),
+    editions: &[
+        checked(E::V1_0, "8.4", Shall).interpret(concat!(lengths!(), profile!(), "Under the Image Profile, each region element of the TTML namespace is read: reported when it has no tts:extent attribute of its own, or when a part of it is not a length in px. A length in c is reported by CellUnitsOutsideLinePadding instead."), None),
+        checked(E::V1_1, "9.4.2", Shall).interpret(concat!(lengths!(), profile!(), "Under the Image Profile, each region element of the TTML namespace is read: reported when it has no tts:extent attribute of its own, or when a part of it is not a length in px. A length in c is reported by CellUnitsOutsideLinePadding instead."), None),
+    ],
+};
+
+/// Image vocabulary in a Text Profile document (1.0 §7.4, 1.1 §6).
+pub static TextProfileImage: Rule<E> = Rule {
+    name: "TextProfileImage",
+    category: Category::Subtitle,
+    description: "A Text Profile document holds no images: none of the SMPTE-TT #image vocabulary (IMSC 1.0 §7.4, IMSC 1.1 §6), and under IMSC 1.1 no TTML image element either (#image, #image-png, #extent-image, #visibility-image; §6).",
+    example: Some("<div smpte:backgroundImage=\"1.png\"> in a document whose descriptor names the Text Profile"),
+    editions: &[
+        checked(E::V1_0, "7.4", Shall).interpret(concat!(smpte_ns!(), profile!(), "Under the Text Profile, reported: the smpte:backgroundImage, smpte:backgroundImageHorizontal and smpte:backgroundImageVertical attributes and the smpte:image element, which make up the SMPTE-TT #image extension."), None),
+        checked(E::V1_1, "6", Shall).interpret(concat!(smpte_ns!(), profile!(), "Under the Text Profile, reported: the smpte:backgroundImage, smpte:backgroundImageHorizontal and smpte:backgroundImageVertical attributes and the smpte:image element (SMPTE-TT #image), and the image element of the TTML namespace; #image-png, #extent-image and #visibility-image are uses of that element, so reporting it covers them."), None),
+    ],
+};
+
+/// tts:fontSize with two different sizes (1.0 §7.4 Text Profile; 1.1 §6).
+pub static AnamorphicFontSize: Rule<E> = Rule {
+    name: "AnamorphicFontSize",
+    category: Category::Subtitle,
+    description: "A tts:fontSize of two lengths (#fontSize-anamorphic) is ruled out by the IMSC 1.0 Text Profile (§7.4) and, as its feature table leaves it out, by all of IMSC 1.1 (§6).",
+    example: Some("<style tts:fontSize=\"40px 60px\"/>"),
+    editions: &[
+        checked(E::V1_0, "7.4", Shall).interpret(concat!(profile!(), "Under the Text Profile, each tts:fontSize attribute with two lengths is reported, also when the two are equal: TTML1 (D.1.32) defines the feature by the form of the value, two lengths, not by whether they differ. Under the Image Profile, tts:fontSize as a whole is prohibited (§8.4), which is not this rule."), None),
+        checked(E::V1_1, "6", Shall).interpret("IMSC 1.1 prohibits every TTML2 feature its table does not list (§6), and #fontSize-anamorphic is not listed, in either profile. Each tts:fontSize attribute with two lengths is reported, also when the two are equal: the feature is defined by the form of the value (TTML1 D.1.32), not by whether the lengths differ.", None),
+    ],
+};
+
+/// tts:textOutline with a blur radius (1.0 §7.4 Text Profile; 1.1 §6).
+pub static BlurredTextOutline: Rule<E> = Rule {
+    name: "BlurredTextOutline",
+    category: Category::Subtitle,
+    description: "A tts:textOutline with a blur radius (#textOutline-blurred) is ruled out by the IMSC 1.0 Text Profile (§7.4) and, as its feature table leaves it out, by all of IMSC 1.1 (§6).",
+    example: Some("<span tts:textOutline=\"black 2px 1px\">"),
+    editions: &[
+        checked(E::V1_0, "7.4", Shall).interpret(concat!(profile!(), "Under the Text Profile, each tts:textOutline attribute with a second length (the blur radius) is reported, a radius of zero included: TTML1 (D.1.89) defines the feature by a blur radius being written, not by its size. Under the Image Profile, tts:textOutline as a whole is prohibited (§8.4), which is not this rule."), None),
+        checked(E::V1_1, "6", Shall).interpret("IMSC 1.1 prohibits every TTML2 feature its table does not list (§6), and #textOutline-blurred is not listed, in either profile. Each tts:textOutline attribute with a second length (the blur radius) is reported, a radius of zero included: the feature is defined by a blur radius being written (TTML1 D.1.89), not by its size.", None),
+    ],
+};
+
+/// A div inside a div in an Image Profile document (1.0 §8.4, 1.1 §6).
+pub static ImageProfileNestedDiv: Rule<E> = Rule {
+    name: "ImageProfileNestedDiv",
+    category: Category::Subtitle,
+    description: "An Image Profile document keeps its div elements flat: none sits inside another (#nested-div; IMSC 1.0 §8.4, IMSC 1.1 §6).",
+    example: Some("<div><div smpte:backgroundImage=\"1.png\"/></div>"),
+    editions: &[
+        checked(E::V1_0, "8.4", Shall).interpret(concat!(profile!(), "Under the Image Profile, each div element of the TTML namespace with a div ancestor is reported."), None),
+        checked(E::V1_1, "6", Shall).interpret(concat!(profile!(), "Under the Image Profile, each div element of the TTML namespace with a div ancestor is reported."), None),
+    ],
+};
+
+/// smpte:backgroundImageHorizontal or smpte:backgroundImageVertical in an
+/// Image Profile document (1.0 §8.4, 1.1 §9.4.5.2).
+pub static BackgroundImageHorizontalVertical: Rule<E> = Rule {
+    name: "BackgroundImageHorizontalVertical",
+    category: Category::Subtitle,
+    description: "An Image Profile document places its images without smpte:backgroundImageHorizontal or smpte:backgroundImageVertical (IMSC 1.0 §8.4, IMSC 1.1 §9.4.5.2).",
+    example: Some("<div smpte:backgroundImage=\"1.png\" smpte:backgroundImageHorizontal=\"left\">"),
+    editions: &[
+        checked(E::V1_0, "8.4", Shall).interpret(concat!(smpte_ns!(), profile!(), "Under the Image Profile, each of the two attributes is reported, on any element. In a Text Profile document they are reported by TextProfileImage."), None),
+        checked(E::V1_1, "9.4.5.2", Shall).interpret(concat!(smpte_ns!(), profile!(), "Under the Image Profile, each of the two attributes is reported, on any element. In a Text Profile document they are reported by TextProfileImage."), None),
+    ],
+};
+
+/// smpte:image in an Image Profile document (1.0 §8.4, 1.1 §9.4.5.3).
+pub static SmpteImageElement: Rule<E> = Rule {
+    name: "SmpteImageElement",
+    category: Category::Subtitle,
+    description: "An Image Profile document does not embed images with the smpte:image element (IMSC 1.0 §8.4, IMSC 1.1 §9.4.5.3).",
+    example: Some("<smpte:image imagetype=\"PNG\" encoding=\"Base64\" xml:id=\"img1\">iVBOR...</smpte:image>"),
+    editions: &[
+        checked(E::V1_0, "8.4", Shall).interpret(concat!(smpte_ns!(), profile!(), "Under the Image Profile, each smpte:image element is reported. In a Text Profile document it is reported by TextProfileImage."), None),
+        checked(E::V1_1, "9.4.5.3", Shall).interpret(concat!(smpte_ns!(), profile!(), "Under the Image Profile, each smpte:image element is reported. In a Text Profile document it is reported by TextProfileImage."), None),
+    ],
+};
+
+/// Clock times and offset times in one document (1.0 §6.11, should).
+pub static MixedTimeExpressions: Rule<E> = Rule {
+    name: "MixedTimeExpressions",
+    category: Category::Subtitle,
+    description: "A document ought to write all its times one way: only clock times or only offset times (IMSC 1.0 §6.11 #timing).",
+    example: Some("<p begin=\"00:00:01:00\" end=\"48f\">"),
+    editions: &[
+        checked(E::V1_0, "6.11", Should).interpret("The time expressions are the values of the begin, end and dur attributes (no namespace) on any element. A value with a colon is a clock time; a number followed by h, m, s, ms, f or t is an offset time. Reported once per document when both kinds occur, with where each kind first occurs and how often.", None),
+        absent(E::V1_1).verified().interpret("IMSC 1.1 dropped this recommendation; its #timing provision (§7.12.13) is only about which elements carry timing.", None),
+    ],
+};
+
+/// Text, br or a background image with no timing on itself or an
+/// ancestor (1.0 §6.11, 1.1 §7.12.13; should).
+pub static ContentNotTimed: Rule<E> = Rule {
+    name: "ContentNotTimed",
+    category: Category::Subtitle,
+    description: "Text, line breaks and background images ought to be timed by begin and end on their own element or one above it (IMSC 1.0 §6.11); IMSC 1.1 accepts dur in place of end (§7.12.13).",
+    example: Some("<div><p>No timing on this line or above it</p></div>"),
+    editions: &[
+        checked(E::V1_0, "6.11", Should).interpret(concat!(smpte_ns!(), "The content elements are body, div, p, span and br of the TTML namespace. An element is reported when it holds text other than white space, has a br child, or carries smpte:backgroundImage, and begin or end is missing from both the element and all its ancestors (begin on one and end on another counts; dur does not stand in for end in IMSC 1.0). Each element once."), None),
+        checked(E::V1_1, "7.12.13", Should).interpret(concat!(smpte_ns!(), "The content elements are body, div, p, span and br of the TTML namespace. An element is reported when it holds text other than white space, has a br child, or carries smpte:backgroundImage, and begin is missing from the element and all its ancestors, or both end and dur are (they may be on different ancestors). Each element once."), None),
     ],
 };
 
@@ -121,4 +468,30 @@ pub static ALL: &[&dyn AnyRule] = &[
     &EntityDeclaredOrReferenced,
     &ImageNotPng,
     &ImagePixelsNotSquare,
+    &AspectRatioInvalid,
+    &ProgressivelyDecodableInvalid,
+    &ForcedDisplayInvalid,
+    &ActiveAreaInvalid,
+    &FillLineGapInvalid,
+    &AspectRatioWithDisplayAspectRatio,
+    &CellUnitsOutsideLinePadding,
+    &CellResolutionMissing,
+    &NegativeLength,
+    &ImageProfileNegativeLength,
+    &OriginUnits,
+    &OriginWithPosition,
+    &PositionUnits,
+    &RootContainerUnitsWrongAxis,
+    &TextShadowTooMany,
+    &FontFamilyWhiteSpace,
+    &RegionExtent,
+    &ImageProfileRegionExtent,
+    &TextProfileImage,
+    &AnamorphicFontSize,
+    &BlurredTextOutline,
+    &ImageProfileNestedDiv,
+    &BackgroundImageHorizontalVertical,
+    &SmpteImageElement,
+    &MixedTimeExpressions,
+    &ContentNotTimed,
 ];

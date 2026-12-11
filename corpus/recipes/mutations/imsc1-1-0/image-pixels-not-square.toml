@@ -2,7 +2,7 @@ format = 5
 name = "image-pixels-not-square"
 case = "mutations/imsc1-1-0/image-pixels-not-square"
 seed = 2
-description = 'The App #2 2016 base package with these changes: in the timed text Track File, an image resource "a.png" is added; in the essence, "<div>" is replaced with "<div xmlns:smpte="http://www.smpte-ra.org/schemas/2052-1/2010/smpte" smpte:backgroundImage="a.png">"; the resource of Generic Stream partition 1 is set to the bytes 89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de000000097048597300000b1300000ec401c8280d2b0000000c49444154789c63606060000000040001f61738550000000049454e44ae426082. This breaks IMSC1:1.0 §8.3 (image pixels not square), reported as an error.'
+description = 'The App #2 2016 base package with these changes: in the timed text Track File, an image resource "a.png" is added; the NamespaceURI of the File Descriptor is set to "http://www.w3.org/ns/ttml/profile/imsc1/image"; in the essence, "<body>" is replaced with "<body><div xmlns:smpte="http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt" smpte:backgroundImage="a.png" begin="0f" end="1f"/><!--"; in the essence, "</div></body>" is replaced with "</div>--></body>"; the resource of Generic Stream partition 1 is set to the bytes 89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de000000097048597300000b1300000ec401c8280d2b0000000c49444154789c63606060000000040001f61738550000000049454e44ae426082. This breaks IMSC1:1.0 §8.3 (image pixels not square), reported as an error.'
 expect = "IMSC1:1.0:8.3/ImagePixelsNotSquare Error"
 
 [[track_file]]
@@ -26,8 +26,16 @@ target = "trackfile/timed-text/timed_text_resource"
 value = "image a.png"
 
 [[mutation]]
+target = "trackfile/timed-text/item/descriptor/NamespaceURI"
+value = "hex:0068007400740070003a002f002f007700770077002e00770033002e006f00720067002f006e0073002f00740074006d006c002f00700072006f00660069006c0065002f0069006d007300630031002f0069006d006100670065"
+
+[[mutation]]
 target = "trackfile/timed-text/essence"
-value = 'replace:<div>=><div xmlns:smpte="http://www.smpte-ra.org/schemas/2052-1/2010/smpte" smpte:backgroundImage="a.png">'
+value = 'replace:<body>=><body><div xmlns:smpte="http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt" smpte:backgroundImage="a.png" begin="0f" end="1f"/><!--'
+
+[[mutation]]
+target = "trackfile/timed-text/essence"
+value = "replace:</div></body>=></div>--></body>"
 
 [[mutation]]
 target = "trackfile/timed-text/generic_stream/0"

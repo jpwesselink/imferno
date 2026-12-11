@@ -1,0 +1,26 @@
+format = 5
+name = "anamorphic-font-size"
+case = "mutations/imsc1-1-0/anamorphic-font-size"
+seed = 2
+description = 'The App #2 2016 base package with one change: in the timed text Track File, in the essence, "<p begin=" is replaced with "<p tts:fontSize="80% 100%" begin=". This breaks IMSC1:1.0 §7.4 (anamorphic font size), reported as an error.'
+expect = "IMSC1:1.0:7.4/AnamorphicFontSize Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2016"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/timed-text/essence"
+value = 'replace:<p begin==><p tts:fontSize="80% 100%" begin='

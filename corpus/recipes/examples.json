@@ -4174,7 +4174,7 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with one change: in the timed text Track File, in the essence, \"<div>\" is replaced with \"<div xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte\" smpte:backgroundImage=\"a.png\">\". This breaks ST 2067-2:2020 §5.4.5 (timed text image resource missing), reported as an error.",
+      "description": "The App #2E 2020 base package with these changes: in the timed text Track File, the NamespaceURI of the File Descriptor is set to \"http://www.w3.org/ns/ttml/profile/imsc1.1/image\"; in the essence, \"<body>\" is replaced with \"<body><div xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" smpte:backgroundImage=\"a.png\" begin=\"0f\" end=\"1f\"/><!--\"; in the essence, \"</div></body>\" is replaced with \"</div>--></body>\". This breaks ST 2067-2:2020 §5.4.5 (timed text image resource missing), reported as an error.",
       "expected": {
         "code": "ST2067-2:2020:5.4.5/TimedTextImageResourceMissing",
         "severity": "Error"
@@ -4265,55 +4265,588 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with these changes: in the timed text Track File, an image resource \"a.png\" is added; in the essence, \"<div>\" is replaced with \"<div xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte\" smpte:backgroundImage=\"a.png\">\"; the resource of Generic Stream partition 1 is set to the bytes ffd8ffe000104a464946000101. This breaks IMSC1:1.1 §9.4.5.1 (image not png), reported as an error.",
+      "description": "The App #2E 2020 base package with these changes: in the timed text Track File, an image resource \"a.png\" is added; the NamespaceURI of the File Descriptor is set to \"http://www.w3.org/ns/ttml/profile/imsc1.1/image\"; in the essence, \"<body>\" is replaced with \"<body><div xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" smpte:backgroundImage=\"a.png\" begin=\"0f\" end=\"1f\"/><!--\"; in the essence, \"</div></body>\" is replaced with \"</div>--></body>\"; the resource of Generic Stream partition 1 is set to the bytes ffd8ffe000104a464946000101. This breaks IMSC1:1.1 §9.4.5.1 (image not png), reported as an error.",
       "expected": {
         "code": "IMSC1:1.1:9.4.5.1/ImageNotPng",
         "severity": "Error"
       },
       "kind": "mutation",
       "name": "mutations/imsc1-1-1/image-not-png",
-      "rule": "smpte:backgroundImage, and the src of an image element, shall reference an image resource that is a PNG datastream (IMSC 1.1 §9.4.5.1, and the TTML #image feature clause for the image element, with the image resources of IMSC 1.1 §9.3).",
+      "rule": "The images smpte:backgroundImage and the src of an image element point to are PNG datastreams (IMSC 1.1 §9.4.5.1, and the TTML #image feature clause for the image element, with the image resources of IMSC 1.1 §9.3).",
       "standard": "IMSC1:1.1",
       "title": "Image not PNG (changed: timed_text_resource)"
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with these changes: in the timed text Track File, an image resource \"a.png\" is added; in the essence, \"<div>\" is replaced with \"<div><image src=\"a.png\" type=\"image/png\"/>\"; the resource of Generic Stream partition 1 is set to the bytes ffd8ffe000104a464946000101. This breaks IMSC1:1.1 §9.4.5.1 (image not png), reported as an error.",
+      "description": "The App #2E 2020 base package with these changes: in the timed text Track File, an image resource \"a.png\" is added; the NamespaceURI of the File Descriptor is set to \"http://www.w3.org/ns/ttml/profile/imsc1.1/image\"; in the essence, \"<body>\" is replaced with \"<body><div><image src=\"a.png\" type=\"image/png\"/></div><!--\"; in the essence, \"</div></body>\" is replaced with \"</div>--></body>\"; the resource of Generic Stream partition 1 is set to the bytes ffd8ffe000104a464946000101. This breaks IMSC1:1.1 §9.4.5.1 (image not png), reported as an error.",
       "expected": {
         "code": "IMSC1:1.1:9.4.5.1/ImageNotPng",
         "severity": "Error"
       },
       "kind": "mutation",
       "name": "mutations/imsc1-1-1/image-not-png-image-element",
-      "rule": "smpte:backgroundImage, and the src of an image element, shall reference an image resource that is a PNG datastream (IMSC 1.1 §9.4.5.1, and the TTML #image feature clause for the image element, with the image resources of IMSC 1.1 §9.3).",
+      "rule": "The images smpte:backgroundImage and the src of an image element point to are PNG datastreams (IMSC 1.1 §9.4.5.1, and the TTML #image feature clause for the image element, with the image resources of IMSC 1.1 §9.3).",
       "standard": "IMSC1:1.1",
       "title": "Image not PNG (changed: image element)"
     },
     {
       "base": "presets/app2v2016-base",
-      "description": "The App #2 2016 base package with these changes: in the timed text Track File, an image resource \"a.png\" is added; in the essence, \"<div>\" is replaced with \"<div xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte\" smpte:backgroundImage=\"a.png\">\"; the resource of Generic Stream partition 1 is set to the bytes 89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de000000097048597300000b1300000ec401c8280d2b0000000c49444154789c63606060000000040001f61738550000000049454e44ae426082. This breaks IMSC1:1.0 §8.3 (image pixels not square), reported as an error.",
+      "description": "The App #2 2016 base package with these changes: in the timed text Track File, an image resource \"a.png\" is added; the NamespaceURI of the File Descriptor is set to \"http://www.w3.org/ns/ttml/profile/imsc1/image\"; in the essence, \"<body>\" is replaced with \"<body><div xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" smpte:backgroundImage=\"a.png\" begin=\"0f\" end=\"1f\"/><!--\"; in the essence, \"</div></body>\" is replaced with \"</div>--></body>\"; the resource of Generic Stream partition 1 is set to the bytes 89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de000000097048597300000b1300000ec401c8280d2b0000000c49444154789c63606060000000040001f61738550000000049454e44ae426082. This breaks IMSC1:1.0 §8.3 (image pixels not square), reported as an error.",
       "expected": {
         "code": "IMSC1:1.0:8.3/ImagePixelsNotSquare",
         "severity": "Error"
       },
       "kind": "mutation",
       "name": "mutations/imsc1-1-0/image-pixels-not-square",
-      "rule": "If a pHYs chunk is present in the PNG datastream an image references, it shall indicate square pixels (IMSC 1.0 §8.3, IMSC 1.1 §9.3).",
+      "rule": "A PNG image the document references has square pixels, whenever its pHYs chunk gives a pixel shape at all (IMSC 1.0 §8.3, IMSC 1.1 §9.3).",
       "standard": "IMSC1:1.0",
       "title": "Image pixels not square"
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with these changes: in the timed text Track File, an image resource \"a.png\" is added; in the essence, \"<div>\" is replaced with \"<div xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte\" smpte:backgroundImage=\"a.png\">\"; the resource of Generic Stream partition 1 is set to the bytes 89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de000000097048597300000b1300000ec401c8280d2b0000000c49444154789c63606060000000040001f61738550000000049454e44ae426082. This breaks IMSC1:1.1 §9.3 (image pixels not square), reported as an error.",
+      "description": "The App #2E 2020 base package with these changes: in the timed text Track File, an image resource \"a.png\" is added; the NamespaceURI of the File Descriptor is set to \"http://www.w3.org/ns/ttml/profile/imsc1.1/image\"; in the essence, \"<body>\" is replaced with \"<body><div xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" smpte:backgroundImage=\"a.png\" begin=\"0f\" end=\"1f\"/><!--\"; in the essence, \"</div></body>\" is replaced with \"</div>--></body>\"; the resource of Generic Stream partition 1 is set to the bytes 89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de000000097048597300000b1300000ec401c8280d2b0000000c49444154789c63606060000000040001f61738550000000049454e44ae426082. This breaks IMSC1:1.1 §9.3 (image pixels not square), reported as an error.",
       "expected": {
         "code": "IMSC1:1.1:9.3/ImagePixelsNotSquare",
         "severity": "Error"
       },
       "kind": "mutation",
       "name": "mutations/imsc1-1-1/image-pixels-not-square",
-      "rule": "If a pHYs chunk is present in the PNG datastream an image references, it shall indicate square pixels (IMSC 1.0 §8.3, IMSC 1.1 §9.3).",
+      "rule": "A PNG image the document references has square pixels, whenever its pHYs chunk gives a pixel shape at all (IMSC 1.0 §8.3, IMSC 1.1 §9.3).",
       "standard": "IMSC1:1.1",
       "title": "Image pixels not square"
+    },
+    {
+      "base": "presets/app2v2016-base",
+      "description": "The App #2 2016 base package with one change: in the timed text Track File, in the essence, \"ttp:timeBase=\"media\"\" is replaced with \"ttp:timeBase=\"media\" xmlns:ittp=\"http://www.w3.org/ns/ttml/profile/imsc1#parameter\" ittp:aspectRatio=\"16:9\"\". This breaks IMSC1:1.0 §6.7.1 (aspect ratio invalid), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.0:6.7.1/AspectRatioInvalid",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-0/aspect-ratio-invalid",
+      "rule": "An ittp:aspectRatio value is two whole numbers, numerator then denominator, and neither may be zero (IMSC 1.0 §6.7.1, IMSC 1.1 §7.8.1).",
+      "standard": "IMSC1:1.0",
+      "title": "Aspect ratio invalid"
+    },
+    {
+      "base": "presets/app2v2016-base",
+      "description": "The App #2 2016 base package with one change: in the timed text Track File, in the essence, \"ttp:timeBase=\"media\"\" is replaced with \"ttp:timeBase=\"media\" xmlns:ittp=\"http://www.w3.org/ns/ttml/profile/imsc1#parameter\" ittp:progressivelyDecodable=\"yes\"\". This breaks IMSC1:1.0 §6.7.2 (progressively decodable invalid), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.0:6.7.2/ProgressivelyDecodableInvalid",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-0/progressively-decodable-invalid",
+      "rule": "The only values ittp:progressivelyDecodable can take are \"true\" and \"false\" (IMSC 1.0 §6.7.2, IMSC 1.1 §7.8.2).",
+      "standard": "IMSC1:1.0",
+      "title": "Progressively decodable invalid"
+    },
+    {
+      "base": "presets/app2v2016-base",
+      "description": "The App #2 2016 base package with one change: in the timed text Track File, in the essence, \"<p begin=\" is replaced with \"<p xmlns:itts=\"http://www.w3.org/ns/ttml/profile/imsc1#styling\" itts:forcedDisplay=\"True\" begin=\". This breaks IMSC1:1.0 §6.7.3 (forced display invalid), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.0:6.7.3/ForcedDisplayInvalid",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-0/forced-display-invalid",
+      "rule": "The only values itts:forcedDisplay can take are \"true\" and \"false\" (IMSC 1.0 §6.7.3, IMSC 1.1 §7.8.3).",
+      "standard": "IMSC1:1.0",
+      "title": "Forced display invalid"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the timed text Track File, in the essence, \"ttp:timeBase=\"media\"\" is replaced with \"ttp:timeBase=\"media\" xmlns:ittp=\"http://www.w3.org/ns/ttml/profile/imsc1#parameter\" ittp:aspectRatio=\"16:9\"\". This breaks IMSC1:1.1 §7.8.1 (aspect ratio invalid), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.1:7.8.1/AspectRatioInvalid",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-1/aspect-ratio-invalid",
+      "rule": "An ittp:aspectRatio value is two whole numbers, numerator then denominator, and neither may be zero (IMSC 1.0 §6.7.1, IMSC 1.1 §7.8.1).",
+      "standard": "IMSC1:1.1",
+      "title": "Aspect ratio invalid"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the timed text Track File, in the essence, \"ttp:timeBase=\"media\"\" is replaced with \"ttp:timeBase=\"media\" xmlns:ittp=\"http://www.w3.org/ns/ttml/profile/imsc1#parameter\" ittp:progressivelyDecodable=\"yes\"\". This breaks IMSC1:1.1 §7.8.2 (progressively decodable invalid), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.1:7.8.2/ProgressivelyDecodableInvalid",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-1/progressively-decodable-invalid",
+      "rule": "The only values ittp:progressivelyDecodable can take are \"true\" and \"false\" (IMSC 1.0 §6.7.2, IMSC 1.1 §7.8.2).",
+      "standard": "IMSC1:1.1",
+      "title": "Progressively decodable invalid"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the timed text Track File, in the essence, \"<p begin=\" is replaced with \"<p xmlns:itts=\"http://www.w3.org/ns/ttml/profile/imsc1#styling\" itts:forcedDisplay=\"True\" begin=\". This breaks IMSC1:1.1 §7.8.3 (forced display invalid), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.1:7.8.3/ForcedDisplayInvalid",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-1/forced-display-invalid",
+      "rule": "The only values itts:forcedDisplay can take are \"true\" and \"false\" (IMSC 1.0 §6.7.3, IMSC 1.1 §7.8.3).",
+      "standard": "IMSC1:1.1",
+      "title": "Forced display invalid"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the timed text Track File, in the essence, \"ttp:timeBase=\"media\"\" is replaced with \"ttp:timeBase=\"media\" xmlns:ittp=\"http://www.w3.org/ns/ttml/profile/imsc1#parameter\" ittp:activeArea=\"10% 10% 120% 80%\"\". This breaks IMSC1:1.1 §7.8.5 (active area invalid), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.1:7.8.5/ActiveAreaInvalid",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-1/active-area-invalid",
+      "rule": "An ittp:activeArea value is four percentages between 0% and 100%: the left and top offsets, then the width and height (IMSC 1.1 §7.8.5).",
+      "standard": "IMSC1:1.1",
+      "title": "Active area invalid"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the timed text Track File, in the essence, \"<p begin=\" is replaced with \"<p xmlns:itts=\"http://www.w3.org/ns/ttml/profile/imsc1#styling\" itts:fillLineGap=\"1\" begin=\". This breaks IMSC1:1.1 §7.8.6 (fill line gap invalid), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.1:7.8.6/FillLineGapInvalid",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-1/fill-line-gap-invalid",
+      "rule": "The only values itts:fillLineGap can take are \"true\" and \"false\" (IMSC 1.1 §7.8.6).",
+      "standard": "IMSC1:1.1",
+      "title": "Fill line gap invalid"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the timed text Track File, in the essence, \"ttp:timeBase=\"media\"\" is replaced with \"ttp:timeBase=\"media\" xmlns:ittp=\"http://www.w3.org/ns/ttml/profile/imsc1#parameter\" ittp:aspectRatio=\"16 9\" ttp:displayAspectRatio=\"16 9\"\". This breaks IMSC1:1.1 §7.12.4 (aspect ratio with display aspect ratio), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.1:7.12.4/AspectRatioWithDisplayAspectRatio",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-1/aspect-ratio-with-display-aspect-ratio",
+      "rule": "A document may use ittp:aspectRatio or ttp:displayAspectRatio, but not both (IMSC 1.1 §7.12.4, which the clause after it repeats from the other side).",
+      "standard": "IMSC1:1.1",
+      "title": "Aspect ratio with display aspect ratio"
+    },
+    {
+      "base": "presets/app2v2016-base",
+      "description": "The App #2 2016 base package with these changes: in the timed text Track File, in the essence, \"ttp:timeBase=\"media\"\" is replaced with \"ttp:timeBase=\"media\" ttp:cellResolution=\"32 15\"\"; in the essence, \"<p begin=\" is replaced with \"<p tts:fontSize=\"1c\" begin=\". This breaks IMSC1:1.0 §6.11 (cell units outside line padding), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.0:6.11/CellUnitsOutsideLinePadding",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-0/cell-units-outside-line-padding",
+      "rule": "The c (cell) unit is allowed in ebutts:linePadding only; no other length may use it (IMSC 1.0 §6.11 #length-cell, IMSC 1.1 §7.12.8).",
+      "standard": "IMSC1:1.0",
+      "title": "Cell units outside line padding"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the timed text Track File, in the essence, \"<p begin=\" is replaced with \"<p tts:fontSize=\"1c\" begin=\". This breaks IMSC1:1.1 §7.12.8 (cell units outside line padding), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.1:7.12.8/CellUnitsOutsideLinePadding",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-1/cell-units-outside-line-padding",
+      "rule": "The c (cell) unit is allowed in ebutts:linePadding only; no other length may use it (IMSC 1.0 §6.11 #length-cell, IMSC 1.1 §7.12.8).",
+      "standard": "IMSC1:1.1",
+      "title": "Cell units outside line padding"
+    },
+    {
+      "base": "presets/app2v2016-base",
+      "description": "The App #2 2016 base package with one change: in the timed text Track File, in the essence, \"<p begin=\" is replaced with \"<p xmlns:ebutts=\"urn:ebu:tt:style\" ebutts:linePadding=\"0.5c\" begin=\". This goes against IMSC1:1.0 §6.11 (cell resolution missing); imferno reports it as a warning.",
+      "expected": {
+        "code": "IMSC1:1.0:6.11/CellResolutionMissing",
+        "severity": "Warning"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-0/cell-resolution-missing",
+      "rule": "A document that uses c (cell) units ought to set ttp:cellResolution on its tt element (IMSC 1.0 §6.11 #cellResolution).",
+      "standard": "IMSC1:1.0",
+      "title": "Cell resolution missing"
+    },
+    {
+      "base": "presets/app2v2016-base",
+      "description": "The App #2 2016 base package with one change: in the timed text Track File, in the essence, \"<p begin=\" is replaced with \"<p tts:padding=\"-5%\" begin=\". This breaks IMSC1:1.0 §6.11 (negative length), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.0:6.11/NegativeLength",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-0/negative-length",
+      "rule": "IMSC 1.0 allows no length below zero (§6.11 #length-negative); the IMSC 1.1 Text Profile allows one in tts:disparity and tts:textShadow only (§8.4.5).",
+      "standard": "IMSC1:1.0",
+      "title": "Negative length"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the timed text Track File, in the essence, \"<p begin=\" is replaced with \"<p tts:padding=\"-5%\" begin=\". This breaks IMSC1:1.1 §8.4.5 (negative length), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.1:8.4.5/NegativeLength",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-1/negative-length",
+      "rule": "IMSC 1.0 allows no length below zero (§6.11 #length-negative); the IMSC 1.1 Text Profile allows one in tts:disparity and tts:textShadow only (§8.4.5).",
+      "standard": "IMSC1:1.1",
+      "title": "Negative length"
+    },
+    {
+      "base": "presets/app2v2016-base",
+      "description": "The App #2 2016 base package with one change: in the timed text Track File, in the essence, \"<p begin=\" is replaced with \"<p tts:origin=\"1em 1em\" begin=\". This breaks IMSC1:1.0 §7.4 (origin units), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.0:7.4/OriginUnits",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-0/origin-units",
+      "rule": "In the Text Profile, the lengths of tts:origin are in px or % only (IMSC 1.0 §7.4, which also rules out em by name; IMSC 1.1 §8.4.7).",
+      "standard": "IMSC1:1.0",
+      "title": "Origin units"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the timed text Track File, in the essence, \"<p begin=\" is replaced with \"<p tts:origin=\"1em 1em\" begin=\". This breaks IMSC1:1.1 §8.4.7 (origin units), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.1:8.4.7/OriginUnits",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-1/origin-units",
+      "rule": "In the Text Profile, the lengths of tts:origin are in px or % only (IMSC 1.0 §7.4, which also rules out em by name; IMSC 1.1 §8.4.7).",
+      "standard": "IMSC1:1.1",
+      "title": "Origin units"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the timed text Track File, in the essence, \"<p begin=\" is replaced with \"<p tts:origin=\"10% 10%\" tts:position=\"center\" begin=\". This breaks IMSC1:1.1 §8.4.7 (origin with position), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.1:8.4.7/OriginWithPosition",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-1/origin-with-position",
+      "rule": "In the IMSC 1.1 Text Profile, a document may use tts:origin or tts:position, but not both (§8.4.7, which the clause after it repeats from the other side).",
+      "standard": "IMSC1:1.1",
+      "title": "Origin with position"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the timed text Track File, in the essence, \"<p begin=\" is replaced with \"<p tts:position=\"2em 2em\" begin=\". This breaks IMSC1:1.1 §8.4.8 (position units), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.1:8.4.8/PositionUnits",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-1/position-units",
+      "rule": "In the IMSC 1.1 Text Profile, the lengths of tts:position are in px, %, rw or rh only (§8.4.8).",
+      "standard": "IMSC1:1.1",
+      "title": "Position units"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the timed text Track File, in the essence, \"<p begin=\" is replaced with \"<p tts:position=\"10rh 10rh\" begin=\". This breaks IMSC1:1.1 §7.12.9 (root container units wrong axis), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.1:7.12.9/RootContainerUnitsWrongAxis",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-1/root-container-units-wrong-axis",
+      "rule": "On tts:extent and tts:position, rw goes with widths and horizontal offsets and rh with heights and vertical offsets, never the other way round (IMSC 1.1 §7.12.9).",
+      "standard": "IMSC1:1.1",
+      "title": "Root container units wrong axis"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the timed text Track File, in the essence, \"<p begin=\" is replaced with \"<p tts:textShadow=\"1% 1%, 1% 1%, 1% 1%, 1% 1%, 1% 1%\" begin=\". This breaks IMSC1:1.1 §8.4.11 (text shadow too many), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.1:8.4.11/TextShadowTooMany",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-1/text-shadow-too-many",
+      "rule": "In the IMSC 1.1 Text Profile, a tts:textShadow lists at most 4 shadows (§8.4.11).",
+      "standard": "IMSC1:1.1",
+      "title": "Text shadow too many"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the timed text Track File, in the essence, \"<p begin=\" is replaced with \"<p tts:fontFamily=\"monospaceSerif, proportionalSansSerif\" begin=\". This goes against IMSC1:1.1 §8.4.4 (font family white space); imferno reports it as a warning.",
+      "expected": {
+        "code": "IMSC1:1.1:8.4.4/FontFamilyWhiteSpace",
+        "severity": "Warning"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-1/font-family-white-space",
+      "rule": "In the IMSC 1.1 Text Profile, the family names of tts:fontFamily ought to be separated by bare commas, with no spaces or tabs around them (§8.4.4).",
+      "standard": "IMSC1:1.1",
+      "title": "Font family white space"
+    },
+    {
+      "base": "presets/app2v2016-base",
+      "description": "The App #2 2016 base package with one change: in the timed text Track File, in the essence, \"</head>\" is replaced with \"<layout><region xml:id=\"r1\" tts:origin=\"10% 80%\"/></layout></head>\". This breaks IMSC1:1.0 §7.4 (region extent), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.0:7.4/RegionExtent",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-0/region-extent",
+      "rule": "In the Text Profile, each region element carries its own tts:extent, in px or % (IMSC 1.0 §7.4), and under IMSC 1.1 also in rw or rh (§8.4.2).",
+      "standard": "IMSC1:1.0",
+      "title": "Region extent"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the timed text Track File, in the essence, \"</head>\" is replaced with \"<layout><region xml:id=\"r1\" tts:origin=\"10% 80%\"/></layout></head>\". This breaks IMSC1:1.1 §8.4.2 (region extent), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.1:8.4.2/RegionExtent",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-1/region-extent",
+      "rule": "In the Text Profile, each region element carries its own tts:extent, in px or % (IMSC 1.0 §7.4), and under IMSC 1.1 also in rw or rh (§8.4.2).",
+      "standard": "IMSC1:1.1",
+      "title": "Region extent"
+    },
+    {
+      "base": "presets/app2v2016-base",
+      "description": "The App #2 2016 base package with one change: in the timed text Track File, in the essence, \"<p begin=\" is replaced with \"<p xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" smpte:backgroundImage=\"#i1\" begin=\". This breaks IMSC1:1.0 §7.4 (text profile image), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.0:7.4/TextProfileImage",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-0/text-profile-image",
+      "rule": "A Text Profile document holds no images: none of the SMPTE-TT #image vocabulary (IMSC 1.0 §7.4, IMSC 1.1 §6), and under IMSC 1.1 no TTML image element either (#image, #image-png, #extent-image, #visibility-image; §6).",
+      "standard": "IMSC1:1.0",
+      "title": "Text profile image"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the timed text Track File, in the essence, \"<p begin=\" is replaced with \"<p xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" smpte:backgroundImage=\"#i1\" begin=\". This breaks IMSC1:1.1 §6 (text profile image), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.1:6/TextProfileImage",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-1/text-profile-image",
+      "rule": "A Text Profile document holds no images: none of the SMPTE-TT #image vocabulary (IMSC 1.0 §7.4, IMSC 1.1 §6), and under IMSC 1.1 no TTML image element either (#image, #image-png, #extent-image, #visibility-image; §6).",
+      "standard": "IMSC1:1.1",
+      "title": "Text profile image"
+    },
+    {
+      "base": "presets/app2v2016-base",
+      "description": "The App #2 2016 base package with one change: in the timed text Track File, in the essence, \"<p begin=\" is replaced with \"<p tts:fontSize=\"80% 100%\" begin=\". This breaks IMSC1:1.0 §7.4 (anamorphic font size), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.0:7.4/AnamorphicFontSize",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-0/anamorphic-font-size",
+      "rule": "A tts:fontSize of two lengths (#fontSize-anamorphic) is ruled out by the IMSC 1.0 Text Profile (§7.4) and, as its feature table leaves it out, by all of IMSC 1.1 (§6).",
+      "standard": "IMSC1:1.0",
+      "title": "Anamorphic font size"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the timed text Track File, in the essence, \"<p begin=\" is replaced with \"<p tts:fontSize=\"80% 100%\" begin=\". This breaks IMSC1:1.1 §6 (anamorphic font size), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.1:6/AnamorphicFontSize",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-1/anamorphic-font-size",
+      "rule": "A tts:fontSize of two lengths (#fontSize-anamorphic) is ruled out by the IMSC 1.0 Text Profile (§7.4) and, as its feature table leaves it out, by all of IMSC 1.1 (§6).",
+      "standard": "IMSC1:1.1",
+      "title": "Anamorphic font size"
+    },
+    {
+      "base": "presets/app2v2016-base",
+      "description": "The App #2 2016 base package with one change: in the timed text Track File, in the essence, \"<p begin=\" is replaced with \"<p tts:textOutline=\"black 5% 2%\" begin=\". This breaks IMSC1:1.0 §7.4 (blurred text outline), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.0:7.4/BlurredTextOutline",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-0/blurred-text-outline",
+      "rule": "A tts:textOutline with a blur radius (#textOutline-blurred) is ruled out by the IMSC 1.0 Text Profile (§7.4) and, as its feature table leaves it out, by all of IMSC 1.1 (§6).",
+      "standard": "IMSC1:1.0",
+      "title": "Blurred text outline"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the timed text Track File, in the essence, \"<p begin=\" is replaced with \"<p tts:textOutline=\"black 5% 2%\" begin=\". This breaks IMSC1:1.1 §6 (blurred text outline), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.1:6/BlurredTextOutline",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-1/blurred-text-outline",
+      "rule": "A tts:textOutline with a blur radius (#textOutline-blurred) is ruled out by the IMSC 1.0 Text Profile (§7.4) and, as its feature table leaves it out, by all of IMSC 1.1 (§6).",
+      "standard": "IMSC1:1.1",
+      "title": "Blurred text outline"
+    },
+    {
+      "base": "presets/app2v2016-base",
+      "description": "The App #2 2016 base package with one change: in the timed text Track File, in the essence, \"begin=\"0f\"\" is replaced with \"begin=\"00:00:00:00\"\". This goes against IMSC1:1.0 §6.11 (mixed time expressions); imferno reports it as a warning.",
+      "expected": {
+        "code": "IMSC1:1.0:6.11/MixedTimeExpressions",
+        "severity": "Warning"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-0/mixed-time-expressions",
+      "rule": "A document ought to write all its times one way: only clock times or only offset times (IMSC 1.0 §6.11 #timing).",
+      "standard": "IMSC1:1.0",
+      "title": "Mixed time expressions"
+    },
+    {
+      "base": "presets/app2v2016-base",
+      "description": "The App #2 2016 base package with one change: in the timed text Track File, in the essence, \" end=\"\" is replaced with \" dur=\"\". This goes against IMSC1:1.0 §6.11 (content not timed); imferno reports it as a warning.",
+      "expected": {
+        "code": "IMSC1:1.0:6.11/ContentNotTimed",
+        "severity": "Warning"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-0/content-not-timed",
+      "rule": "Text, line breaks and background images ought to be timed by begin and end on their own element or one above it (IMSC 1.0 §6.11); IMSC 1.1 accepts dur in place of end (§7.12.13).",
+      "standard": "IMSC1:1.0",
+      "title": "Content not timed"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the timed text Track File, in the essence, \"<p begin=\"0f\" \" is replaced with \"<p \". This goes against IMSC1:1.1 §7.12.13 (content not timed); imferno reports it as a warning.",
+      "expected": {
+        "code": "IMSC1:1.1:7.12.13/ContentNotTimed",
+        "severity": "Warning"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-1/content-not-timed",
+      "rule": "Text, line breaks and background images ought to be timed by begin and end on their own element or one above it (IMSC 1.0 §6.11); IMSC 1.1 accepts dur in place of end (§7.12.13).",
+      "standard": "IMSC1:1.1",
+      "title": "Content not timed"
+    },
+    {
+      "base": "presets/app2v2016-base",
+      "description": "The App #2 2016 base package with these changes: in the timed text Track File, the NamespaceURI of the File Descriptor is set to \"http://www.w3.org/ns/ttml/profile/imsc1/image\"; in the essence, \"<body>\" is replaced with \"<body><div/><!--\"; in the essence, \"</div></body>\" is replaced with \"</div>--></body>\"; in the essence, \"</head>\" is replaced with \"<layout><region xml:id=\"r1\" tts:extent=\"50% 10%\"/></layout></head>\". This breaks IMSC1:1.0 §8.4 (image profile region extent), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.0:8.4/ImageProfileRegionExtent",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-0/image-profile-region-extent",
+      "rule": "In the Image Profile, each region element carries its own tts:extent, in px (IMSC 1.0 §8.4 #extent-region, IMSC 1.1 §9.4.2).",
+      "standard": "IMSC1:1.0",
+      "title": "Image profile region extent"
+    },
+    {
+      "base": "presets/app2v2016-base",
+      "description": "The App #2 2016 base package with these changes: in the timed text Track File, the NamespaceURI of the File Descriptor is set to \"http://www.w3.org/ns/ttml/profile/imsc1/image\"; in the essence, \"<body>\" is replaced with \"<body><div><div/></div><!--\"; in the essence, \"</div></body>\" is replaced with \"</div>--></body>\". This breaks IMSC1:1.0 §8.4 (image profile nested div), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.0:8.4/ImageProfileNestedDiv",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-0/image-profile-nested-div",
+      "rule": "An Image Profile document keeps its div elements flat: none sits inside another (#nested-div; IMSC 1.0 §8.4, IMSC 1.1 §6).",
+      "standard": "IMSC1:1.0",
+      "title": "Image profile nested div"
+    },
+    {
+      "base": "presets/app2v2016-base",
+      "description": "The App #2 2016 base package with these changes: in the timed text Track File, the NamespaceURI of the File Descriptor is set to \"http://www.w3.org/ns/ttml/profile/imsc1/image\"; in the essence, \"<body>\" is replaced with \"<body><div xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" smpte:backgroundImageHorizontal=\"left\"/><!--\"; in the essence, \"</div></body>\" is replaced with \"</div>--></body>\". This breaks IMSC1:1.0 §8.4 (background image horizontal vertical), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.0:8.4/BackgroundImageHorizontalVertical",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-0/background-image-horizontal-vertical",
+      "rule": "An Image Profile document places its images without smpte:backgroundImageHorizontal or smpte:backgroundImageVertical (IMSC 1.0 §8.4, IMSC 1.1 §9.4.5.2).",
+      "standard": "IMSC1:1.0",
+      "title": "Background image horizontal vertical"
+    },
+    {
+      "base": "presets/app2v2016-base",
+      "description": "The App #2 2016 base package with these changes: in the timed text Track File, the NamespaceURI of the File Descriptor is set to \"http://www.w3.org/ns/ttml/profile/imsc1/image\"; in the essence, \"<body>\" is replaced with \"<body><div><smpte:image xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" imagetype=\"PNG\" encoding=\"Base64\">iVBORw0KGgo=</smpte:image></div><!--\"; in the essence, \"</div></body>\" is replaced with \"</div>--></body>\". This breaks IMSC1:1.0 §8.4 (smpte image element), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.0:8.4/SmpteImageElement",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-0/smpte-image-element",
+      "rule": "An Image Profile document does not embed images with the smpte:image element (IMSC 1.0 §8.4, IMSC 1.1 §9.4.5.3).",
+      "standard": "IMSC1:1.0",
+      "title": "Smpte image element"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with these changes: in the timed text Track File, the NamespaceURI of the File Descriptor is set to \"http://www.w3.org/ns/ttml/profile/imsc1.1/image\"; in the essence, \"<body>\" is replaced with \"<body><div/><!--\"; in the essence, \"</div></body>\" is replaced with \"</div>--></body>\"; in the essence, \"</head>\" is replaced with \"<layout><region xml:id=\"r1\" tts:extent=\"50% 10%\"/></layout></head>\". This breaks IMSC1:1.1 §9.4.2 (image profile region extent), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.1:9.4.2/ImageProfileRegionExtent",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-1/image-profile-region-extent",
+      "rule": "In the Image Profile, each region element carries its own tts:extent, in px (IMSC 1.0 §8.4 #extent-region, IMSC 1.1 §9.4.2).",
+      "standard": "IMSC1:1.1",
+      "title": "Image profile region extent"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with these changes: in the timed text Track File, the NamespaceURI of the File Descriptor is set to \"http://www.w3.org/ns/ttml/profile/imsc1.1/image\"; in the essence, \"<body>\" is replaced with \"<body><div><div/></div><!--\"; in the essence, \"</div></body>\" is replaced with \"</div>--></body>\". This breaks IMSC1:1.1 §6 (image profile nested div), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.1:6/ImageProfileNestedDiv",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-1/image-profile-nested-div",
+      "rule": "An Image Profile document keeps its div elements flat: none sits inside another (#nested-div; IMSC 1.0 §8.4, IMSC 1.1 §6).",
+      "standard": "IMSC1:1.1",
+      "title": "Image profile nested div"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with these changes: in the timed text Track File, the NamespaceURI of the File Descriptor is set to \"http://www.w3.org/ns/ttml/profile/imsc1.1/image\"; in the essence, \"<body>\" is replaced with \"<body><div xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" smpte:backgroundImageHorizontal=\"left\"/><!--\"; in the essence, \"</div></body>\" is replaced with \"</div>--></body>\". This breaks IMSC1:1.1 §9.4.5.2 (background image horizontal vertical), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.1:9.4.5.2/BackgroundImageHorizontalVertical",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-1/background-image-horizontal-vertical",
+      "rule": "An Image Profile document places its images without smpte:backgroundImageHorizontal or smpte:backgroundImageVertical (IMSC 1.0 §8.4, IMSC 1.1 §9.4.5.2).",
+      "standard": "IMSC1:1.1",
+      "title": "Background image horizontal vertical"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with these changes: in the timed text Track File, the NamespaceURI of the File Descriptor is set to \"http://www.w3.org/ns/ttml/profile/imsc1.1/image\"; in the essence, \"<body>\" is replaced with \"<body><div><smpte:image xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" imagetype=\"PNG\" encoding=\"Base64\">iVBORw0KGgo=</smpte:image></div><!--\"; in the essence, \"</div></body>\" is replaced with \"</div>--></body>\". This breaks IMSC1:1.1 §9.4.5.3 (smpte image element), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.1:9.4.5.3/SmpteImageElement",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-1/smpte-image-element",
+      "rule": "An Image Profile document does not embed images with the smpte:image element (IMSC 1.0 §8.4, IMSC 1.1 §9.4.5.3).",
+      "standard": "IMSC1:1.1",
+      "title": "Smpte image element"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with these changes: in the timed text Track File, the NamespaceURI of the File Descriptor is set to \"http://www.w3.org/ns/ttml/profile/imsc1.1/image\"; in the essence, \"<body>\" is replaced with \"<body><div tts:padding=\"-5%\"/><!--\"; in the essence, \"</div></body>\" is replaced with \"</div>--></body>\". This breaks IMSC1:1.1 §9.4.3 (image profile negative length), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.1:9.4.3/ImageProfileNegativeLength",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-1/image-profile-negative-length",
+      "rule": "In the IMSC 1.1 Image Profile, tts:disparity is the only attribute that may take a length below zero (§9.4.3).",
+      "standard": "IMSC1:1.1",
+      "title": "Image profile negative length"
     },
     {
       "base": "presets/app2v2016-base",

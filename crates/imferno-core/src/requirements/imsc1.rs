@@ -8,8 +8,9 @@
 //! imferno checks, so they are not listed.
 //!
 //! The IMSC rules (well-formedness, entities, the images a document
-//! references) and the ST 2067-2 rules on the timed text document check
-//! what this list names. Requirements on
+//! references, the values and units of attributes as written, the image
+//! vocabulary each profile leaves out, and which content is timed) and the
+//! ST 2067-2 rules on the timed text document check what this list names. Requirements on
 //! presentation and transformation processors, and the Hypothetical Render
 //! Model's own definitions, are not applicable; what a document must hold
 //! or leave out is a file requirement. IMSC writes its keywords in capitals
@@ -24,14 +25,10 @@ use super::ReqStrength::{Shall, ShallNot, Should, ShouldNot};
 use super::{c, na, nc, nm, part, sum, Entry, Uncounted};
 use super::{DEF, FREE_TEXT, READERS};
 
-/// What the attribute values are not read for.
-const ATTR: &str = "the value of this attribute is not read";
 /// The intermediate synchronic documents.
 const ISD: &str = "needs the intermediate synchronic documents worked out from the timing and layout of the document, which imferno does not do";
 /// Region geometry.
-const LAYOUT: &str = "the regions' tts:extent and tts:origin are not read";
-/// Units of lengths.
-const UNITS: &str = "the units of lengths are not read, apart from finding px for tts:extent on tt";
+const LAYOUT: &str = "the units of tts:extent and tts:origin are read, but they are not resolved into region areas and compared with the root container";
 /// What an application delivers alongside a document.
 const DELIVERY: &str = "a requirement on what an application delivers and how it links the documents, which the application chooses; not on what a document holds";
 /// Profile signalling.
@@ -48,7 +45,15 @@ const COMPAT: &str =
 /// A prohibited feature whose vocabulary is not read.
 const FEATURE: &str = "the attributes, elements and values of this feature are not read";
 /// The TTML2 features IMSC 1.1 does not list.
-const PROHIBITED_1_1: &str = "checked for ttp:clockMode, ttp:dropMode, ttp:markerMode, ttp:pixelAspectRatio, ttp:subFrameRate and a ttp:timeBase other than media; the other TTML2 features the table leaves out are not";
+const PROHIBITED_1_1: &str = "checked for ttp:clockMode, ttp:dropMode, ttp:markerMode, ttp:pixelAspectRatio, ttp:subFrameRate, a ttp:timeBase other than media, #fontSize-anamorphic (a tts:fontSize of two lengths) and #textOutline-blurred (a tts:textOutline with a blur radius); the other TTML2 features the table leaves out are not";
+/// Rows of one profile, checked when the descriptor names it.
+const TEXT_PROFILE: &str = "checked when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling is not read";
+const IMAGE_PROFILE: &str = "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling is not read";
+/// #fontSize-anamorphic and #textOutline-blurred, as far as they are read.
+const ANAMORPHIC: &str = "a tts:fontSize of two lengths, equal or not, is reported when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling is not read";
+const BLURRED: &str = "a tts:textOutline with a blur radius, zero included, is reported when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling is not read";
+/// Timed content, as far as it is read.
+const TIMED: &str = "the timing attributes on each content element and its ancestors are read; text nodes of white space only are not counted as text, and begin and end may come from different ancestors";
 
 pub(crate) static ENTRIES: &[Entry] = &[
     // 4 Conformance
@@ -75,25 +80,25 @@ pub(crate) static ENTRIES: &[Entry] = &[
     nm(&["6.4", "7.4"], Should, "Documents are authored on the assumption that content outside its region is clipped", "an assumption of the author; content that overflows its region would show only once the text is laid out with its fonts"),
     na(&["6.6", "7.6"], Shall, "Presentation processors map a media time to the first frame at or after it", READERS),
     // Extensions
-    nc(&["6.7.1", "7.8.1"], Shall, "ittp:aspectRatio is two non-zero whole numbers", ATTR),
+    c(&["6.7.1", "7.8.1"], Shall, "ittp:aspectRatio is two non-zero whole numbers", &["AspectRatioInvalid"]),
     na(&["6.7.1", ""], Shall, "The root container is mapped onto each frame of the related video as follows", READERS),
     na(&["6.7.1", ""], Shall, "With ittp:aspectRatio, the root container maps to a centred area of that ratio inside the frame", READERS),
     na(&["6.7.1", ""], Shall, "Without ittp:aspectRatio, the root container maps to the whole frame", READERS),
     na(&["", "7.7"], Shall, "The root container region maps to a centred area of its display aspect ratio inside each frame", READERS),
-    nc(&["6.7.2", "7.8.2"], Shall, "ittp:progressivelyDecodable is true or false", ATTR),
+    c(&["6.7.2", "7.8.2"], Shall, "ittp:progressivelyDecodable is true or false", &["ProgressivelyDecodableInvalid"]),
     na(&["6.7.2", "7.8.2"], Shall, "An absent ittp:progressivelyDecodable counts as false", DEF),
     nc(&["6.7.2", "7.8.2"], Shall, "A document marked progressively decodable is one", "the four conditions (no timing in head, paragraphs in time order, no timing below p, no forward references) are not checked"),
     na(&["6.7.3", "7.8.3"], ShallNot, "With displayForcedOnlyMode true, content whose itts:forcedDisplay is false is not shown", READERS),
-    nc(&["6.7.3", "7.8.3"], Shall, "itts:forcedDisplay takes the value true or false", ATTR),
+    c(&["6.7.3", "7.8.3"], Shall, "itts:forcedDisplay takes the value true or false", &["ForcedDisplayInvalid"]),
     na(&["6.7.3", "7.8.3"], Shall, "Presentation processors accept a displayForcedOnlyMode parameter", READERS),
     na(&["6.7.3", "7.8.3"], Shall, "An unset displayForcedOnlyMode counts as false", READERS),
     nc(&["6.7.4", "7.8.4"], Shall, "ittm:altText holds text only, with xml:id, xml:lang, xml:space and foreign attributes", "ittm:altText elements are not read"),
     nc(&["6.7.4", "7.8.4"], Shall, "ittm:altText is a child of a metadata element", "ittm:altText elements are not read"),
-    nc(&["", "7.8.5"], Shall, "ittp:activeArea is four percentages from 0 to 100", ATTR),
+    c(&["", "7.8.5"], Shall, "ittp:activeArea is four percentages from 0 to 100", &["ActiveAreaInvalid"]),
     na(&["", "7.8.5"], Shall, "The origin of the active area follows from its offsets and size", DEF),
     na(&["", "7.8.5"], Shall, "Without ittp:activeArea the active area is the root container region", DEF),
     na(&["", "7.8.6"], Shall, "With itts:fillLineGap true, span backgrounds reach the edges of their line area", READERS),
-    nc(&["", "7.8.6"], Shall, "itts:fillLineGap takes the value true or false", ATTR),
+    c(&["", "7.8.6"], Shall, "itts:fillLineGap takes the value true or false", &["FillLineGapInvalid"]),
     // Regions
     nc(&["6.8.2", "7.12.1.2"], ShallNot, "No region reaches beyond the root container", LAYOUT),
     nc(&["6.8.2", "7.12.1.2"], ShallNot, "No two presented regions of an intermediate synchronic document overlap", ISD),
@@ -111,22 +116,22 @@ pub(crate) static ENTRIES: &[Entry] = &[
     nc(&["6.10", "7.10"], Shall, "The Hypothetical Render Model runs over the document's intermediate synchronic documents without error", "imferno does not implement the Hypothetical Render Model"),
     na(&["", "7.11"], Shall, "ebutts:linePadding and ebutts:multiRowAlign go through the TTML2 style resolution", READERS),
     // Features and Extensions (1.0 §6.11) / Constraints (1.1 §7.12)
-    nc(&["6.11", ""], Should, "With lengths in c units, ttp:cellResolution is on tt", "not checked; only frames, ticks and px are"),
+    c(&["6.11", ""], Should, "With lengths in c units, ttp:cellResolution is on tt", &["CellResolutionMissing"]),
     c(&["6.11", "7.12.6"], Shall, "With lengths in px, tts:extent is on tt", &["ST2067-2/TimedTextImscParameterMissing"]),
     c(&["6.11", "7.12.7"], Shall, "With time expressions in frames, ttp:frameRate is on tt", &["ST2067-2/TimedTextImscParameterMissing"]),
-    nc(&["6.11", "7.12.8"], ShallNot, "c units appear only in ebutts:linePadding", UNITS),
+    c(&["6.11", "7.12.8"], ShallNot, "c units appear only in ebutts:linePadding", &["CellUnitsOutsideLinePadding"]),
     c(&["6.11", "7.12.10"], Shall, "With time expressions in ticks, ttp:tickRate is on tt", &["ST2067-2/TimedTextImscParameterMissing"]),
-    nc(&["6.11", ""], Should, "All time expressions use one syntax, clock time or offset time", "the syntax of each time expression is read only for frames and ticks"),
-    nc(&["6.11", ""], Should, "Content with text, br or a background image has begin and end on itself or an ancestor", "which timing attributes each content element inherits is not worked out"),
-    nc(&["", "7.12.13"], Should, "Content with text, br or a background image has begin, and end or dur, on itself or an ancestor", "which timing attributes each content element inherits is not worked out"),
+    c(&["6.11", ""], Should, "All time expressions use one syntax, clock time or offset time", &["MixedTimeExpressions"]),
+    part(&["6.11", ""], Should, "Content with text, br or a background image has begin and end on itself or an ancestor", TIMED, &["ContentNotTimed"]),
+    part(&["", "7.12.13"], Should, "Content with text, br or a background image has begin, and end or dur, on itself or an ancestor", TIMED, &["ContentNotTimed"]),
     nc(&["", "7.12.2"], ShallNot, "No altText named metadata item when an ittm:altText element is present", "metadata items and ittm:altText elements are not read"),
     nm(&["", "7.12.3"], ShouldNot, "ittm:altText is used only for compatibility with IMSC 1.0.1 processors", COMPAT),
     nc(&["", "7.12.3"], ShallNot, "No ittm:altText element when an altText named metadata item is present", "metadata items and ittm:altText elements are not read"),
     nm(&["", "7.12.4"], ShouldNot, "ittp:aspectRatio is used only for compatibility with IMSC 1.0.1 processors", COMPAT),
-    nc(&["", "7.12.4"], ShallNot, "No ittp:aspectRatio when a ttp:displayAspectRatio is present", ATTR),
-    nc(&["", "7.12.5"], ShallNot, "No ttp:displayAspectRatio when an ittp:aspectRatio is present", ATTR),
-    nc(&["", "7.12.9"], ShallNot, "rh units are not used for the horizontal part of tts:extent or tts:position", UNITS),
-    nc(&["", "7.12.9"], ShallNot, "rw units are not used for the vertical part of tts:extent or tts:position", UNITS),
+    c(&["", "7.12.4"], ShallNot, "No ittp:aspectRatio when a ttp:displayAspectRatio is present", &["AspectRatioWithDisplayAspectRatio"]),
+    c(&["", "7.12.5"], ShallNot, "No ttp:displayAspectRatio when an ittp:aspectRatio is present", &["AspectRatioWithDisplayAspectRatio"]),
+    c(&["", "7.12.9"], ShallNot, "rh units are not used for the horizontal part of tts:extent or tts:position", &["RootContainerUnitsWrongAxis"]),
+    c(&["", "7.12.9"], ShallNot, "rw units are not used for the vertical part of tts:extent or tts:position", &["RootContainerUnitsWrongAxis"]),
     // Prohibited features: one row per row of the feature tables (1.0
     // §6.11, §7.4, §8.4; 1.1 §6) whose disposition is prohibited.
     c(&["6.11", ""], ShallNot, "#clockMode is not used", &["ST2067-2/TimedTextImscProhibitedParameter"]),
@@ -144,14 +149,14 @@ pub(crate) static ENTRIES: &[Entry] = &[
     c(&["6.11", ""], ShallNot, "#subFrameRate is not used", &["ST2067-2/TimedTextImscProhibitedParameter"]),
     c(&["6.11", ""], ShallNot, "#timeBase-clock is not used", &["ST2067-2/TimedTextImscProhibitedParameter"]),
     c(&["6.11", ""], ShallNot, "#timeBase-smpte is not used", &["ST2067-2/TimedTextImscProhibitedParameter"]),
-    nc(&["6.11", ""], ShallNot, "#length-negative is not used", UNITS),
-    nc(&["7.4", ""], ShallNot, "A Text Profile document does not use #fontSize-anamorphic", FEATURE),
-    nc(&["7.4", ""], ShallNot, "A Text Profile document does not use #textOutline-blurred", FEATURE),
-    nc(&["7.4", "6"], ShallNot, "A Text Profile document does not use the SMPTE-TT #image extension", IMAGE),
-    nc(&["", "6"], ShallNot, "A Text Profile document does not use #extent-image", IMAGE),
-    nc(&["", "6"], ShallNot, "A Text Profile document does not use #image", IMAGE),
-    nc(&["", "6"], ShallNot, "A Text Profile document does not use #image-png", IMAGE),
-    nc(&["", "6"], ShallNot, "A Text Profile document does not use #visibility-image", IMAGE),
+    c(&["6.11", ""], ShallNot, "#length-negative is not used", &["NegativeLength"]),
+    part(&["7.4", ""], ShallNot, "A Text Profile document does not use #fontSize-anamorphic", ANAMORPHIC, &["AnamorphicFontSize"]),
+    part(&["7.4", ""], ShallNot, "A Text Profile document does not use #textOutline-blurred", BLURRED, &["BlurredTextOutline"]),
+    part(&["7.4", "6"], ShallNot, "A Text Profile document does not use the SMPTE-TT #image extension", TEXT_PROFILE, &["TextProfileImage"]),
+    part(&["", "6"], ShallNot, "A Text Profile document does not use #extent-image", TEXT_PROFILE, &["TextProfileImage"]),
+    part(&["", "6"], ShallNot, "A Text Profile document does not use #image", TEXT_PROFILE, &["TextProfileImage"]),
+    part(&["", "6"], ShallNot, "A Text Profile document does not use #image-png", TEXT_PROFILE, &["TextProfileImage"]),
+    part(&["", "6"], ShallNot, "A Text Profile document does not use #visibility-image", TEXT_PROFILE, &["TextProfileImage"]),
     nc(&["8.4", "6"], ShallNot, "An Image Profile document does not use #backgroundColor-inline", FEATURE),
     nc(&["", "6"], ShallNot, "An Image Profile document does not use #bidi", FEATURE),
     nc(&["", "6"], ShallNot, "An Image Profile document does not use #bidi-version-2", FEATURE),
@@ -177,7 +182,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     nc(&["8.4", "6"], ShallNot, "An Image Profile document does not use #length-em", FEATURE),
     nc(&["", "6"], ShallNot, "An Image Profile document does not use #length-root-container-relative", FEATURE),
     nc(&["8.4", "6"], ShallNot, "An Image Profile document does not use #lineHeight", FEATURE),
-    nc(&["8.4", "6"], ShallNot, "An Image Profile document does not use #nested-div", FEATURE),
+    part(&["8.4", "6"], ShallNot, "An Image Profile document does not use #nested-div", IMAGE_PROFILE, &["ImageProfileNestedDiv"]),
     part(&["8.4", "6"], ShallNot, "An Image Profile document does not use #nested-span", "a span is reported when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling is not read", &["ST2067-2/TimedTextImscImageProfileText"]),
     nc(&["8.4", "6"], ShallNot, "An Image Profile document does not use #padding", FEATURE),
     nc(&["8.4", "6"], ShallNot, "An Image Profile document does not use #padding-1", FEATURE),
@@ -214,29 +219,29 @@ pub(crate) static ENTRIES: &[Entry] = &[
     nc(&["8.4", "6"], ShallNot, "An Image Profile document does not use #visibility-inline", FEATURE),
     nc(&["8.4", "6"], ShallNot, "An Image Profile document does not use #wrapOption", FEATURE),
     nc(&["8.4", "6"], ShallNot, "An Image Profile document does not use #writingMode-vertical", FEATURE),
-    part(&["", "6"], ShallNot, "A document uses no TTML2 feature the table does not list", PROHIBITED_1_1, &["ST2067-2/TimedTextImscProhibitedParameter"]),
+    part(&["", "6"], ShallNot, "A document uses no TTML2 feature the table does not list", PROHIBITED_1_1, &["ST2067-2/TimedTextImscProhibitedParameter", "AnamorphicFontSize", "BlurredTextOutline"]),
     // Text Profile
     nc(&["7.2", "8.2"], Should, "Text uses characters of the character sets of Annex B", "the characters of the text are not compared with the sets of Annex B"),
     nc(&["B", ""], Should, "For a given language, authors pick characters from the union of the sets Annex B lists for it", "the characters of the text are not compared with the sets of Annex B"),
     na(&["7.3", "8.3"], Shall, "Processors render the code points of the reference fonts with fonts of the same metrics", READERS),
     na(&["7.4", "8.4.1"], Shall, "The initial value of tts:color is white", DEF),
-    nc(&["7.4", ""], Shall, "Every region has a tts:extent, in px or percentages", LAYOUT),
-    nc(&["", "8.4.2"], Shall, "Every region has a tts:extent, in px, percentages or root container units", LAYOUT),
+    part(&["7.4", ""], Shall, "Every region has a tts:extent, in px or percentages", TEXT_PROFILE, &["RegionExtent", "CellUnitsOutsideLinePadding"]),
+    part(&["", "8.4.2"], Shall, "Every region has a tts:extent, in px, percentages or root container units", TEXT_PROFILE, &["RegionExtent", "CellUnitsOutsideLinePadding"]),
     na(&["7.4", "8.4.3"], Shall, "The default font family is used as monospaceSerif", READERS),
     na(&["7.4", "6"], Shall, "Text Profile processors implement #lineBreak-uax14", READERS),
     nc(&["7.4", ""], ShouldNot, "tts:lineHeight is not set to normal", "tts:lineHeight is not read"),
     nc(&["7.4", ""], Should, "Each p has a tts:lineHeight that is specified, not taken from the initial value", "which style each p element inherits is not worked out"),
     nc(&["", "8.4.6"], Should, "Each p has a specified tts:lineHeight other than normal", "which style each p element inherits is not worked out"),
-    nc(&["7.4", ""], Shall, "tts:origin uses px or percentages, and no em units", UNITS),
-    nc(&["", "8.4.7"], Shall, "tts:origin uses px or percentages", UNITS),
-    nc(&["", "8.4.7"], ShallNot, "No tts:origin when a tts:position is present", ATTR),
-    nc(&["", "8.4.8"], Shall, "tts:position uses px, percentages or root container units", UNITS),
-    nc(&["", "8.4.8"], ShallNot, "No tts:position when a tts:origin is present", ATTR),
+    part(&["7.4", ""], Shall, "tts:origin uses px or percentages, and no em units", TEXT_PROFILE, &["OriginUnits", "CellUnitsOutsideLinePadding"]),
+    part(&["", "8.4.7"], Shall, "tts:origin uses px or percentages", TEXT_PROFILE, &["OriginUnits", "CellUnitsOutsideLinePadding"]),
+    part(&["", "8.4.7"], ShallNot, "No tts:origin when a tts:position is present", TEXT_PROFILE, &["OriginWithPosition"]),
+    part(&["", "8.4.8"], Shall, "tts:position uses px, percentages or root container units", TEXT_PROFILE, &["PositionUnits", "CellUnitsOutsideLinePadding"]),
+    part(&["", "8.4.8"], ShallNot, "No tts:position when a tts:origin is present", TEXT_PROFILE, &["OriginWithPosition"]),
     nc(&["7.4", "8.4.10"], Shall, "The computed tts:textOutline of a span is at most 10% of its computed tts:fontSize", COMPUTED),
-    nc(&["", "8.4.4"], ShouldNot, "tts:fontFamily has no white space between its parts", ATTR),
-    nc(&["", "8.4.5"], ShallNot, "Negative lengths appear only in tts:disparity and tts:textShadow", UNITS),
+    part(&["", "8.4.4"], ShouldNot, "tts:fontFamily has no white space between its parts", TEXT_PROFILE, &["FontFamilyWhiteSpace"]),
+    part(&["", "8.4.5"], ShallNot, "Negative lengths appear only in tts:disparity and tts:textShadow", TEXT_PROFILE, &["NegativeLength"]),
     nc(&["", "8.4.9"], Shall, "tts:rubyAlign computes to center or spaceAround", COMPUTED),
-    nc(&["", "8.4.11"], ShallNot, "tts:textShadow has at most 4 shadows", ATTR),
+    part(&["", "8.4.11"], ShallNot, "tts:textShadow has at most 4 shadows", TEXT_PROFILE, &["TextShadowTooMany"]),
     na(&["7.4", "8.4.12"], Shall, "Processors apply ebutts:linePadding to p only", READERS),
     na(&["7.4", "8.4.12"], Shall, "Processors treat ebutts:linePadding as inherited", READERS),
     na(&["7.4", "8.4.13"], Shall, "Processors apply ebutts:multiRowAlign to p only", READERS),
@@ -250,8 +255,8 @@ pub(crate) static ENTRIES: &[Entry] = &[
     part(&["", "9.4.5.1"], Shall, "smpte:backgroundImage references an image resource as 9.3 defines it, a PNG datastream", "the Ancillary Resource of each referenced image is checked to start with the PNG signature and header; the image is not decoded, and an image embedded in the document is not checked", &["ImageNotPng"]),
     part(&["8.3", "9.3"], Shall, "A pHYs chunk, where present, gives square pixels", "the pHYs chunk of the Ancillary Resource of each image referenced by smpte:backgroundImage (and, under 1.1, by the src of an image element) is read; an image embedded in the document (a fragment, or a data: URL in src) is not checked", &["ImagePixelsNotSquare"]),
     part(&["8.4", "9.4.1"], ShallNot, "No p, span or br elements", "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling is not read", &["ST2067-2/TimedTextImscImageProfileText"]),
-    nc(&["8.4", "9.4.2"], Shall, "Every region has a tts:extent in px", LAYOUT),
-    nc(&["", "9.4.3"], ShallNot, "Negative lengths appear only in tts:disparity", UNITS),
+    part(&["8.4", "9.4.2"], Shall, "Every region has a tts:extent in px", IMAGE_PROFILE, &["ImageProfileRegionExtent", "CellUnitsOutsideLinePadding"]),
+    part(&["", "9.4.3"], ShallNot, "Negative lengths appear only in tts:disparity", IMAGE_PROFILE, &["ImageProfileNegativeLength"]),
     nc(&["", "9.4.4"], Shall, "image is used only in an image presentation context", IMAGE),
     nc(&["", "9.4.4"], Shall, "image is a child of a div without smpte:backgroundImage", IMAGE),
     nc(&["", "9.4.4"], Shall, "A div has at most one image child", IMAGE),
@@ -260,8 +265,8 @@ pub(crate) static ENTRIES: &[Entry] = &[
     nc(&["", "9.4.4"], Shall, "image has a type attribute", IMAGE),
     nc(&["", "9.4.4"], Shall, "image has a tts:extent equal to its region's and to the pixel size of the image", IMAGE),
     nc(&["", "9.4.5.1"], ShallNot, "A div with smpte:backgroundImage has no image descendant", IMAGE),
-    nc(&["8.4", "9.4.5.2"], ShallNot, "smpte:backgroundImageHorizontal and smpte:backgroundImageVertical are not used", ATTR),
-    nc(&["8.4", "9.4.5.3"], ShallNot, "smpte:image is not used", "smpte:image elements are not read"),
+    part(&["8.4", "9.4.5.2"], ShallNot, "smpte:backgroundImageHorizontal and smpte:backgroundImageVertical are not used", IMAGE_PROFILE, &["BackgroundImageHorizontalVertical"]),
+    part(&["8.4", "9.4.5.3"], ShallNot, "smpte:image is not used", IMAGE_PROFILE, &["SmpteImageElement"]),
     // Hypothetical Render Model (1.0 §9, 1.1 §10)
     na(&["9.2", "10.2"], Shall, "The compositor paints each intermediate synchronic document into its presentation buffer in the listed steps", HRM),
     na(&["9.2", "10.2"], Shall, "The buffer of the first document counts as cleared", HRM),

@@ -1,0 +1,26 @@
+format = 5
+name = "cell-resolution-missing"
+case = "mutations/imsc1-1-0/cell-resolution-missing"
+seed = 2
+description = 'The App #2 2016 base package with one change: in the timed text Track File, in the essence, "<p begin=" is replaced with "<p xmlns:ebutts="urn:ebu:tt:style" ebutts:linePadding="0.5c" begin=". This goes against IMSC1:1.0 §6.11 (cell resolution missing); imferno reports it as a warning.'
+expect = "IMSC1:1.0:6.11/CellResolutionMissing Warning"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2016"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/timed-text/essence"
+value = 'replace:<p begin==><p xmlns:ebutts="urn:ebu:tt:style" ebutts:linePadding="0.5c" begin='

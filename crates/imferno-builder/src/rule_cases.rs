@@ -3063,8 +3063,16 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
         ("trackfile/picture/item/descriptor/SubDescriptors", "refs:ContainerConstraintsSubDescriptor#0,ACESPictureSubDescriptor#0"),
     ]),
     on(APP5, "ST2067-50:2018:7.2/TargetFrameFileFormat", E, &[("trackfile/picture/generic_stream/0", "hex:474946383961010001000000002c00000000010001000002003b")]),
-    // A PNG of 8-bit samples.
-    on(APP5, "ST2067-50:2018:B.2/TargetFramePng", E, &[("trackfile/picture/generic_stream/0", "hex:89504e470d0a1a0a0000000d494844520000000100000001080200000090775353000000000049454e44ae426082")]),
+    // A 1x1 PNG of 8-bit samples (otherwise a valid PNG file).
+    on(APP5, "ST2067-50:2018:B.2/TargetFramePng", E, &[("trackfile/picture/generic_stream/0", "hex:89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c4944415478da63606060000000040001c8eaebf90000000049454e44ae426082")]),
+    // A 1x1 PNG of 16-bit RGB whose IDAT chunk has a wrong CRC (its last
+    // byte flipped).
+    on(APP5, "ST2067-50:2018:B.1/TargetFrameNotPng", E, &[("trackfile/picture/generic_stream/0", "hex:89504e470d0a1a0a0000000d4948445200000001000000011002000000c0e78f9d0000000b4944415478da6360000300000700012122dbec0000000049454e44ae426082")])
+        .named("target-frame-not-png-bad-crc"),
+    // The same PNG with its image data cut off in the middle of the zlib
+    // datastream (the chunk CRCs are right).
+    on(APP5, "ST2067-50:2018:B.1/TargetFrameNotPng", E, &[("trackfile/picture/generic_stream/0", "hex:89504e470d0a1a0a0000000d4948445200000001000000011002000000c0e78f9d000000054944415478da636000e3abb5e40000000049454e44ae426082")])
+        .named("target-frame-not-png-truncated-idat"),
     // A little-endian TIFF.
     on(APP5, "ST2067-50:2018:C.1/TargetFrameTiffHeader", E, &[
         ("trackfile/picture/generic_stream/0", "hex:49492a000800000000000000"),

@@ -365,6 +365,7 @@ pub static ALL: &[&dyn AnyRule] = &[
     &TargetFrameStreamMissing,
     &TargetFrameSubDescriptorCount,
     &TargetFrameFileFormat,
+    &TargetFrameNotPng,
     &TargetFramePng,
     &TargetFrameTiffHeader,
     &TargetFrameTiffFields,
@@ -401,19 +402,31 @@ pub static TargetFrameFileFormat: Rule<E> = Rule {
     description: "Target Frames shall be either encoded in TIFF, as defined in Annex C, or in PNG, as defined in Annex B (§7.2).",
     example: Some("A Target Frame resource that starts with the JPEG signature FF D8 FF."),
     editions: &[checked(E::V2018, "7.2", Shall).interpret(
-        "The first bytes of each Target Frame resource are read: a PNG signature or a TIFF header (II or MM). The format found has to be the one the SubDescriptor's Media Type names (image/png, image/tiff). The constraints of Annexes B and C are TargetFramePng, TargetFrameTiffHeader and TargetFrameTiffFields.",
+        "The first bytes of each Target Frame resource are read: a PNG signature or a TIFF header (II or MM). The format found has to be the one the SubDescriptor's Media Type names (image/png, image/tiff). The requirements of Annexes B and C are TargetFrameNotPng, TargetFramePng, TargetFrameTiffHeader and TargetFrameTiffFields.",
         None,
     )],
 };
 
-/// A PNG Target Frame does not meet the constraints of Annex B.
+/// A PNG Target Frame is not a PNG file as ISO 15948 defines it.
+pub static TargetFrameNotPng: Rule<E> = Rule {
+    name: "TargetFrameNotPng",
+    category: Category::Video,
+    description: "A Target Frame in PNG format shall be a PNG file as ISO/IEC 15948:2004 defines it (§B.1).",
+    example: Some("A PNG Target Frame one of whose chunks has a wrong CRC."),
+    editions: &[checked(E::V2018, "B.1", Shall).interpret(
+        "ISO/IEC 15948:2004 is the ISO publication of the W3C PNG Specification, Second Edition; the W3C text names it ISO/IEC 15948:2003 and says the two have the same content apart from the cover page and boilerplate. Checked on each Target Frame resource that starts with the PNG signature (one that does not is TargetFrameFileFormat). Each is read whole up to 64 MiB; of a larger file only the first 64 MiB are checked: image data that does not end within them is not inflated, and the bytes after them are not read. Checked: each chunk's length, its type of four letters with an uppercase third letter, and its CRC; IHDR first, once, 13 bytes, with a non-zero size, compression and filter method 0; the order and counts Table 5.3 gives the critical chunks and the ancillary chunks it lists; no tRNS chunk for colour types 4 and 6; at least one IDAT chunk, all consecutive; IEND last, empty, with nothing after it; and the image data: the IDAT data together is one zlib datastream (deflate, a window of at most 32768 bytes, no preset dictionary, a matching Adler-32) that inflates to exactly the size IHDR gives, one filter type byte (0 to 4) per scanline. What Table 22 constrains is TargetFramePng and is not reported again here: a bit depth the colour type does not allow and an interlace method other than 0 and 1 (each only when Table 22 reports that field), the palette, and the order, count or content of a PLTE, gAMA, iCCP or sRGB chunk. A broken chunk is still reported here even when Table 22 forbids it: a wrong CRC, a bad length or type, or a resource that ends inside the chunk. Each fault in the IHDR fields is reported on its own. When the first chunk is not a complete IHDR chunk, Table 22 is not checked further, and everything this check finds is reported here. Not checked: the field values of the ancillary chunks and the pixels themselves. Image data that inflates to more than 1 GiB is not checked to its end.",
+        None,
+    )],
+};
+
+/// A PNG Target Frame does not meet the constraints of Table 22 (Annex B.2).
 pub static TargetFramePng: Rule<E> = Rule {
     name: "TargetFramePng",
     category: Category::Video,
     description: "PNG chunks shall be constrained as defined in Table 22: IHDR bit depth 16, colour type 2 or 6, no interlace; no PLTE, gAMA, iCCP or sRGB chunk (§B.2).",
     example: Some("A PNG Target Frame with bit depth 8 and an sRGB chunk."),
     editions: &[checked(E::V2018, "B.2", Shall).interpret(
-        "The IHDR chunk and the chunk types of the PNG resource are read; the image data is not decoded. A cHRM chunk is allowed (decoders ignore it).",
+        "The IHDR chunk and the chunk types of the PNG resource are read. A cHRM chunk is allowed (decoders ignore it). A resource whose first chunk is not a complete IHDR chunk is TargetFrameNotPng; Table 22 is then not checked further, neither the IHDR fields nor the chunk types.",
         None,
     )],
 };

@@ -689,6 +689,7 @@ export declare const codes: {
     readonly TargetFrameStreamMissing: "ST2067-50/TargetFrameStreamMissing";
     readonly TargetFrameSubDescriptorCount: "ST2067-50/TargetFrameSubDescriptorCount";
     readonly TargetFrameFileFormat: "ST2067-50/TargetFrameFileFormat";
+    readonly TargetFrameNotPng: "ST2067-50/TargetFrameNotPng";
     readonly TargetFramePng: "ST2067-50/TargetFramePng";
     readonly TargetFrameTiffHeader: "ST2067-50/TargetFrameTiffHeader";
     readonly TargetFrameTiffFields: "ST2067-50/TargetFrameTiffFields";

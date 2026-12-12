@@ -4,9 +4,10 @@
 //!   elements (the first element of each essence partition).
 //! - **ST 2067-50:2018** Target Frames — each in its own Generic Stream
 //!   partition (§8.2.1), as many as Target Frame SubDescriptors (§8.2.5.1),
-//!   TIFF or PNG of the Media Type (§7.2), and the PNG (Annex B) and TIFF
+//!   TIFF or PNG of the Media Type (§7.2), a PNG file as ISO 15948 defines
+//!   it (Annex B.1, [`png::check`]), and the PNG (Annex B.2) and TIFF
 //!   (Annex C) constraints, read from the resource bytes; the pixels are
-//!   not decoded.
+//!   not judged.
 
 use std::io::{Read, Seek, SeekFrom};
 use std::path::Path;
@@ -260,63 +261,116 @@ fn format_of(b: &[u8]) -> Format {
     }
 }
 
-/// Annex B Table 22 on a PNG resource: what is wrong, if anything. The
-/// chunk headers and the IHDR data are read ([`png::chunk_header`],
-/// [`png::Ihdr`]); the image data is skipped, and the rest of what
-/// ISO 15948 asks of a PNG file (CRCs, chunk order, the image data, which
-/// [`png::problems`] checks for timed text) is not reported here.
-fn png_problems(b: &mut Resource) -> Vec<String> {
-    let mut out = Vec::new();
+/// What Annex B Table 22 finds in a PNG resource.
+#[derive(Debug, Default)]
+struct Table22 {
+    /// What is wrong, in plain phrases.
+    problems: Vec<String>,
+    /// The image header, when the first chunk is a complete IHDR.
+    ihdr: Option<png::Ihdr>,
+    /// The chunk types present that Table 22 forbids.
+    forbidden: Vec<&'static str>,
+}
+
+/// Annex B Table 22 on a PNG resource. The chunk headers and the IHDR
+/// data are read ([`png::chunk_header`], [`png::Ihdr`]); the image data is
+/// skipped. A resource whose first chunk is not a complete IHDR chunk is
+/// not a PNG file, which [`png_file_problems`] reports (Annex B.1); the
+/// IHDR fields are then not judged here.
+fn png_problems(b: &mut Resource) -> Table22 {
+    let mut out = Table22::default();
     let mut pos = 8u64;
-    let mut first = true;
     for _ in 0..MAX_PNG_CHUNKS {
         let Some((len, kind)) = b.get(pos, 8).as_deref().and_then(png::chunk_header) else {
             break;
         };
         let kind = &kind[..];
-        if first {
+        if out.ihdr.is_none() {
             match (
                 kind,
                 b.get(pos + 8, 13).as_deref().and_then(png::Ihdr::parse),
             ) {
                 (b"IHDR", Some(h)) if len >= 13 => {
                     if h.bit_depth != 16 {
-                        out.push(format!("IHDR bit depth {} (16 required)", h.bit_depth));
+                        out.problems
+                            .push(format!("IHDR bit depth {} (16 required)", h.bit_depth));
                     }
                     if !matches!(h.colour_type, 2 | 6) {
-                        out.push(format!(
+                        out.problems.push(format!(
                             "IHDR colour type {} (2 or 6 required)",
                             h.colour_type
                         ));
                     }
                     if h.interlace != 0 {
-                        out.push(format!(
+                        out.problems.push(format!(
                             "IHDR interlace method {} (0 required)",
                             h.interlace
                         ));
                     }
+                    out.ihdr = Some(h);
                 }
-                _ => {
-                    out.push("the first chunk is not a complete IHDR chunk".into());
-                    return out;
-                }
+                _ => return out,
             }
-            first = false;
         }
-        if let Ok(k) = std::str::from_utf8(kind) {
-            if matches!(k, "PLTE" | "gAMA" | "iCCP" | "sRGB") {
-                out.push(format!("{k} chunk present"));
+        for k in ["PLTE", "gAMA", "iCCP", "sRGB"] {
+            if kind == k.as_bytes() && !out.forbidden.contains(&k) {
+                out.problems.push(format!("{k} chunk present"));
+                out.forbidden.push(k);
             }
-            if k == "IEND" {
-                break;
-            }
+        }
+        if kind == b"IEND" {
+            break;
         }
         pos = pos.saturating_add(12).saturating_add(u64::from(len));
     }
-    if first {
-        out.push("no IHDR chunk".into());
-    }
     out
+}
+
+/// Annex B.1 on a PNG resource: what keeps it from being a PNG file as
+/// ISO 15948 defines it ([`png::check`]), in phrases that follow "the
+/// resource". The resource is read whole up to
+/// [`crate::mxf::ttml::PNG_READ_LIMIT`]. What Table 22 already reports
+/// (`t22`) is left out: a bit depth the colour type does not allow and an
+/// interlace method other than 0 and 1, when Table 22 reports that field;
+/// anything about the palette; and the order, count or content of a chunk
+/// type Table 22 forbids, or an order measured against one. A broken
+/// chunk (its CRC, length, type, or the datastream ending inside it) is
+/// reported even when Table 22 forbids the chunk. When the first chunk is
+/// not a complete IHDR, Table 22 judged nothing and everything is kept.
+fn png_file_problems(b: &mut Resource, t22: &Table22) -> Vec<String> {
+    use png::{ChunkFault, IhdrFault, Subject};
+    let len = b.stream.len.min(crate::mxf::ttml::PNG_READ_LIMIT);
+    let Some(bytes) = usize::try_from(len).ok().and_then(|n| b.get(0, n)) else {
+        return Vec::new();
+    };
+    let complete = len == b.stream.len;
+    let forbidden = |k: &[u8; 4]| t22.forbidden.iter().any(|f| f.as_bytes() == k);
+    png::check(&bytes, complete)
+        .into_iter()
+        .filter(|p| {
+            let Some(h) = t22.ihdr else { return true };
+            let reported = match p.subject {
+                Subject::Ihdr(IhdrFault::DepthForColour) => {
+                    h.bit_depth != 16 || !matches!(h.colour_type, 2 | 6)
+                }
+                Subject::Ihdr(IhdrFault::Interlace) => h.interlace != 0,
+                Subject::Palette => true,
+                Subject::Chunk {
+                    kind,
+                    fault: ChunkFault::Order | ChunkFault::Count | ChunkFault::Content,
+                    relative_to,
+                } => forbidden(&kind) || relative_to.as_ref().is_some_and(forbidden),
+                Subject::Signature
+                | Subject::Layout
+                | Subject::Ihdr(_)
+                | Subject::Chunk { .. }
+                | Subject::Transparency
+                | Subject::ImageData => false,
+            };
+            !reported
+        })
+        .map(|p| p.text)
+        .collect()
 }
 
 /// A big-endian TIFF's first Image File Directory: (tag, values) and the
@@ -517,15 +571,30 @@ fn check_target_frames(
         }
         match format {
             Format::Png => {
-                let p = png_problems(&mut res);
-                if !p.is_empty() {
+                let t22 = png_problems(&mut res);
+                let file = png_file_problems(&mut res, &t22);
+                if !file.is_empty() {
+                    issues.push(issue(
+                        &st2067_50::TargetFrameNotPng,
+                        ed,
+                        path,
+                        Location::at_offset(path, stream.value_at),
+                        format!("Target Frame {} of this ACES track file is not a valid PNG file.", i + 1),
+                        format!(
+                            "the resource in the Generic Stream partition of BodySID {} {}; Annex B.1 asks for a PNG file as ISO 15948 defines it",
+                            sid.unwrap_or(0),
+                            file.join("; ")
+                        ),
+                    ));
+                }
+                if !t22.problems.is_empty() {
                     issues.push(issue(
                         &st2067_50::TargetFramePng,
                         ed,
                         path,
                         Location::at_offset(path, stream.value_at),
-                        format!("PNG Target Frame {} of this ACES track file does not meet the constraints of Annex B.", i + 1),
-                        p.join("; "),
+                        format!("PNG Target Frame {} of this ACES track file does not meet the constraints of Table 22 (Annex B.2).", i + 1),
+                        t22.problems.join("; "),
                     ));
                 }
             }
@@ -674,24 +743,16 @@ mod tests {
         assert!(image_sizes(&[clip_label], &[klv(100), klv(96)], p).is_empty());
     }
 
+    /// A 4x2 PNG file with `extra` chunks (a PLTE of one entry, the others
+    /// four zero bytes) between IHDR and IDAT, in that order.
     fn png(bit_depth: u8, colour: u8, extra: &[&[u8; 4]]) -> Vec<u8> {
-        let mut b = vec![0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a];
-        let mut chunk = |kind: &[u8; 4], data: &[u8]| {
-            b.extend_from_slice(&(data.len() as u32).to_be_bytes());
-            b.extend_from_slice(kind);
-            b.extend_from_slice(data);
-            b.extend_from_slice(&[0; 4]);
-        };
-        chunk(
-            b"IHDR",
-            &[0, 0, 0, 4, 0, 0, 0, 2, bit_depth, colour, 0, 0, 0],
-        );
-        for k in extra {
-            chunk(k, &[0; 4]);
-        }
-        chunk(b"IDAT", &[0; 4]);
-        chunk(b"IEND", &[]);
-        b
+        let ihdr = [0, 0, 0, 4, 0, 0, 0, 2, bit_depth, colour, 0, 0, 0];
+        let size = png::Ihdr::parse(&ihdr).unwrap().filtered_size() as usize;
+        let before: Vec<(&[u8; 4], Vec<u8>)> = extra
+            .iter()
+            .map(|&k| (k, if k == b"PLTE" { vec![0; 3] } else { vec![0; 4] }))
+            .collect();
+        png::tests::png(ihdr, &before, &vec![0; size])
     }
 
     /// A big-endian TIFF with the given (tag, type, values) fields.
@@ -848,7 +909,120 @@ mod tests {
             ["ST2067-50:2018:B.2/TargetFramePng"]
         );
         let p = on(&png(8, 3, &[b"PLTE", b"sRGB"]), png_problems);
-        assert_eq!(p.len(), 4, "{p:?}");
+        assert_eq!(p.problems.len(), 4, "{p:?}");
+    }
+
+    #[test]
+    fn png_file() {
+        let x = regxml(&[("3", "image/png")]);
+        let not_png = ["ST2067-50:2018:B.1/TargetFrameNotPng"];
+        // A wrong CRC on the IDAT chunk.
+        let mut bad_crc = png(16, 2, &[]);
+        let n = bad_crc.len();
+        bad_crc[n - 13] ^= 0xff;
+        assert_eq!(tf(&x, &[(3, bad_crc)]), not_png);
+        // The image data stops short of the size IHDR gives.
+        let ihdr = [0, 0, 0, 4, 0, 0, 0, 2, 16, 6, 0, 0, 0];
+        let short = png::tests::png(ihdr, &[], &[0; 10]);
+        assert_eq!(tf(&x, &[(3, short)]), not_png);
+        // No IHDR first: not a PNG file, and Table 22 has nothing to judge.
+        let mut no_ihdr = png::SIGNATURE.to_vec();
+        no_ihdr.extend(png::tests::chunk(b"IEND", &[]));
+        assert_eq!(tf(&x, &[(3, no_ihdr)]), not_png);
+        // Nothing after IEND.
+        let mut trailing = png(16, 6, &[]);
+        trailing.push(0);
+        assert_eq!(tf(&x, &[(3, trailing)]), not_png);
+    }
+
+    #[test]
+    fn table_22_findings_are_not_reported_again() {
+        let x = regxml(&[("3", "image/png")]);
+        let table_22 = ["ST2067-50:2018:B.2/TargetFramePng"];
+        // sRGB after PLTE breaks the chunk order of PNG too, and a PLTE
+        // for colour type 0 is not allowed; both chunks are Table 22's.
+        assert_eq!(tf(&x, &[(3, png(8, 3, &[b"PLTE", b"sRGB"]))]), table_22);
+        assert_eq!(tf(&x, &[(3, png(8, 0, &[b"PLTE"]))]), table_22);
+        // A palette image without PLTE: colour type 3 is Table 22's.
+        assert_eq!(tf(&x, &[(3, png(8, 3, &[]))]), table_22);
+        // Bit depth 16 with colour type 3, and interlace method 2.
+        assert_eq!(tf(&x, &[(3, png(16, 3, &[b"PLTE"]))]), table_22);
+        let ihdr = [0, 0, 0, 4, 0, 0, 0, 2, 16, 2, 0, 0, 2];
+        assert_eq!(
+            tf(&x, &[(3, png::tests::png(ihdr, &[], &[0; 50]))]),
+            table_22
+        );
+        // A wrong CRC on a chunk Table 22 allows (the tIME chunk after
+        // IHDR, whose CRC ends at byte 48) is reported as well.
+        let mut both = png(8, 2, &[b"tIME"]);
+        both[33 + 4 + 4 + 4 + 3] ^= 0xff;
+        assert_eq!(
+            tf(&x, &[(3, both)]),
+            [
+                "ST2067-50:2018:B.1/TargetFrameNotPng",
+                "ST2067-50:2018:B.2/TargetFramePng"
+            ]
+        );
+    }
+
+    /// The (code, detail) of each issue the Target Frame checks find.
+    fn tf_details(regxml: &str, streams: &[(u32, Vec<u8>)]) -> Vec<(String, String)> {
+        let (buf, streams) = layout(streams);
+        let mut fetch = fetch_from(&buf);
+        check_target_frames(regxml, &streams, &mut fetch, Path::new("a.mxf"))
+            .into_iter()
+            .map(|i| (i.code.to_string(), i.detail.unwrap_or_default()))
+            .collect()
+    }
+
+    #[test]
+    fn a_broken_chunk_table_22_forbids_is_still_not_png() {
+        let x = regxml(&[("3", "image/png")]);
+        // An sRGB chunk right after IHDR (byte 33) whose CRC (bytes 45 to
+        // 48) is wrong: Table 22 forbids the chunk, B.1 the broken CRC.
+        let mut srgb = png(16, 2, &[b"sRGB"]);
+        srgb[48] ^= 0xff;
+        let found = tf_details(&x, &[(3, srgb)]);
+        let codes: Vec<&str> = found.iter().map(|(c, _)| c.as_str()).collect();
+        assert_eq!(
+            codes,
+            [
+                "ST2067-50:2018:B.1/TargetFrameNotPng",
+                "ST2067-50:2018:B.2/TargetFramePng"
+            ]
+        );
+        assert!(
+            found[0].1.contains("chunk sRGB at byte 33, whose CRC"),
+            "{found:#?}"
+        );
+        assert!(found[1].1.contains("sRGB chunk present"), "{found:#?}");
+    }
+
+    #[test]
+    fn ihdr_faults_are_split_between_table_22_and_b1() {
+        let x = regxml(&[("3", "image/png")]);
+        // Colour type 2 with bit depth 4 (which PNG does not allow, and
+        // Table 22 reports as a bit depth other than 16) and compression
+        // method 1 (which only B.1 reports).
+        let ihdr = [0, 0, 0, 4, 0, 0, 0, 2, 4, 2, 1, 0, 0];
+        let found = tf_details(&x, &[(3, png::tests::png(ihdr, &[], &[0; 12]))]);
+        let codes: Vec<&str> = found.iter().map(|(c, _)| c.as_str()).collect();
+        assert_eq!(
+            codes,
+            [
+                "ST2067-50:2018:B.1/TargetFrameNotPng",
+                "ST2067-50:2018:B.2/TargetFramePng"
+            ]
+        );
+        let (not_png, table_22) = (&found[0].1, &found[1].1);
+        assert!(
+            not_png.contains("IHDR compression method 1") && !not_png.contains("bit depth"),
+            "{not_png}"
+        );
+        assert!(
+            table_22.ends_with(": IHDR bit depth 4 (16 required)"),
+            "{table_22}"
+        );
     }
 
     #[test]

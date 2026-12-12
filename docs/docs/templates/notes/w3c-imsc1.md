@@ -12,19 +12,30 @@ chunk gives pixels that are not square. Also reported, from the attributes
 and elements as written: values of the IMSC extension attributes
 (ittp:aspectRatio, ittp:progressivelyDecodable, itts:forcedDisplay, and in
 IMSC 1.1 ittp:activeArea, itts:fillLineGap, and ittp:aspectRatio beside
-ttp:displayAspectRatio); c units outside ebutts:linePadding, negative
+ttp:displayAspectRatio); a document marked progressively decodable that has
+timing in head or inside a p, or refers to an element further on; ittm:altText
+that is not plain text in a metadata element, and (IMSC 1.1) ittm:altText
+beside altText metadata items; c units outside ebutts:linePadding, negative
 lengths, the units of tts:origin and tts:position, rw and rh on the wrong
 axis, more than 4 text shadows and white space in tts:fontFamily; a region
 without a tts:extent in the allowed units; image features in a Text Profile
-document, an anamorphic font size or a blurred outline; nested divs,
-smpte:backgroundImageHorizontal/Vertical and smpte:image in an Image Profile
-document; and, as warnings, mixed clock and offset times (IMSC 1.0) and text
-or images with no timing on themselves or above them. The profile is the one
-the Timed Text Descriptor names. As ST 2067-2 §5.4.2 requires it, reported
-under ST 2067-2: the parameter attributes these profiles prohibit (clock mode,
-drop mode, marker mode, pixel aspect ratio, sub-frame rate, a time base other
-than media), ttp:frameRate, ttp:tickRate and the root tts:extent where the
-document needs them, and no text in a document whose descriptor names an
-Image Profile. Not checked: inherited and computed styles, the other features
-of the feature tables, region geometry and the Hypothetical Render Model,
-which need a full IMSC validator.
+document, an anamorphic font size or a blurred outline; in an Image Profile
+document the text features its table prohibits (tts:color, tts:fontSize,
+tts:textAlign and the rest), nested divs, smpte:backgroundImageHorizontal/Vertical
+and smpte:image, and under IMSC 1.1 an image element outside a div, more than
+one in a div, without src or type, or inside a div with a background image;
+ttp:profile and ebuttm:conformsToStandard elements that claim both the Text
+and the Image Profile (IMSC 1.0); and, as warnings, mixed clock and offset
+times (IMSC 1.0), text or images with no timing on themselves or above them,
+images with no text alternative, and profile signalling that IMSC recommends
+against or that names another profile than the descriptor (ttp:profile and
+ebuttm:conformsToStandard under IMSC 1.0, ttp:contentProfiles under IMSC 1.1).
+The profile is the one the Timed Text Descriptor
+names. As ST 2067-2 §5.4.2 requires it, reported under ST 2067-2: the
+parameter attributes these profiles prohibit (clock mode, drop mode, marker
+mode, pixel aspect ratio, sub-frame rate, a time base other than media),
+ttp:frameRate, ttp:tickRate and the root tts:extent where the document needs
+them, and no text in a document whose descriptor names an Image Profile. Not
+checked: inherited and computed styles, most of the TTML2 features IMSC 1.1
+leaves out, region geometry, the order of intermediate synchronic documents
+and the Hypothetical Render Model, which need a full IMSC validator.

@@ -1,0 +1,26 @@
+format = 6
+name = "profile-signal-both-profiles"
+case = "mutations/imsc1-1-0/profile-signal-both-profiles"
+seed = 2
+description = 'The App #2 2016 base package with one change: in the timed text Track File, in the essence, "</metadata></head>" is replaced with "<ebuttm:conformsToStandard xmlns:ebuttm="urn:ebu:tt:metadata">http://www.w3.org/ns/ttml/profile/imsc1/text</ebuttm:conformsToStandard><ebuttm:conformsToStandard xmlns:ebuttm="urn:ebu:tt:metadata">http://www.w3.org/ns/ttml/profile/imsc1/image</ebuttm:conformsToStandard></metadata></head>". This breaks IMSC1:1.0 §6.9 (profile signal both profiles), reported as an error.'
+expect = "IMSC1:1.0:6.9/ProfileSignalBothProfiles Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2016"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/timed-text/essence"
+value = 'replace:</metadata></head>=><ebuttm:conformsToStandard xmlns:ebuttm="urn:ebu:tt:metadata">http://www.w3.org/ns/ttml/profile/imsc1/text</ebuttm:conformsToStandard><ebuttm:conformsToStandard xmlns:ebuttm="urn:ebu:tt:metadata">http://www.w3.org/ns/ttml/profile/imsc1/image</ebuttm:conformsToStandard></metadata></head>'

@@ -2,7 +2,7 @@ format = 6
 name = "timed-text-imsc-image-profile-text"
 case = "mutations/st2067-2-2020/timed-text-imsc-image-profile-text"
 seed = 5
-description = 'The App #2E 2020 base package with one change: in the timed text Track File, the NamespaceURI of the File Descriptor is set to "http://www.w3.org/ns/ttml/profile/imsc1.1/image". This breaks ST 2067-2:2020 §5.4.2 (timed text imsc image profile text), reported as an error.'
+description = 'The App #2E 2020 base package with these changes: in the timed text Track File, in the essence, "profile/imsc1/text"" is replaced with "profile/imsc1/image""; the NamespaceURI of the File Descriptor is set to "http://www.w3.org/ns/ttml/profile/imsc1.1/image". This breaks ST 2067-2:2020 §5.4.2 (timed text imsc image profile text), reported as an error.'
 expect = "ST2067-2:2020:5.4.2/TimedTextImscImageProfileText Error"
 
 [[track_file]]
@@ -20,6 +20,10 @@ kind = "timed-text"
 [[cpl]]
 app = "app2e2020"
 track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/timed-text/essence"
+value = 'replace:profile/imsc1/text"=>profile/imsc1/image"'
 
 [[mutation]]
 target = "trackfile/timed-text/item/descriptor/NamespaceURI"

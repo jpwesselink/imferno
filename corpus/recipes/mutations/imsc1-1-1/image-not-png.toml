@@ -2,7 +2,7 @@ format = 6
 name = "image-not-png"
 case = "mutations/imsc1-1-1/image-not-png"
 seed = 5
-description = 'The App #2E 2020 base package with these changes: in the timed text Track File, an image resource "a.png" is added; the NamespaceURI of the File Descriptor is set to "http://www.w3.org/ns/ttml/profile/imsc1.1/image"; in the essence, "<body>" is replaced with "<body><div xmlns:smpte="http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt" smpte:backgroundImage="a.png" begin="0f" end="1f"/><!--"; in the essence, "</div></body>" is replaced with "</div>--></body>"; the resource of Generic Stream partition 1 is set to the bytes ffd8ffe000104a464946000101. This breaks IMSC1:1.1 §9.4.5.1 (image not png), reported as an error.'
+description = 'The App #2E 2020 base package with these changes: in the timed text Track File, an image resource "a.png" is added; the NamespaceURI of the File Descriptor is set to "http://www.w3.org/ns/ttml/profile/imsc1.1/image"; in the essence, "profile/imsc1/text"" is replaced with "profile/imsc1/image""; in the essence, "<body>" is replaced with "<body><div xmlns:smpte="http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt" smpte:backgroundImage="a.png" begin="0f" end="1f"><metadata><ttm:item name="altText">Imferno</ttm:item></metadata></div><!--"; in the essence, "</div></body>" is replaced with "</div>--></body>"; the resource of Generic Stream partition 1 is set to the bytes ffd8ffe000104a464946000101. This breaks IMSC1:1.1 §9.4.5.1 (image not png), reported as an error.'
 expect = "IMSC1:1.1:9.4.5.1/ImageNotPng Error"
 
 [[track_file]]
@@ -31,7 +31,11 @@ value = "hex:0068007400740070003a002f002f007700770077002e00770033002e006f0072006
 
 [[mutation]]
 target = "trackfile/timed-text/essence"
-value = 'replace:<body>=><body><div xmlns:smpte="http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt" smpte:backgroundImage="a.png" begin="0f" end="1f"/><!--'
+value = 'replace:profile/imsc1/text"=>profile/imsc1/image"'
+
+[[mutation]]
+target = "trackfile/timed-text/essence"
+value = 'replace:<body>=><body><div xmlns:smpte="http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt" smpte:backgroundImage="a.png" begin="0f" end="1f"><metadata><ttm:item name="altText">Imferno</ttm:item></metadata></div><!--'
 
 [[mutation]]
 target = "trackfile/timed-text/essence"

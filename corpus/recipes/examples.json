@@ -4258,8 +4258,11 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with one change: in the timed text Track File, the NamespaceURI of the File Descriptor is set to \"http://www.w3.org/ns/ttml/profile/imsc1.1/image\". This breaks ST 2067-2:2020 §5.4.2 (timed text imsc image profile text), reported as an error.",
+      "description": "The App #2E 2020 base package with these changes: in the timed text Track File, in the essence, \"profile/imsc1/text\"\" is replaced with \"profile/imsc1/image\"\"; the NamespaceURI of the File Descriptor is set to \"http://www.w3.org/ns/ttml/profile/imsc1.1/image\". This breaks ST 2067-2:2020 §5.4.2 (timed text imsc image profile text), reported as an error.",
       "expected": {
+        "also": [
+          "IMSC1:1.1:6/ImageProfileProhibitedFeature"
+        ],
         "code": "ST2067-2:2020:5.4.2/TimedTextImscImageProfileText",
         "severity": "Error"
       },
@@ -4271,7 +4274,7 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with these changes: in the timed text Track File, the NamespaceURI of the File Descriptor is set to \"http://www.w3.org/ns/ttml/profile/imsc1.1/image\"; in the essence, \"<body>\" is replaced with \"<body><div xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" smpte:backgroundImage=\"a.png\" begin=\"0f\" end=\"1f\"/><!--\"; in the essence, \"</div></body>\" is replaced with \"</div>--></body>\". This breaks ST 2067-2:2020 §5.4.5 (timed text image resource missing), reported as an error.",
+      "description": "The App #2E 2020 base package with these changes: in the timed text Track File, the NamespaceURI of the File Descriptor is set to \"http://www.w3.org/ns/ttml/profile/imsc1.1/image\"; in the essence, \"profile/imsc1/text\"\" is replaced with \"profile/imsc1/image\"\"; in the essence, \"<body>\" is replaced with \"<body><div xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" smpte:backgroundImage=\"a.png\" begin=\"0f\" end=\"1f\"><metadata><ttm:item name=\"altText\">Imferno</ttm:item></metadata></div><!--\"; in the essence, \"</div></body>\" is replaced with \"</div>--></body>\". This breaks ST 2067-2:2020 §5.4.5 (timed text image resource missing), reported as an error.",
       "expected": {
         "code": "ST2067-2:2020:5.4.5/TimedTextImageResourceMissing",
         "severity": "Error"
@@ -4371,7 +4374,7 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with these changes: in the timed text Track File, an image resource \"a.png\" is added; the NamespaceURI of the File Descriptor is set to \"http://www.w3.org/ns/ttml/profile/imsc1.1/image\"; in the essence, \"<body>\" is replaced with \"<body><div xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" smpte:backgroundImage=\"a.png\" begin=\"0f\" end=\"1f\"/><!--\"; in the essence, \"</div></body>\" is replaced with \"</div>--></body>\"; the resource of Generic Stream partition 1 is set to the bytes ffd8ffe000104a464946000101. This breaks IMSC1:1.1 §9.4.5.1 (image not png), reported as an error.",
+      "description": "The App #2E 2020 base package with these changes: in the timed text Track File, an image resource \"a.png\" is added; the NamespaceURI of the File Descriptor is set to \"http://www.w3.org/ns/ttml/profile/imsc1.1/image\"; in the essence, \"profile/imsc1/text\"\" is replaced with \"profile/imsc1/image\"\"; in the essence, \"<body>\" is replaced with \"<body><div xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" smpte:backgroundImage=\"a.png\" begin=\"0f\" end=\"1f\"><metadata><ttm:item name=\"altText\">Imferno</ttm:item></metadata></div><!--\"; in the essence, \"</div></body>\" is replaced with \"</div>--></body>\"; the resource of Generic Stream partition 1 is set to the bytes ffd8ffe000104a464946000101. This breaks IMSC1:1.1 §9.4.5.1 (image not png), reported as an error.",
       "expected": {
         "code": "IMSC1:1.1:9.4.5.1/ImageNotPng",
         "severity": "Error"
@@ -4384,7 +4387,7 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with these changes: in the timed text Track File, an image resource \"a.png\" is added; the NamespaceURI of the File Descriptor is set to \"http://www.w3.org/ns/ttml/profile/imsc1.1/image\"; in the essence, \"<body>\" is replaced with \"<body><div><image src=\"a.png\" type=\"image/png\" begin=\"0f\" end=\"1f\"/></div><!--\"; in the essence, \"</div></body>\" is replaced with \"</div>--></body>\"; the resource of Generic Stream partition 1 is set to the bytes ffd8ffe000104a464946000101. This breaks IMSC1:1.1 §9.4.5.1 (image not png), reported as an error.",
+      "description": "The App #2E 2020 base package with these changes: in the timed text Track File, an image resource \"a.png\" is added; the NamespaceURI of the File Descriptor is set to \"http://www.w3.org/ns/ttml/profile/imsc1.1/image\"; in the essence, \"profile/imsc1/text\"\" is replaced with \"profile/imsc1/image\"\"; in the essence, \"<body>\" is replaced with \"<body><div><metadata><ttm:item name=\"altText\">Imferno</ttm:item></metadata><image src=\"a.png\" type=\"image/png\" begin=\"0f\" end=\"1f\"/></div><!--\"; in the essence, \"</div></body>\" is replaced with \"</div>--></body>\"; the resource of Generic Stream partition 1 is set to the bytes ffd8ffe000104a464946000101. This breaks IMSC1:1.1 §9.4.5.1 (image not png), reported as an error.",
       "expected": {
         "code": "IMSC1:1.1:9.4.5.1/ImageNotPng",
         "severity": "Error"
@@ -4397,7 +4400,7 @@
     },
     {
       "base": "presets/app2v2016-base",
-      "description": "The App #2 2016 base package with these changes: in the timed text Track File, an image resource \"a.png\" is added; the NamespaceURI of the File Descriptor is set to \"http://www.w3.org/ns/ttml/profile/imsc1/image\"; in the essence, \"<body>\" is replaced with \"<body><div xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" smpte:backgroundImage=\"a.png\" begin=\"0f\" end=\"1f\"/><!--\"; in the essence, \"</div></body>\" is replaced with \"</div>--></body>\"; the resource of Generic Stream partition 1 is set to the bytes 89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de000000097048597300000b1300000ec401c8280d2b0000000c49444154789c63606060000000040001f61738550000000049454e44ae426082. This breaks IMSC1:1.0 §8.3 (image pixels not square), reported as an error.",
+      "description": "The App #2 2016 base package with these changes: in the timed text Track File, an image resource \"a.png\" is added; the NamespaceURI of the File Descriptor is set to \"http://www.w3.org/ns/ttml/profile/imsc1/image\"; in the essence, \"profile/imsc1/text\"\" is replaced with \"profile/imsc1/image\"\"; in the essence, \"<body>\" is replaced with \"<body><div xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" smpte:backgroundImage=\"a.png\" begin=\"0f\" end=\"1f\"><metadata><ittm:altText xmlns:ittm=\"http://www.w3.org/ns/ttml/profile/imsc1#metadata\">Imferno</ittm:altText></metadata></div><!--\"; in the essence, \"</div></body>\" is replaced with \"</div>--></body>\"; the resource of Generic Stream partition 1 is set to the bytes 89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de000000097048597300000b1300000ec401c8280d2b0000000c49444154789c63606060000000040001f61738550000000049454e44ae426082. This breaks IMSC1:1.0 §8.3 (image pixels not square), reported as an error.",
       "expected": {
         "code": "IMSC1:1.0:8.3/ImagePixelsNotSquare",
         "severity": "Error"
@@ -4410,7 +4413,7 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with these changes: in the timed text Track File, an image resource \"a.png\" is added; the NamespaceURI of the File Descriptor is set to \"http://www.w3.org/ns/ttml/profile/imsc1.1/image\"; in the essence, \"<body>\" is replaced with \"<body><div xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" smpte:backgroundImage=\"a.png\" begin=\"0f\" end=\"1f\"/><!--\"; in the essence, \"</div></body>\" is replaced with \"</div>--></body>\"; the resource of Generic Stream partition 1 is set to the bytes 89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de000000097048597300000b1300000ec401c8280d2b0000000c49444154789c63606060000000040001f61738550000000049454e44ae426082. This breaks IMSC1:1.1 §9.3 (image pixels not square), reported as an error.",
+      "description": "The App #2E 2020 base package with these changes: in the timed text Track File, an image resource \"a.png\" is added; the NamespaceURI of the File Descriptor is set to \"http://www.w3.org/ns/ttml/profile/imsc1.1/image\"; in the essence, \"profile/imsc1/text\"\" is replaced with \"profile/imsc1/image\"\"; in the essence, \"<body>\" is replaced with \"<body><div xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" smpte:backgroundImage=\"a.png\" begin=\"0f\" end=\"1f\"><metadata><ttm:item name=\"altText\">Imferno</ttm:item></metadata></div><!--\"; in the essence, \"</div></body>\" is replaced with \"</div>--></body>\"; the resource of Generic Stream partition 1 is set to the bytes 89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de000000097048597300000b1300000ec401c8280d2b0000000c49444154789c63606060000000040001f61738550000000049454e44ae426082. This breaks IMSC1:1.1 §9.3 (image pixels not square), reported as an error.",
       "expected": {
         "code": "IMSC1:1.1:9.3/ImagePixelsNotSquare",
         "severity": "Error"
@@ -4839,7 +4842,7 @@
     },
     {
       "base": "presets/app2v2016-base",
-      "description": "The App #2 2016 base package with these changes: in the timed text Track File, the NamespaceURI of the File Descriptor is set to \"http://www.w3.org/ns/ttml/profile/imsc1/image\"; in the essence, \"<body>\" is replaced with \"<body><div/><!--\"; in the essence, \"</div></body>\" is replaced with \"</div>--></body>\"; in the essence, \"</head>\" is replaced with \"<layout><region xml:id=\"r1\" tts:extent=\"50% 10%\"/></layout></head>\". This breaks IMSC1:1.0 §8.4 (image profile region extent), reported as an error.",
+      "description": "The App #2 2016 base package with these changes: in the timed text Track File, the NamespaceURI of the File Descriptor is set to \"http://www.w3.org/ns/ttml/profile/imsc1/image\"; in the essence, \"profile/imsc1/text\"\" is replaced with \"profile/imsc1/image\"\"; in the essence, \"<body>\" is replaced with \"<body><div/><!--\"; in the essence, \"</div></body>\" is replaced with \"</div>--></body>\"; in the essence, \"</head>\" is replaced with \"<layout><region xml:id=\"r1\" tts:extent=\"50% 10%\"/></layout></head>\". This breaks IMSC1:1.0 §8.4 (image profile region extent), reported as an error.",
       "expected": {
         "code": "IMSC1:1.0:8.4/ImageProfileRegionExtent",
         "severity": "Error"
@@ -4852,7 +4855,7 @@
     },
     {
       "base": "presets/app2v2016-base",
-      "description": "The App #2 2016 base package with these changes: in the timed text Track File, the NamespaceURI of the File Descriptor is set to \"http://www.w3.org/ns/ttml/profile/imsc1/image\"; in the essence, \"<body>\" is replaced with \"<body><div><div/></div><!--\"; in the essence, \"</div></body>\" is replaced with \"</div>--></body>\". This breaks IMSC1:1.0 §8.4 (image profile nested div), reported as an error.",
+      "description": "The App #2 2016 base package with these changes: in the timed text Track File, the NamespaceURI of the File Descriptor is set to \"http://www.w3.org/ns/ttml/profile/imsc1/image\"; in the essence, \"profile/imsc1/text\"\" is replaced with \"profile/imsc1/image\"\"; in the essence, \"<body>\" is replaced with \"<body><div><div/></div><!--\"; in the essence, \"</div></body>\" is replaced with \"</div>--></body>\". This breaks IMSC1:1.0 §8.4 (image profile nested div), reported as an error.",
       "expected": {
         "code": "IMSC1:1.0:8.4/ImageProfileNestedDiv",
         "severity": "Error"
@@ -4865,7 +4868,7 @@
     },
     {
       "base": "presets/app2v2016-base",
-      "description": "The App #2 2016 base package with these changes: in the timed text Track File, the NamespaceURI of the File Descriptor is set to \"http://www.w3.org/ns/ttml/profile/imsc1/image\"; in the essence, \"<body>\" is replaced with \"<body><div xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" smpte:backgroundImageHorizontal=\"left\"/><!--\"; in the essence, \"</div></body>\" is replaced with \"</div>--></body>\". This breaks IMSC1:1.0 §8.4 (background image horizontal vertical), reported as an error.",
+      "description": "The App #2 2016 base package with these changes: in the timed text Track File, the NamespaceURI of the File Descriptor is set to \"http://www.w3.org/ns/ttml/profile/imsc1/image\"; in the essence, \"profile/imsc1/text\"\" is replaced with \"profile/imsc1/image\"\"; in the essence, \"<body>\" is replaced with \"<body><div xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" smpte:backgroundImageHorizontal=\"left\"/><!--\"; in the essence, \"</div></body>\" is replaced with \"</div>--></body>\". This breaks IMSC1:1.0 §8.4 (background image horizontal vertical), reported as an error.",
       "expected": {
         "code": "IMSC1:1.0:8.4/BackgroundImageHorizontalVertical",
         "severity": "Error"
@@ -4878,7 +4881,7 @@
     },
     {
       "base": "presets/app2v2016-base",
-      "description": "The App #2 2016 base package with these changes: in the timed text Track File, the NamespaceURI of the File Descriptor is set to \"http://www.w3.org/ns/ttml/profile/imsc1/image\"; in the essence, \"<body>\" is replaced with \"<body><div><smpte:image xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" imagetype=\"PNG\" encoding=\"Base64\">iVBORw0KGgo=</smpte:image></div><!--\"; in the essence, \"</div></body>\" is replaced with \"</div>--></body>\". This breaks IMSC1:1.0 §8.4 (smpte image element), reported as an error.",
+      "description": "The App #2 2016 base package with these changes: in the timed text Track File, the NamespaceURI of the File Descriptor is set to \"http://www.w3.org/ns/ttml/profile/imsc1/image\"; in the essence, \"profile/imsc1/text\"\" is replaced with \"profile/imsc1/image\"\"; in the essence, \"<body>\" is replaced with \"<body><div><smpte:image xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" imagetype=\"PNG\" encoding=\"Base64\">iVBORw0KGgo=</smpte:image></div><!--\"; in the essence, \"</div></body>\" is replaced with \"</div>--></body>\". This breaks IMSC1:1.0 §8.4 (smpte image element), reported as an error.",
       "expected": {
         "code": "IMSC1:1.0:8.4/SmpteImageElement",
         "severity": "Error"
@@ -4891,7 +4894,7 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with these changes: in the timed text Track File, the NamespaceURI of the File Descriptor is set to \"http://www.w3.org/ns/ttml/profile/imsc1.1/image\"; in the essence, \"<body>\" is replaced with \"<body><div/><!--\"; in the essence, \"</div></body>\" is replaced with \"</div>--></body>\"; in the essence, \"</head>\" is replaced with \"<layout><region xml:id=\"r1\" tts:extent=\"50% 10%\"/></layout></head>\". This breaks IMSC1:1.1 §9.4.2 (image profile region extent), reported as an error.",
+      "description": "The App #2E 2020 base package with these changes: in the timed text Track File, the NamespaceURI of the File Descriptor is set to \"http://www.w3.org/ns/ttml/profile/imsc1.1/image\"; in the essence, \"profile/imsc1/text\"\" is replaced with \"profile/imsc1/image\"\"; in the essence, \"<body>\" is replaced with \"<body><div/><!--\"; in the essence, \"</div></body>\" is replaced with \"</div>--></body>\"; in the essence, \"</head>\" is replaced with \"<layout><region xml:id=\"r1\" tts:extent=\"50% 10%\"/></layout></head>\". This breaks IMSC1:1.1 §9.4.2 (image profile region extent), reported as an error.",
       "expected": {
         "code": "IMSC1:1.1:9.4.2/ImageProfileRegionExtent",
         "severity": "Error"
@@ -4904,7 +4907,7 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with these changes: in the timed text Track File, the NamespaceURI of the File Descriptor is set to \"http://www.w3.org/ns/ttml/profile/imsc1.1/image\"; in the essence, \"<body>\" is replaced with \"<body><div><div/></div><!--\"; in the essence, \"</div></body>\" is replaced with \"</div>--></body>\". This breaks IMSC1:1.1 §6 (image profile nested div), reported as an error.",
+      "description": "The App #2E 2020 base package with these changes: in the timed text Track File, the NamespaceURI of the File Descriptor is set to \"http://www.w3.org/ns/ttml/profile/imsc1.1/image\"; in the essence, \"profile/imsc1/text\"\" is replaced with \"profile/imsc1/image\"\"; in the essence, \"<body>\" is replaced with \"<body><div><div/></div><!--\"; in the essence, \"</div></body>\" is replaced with \"</div>--></body>\". This breaks IMSC1:1.1 §6 (image profile nested div), reported as an error.",
       "expected": {
         "code": "IMSC1:1.1:6/ImageProfileNestedDiv",
         "severity": "Error"
@@ -4917,7 +4920,7 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with these changes: in the timed text Track File, the NamespaceURI of the File Descriptor is set to \"http://www.w3.org/ns/ttml/profile/imsc1.1/image\"; in the essence, \"<body>\" is replaced with \"<body><div xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" smpte:backgroundImageHorizontal=\"left\"/><!--\"; in the essence, \"</div></body>\" is replaced with \"</div>--></body>\". This breaks IMSC1:1.1 §9.4.5.2 (background image horizontal vertical), reported as an error.",
+      "description": "The App #2E 2020 base package with these changes: in the timed text Track File, the NamespaceURI of the File Descriptor is set to \"http://www.w3.org/ns/ttml/profile/imsc1.1/image\"; in the essence, \"profile/imsc1/text\"\" is replaced with \"profile/imsc1/image\"\"; in the essence, \"<body>\" is replaced with \"<body><div xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" smpte:backgroundImageHorizontal=\"left\"/><!--\"; in the essence, \"</div></body>\" is replaced with \"</div>--></body>\". This breaks IMSC1:1.1 §9.4.5.2 (background image horizontal vertical), reported as an error.",
       "expected": {
         "code": "IMSC1:1.1:9.4.5.2/BackgroundImageHorizontalVertical",
         "severity": "Error"
@@ -4930,7 +4933,7 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with these changes: in the timed text Track File, the NamespaceURI of the File Descriptor is set to \"http://www.w3.org/ns/ttml/profile/imsc1.1/image\"; in the essence, \"<body>\" is replaced with \"<body><div><smpte:image xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" imagetype=\"PNG\" encoding=\"Base64\">iVBORw0KGgo=</smpte:image></div><!--\"; in the essence, \"</div></body>\" is replaced with \"</div>--></body>\". This breaks IMSC1:1.1 §9.4.5.3 (smpte image element), reported as an error.",
+      "description": "The App #2E 2020 base package with these changes: in the timed text Track File, the NamespaceURI of the File Descriptor is set to \"http://www.w3.org/ns/ttml/profile/imsc1.1/image\"; in the essence, \"profile/imsc1/text\"\" is replaced with \"profile/imsc1/image\"\"; in the essence, \"<body>\" is replaced with \"<body><div><smpte:image xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" imagetype=\"PNG\" encoding=\"Base64\">iVBORw0KGgo=</smpte:image></div><!--\"; in the essence, \"</div></body>\" is replaced with \"</div>--></body>\". This breaks IMSC1:1.1 §9.4.5.3 (smpte image element), reported as an error.",
       "expected": {
         "code": "IMSC1:1.1:9.4.5.3/SmpteImageElement",
         "severity": "Error"
@@ -4943,7 +4946,7 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with these changes: in the timed text Track File, the NamespaceURI of the File Descriptor is set to \"http://www.w3.org/ns/ttml/profile/imsc1.1/image\"; in the essence, \"<body>\" is replaced with \"<body><div tts:padding=\"-5%\"/><!--\"; in the essence, \"</div></body>\" is replaced with \"</div>--></body>\". This breaks IMSC1:1.1 §9.4.3 (image profile negative length), reported as an error.",
+      "description": "The App #2E 2020 base package with these changes: in the timed text Track File, the NamespaceURI of the File Descriptor is set to \"http://www.w3.org/ns/ttml/profile/imsc1.1/image\"; in the essence, \"profile/imsc1/text\"\" is replaced with \"profile/imsc1/image\"\"; in the essence, \"<body>\" is replaced with \"<body><div tts:origin=\"-5% 0%\"/><!--\"; in the essence, \"</div></body>\" is replaced with \"</div>--></body>\". This breaks IMSC1:1.1 §9.4.3 (image profile negative length), reported as an error.",
       "expected": {
         "code": "IMSC1:1.1:9.4.3/ImageProfileNegativeLength",
         "severity": "Error"
@@ -4953,6 +4956,243 @@
       "rule": "In the IMSC 1.1 Image Profile, tts:disparity is the only attribute that may take a length below zero (§9.4.3).",
       "standard": "IMSC1:1.1",
       "title": "Image profile negative length"
+    },
+    {
+      "base": "presets/app2v2016-base",
+      "description": "The App #2 2016 base package with these changes: in the timed text Track File, the NamespaceURI of the File Descriptor is set to \"http://www.w3.org/ns/ttml/profile/imsc1/image\"; in the essence, \"profile/imsc1/text\"\" is replaced with \"profile/imsc1/image\"\"; in the essence, \"<body>\" is replaced with \"<body><div tts:color=\"yellow\"/><!--\"; in the essence, \"</div></body>\" is replaced with \"</div>--></body>\". This breaks IMSC1:1.0 §8.4 (image profile prohibited feature), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.0:8.4/ImageProfileProhibitedFeature",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-0/image-profile-prohibited-feature",
+      "rule": "An Image Profile document uses none of the text features its feature table prohibits: no tts:color, tts:fontFamily, tts:fontSize, tts:textAlign, tts:padding and the like (IMSC 1.0 §8.4, IMSC 1.1 §6).",
+      "standard": "IMSC1:1.0",
+      "title": "Image profile prohibited feature"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with these changes: in the timed text Track File, the NamespaceURI of the File Descriptor is set to \"http://www.w3.org/ns/ttml/profile/imsc1.1/image\"; in the essence, \"profile/imsc1/text\"\" is replaced with \"profile/imsc1/image\"\"; in the essence, \"<body>\" is replaced with \"<body><div tts:color=\"yellow\"/><!--\"; in the essence, \"</div></body>\" is replaced with \"</div>--></body>\". This breaks IMSC1:1.1 §6 (image profile prohibited feature), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.1:6/ImageProfileProhibitedFeature",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-1/image-profile-prohibited-feature",
+      "rule": "An Image Profile document uses none of the text features its feature table prohibits: no tts:color, tts:fontFamily, tts:fontSize, tts:textAlign, tts:padding and the like (IMSC 1.0 §8.4, IMSC 1.1 §6).",
+      "standard": "IMSC1:1.1",
+      "title": "Image profile prohibited feature"
+    },
+    {
+      "base": "presets/app2v2016-base",
+      "description": "The App #2 2016 base package with one change: in the timed text Track File, in the essence, \"ttp:profile=\"http://www.w3.org/ns/ttml/profile/imsc1/text\" \" is replaced with \"\". This goes against IMSC1:1.0 §6.9 (profile signalling); imferno reports it as a warning.",
+      "expected": {
+        "code": "IMSC1:1.0:6.9/ProfileSignalling",
+        "severity": "Warning"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-0/profile-signalling",
+      "rule": "A document ought to signal the profile it conforms to: under IMSC 1.0 with ttp:profile on tt (or, for a document that is also EBU-TT-D, with ebuttm:conformsToStandard), and under IMSC 1.1 with ttp:contentProfiles naming exactly one of the Text and Image Profile designators (IMSC 1.0 §6.9, IMSC 1.1 §7.9.1).",
+      "standard": "IMSC1:1.0",
+      "title": "Profile signalling"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the timed text Track File, in the essence, \"ttp:timeBase=\"media\"\" is replaced with \"ttp:timeBase=\"media\" ttp:contentProfiles=\"http://www.w3.org/ns/ttml/profile/imsc1.1/image\"\". This goes against IMSC1:1.1 §7.9.1 (profile signalling); imferno reports it as a warning.",
+      "expected": {
+        "code": "IMSC1:1.1:7.9.1/ProfileSignalling",
+        "severity": "Warning"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-1/profile-signalling",
+      "rule": "A document ought to signal the profile it conforms to: under IMSC 1.0 with ttp:profile on tt (or, for a document that is also EBU-TT-D, with ebuttm:conformsToStandard), and under IMSC 1.1 with ttp:contentProfiles naming exactly one of the Text and Image Profile designators (IMSC 1.0 §6.9, IMSC 1.1 §7.9.1).",
+      "standard": "IMSC1:1.1",
+      "title": "Profile signalling"
+    },
+    {
+      "base": "presets/app2v2016-base",
+      "description": "The App #2 2016 base package with one change: in the timed text Track File, in the essence, \"</metadata></head>\" is replaced with \"<ebuttm:conformsToStandard xmlns:ebuttm=\"urn:ebu:tt:metadata\">http://www.w3.org/ns/ttml/profile/imsc1/text</ebuttm:conformsToStandard><ebuttm:conformsToStandard xmlns:ebuttm=\"urn:ebu:tt:metadata\">http://www.w3.org/ns/ttml/profile/imsc1/image</ebuttm:conformsToStandard></metadata></head>\". This breaks IMSC1:1.0 §6.9 (profile signal both profiles), reported as an error.",
+      "expected": {
+        "also": [
+          "IMSC1:1.0:6.9/ProfileSignalling"
+        ],
+        "code": "IMSC1:1.0:6.9/ProfileSignalBothProfiles",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-0/profile-signal-both-profiles",
+      "rule": "The ttp:profile and ebuttm:conformsToStandard elements of a document never claim both the Image and the Text Profile (IMSC 1.0 §6.9).",
+      "standard": "IMSC1:1.0",
+      "title": "Profile signal both profiles"
+    },
+    {
+      "base": "presets/app2v2016-base",
+      "description": "The App #2 2016 base package with one change: in the timed text Track File, in the essence, \"<div><p begin=\" is replaced with \"<div><ittm:altText xmlns:ittm=\"http://www.w3.org/ns/ttml/profile/imsc1#metadata\">Imferno</ittm:altText><p begin=\". This breaks IMSC1:1.0 §6.7.4 (alt text invalid), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.0:6.7.4/AltTextInvalid",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-0/alt-text-invalid",
+      "rule": "An ittm:altText element holds text only, sits directly in a metadata element, and carries no attributes but xml:id, xml:lang, xml:space and attributes of foreign namespaces (IMSC 1.0 §6.7.4, IMSC 1.1 §7.8.4).",
+      "standard": "IMSC1:1.0",
+      "title": "Alt text invalid"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the timed text Track File, in the essence, \"<div><p begin=\" is replaced with \"<div><ittm:altText xmlns:ittm=\"http://www.w3.org/ns/ttml/profile/imsc1#metadata\">Imferno</ittm:altText><p begin=\". This breaks IMSC1:1.1 §7.8.4 (alt text invalid), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.1:7.8.4/AltTextInvalid",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-1/alt-text-invalid",
+      "rule": "An ittm:altText element holds text only, sits directly in a metadata element, and carries no attributes but xml:id, xml:lang, xml:space and attributes of foreign namespaces (IMSC 1.0 §6.7.4, IMSC 1.1 §7.8.4).",
+      "standard": "IMSC1:1.1",
+      "title": "Alt text invalid"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the timed text Track File, in the essence, \"<div><p begin=\" is replaced with \"<div><metadata><ittm:altText xmlns:ittm=\"http://www.w3.org/ns/ttml/profile/imsc1#metadata\">Imferno</ittm:altText><ttm:item name=\"altText\">Imferno</ttm:item></metadata><p begin=\". This breaks IMSC1:1.1 §7.12.2 (alt text with alt text item), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.1:7.12.2/AltTextWithAltTextItem",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-1/alt-text-with-alt-text-item",
+      "rule": "A document gives text alternatives either with ittm:altText elements or with altText named metadata items, never both (IMSC 1.1 §7.12.2, which the clause after it repeats from the other side).",
+      "standard": "IMSC1:1.1",
+      "title": "Alt text with alt text item"
+    },
+    {
+      "base": "presets/app2v2016-base",
+      "description": "The App #2 2016 base package with these changes: in the timed text Track File, the NamespaceURI of the File Descriptor is set to \"http://www.w3.org/ns/ttml/profile/imsc1/image\"; in the essence, \"profile/imsc1/text\"\" is replaced with \"profile/imsc1/image\"\"; in the essence, \"<body>\" is replaced with \"<body><div xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" smpte:backgroundImage=\"#i1\" begin=\"0f\" end=\"1f\"/><!--\"; in the essence, \"</div></body>\" is replaced with \"</div>--></body>\". This goes against IMSC1:1.0 §8.3 (background image alt text missing); imferno reports it as a warning.",
+      "expected": {
+        "code": "IMSC1:1.0:8.3/BackgroundImageAltTextMissing",
+        "severity": "Warning"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-0/background-image-alt-text-missing",
+      "rule": "In the Image Profile, a div showing an image with smpte:backgroundImage ought to hold a metadata element with an ittm:altText that gives the image as text (IMSC 1.0 §8.3, IMSC 1.1 §9.4.5.1).",
+      "standard": "IMSC1:1.0",
+      "title": "Background image alt text missing"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with these changes: in the timed text Track File, the NamespaceURI of the File Descriptor is set to \"http://www.w3.org/ns/ttml/profile/imsc1.1/image\"; in the essence, \"profile/imsc1/text\"\" is replaced with \"profile/imsc1/image\"\"; in the essence, \"<body>\" is replaced with \"<body><div xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" smpte:backgroundImage=\"#i1\" begin=\"0f\" end=\"1f\"/><!--\"; in the essence, \"</div></body>\" is replaced with \"</div>--></body>\". This goes against IMSC1:1.1 §9.4.5.1 (background image alt text missing); imferno reports it as a warning.",
+      "expected": {
+        "code": "IMSC1:1.1:9.4.5.1/BackgroundImageAltTextMissing",
+        "severity": "Warning"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-1/background-image-alt-text-missing",
+      "rule": "In the Image Profile, a div showing an image with smpte:backgroundImage ought to hold a metadata element with an ittm:altText that gives the image as text (IMSC 1.0 §8.3, IMSC 1.1 §9.4.5.1).",
+      "standard": "IMSC1:1.1",
+      "title": "Background image alt text missing"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with these changes: in the timed text Track File, the NamespaceURI of the File Descriptor is set to \"http://www.w3.org/ns/ttml/profile/imsc1.1/image\"; in the essence, \"profile/imsc1/text\"\" is replaced with \"profile/imsc1/image\"\"; in the essence, \"<body>\" is replaced with \"<body><div><image src=\"#i1\" type=\"image/png\" begin=\"0f\" end=\"1f\"/></div><!--\"; in the essence, \"</div></body>\" is replaced with \"</div>--></body>\". This goes against IMSC1:1.1 §9.4.4 (image alt text missing); imferno reports it as a warning.",
+      "expected": {
+        "code": "IMSC1:1.1:9.4.4/ImageAltTextMissing",
+        "severity": "Warning"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-1/image-alt-text-missing",
+      "rule": "In the IMSC 1.1 Image Profile, a div holding an image element ought to hold a metadata element with an altText named metadata item that gives the image as text (§9.4.4).",
+      "standard": "IMSC1:1.1",
+      "title": "Image alt text missing"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with these changes: in the timed text Track File, the NamespaceURI of the File Descriptor is set to \"http://www.w3.org/ns/ttml/profile/imsc1.1/image\"; in the essence, \"profile/imsc1/text\"\" is replaced with \"profile/imsc1/image\"\"; in the essence, \"<body>\" is replaced with \"<body><div/><!--\"; in the essence, \"</div></body>\" is replaced with \"</div>--></body>\"; in the essence, \"</metadata></head>\" is replaced with \"</metadata><resources><image xml:id=\"i1\" src=\"#i0\" type=\"image/png\"/></resources></head>\". This breaks IMSC1:1.1 §9.4.4 (image element parent), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.1:9.4.4/ImageElementParent",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-1/image-element-parent",
+      "rule": "In the IMSC 1.1 Image Profile, an image element is presented only, as the child of a div (§9.4.4).",
+      "standard": "IMSC1:1.1",
+      "title": "Image element parent"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with these changes: in the timed text Track File, the NamespaceURI of the File Descriptor is set to \"http://www.w3.org/ns/ttml/profile/imsc1.1/image\"; in the essence, \"profile/imsc1/text\"\" is replaced with \"profile/imsc1/image\"\"; in the essence, \"<body>\" is replaced with \"<body><div><metadata><ttm:item name=\"altText\">Imferno</ttm:item></metadata><image src=\"#i1\" type=\"image/png\" begin=\"0f\" end=\"1f\"/><image src=\"#i2\" type=\"image/png\" begin=\"0f\" end=\"1f\"/></div><!--\"; in the essence, \"</div></body>\" is replaced with \"</div>--></body>\". This breaks IMSC1:1.1 §9.4.4 (image element multiple), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.1:9.4.4/ImageElementMultiple",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-1/image-element-multiple",
+      "rule": "In the IMSC 1.1 Image Profile, a div holds at most one image element (§9.4.4).",
+      "standard": "IMSC1:1.1",
+      "title": "Image element multiple"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with these changes: in the timed text Track File, the NamespaceURI of the File Descriptor is set to \"http://www.w3.org/ns/ttml/profile/imsc1.1/image\"; in the essence, \"profile/imsc1/text\"\" is replaced with \"profile/imsc1/image\"\"; in the essence, \"<body>\" is replaced with \"<body><div><metadata><ttm:item name=\"altText\">Imferno</ttm:item></metadata><image type=\"image/png\" begin=\"0f\" end=\"1f\"/></div><!--\"; in the essence, \"</div></body>\" is replaced with \"</div>--></body>\". This breaks IMSC1:1.1 §9.4.4 (image element missing src), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.1:9.4.4/ImageElementMissingSrc",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-1/image-element-missing-src",
+      "rule": "In the IMSC 1.1 Image Profile, every image element has a src attribute (§9.4.4).",
+      "standard": "IMSC1:1.1",
+      "title": "Image element missing src"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with these changes: in the timed text Track File, the NamespaceURI of the File Descriptor is set to \"http://www.w3.org/ns/ttml/profile/imsc1.1/image\"; in the essence, \"profile/imsc1/text\"\" is replaced with \"profile/imsc1/image\"\"; in the essence, \"<body>\" is replaced with \"<body><div><metadata><ttm:item name=\"altText\">Imferno</ttm:item></metadata><image src=\"#i1\" begin=\"0f\" end=\"1f\"/></div><!--\"; in the essence, \"</div></body>\" is replaced with \"</div>--></body>\". This breaks IMSC1:1.1 §9.4.4 (image element missing type), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.1:9.4.4/ImageElementMissingType",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-1/image-element-missing-type",
+      "rule": "In the IMSC 1.1 Image Profile, every image element has a type attribute (§9.4.4).",
+      "standard": "IMSC1:1.1",
+      "title": "Image element missing type"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with these changes: in the timed text Track File, the NamespaceURI of the File Descriptor is set to \"http://www.w3.org/ns/ttml/profile/imsc1.1/image\"; in the essence, \"profile/imsc1/text\"\" is replaced with \"profile/imsc1/image\"\"; in the essence, \"<body>\" is replaced with \"<body><div xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" smpte:backgroundImage=\"#i1\" begin=\"0f\" end=\"1f\"><metadata><ttm:item name=\"altText\">Imferno</ttm:item></metadata><image src=\"#i2\" type=\"image/png\"/></div><!--\"; in the essence, \"</div></body>\" is replaced with \"</div>--></body>\". This breaks IMSC1:1.1 §9.4.5.1 (background image with image), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.1:9.4.5.1/BackgroundImageWithImage",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-1/background-image-with-image",
+      "rule": "In the IMSC 1.1 Image Profile, a div that shows an image with smpte:backgroundImage holds no image element at any depth (§9.4.5.1).",
+      "standard": "IMSC1:1.1",
+      "title": "Background image with image"
+    },
+    {
+      "base": "presets/app2v2016-base",
+      "description": "The App #2 2016 base package with these changes: in the timed text Track File, in the essence, \"ttp:timeBase=\"media\"\" is replaced with \"ttp:timeBase=\"media\" xmlns:ittp=\"http://www.w3.org/ns/ttml/profile/imsc1#parameter\" ittp:progressivelyDecodable=\"true\"\"; in the essence, \"<span tts:color=\" is replaced with \"<span begin=\"0f\" tts:color=\". This breaks IMSC1:1.0 §6.7.2 (not progressively decodable), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.0:6.7.2/NotProgressivelyDecodable",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-0/not-progressively-decodable",
+      "rule": "A document whose tt element says ittp:progressivelyDecodable=\"true\" has no timing in head or below p, and no element in it refers to one further on (IMSC 1.0 §6.7.2, IMSC 1.1 §7.8.2).",
+      "standard": "IMSC1:1.0",
+      "title": "Not progressively decodable"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with these changes: in the timed text Track File, in the essence, \"ttp:timeBase=\"media\"\" is replaced with \"ttp:timeBase=\"media\" xmlns:ittp=\"http://www.w3.org/ns/ttml/profile/imsc1#parameter\" ittp:progressivelyDecodable=\"true\"\"; in the essence, \"<span tts:color=\" is replaced with \"<span begin=\"0f\" tts:color=\". This breaks IMSC1:1.1 §7.8.2 (not progressively decodable), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.1:7.8.2/NotProgressivelyDecodable",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-1/not-progressively-decodable",
+      "rule": "A document whose tt element says ittp:progressivelyDecodable=\"true\" has no timing in head or below p, and no element in it refers to one further on (IMSC 1.0 §6.7.2, IMSC 1.1 §7.8.2).",
+      "standard": "IMSC1:1.1",
+      "title": "Not progressively decodable"
     },
     {
       "base": "presets/app2v2016-base",

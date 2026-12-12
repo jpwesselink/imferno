@@ -109,7 +109,7 @@ const GENERIC_FAMILIES: &[&str] = &[
 
 /// Whether an unquoted family name is generic in the TTML version of the
 /// edition: TTML2 (under IMSC1.1, 2020) adds "emoji".
-fn is_generic_family(name: &str, spec_ed: St2067_2Edition) -> bool {
+pub(crate) fn is_generic_family(name: &str, spec_ed: St2067_2Edition) -> bool {
     GENERIC_FAMILIES.contains(&name) || (name == "emoji" && spec_ed == St2067_2Edition::V2020)
 }
 
@@ -725,6 +725,14 @@ fn read_document(
                     if !matches!(r.resolve_char_ref(), Ok(Some(c)) if xml_space(c)) {
                         scan.text();
                     }
+                    match r.resolve_char_ref() {
+                        Ok(Some(c)) => scan.chars(c.encode_utf8(&mut [0; 4])),
+                        _ => {
+                            if let Some(c) = quick_xml::escape::resolve_predefined_entity(r) {
+                                scan.chars(c);
+                            }
+                        }
+                    }
                 }
                 if in_resource_id {
                     match r.resolve_char_ref() {
@@ -745,6 +753,7 @@ fn read_document(
                     if !AsRef::<str>::as_ref(c).chars().all(xml_space) {
                         scan.text();
                     }
+                    scan.chars(c.as_ref());
                 }
             }
             Event::Text(ref t) if path.is_empty() && !t.chars().all(xml_space) => {
@@ -895,6 +904,7 @@ fn read_document(
                     if !AsRef::<str>::as_ref(&t).chars().all(xml_space) {
                         scan.text();
                     }
+                    scan.chars(&t);
                 }
                 if path.get(1).map(String::as_str) == Some("body")
                     && !AsRef::<str>::as_ref(&t).trim().is_empty()
@@ -3131,12 +3141,25 @@ mod tests {
         )
     }
 
+    /// `d` with a ttp:profile naming the IMSC `designator` on tt, as IMSC
+    /// 1.0 §6.9 recommends, unless it signals its profile already.
+    fn profiled(d: String, designator: &str) -> String {
+        if d.contains("ttp:profile") || !designator.contains("/ns/ttml/profile/imsc1") {
+            return d;
+        }
+        d.replacen(
+            r#" xml:lang="en" "#,
+            &format!(r#" xml:lang="en" ttp:profile="{designator}" "#),
+            1,
+        )
+    }
+
     /// A timed document with `tt_attrs` on tt, `layout` in head and `body`
     /// in a timed body, with the IMSC, EBU-TT and SMPTE-TT namespaces.
     fn attrs_doc(tt_attrs: &str, layout: &str, body: &str) -> String {
         format!(
             r#"<?xml version="1.0" encoding="UTF-8"?>
-<tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttp="http://www.w3.org/ns/ttml#parameter" xmlns:tts="http://www.w3.org/ns/ttml#styling" xmlns:ittp="http://www.w3.org/ns/ttml/profile/imsc1#parameter" xmlns:itts="http://www.w3.org/ns/ttml/profile/imsc1#styling" xmlns:ebutts="urn:ebu:tt:style" xmlns:smpte="http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt" xml:lang="en" {tt_attrs}>
+<tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttp="http://www.w3.org/ns/ttml#parameter" xmlns:tts="http://www.w3.org/ns/ttml#styling" xmlns:ittp="http://www.w3.org/ns/ttml/profile/imsc1#parameter" xmlns:itts="http://www.w3.org/ns/ttml/profile/imsc1#styling" xmlns:ebutts="urn:ebu:tt:style" xmlns:ttm="http://www.w3.org/ns/ttml#metadata" xmlns:ittm="http://www.w3.org/ns/ttml/profile/imsc1#metadata" xmlns:ebuttm="urn:ebu:tt:metadata" xmlns:smpte="http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt" xml:lang="en" {tt_attrs}>
 <head><metadata><TimedTextResourceID xmlns="http://www.smpte-ra.org/schemas/2067-2/2013">urn:uuid:{RID}</TimedTextResourceID></metadata><layout>{layout}</layout></head>
 <body begin="0s" end="10s">{body}</body></tt>"#
         )
@@ -3153,7 +3176,7 @@ mod tests {
     #[test]
     fn a_document_within_the_attribute_rules_is_accepted() {
         let d = attrs_doc(
-            r#"ittp:aspectRatio="16 9" ittp:progressivelyDecodable="false" ttp:cellResolution="32 15""#,
+            r#"ittp:aspectRatio="16 9" ittp:progressivelyDecodable="false" ttp:cellResolution="32 15" ttp:profile="http://www.w3.org/ns/ttml/profile/imsc1/text""#,
             r#"<region xml:id="r1" tts:origin="10% 80%" tts:extent="80% 10%" itts:forcedDisplay="true" ebutts:linePadding="0.5c"/>"#,
             r#"<div><p region="r1" tts:fontSize="80%" tts:textOutline="black 5%" tts:fontFamily="Arial,proportionalSansSerif">x<span>y</span><br/></p></div>"#,
         );
@@ -3326,7 +3349,7 @@ mod tests {
                 IMAGE_1_0,
                 "",
                 "",
-                s(r#"<div tts:padding="-5%"/>"#),
+                s(r#"<div tts:origin="-5px 0px"/>"#),
                 &["IMSC1:1.0:6.11/NegativeLength"],
             ),
             (
@@ -3343,7 +3366,7 @@ mod tests {
                 IMAGE_1_1,
                 "",
                 "",
-                s(r#"<div tts:padding="-5%" tts:disparity="-1%"/>"#),
+                s(r#"<div tts:origin="-5px 0px" tts:disparity="-1%"/>"#),
                 &["IMSC1:1.1:9.4.3/ImageProfileNegativeLength"],
             ),
             // Origin and position (Text Profile).
@@ -3666,6 +3689,194 @@ mod tests {
                 ),
                 &["IMSC1:1.1:9.4.5.3/SmpteImageElement"],
             ),
+            // Text styling in an Image Profile document.
+            (
+                V2016,
+                IMAGE_1_0,
+                "",
+                "",
+                s(r#"<div tts:color="red" tts:fontStyle="italic" tts:fontSize="1px 2px"/>"#),
+                &["IMSC1:1.0:8.4/ImageProfileProhibitedFeature"],
+            ),
+            (
+                V2020,
+                IMAGE_1_1,
+                "",
+                "",
+                s(r#"<div tts:position="center" tts:textShadow="1px 1px"/>"#),
+                &["IMSC1:1.1:6/ImageProfileProhibitedFeature"],
+            ),
+            (
+                V2020,
+                TEXT_1_1,
+                "",
+                "",
+                p(r#"tts:color="red" tts:position="center""#),
+                &[],
+            ),
+            // The document's own signalling names the other profile.
+            (
+                V2016,
+                TEXT_1_0,
+                r#"ttp:profile="http://www.w3.org/ns/ttml/profile/imsc1/image""#,
+                "",
+                p(""),
+                &["IMSC1:1.0:6.9/ProfileSignalling"],
+            ),
+            (
+                V2020,
+                TEXT_1_1,
+                r#"ttp:contentProfiles="http://www.w3.org/ns/ttml/profile/imsc1.1/image""#,
+                "",
+                p(""),
+                &["IMSC1:1.1:7.9.1/ProfileSignalling"],
+            ),
+            // ittm:altText outside metadata, and with an element inside.
+            (
+                V2016,
+                TEXT_1_0,
+                "",
+                "",
+                s(r#"<div><ittm:altText>a</ittm:altText><p>x</p></div>"#),
+                &["IMSC1:1.0:6.7.4/AltTextInvalid"],
+            ),
+            (
+                V2020,
+                TEXT_1_1,
+                "",
+                "",
+                s(
+                    r#"<div><metadata><ittm:altText ittm:x="1">a<ttm:desc/></ittm:altText></metadata><p>x</p></div>"#,
+                ),
+                &["IMSC1:1.1:7.8.4/AltTextInvalid"],
+            ),
+            (
+                V2020,
+                TEXT_1_1,
+                "",
+                "",
+                s(
+                    r#"<div><metadata><ittm:altText xml:space="preserve" foo:x="1" xmlns:foo="urn:foo">a</ittm:altText></metadata><p>x</p></div>"#,
+                ),
+                &[],
+            ),
+            (
+                V2020,
+                TEXT_1_1,
+                "",
+                "",
+                s(
+                    r#"<div><metadata><ittm:altText>a</ittm:altText><ttm:item name="altText">a</ttm:item></metadata><p>x</p></div>"#,
+                ),
+                &["IMSC1:1.1:7.12.2/AltTextWithAltTextItem"],
+            ),
+            // Background images and image elements without text.
+            (
+                V2016,
+                IMAGE_1_0,
+                "",
+                "",
+                s(r##"<div smpte:backgroundImage="#i1"/>"##),
+                &["IMSC1:1.0:8.3/BackgroundImageAltTextMissing"],
+            ),
+            (
+                V2016,
+                IMAGE_1_0,
+                "",
+                "",
+                s(
+                    r##"<div smpte:backgroundImage="#i1"><metadata><ittm:altText>a</ittm:altText></metadata></div>"##,
+                ),
+                &[],
+            ),
+            (
+                V2020,
+                IMAGE_1_1,
+                "",
+                "",
+                s(
+                    r##"<div smpte:backgroundImage="#i1"/><div smpte:backgroundImage="#i2"><metadata><ttm:item name="altText">a</ttm:item></metadata></div>"##,
+                ),
+                &["IMSC1:1.1:9.4.5.1/BackgroundImageAltTextMissing"],
+            ),
+            (
+                V2020,
+                IMAGE_1_1,
+                "",
+                "",
+                s(r##"<div><image src="#a" type="image/png"/></div>"##),
+                &["IMSC1:1.1:9.4.4/ImageAltTextMissing"],
+            ),
+            // The image element in an IMSC 1.1 Image Profile document.
+            (
+                V2020,
+                IMAGE_1_1,
+                "",
+                r##"<image src="#a" type="image/png"/>"##,
+                s(r#"<div/>"#),
+                &["IMSC1:1.1:9.4.4/ImageElementParent"],
+            ),
+            (
+                V2020,
+                IMAGE_1_1,
+                "",
+                "",
+                s(
+                    r##"<div><metadata><ttm:item name="altText">a</ttm:item></metadata><image src="#a" type="image/png"/><image src="#b" type="image/png"/></div>"##,
+                ),
+                &["IMSC1:1.1:9.4.4/ImageElementMultiple"],
+            ),
+            (
+                V2020,
+                IMAGE_1_1,
+                "",
+                "",
+                s(
+                    r##"<div><metadata><ttm:item name="altText">a</ttm:item></metadata><image/></div>"##,
+                ),
+                &[
+                    "IMSC1:1.1:9.4.4/ImageElementMissingSrc",
+                    "IMSC1:1.1:9.4.4/ImageElementMissingType",
+                ],
+            ),
+            (
+                V2020,
+                IMAGE_1_1,
+                "",
+                "",
+                s(
+                    r##"<div smpte:backgroundImage="#i"><metadata><ttm:item name="altText">a</ttm:item></metadata><image src="#a" type="image/png"/></div>"##,
+                ),
+                &["IMSC1:1.1:9.4.5.1/BackgroundImageWithImage"],
+            ),
+            // Marked progressively decodable: timing in head and below p,
+            // and a reference to a later element.
+            (
+                V2016,
+                TEXT_1_0,
+                r#"ittp:progressivelyDecodable="true""#,
+                "",
+                s(r#"<div><p>x<span begin="0s">y</span></p></div>"#),
+                &["IMSC1:1.0:6.7.2/NotProgressivelyDecodable"],
+            ),
+            (
+                V2020,
+                TEXT_1_1,
+                r#"ittp:progressivelyDecodable="true""#,
+                "",
+                s(r#"<div><p style="later">x</p><p xml:id="later">y</p></div>"#),
+                &["IMSC1:1.1:7.8.2/NotProgressivelyDecodable"],
+            ),
+            (
+                V2020,
+                TEXT_1_1,
+                r#"ittp:progressivelyDecodable="false""#,
+                "",
+                s(
+                    r#"<div><p style="later">x<span begin="0s">y</span></p><p xml:id="later">y</p></div>"#,
+                ),
+                &[],
+            ),
             // A descriptor naming another profile: only the common rules.
             (
                 V2020,
@@ -3677,7 +3888,7 @@ mod tests {
             ),
         ];
         for (ed, designator, tt_attrs, layout, body, expected) in cases {
-            let d = attrs_doc(tt_attrs, layout, &body);
+            let d = profiled(attrs_doc(tt_attrs, layout, &body), designator);
             assert_eq!(
                 imsc1_codes(&d, &named(designator), ed),
                 expected,
@@ -3686,12 +3897,140 @@ mod tests {
         }
     }
 
+    /// IMSC 1.0 §6.9: ttp:profile on tt, unless the document claims
+    /// EBU-TT-D or SDP-US, and never both profiles in the elements.
+    #[test]
+    fn profile_signalling_under_imsc_1_0() {
+        use St2067_2Edition::V2016;
+        let ebu = "urn:ebu:tt:distribution:2014-01";
+        let head = |meta: &str| {
+            attrs_doc("", "", r#"<div><p>x</p></div>"#)
+                .replace("</metadata>", &format!("{meta}</metadata>"))
+        };
+        let conforms =
+            |v: &str| format!("<ebuttm:conformsToStandard>{v}</ebuttm:conformsToStandard>");
+        let cases: Vec<(String, &str, &[&str])> = vec![
+            // No ttp:profile at all.
+            (head(""), TEXT_1_0, &["IMSC1:1.0:6.9/ProfileSignalling"]),
+            // A ttp:profile element beside the attribute.
+            (
+                profiled(
+                    head(r#"<ttp:profile use="http://www.w3.org/ns/ttml/profile/imsc1/text"/>"#),
+                    TEXT_1_0,
+                ),
+                TEXT_1_0,
+                &["IMSC1:1.0:6.9/ProfileSignalling"],
+            ),
+            // EBU-TT-D: both URIs in ebuttm:conformsToStandard, no
+            // ttp:profile.
+            (head(&(conforms(ebu) + &conforms(TEXT_1_0))), TEXT_1_0, &[]),
+            (
+                head(&conforms(ebu)),
+                TEXT_1_0,
+                &["IMSC1:1.0:6.9/ProfileSignalling"],
+            ),
+            (
+                profiled(head(&(conforms(ebu) + &conforms(TEXT_1_0))), TEXT_1_0),
+                TEXT_1_0,
+                &["IMSC1:1.0:6.9/ProfileSignalling"],
+            ),
+            // SDP-US: the ttp:profile element, no attribute.
+            (
+                head(r#"<ttp:profile use="http://www.w3.org/ns/ttml/profile/sdp-us"/>"#),
+                TEXT_1_0,
+                &[],
+            ),
+            // Both profiles claimed by the elements, whatever the
+            // descriptor says; the image claim also disagrees with it.
+            (
+                head(&(conforms(ebu) + &conforms(TEXT_1_0) + &conforms(IMAGE_1_0))),
+                TEXT_1_0,
+                &[
+                    "IMSC1:1.0:6.9/ProfileSignalBothProfiles",
+                    "IMSC1:1.0:6.9/ProfileSignalling",
+                ],
+            ),
+            // No IMSC designator in the descriptor: only the elements.
+            (head(""), "http://example.com/superset", &[]),
+        ];
+        for (d, designator, expected) in cases {
+            assert_eq!(imsc1_codes(&d, &named(designator), V2016), expected, "{d}");
+        }
+    }
+
+    /// The message of the Image Profile feature rule names the features;
+    /// a long list is cut to the first and a count.
+    #[test]
+    fn image_profile_features_are_named() {
+        let message = |body: &str| {
+            let d = profiled(attrs_doc("", "", body), IMAGE_1_0);
+            check_timed_text_document(
+                d.as_bytes(),
+                &named(IMAGE_1_0),
+                Path::new("/tt.mxf"),
+                St2067_2Edition::V2016,
+            )
+            .into_iter()
+            .find(|i| i.code == "IMSC1:1.0:8.4/ImageProfileProhibitedFeature")
+            .map(|i| (i.message, i.detail.unwrap_or_default()))
+            .unwrap_or_default()
+        };
+        let (m, detail) = message(r#"<div tts:textAlign="center"/>"#);
+        assert_eq!(m, "The timed text document uses #textAlign, #textAlign-absolute and #textAlign-relative, which the IMSC 1.0 Image Profile does not allow.");
+        assert!(
+            detail.contains(
+                r#"tts:textAlign="center" (#textAlign, #textAlign-absolute, #textAlign-relative)"#
+            ),
+            "{detail}"
+        );
+        let (m, _) = message(
+            r#"<div tts:fontFamily="Arial,serif" tts:padding="1px 2px" tts:wrapOption="noWrap" tts:lineHeight="1em"/>"#,
+        );
+        assert_eq!(m, "The timed text document uses #fontFamily and 7 more features, which the IMSC 1.0 Image Profile does not allow.");
+    }
+
+    /// Progressive decodability: timing in head counts only when the
+    /// document says it is progressively decodable, on tt.
+    #[test]
+    fn progressive_decodability_reads_head_timing_and_references() {
+        use St2067_2Edition::V2016;
+        let d =
+            |tt: &str, layout: &str, body: &str| profiled(attrs_doc(tt, layout, body), TEXT_1_0);
+        let pd = r#"ittp:progressivelyDecodable=" true ""#;
+        let x = named(TEXT_1_0);
+        let code = ["IMSC1:1.0:6.7.2/NotProgressivelyDecodable"];
+        let region = r#"<region xml:id="r1" tts:extent="80% 10%" begin="0s"/>"#;
+        assert_eq!(
+            imsc1_codes(
+                &d(pd, region, r#"<div><p region="r1">x</p></div>"#),
+                &x,
+                V2016
+            ),
+            code
+        );
+        assert!(imsc1_codes(
+            &d("", region, r#"<div><p region="r1">x</p></div>"#),
+            &x,
+            V2016
+        )
+        .is_empty());
+        // A reference back, to an ancestor, or to no element at all is fine.
+        let back = r#"<div xml:id="d1"><p xml:id="p1">x</p><p style="p1 d1 nowhere">y</p></div>"#;
+        assert!(imsc1_codes(&d(pd, "", back), &x, V2016).is_empty());
+        // smpte:backgroundImage naming a later smpte:image.
+        let later = r##"<div smpte:backgroundImage="#img"><p>x</p></div><div><smpte:image xml:id="img" imagetype="PNG" encoding="Base64">AAAA</smpte:image></div>"##;
+        // (A descriptor naming no IMSC profile, as smpte:image is an image.)
+        let superset = named("http://example.com/superset");
+        assert_eq!(imsc1_codes(&d(pd, "", later), &superset, V2016), code);
+    }
+
     /// Timing: the body of these documents carries no timing.
     #[test]
     fn untimed_content_and_mixed_time_syntax_are_warnings() {
         use St2067_2Edition::{V2016, V2020};
         let doc = |body: &str| {
-            attrs_doc("", "", body).replace(r#"<body begin="0s" end="10s">"#, "<body>")
+            profiled(attrs_doc("", "", body), TEXT_1_0)
+                .replace(r#"<body begin="0s" end="10s">"#, "<body>")
         };
         let found = |d: &str, designator: &str, ed| {
             check_timed_text_document(d.as_bytes(), &named(designator), Path::new("/tt.mxf"), ed)

@@ -11324,7 +11324,7 @@
               "category": "Subtitle",
               "code": "IMSC1:1.0:6.7.2/NotProgressivelyDecodable",
               "defaultSeverity": "error",
-              "description": "A document whose tt element says ittp:progressivelyDecodable=\"true\" has no timing in head or below p, and no element in it refers to one further on (IMSC 1.0 §6.7.2, IMSC 1.1 §7.8.2)."
+              "description": "A document whose tt element says ittp:progressivelyDecodable=\"true\" has no timing in head or below p, no element in it refers to one further on, and its intermediate synchronic documents start in the order of their p elements (IMSC 1.0 §6.7.2, IMSC 1.1 §7.8.2)."
             },
             {
               "category": "Subtitle",
@@ -11355,6 +11355,24 @@
               "code": "IMSC1:1.0:8.3/BackgroundImageSize",
               "defaultSeverity": "error",
               "description": "In the Image Profile, the image a div shows with smpte:backgroundImage is exactly as wide and high, in pixels, as the px tts:extent of the region the div is presented in (IMSC 1.0 §8.3, IMSC 1.1 §9.4.5.1)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.0:6.8.2/PresentedRegionsOverlap",
+              "defaultSeverity": "error",
+              "description": "No two regions presented at the same time share an area (IMSC 1.0 §6.8.2, IMSC 1.1 §7.12.1.2)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.0:6.8.3/TooManyPresentedRegions",
+              "defaultSeverity": "error",
+              "description": "At most 4 regions are presented at the same time (IMSC 1.0 §6.8.3, IMSC 1.1 §7.12.1.3)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.0:8.2.2/ImageProfileRegionDivs",
+              "defaultSeverity": "error",
+              "description": "In the Image Profile, a presented region holds at most one div at a time, and that div shows an image (IMSC 1.0 §8.2.2, IMSC 1.1 §9.2.2)."
             }
           ],
           "title": "1.0"
@@ -11599,7 +11617,7 @@
               "category": "Subtitle",
               "code": "IMSC1:1.1:7.8.2/NotProgressivelyDecodable",
               "defaultSeverity": "error",
-              "description": "A document whose tt element says ittp:progressivelyDecodable=\"true\" has no timing in head or below p, and no element in it refers to one further on (IMSC 1.0 §6.7.2, IMSC 1.1 §7.8.2)."
+              "description": "A document whose tt element says ittp:progressivelyDecodable=\"true\" has no timing in head or below p, no element in it refers to one further on, and its intermediate synchronic documents start in the order of their p elements (IMSC 1.0 §6.7.2, IMSC 1.1 §7.8.2)."
             },
             {
               "category": "Subtitle",
@@ -11636,6 +11654,24 @@
               "code": "IMSC1:1.1:9.4.4/ImageElementExtent",
               "defaultSeverity": "error",
               "description": "In the IMSC 1.1 Image Profile, every image element has a tts:extent, equal to the extent of the region it is presented in and to the size of its image in pixels (§9.4.4)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.1:7.12.1.2/PresentedRegionsOverlap",
+              "defaultSeverity": "error",
+              "description": "No two regions presented at the same time share an area (IMSC 1.0 §6.8.2, IMSC 1.1 §7.12.1.2)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.1:7.12.1.3/TooManyPresentedRegions",
+              "defaultSeverity": "error",
+              "description": "At most 4 regions are presented at the same time (IMSC 1.0 §6.8.3, IMSC 1.1 §7.12.1.3)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.1:9.2.2/ImageProfileRegionDivs",
+              "defaultSeverity": "error",
+              "description": "In the Image Profile, a presented region holds at most one div at a time, and that div shows an image (IMSC 1.0 §8.2.2, IMSC 1.1 §9.2.2)."
             }
           ],
           "title": "1.1"

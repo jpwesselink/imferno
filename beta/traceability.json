@@ -3,11 +3,11 @@
     "checkedRequirements": 1298,
     "checkedRequirementsEditionExplicit": 616,
     "checkedRequirementsWithTests": 1164,
-    "rules": 913,
+    "rules": 916,
     "rulesNegativeOnly": 0,
-    "rulesWithTests": 864,
+    "rulesWithTests": 867,
     "rulesWithoutTests": 49,
-    "testFunctions": 2262
+    "testFunctions": 2270
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -52726,7 +52726,7 @@
       "edition": "1.0",
       "editionExplicit": true,
       "n": 3,
-      "reason": "no timing in head, no timing below p and no references to elements further on are checked (at most 65536 xml:id values and unresolved references kept); not checked: that the intermediate synchronic documents start in the order of their p elements, as imferno does not build them",
+      "reason": "no timing in head, no timing below p and no references to elements further on are checked (at most 65536 xml:id values and unresolved references kept); the order of the intermediate synchronic documents is checked as far as they are worked out (see the presented-region rows), and reported only where it fails both when \"any\" p of B is read as some and as every p of B: a p is taken as included in A only when content selected into a region is in it, every active p as included in B",
       "rules": [
         "IMSC1:1.0:6.7.2/NotProgressivelyDecodable"
       ],
@@ -52737,6 +52737,7 @@
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition",
+        "crates/imferno-core/src/mxf/ttml.rs:intermediate_synchronic_documents",
         "crates/imferno-core/src/mxf/ttml.rs:progressive_decodability_reads_head_timing_and_references"
       ]
     },
@@ -52858,27 +52859,42 @@
       "clause": "6.8.2",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "needs the intermediate synchronic documents worked out from the timing and layout of the document, which imferno does not do",
-      "rules": [],
+      "reason": "the intermediate synchronic documents and their presented regions are worked out as for the next row, with its limits; regions that only touch along an edge are not reported, and without tts:extent on tt a pair is reported only when it overlaps for any size of the root container; the place of a region as for the row above (em and keywords other than auto not read); past 4194304 tests of a pair no overlap is reported",
+      "rules": [
+        "IMSC1:1.0:6.8.2/PresentedRegionsOverlap"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "No two presented regions of an intermediate synchronic document overlap",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:back_to_back_frames_are_not_shown_together",
+        "crates/imferno-core/src/mxf/ttml.rs:intermediate_synchronic_documents",
+        "crates/imferno-core/src/mxf/ttml.rs:intermediate_synchronic_documents_stay_bounded"
+      ]
     },
     {
       "clause": "6.8.3",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "needs the intermediate synchronic documents worked out from the timing and layout of the document, which imferno does not do",
-      "rules": [],
+      "reason": "the intermediate synchronic documents are worked out from the timing of the body and of the regions, with content (text, br, under 1.1 image, under the Image Profile a div with smpte:backgroundImage) selected into the region it or its nearest ancestor names, and the presented regions from the computed tts:display, tts:visibility, tts:opacity, tts:showBackground and tts:backgroundColor of each region; reported only where it holds whatever is not read: a region with a set or animate child (or under 1.1 an animate or condition attribute), with styles that do not resolve or values that are not read, or with timing that cannot be read is never counted as presented, and content under a condition attribute, set elements and text directly in an element in no region are not counted as selected; not checked: a document whose timing is not evaluated, one with an inline region, one with more than 1024 regions",
+      "rules": [
+        "IMSC1:1.0:6.8.3/TooManyPresentedRegions"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An intermediate synchronic document presents at most 4 regions",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:intermediate_synchronic_documents",
+        "crates/imferno-core/src/mxf/ttml.rs:intermediate_synchronic_documents_stay_bounded"
+      ]
     },
     {
       "clause": "6.9",
@@ -53717,14 +53733,20 @@
       "clause": "8.2.2",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "needs the intermediate synchronic documents worked out from the timing and layout of the document, which imferno does not do",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator: the divs a presented region holds are those above content selected into it in an intermediate synchronic document, worked out as for the presented-region rows (and with their limits); a div held at the same time as another in one region, or one without smpte:backgroundImage (under 1.1 nor an image child), is reported; a div around the image div counts as a second div, as the text reads literally",
+      "rules": [
+        "IMSC1:1.0:8.2.2/ImageProfileRegionDivs"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Each presented region holds at most one div, and that div is a presented image",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:intermediate_synchronic_documents"
+      ]
     },
     {
       "clause": "8.2.3",
@@ -56624,7 +56646,7 @@
       "edition": "1.1",
       "editionExplicit": true,
       "n": 3,
-      "reason": "no timing in head, no timing below p and no references to elements further on are checked (at most 65536 xml:id values and unresolved references kept); not checked: that the intermediate synchronic documents start in the order of their p elements, as imferno does not build them",
+      "reason": "no timing in head, no timing below p and no references to elements further on are checked (at most 65536 xml:id values and unresolved references kept); the order of the intermediate synchronic documents is checked as far as they are worked out (see the presented-region rows), and reported only where it fails both when \"any\" p of B is read as some and as every p of B: a p is taken as included in A only when content selected into a region is in it, every active p as included in B",
       "rules": [
         "IMSC1:1.1:7.8.2/NotProgressivelyDecodable"
       ],
@@ -56634,7 +56656,8 @@
       "summary": "A document marked progressively decodable is one",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition",
+        "crates/imferno-core/src/mxf/ttml.rs:intermediate_synchronic_documents"
       ]
     },
     {
@@ -56890,27 +56913,40 @@
       "clause": "7.12.1.2",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "needs the intermediate synchronic documents worked out from the timing and layout of the document, which imferno does not do",
-      "rules": [],
+      "reason": "the intermediate synchronic documents and their presented regions are worked out as for the next row, with its limits; regions that only touch along an edge are not reported, and without tts:extent on tt a pair is reported only when it overlaps for any size of the root container; the place of a region as for the row above (em and keywords other than auto not read); past 4194304 tests of a pair no overlap is reported",
+      "rules": [
+        "IMSC1:1.1:7.12.1.2/PresentedRegionsOverlap"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "No two presented regions of an intermediate synchronic document overlap",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:back_to_back_frames_are_not_shown_together",
+        "crates/imferno-core/src/mxf/ttml.rs:intermediate_synchronic_documents"
+      ]
     },
     {
       "clause": "7.12.1.3",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "needs the intermediate synchronic documents worked out from the timing and layout of the document, which imferno does not do",
-      "rules": [],
+      "reason": "the intermediate synchronic documents are worked out from the timing of the body and of the regions, with content (text, br, under 1.1 image, under the Image Profile a div with smpte:backgroundImage) selected into the region it or its nearest ancestor names, and the presented regions from the computed tts:display, tts:visibility, tts:opacity, tts:showBackground and tts:backgroundColor of each region; reported only where it holds whatever is not read: a region with a set or animate child (or under 1.1 an animate or condition attribute), with styles that do not resolve or values that are not read, or with timing that cannot be read is never counted as presented, and content under a condition attribute, set elements and text directly in an element in no region are not counted as selected; not checked: a document whose timing is not evaluated, one with an inline region, one with more than 1024 regions",
+      "rules": [
+        "IMSC1:1.1:7.12.1.3/TooManyPresentedRegions"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An intermediate synchronic document presents at most 4 regions",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:intermediate_synchronic_documents"
+      ]
     },
     {
       "clause": "7.12.2",
@@ -57466,14 +57502,20 @@
       "clause": "9.2.2",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "needs the intermediate synchronic documents worked out from the timing and layout of the document, which imferno does not do",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator: the divs a presented region holds are those above content selected into it in an intermediate synchronic document, worked out as for the presented-region rows (and with their limits); a div held at the same time as another in one region, or one without smpte:backgroundImage (under 1.1 nor an image child), is reported; a div around the image div counts as a second div, as the text reads literally",
+      "rules": [
+        "IMSC1:1.1:9.2.2/ImageProfileRegionDivs"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Each presented region holds at most one div, and that div is a presented image",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:intermediate_synchronic_documents"
+      ]
     },
     {
       "clause": "9.2.3",
@@ -107532,7 +107574,9 @@
     },
     {
       "id": "IMSC1/MixedTimeExpressions",
-      "negativeTests": [],
+      "negativeTests": [
+        "crates/imferno-core/src/mxf/ttml.rs:back_to_back_frames_are_not_shown_together"
+      ],
       "tests": [
         "crates/imferno-core/src/mxf/ttml.rs:untimed_content_and_mixed_time_syntax_are_warnings"
       ]
@@ -107638,6 +107682,7 @@
       "negativeTests": [],
       "tests": [
         "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition",
+        "crates/imferno-core/src/mxf/ttml.rs:intermediate_synchronic_documents",
         "crates/imferno-core/src/mxf/ttml.rs:progressive_decodability_reads_head_timing_and_references"
       ]
     },
@@ -107699,6 +107744,32 @@
         "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition",
         "crates/imferno-core/src/mxf/ttml.rs:images_have_the_size_the_document_gives_them",
         "crates/imferno-core/src/mxf/ttml_style.rs:image_sizes_come_from_the_region_or_the_image_element"
+      ]
+    },
+    {
+      "id": "IMSC1/PresentedRegionsOverlap",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:back_to_back_frames_are_not_shown_together",
+        "crates/imferno-core/src/mxf/ttml.rs:intermediate_synchronic_documents",
+        "crates/imferno-core/src/mxf/ttml.rs:intermediate_synchronic_documents_stay_bounded"
+      ]
+    },
+    {
+      "id": "IMSC1/TooManyPresentedRegions",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:intermediate_synchronic_documents",
+        "crates/imferno-core/src/mxf/ttml.rs:intermediate_synchronic_documents_stay_bounded"
+      ]
+    },
+    {
+      "id": "IMSC1/ImageProfileRegionDivs",
+      "negativeTests": [
+        "crates/imferno-core/src/mxf/ttml.rs:back_to_back_frames_are_not_shown_together"
+      ],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:intermediate_synchronic_documents"
       ]
     },
     {

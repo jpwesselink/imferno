@@ -180,7 +180,7 @@ shall |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 7.8.2 #1
 shall |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 7.8.2 #3
-shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
+shall |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 7.8.3 #2
 shall |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 7.8.4 #1
@@ -200,9 +200,9 @@ shall |  | Not covered |  |
 | 7.12.1.2 #1
 shall not |  | Not covered | Tests: [3 tests](#tests-per-rule) |
 | 7.12.1.2 #2
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 7.12.1.3 #1
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 7.12.2 #1
 shall not |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 7.12.3 #1
@@ -254,7 +254,7 @@ shall |  | Not covered | Tests: [3 tests](#tests-per-rule) |
 | 8.4.11 #1
 shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 9.2.2 #1
-shall |  | Not covered |  |
+shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 9.3 #1
 shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 9.4.1 #1
@@ -319,7 +319,7 @@ shall |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 6.7.2 #1
 shall |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 6.7.2 #3
-shall |  | Not covered | Tests: [2 tests](#tests-per-rule) |
+shall |  | Not covered | Tests: [3 tests](#tests-per-rule) |
 | 6.7.3 #2
 shall |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 6.7.4 #1
@@ -329,9 +329,9 @@ shall |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 6.8.2 #1
 shall not |  | Not covered | Tests: [3 tests](#tests-per-rule) |
 | 6.8.2 #2
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [3 tests](#tests-per-rule) |
 | 6.8.3 #1
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 6.9 #1
 should |  | Not covered | Tests: [4 tests](#tests-per-rule) |
 | 6.9 #2
@@ -411,7 +411,7 @@ shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 7.4 #11
 shall |  | Not covered | Tests: [3 tests](#tests-per-rule) |
 | 8.2.2 #1
-shall |  | Not covered |  |
+shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 8.3 #1
 shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 8.3 #2
@@ -540,7 +540,7 @@ package with exactly that fault (see
 suspected to be wrong. [Rule Codes](/imferno/beta/reference/codes.md) lists every code of
 every standard.
 
-Test packages: 76 of 76 rules have a test package (counted per edition).
+Test packages: 82 of 82 rules have a test package (counted per edition).
 
 ### [#](#1.1-rules)1.1 rules
 
@@ -592,6 +592,9 @@ Test packages: 76 of 76 rules have a test package (counted per edition).
 | `IMSC1:1.1:8.4.9/RubyAlignValue` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-1/ruby-align-value`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-1/ruby-align-value.toml) |
 | `IMSC1:1.1:9.4.5.1/BackgroundImageSize` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-1/background-image-size`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-1/background-image-size.toml) |
 | `IMSC1:1.1:9.4.4/ImageElementExtent` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-1/image-element-extent`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-1/image-element-extent.toml) |
+| `IMSC1:1.1:7.12.1.2/PresentedRegionsOverlap` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-1/presented-regions-overlap`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-1/presented-regions-overlap.toml) |
+| `IMSC1:1.1:7.12.1.3/TooManyPresentedRegions` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-1/too-many-presented-regions`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-1/too-many-presented-regions.toml) |
+| `IMSC1:1.1:9.2.2/ImageProfileRegionDivs` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-1/image-profile-region-divs`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-1/image-profile-region-divs.toml) |
 
 ### [#](#1.0-rules)1.0 rules
 
@@ -627,6 +630,9 @@ Test packages: 76 of 76 rules have a test package (counted per edition).
 | `IMSC1:1.0:7.4/ParagraphLineHeight` ✓ | warning | Interpretation: |  | [`mutations/imsc1-1-0/paragraph-line-height`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-0/paragraph-line-height.toml) |
 | `IMSC1:1.0:7.4/TextOutlineTooThick` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-0/text-outline-too-thick`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-0/text-outline-too-thick.toml) |
 | `IMSC1:1.0:8.3/BackgroundImageSize` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-0/background-image-size`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-0/background-image-size.toml) |
+| `IMSC1:1.0:6.8.2/PresentedRegionsOverlap` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-0/presented-regions-overlap`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-0/presented-regions-overlap.toml) |
+| `IMSC1:1.0:6.8.3/TooManyPresentedRegions` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-0/too-many-presented-regions`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-0/too-many-presented-regions.toml) |
+| `IMSC1:1.0:8.2.2/ImageProfileRegionDivs` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-0/image-profile-region-divs`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-0/image-profile-region-divs.toml) |
 
 
 
@@ -759,6 +765,10 @@ edition a test names is in [traceability.json](../../traceability.json).
 `crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition`
 `crates/imferno-core/src/mxf/ttml.rs:image_profile_features_are_named`
 
+[`IMSC1/ImageProfileRegionDivs`](#IMSC1/ImageProfileRegionDivs): 1 test
+
+`crates/imferno-core/src/mxf/ttml.rs:intermediate_synchronic_documents`
+
 [`IMSC1/ImageProfileRegionExtent`](#IMSC1/ImageProfileRegionExtent): 1 test
 
 `crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition`
@@ -777,9 +787,10 @@ edition a test names is in [traceability.json](../../traceability.json).
 
 `crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition`
 
-[`IMSC1/NotProgressivelyDecodable`](#IMSC1/NotProgressivelyDecodable): 2 tests
+[`IMSC1/NotProgressivelyDecodable`](#IMSC1/NotProgressivelyDecodable): 3 tests
 
 `crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition`
+`crates/imferno-core/src/mxf/ttml.rs:intermediate_synchronic_documents`
 `crates/imferno-core/src/mxf/ttml.rs:progressive_decodability_reads_head_timing_and_references`
 
 [`IMSC1/OriginUnits`](#IMSC1/OriginUnits): 1 test
@@ -799,6 +810,12 @@ edition a test names is in [traceability.json](../../traceability.json).
 [`IMSC1/PositionUnits`](#IMSC1/PositionUnits): 1 test
 
 `crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition`
+
+[`IMSC1/PresentedRegionsOverlap`](#IMSC1/PresentedRegionsOverlap): 3 tests
+
+`crates/imferno-core/src/mxf/ttml.rs:back_to_back_frames_are_not_shown_together`
+`crates/imferno-core/src/mxf/ttml.rs:intermediate_synchronic_documents`
+`crates/imferno-core/src/mxf/ttml.rs:intermediate_synchronic_documents_stay_bounded`
 
 [`IMSC1/ProfileSignalBothProfiles`](#IMSC1/ProfileSignalBothProfiles): 2 tests
 
@@ -853,6 +870,11 @@ edition a test names is in [traceability.json](../../traceability.json).
 [`IMSC1/TextShadowTooMany`](#IMSC1/TextShadowTooMany): 1 test
 
 `crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition`
+
+[`IMSC1/TooManyPresentedRegions`](#IMSC1/TooManyPresentedRegions): 2 tests
+
+`crates/imferno-core/src/mxf/ttml.rs:intermediate_synchronic_documents`
+`crates/imferno-core/src/mxf/ttml.rs:intermediate_synchronic_documents_stay_bounded`
 
 `ST2067-2/TimedTextImageNotPng`: 2 tests
 

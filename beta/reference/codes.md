@@ -2094,6 +2094,19 @@ severity is the default of that edition.
 | [`IMSC1:1.1:7.10/RenderModelLaterStart`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:7.10/RenderModelLaterStart) | warning |  |
 | [`IMSC1:1.0:7.2/TextCharacterNotRecommended`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.0:7.2/TextCharacterNotRecommended) | warning |  |
 | [`IMSC1:1.1:8.2/TextCharacterNotRecommended`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:8.2/TextCharacterNotRecommended) | warning |  |
+| [`IMSC1:1.0:4/TtmlNamespaceError`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.0:4/TtmlNamespaceError) | error |  |
+| [`IMSC1:1.1:4/TtmlNamespaceError`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:4/TtmlNamespaceError) | error |  |
+| [`IMSC1:1.0:4/TtmlAttributeNotAllowed`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.0:4/TtmlAttributeNotAllowed) | warning |  |
+| [`IMSC1:1.0:4/TtmlContentModelViolation`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.0:4/TtmlContentModelViolation) | error |  |
+| [`IMSC1:1.1:4/TtmlContentModelViolation`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:4/TtmlContentModelViolation) | error |  |
+| [`IMSC1:1.0:4/TtmlAttributeMissing`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.0:4/TtmlAttributeMissing) | error |  |
+| [`IMSC1:1.1:4/TtmlAttributeMissing`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:4/TtmlAttributeMissing) | error |  |
+| [`IMSC1:1.0:4/TtmlAttributeValueInvalid`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.0:4/TtmlAttributeValueInvalid) | error |  |
+| [`IMSC1:1.1:4/TtmlAttributeValueInvalid`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:4/TtmlAttributeValueInvalid) | error |  |
+| [`IMSC1:1.0:4/TtmlIdInvalid`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.0:4/TtmlIdInvalid) | error |  |
+| [`IMSC1:1.1:4/TtmlIdInvalid`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:4/TtmlIdInvalid) | error |  |
+| [`IMSC1:1.0:4/TtmlReferenceInvalid`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.0:4/TtmlReferenceInvalid) | error |  |
+| [`IMSC1:1.1:4/TtmlReferenceInvalid`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:4/TtmlReferenceInvalid) | error |  |
 
 
 
@@ -2193,6 +2206,7 @@ severity is the default of that edition.
 | [`IMFERNO:Mxf/CodestreamNotChecked`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:Mxf/CodestreamNotChecked) | info |  |
 | [`IMFERNO:Mxf/IabFramesNotChecked`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:Mxf/IabFramesNotChecked) | info |  |
 | [`IMFERNO:Mxf/TimedTextTimingNotChecked`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:Mxf/TimedTextTimingNotChecked) | info |  |
+| [`IMFERNO:Mxf/TimedTextDocumentNotChecked`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:Mxf/TimedTextDocumentNotChecked) | info |  |
 | [`IMFERNO:Mxf/EssenceContainersDetected`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:Mxf/EssenceContainersDetected) | info |  |
 | [`IMFERNO:General/IoError`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:General/IoError) | error |  |
 | [`IMFERNO:Package/UnreferencedAsset`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:Package/UnreferencedAsset) | info |  |

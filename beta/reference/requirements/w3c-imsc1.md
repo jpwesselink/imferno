@@ -4,8 +4,8 @@
 
 TTML Profiles for Internet Media Subtitles and Captions (1.0 for ST 2067-2:2016, 1.1 for 2020).
 
-- [1.0](#1.0): 27 of 85 checkable covered
-- [1.1](#1.1): 17 of 116 checkable covered
+- [1.0](#1.0): 27 of 86 checkable covered
+- [1.1](#1.1): 17 of 117 checkable covered
 
 
 
@@ -29,7 +29,7 @@ Each rule a requirement names links to the rule under [Rules](#rules).
 
 
 
-Shall and shall not: 17 of 116 checkable requirements covered (17 by rules, 0 by the schema), 99 not covered, 0 not machine-checkable.
+Shall and shall not: 17 of 117 checkable requirements covered (17 by rules, 0 by the schema), 100 not covered, 0 not machine-checkable.
 Should and should not: 0 of 8 checkable covered, 8 not covered, 4 not machine-checkable.
 Tests: 17 of 17 requirements checked by rules have a test that asserts each of their rules fires; in 17 of them the tests name this edition. The document: [W3C IMSC1:1.1 on www.w3.org](https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/).
 
@@ -37,6 +37,8 @@ Tests: 17 of 17 requirements checked by rules have a test that asserts each of t
 | --- | --- | --- | --- |
 | 4 #1
 shall |  | Not covered |  |
+| 4 #2
+shall |  | Not covered | Tests: [6 tests, edition not named](#tests-per-rule) |
 | 6 #1
 shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #2
@@ -302,7 +304,7 @@ Not listed: 56 sentences that define a term or a value, or that are requirements
 
 
 
-Shall and shall not: 27 of 85 checkable requirements covered (27 by rules, 0 by the schema), 58 not covered, 0 not machine-checkable.
+Shall and shall not: 27 of 86 checkable requirements covered (27 by rules, 0 by the schema), 59 not covered, 0 not machine-checkable.
 Should and should not: 2 of 13 checkable covered, 11 not covered, 2 not machine-checkable.
 Tests: 29 of 29 requirements checked by rules have a test that asserts each of their rules fires; in 29 of them the tests name this edition. The document: [W3C IMSC1:1.0 on www.w3.org](https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/).
 
@@ -310,6 +312,8 @@ Tests: 29 of 29 requirements checked by rules have a test that asserts each of t
 | --- | --- | --- | --- |
 | 4 #1
 shall |  | Not covered |  |
+| 4 #2
+shall |  | Not covered | Tests: [8 tests, edition not named](#tests-per-rule) |
 | 6.1 #1
 shall |  | Covered | Tests: [7 tests](#tests-per-rule) |
 | 6.4 #1
@@ -540,7 +544,7 @@ package with exactly that fault (see
 suspected to be wrong. [Rule Codes](/imferno/beta/reference/codes.md) lists every code of
 every standard.
 
-Test packages: 88 of 88 rules have a test package (counted per edition).
+Test packages: 101 of 101 rules have a test package (counted per edition).
 
 ### [#](#1.1-rules)1.1 rules
 
@@ -598,6 +602,12 @@ Test packages: 88 of 88 rules have a test package (counted per edition).
 | `IMSC1:1.1:7.10/RenderModelExceeded` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-1/render-model-exceeded`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-1/render-model-exceeded.toml) |
 | `IMSC1:1.1:7.10/RenderModelLaterStart` ✓ | warning | Interpretation: |  | [`mutations/imsc1-1-1/render-model-later-start`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-1/render-model-later-start.toml) |
 | `IMSC1:1.1:8.2/TextCharacterNotRecommended` ✓ | warning | Interpretation: |  | [`mutations/imsc1-1-1/text-character-not-recommended`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-1/text-character-not-recommended.toml) |
+| `IMSC1:1.1:4/TtmlNamespaceError` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-1/ttml-namespace-error`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-1/ttml-namespace-error.toml) |
+| `IMSC1:1.1:4/TtmlContentModelViolation` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-1/ttml-content-model-violation`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-1/ttml-content-model-violation.toml) |
+| `IMSC1:1.1:4/TtmlAttributeMissing` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-1/ttml-attribute-missing`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-1/ttml-attribute-missing.toml) |
+| `IMSC1:1.1:4/TtmlAttributeValueInvalid` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-1/ttml-attribute-value-invalid`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-1/ttml-attribute-value-invalid.toml) |
+| `IMSC1:1.1:4/TtmlIdInvalid` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-1/ttml-id-invalid`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-1/ttml-id-invalid.toml) |
+| `IMSC1:1.1:4/TtmlReferenceInvalid` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-1/ttml-reference-invalid`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-1/ttml-reference-invalid.toml) |
 
 ### [#](#1.0-rules)1.0 rules
 
@@ -639,6 +649,13 @@ Test packages: 88 of 88 rules have a test package (counted per edition).
 | `IMSC1:1.0:6.10/RenderModelExceeded` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-0/render-model-exceeded`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-0/render-model-exceeded.toml) |
 | `IMSC1:1.0:6.10/RenderModelLaterStart` ✓ | warning | Interpretation: |  | [`mutations/imsc1-1-0/render-model-later-start`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-0/render-model-later-start.toml) |
 | `IMSC1:1.0:7.2/TextCharacterNotRecommended` ✓ | warning | Interpretation: |  | [`mutations/imsc1-1-0/text-character-not-recommended`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-0/text-character-not-recommended.toml) |
+| `IMSC1:1.0:4/TtmlNamespaceError` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-0/ttml-namespace-error`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-0/ttml-namespace-error.toml) |
+| `IMSC1:1.0:4/TtmlAttributeNotAllowed` ✓ | warning | Interpretation: |  | [`mutations/imsc1-1-0/ttml-attribute-not-allowed`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-0/ttml-attribute-not-allowed.toml) |
+| `IMSC1:1.0:4/TtmlContentModelViolation` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-0/ttml-content-model-violation`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-0/ttml-content-model-violation.toml) |
+| `IMSC1:1.0:4/TtmlAttributeMissing` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-0/ttml-attribute-missing`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-0/ttml-attribute-missing.toml) |
+| `IMSC1:1.0:4/TtmlAttributeValueInvalid` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-0/ttml-attribute-value-invalid`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-0/ttml-attribute-value-invalid.toml) |
+| `IMSC1:1.0:4/TtmlIdInvalid` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-0/ttml-id-invalid`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-0/ttml-id-invalid.toml) |
+| `IMSC1:1.0:4/TtmlReferenceInvalid` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-0/ttml-reference-invalid`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-0/ttml-reference-invalid.toml) |
 
 
 
@@ -894,6 +911,37 @@ edition a test names is in [traceability.json](../../traceability.json).
 
 `crates/imferno-core/src/mxf/ttml.rs:intermediate_synchronic_documents`
 `crates/imferno-core/src/mxf/ttml.rs:intermediate_synchronic_documents_stay_bounded`
+
+[`IMSC1/TtmlAttributeMissing`](#IMSC1/TtmlAttributeMissing): 1 test
+
+`crates/imferno-core/src/mxf/ttml_valid.rs:required_attributes`
+
+[`IMSC1/TtmlAttributeNotAllowed`](#IMSC1/TtmlAttributeNotAllowed): 2 tests
+
+`crates/imferno-core/src/mxf/ttml_valid.rs:attributes_an_element_does_not_define_are_a_warning_under_ttml1_only`
+`crates/imferno-core/src/mxf/ttml_valid.rs:ttml1_reports_a_namespace_the_element_does_not_take`
+
+[`IMSC1/TtmlAttributeValueInvalid`](#IMSC1/TtmlAttributeValueInvalid): 2 tests
+
+`crates/imferno-core/src/mxf/ttml_valid.rs:attribute_values`
+`crates/imferno-core/src/mxf/ttml_valid.rs:attributes_an_element_does_not_define_are_a_warning_under_ttml1_only`
+
+[`IMSC1/TtmlContentModelViolation`](#IMSC1/TtmlContentModelViolation): 1 test
+
+`crates/imferno-core/src/mxf/ttml_valid.rs:content_models`
+
+[`IMSC1/TtmlIdInvalid`](#IMSC1/TtmlIdInvalid): 1 test
+
+`crates/imferno-core/src/mxf/ttml_valid.rs:ids_and_references`
+
+[`IMSC1/TtmlNamespaceError`](#IMSC1/TtmlNamespaceError): 2 tests
+
+`crates/imferno-core/src/mxf/ttml_valid.rs:a_reader_limit_is_a_notice_not_a_finding`
+`crates/imferno-core/src/mxf/ttml_valid.rs:namespaces`
+
+[`IMSC1/TtmlReferenceInvalid`](#IMSC1/TtmlReferenceInvalid): 1 test
+
+`crates/imferno-core/src/mxf/ttml_valid.rs:ids_and_references`
 
 `ST2067-2/TimedTextImageNotPng`: 2 tests
 

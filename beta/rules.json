@@ -11391,6 +11391,48 @@
               "code": "IMSC1:1.0:7.2/TextCharacterNotRecommended",
               "defaultSeverity": "warn",
               "description": "In the Text Profile, the text uses characters from the character sets Annex B gives for its language (IMSC 1.0 §7.2 and Annex B, IMSC 1.1 §8.2)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.0:4/TtmlNamespaceError",
+              "defaultSeverity": "error",
+              "description": "A Document Instance is a Reduced XML Infoset, whose elements and attributes have namespace names, so the document follows Namespaces in XML 1.0: every prefix is declared, names are qualified names, and no element has two attributes with the same namespace and local name (IMSC 1.0 §4 through TTML1 §3.1 and Appendix A, IMSC 1.1 §4 through TTML2 §3.1 and Appendix A)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.0:4/TtmlAttributeNotAllowed",
+              "defaultSeverity": "warn",
+              "description": "Each attribute of a TTML1 element that is unqualified or in a TT namespace is one the element defines (IMSC 1.0 §4 through TTML1 §3.1 and §4)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.0:4/TtmlContentModelViolation",
+              "defaultSeverity": "error",
+              "description": "After pruning, the document element is tt and each element of the TTML vocabulary satisfies its content specification: which children it holds, in which order and how many, and whether it holds text (IMSC 1.0 §4 through TTML1 §3.1 and §4, IMSC 1.1 §4 through TTML2 §3.1 and §4)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.0:4/TtmlAttributeMissing",
+              "defaultSeverity": "error",
+              "description": "The attributes TTML requires are present: xml:lang on tt, type on ttm:agent and ttm:name, agent on ttm:actor, and the others each edition names (IMSC 1.0 §4 through TTML1 §3.1, IMSC 1.1 §4 through TTML2 §3.1)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.0:4/TtmlAttributeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "The value of each attribute satisfies the type the edition declares for it: time expressions, lengths, colours, keywords, ID references and parameters (IMSC 1.0 §4 through TTML1 §3.1 and §4, IMSC 1.1 §4 through TTML2 §3.1 and §4)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.0:4/TtmlIdInvalid",
+              "defaultSeverity": "error",
+              "description": "Each xml:id is an NCName and no two elements have the same one, as the ID type of xml:id asks (IMSC 1.0 §4 through TTML1 §3.1, IMSC 1.1 §4 through TTML2 §3.1)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.0:4/TtmlReferenceInvalid",
+              "defaultSeverity": "error",
+              "description": "Each IDREF of a style attribute names a style element inside styling, of a region attribute a region inside layout, of ttm:agent and of the agent of ttm:actor a ttm:agent in head, and chained style references do not loop (IMSC 1.0 §4 through TTML1 §3.1, IMSC 1.1 §4 through TTML2 §3.1, which also has the animate attribute)."
             }
           ],
           "title": "1.0"
@@ -11708,6 +11750,42 @@
               "code": "IMSC1:1.1:8.2/TextCharacterNotRecommended",
               "defaultSeverity": "warn",
               "description": "In the Text Profile, the text uses characters from the character sets Annex B gives for its language (IMSC 1.0 §7.2 and Annex B, IMSC 1.1 §8.2)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.1:4/TtmlNamespaceError",
+              "defaultSeverity": "error",
+              "description": "A Document Instance is a Reduced XML Infoset, whose elements and attributes have namespace names, so the document follows Namespaces in XML 1.0: every prefix is declared, names are qualified names, and no element has two attributes with the same namespace and local name (IMSC 1.0 §4 through TTML1 §3.1 and Appendix A, IMSC 1.1 §4 through TTML2 §3.1 and Appendix A)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.1:4/TtmlContentModelViolation",
+              "defaultSeverity": "error",
+              "description": "After pruning, the document element is tt and each element of the TTML vocabulary satisfies its content specification: which children it holds, in which order and how many, and whether it holds text (IMSC 1.0 §4 through TTML1 §3.1 and §4, IMSC 1.1 §4 through TTML2 §3.1 and §4)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.1:4/TtmlAttributeMissing",
+              "defaultSeverity": "error",
+              "description": "The attributes TTML requires are present: xml:lang on tt, type on ttm:agent and ttm:name, agent on ttm:actor, and the others each edition names (IMSC 1.0 §4 through TTML1 §3.1, IMSC 1.1 §4 through TTML2 §3.1)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.1:4/TtmlAttributeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "The value of each attribute satisfies the type the edition declares for it: time expressions, lengths, colours, keywords, ID references and parameters (IMSC 1.0 §4 through TTML1 §3.1 and §4, IMSC 1.1 §4 through TTML2 §3.1 and §4)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.1:4/TtmlIdInvalid",
+              "defaultSeverity": "error",
+              "description": "Each xml:id is an NCName and no two elements have the same one, as the ID type of xml:id asks (IMSC 1.0 §4 through TTML1 §3.1, IMSC 1.1 §4 through TTML2 §3.1)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.1:4/TtmlReferenceInvalid",
+              "defaultSeverity": "error",
+              "description": "Each IDREF of a style attribute names a style element inside styling, of a region attribute a region inside layout, of ttm:agent and of the agent of ttm:actor a ttm:agent in head, and chained style references do not loop (IMSC 1.0 §4 through TTML1 §3.1, IMSC 1.1 §4 through TTML2 §3.1, which also has the animate attribute)."
             }
           ],
           "title": "1.1"
@@ -12283,6 +12361,12 @@
               "code": "IMFERNO:Mxf/TimedTextTimingNotChecked",
               "defaultSeverity": "info",
               "description": "The timing of the timed text document in a Track File that a CPL plays could not be evaluated, so imferno did not check that the timed text Resources last until the last moment an element of the document is active (ST 2067-2 §6.3.3: TimedTextResourceDurationShort, TimedTextActiveWithoutEnd, TimedTextNonMediaDurationShort), nor whether a timed text Sequence that shows nothing in a Segment holds one Resource there (2013, 2016 Annex E; 2020 Annex D: SparseTimedTextNotSingleResource). The timing is not evaluated when the document is not UTF-8 or not a well-formed TTML document, uses the smpte time base in discontinuous marker mode (its times are markers rather than places on a timeline), uses a time expression or timing parameter imferno cannot read, or has more than 100 000 nodes, including anonymous spans, or more than 64 levels of elements. One notice per Track File and CPL; the detail says why. A Track File whose essence is encrypted is named in EncryptedEssenceNotChecked instead. The report is not fully validated (is_fully_validated = false), and is_compliant is unaffected because nothing is known to be wrong."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMFERNO:Mxf/TimedTextDocumentNotChecked",
+              "defaultSeverity": "info",
+              "description": "The timed text document in a Track File was not read to its end because it passes a limit of imferno's XML reader: more than 4096 namespace declarations in scope at once, or elements nested more than 65 535 levels deep. None of the checks of the document ran (well-formedness, the TTML and IMSC rules, languages, resource ID, images and fonts). Nothing is known to be wrong with the document: this is not a finding against it. One notice per Track File; the detail names the limit and where it was reached. The report is not fully validated (is_fully_validated = false), and is_compliant is unaffected."
             },
             {
               "category": "Container",

@@ -2053,6 +2053,24 @@ severity is the default of that edition.
 | [`IMSC1:1.0:6.11/MixedTimeExpressions`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.0:6.11/MixedTimeExpressions) | warning |  |
 | [`IMSC1:1.0:6.11/ContentNotTimed`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.0:6.11/ContentNotTimed) | warning |  |
 | [`IMSC1:1.1:7.12.13/ContentNotTimed`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:7.12.13/ContentNotTimed) | warning |  |
+| [`IMSC1:1.0:8.4/ImageProfileProhibitedFeature`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.0:8.4/ImageProfileProhibitedFeature) | error |  |
+| [`IMSC1:1.1:6/ImageProfileProhibitedFeature`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:6/ImageProfileProhibitedFeature) | error |  |
+| [`IMSC1:1.0:6.9/ProfileSignalling`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.0:6.9/ProfileSignalling) | warning |  |
+| [`IMSC1:1.1:7.9.1/ProfileSignalling`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:7.9.1/ProfileSignalling) | warning |  |
+| [`IMSC1:1.0:6.9/ProfileSignalBothProfiles`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.0:6.9/ProfileSignalBothProfiles) | error |  |
+| [`IMSC1:1.0:6.7.4/AltTextInvalid`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.0:6.7.4/AltTextInvalid) | error |  |
+| [`IMSC1:1.1:7.8.4/AltTextInvalid`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:7.8.4/AltTextInvalid) | error |  |
+| [`IMSC1:1.1:7.12.2/AltTextWithAltTextItem`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:7.12.2/AltTextWithAltTextItem) | error |  |
+| [`IMSC1:1.0:8.3/BackgroundImageAltTextMissing`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.0:8.3/BackgroundImageAltTextMissing) | warning |  |
+| [`IMSC1:1.1:9.4.5.1/BackgroundImageAltTextMissing`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:9.4.5.1/BackgroundImageAltTextMissing) | warning |  |
+| [`IMSC1:1.1:9.4.4/ImageAltTextMissing`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:9.4.4/ImageAltTextMissing) | warning |  |
+| [`IMSC1:1.1:9.4.4/ImageElementParent`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:9.4.4/ImageElementParent) | error |  |
+| [`IMSC1:1.1:9.4.4/ImageElementMultiple`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:9.4.4/ImageElementMultiple) | error |  |
+| [`IMSC1:1.1:9.4.4/ImageElementMissingSrc`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:9.4.4/ImageElementMissingSrc) | error |  |
+| [`IMSC1:1.1:9.4.4/ImageElementMissingType`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:9.4.4/ImageElementMissingType) | error |  |
+| [`IMSC1:1.1:9.4.5.1/BackgroundImageWithImage`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:9.4.5.1/BackgroundImageWithImage) | error |  |
+| [`IMSC1:1.0:6.7.2/NotProgressivelyDecodable`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.0:6.7.2/NotProgressivelyDecodable) | error |  |
+| [`IMSC1:1.1:7.8.2/NotProgressivelyDecodable`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:7.8.2/NotProgressivelyDecodable) | error |  |
 
 
 

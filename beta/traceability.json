@@ -1,13 +1,13 @@
 {
   "counts": {
-    "checkedRequirements": 1291,
-    "checkedRequirementsEditionExplicit": 609,
-    "checkedRequirementsWithTests": 1157,
-    "rules": 893,
+    "checkedRequirements": 1298,
+    "checkedRequirementsEditionExplicit": 616,
+    "checkedRequirementsWithTests": 1164,
+    "rules": 906,
     "rulesNegativeOnly": 0,
-    "rulesWithTests": 844,
+    "rulesWithTests": 857,
     "rulesWithoutTests": 49,
-    "testFunctions": 2241
+    "testFunctions": 2250
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -52407,7 +52407,6 @@
       "openClauses": [
         "6.4",
         "6.7.2",
-        "6.7.4",
         "6.8.2",
         "6.8.3",
         "6.9",
@@ -52725,14 +52724,21 @@
       "clause": "6.7.2",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 3,
-      "reason": "the four conditions (no timing in head, paragraphs in time order, no timing below p, no forward references) are not checked",
-      "rules": [],
+      "reason": "no timing in head, no timing below p and no references to elements further on are checked (at most 65536 xml:id values and unresolved references kept); not checked: that the intermediate synchronic documents start in the order of their p elements, as imferno does not build them",
+      "rules": [
+        "IMSC1:1.0:6.7.2/NotProgressivelyDecodable"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "A document marked progressively decodable is one",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition",
+        "crates/imferno-core/src/mxf/ttml.rs:progressive_decodability_reads_head_timing_and_references"
+      ]
     },
     {
       "clause": "6.7.3",
@@ -52795,27 +52801,37 @@
       "clause": "6.7.4",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "ittm:altText elements are not read",
-      "rules": [],
+      "rules": [
+        "IMSC1:1.0:6.7.4/AltTextInvalid"
+      ],
       "spec": "IMSC1",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "ittm:altText holds text only, with xml:id, xml:lang, xml:space and foreign attributes",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6.7.4",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "ittm:altText elements are not read",
-      "rules": [],
+      "rules": [
+        "IMSC1:1.0:6.7.4/AltTextInvalid"
+      ],
       "spec": "IMSC1",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "ittm:altText is a child of a metadata element",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6.8.2",
@@ -52860,79 +52876,130 @@
       "clause": "6.9",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "how the document signals its own profile is not read; ST 2067-2 checks the profile designator in the Timed Text Descriptor",
-      "rules": [],
+      "reason": "read when the Timed Text Descriptor names an IMSC profile designator, which is taken as the profile the document conforms to; a claim of EBU-TT-D (ebuttm:conformsToStandard) or SDP-US (a ttp:profile element) is taken as made, the document is not checked against EBU-TT-D or SDP-US",
+      "rules": [
+        "IMSC1:1.0:6.9/ProfileSignalling"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "should",
       "summary": "ttp:profile on tt names the designator of the profile the document conforms to",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition",
+        "crates/imferno-core/src/mxf/ttml.rs:profile_signalling_under_imsc_1_0",
+        "crates/imferno-core/src/mxf/ttml_imsc.rs:a_profile_element_is_one_place",
+        "crates/imferno-core/src/mxf/ttml_imsc.rs:content_profiles_in_the_all_form"
+      ]
     },
     {
       "clause": "6.9",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "how the document signals its own profile is not read; ST 2067-2 checks the profile designator in the Timed Text Descriptor",
-      "rules": [],
+      "reason": "read when the Timed Text Descriptor names an IMSC profile designator, which is taken as the profile the document conforms to; a claim of EBU-TT-D (ebuttm:conformsToStandard) or SDP-US (a ttp:profile element) is taken as made, the document is not checked against EBU-TT-D or SDP-US",
+      "rules": [
+        "IMSC1:1.0:6.9/ProfileSignalling"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "should not",
       "summary": "The ttp:profile element is absent",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition",
+        "crates/imferno-core/src/mxf/ttml.rs:profile_signalling_under_imsc_1_0",
+        "crates/imferno-core/src/mxf/ttml_imsc.rs:a_profile_element_is_one_place",
+        "crates/imferno-core/src/mxf/ttml_imsc.rs:content_profiles_in_the_all_form"
+      ]
     },
     {
       "clause": "6.9",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 3,
-      "reason": "how the document signals its own profile is not read; ST 2067-2 checks the profile designator in the Timed Text Descriptor",
-      "rules": [],
+      "reason": "read when the Timed Text Descriptor names an IMSC profile designator, which is taken as the profile the document conforms to; a claim of EBU-TT-D (ebuttm:conformsToStandard) or SDP-US (a ttp:profile element) is taken as made, the document is not checked against EBU-TT-D or SDP-US",
+      "rules": [
+        "IMSC1:1.0:6.9/ProfileSignalling"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "should not",
       "summary": "A document that also conforms to EBU-TT-D has neither a ttp:profile attribute nor element",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition",
+        "crates/imferno-core/src/mxf/ttml.rs:profile_signalling_under_imsc_1_0",
+        "crates/imferno-core/src/mxf/ttml_imsc.rs:a_profile_element_is_one_place",
+        "crates/imferno-core/src/mxf/ttml_imsc.rs:content_profiles_in_the_all_form"
+      ]
     },
     {
       "clause": "6.9",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 4,
-      "reason": "how the document signals its own profile is not read; ST 2067-2 checks the profile designator in the Timed Text Descriptor",
-      "rules": [],
+      "reason": "read when the Timed Text Descriptor names an IMSC profile designator, which is taken as the profile the document conforms to; a claim of EBU-TT-D (ebuttm:conformsToStandard) or SDP-US (a ttp:profile element) is taken as made, the document is not checked against EBU-TT-D or SDP-US",
+      "rules": [
+        "IMSC1:1.0:6.9/ProfileSignalling"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "should",
       "summary": "Such a document gives the IMSC1 designator and the EBU-TT-D URI each in an ebuttm:conformsToStandard element",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition",
+        "crates/imferno-core/src/mxf/ttml.rs:profile_signalling_under_imsc_1_0",
+        "crates/imferno-core/src/mxf/ttml_imsc.rs:a_profile_element_is_one_place",
+        "crates/imferno-core/src/mxf/ttml_imsc.rs:content_profiles_in_the_all_form"
+      ]
     },
     {
       "clause": "6.9",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 5,
-      "reason": "how the document signals its own profile is not read; ST 2067-2 checks the profile designator in the Timed Text Descriptor",
-      "rules": [],
+      "reason": "read when the Timed Text Descriptor names an IMSC profile designator, which is taken as the profile the document conforms to; a claim of EBU-TT-D (ebuttm:conformsToStandard) or SDP-US (a ttp:profile element) is taken as made, the document is not checked against EBU-TT-D or SDP-US",
+      "rules": [
+        "IMSC1:1.0:6.9/ProfileSignalling"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "should not",
       "summary": "A document that also conforms to SDP-US has no ttp:profile attribute",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition",
+        "crates/imferno-core/src/mxf/ttml.rs:profile_signalling_under_imsc_1_0",
+        "crates/imferno-core/src/mxf/ttml_imsc.rs:a_profile_element_is_one_place",
+        "crates/imferno-core/src/mxf/ttml_imsc.rs:content_profiles_in_the_all_form"
+      ]
     },
     {
       "clause": "6.9",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 6,
-      "reason": "how the document signals its own profile is not read; ST 2067-2 checks the profile designator in the Timed Text Descriptor",
-      "rules": [],
+      "rules": [
+        "IMSC1:1.0:6.9/ProfileSignalBothProfiles"
+      ],
       "spec": "IMSC1",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall not",
       "summary": "ttp:profile and ebuttm:conformsToStandard do not claim both the Image and the Text Profile",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:profile_signalling_under_imsc_1_0",
+        "crates/imferno-core/src/mxf/ttml_imsc.rs:both_profiles_past_the_kept_elements"
+      ]
     },
     {
       "clause": "6.10",
@@ -53394,7 +53461,7 @@
       "edition": "1.0",
       "editionExplicit": true,
       "n": 1,
-      "reason": "a tts:fontSize of two lengths, equal or not, is reported when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling is not read",
+      "reason": "a tts:fontSize of two lengths, equal or not, is reported when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling does not choose the profile",
       "rules": [
         "IMSC1:1.0:7.4/AnamorphicFontSize"
       ],
@@ -53413,7 +53480,7 @@
       "edition": "1.0",
       "editionExplicit": true,
       "n": 2,
-      "reason": "a tts:textOutline with a blur radius, zero included, is reported when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling is not read",
+      "reason": "a tts:textOutline with a blur radius, zero included, is reported when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling does not choose the profile",
       "rules": [
         "IMSC1:1.0:7.4/BlurredTextOutline"
       ],
@@ -53432,7 +53499,7 @@
       "edition": "1.0",
       "editionExplicit": true,
       "n": 3,
-      "reason": "checked when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling is not read",
+      "reason": "checked when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling does not choose the profile",
       "rules": [
         "IMSC1:1.0:7.4/TextProfileImage"
       ],
@@ -53464,7 +53531,7 @@
       "edition": "1.0",
       "editionExplicit": true,
       "n": 5,
-      "reason": "checked when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling is not read",
+      "reason": "checked when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling does not choose the profile",
       "rules": [
         "IMSC1:1.0:7.4/RegionExtent",
         "IMSC1:1.0:6.11/CellUnitsOutsideLinePadding"
@@ -53536,7 +53603,7 @@
       "edition": "1.0",
       "editionExplicit": true,
       "n": 10,
-      "reason": "checked when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling is not read",
+      "reason": "checked when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling does not choose the profile",
       "rules": [
         "IMSC1:1.0:7.4/OriginUnits",
         "IMSC1:1.0:6.11/CellUnitsOutsideLinePadding"
@@ -53658,14 +53725,20 @@
       "clause": "8.3",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "the image element and the metadata of div elements are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; whether the text is a text alternative of the image is for a person to judge",
+      "rules": [
+        "IMSC1:1.0:8.3/BackgroundImageAltTextMissing"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "should",
       "summary": "A div with a background image has an ittm:altText that is a text alternative of the image",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "8.3",
@@ -53710,222 +53783,342 @@
       "clause": "8.4",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator, on a span element (which the profile leaves out as well); a style that reaches a span through a referenced or inherited style is not resolved",
+      "rules": [
+        "IMSC1:1.0:8.4/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #backgroundColor-inline",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition",
+        "crates/imferno-core/src/mxf/ttml.rs:image_profile_features_are_named"
+      ]
     },
     {
       "clause": "8.4",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.0:8.4/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #color",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition",
+        "crates/imferno-core/src/mxf/ttml.rs:image_profile_features_are_named"
+      ]
     },
     {
       "clause": "8.4",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 3,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.0:8.4/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #direction",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition",
+        "crates/imferno-core/src/mxf/ttml.rs:image_profile_features_are_named"
+      ]
     },
     {
       "clause": "8.4",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 4,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.0:8.4/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #displayAlign",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition",
+        "crates/imferno-core/src/mxf/ttml.rs:image_profile_features_are_named"
+      ]
     },
     {
       "clause": "8.4",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 5,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.0:8.4/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #fontFamily",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition",
+        "crates/imferno-core/src/mxf/ttml.rs:image_profile_features_are_named"
+      ]
     },
     {
       "clause": "8.4",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 6,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.0:8.4/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #fontFamily-generic",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition",
+        "crates/imferno-core/src/mxf/ttml.rs:image_profile_features_are_named"
+      ]
     },
     {
       "clause": "8.4",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 7,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.0:8.4/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #fontFamily-non-generic",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition",
+        "crates/imferno-core/src/mxf/ttml.rs:image_profile_features_are_named"
+      ]
     },
     {
       "clause": "8.4",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 8,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.0:8.4/ImageProfileProhibitedFeature",
+        "IMSC1:1.0:7.4/AnamorphicFontSize"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #fontSize",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition",
+        "crates/imferno-core/src/mxf/ttml.rs:image_profile_features_are_named"
+      ]
     },
     {
       "clause": "8.4",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 9,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.0:8.4/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #fontSize-anamorphic",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition",
+        "crates/imferno-core/src/mxf/ttml.rs:image_profile_features_are_named"
+      ]
     },
     {
       "clause": "8.4",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 10,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.0:8.4/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #fontSize-isomorphic",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition",
+        "crates/imferno-core/src/mxf/ttml.rs:image_profile_features_are_named"
+      ]
     },
     {
       "clause": "8.4",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 11,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.0:8.4/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #fontStyle",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition",
+        "crates/imferno-core/src/mxf/ttml.rs:image_profile_features_are_named"
+      ]
     },
     {
       "clause": "8.4",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 12,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.0:8.4/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #fontStyle-italic",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition",
+        "crates/imferno-core/src/mxf/ttml.rs:image_profile_features_are_named"
+      ]
     },
     {
       "clause": "8.4",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 13,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.0:8.4/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #fontStyle-oblique",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition",
+        "crates/imferno-core/src/mxf/ttml.rs:image_profile_features_are_named"
+      ]
     },
     {
       "clause": "8.4",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 14,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.0:8.4/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #fontWeight",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition",
+        "crates/imferno-core/src/mxf/ttml.rs:image_profile_features_are_named"
+      ]
     },
     {
       "clause": "8.4",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 15,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.0:8.4/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #fontWeight-bold",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition",
+        "crates/imferno-core/src/mxf/ttml.rs:image_profile_features_are_named"
+      ]
     },
     {
       "clause": "8.4",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 16,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.0:8.4/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #length-em",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition",
+        "crates/imferno-core/src/mxf/ttml.rs:image_profile_features_are_named"
+      ]
     },
     {
       "clause": "8.4",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 17,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.0:8.4/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #lineHeight",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition",
+        "crates/imferno-core/src/mxf/ttml.rs:image_profile_features_are_named"
+      ]
     },
     {
       "clause": "8.4",
@@ -53933,7 +54126,7 @@
       "edition": "1.0",
       "editionExplicit": true,
       "n": 18,
-      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling is not read",
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
       "rules": [
         "IMSC1:1.0:8.4/ImageProfileNestedDiv"
       ],
@@ -53969,248 +54162,382 @@
       "clause": "8.4",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 20,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.0:8.4/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #padding",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition",
+        "crates/imferno-core/src/mxf/ttml.rs:image_profile_features_are_named"
+      ]
     },
     {
       "clause": "8.4",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 21,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.0:8.4/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #padding-1",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition",
+        "crates/imferno-core/src/mxf/ttml.rs:image_profile_features_are_named"
+      ]
     },
     {
       "clause": "8.4",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 22,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.0:8.4/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #padding-2",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition",
+        "crates/imferno-core/src/mxf/ttml.rs:image_profile_features_are_named"
+      ]
     },
     {
       "clause": "8.4",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 23,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.0:8.4/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #padding-3",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition",
+        "crates/imferno-core/src/mxf/ttml.rs:image_profile_features_are_named"
+      ]
     },
     {
       "clause": "8.4",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 24,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.0:8.4/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #padding-4",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition",
+        "crates/imferno-core/src/mxf/ttml.rs:image_profile_features_are_named"
+      ]
     },
     {
       "clause": "8.4",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 25,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.0:8.4/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #textAlign",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition",
+        "crates/imferno-core/src/mxf/ttml.rs:image_profile_features_are_named"
+      ]
     },
     {
       "clause": "8.4",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 26,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.0:8.4/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #textAlign-absolute",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition",
+        "crates/imferno-core/src/mxf/ttml.rs:image_profile_features_are_named"
+      ]
     },
     {
       "clause": "8.4",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 27,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.0:8.4/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #textAlign-relative",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition",
+        "crates/imferno-core/src/mxf/ttml.rs:image_profile_features_are_named"
+      ]
     },
     {
       "clause": "8.4",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 28,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.0:8.4/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #textDecoration",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition",
+        "crates/imferno-core/src/mxf/ttml.rs:image_profile_features_are_named"
+      ]
     },
     {
       "clause": "8.4",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 29,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.0:8.4/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #textDecoration-over",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition",
+        "crates/imferno-core/src/mxf/ttml.rs:image_profile_features_are_named"
+      ]
     },
     {
       "clause": "8.4",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 30,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.0:8.4/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #textDecoration-through",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition",
+        "crates/imferno-core/src/mxf/ttml.rs:image_profile_features_are_named"
+      ]
     },
     {
       "clause": "8.4",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 31,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.0:8.4/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #textDecoration-under",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition",
+        "crates/imferno-core/src/mxf/ttml.rs:image_profile_features_are_named"
+      ]
     },
     {
       "clause": "8.4",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 32,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.0:8.4/ImageProfileProhibitedFeature",
+        "IMSC1:1.0:7.4/BlurredTextOutline"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #textOutline",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition",
+        "crates/imferno-core/src/mxf/ttml.rs:image_profile_features_are_named"
+      ]
     },
     {
       "clause": "8.4",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 33,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.0:8.4/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #textOutline-blurred",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition",
+        "crates/imferno-core/src/mxf/ttml.rs:image_profile_features_are_named"
+      ]
     },
     {
       "clause": "8.4",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 34,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.0:8.4/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #textOutline-unblurred",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition",
+        "crates/imferno-core/src/mxf/ttml.rs:image_profile_features_are_named"
+      ]
     },
     {
       "clause": "8.4",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 35,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.0:8.4/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #unicodeBidi",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition",
+        "crates/imferno-core/src/mxf/ttml.rs:image_profile_features_are_named"
+      ]
     },
     {
       "clause": "8.4",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 36,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator, on a span element (which the profile leaves out as well); a style that reaches a span through a referenced or inherited style is not resolved",
+      "rules": [
+        "IMSC1:1.0:8.4/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #visibility-inline",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition",
+        "crates/imferno-core/src/mxf/ttml.rs:image_profile_features_are_named"
+      ]
     },
     {
       "clause": "8.4",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 37,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.0:8.4/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #wrapOption",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition",
+        "crates/imferno-core/src/mxf/ttml.rs:image_profile_features_are_named"
+      ]
     },
     {
       "clause": "8.4",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 38,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.0:8.4/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #writingMode-vertical",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition",
+        "crates/imferno-core/src/mxf/ttml.rs:image_profile_features_are_named"
+      ]
     },
     {
       "clause": "8.4",
@@ -54237,7 +54564,7 @@
       "edition": "1.0",
       "editionExplicit": true,
       "n": 40,
-      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling is not read",
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
       "rules": [
         "IMSC1:1.0:8.4/ImageProfileRegionExtent",
         "IMSC1:1.0:6.11/CellUnitsOutsideLinePadding"
@@ -54257,7 +54584,7 @@
       "edition": "1.0",
       "editionExplicit": true,
       "n": 41,
-      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling is not read",
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
       "rules": [
         "IMSC1:1.0:8.4/BackgroundImageHorizontalVertical"
       ],
@@ -54276,7 +54603,7 @@
       "edition": "1.0",
       "editionExplicit": true,
       "n": 42,
-      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling is not read",
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
       "rules": [
         "IMSC1:1.0:8.4/SmpteImageElement"
       ],
@@ -54682,13 +55009,11 @@
         "7.1",
         "7.4",
         "7.8.2",
-        "7.8.4",
         "7.9.1",
         "7.9.2",
         "7.10",
         "7.12.1.2",
         "7.12.1.3",
-        "7.12.2",
         "7.12.3",
         "7.12.4",
         "7.12.13",
@@ -54843,7 +55168,7 @@
       "edition": "1.1",
       "editionExplicit": true,
       "n": 1,
-      "reason": "checked when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling is not read",
+      "reason": "checked when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling does not choose the profile",
       "rules": [
         "IMSC1:1.1:6/TextProfileImage"
       ],
@@ -54862,7 +55187,7 @@
       "edition": "1.1",
       "editionExplicit": true,
       "n": 2,
-      "reason": "checked when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling is not read",
+      "reason": "checked when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling does not choose the profile",
       "rules": [
         "IMSC1:1.1:6/TextProfileImage"
       ],
@@ -54881,7 +55206,7 @@
       "edition": "1.1",
       "editionExplicit": true,
       "n": 3,
-      "reason": "checked when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling is not read",
+      "reason": "checked when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling does not choose the profile",
       "rules": [
         "IMSC1:1.1:6/TextProfileImage"
       ],
@@ -54900,7 +55225,7 @@
       "edition": "1.1",
       "editionExplicit": true,
       "n": 4,
-      "reason": "checked when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling is not read",
+      "reason": "checked when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling does not choose the profile",
       "rules": [
         "IMSC1:1.1:6/TextProfileImage"
       ],
@@ -54919,7 +55244,7 @@
       "edition": "1.1",
       "editionExplicit": true,
       "n": 5,
-      "reason": "checked when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling is not read",
+      "reason": "checked when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling does not choose the profile",
       "rules": [
         "IMSC1:1.1:6/TextProfileImage"
       ],
@@ -54936,313 +55261,458 @@
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 6,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator, on a span element (which the profile leaves out as well); a style that reaches a span through a referenced or inherited style is not resolved",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #backgroundColor-inline",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 7,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator, as tts:direction and tts:unicodeBidi; tts:writingMode with a horizontal value is #writingMode-horizontal, which the profile permits, and is not read as #bidi",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #bidi",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 8,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator, as tts:direction and tts:unicodeBidi; tts:writingMode with a horizontal value is #writingMode-horizontal, which the profile permits, and is not read as #bidi",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #bidi-version-2",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 9,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #color",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 10,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #direction",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 11,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #displayAlign",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 12,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #displayAlign-region",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 13,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #displayAlign-relative",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 14,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #displayAlign-version-2",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 15,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #fillLineGap",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 16,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #fontFamily",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 17,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #fontFamily-generic",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 18,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #fontFamily-non-generic",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 19,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileProhibitedFeature",
+        "IMSC1:1.1:6/AnamorphicFontSize"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #fontSize",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 20,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #fontSize-isomorphic",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 21,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #fontStyle",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 22,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #fontStyle-italic",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 23,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #fontStyle-oblique",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 24,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #fontWeight",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 25,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #fontWeight-bold",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 26,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #initial",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 27,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #length-em",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 28,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #length-root-container-relative",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 29,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #lineHeight",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
@@ -55250,7 +55720,7 @@
       "edition": "1.1",
       "editionExplicit": true,
       "n": 30,
-      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling is not read",
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
       "rules": [
         "IMSC1:1.1:6/ImageProfileNestedDiv"
       ],
@@ -55286,443 +55756,648 @@
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 32,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #padding",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 33,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #padding-1",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 34,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #padding-2",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 35,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #padding-3",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 36,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #padding-4",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 37,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #padding-region",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 38,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #padding-version-2",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 39,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #position",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 40,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #ruby",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 41,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #ruby-full",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 42,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #rubyAlign",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 43,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #rubyAlign-minimal",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 44,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #rubyPosition",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 45,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #rubyReserve",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 46,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #shear",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 47,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #textAlign",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 48,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #textAlign-absolute",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 49,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #textAlign-relative",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 50,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #textAlign-version-2",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 51,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #textCombine",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 52,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #textDecoration",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 53,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #textDecoration-over",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 54,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #textDecoration-through",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 55,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #textDecoration-under",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 56,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #textEmphasis",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 57,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #textEmphasis-minimal",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 58,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileProhibitedFeature",
+        "IMSC1:1.1:6/BlurredTextOutline"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #textOutline",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 59,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #textOutline-unblurred",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 60,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #textShadow",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 61,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #unicodeBidi",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 62,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #unicodeBidi-version-2",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 63,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator, on a span element (which the profile leaves out as well); a style that reaches a span through a referenced or inherited style is not resolved",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #visibility-inline",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 64,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #wrapOption",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 65,
-      "reason": "the attributes, elements and values of this feature are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:6/ImageProfileProhibitedFeature"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "An Image Profile document does not use #writingMode-vertical",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "6",
@@ -55910,14 +56585,20 @@
       "clause": "7.8.2",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 3,
-      "reason": "the four conditions (no timing in head, paragraphs in time order, no timing below p, no forward references) are not checked",
-      "rules": [],
+      "reason": "no timing in head, no timing below p and no references to elements further on are checked (at most 65536 xml:id values and unresolved references kept); not checked: that the intermediate synchronic documents start in the order of their p elements, as imferno does not build them",
+      "rules": [
+        "IMSC1:1.1:7.8.2/NotProgressivelyDecodable"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "A document marked progressively decodable is one",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "7.8.3",
@@ -55980,27 +56661,37 @@
       "clause": "7.8.4",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "ittm:altText elements are not read",
-      "rules": [],
+      "rules": [
+        "IMSC1:1.1:7.8.4/AltTextInvalid"
+      ],
       "spec": "IMSC1",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "ittm:altText holds text only, with xml:id, xml:lang, xml:space and foreign attributes",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "7.8.4",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "ittm:altText elements are not read",
-      "rules": [],
+      "rules": [
+        "IMSC1:1.1:7.8.4/AltTextInvalid"
+      ],
       "spec": "IMSC1",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "ittm:altText is a child of a metadata element",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "7.8.5",
@@ -56081,21 +56772,29 @@
       "clause": "7.9.1",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "how the document signals its own profile is not read; ST 2067-2 checks the profile designator in the Timed Text Descriptor",
-      "rules": [],
+      "reason": "a ttp:contentProfiles that is present, as a list or inside all( ), is checked when the Timed Text Descriptor names an IMSC profile designator; a document without one is not reported, as the Notes of the clause leave it out of documents also meant for profiles that prohibit it or that build on TTML1, which the files do not record",
+      "rules": [
+        "IMSC1:1.1:7.9.1/ProfileSignalling"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "should",
       "summary": "ttp:contentProfiles on tt names exactly one of the Text and Image Profile designators",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition",
+        "crates/imferno-core/src/mxf/ttml_imsc.rs:a_profile_element_is_one_place",
+        "crates/imferno-core/src/mxf/ttml_imsc.rs:content_profiles_in_the_all_form"
+      ]
     },
     {
       "clause": "7.9.2",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
       "n": 1,
-      "reason": "how the document signals its own profile is not read; ST 2067-2 checks the profile designator in the Timed Text Descriptor",
+      "reason": "which profile a document means to claim with an ebuttm:conformsToStandard cannot be told from the value alone, so ebuttm:conformsToStandard is not read under IMSC 1.1; ProfileSignalling reads only the ttp:contentProfiles of 7.9.1",
       "rules": [],
       "spec": "IMSC1",
       "status": "Not covered",
@@ -56172,14 +56871,19 @@
       "clause": "7.12.2",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "metadata items and ittm:altText elements are not read",
-      "rules": [],
+      "rules": [
+        "IMSC1:1.1:7.12.2/AltTextWithAltTextItem"
+      ],
       "spec": "IMSC1",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall not",
       "summary": "No altText named metadata item when an ittm:altText element is present",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "7.12.3",
@@ -56198,14 +56902,19 @@
       "clause": "7.12.3",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "metadata items and ittm:altText elements are not read",
-      "rules": [],
+      "rules": [
+        "IMSC1:1.1:7.12.2/AltTextWithAltTextItem"
+      ],
       "spec": "IMSC1",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall not",
       "summary": "No ittm:altText element when an altText named metadata item is present",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "7.12.4",
@@ -56429,7 +57138,7 @@
       "edition": "1.1",
       "editionExplicit": true,
       "n": 1,
-      "reason": "checked when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling is not read",
+      "reason": "checked when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling does not choose the profile",
       "rules": [
         "IMSC1:1.1:8.4.2/RegionExtent",
         "IMSC1:1.1:7.12.8/CellUnitsOutsideLinePadding"
@@ -56463,7 +57172,7 @@
       "edition": "1.1",
       "editionExplicit": true,
       "n": 1,
-      "reason": "checked when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling is not read",
+      "reason": "checked when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling does not choose the profile",
       "rules": [
         "IMSC1:1.1:8.4.4/FontFamilyWhiteSpace"
       ],
@@ -56482,7 +57191,7 @@
       "edition": "1.1",
       "editionExplicit": true,
       "n": 1,
-      "reason": "checked when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling is not read",
+      "reason": "checked when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling does not choose the profile",
       "rules": [
         "IMSC1:1.1:8.4.5/NegativeLength"
       ],
@@ -56514,7 +57223,7 @@
       "edition": "1.1",
       "editionExplicit": true,
       "n": 1,
-      "reason": "checked when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling is not read",
+      "reason": "checked when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling does not choose the profile",
       "rules": [
         "IMSC1:1.1:8.4.7/OriginUnits",
         "IMSC1:1.1:7.12.8/CellUnitsOutsideLinePadding"
@@ -56535,7 +57244,7 @@
       "edition": "1.1",
       "editionExplicit": true,
       "n": 2,
-      "reason": "checked when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling is not read",
+      "reason": "checked when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling does not choose the profile",
       "rules": [
         "IMSC1:1.1:8.4.7/OriginWithPosition"
       ],
@@ -56554,7 +57263,7 @@
       "edition": "1.1",
       "editionExplicit": true,
       "n": 1,
-      "reason": "checked when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling is not read",
+      "reason": "checked when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling does not choose the profile",
       "rules": [
         "IMSC1:1.1:8.4.8/PositionUnits",
         "IMSC1:1.1:7.12.8/CellUnitsOutsideLinePadding"
@@ -56575,7 +57284,7 @@
       "edition": "1.1",
       "editionExplicit": true,
       "n": 2,
-      "reason": "checked when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling is not read",
+      "reason": "checked when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling does not choose the profile",
       "rules": [
         "IMSC1:1.1:8.4.7/OriginWithPosition"
       ],
@@ -56620,7 +57329,7 @@
       "edition": "1.1",
       "editionExplicit": true,
       "n": 1,
-      "reason": "checked when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling is not read",
+      "reason": "checked when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling does not choose the profile",
       "rules": [
         "IMSC1:1.1:8.4.11/TextShadowTooMany"
       ],
@@ -56755,7 +57464,7 @@
       "edition": "1.1",
       "editionExplicit": true,
       "n": 1,
-      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling is not read",
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
       "rules": [
         "IMSC1:1.1:9.4.2/ImageProfileRegionExtent",
         "IMSC1:1.1:7.12.8/CellUnitsOutsideLinePadding"
@@ -56776,7 +57485,7 @@
       "edition": "1.1",
       "editionExplicit": true,
       "n": 1,
-      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling is not read",
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
       "rules": [
         "IMSC1:1.1:9.4.3/ImageProfileNegativeLength"
       ],
@@ -56793,53 +57502,78 @@
       "clause": "9.4.4",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "the image element and the metadata of div elements are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:9.4.4/ImageElementParent"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "image is used only in an image presentation context",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "9.4.4",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "the image element and the metadata of div elements are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:9.4.4/ImageElementParent",
+        "IMSC1:1.1:9.4.5.1/BackgroundImageWithImage"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "image is a child of a div without smpte:backgroundImage",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "9.4.4",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 3,
-      "reason": "the image element and the metadata of div elements are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:9.4.4/ImageElementMultiple"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "A div has at most one image child",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "9.4.4",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 4,
-      "reason": "the image element and the metadata of div elements are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; whether the text is a text alternative of the image is for a person to judge",
+      "rules": [
+        "IMSC1:1.1:9.4.4/ImageAltTextMissing"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "should",
       "summary": "A div holding an image child carries an altText named metadata item giving the image in text form",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "9.4.4",
@@ -56847,8 +57581,9 @@
       "edition": "1.1",
       "editionExplicit": true,
       "n": 5,
-      "reason": "the Ancillary Resource a src names is checked to be a PNG datastream (as for 9.4.5.1), and its pHYs chunk to give square pixels; not checked: that every image element has a src, and an image a src carries or names inside the document (a data: URL or a fragment)",
+      "reason": "an image element without src is reported when the Timed Text Descriptor names the Image Profile designator; the Ancillary Resource a src names is checked to be a PNG datastream (as for 9.4.5.1), and its pHYs chunk to give square pixels; not checked: an image a src carries or names inside the document (a data: URL or a fragment)",
       "rules": [
+        "IMSC1:1.1:9.4.4/ImageElementMissingSrc",
         "IMSC1:1.1:9.4.5.1/ImageNotPng",
         "IMSC1:1.1:9.3/ImagePixelsNotSquare"
       ],
@@ -56858,6 +57593,7 @@
       "summary": "image has a src that references an image resource as 9.3 defines it",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition",
         "crates/imferno-core/src/mxf/ttml.rs:images_the_document_shows_are_png_under_imsc_1_1",
         "crates/imferno-core/src/mxf/ttml.rs:images_the_document_shows_have_square_pixels"
       ]
@@ -56866,21 +57602,27 @@
       "clause": "9.4.4",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 6,
-      "reason": "the image element and the metadata of div elements are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:9.4.4/ImageElementMissingType"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "image has a type attribute",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "9.4.4",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
       "n": 7,
-      "reason": "the image element and the metadata of div elements are not read",
+      "reason": "the tts:extent of an image element is not compared with the extent of its region or the size of the image",
       "rules": [],
       "spec": "IMSC1",
       "status": "Not covered",
@@ -56905,14 +57647,20 @@
       "clause": "9.4.5.1",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "the image element and the metadata of div elements are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; whether the text is a text alternative of the image is for a person to judge",
+      "rules": [
+        "IMSC1:1.1:9.4.5.1/BackgroundImageAltTextMissing"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "should",
       "summary": "A div with a background image has an ittm:altText that is a text alternative of the image",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "9.4.5.1",
@@ -56937,14 +57685,20 @@
       "clause": "9.4.5.1",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 4,
-      "reason": "the image element and the metadata of div elements are not read",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
+      "rules": [
+        "IMSC1:1.1:9.4.5.1/BackgroundImageWithImage"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall not",
       "summary": "A div with smpte:backgroundImage has no image descendant",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
     },
     {
       "clause": "9.4.5.2",
@@ -56952,7 +57706,7 @@
       "edition": "1.1",
       "editionExplicit": true,
       "n": 1,
-      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling is not read",
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
       "rules": [
         "IMSC1:1.1:9.4.5.2/BackgroundImageHorizontalVertical"
       ],
@@ -56971,7 +57725,7 @@
       "edition": "1.1",
       "editionExplicit": true,
       "n": 1,
-      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling is not read",
+      "reason": "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile",
       "rules": [
         "IMSC1:1.1:9.4.5.3/SmpteImageElement"
       ],
@@ -106706,6 +107460,103 @@
       "negativeTests": [],
       "tests": [
         "crates/imferno-core/src/mxf/ttml.rs:untimed_content_and_mixed_time_syntax_are_warnings"
+      ]
+    },
+    {
+      "id": "IMSC1/ImageProfileProhibitedFeature",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition",
+        "crates/imferno-core/src/mxf/ttml.rs:image_profile_features_are_named"
+      ]
+    },
+    {
+      "id": "IMSC1/ProfileSignalling",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition",
+        "crates/imferno-core/src/mxf/ttml.rs:profile_signalling_under_imsc_1_0",
+        "crates/imferno-core/src/mxf/ttml_imsc.rs:a_profile_element_is_one_place",
+        "crates/imferno-core/src/mxf/ttml_imsc.rs:content_profiles_in_the_all_form"
+      ]
+    },
+    {
+      "id": "IMSC1/ProfileSignalBothProfiles",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:profile_signalling_under_imsc_1_0",
+        "crates/imferno-core/src/mxf/ttml_imsc.rs:both_profiles_past_the_kept_elements"
+      ]
+    },
+    {
+      "id": "IMSC1/AltTextInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
+    },
+    {
+      "id": "IMSC1/AltTextWithAltTextItem",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
+    },
+    {
+      "id": "IMSC1/BackgroundImageAltTextMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
+    },
+    {
+      "id": "IMSC1/ImageAltTextMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
+    },
+    {
+      "id": "IMSC1/ImageElementParent",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
+    },
+    {
+      "id": "IMSC1/ImageElementMultiple",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
+    },
+    {
+      "id": "IMSC1/ImageElementMissingSrc",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
+    },
+    {
+      "id": "IMSC1/ImageElementMissingType",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
+    },
+    {
+      "id": "IMSC1/BackgroundImageWithImage",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+      ]
+    },
+    {
+      "id": "IMSC1/NotProgressivelyDecodable",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition",
+        "crates/imferno-core/src/mxf/ttml.rs:progressive_decodability_reads_head_timing_and_references"
       ]
     },
     {

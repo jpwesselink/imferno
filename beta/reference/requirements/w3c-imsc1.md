@@ -4,8 +4,8 @@
 
 TTML Profiles for Internet Media Subtitles and Captions (1.0 for ST 2067-2:2016, 1.1 for 2020).
 
-- [1.0](#1.0): 24 of 85 checkable covered
-- [1.1](#1.1): 13 of 116 checkable covered
+- [1.0](#1.0): 27 of 85 checkable covered
+- [1.1](#1.1): 17 of 116 checkable covered
 
 
 
@@ -29,9 +29,9 @@ Each rule a requirement names links to the rule under [Rules](#rules).
 
 
 
-Shall and shall not: 13 of 116 checkable requirements covered (13 by rules, 0 by the schema), 103 not covered, 0 not machine-checkable.
+Shall and shall not: 17 of 116 checkable requirements covered (17 by rules, 0 by the schema), 99 not covered, 0 not machine-checkable.
 Should and should not: 0 of 8 checkable covered, 8 not covered, 4 not machine-checkable.
-Tests: 13 of 13 requirements checked by rules have a test that asserts each of their rules fires; in 13 of them the tests name this edition. The document: [W3C IMSC1:1.1 on www.w3.org](https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/).
+Tests: 17 of 17 requirements checked by rules have a test that asserts each of their rules fires; in 17 of them the tests name this edition. The document: [W3C IMSC1:1.1 on www.w3.org](https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/).
 
 | Clause | Requirement | Status | Rules or reason |
 | --- | --- | --- | --- |
@@ -48,125 +48,125 @@ shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #5
 shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #6
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #7
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #8
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #9
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #10
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #11
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #12
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #13
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #14
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #15
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #16
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #17
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #18
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #19
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #20
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #21
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #22
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #23
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #24
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #25
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #26
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #27
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #28
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #29
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #30
 shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #31
 shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #32
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #33
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #34
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #35
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #36
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #37
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #38
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #39
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #40
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #41
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #42
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #43
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #44
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #45
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #46
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #47
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #48
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #49
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #50
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #51
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #52
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #53
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #54
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #55
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #56
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #57
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #58
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #59
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #60
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #61
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #62
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #63
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #64
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #65
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #66
 shall not |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 7.1 #1
@@ -180,19 +180,19 @@ shall |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 7.8.2 #1
 shall |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 7.8.2 #3
-shall |  | Not covered |  |
+shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 7.8.3 #2
 shall |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 7.8.4 #1
-shall |  | Not covered |  |
+shall |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 7.8.4 #2
-shall |  | Not covered |  |
+shall |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 7.8.5 #1
 shall |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 7.8.6 #2
 shall |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 7.9.1 #1
-should |  | Not covered |  |
+should |  | Not covered | Tests: [3 tests](#tests-per-rule) |
 | 7.9.2 #1
 shall |  | Not covered |  |
 | 7.10 #1
@@ -204,11 +204,11 @@ shall not |  | Not covered |  |
 | 7.12.1.3 #1
 shall not |  | Not covered |  |
 | 7.12.2 #1
-shall not |  | Not covered |  |
+shall not |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 7.12.3 #1
 should not |  | Not machine-checkable (n/m*) |  |
 | 7.12.3 #2
-shall not |  | Not covered |  |
+shall not |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 7.12.4 #1
 should not |  | Not machine-checkable (n/m*) |  |
 | 7.12.4 #2
@@ -264,27 +264,27 @@ shall |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 9.4.3 #1
 shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 9.4.4 #1
-shall |  | Not covered |  |
+shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 9.4.4 #2
-shall |  | Not covered |  |
+shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 9.4.4 #3
-shall |  | Not covered |  |
+shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 9.4.4 #4
-should |  | Not covered |  |
+should |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 9.4.4 #5
-shall |  | Not covered | Tests: [2 tests](#tests-per-rule) |
+shall |  | Not covered | Tests: [3 tests](#tests-per-rule) |
 | 9.4.4 #6
-shall |  | Not covered |  |
+shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 9.4.4 #7
 shall |  | Not covered |  |
 | 9.4.5.1 #1
 shall |  | Not covered |  |
 | 9.4.5.1 #2
-should |  | Not covered |  |
+should |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 9.4.5.1 #3
 shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 9.4.5.1 #4
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 9.4.5.2 #1
 shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 9.4.5.3 #1
@@ -302,9 +302,9 @@ Not listed: 56 sentences that define a term or a value, or that are requirements
 
 
 
-Shall and shall not: 24 of 85 checkable requirements covered (24 by rules, 0 by the schema), 61 not covered, 0 not machine-checkable.
+Shall and shall not: 27 of 85 checkable requirements covered (27 by rules, 0 by the schema), 58 not covered, 0 not machine-checkable.
 Should and should not: 2 of 13 checkable covered, 11 not covered, 2 not machine-checkable.
-Tests: 26 of 26 requirements checked by rules have a test that asserts each of their rules fires; in 26 of them the tests name this edition. The document: [W3C IMSC1:1.0 on www.w3.org](https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/).
+Tests: 29 of 29 requirements checked by rules have a test that asserts each of their rules fires; in 29 of them the tests name this edition. The document: [W3C IMSC1:1.0 on www.w3.org](https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/).
 
 | Clause | Requirement | Status | Rules or reason |
 | --- | --- | --- | --- |
@@ -319,13 +319,13 @@ shall |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 6.7.2 #1
 shall |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 6.7.2 #3
-shall |  | Not covered |  |
+shall |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 6.7.3 #2
 shall |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 6.7.4 #1
-shall |  | Not covered |  |
+shall |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 6.7.4 #2
-shall |  | Not covered |  |
+shall |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 6.8.2 #1
 shall not |  | Not covered |  |
 | 6.8.2 #2
@@ -333,17 +333,17 @@ shall not |  | Not covered |  |
 | 6.8.3 #1
 shall not |  | Not covered |  |
 | 6.9 #1
-should |  | Not covered |  |
+should |  | Not covered | Tests: [4 tests](#tests-per-rule) |
 | 6.9 #2
-should not |  | Not covered |  |
+should not |  | Not covered | Tests: [4 tests](#tests-per-rule) |
 | 6.9 #3
-should not |  | Not covered |  |
+should not |  | Not covered | Tests: [4 tests](#tests-per-rule) |
 | 6.9 #4
-should |  | Not covered |  |
+should |  | Not covered | Tests: [4 tests](#tests-per-rule) |
 | 6.9 #5
-should not |  | Not covered |  |
+should not |  | Not covered | Tests: [4 tests](#tests-per-rule) |
 | 6.9 #6
-shall not |  | Not covered |  |
+shall not |  | Covered | Tests: [2 tests](#tests-per-rule) |
 | 6.10 #1
 shall |  | Not covered |  |
 | 6.11 #1
@@ -415,87 +415,87 @@ shall |  | Not covered |  |
 | 8.3 #1
 shall |  | Not covered |  |
 | 8.3 #2
-should |  | Not covered |  |
+should |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 8.3 #3
 shall |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 8.3 #4
 shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 8.4 #1
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 8.4 #2
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 8.4 #3
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 8.4 #4
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 8.4 #5
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 8.4 #6
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 8.4 #7
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 8.4 #8
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 8.4 #9
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 8.4 #10
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 8.4 #11
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 8.4 #12
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 8.4 #13
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 8.4 #14
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 8.4 #15
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 8.4 #16
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 8.4 #17
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 8.4 #18
 shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 8.4 #19
 shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 8.4 #20
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 8.4 #21
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 8.4 #22
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 8.4 #23
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 8.4 #24
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 8.4 #25
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 8.4 #26
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 8.4 #27
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 8.4 #28
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 8.4 #29
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 8.4 #30
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 8.4 #31
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 8.4 #32
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 8.4 #33
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 8.4 #34
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 8.4 #35
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 8.4 #36
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 8.4 #37
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 8.4 #38
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 8.4 #39
 shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 8.4 #40
@@ -540,7 +540,7 @@ package with exactly that fault (see
 suspected to be wrong. [Rule Codes](/imferno/beta/reference/codes.md) lists every code of
 every standard.
 
-Test packages: 47 of 47 rules have a test package (counted per edition).
+Test packages: 65 of 65 rules have a test package (counted per edition).
 
 ### [#](#1.1-rules)1.1 rules
 
@@ -574,6 +574,18 @@ Test packages: 47 of 47 rules have a test package (counted per edition).
 | `IMSC1:1.1:9.4.5.2/BackgroundImageHorizontalVertical` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-1/background-image-horizontal-vertical`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-1/background-image-horizontal-vertical.toml) |
 | `IMSC1:1.1:9.4.5.3/SmpteImageElement` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-1/smpte-image-element`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-1/smpte-image-element.toml) |
 | `IMSC1:1.1:7.12.13/ContentNotTimed` ✓ | warning | Interpretation: |  | [`mutations/imsc1-1-1/content-not-timed`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-1/content-not-timed.toml) |
+| `IMSC1:1.1:6/ImageProfileProhibitedFeature` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-1/image-profile-prohibited-feature`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-1/image-profile-prohibited-feature.toml) |
+| `IMSC1:1.1:7.9.1/ProfileSignalling` ✓ | warning | Interpretation: |  | [`mutations/imsc1-1-1/profile-signalling`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-1/profile-signalling.toml) |
+| `IMSC1:1.1:7.8.4/AltTextInvalid` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-1/alt-text-invalid`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-1/alt-text-invalid.toml) |
+| `IMSC1:1.1:7.12.2/AltTextWithAltTextItem` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-1/alt-text-with-alt-text-item`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-1/alt-text-with-alt-text-item.toml) |
+| `IMSC1:1.1:9.4.5.1/BackgroundImageAltTextMissing` ✓ | warning | Interpretation: |  | [`mutations/imsc1-1-1/background-image-alt-text-missing`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-1/background-image-alt-text-missing.toml) |
+| `IMSC1:1.1:9.4.4/ImageAltTextMissing` ✓ | warning | Interpretation: |  | [`mutations/imsc1-1-1/image-alt-text-missing`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-1/image-alt-text-missing.toml) |
+| `IMSC1:1.1:9.4.4/ImageElementParent` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-1/image-element-parent`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-1/image-element-parent.toml) |
+| `IMSC1:1.1:9.4.4/ImageElementMultiple` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-1/image-element-multiple`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-1/image-element-multiple.toml) |
+| `IMSC1:1.1:9.4.4/ImageElementMissingSrc` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-1/image-element-missing-src`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-1/image-element-missing-src.toml) |
+| `IMSC1:1.1:9.4.4/ImageElementMissingType` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-1/image-element-missing-type`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-1/image-element-missing-type.toml) |
+| `IMSC1:1.1:9.4.5.1/BackgroundImageWithImage` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-1/background-image-with-image`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-1/background-image-with-image.toml) |
+| `IMSC1:1.1:7.8.2/NotProgressivelyDecodable` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-1/not-progressively-decodable`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-1/not-progressively-decodable.toml) |
 
 ### [#](#1.0-rules)1.0 rules
 
@@ -598,6 +610,12 @@ Test packages: 47 of 47 rules have a test package (counted per edition).
 | `IMSC1:1.0:8.4/SmpteImageElement` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-0/smpte-image-element`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-0/smpte-image-element.toml) |
 | `IMSC1:1.0:6.11/MixedTimeExpressions` ✓ | warning | Interpretation: |  | [`mutations/imsc1-1-0/mixed-time-expressions`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-0/mixed-time-expressions.toml) |
 | `IMSC1:1.0:6.11/ContentNotTimed` ✓ | warning | Interpretation: |  | [`mutations/imsc1-1-0/content-not-timed`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-0/content-not-timed.toml) |
+| `IMSC1:1.0:8.4/ImageProfileProhibitedFeature` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-0/image-profile-prohibited-feature`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-0/image-profile-prohibited-feature.toml) |
+| `IMSC1:1.0:6.9/ProfileSignalling` ✓ | warning | Interpretation: |  | [`mutations/imsc1-1-0/profile-signalling`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-0/profile-signalling.toml) |
+| `IMSC1:1.0:6.9/ProfileSignalBothProfiles` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-0/profile-signal-both-profiles`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-0/profile-signal-both-profiles.toml) |
+| `IMSC1:1.0:6.7.4/AltTextInvalid` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-0/alt-text-invalid`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-0/alt-text-invalid.toml) |
+| `IMSC1:1.0:8.3/BackgroundImageAltTextMissing` ✓ | warning | Interpretation: |  | [`mutations/imsc1-1-0/background-image-alt-text-missing`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-0/background-image-alt-text-missing.toml) |
+| `IMSC1:1.0:6.7.2/NotProgressivelyDecodable` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-0/not-progressively-decodable`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-0/not-progressively-decodable.toml) |
 
 
 
@@ -607,6 +625,14 @@ The tests that assert each rule named above fires, in any edition. Which
 edition a test names is in [traceability.json](../../traceability.json).
 
 [`IMSC1/ActiveAreaInvalid`](#IMSC1/ActiveAreaInvalid): 1 test
+
+`crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition`
+
+[`IMSC1/AltTextInvalid`](#IMSC1/AltTextInvalid): 1 test
+
+`crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition`
+
+[`IMSC1/AltTextWithAltTextItem`](#IMSC1/AltTextWithAltTextItem): 1 test
 
 `crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition`
 
@@ -622,7 +648,15 @@ edition a test names is in [traceability.json](../../traceability.json).
 
 `crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition`
 
+[`IMSC1/BackgroundImageAltTextMissing`](#IMSC1/BackgroundImageAltTextMissing): 1 test
+
+`crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition`
+
 [`IMSC1/BackgroundImageHorizontalVertical`](#IMSC1/BackgroundImageHorizontalVertical): 1 test
+
+`crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition`
+
+[`IMSC1/BackgroundImageWithImage`](#IMSC1/BackgroundImageWithImage): 1 test
 
 `crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition`
 
@@ -663,6 +697,26 @@ edition a test names is in [traceability.json](../../traceability.json).
 
 `crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition`
 
+[`IMSC1/ImageAltTextMissing`](#IMSC1/ImageAltTextMissing): 1 test
+
+`crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition`
+
+[`IMSC1/ImageElementMissingSrc`](#IMSC1/ImageElementMissingSrc): 1 test
+
+`crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition`
+
+[`IMSC1/ImageElementMissingType`](#IMSC1/ImageElementMissingType): 1 test
+
+`crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition`
+
+[`IMSC1/ImageElementMultiple`](#IMSC1/ImageElementMultiple): 1 test
+
+`crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition`
+
+[`IMSC1/ImageElementParent`](#IMSC1/ImageElementParent): 1 test
+
+`crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition`
+
 [`IMSC1/ImageNotPng`](#IMSC1/ImageNotPng): 1 test
 
 `crates/imferno-core/src/mxf/ttml.rs:images_the_document_shows_are_png_under_imsc_1_1`
@@ -679,6 +733,11 @@ edition a test names is in [traceability.json](../../traceability.json).
 
 `crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition`
 
+[`IMSC1/ImageProfileProhibitedFeature`](#IMSC1/ImageProfileProhibitedFeature): 2 tests
+
+`crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition`
+`crates/imferno-core/src/mxf/ttml.rs:image_profile_features_are_named`
+
 [`IMSC1/ImageProfileRegionExtent`](#IMSC1/ImageProfileRegionExtent): 1 test
 
 `crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition`
@@ -691,6 +750,11 @@ edition a test names is in [traceability.json](../../traceability.json).
 
 `crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition`
 
+[`IMSC1/NotProgressivelyDecodable`](#IMSC1/NotProgressivelyDecodable): 2 tests
+
+`crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition`
+`crates/imferno-core/src/mxf/ttml.rs:progressive_decodability_reads_head_timing_and_references`
+
 [`IMSC1/OriginUnits`](#IMSC1/OriginUnits): 1 test
 
 `crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition`
@@ -702,6 +766,18 @@ edition a test names is in [traceability.json](../../traceability.json).
 [`IMSC1/PositionUnits`](#IMSC1/PositionUnits): 1 test
 
 `crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition`
+
+[`IMSC1/ProfileSignalBothProfiles`](#IMSC1/ProfileSignalBothProfiles): 2 tests
+
+`crates/imferno-core/src/mxf/ttml.rs:profile_signalling_under_imsc_1_0`
+`crates/imferno-core/src/mxf/ttml_imsc.rs:both_profiles_past_the_kept_elements`
+
+[`IMSC1/ProfileSignalling`](#IMSC1/ProfileSignalling): 4 tests
+
+`crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition`
+`crates/imferno-core/src/mxf/ttml.rs:profile_signalling_under_imsc_1_0`
+`crates/imferno-core/src/mxf/ttml_imsc.rs:a_profile_element_is_one_place`
+`crates/imferno-core/src/mxf/ttml_imsc.rs:content_profiles_in_the_all_form`
 
 [`IMSC1/ProgressivelyDecodableInvalid`](#IMSC1/ProgressivelyDecodableInvalid): 1 test
 

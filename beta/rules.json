@@ -11289,6 +11289,42 @@
               "code": "IMSC1:1.0:6.11/ContentNotTimed",
               "defaultSeverity": "warn",
               "description": "Text, line breaks and background images ought to be timed by begin and end on their own element or one above it (IMSC 1.0 §6.11); IMSC 1.1 accepts dur in place of end (§7.12.13)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.0:8.4/ImageProfileProhibitedFeature",
+              "defaultSeverity": "error",
+              "description": "An Image Profile document uses none of the text features its feature table prohibits: no tts:color, tts:fontFamily, tts:fontSize, tts:textAlign, tts:padding and the like (IMSC 1.0 §8.4, IMSC 1.1 §6)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.0:6.9/ProfileSignalling",
+              "defaultSeverity": "warn",
+              "description": "A document ought to signal the profile it conforms to: under IMSC 1.0 with ttp:profile on tt (or, for a document that is also EBU-TT-D, with ebuttm:conformsToStandard), and under IMSC 1.1 with ttp:contentProfiles naming exactly one of the Text and Image Profile designators (IMSC 1.0 §6.9, IMSC 1.1 §7.9.1)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.0:6.9/ProfileSignalBothProfiles",
+              "defaultSeverity": "error",
+              "description": "The ttp:profile and ebuttm:conformsToStandard elements of a document never claim both the Image and the Text Profile (IMSC 1.0 §6.9)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.0:6.7.4/AltTextInvalid",
+              "defaultSeverity": "error",
+              "description": "An ittm:altText element holds text only, sits directly in a metadata element, and carries no attributes but xml:id, xml:lang, xml:space and attributes of foreign namespaces (IMSC 1.0 §6.7.4, IMSC 1.1 §7.8.4)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.0:8.3/BackgroundImageAltTextMissing",
+              "defaultSeverity": "warn",
+              "description": "In the Image Profile, a div showing an image with smpte:backgroundImage ought to hold a metadata element with an ittm:altText that gives the image as text (IMSC 1.0 §8.3, IMSC 1.1 §9.4.5.1)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.0:6.7.2/NotProgressivelyDecodable",
+              "defaultSeverity": "error",
+              "description": "A document whose tt element says ittp:progressivelyDecodable=\"true\" has no timing in head or below p, and no element in it refers to one further on (IMSC 1.0 §6.7.2, IMSC 1.1 §7.8.2)."
             }
           ],
           "title": "1.0"
@@ -11462,6 +11498,78 @@
               "code": "IMSC1:1.1:7.12.13/ContentNotTimed",
               "defaultSeverity": "warn",
               "description": "Text, line breaks and background images ought to be timed by begin and end on their own element or one above it (IMSC 1.0 §6.11); IMSC 1.1 accepts dur in place of end (§7.12.13)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.1:6/ImageProfileProhibitedFeature",
+              "defaultSeverity": "error",
+              "description": "An Image Profile document uses none of the text features its feature table prohibits: no tts:color, tts:fontFamily, tts:fontSize, tts:textAlign, tts:padding and the like (IMSC 1.0 §8.4, IMSC 1.1 §6)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.1:7.9.1/ProfileSignalling",
+              "defaultSeverity": "warn",
+              "description": "A document ought to signal the profile it conforms to: under IMSC 1.0 with ttp:profile on tt (or, for a document that is also EBU-TT-D, with ebuttm:conformsToStandard), and under IMSC 1.1 with ttp:contentProfiles naming exactly one of the Text and Image Profile designators (IMSC 1.0 §6.9, IMSC 1.1 §7.9.1)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.1:7.8.4/AltTextInvalid",
+              "defaultSeverity": "error",
+              "description": "An ittm:altText element holds text only, sits directly in a metadata element, and carries no attributes but xml:id, xml:lang, xml:space and attributes of foreign namespaces (IMSC 1.0 §6.7.4, IMSC 1.1 §7.8.4)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.1:7.12.2/AltTextWithAltTextItem",
+              "defaultSeverity": "error",
+              "description": "A document gives text alternatives either with ittm:altText elements or with altText named metadata items, never both (IMSC 1.1 §7.12.2, which the clause after it repeats from the other side)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.1:9.4.5.1/BackgroundImageAltTextMissing",
+              "defaultSeverity": "warn",
+              "description": "In the Image Profile, a div showing an image with smpte:backgroundImage ought to hold a metadata element with an ittm:altText that gives the image as text (IMSC 1.0 §8.3, IMSC 1.1 §9.4.5.1)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.1:9.4.4/ImageAltTextMissing",
+              "defaultSeverity": "warn",
+              "description": "In the IMSC 1.1 Image Profile, a div holding an image element ought to hold a metadata element with an altText named metadata item that gives the image as text (§9.4.4)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.1:9.4.4/ImageElementParent",
+              "defaultSeverity": "error",
+              "description": "In the IMSC 1.1 Image Profile, an image element is presented only, as the child of a div (§9.4.4)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.1:9.4.4/ImageElementMultiple",
+              "defaultSeverity": "error",
+              "description": "In the IMSC 1.1 Image Profile, a div holds at most one image element (§9.4.4)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.1:9.4.4/ImageElementMissingSrc",
+              "defaultSeverity": "error",
+              "description": "In the IMSC 1.1 Image Profile, every image element has a src attribute (§9.4.4)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.1:9.4.4/ImageElementMissingType",
+              "defaultSeverity": "error",
+              "description": "In the IMSC 1.1 Image Profile, every image element has a type attribute (§9.4.4)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.1:9.4.5.1/BackgroundImageWithImage",
+              "defaultSeverity": "error",
+              "description": "In the IMSC 1.1 Image Profile, a div that shows an image with smpte:backgroundImage holds no image element at any depth (§9.4.5.1)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.1:7.8.2/NotProgressivelyDecodable",
+              "defaultSeverity": "error",
+              "description": "A document whose tt element says ittp:progressivelyDecodable=\"true\" has no timing in head or below p, and no element in it refers to one further on (IMSC 1.0 §6.7.2, IMSC 1.1 §7.8.2)."
             }
           ],
           "title": "1.1"

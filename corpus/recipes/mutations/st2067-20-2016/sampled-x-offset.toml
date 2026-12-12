@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "sampled-x-offset"
 case = "mutations/st2067-20-2016/sampled-x-offset"
 seed = 2

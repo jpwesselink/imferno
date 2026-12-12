@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "anc-packet-sample-count"
 case = "mutations/st436-1-2013/anc-packet-sample-count"
 seed = 34

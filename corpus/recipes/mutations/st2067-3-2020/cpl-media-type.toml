@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "cpl-media-type"
 case = "mutations/st2067-3-2020/cpl-media-type"
 seed = 5

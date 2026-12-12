@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "reference-image-edit-rate-missing"
 case = "mutations/st2067-2-2020/reference-image-edit-rate-missing"
 seed = 5

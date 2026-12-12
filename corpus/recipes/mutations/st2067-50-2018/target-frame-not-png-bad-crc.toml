@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "target-frame-not-png-bad-crc"
 case = "mutations/st2067-50-2018/target-frame-not-png-bad-crc"
 seed = 20

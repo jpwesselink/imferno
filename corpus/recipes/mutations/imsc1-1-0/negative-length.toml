@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "negative-length"
 case = "mutations/imsc1-1-0/negative-length"
 seed = 2

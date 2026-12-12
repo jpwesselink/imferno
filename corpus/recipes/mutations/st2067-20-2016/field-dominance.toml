@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "field-dominance"
 case = "mutations/st2067-20-2016/field-dominance"
 seed = 2

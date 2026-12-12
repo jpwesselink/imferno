@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "klv-not-contiguous"
 case = "mutations/st377-1-2011/klv-not-contiguous"
 seed = 5

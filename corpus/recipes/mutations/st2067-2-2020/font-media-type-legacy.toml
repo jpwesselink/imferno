@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "font-media-type-legacy"
 case = "mutations/st2067-2-2020/font-media-type-legacy"
 seed = 5

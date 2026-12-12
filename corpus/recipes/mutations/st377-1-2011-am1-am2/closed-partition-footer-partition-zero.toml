@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "closed-partition-footer-partition-zero"
 case = "mutations/st377-1-2011-am1-am2/closed-partition-footer-partition-zero"
 seed = 1

@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "pixel-value-out-of-range"
 case = "mutations/st2067-102-2014/pixel-value-out-of-range"
 seed = 12

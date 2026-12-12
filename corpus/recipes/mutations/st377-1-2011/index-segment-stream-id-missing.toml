@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "index-segment-stream-id-missing"
 case = "mutations/st377-1-2011/index-segment-stream-id-missing"
 seed = 5

@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "quantization-bits-invalid"
 case = "mutations/st2067-201-2026/quantization-bits-invalid"
 seed = 16

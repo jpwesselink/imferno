@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "image-profile-negative-length"
 case = "mutations/imsc1-1-1/image-profile-negative-length"
 seed = 5

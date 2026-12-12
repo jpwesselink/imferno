@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "aspect-ratio-invalid"
 case = "mutations/imsc1-1-0/aspect-ratio-invalid"
 seed = 2

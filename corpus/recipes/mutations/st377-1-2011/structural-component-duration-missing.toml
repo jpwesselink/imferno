@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "structural-component-duration-missing"
 case = "mutations/st377-1-2011/structural-component-duration-missing"
 seed = 5

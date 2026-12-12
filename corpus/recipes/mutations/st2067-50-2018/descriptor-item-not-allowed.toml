@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "descriptor-item-not-allowed"
 case = "mutations/st2067-50-2018/descriptor-item-not-allowed"
 seed = 20

@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "material-package-descriptor"
 case = "mutations/st377-1-2011/material-package-descriptor"
 seed = 5

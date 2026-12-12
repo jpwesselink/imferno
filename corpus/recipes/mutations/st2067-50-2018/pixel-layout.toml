@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "pixel-layout"
 case = "mutations/st2067-50-2018/pixel-layout"
 seed = 20

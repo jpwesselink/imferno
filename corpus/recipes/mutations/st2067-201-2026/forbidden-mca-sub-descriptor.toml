@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "forbidden-mca-sub-descriptor"
 case = "mutations/st2067-201-2026/forbidden-mca-sub-descriptor"
 seed = 16

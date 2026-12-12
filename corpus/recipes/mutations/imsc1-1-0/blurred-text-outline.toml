@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "blurred-text-outline"
 case = "mutations/imsc1-1-0/blurred-text-outline"
 seed = 2

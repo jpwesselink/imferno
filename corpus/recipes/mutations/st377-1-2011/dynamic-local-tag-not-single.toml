@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "dynamic-local-tag-not-single"
 case = "mutations/st377-1-2011/dynamic-local-tag-not-single"
 seed = 5

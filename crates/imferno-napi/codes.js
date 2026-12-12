@@ -905,6 +905,13 @@ const codes = {
     ImageElementMissingType: "IMSC1/ImageElementMissingType",
     BackgroundImageWithImage: "IMSC1/BackgroundImageWithImage",
     NotProgressivelyDecodable: "IMSC1/NotProgressivelyDecodable",
+    RegionOutsideRootContainer: "IMSC1/RegionOutsideRootContainer",
+    LineHeightNormal: "IMSC1/LineHeightNormal",
+    ParagraphLineHeight: "IMSC1/ParagraphLineHeight",
+    TextOutlineTooThick: "IMSC1/TextOutlineTooThick",
+    RubyAlignValue: "IMSC1/RubyAlignValue",
+    BackgroundImageSize: "IMSC1/BackgroundImageSize",
+    ImageElementExtent: "IMSC1/ImageElementExtent",
   },
   XSD: {
     ElementMissing: "XSD/ElementMissing",

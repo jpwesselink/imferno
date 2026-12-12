@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "static-local-tag-mismatch"
 case = "mutations/st377-1-2011/static-local-tag-mismatch"
 seed = 5

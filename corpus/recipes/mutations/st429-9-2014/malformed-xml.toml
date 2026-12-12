@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "malformed-xml"
 case = "mutations/st429-9-2014/malformed-xml"
 seed = 5

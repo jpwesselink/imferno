@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "bitstream-bit-depth-not24"
 case = "mutations/st2067-201-2026/bitstream-bit-depth-not24"
 seed = 16

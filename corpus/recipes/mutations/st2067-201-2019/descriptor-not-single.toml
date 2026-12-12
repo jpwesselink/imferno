@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "descriptor-not-single"
 case = "mutations/st2067-201-2019/descriptor-not-single"
 seed = 17

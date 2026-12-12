@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "sampling422"
 case = "mutations/st2067-20-2016/sampling422"
 seed = 2

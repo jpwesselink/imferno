@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "background-image-alt-text-missing"
 case = "mutations/imsc1-1-0/background-image-alt-text-missing"
 seed = 2

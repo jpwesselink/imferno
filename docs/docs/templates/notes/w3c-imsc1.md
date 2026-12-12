@@ -30,12 +30,24 @@ times (IMSC 1.0), text or images with no timing on themselves or above them,
 images with no text alternative, and profile signalling that IMSC recommends
 against or that names another profile than the descriptor (ttp:profile and
 ebuttm:conformsToStandard under IMSC 1.0, ttp:contentProfiles under IMSC 1.1).
+With styles resolved as TTML1 (IMSC 1.0) or TTML2 (IMSC 1.1) resolves them,
+through referenced, nested and inherited styles and the region the content
+is flowed into: a region that reaches outside the root container; in a Text
+Profile document a span whose text outline is thicker than a tenth of its
+font size, (IMSC 1.1) ruby aligned other than center or spaceAround, and, as
+warnings, a paragraph whose line height is left to the initial value (IMSC
+1.0) or is normal (IMSC 1.1) and (IMSC 1.0) a tts:lineHeight of normal; in an
+Image Profile document a background image that is not the size of the px
+extent of its region and (IMSC 1.1) an image element without a tts:extent,
+or with one that is not that of its region or the size of its image.
 The profile is the one the Timed Text Descriptor
 names. As ST 2067-2 §5.4.2 requires it, reported under ST 2067-2: the
 parameter attributes these profiles prohibit (clock mode, drop mode, marker
 mode, pixel aspect ratio, sub-frame rate, a time base other than media),
 ttp:frameRate, ttp:tickRate and the root tts:extent where the document needs
 them, and no text in a document whose descriptor names an Image Profile. Not
-checked: inherited and computed styles, most of the TTML2 features IMSC 1.1
-leaves out, region geometry, the order of intermediate synchronic documents
-and the Hypothetical Render Model, which need a full IMSC validator.
+checked: the styles a set element gives for part of the time, most of the
+TTML2 features IMSC 1.1 leaves out, overlapping regions, the number of
+regions shown at once and the order of intermediate synchronic documents,
+which need the intermediate synchronic documents, and the Hypothetical
+Render Model.

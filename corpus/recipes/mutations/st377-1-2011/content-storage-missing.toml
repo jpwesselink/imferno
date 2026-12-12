@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "content-storage-missing"
 case = "mutations/st377-1-2011/content-storage-missing"
 seed = 5

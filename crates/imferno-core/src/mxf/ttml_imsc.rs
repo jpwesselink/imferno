@@ -19,23 +19,25 @@ use crate::catalogue::imsc1::{self, Imsc1Edition};
 use crate::catalogue::st2067_2::St2067_2Edition;
 use crate::diagnostics::rule::Rule;
 use crate::mxf::audio_mca::extract_field;
+pub use crate::mxf::ttml_style::ImageSize;
+use crate::mxf::ttml_style::Layout;
 
-const TT_NS: &str = "http://www.w3.org/ns/ttml";
-const TTS_NS: &str = "http://www.w3.org/ns/ttml#styling";
-const TTP_NS: &str = "http://www.w3.org/ns/ttml#parameter";
+pub(crate) const TT_NS: &str = "http://www.w3.org/ns/ttml";
+pub(crate) const TTS_NS: &str = "http://www.w3.org/ns/ttml#styling";
+pub(crate) const TTP_NS: &str = "http://www.w3.org/ns/ttml#parameter";
 /// IMSC 1.0 §6.3, IMSC 1.1 §7.3.
 const ITTS_NS: &str = "http://www.w3.org/ns/ttml/profile/imsc1#styling";
 const ITTP_NS: &str = "http://www.w3.org/ns/ttml/profile/imsc1#parameter";
 const EBUTTS_NS: &str = "urn:ebu:tt:style";
 /// The SMPTE-TT Extension namespace as IMSC 1.0 §6.3 and IMSC 1.1 §7.3
 /// name it, and ST 2052-1:2010 Table 3 defines it.
-const SMPTE_NS: &str = "http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt";
+pub(crate) const SMPTE_NS: &str = "http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt";
 const TTM_NS: &str = "http://www.w3.org/ns/ttml#metadata";
 /// IMSC 1.0 §6.3, IMSC 1.1 §7.3.
 const ITTM_NS: &str = "http://www.w3.org/ns/ttml/profile/imsc1#metadata";
 /// The namespace of ebuttm:conformsToStandard (EBU-TT Part M).
 const EBUTTM_NS: &str = "urn:ebu:tt:metadata";
-const XML_NS: &str = "http://www.w3.org/XML/1998/namespace";
+pub(crate) const XML_NS: &str = "http://www.w3.org/XML/1998/namespace";
 
 /// The profile designators (IMSC 1.0 §7.1 and §8.1, IMSC 1.1 §8.1 and §9.1).
 const TEXT_1_0: &str = "http://www.w3.org/ns/ttml/profile/imsc1/text";
@@ -221,13 +223,13 @@ fn ed_label(ed: Imsc1Edition) -> &'static str {
 /// Up to [`MAX_PLACES`] places (byte offset of the element, what is there)
 /// and how many there are in all.
 #[derive(Debug, Default)]
-struct Places {
-    shown: Vec<(usize, String)>,
-    total: usize,
+pub(crate) struct Places {
+    pub(crate) shown: Vec<(usize, String)>,
+    pub(crate) total: usize,
 }
 
 impl Places {
-    fn add(&mut self, at: usize, what: impl FnOnce() -> String) {
+    pub(crate) fn add(&mut self, at: usize, what: impl FnOnce() -> String) {
         self.total += 1;
         if self.shown.len() < MAX_PLACES {
             self.shown.push((at, what()));
@@ -347,6 +349,8 @@ pub struct Scan {
     /// yet (with where and what refers to them).
     ids: HashSet<String>,
     pending: HashMap<String, (usize, String)>,
+    /// Computed style values and region geometry.
+    layout: Layout,
 }
 
 impl Scan {
@@ -381,6 +385,7 @@ impl Scan {
             not_progressive_why: [false; 3],
             ids: HashSet::new(),
             pending: HashMap::new(),
+            layout: Layout::new(ed, profile),
         }
     }
 
@@ -403,6 +408,7 @@ impl Scan {
     /// An element starts at byte offset `at`. `ns` is its namespace
     /// (empty for none), `empty` whether it has no content (`<x/>`).
     pub fn start(&mut self, at: usize, ns: &str, local: &str, attrs: &[Attr], empty: bool) {
+        self.layout.start(at, ns, local, attrs);
         let tt = ns == TT_NS;
         let root = self.stack.is_empty();
         let label = || element_label(ns, local, attrs);
@@ -658,6 +664,7 @@ impl Scan {
 
     /// The current element ends.
     pub fn end(&mut self) {
+        self.layout.end();
         let Some(f) = self.stack.pop() else {
             return;
         };
@@ -989,6 +996,12 @@ impl Scan {
         }
     }
 
+    /// The sizes the images the document shows should have, for the
+    /// checks of the image resources; the other findings are dropped.
+    pub fn finish_images(self) -> Vec<ImageSize> {
+        self.layout.finish().1
+    }
+
     /// The findings, in a fixed order.
     pub fn finish(mut self) -> Vec<Finding> {
         let ed = self.ed;
@@ -1087,6 +1100,7 @@ impl Scan {
                 total: places.total,
             });
         }
+        out.extend(self.layout.finish().0);
         out
     }
 
@@ -1655,7 +1669,7 @@ impl<'a> Length<'a> {
 
 /// The parts of a style value: split at white space, commas and
 /// semicolons outside parentheses.
-fn parts(value: &str) -> Vec<&str> {
+pub(crate) fn parts(value: &str) -> Vec<&str> {
     let mut out = Vec::new();
     let mut depth = 0usize;
     let mut start: Option<usize> = None;
@@ -1818,7 +1832,7 @@ fn time_syntax(value: &str) -> Option<TimeSyntax> {
 
 /// The prefix-free name of an attribute: the usual prefix of its
 /// namespace, then the local name.
-fn qname(ns: &str, local: &str) -> String {
+pub(crate) fn qname(ns: &str, local: &str) -> String {
     let prefix = match ns {
         "" => return local.to_string(),
         TTS_NS => "tts",
@@ -1838,7 +1852,7 @@ fn qname(ns: &str, local: &str) -> String {
 }
 
 /// `<region xml:id="r1">`: the element and its id, if any.
-fn element_label(ns: &str, local: &str, attrs: &[Attr]) -> String {
+pub(crate) fn element_label(ns: &str, local: &str, attrs: &[Attr]) -> String {
     let name = match ns {
         SMPTE_NS => format!("smpte:{local}"),
         _ => local.to_string(),
@@ -1853,7 +1867,7 @@ fn element_label(ns: &str, local: &str, attrs: &[Attr]) -> String {
 }
 
 /// At most [`MAX_VALUE_CHARS`] characters of a value.
-fn clip(v: &str) -> String {
+pub(crate) fn clip(v: &str) -> String {
     let mut out: String = v.chars().take(MAX_VALUE_CHARS).collect();
     if v.chars().nth(MAX_VALUE_CHARS).is_some() {
         out.push('…');

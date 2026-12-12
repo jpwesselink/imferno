@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "mca-link-id-missing"
 case = "mutations/st377-4-2012/mca-link-id-missing"
 seed = 5

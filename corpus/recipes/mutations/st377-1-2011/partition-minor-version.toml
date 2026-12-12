@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "partition-minor-version"
 case = "mutations/st377-1-2011/partition-minor-version"
 seed = 5

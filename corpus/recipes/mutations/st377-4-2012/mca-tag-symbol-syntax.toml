@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "mca-tag-symbol-syntax"
 case = "mutations/st377-4-2012/mca-tag-symbol-syntax"
 seed = 5

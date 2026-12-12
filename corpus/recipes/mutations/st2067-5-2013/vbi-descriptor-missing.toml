@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "vbi-descriptor-missing"
 case = "mutations/st2067-5-2013/vbi-descriptor-missing"
 seed = 43

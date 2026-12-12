@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "random-index-pack-incomplete"
 case = "mutations/st377-1-2011/random-index-pack-incomplete"
 seed = 5

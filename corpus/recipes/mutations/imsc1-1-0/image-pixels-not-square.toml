@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "image-pixels-not-square"
 case = "mutations/imsc1-1-0/image-pixels-not-square"
 seed = 2

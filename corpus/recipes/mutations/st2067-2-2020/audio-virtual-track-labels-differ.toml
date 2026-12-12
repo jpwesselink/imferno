@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "audio-virtual-track-labels-differ"
 case = "mutations/st2067-2-2020/audio-virtual-track-labels-differ"
 seed = 36

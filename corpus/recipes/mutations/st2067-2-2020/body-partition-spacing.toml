@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "body-partition-spacing"
 case = "mutations/st2067-2-2020/body-partition-spacing"
 seed = 5

@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "sampled-width"
 case = "mutations/st2067-20-2016/sampled-width"
 seed = 2

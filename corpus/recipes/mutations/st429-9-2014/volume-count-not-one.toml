@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "volume-count-not-one"
 case = "mutations/st429-9-2014/volume-count-not-one"
 seed = 5

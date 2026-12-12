@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "component-ref-values"
 case = "mutations/st2067-20-2016/component-ref-values"
 seed = 2

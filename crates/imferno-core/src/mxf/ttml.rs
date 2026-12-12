@@ -1590,7 +1590,8 @@ pub fn checks_resource_formats(regxml: &str, spec_ed: St2067_2Edition) -> bool {
     let png = st2067_2::TimedTextImageNotPng.in_edition(spec_ed)
         || st2067_2::TimedTextImageNotSrgb.in_edition(spec_ed)
         || imsc_png(spec_ed).is_some()
-        || imsc_phys(spec_ed).is_some();
+        || imsc_phys(spec_ed).is_some()
+        || imsc_size(spec_ed).is_some();
     let otf = st2067_2::TimedTextFontNotOpenType.in_edition(spec_ed);
     (png || otf)
         && crate::mxf::timed_text::is_timed_text(regxml)
@@ -1626,9 +1627,10 @@ fn bytes_to_read(mime: Option<&str>, png: bool, chunks: bool, otf: bool) -> Opti
 /// (2013, 2016 §5.4.5) image resources are PNG files; (2020 §5.4.5)
 /// image resources are in sRGB; (2020 §5.4.6) font resources are OpenType
 /// font files; (IMSC 1.1 §9.4.5.1) the images the document references,
-/// whose ids `images` holds ([`referenced_image_ids`]), are PNG files;
-/// (IMSC 1.0 §8.3, 1.1 §9.3) their pHYs chunk gives square pixels. Each
-/// Ancillary Resource is found by its EssenceStreamID
+/// whose ids `images` holds ([`referenced_images`]), are PNG files;
+/// (IMSC 1.0 §8.3, 1.1 §9.3) their pHYs chunk gives square pixels; (IMSC
+/// 1.0 §8.3, 1.1 §9.4.4, §9.4.5.1) they have the size in pixels the
+/// document gives them (`images` sizes). Each Ancillary Resource is found by its EssenceStreamID
 /// among the Generic Stream partitions `streams` (BodySID, offset and
 /// length of the resource's bytes; the first partition of a BodySID
 /// counts). `read(i, n)` reads the first `n` bytes of `streams[i]`; only
@@ -1641,7 +1643,7 @@ pub fn check_ancillary_resource_formats(
     regxml: &str,
     streams: &[(u32, u64, u64)],
     read: &mut dyn FnMut(usize, usize) -> Option<Vec<u8>>,
-    images: Option<&BTreeSet<String>>,
+    images: Option<&DocumentImages>,
     path: &Path,
     spec_ed: St2067_2Edition,
 ) -> Vec<ValidationIssue> {
@@ -1653,7 +1655,27 @@ pub fn check_ancillary_resource_formats(
     let otf = st2067_2::TimedTextFontNotOpenType.in_edition(spec_ed);
     let srgb = st2067_2::TimedTextImageNotSrgb.in_edition(spec_ed);
     let (imsc_png, imsc_phys) = (imsc_png(spec_ed), imsc_phys(spec_ed));
-    let referenced = |id: &str| images.is_some_and(|ids| ids.contains(id));
+    let referenced = |id: &str| images.is_some_and(|d| d.ids.contains(id));
+    // The sizes the document gives each image (IMSC 1.0 §8.3, 1.1 §9.4.4,
+    // §9.4.5.1), by AncillaryResourceID.
+    let imsc_size = imsc_size(spec_ed);
+    let mut sizes: std::collections::HashMap<&str, Vec<&ImageSizeCheck>> =
+        std::collections::HashMap::new();
+    if let (Some(ed), Some(d)) = (imsc_size, images) {
+        for c in &d.sizes {
+            let rule: &crate::diagnostics::rule::Rule<imsc1::Imsc1Edition> = if c.element {
+                &imsc1::ImageElementExtent
+            } else {
+                &imsc1::BackgroundImageSize
+            };
+            if rule.in_edition(ed) {
+                sizes.entry(c.id.as_str()).or_default().push(c);
+            }
+        }
+    }
+    // Per rule (smpte:backgroundImage, image element): up to MAX_PLACES
+    // mismatches, how many in all, and where the first is.
+    let mut wrong_size: [(Vec<String>, usize, Option<u64>); 2] = Default::default();
     let mut imsc_not_png: Vec<String> = Vec::new();
     let mut not_square: Vec<String> = Vec::new();
     let (mut imsc_png_at, mut phys_at) = (None, None);
@@ -1668,10 +1690,11 @@ pub fn check_ancillary_resource_formats(
     let (mut png_at, mut otf_at, mut srgb_at) = (None, None, None);
     for (id, mime, sid) in ancillary_resource_streams(regxml) {
         let imsc_image = referenced(&id);
+        let expected = sizes.get(id.as_str());
         let Some(want) = bytes_to_read(
             mime.as_deref(),
             png || (imsc_png.is_some() && imsc_image),
-            srgb || (imsc_phys.is_some() && imsc_image),
+            srgb || (imsc_phys.is_some() && imsc_image) || expected.is_some(),
             otf,
         ) else {
             continue;
@@ -1718,6 +1741,23 @@ pub fn check_ancillary_resource_formats(
                     if let Some(why) = png_not_srgb(head) {
                         srgb_at.get_or_insert(*at);
                         not_srgb.push(format!("urn:uuid:{id}: {why}"));
+                    }
+                }
+                if let (Some(expected), Some((w, h))) = (expected, png_size(head)) {
+                    for c in expected {
+                        if (c.width - f64::from(w)).abs() > 1e-6
+                            || (c.height - f64::from(h)).abs() > 1e-6
+                        {
+                            let (shown, total, first) = &mut wrong_size[usize::from(c.element)];
+                            first.get_or_insert(*at);
+                            *total += 1;
+                            if shown.len() < ttml_imsc::MAX_PLACES {
+                                shown.push(format!(
+                                    "urn:uuid:{id} is {w} by {h} pixels; {}",
+                                    c.place
+                                ));
+                            }
+                        }
                     }
                 }
                 if imsc_phys.is_some() && signature && referenced(&id) {
@@ -1825,6 +1865,48 @@ pub fn check_ancillary_resource_formats(
             .with_location(at(imsc_png_at)),
         );
     }
+    if let Some(ed) = imsc_size {
+        let [background, element] = wrong_size;
+        for (rule, (found, total, first), one, many) in [
+            (
+                &imsc1::BackgroundImageSize,
+                background,
+                "An image the timed text document shows with smpte:backgroundImage is not the size of its region.",
+                "images the timed text document shows with smpte:backgroundImage are not the size of their region.",
+            ),
+            (
+                &imsc1::ImageElementExtent,
+                element,
+                "An image the timed text document shows is not the size its image element gives in tts:extent.",
+                "images the timed text document shows are not the size their image element gives in tts:extent.",
+            ),
+        ] {
+            if found.is_empty() || !rule.in_edition(ed) {
+                continue;
+            }
+            issues.push(
+                ValidationIssue::from_rule(
+                    rule,
+                    ed,
+                    match total {
+                        1 => one.to_string(),
+                        n => format!("{n} {many}"),
+                    },
+                )
+                .with_detail(format!(
+                    "MXF {}: image/png Ancillary Resource {}{}",
+                    path.display(),
+                    found.join(" | "),
+                    if total > found.len() {
+                        format!(" (and {} more; {total} in all)", total - found.len())
+                    } else {
+                        String::new()
+                    }
+                ))
+                .with_location(at(first)),
+            );
+        }
+    }
     if let (Some(ed), false) = (imsc_phys, not_square.is_empty()) {
         issues.push(
             ValidationIssue::from_rule(
@@ -1874,21 +1956,91 @@ fn png_pixels_not_square(head: &[u8]) -> Option<String> {
     None
 }
 
-/// The AncillaryResourceIDs of the images `doc` references with
-/// smpte:backgroundImage, or (2020) with the src of an image element (the
-/// Type 5 UUIDs of their URIs, ST 2067-2 §5.4.5), for the IMSC checks of
-/// [`check_ancillary_resource_formats`]; `None` when the document is not
-/// UTF-8 or not well-formed, or the edition applies no IMSC image check.
-pub fn referenced_image_ids(doc: &[u8], spec_ed: St2067_2Edition) -> Option<BTreeSet<String>> {
-    imsc_png(spec_ed).or(imsc_phys(spec_ed))?;
+/// The width and height IHDR gives, when `head` starts with the PNG
+/// signature and an IHDR chunk (ISO/IEC 15948 §11.2.2).
+fn png_size(head: &[u8]) -> Option<(u32, u32)> {
+    if !head.starts_with(&PNG_SIGNATURE) || head.get(12..16)? != b"IHDR" {
+        return None;
+    }
+    let d = head.get(16..24)?;
+    Some((
+        u32::from_be_bytes([d[0], d[1], d[2], d[3]]),
+        u32::from_be_bytes([d[4], d[5], d[6], d[7]]),
+    ))
+}
+
+/// The images a document shows: the AncillaryResourceIDs of those it
+/// references, and the size in pixels the document gives some of them.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct DocumentImages {
+    pub ids: BTreeSet<String>,
+    pub sizes: Vec<ImageSizeCheck>,
+}
+
+/// The size in pixels the document gives an image: the px tts:extent of
+/// the region a div with smpte:backgroundImage is presented in (IMSC 1.0
+/// §8.3, 1.1 §9.4.5.1), or the tts:extent of an image element (1.1 §9.4.4).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ImageSizeCheck {
+    /// The AncillaryResourceID of the image.
+    pub id: String,
+    /// An image element, else smpte:backgroundImage.
+    pub element: bool,
+    pub width: f64,
+    pub height: f64,
+    /// Where in the document, and what gives the size.
+    pub place: String,
+}
+
+/// The images `doc` shows and the sizes it gives them, for the IMSC
+/// checks of [`check_ancillary_resource_formats`]: the AncillaryResourceIDs
+/// of the images it references with smpte:backgroundImage, or (2020) with
+/// the src of an image element (the Type 5 UUIDs of their URIs, ST 2067-2
+/// §5.4.5), and, when the Timed Text Descriptor in `regxml` names the
+/// Image Profile, the sizes it gives them. `None` when the document is not UTF-8 or not
+/// well-formed, or the edition applies no IMSC image check.
+pub fn referenced_images(
+    doc: &[u8],
+    regxml: &str,
+    spec_ed: St2067_2Edition,
+) -> Option<DocumentImages> {
+    imsc_png(spec_ed)
+        .or(imsc_phys(spec_ed))
+        .or(imsc_size(spec_ed))?;
     let text = std::str::from_utf8(doc).ok()?;
-    let d = read_document(text.strip_prefix('\u{feff}').unwrap_or(text), spec_ed, None).ok()?;
-    Some(
-        d.images
-            .iter()
-            .map(|uri| type5(&NAMESPACE_URL, uri))
-            .collect(),
-    )
+    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
+    // Only the Image Profile gives images sizes to check: the full IMSC
+    // scan is not run for any other.
+    let image_profile = ttml_imsc::profile(regxml, spec_ed) == Some(ttml_imsc::Profile::Image);
+    let scan = imsc_size(spec_ed)
+        .filter(|_| image_profile)
+        .map(|ed| ttml_imsc::Scan::new(ed, Some(ttml_imsc::Profile::Image)));
+    let d = read_document(text, spec_ed, scan).ok()?;
+    let ids = d
+        .images
+        .iter()
+        .map(|uri| type5(&NAMESPACE_URL, uri))
+        .collect();
+    let found = d.imsc.map(|s| s.finish_images()).unwrap_or_default();
+    let offsets: Vec<usize> = found.iter().map(|i| i.at).collect();
+    let places = ttml_imsc::line_columns(text, &offsets);
+    let sizes = found
+        .into_iter()
+        .map(|i| ImageSizeCheck {
+            id: type5(&NAMESPACE_URL, &i.uri),
+            element: i.element,
+            width: i.width,
+            height: i.height,
+            place: format!(
+                "{}: {} gives {} by {}",
+                places.get(&i.at).cloned().unwrap_or_default(),
+                i.what,
+                i.width,
+                i.height
+            ),
+        })
+        .collect();
+    Some(DocumentImages { ids, sizes })
 }
 
 /// The IMSC edition in which the images a document references are
@@ -1896,6 +2048,15 @@ pub fn referenced_image_ids(doc: &[u8], spec_ed: St2067_2Edition) -> Option<BTre
 /// TimedTextImageNotPng reports it).
 fn imsc_png(spec_ed: St2067_2Edition) -> Option<imsc1::Imsc1Edition> {
     imsc1::edition_for(spec_ed).filter(|e| imsc1::ImageNotPng.in_edition(*e))
+}
+
+/// The IMSC edition in which the size of the images a document shows is
+/// compared with the size the document gives them (IMSC 1.0 §8.3, 1.1
+/// §9.4.4, §9.4.5.1).
+fn imsc_size(spec_ed: St2067_2Edition) -> Option<imsc1::Imsc1Edition> {
+    imsc1::edition_for(spec_ed).filter(|e| {
+        imsc1::BackgroundImageSize.in_edition(*e) || imsc1::ImageElementExtent.in_edition(*e)
+    })
 }
 
 /// The IMSC edition in which the pHYs chunk of the images a document
@@ -1932,11 +2093,15 @@ mod tests {
             .iter()
             .map(|(sid, at, b)| (*sid, *at, b.len() as u64))
             .collect();
+        let images = images.map(|ids| DocumentImages {
+            ids: ids.clone(),
+            sizes: Vec::new(),
+        });
         check_ancillary_resource_formats(
             x,
             &meta,
             &mut |i, n| Some(streams[i].2[..n].to_vec()),
-            images,
+            images.as_ref(),
             path,
             ed,
         )
@@ -2999,12 +3164,12 @@ mod tests {
         );
         let a: BTreeSet<String> = [type5(&NAMESPACE_URL, "a.png")].into();
         assert_eq!(
-            referenced_image_ids(d.as_bytes(), St2067_2Edition::V2020),
+            referenced_images(d.as_bytes(), "", St2067_2Edition::V2020).map(|d| d.ids),
             Some(a)
         );
         // TTML1 has no image element.
         assert_eq!(
-            referenced_image_ids(d.as_bytes(), St2067_2Edition::V2016),
+            referenced_images(d.as_bytes(), "", St2067_2Edition::V2016).map(|d| d.ids),
             Some(BTreeSet::new())
         );
         // ST 2067-2 §5.4.5 asks for its Ancillary Resource too.
@@ -3091,14 +3256,98 @@ mod tests {
             r##"<div smpte:backgroundImage="a.png"/><div smpte:backgroundImage="#embedded"/>"##,
         );
         assert_eq!(
-            referenced_image_ids(d.as_bytes(), St2067_2Edition::V2020),
+            referenced_images(d.as_bytes(), "", St2067_2Edition::V2020).map(|d| d.ids),
             Some(shown.clone())
         );
-        assert_eq!(referenced_image_ids(d.as_bytes(), v2013), None);
         assert_eq!(
-            referenced_image_ids(b"<tt><p></tt>", St2067_2Edition::V2020),
+            referenced_images(d.as_bytes(), "", v2013).map(|d| d.ids),
             None
         );
+        assert_eq!(
+            referenced_images(b"<tt><p></tt>", "", St2067_2Edition::V2020).map(|d| d.ids),
+            None
+        );
+    }
+
+    /// covers: IMSC1:1.0:8.3/BackgroundImageSize, IMSC1:1.1:9.4.5.1/BackgroundImageSize, IMSC1:1.1:9.4.4/ImageElementExtent
+    #[test]
+    fn images_have_the_size_the_document_gives_them() {
+        let img = type5(&NAMESPACE_URL, "a.png");
+        let path = Path::new("/tt.mxf");
+        // A 1 by 1 PNG.
+        let streams = [(16, 0, png_with(&[]))];
+        let meta: Vec<(u32, u64, u64)> = vec![(16, 0, streams[0].2.len() as u64)];
+        let check = |designator: &str, layout: &str, body: &str, ed| {
+            let x = regxml_with_streams(&[(&img, "image/png")]).replace(
+                "</ns1:DCTimedTextDescriptor>",
+                &format!(
+                    "<ns2:NamespaceURI>{designator}</ns2:NamespaceURI></ns1:DCTimedTextDescriptor>"
+                ),
+            );
+            let d = attrs_doc(r#"tts:extent="640px 480px""#, layout, body);
+            let images = referenced_images(d.as_bytes(), &x, ed);
+            check_ancillary_resource_formats(
+                &x,
+                &meta,
+                &mut |i, n| Some(streams[i].2[..n].to_vec()),
+                images.as_ref(),
+                path,
+                ed,
+            )
+            .into_iter()
+            .map(|i| (i.code, i.detail.unwrap_or_default()))
+            .collect::<Vec<_>>()
+        };
+        let region = |e: &str| format!(r#"<region xml:id="r1" tts:extent="{e}"/>"#);
+        let div = r#"<div region="r1" smpte:backgroundImage="a.png"/>"#;
+        use St2067_2Edition::{V2013, V2016, V2020};
+        for (ed, designator, code) in [
+            (V2016, IMAGE_1_0, "IMSC1:1.0:8.3/BackgroundImageSize"),
+            (V2020, IMAGE_1_1, "IMSC1:1.1:9.4.5.1/BackgroundImageSize"),
+        ] {
+            let found = check(designator, &region("2px 1px"), div, ed);
+            assert_eq!(found.len(), 1, "{found:?}");
+            assert_eq!(found[0].0, code);
+            assert!(found[0].1.contains("is 1 by 1 pixels"), "{}", found[0].1);
+            assert!(found[0].1.contains("gives 2 by 1"), "{}", found[0].1);
+            assert!(check(designator, &region("1px 1px"), div, ed).is_empty());
+            // Not in px: not compared (ImageProfileRegionExtent).
+            assert!(check(designator, &region("10% 10%"), div, ed).is_empty());
+            // Only under the Image Profile.
+            let text = designator.replace("/image", "/text");
+            assert!(check(&text, &region("2px 1px"), div, ed).is_empty());
+        }
+        assert!(check(IMAGE_1_0, &region("2px 1px"), div, V2013).is_empty());
+        // Many mismatches: the first few shown, the rest counted.
+        let many = div.repeat(8);
+        let found = check(IMAGE_1_0, &region("2px 1px"), &many, V2016);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert_eq!(
+            found[0].1.matches("is 1 by 1 pixels").count(),
+            ttml_imsc::MAX_PLACES
+        );
+        assert!(
+            found[0].1.ends_with("(and 3 more; 8 in all)"),
+            "{}",
+            found[0].1
+        );
+        // The image element (1.1).
+        let image = |e: &str| {
+            format!(
+                r#"<div region="r1"><image src="a.png" type="image/png" tts:extent="{e}"/></div>"#
+            )
+        };
+        let found = check(IMAGE_1_1, &region("3px 1px"), &image("3px 1px"), V2020);
+        let codes: Vec<&str> = found.iter().map(|(c, _)| c.as_str()).collect();
+        assert_eq!(codes, ["IMSC1:1.1:9.4.4/ImageElementExtent"]);
+        assert!(check(IMAGE_1_1, &region("1px 1px"), &image("1px 1px"), V2020).is_empty());
+        // In percentages of the 640 by 480 root container.
+        let pct = image(&format!("{}% {}%", 100.0 / 640.0, 100.0 / 480.0));
+        assert!(check(IMAGE_1_1, &region("1px 1px"), &pct, V2020).is_empty());
+        assert!(checks_resource_formats(
+            &regxml_with_streams(&[(&img, "image/png")]),
+            V2020
+        ));
     }
 
     /// smpte:backgroundImage is read in the SMPTE-TT namespace
@@ -3111,7 +3360,8 @@ mod tests {
                 r#"<tt xmlns="http://www.w3.org/ns/ttml" xmlns:smpte="{ns}" xml:lang="en"><body><div smpte:backgroundImage="a.png"/></body></tt>"#
             )
         };
-        let ids = |d: &str| referenced_image_ids(d.as_bytes(), St2067_2Edition::V2020);
+        let ids =
+            |d: &str| referenced_images(d.as_bytes(), "", St2067_2Edition::V2020).map(|d| d.ids);
         let right = with_ns("http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt");
         assert_eq!(ids(&right).map(|s| s.len()), Some(1));
         let wrong = with_ns("http://www.smpte-ra.org/schemas/2052-1/2010/smpte");
@@ -3144,6 +3394,13 @@ mod tests {
     /// `d` with a ttp:profile naming the IMSC `designator` on tt, as IMSC
     /// 1.0 §6.9 recommends, unless it signals its profile already.
     fn profiled(d: String, designator: &str) -> String {
+        // A Text Profile document sets the line height of its paragraphs
+        // (IMSC 1.0 §7.4, 1.1 §8.4.6), on body unless it does already.
+        let d = if designator.ends_with("/text") && !d.contains("tts:lineHeight") {
+            d.replacen("<body", "<body tts:lineHeight=\"125%\"", 1)
+        } else {
+            d
+        };
         if d.contains("ttp:profile") || !designator.contains("/ns/ttml/profile/imsc1") {
             return d;
         }
@@ -3178,7 +3435,7 @@ mod tests {
         let d = attrs_doc(
             r#"ittp:aspectRatio="16 9" ittp:progressivelyDecodable="false" ttp:cellResolution="32 15" ttp:profile="http://www.w3.org/ns/ttml/profile/imsc1/text""#,
             r#"<region xml:id="r1" tts:origin="10% 80%" tts:extent="80% 10%" itts:forcedDisplay="true" ebutts:linePadding="0.5c"/>"#,
-            r#"<div><p region="r1" tts:fontSize="80%" tts:textOutline="black 5%" tts:fontFamily="Arial,proportionalSansSerif">x<span>y</span><br/></p></div>"#,
+            r#"<div><p region="r1" tts:fontSize="80%" tts:lineHeight="125%" tts:textOutline="black 5%" tts:fontFamily="Arial,proportionalSansSerif">x<span>y</span><br/></p></div>"#,
         );
         let font = type5(&NAMESPACE_FONT, "Arial");
         for (ed, designator) in [
@@ -3552,7 +3809,9 @@ mod tests {
                 TEXT_1_1,
                 "",
                 "",
-                s(r#"<div><image src="data:image/png;base64,AAAA" type="image/png"/></div>"#),
+                s(
+                    r#"<div><image src="data:image/png;base64,AAAA" type="image/png" tts:extent="1px 1px"/></div>"#,
+                ),
                 &["IMSC1:1.1:6/TextProfileImage"],
             ),
             // The TTML2 image element is not IMSC 1.0 vocabulary.
@@ -3561,7 +3820,7 @@ mod tests {
                 TEXT_1_0,
                 "",
                 "",
-                s(r#"<div><image src="data:," type="image/png"/></div>"#),
+                s(r#"<div><image src="data:," type="image/png" tts:extent="1px 1px"/></div>"#),
                 &[],
             ),
             // Anamorphic font sizes and blurred outlines: the IMSC 1.0 Text
@@ -3804,7 +4063,7 @@ mod tests {
                 IMAGE_1_1,
                 "",
                 "",
-                s(r##"<div><image src="#a" type="image/png"/></div>"##),
+                s(r##"<div><image src="#a" type="image/png" tts:extent="1px 1px"/></div>"##),
                 &["IMSC1:1.1:9.4.4/ImageAltTextMissing"],
             ),
             // The image element in an IMSC 1.1 Image Profile document.
@@ -3812,7 +4071,7 @@ mod tests {
                 V2020,
                 IMAGE_1_1,
                 "",
-                r##"<image src="#a" type="image/png"/>"##,
+                r##"<image src="#a" type="image/png" tts:extent="1px 1px"/>"##,
                 s(r#"<div/>"#),
                 &["IMSC1:1.1:9.4.4/ImageElementParent"],
             ),
@@ -3822,7 +4081,7 @@ mod tests {
                 "",
                 "",
                 s(
-                    r##"<div><metadata><ttm:item name="altText">a</ttm:item></metadata><image src="#a" type="image/png"/><image src="#b" type="image/png"/></div>"##,
+                    r##"<div><metadata><ttm:item name="altText">a</ttm:item></metadata><image src="#a" type="image/png" tts:extent="1px 1px"/><image src="#b" type="image/png" tts:extent="1px 1px"/></div>"##,
                 ),
                 &["IMSC1:1.1:9.4.4/ImageElementMultiple"],
             ),
@@ -3832,7 +4091,7 @@ mod tests {
                 "",
                 "",
                 s(
-                    r##"<div><metadata><ttm:item name="altText">a</ttm:item></metadata><image/></div>"##,
+                    r##"<div><metadata><ttm:item name="altText">a</ttm:item></metadata><image tts:extent="1px 1px"/></div>"##,
                 ),
                 &[
                     "IMSC1:1.1:9.4.4/ImageElementMissingSrc",
@@ -3845,9 +4104,80 @@ mod tests {
                 "",
                 "",
                 s(
-                    r##"<div smpte:backgroundImage="#i"><metadata><ttm:item name="altText">a</ttm:item></metadata><image src="#a" type="image/png"/></div>"##,
+                    r##"<div smpte:backgroundImage="#i"><metadata><ttm:item name="altText">a</ttm:item></metadata><image src="#a" type="image/png" tts:extent="1px 1px"/></div>"##,
                 ),
                 &["IMSC1:1.1:9.4.5.1/BackgroundImageWithImage"],
+            ),
+            // An image element without tts:extent, and one not that of
+            // its region.
+            (
+                V2020,
+                IMAGE_1_1,
+                r#"tts:extent="640px 480px""#,
+                r#"<region xml:id="r1" tts:extent="20px 10px"/>"#,
+                s(
+                    r##"<div region="r1"><metadata><ttm:item name="altText">a</ttm:item></metadata><image src="#a" type="image/png"/></div><div region="r1"><metadata><ttm:item name="altText">a</ttm:item></metadata><image src="#a" type="image/png" tts:extent="21px 10px"/></div><div region="r1"><metadata><ttm:item name="altText">a</ttm:item></metadata><image src="#a" type="image/png" tts:extent="20px 10px"/></div>"##,
+                ),
+                &["IMSC1:1.1:9.4.4/ImageElementExtent"],
+            ),
+            // Computed style values and region geometry.
+            (
+                V2016,
+                TEXT_1_0,
+                "",
+                r#"<region xml:id="r1" tts:origin="50% 80%" tts:extent="60% 10%"/>"#,
+                p(""),
+                &["IMSC1:1.0:6.8.2/RegionOutsideRootContainer"],
+            ),
+            (
+                V2020,
+                TEXT_1_1,
+                "",
+                r#"<region xml:id="r1" tts:position="center" tts:extent="101% 10%"/>"#,
+                p(""),
+                &["IMSC1:1.1:7.12.1.2/RegionOutsideRootContainer"],
+            ),
+            (
+                V2016,
+                TEXT_1_0,
+                "",
+                "",
+                p(r#"tts:lineHeight="normal""#),
+                &["IMSC1:1.0:7.4/LineHeightNormal"],
+            ),
+            (
+                V2020,
+                TEXT_1_1,
+                "",
+                "",
+                p(r#"tts:lineHeight="normal""#),
+                &["IMSC1:1.1:8.4.6/ParagraphLineHeight"],
+            ),
+            (
+                V2016,
+                TEXT_1_0,
+                "",
+                "",
+                s(r#"<div><p><span tts:textOutline="black 20%">x</span></p></div>"#),
+                &["IMSC1:1.0:7.4/TextOutlineTooThick"],
+            ),
+            (
+                V2020,
+                TEXT_1_1,
+                "",
+                "",
+                s(r#"<div><p tts:textOutline="10%"><span tts:fontSize="50%">x</span></p></div>"#),
+                &["IMSC1:1.1:8.4.10/TextOutlineTooThick"],
+            ),
+            (
+                V2020,
+                TEXT_1_1,
+                "",
+                "",
+                s(
+                    r#"<div><p><span tts:ruby="container" tts:rubyAlign="end"><span tts:ruby="base">x</span><span tts:ruby="text">y</span></span></p></div>"#,
+                ),
+                &["IMSC1:1.1:8.4.9/RubyAlignValue"],
             ),
             // Marked progressively decodable: timing in head and below p,
             // and a reference to a later element.
@@ -3904,7 +4234,7 @@ mod tests {
         use St2067_2Edition::V2016;
         let ebu = "urn:ebu:tt:distribution:2014-01";
         let head = |meta: &str| {
-            attrs_doc("", "", r#"<div><p>x</p></div>"#)
+            attrs_doc("", "", r#"<div><p tts:lineHeight="125%">x</p></div>"#)
                 .replace("</metadata>", &format!("{meta}</metadata>"))
         };
         let conforms =
@@ -4029,8 +4359,7 @@ mod tests {
     fn untimed_content_and_mixed_time_syntax_are_warnings() {
         use St2067_2Edition::{V2016, V2020};
         let doc = |body: &str| {
-            profiled(attrs_doc("", "", body), TEXT_1_0)
-                .replace(r#"<body begin="0s" end="10s">"#, "<body>")
+            profiled(attrs_doc("", "", body), TEXT_1_0).replace(r#" begin="0s" end="10s">"#, ">")
         };
         let found = |d: &str, designator: &str, ed| {
             check_timed_text_document(d.as_bytes(), &named(designator), Path::new("/tt.mxf"), ed)

@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "background-image-horizontal-vertical"
 case = "mutations/imsc1-1-0/background-image-horizontal-vertical"
 seed = 2

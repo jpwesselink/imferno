@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "missing-header-metadata"
 case = "mutations/st377-1-2011/missing-header-metadata"
 seed = 5

@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "operational-pattern-marker-bit"
 case = "mutations/st377-1-2011/operational-pattern-marker-bit"
 seed = 5

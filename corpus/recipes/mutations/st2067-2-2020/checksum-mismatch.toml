@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "checksum-mismatch"
 case = "mutations/st2067-2-2020/checksum-mismatch"
 seed = 5

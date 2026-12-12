@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "encrypted-container-label-missing"
 case = "mutations/st429-6-2006/encrypted-container-label-missing"
 seed = 28

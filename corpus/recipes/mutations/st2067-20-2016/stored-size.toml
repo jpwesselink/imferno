@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "stored-size"
 case = "mutations/st2067-20-2016/stored-size"
 seed = 2

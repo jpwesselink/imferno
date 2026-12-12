@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "header-byte-count-mismatch"
 case = "mutations/st377-1-2011/header-byte-count-mismatch"
 seed = 5

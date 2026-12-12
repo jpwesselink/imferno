@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "bed-count-changes"
 case = "mutations/st2067-201-2019/bed-count-changes"
 seed = 17

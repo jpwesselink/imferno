@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "interleaved-essence-containers"
 case = "mutations/st2067-5-2013/interleaved-essence-containers"
 seed = 1

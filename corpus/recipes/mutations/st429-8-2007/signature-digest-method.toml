@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "signature-digest-method"
 case = "mutations/st429-8-2007/signature-digest-method"
 seed = 24

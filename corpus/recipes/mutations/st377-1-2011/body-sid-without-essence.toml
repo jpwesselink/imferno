@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "body-sid-without-essence"
 case = "mutations/st377-1-2011/body-sid-without-essence"
 seed = 5

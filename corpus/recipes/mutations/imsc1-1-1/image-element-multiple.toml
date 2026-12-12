@@ -1,8 +1,8 @@
-format = 6
+format = 7
 name = "image-element-multiple"
 case = "mutations/imsc1-1-1/image-element-multiple"
 seed = 5
-description = 'The App #2E 2020 base package with these changes: in the timed text Track File, the NamespaceURI of the File Descriptor is set to "http://www.w3.org/ns/ttml/profile/imsc1.1/image"; in the essence, "profile/imsc1/text"" is replaced with "profile/imsc1/image""; in the essence, "<body>" is replaced with "<body><div><metadata><ttm:item name="altText">Imferno</ttm:item></metadata><image src="#i1" type="image/png" begin="0f" end="1f"/><image src="#i2" type="image/png" begin="0f" end="1f"/></div><!--"; in the essence, "</div></body>" is replaced with "</div>--></body>". This breaks IMSC1:1.1 §9.4.4 (image element multiple), reported as an error.'
+description = 'The App #2E 2020 base package with these changes: in the timed text Track File, the NamespaceURI of the File Descriptor is set to "http://www.w3.org/ns/ttml/profile/imsc1.1/image"; in the essence, "profile/imsc1/text"" is replaced with "profile/imsc1/image""; in the essence, "<body>" is replaced with "<body><div><metadata><ttm:item name="altText">Imferno</ttm:item></metadata><image tts:extent="1px 1px" src="#i1" type="image/png" begin="0f" end="1f"/><image tts:extent="1px 1px" src="#i2" type="image/png" begin="0f" end="1f"/></div><!--"; in the essence, "</div></body>" is replaced with "</div>--></body>"; in the essence, "ttp:timeBase="media"" is replaced with "ttp:timeBase="media" tts:extent="1920px 1080px"". This breaks IMSC1:1.1 §9.4.4 (image element multiple), reported as an error.'
 expect = "IMSC1:1.1:9.4.4/ImageElementMultiple Error"
 
 [[track_file]]
@@ -31,8 +31,12 @@ value = 'replace:profile/imsc1/text"=>profile/imsc1/image"'
 
 [[mutation]]
 target = "trackfile/timed-text/essence"
-value = 'replace:<body>=><body><div><metadata><ttm:item name="altText">Imferno</ttm:item></metadata><image src="#i1" type="image/png" begin="0f" end="1f"/><image src="#i2" type="image/png" begin="0f" end="1f"/></div><!--'
+value = 'replace:<body>=><body><div><metadata><ttm:item name="altText">Imferno</ttm:item></metadata><image tts:extent="1px 1px" src="#i1" type="image/png" begin="0f" end="1f"/><image tts:extent="1px 1px" src="#i2" type="image/png" begin="0f" end="1f"/></div><!--'
 
 [[mutation]]
 target = "trackfile/timed-text/essence"
 value = "replace:</div></body>=></div>--></body>"
+
+[[mutation]]
+target = "trackfile/timed-text/essence"
+value = 'replace:ttp:timeBase="media"=>ttp:timeBase="media" tts:extent="1920px 1080px"'

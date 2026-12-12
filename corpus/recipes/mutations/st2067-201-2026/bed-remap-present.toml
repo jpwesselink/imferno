@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "bed-remap-present"
 case = "mutations/st2067-201-2026/bed-remap-present"
 seed = 16

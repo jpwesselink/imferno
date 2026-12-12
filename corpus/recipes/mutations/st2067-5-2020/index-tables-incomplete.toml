@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "index-tables-incomplete"
 case = "mutations/st2067-5-2020/index-tables-incomplete"
 seed = 5

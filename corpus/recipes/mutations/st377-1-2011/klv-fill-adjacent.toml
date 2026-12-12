@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "klv-fill-adjacent"
 case = "mutations/st377-1-2011/klv-fill-adjacent"
 seed = 5

@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "profile-signal-both-profiles"
 case = "mutations/imsc1-1-0/profile-signal-both-profiles"
 seed = 2

@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "audio-virtual-track-missing"
 case = "mutations/st2067-2-2016/audio-virtual-track-missing"
 seed = 2

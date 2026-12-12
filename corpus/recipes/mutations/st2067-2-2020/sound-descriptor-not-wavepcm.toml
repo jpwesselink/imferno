@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "sound-descriptor-not-wavepcm"
 case = "mutations/st2067-2-2020/sound-descriptor-not-wavepcm"
 seed = 5

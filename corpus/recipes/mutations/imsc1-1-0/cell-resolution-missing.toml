@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "cell-resolution-missing"
 case = "mutations/imsc1-1-0/cell-resolution-missing"
 seed = 2

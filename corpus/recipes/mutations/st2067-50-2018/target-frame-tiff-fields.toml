@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "target-frame-tiff-fields"
 case = "mutations/st2067-50-2018/target-frame-tiff-fields"
 seed = 20

@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "index-prediction-flags"
 case = "mutations/st377-1-2011/index-prediction-flags"
 seed = 5

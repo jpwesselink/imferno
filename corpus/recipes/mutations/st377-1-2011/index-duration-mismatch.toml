@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "index-duration-mismatch"
 case = "mutations/st377-1-2011/index-duration-mismatch"
 seed = 5

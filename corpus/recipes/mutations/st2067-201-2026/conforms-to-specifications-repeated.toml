@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "conforms-to-specifications-repeated"
 case = "mutations/st2067-201-2026/conforms-to-specifications-repeated"
 seed = 16

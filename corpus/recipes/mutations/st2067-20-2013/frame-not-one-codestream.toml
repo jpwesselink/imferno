@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "frame-not-one-codestream"
 case = "mutations/st2067-20-2013/frame-not-one-codestream"
 seed = 1

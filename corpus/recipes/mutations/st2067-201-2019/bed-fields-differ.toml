@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "bed-fields-differ"
 case = "mutations/st2067-201-2019/bed-fields-differ"
 seed = 17

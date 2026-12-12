@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "image-size-not-constant"
 case = "mutations/st2065-5-2016/image-size-not-constant"
 seed = 20

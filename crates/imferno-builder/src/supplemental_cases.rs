@@ -89,7 +89,7 @@ track_files = ["timed-text"]
 /// App #2E 2020: a version file that adds timed text to its original.
 pub const APP2E_2020: &str = concat!(
     r#"
-format = 6
+format = 7
 name = "app2e2020-version-file"
 case = "supplemental/app2e2020-version-file"
 seed = 41
@@ -102,7 +102,7 @@ expect = "valid"
 /// App #2 2013: a version file that adds timed text to its original.
 pub const APP2_2013: &str = concat!(
     r#"
-format = 6
+format = 7
 name = "app2v2013-version-file"
 case = "supplemental/app2v2013-version-file"
 seed = 42
@@ -116,7 +116,7 @@ expect = "IMFERNO:Package/DeliveryNotChecked Info"
 /// the original's audio Track File has them.
 pub const MCA_SUB_DESCRIPTORS: &str = concat!(
     r#"
-format = 6
+format = 7
 name = "mca-sub-descriptors"
 case = "supplemental/st2067-2-2020/mca-sub-descriptors"
 seed = 41
@@ -135,7 +135,7 @@ value = "remove"
 /// Packing List asset Id.
 pub const TRACK_FILE_ID_PACKAGE_UID_MISMATCH: &str = concat!(
     r#"
-format = 6
+format = 7
 name = "track-file-id-package-uid-mismatch"
 case = "supplemental/st2067-2-2020/track-file-id-package-uid-mismatch"
 seed = 41
@@ -165,7 +165,7 @@ value = "patch:31:ff"
 /// such a version file is probably not an IMP (see [`covered_rule`]).
 pub const PACKING_LISTS_DISAGREE_ON_ASSET: &str = concat!(
     r#"
-format = 6
+format = 7
 name = "packing-lists-disagree-on-asset"
 case = "supplemental/st2067-2-2013/packing-lists-disagree-on-asset"
 seed = 42
@@ -189,7 +189,7 @@ value = "text:1024"
 /// package of the rule (a Warning under ST 2067-2:2016 and 2020).
 pub const PACKING_LISTS_DISAGREE_ON_ASSET_2020: &str = concat!(
     r#"
-format = 6
+format = 7
 name = "packing-lists-disagree-on-asset"
 case = "supplemental/st2067-2-2020/packing-lists-disagree-on-asset"
 seed = 41

@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "sub-descriptor-missing"
 case = "mutations/st2067-201-2026/sub-descriptor-missing"
 seed = 16

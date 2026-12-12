@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "sample-rate-not-audio-sample-rate"
 case = "mutations/st2067-2-2020/sample-rate-not-audio-sample-rate"
 seed = 5

@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "index-segment-item-missing"
 case = "mutations/st377-1-2011/index-segment-item-missing"
 seed = 5

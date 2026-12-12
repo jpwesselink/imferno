@@ -905,6 +905,13 @@ export declare const codes: {
     readonly ImageElementMissingType: "IMSC1/ImageElementMissingType";
     readonly BackgroundImageWithImage: "IMSC1/BackgroundImageWithImage";
     readonly NotProgressivelyDecodable: "IMSC1/NotProgressivelyDecodable";
+    readonly RegionOutsideRootContainer: "IMSC1/RegionOutsideRootContainer";
+    readonly LineHeightNormal: "IMSC1/LineHeightNormal";
+    readonly ParagraphLineHeight: "IMSC1/ParagraphLineHeight";
+    readonly TextOutlineTooThick: "IMSC1/TextOutlineTooThick";
+    readonly RubyAlignValue: "IMSC1/RubyAlignValue";
+    readonly BackgroundImageSize: "IMSC1/BackgroundImageSize";
+    readonly ImageElementExtent: "IMSC1/ImageElementExtent";
   };
   readonly XSD: {
     readonly ElementMissing: "XSD/ElementMissing";

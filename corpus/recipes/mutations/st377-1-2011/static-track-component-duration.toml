@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "static-track-component-duration"
 case = "mutations/st377-1-2011/static-track-component-duration"
 seed = 28

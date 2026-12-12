@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "static-track-metadata"
 case = "mutations/st2067-5-2020/static-track-metadata"
 seed = 5

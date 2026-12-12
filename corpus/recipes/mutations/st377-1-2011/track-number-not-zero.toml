@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "track-number-not-zero"
 case = "mutations/st377-1-2011/track-number-not-zero"
 seed = 5

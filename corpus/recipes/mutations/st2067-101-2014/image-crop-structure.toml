@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "image-crop-structure"
 case = "mutations/st2067-101-2014/image-crop-structure"
 seed = 12

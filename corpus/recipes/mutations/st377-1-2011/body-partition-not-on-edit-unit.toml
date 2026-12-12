@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "body-partition-not-on-edit-unit"
 case = "mutations/st377-1-2011/body-partition-not-on-edit-unit"
 seed = 41

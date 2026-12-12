@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "virtual-track-sequence-kind"
 case = "mutations/st2067-3-2020/virtual-track-sequence-kind"
 seed = 5

@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "plaintext-offset-beyond-source-length"
 case = "mutations/st429-6-2006/plaintext-offset-beyond-source-length"
 seed = 28

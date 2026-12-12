@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "soundfield-group-missing-mca-audio-content-kind"
 case = "mutations/st2067-2-2020/soundfield-group-missing-mca-audio-content-kind"
 seed = 5

@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "text-profile-image"
 case = "mutations/imsc1-1-1/text-profile-image"
 seed = 5

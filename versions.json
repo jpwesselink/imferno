@@ -105,6 +105,10 @@
     {
       "label": "#223 fix/iab-2026-partitions",
       "path": "/pr-223/"
+    },
+    {
+      "label": "#282 chore/mit-only",
+      "path": "/pr-282/"
     }
   ],
   "latest": "/v3.0.1/"

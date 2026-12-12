@@ -9438,6 +9438,12 @@
             },
             {
               "category": "Video",
+              "code": "ST2067-50:2018:B.1/TargetFrameNotPng",
+              "defaultSeverity": "error",
+              "description": "A Target Frame in PNG format shall be a PNG file as ISO/IEC 15948:2004 defines it (§B.1)."
+            },
+            {
+              "category": "Video",
               "code": "ST2067-50:2018:B.2/TargetFramePng",
               "defaultSeverity": "error",
               "description": "PNG chunks shall be constrained as defined in Table 22: IHDR bit depth 16, colour type 2 or 6, no interlace; no PLTE, gAMA, iCCP or sRGB chunk (§B.2)."

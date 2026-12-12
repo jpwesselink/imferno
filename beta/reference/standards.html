@@ -6,12 +6,12 @@
 <script src="/imferno/beta/version-switcher.js" defer><link rel="alternate" type="text/markdown" href="/imferno/beta/reference/standards.md"><link rel="describedby" href="/imferno/beta/llms.txt">
   <script>{;const saved = localStorage.getItem('rspress-theme-appearance');const preferDark = window.matchMedia('(prefers-color-scheme: dark)').matches;const defaultTheme = 'auto';const theme = saved === 'light' || saved === 'dark' || saved === 'auto' ? saved : defaultTheme;const isDark = theme === 'auto' ? preferDark : theme === 'dark';document.documentElement.classList.toggle('dark', isDark);document.documentElement.classList.toggle('rp-dark', isDark);document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';}</script>
 <link href="/imferno/beta/static/css/styles.3bf2378b43.css" rel="stylesheet">
-<link rel="preload" href="/imferno/beta/static/js/async/route-2bccdb3384e8.b43784403f.js" as="script">
+<link rel="preload" href="/imferno/beta/static/js/async/route-2bccdb3384e8.ab8618e7a6.js" as="script">
 <script defer src="/imferno/beta/static/js/styles.2e73e24aad.js"></script>
 <script defer src="/imferno/beta/static/js/lib-react.0783d5eefa.js"></script>
 <script defer src="/imferno/beta/static/js/lib-router.1ff47ac47a.js"></script>
 <script defer src="/imferno/beta/static/js/w.f9bc705a15.js"></script>
-<script defer src="/imferno/beta/static/js/index.eda84d8988.js"></script>
+<script defer src="/imferno/beta/static/js/index.17dcbddc5b.js"></script>
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="generator" content="Rspress v2.2.0">
 <link rel="sitemap" type="application/xml" href="/imferno/beta/sitemap.xml">
@@ -102,7 +102,7 @@ tests, with a link to the edition on pub.smpte.org:
 give the number of tests per requirement and list the tests once per rule.</p>
 <p>What is measured, and what is not:</p>
 <ul>
-<li><strong>Tests</strong> are the test functions of the workspace (<!-- -->2235<!-- --> found). The
+<li><strong>Tests</strong> are the test functions of the workspace (<!-- -->2241<!-- --> found). The
 scan in <code>xtask/src/test_scan.rs</code> reads their source; it does not run
 them. A test refers to a rule by its id or code in a string, by its
 name in a string passed to an assertion or filter call, by a path to
@@ -117,7 +117,7 @@ as neither. Only a positive test makes a rule tested.</li>
 <li><strong>Helpers.</strong> A reference inside a helper function counts for the tests
 that call that helper, and takes the sense of the call: a helper
 called inside <code>assert!(!..)</code> gives a negative test.</li>
-<li><strong>Rules</strong> are the checks in the rule catalogue: <!-- -->892<!-- --> in all. <!-- -->843<!-- -->
+<li><strong>Rules</strong> are the checks in the rule catalogue: <!-- -->893<!-- --> in all. <!-- -->844<!-- -->
 have at least one positive test. The other <!-- -->49<!-- --> are listed in
 <code>xtask/known-untested.txt</code>, which may only shrink. A rule whose tests
 are all negative counts as untested (<!-- -->0<!-- --> such rules now).</li>

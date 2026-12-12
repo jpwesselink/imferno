@@ -3,11 +3,11 @@
     "checkedRequirements": 1291,
     "checkedRequirementsEditionExplicit": 609,
     "checkedRequirementsWithTests": 1157,
-    "rules": 892,
+    "rules": 893,
     "rulesNegativeOnly": 0,
-    "rulesWithTests": 843,
+    "rulesWithTests": 844,
     "rulesWithoutTests": 49,
-    "testFunctions": 2235
+    "testFunctions": 2241
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -36947,9 +36947,10 @@
       "edition": "2018",
       "editionExplicit": true,
       "n": 1,
-      "reason": "the PNG signature, the IHDR chunk and the chunk types are read; the image data and the rest of ISO 15948 are not checked",
+      "reason": "the file is read whole up to 64 MiB (of a larger file only the first 64 MiB are checked: image data that does not end within them is not inflated, and the bytes after them are not read) and checked against ISO/IEC 15948 (the same text as the W3C PNG Second Edition): the signature, each chunk's length, type and CRC, IHDR first with valid fields, the chunk order and counts of Table 5.3, no tRNS for colour types 4 and 6, IDAT present and consecutive, IEND last with nothing after it, and the image data inflated to exactly the size IHDR gives with a valid filter type on each scanline (image data that inflates to more than 1 GiB is not checked to its end), with the constraints of Table 22; not checked: the field values of the ancillary chunks and the pixels themselves",
       "rules": [
         "ST2067-50:2018:7.2/TargetFrameFileFormat",
+        "ST2067-50:2018:B.1/TargetFrameNotPng",
         "ST2067-50:2018:B.2/TargetFramePng"
       ],
       "spec": "ST 2067-50",
@@ -36958,8 +36959,12 @@
       "summary": "A PNG Target Frame is mapped as ISO 15948 specifies, with these constraints",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/aces.rs:a_broken_chunk_table_22_forbids_is_still_not_png",
         "crates/imferno-core/src/mxf/aces.rs:format_and_media_type",
-        "crates/imferno-core/src/mxf/aces.rs:png_constraints"
+        "crates/imferno-core/src/mxf/aces.rs:ihdr_faults_are_split_between_table_22_and_b1",
+        "crates/imferno-core/src/mxf/aces.rs:png_constraints",
+        "crates/imferno-core/src/mxf/aces.rs:png_file",
+        "crates/imferno-core/src/mxf/aces.rs:table_22_findings_are_not_reported_again"
       ]
     },
     {
@@ -36977,7 +36982,10 @@
       "summary": "Table 22: IHDR bit depth is 16",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/aces.rs:png_constraints"
+        "crates/imferno-core/src/mxf/aces.rs:a_broken_chunk_table_22_forbids_is_still_not_png",
+        "crates/imferno-core/src/mxf/aces.rs:ihdr_faults_are_split_between_table_22_and_b1",
+        "crates/imferno-core/src/mxf/aces.rs:png_constraints",
+        "crates/imferno-core/src/mxf/aces.rs:table_22_findings_are_not_reported_again"
       ]
     },
     {
@@ -36995,7 +37003,10 @@
       "summary": "Table 22: IHDR colour type is 2 or 6",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/aces.rs:png_constraints"
+        "crates/imferno-core/src/mxf/aces.rs:a_broken_chunk_table_22_forbids_is_still_not_png",
+        "crates/imferno-core/src/mxf/aces.rs:ihdr_faults_are_split_between_table_22_and_b1",
+        "crates/imferno-core/src/mxf/aces.rs:png_constraints",
+        "crates/imferno-core/src/mxf/aces.rs:table_22_findings_are_not_reported_again"
       ]
     },
     {
@@ -37013,7 +37024,10 @@
       "summary": "Table 22: IHDR interlace method is 0",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/aces.rs:png_constraints"
+        "crates/imferno-core/src/mxf/aces.rs:a_broken_chunk_table_22_forbids_is_still_not_png",
+        "crates/imferno-core/src/mxf/aces.rs:ihdr_faults_are_split_between_table_22_and_b1",
+        "crates/imferno-core/src/mxf/aces.rs:png_constraints",
+        "crates/imferno-core/src/mxf/aces.rs:table_22_findings_are_not_reported_again"
       ]
     },
     {
@@ -37031,7 +37045,10 @@
       "summary": "Table 22: no PLTE chunk",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/aces.rs:png_constraints"
+        "crates/imferno-core/src/mxf/aces.rs:a_broken_chunk_table_22_forbids_is_still_not_png",
+        "crates/imferno-core/src/mxf/aces.rs:ihdr_faults_are_split_between_table_22_and_b1",
+        "crates/imferno-core/src/mxf/aces.rs:png_constraints",
+        "crates/imferno-core/src/mxf/aces.rs:table_22_findings_are_not_reported_again"
       ]
     },
     {
@@ -37062,7 +37079,10 @@
       "summary": "Table 22: no gAMA chunk",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/aces.rs:png_constraints"
+        "crates/imferno-core/src/mxf/aces.rs:a_broken_chunk_table_22_forbids_is_still_not_png",
+        "crates/imferno-core/src/mxf/aces.rs:ihdr_faults_are_split_between_table_22_and_b1",
+        "crates/imferno-core/src/mxf/aces.rs:png_constraints",
+        "crates/imferno-core/src/mxf/aces.rs:table_22_findings_are_not_reported_again"
       ]
     },
     {
@@ -37080,7 +37100,10 @@
       "summary": "Table 22: no iCCP chunk",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/aces.rs:png_constraints"
+        "crates/imferno-core/src/mxf/aces.rs:a_broken_chunk_table_22_forbids_is_still_not_png",
+        "crates/imferno-core/src/mxf/aces.rs:ihdr_faults_are_split_between_table_22_and_b1",
+        "crates/imferno-core/src/mxf/aces.rs:png_constraints",
+        "crates/imferno-core/src/mxf/aces.rs:table_22_findings_are_not_reported_again"
       ]
     },
     {
@@ -37098,7 +37121,10 @@
       "summary": "Table 22: no sRGB chunk",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/aces.rs:png_constraints"
+        "crates/imferno-core/src/mxf/aces.rs:a_broken_chunk_table_22_forbids_is_still_not_png",
+        "crates/imferno-core/src/mxf/aces.rs:ihdr_faults_are_split_between_table_22_and_b1",
+        "crates/imferno-core/src/mxf/aces.rs:png_constraints",
+        "crates/imferno-core/src/mxf/aces.rs:table_22_findings_are_not_reported_again"
       ]
     },
     {
@@ -105313,10 +105339,23 @@
       ]
     },
     {
+      "id": "ST2067-50/TargetFrameNotPng",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/aces.rs:a_broken_chunk_table_22_forbids_is_still_not_png",
+        "crates/imferno-core/src/mxf/aces.rs:ihdr_faults_are_split_between_table_22_and_b1",
+        "crates/imferno-core/src/mxf/aces.rs:png_file",
+        "crates/imferno-core/src/mxf/aces.rs:table_22_findings_are_not_reported_again"
+      ]
+    },
+    {
       "id": "ST2067-50/TargetFramePng",
       "negativeTests": [],
       "tests": [
-        "crates/imferno-core/src/mxf/aces.rs:png_constraints"
+        "crates/imferno-core/src/mxf/aces.rs:a_broken_chunk_table_22_forbids_is_still_not_png",
+        "crates/imferno-core/src/mxf/aces.rs:ihdr_faults_are_split_between_table_22_and_b1",
+        "crates/imferno-core/src/mxf/aces.rs:png_constraints",
+        "crates/imferno-core/src/mxf/aces.rs:table_22_findings_are_not_reported_again"
       ]
     },
     {

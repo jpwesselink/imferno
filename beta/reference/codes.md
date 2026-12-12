@@ -1673,6 +1673,7 @@ severity is the default of that edition.
 | [`ST2067-50:2018:8.2.1/TargetFrameStreamMissing`](/imferno/beta/reference/requirements/st2067-50#ST2067-50:2018:8.2.1/TargetFrameStreamMissing) | error |  |
 | [`ST2067-50:2018:8.2.5.1/TargetFrameSubDescriptorCount`](/imferno/beta/reference/requirements/st2067-50#ST2067-50:2018:8.2.5.1/TargetFrameSubDescriptorCount) | error |  |
 | [`ST2067-50:2018:7.2/TargetFrameFileFormat`](/imferno/beta/reference/requirements/st2067-50#ST2067-50:2018:7.2/TargetFrameFileFormat) | error |  |
+| [`ST2067-50:2018:B.1/TargetFrameNotPng`](/imferno/beta/reference/requirements/st2067-50#ST2067-50:2018:B.1/TargetFrameNotPng) | error |  |
 | [`ST2067-50:2018:B.2/TargetFramePng`](/imferno/beta/reference/requirements/st2067-50#ST2067-50:2018:B.2/TargetFramePng) | error |  |
 | [`ST2067-50:2018:C.1/TargetFrameTiffHeader`](/imferno/beta/reference/requirements/st2067-50#ST2067-50:2018:C.1/TargetFrameTiffHeader) | error |  |
 | [`ST2067-50:2018:C.2/TargetFrameTiffFields`](/imferno/beta/reference/requirements/st2067-50#ST2067-50:2018:C.2/TargetFrameTiffFields) | error |  |

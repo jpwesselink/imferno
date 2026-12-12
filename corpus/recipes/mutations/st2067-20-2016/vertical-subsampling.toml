@@ -1,4 +1,4 @@
-format = 5
+format = 6
 name = "vertical-subsampling"
 case = "mutations/st2067-20-2016/vertical-subsampling"
 seed = 2

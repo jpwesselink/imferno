@@ -1,4 +1,4 @@
-format = 5
+format = 6
 name = "palette-layout"
 case = "mutations/st2067-21-2020/palette-layout"
 seed = 5

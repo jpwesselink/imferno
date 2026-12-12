@@ -1125,11 +1125,10 @@ impl AudioBuilder {
 /// The IMSC1 text profile designator (ST 2067-2 §5.4).
 pub const IMSC1_TEXT: &str = "http://www.w3.org/ns/ttml/profile/imsc1/text";
 
-/// The font of a timed text font resource: JetBrains Mono Regular 2.304,
-/// an OpenType font (CFF outlines) under the SIL Open Font License 1.1
-/// (`fonts/OFL.txt`), not the MIT License of the rest of the repository.
-/// Carried unmodified.
-pub const FONT: &[u8] = include_bytes!("../fonts/JetBrainsMono-Regular.otf");
+/// The font of a timed text font resource: Monoid Regular 0.61 by Andreas
+/// Larsen, an OpenType font (TrueType outlines), used under the MIT License
+/// (`fonts/LICENSE-Monoid.txt`). Carried unmodified.
+pub const FONT: &[u8] = include_bytes!("../fonts/Monoid-Regular.ttf");
 
 /// The text and background colours of the subtitle of the default
 /// document: the brand orange of "Imferno testing materials.", the text
@@ -1753,8 +1752,8 @@ impl TimedTextResource {
         type5(ns, &self.name)
     }
 
-    /// The resource bytes: a 1x1 PNG, or the font [`FONT`] (JetBrains
-    /// Mono, whatever family the document names).
+    /// The resource bytes: a 1x1 PNG, or the font [`FONT`] (Monoid,
+    /// whatever family the document names).
     pub fn data(&self) -> Vec<u8> {
         if self.image {
             target_frame_png()
@@ -3338,7 +3337,7 @@ mod plugin_tests {
             "<span tts:color=\"#f97316\">Imferno testing materials.</span> (C) JP Wesselink. \
 MIT License.<br/>https://github.com/jpwesselink/imferno</p>"
         ));
-        assert!(FONT.starts_with(b"OTTO"));
+        assert!(FONT.starts_with(&[0, 1, 0, 0]));
     }
 
     /// An interlaced picture: two field codestreams of half the frame

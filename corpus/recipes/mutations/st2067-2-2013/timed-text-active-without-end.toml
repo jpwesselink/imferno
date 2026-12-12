@@ -1,4 +1,4 @@
-format = 5
+format = 6
 name = "timed-text-active-without-end"
 case = "mutations/st2067-2-2013/timed-text-active-without-end"
 seed = 1

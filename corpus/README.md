@@ -34,9 +34,9 @@ builds the same packages in the browser.
 
 MIT, like the rest of the repository: see [LICENSE](../LICENSE). The timed text
 font that a few packages carry (those with a font resource, such as
-`presets/app2e2020-ttfont`) is JetBrains Mono under the SIL Open Font
-License 1.1, not MIT: see
-[crates/imferno-builder/fonts/OFL.txt](../crates/imferno-builder/fonts/OFL.txt). When you
+`presets/app2e2020-ttfont`) is Monoid by Andreas Larsen, also under the MIT
+License: see
+[crates/imferno-builder/fonts/LICENSE-Monoid.txt](../crates/imferno-builder/fonts/LICENSE-Monoid.txt). When you
 use or copy packages, keep their README.md (it carries the copyright and
 license notice). To refer to a package, give its case name and recipe hash,
 e.g. "imferno test corpus, case `presets/app2e2020-base`, recipe `…`".

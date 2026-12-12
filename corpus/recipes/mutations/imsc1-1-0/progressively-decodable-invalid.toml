@@ -1,4 +1,4 @@
-format = 5
+format = 6
 name = "progressively-decodable-invalid"
 case = "mutations/imsc1-1-0/progressively-decodable-invalid"
 seed = 2

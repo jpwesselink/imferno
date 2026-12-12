@@ -1,4 +1,4 @@
-format = 5
+format = 6
 name = "index-segments-overlap"
 case = "mutations/st377-1-2011/index-segments-overlap"
 seed = 5

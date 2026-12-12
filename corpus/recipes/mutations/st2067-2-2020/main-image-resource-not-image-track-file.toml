@@ -1,4 +1,4 @@
-format = 5
+format = 6
 name = "main-image-resource-not-image-track-file"
 case = "mutations/st2067-2-2020/main-image-resource-not-image-track-file"
 seed = 5

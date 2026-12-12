@@ -1,4 +1,4 @@
-format = 5
+format = 6
 name = "image-profile-nested-div"
 case = "mutations/imsc1-1-0/image-profile-nested-div"
 seed = 2

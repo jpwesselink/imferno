@@ -1,4 +1,4 @@
-format = 5
+format = 6
 name = "duration-not-accurate"
 case = "mutations/st2067-5-2020/duration-not-accurate"
 seed = 5

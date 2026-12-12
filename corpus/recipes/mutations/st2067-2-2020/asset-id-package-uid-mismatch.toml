@@ -1,4 +1,4 @@
-format = 5
+format = 6
 name = "asset-id-package-uid-mismatch"
 case = "mutations/st2067-2-2020/asset-id-package-uid-mismatch"
 seed = 39

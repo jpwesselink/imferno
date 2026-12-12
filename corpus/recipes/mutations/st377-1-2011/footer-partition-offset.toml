@@ -1,4 +1,4 @@
-format = 5
+format = 6
 name = "footer-partition-offset"
 case = "mutations/st377-1-2011/footer-partition-offset"
 seed = 5

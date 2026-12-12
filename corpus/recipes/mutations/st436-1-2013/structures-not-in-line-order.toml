@@ -1,4 +1,4 @@
-format = 5
+format = 6
 name = "structures-not-in-line-order"
 case = "mutations/st436-1-2013/structures-not-in-line-order"
 seed = 34

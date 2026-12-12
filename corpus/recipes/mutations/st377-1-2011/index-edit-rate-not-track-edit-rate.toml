@@ -1,4 +1,4 @@
-format = 5
+format = 6
 name = "index-edit-rate-not-track-edit-rate"
 case = "mutations/st377-1-2011/index-edit-rate-not-track-edit-rate"
 seed = 5

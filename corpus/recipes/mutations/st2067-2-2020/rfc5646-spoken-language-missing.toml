@@ -1,4 +1,4 @@
-format = 5
+format = 6
 name = "rfc5646-spoken-language-missing"
 case = "mutations/st2067-2-2020/rfc5646-spoken-language-missing"
 seed = 5

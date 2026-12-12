@@ -1,4 +1,4 @@
-format = 5
+format = 6
 name = "content-title-empty"
 case = "mutations/st2067-3-2020/content-title-empty"
 seed = 5

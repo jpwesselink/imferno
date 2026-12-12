@@ -667,9 +667,8 @@ pub fn readme(r: &Recipe, case: &Case) -> String {
     ));
     if carries_font(r) {
         t.push_str(
-            "- The font in the timed text Track File is JetBrains Mono, under the SIL Open \
-             Font License 1.1, not the MIT License; see \
-             crates/imferno-builder/fonts/OFL.txt in the repository.\n",
+            "- The font in the timed text Track File is Monoid, under the MIT License; see \
+             crates/imferno-builder/fonts/LICENSE-Monoid.txt in the repository.\n",
         );
     }
     t

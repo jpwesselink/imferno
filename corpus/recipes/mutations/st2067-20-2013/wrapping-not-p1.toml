@@ -1,4 +1,4 @@
-format = 5
+format = 6
 name = "wrapping-not-p1"
 case = "mutations/st2067-20-2013/wrapping-not-p1"
 seed = 1

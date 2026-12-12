@@ -1,4 +1,4 @@
-format = 5
+format = 6
 name = "picture-not-frame-wrapped"
 case = "mutations/st2067-5-2020/picture-not-frame-wrapped"
 seed = 5

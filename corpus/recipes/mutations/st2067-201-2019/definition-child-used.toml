@@ -1,4 +1,4 @@
-format = 5
+format = 6
 name = "definition-child-used"
 case = "mutations/st2067-201-2019/definition-child-used"
 seed = 17

@@ -1,4 +1,4 @@
-format = 5
+format = 6
 name = "timed-text-image-not-png-truncated-idat"
 case = "mutations/st2067-2-2016/timed-text-image-not-png-truncated-idat"
 seed = 2

@@ -1,4 +1,4 @@
-format = 5
+format = 6
 name = "image-end-offset"
 case = "mutations/st2067-21-2020/image-end-offset"
 seed = 5

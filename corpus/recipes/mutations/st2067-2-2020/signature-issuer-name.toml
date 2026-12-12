@@ -1,4 +1,4 @@
-format = 5
+format = 6
 name = "signature-issuer-name"
 case = "mutations/st2067-2-2020/signature-issuer-name"
 seed = 24

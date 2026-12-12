@@ -1,4 +1,4 @@
-format = 5
+format = 6
 name = "essence-container-data-stream-ids"
 case = "mutations/st2067-5-2020/essence-container-data-stream-ids"
 seed = 5

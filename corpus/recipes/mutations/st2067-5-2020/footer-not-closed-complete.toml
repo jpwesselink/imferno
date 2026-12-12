@@ -1,4 +1,4 @@
-format = 5
+format = 6
 name = "footer-not-closed-complete"
 case = "mutations/st2067-5-2020/footer-not-closed-complete"
 seed = 5

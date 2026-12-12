@@ -1,4 +1,4 @@
-format = 5
+format = 6
 name = "bitstream-characteristics-change"
 case = "mutations/st2067-201-2026/bitstream-characteristics-change"
 seed = 16

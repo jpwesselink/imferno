@@ -1,4 +1,4 @@
-format = 5
+format = 6
 name = "sparse-timed-text-not-single-resource"
 case = "mutations/st2067-2-2020/sparse-timed-text-not-single-resource"
 seed = 5

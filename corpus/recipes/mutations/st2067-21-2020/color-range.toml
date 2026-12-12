@@ -1,4 +1,4 @@
-format = 5
+format = 6
 name = "color-range"
 case = "mutations/st2067-21-2020/color-range"
 seed = 7

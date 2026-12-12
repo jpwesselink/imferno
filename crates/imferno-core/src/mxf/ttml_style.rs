@@ -32,7 +32,7 @@
 //! sets are worked out in all. An element whose styles cannot be resolved
 //! within these bounds is not checked.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::Arc;
 
 use crate::catalogue::imsc1::{self, Imsc1Edition};
@@ -61,6 +61,14 @@ pub const MAX_STEPS: usize = 1 << 22;
 const MAX_CACHE: usize = 4;
 /// Most image sizes kept for the checks of the image resources.
 pub const MAX_IMAGES: usize = 4096;
+/// Most content elements whose font size, background colour, characters
+/// and image are kept for the Hypothetical Render Model.
+pub const MAX_HRM_ELEMENTS: usize = 1 << 18;
+/// Most characters of text kept for the Hypothetical Render Model.
+pub const MAX_HRM_CHARS: usize = 1 << 22;
+/// Most distinct characters reported outside the character sets of
+/// Annex B.
+pub const MAX_CHARACTERS: usize = 4096;
 
 /// The style properties resolved.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -402,6 +410,8 @@ enum CEl {
 #[derive(Debug)]
 struct CFrame {
     el: CEl,
+    /// Byte offset of the start tag.
+    at: usize,
     /// Its specified style set without inheritance; `None` when it could
     /// not be resolved.
     own: Option<Props>,
@@ -475,6 +485,7 @@ enum Kind {
     Outline,
     RubyAlign,
     ImageExtent,
+    Character,
 }
 
 impl Kind {
@@ -486,6 +497,7 @@ impl Kind {
             Kind::Outline => &imsc1::TextOutlineTooThick,
             Kind::RubyAlign => &imsc1::RubyAlignValue,
             Kind::ImageExtent => &imsc1::ImageElementExtent,
+            Kind::Character => &imsc1::TextCharacterNotRecommended,
         }
     }
 
@@ -504,6 +516,7 @@ impl Kind {
             Kind::Outline => format!("A span of the timed text document has a text outline thicker than 10% of its font size, which IMSC {v} does not allow."),
             Kind::RubyAlign => "Ruby in the timed text document is aligned other than center or spaceAround, which IMSC 1.1 does not allow.".to_string(),
             Kind::ImageExtent => "An image element of the timed text document has no tts:extent or not that of its region, which IMSC 1.1 requires.".to_string(),
+            Kind::Character => format!("The timed text uses characters outside the sets IMSC {v} Annex B gives for its language, which the Text Profile recommends against."),
         }
     }
 }
@@ -532,8 +545,32 @@ pub(crate) struct IsdRegion {
     pub(crate) label: String,
     /// x, y, width and height; `None` when not read.
     rect: Option<[Lin; 4]>,
+    /// Width and height; `None` when not read.
+    ext: Option<[Lin; 2]>,
     pub(crate) show: Show,
+    /// tts:backgroundColor is specified on the region element (its own
+    /// attribute, a style it references or a nested style).
+    pub(crate) bg: bool,
 }
+
+/// What the Hypothetical Render Model reads of a content element.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct HrmEl {
+    /// The computed font size; `None` when not known.
+    fs: Option<[Lin; 2]>,
+    /// tts:backgroundColor is specified on it (its own attribute or a
+    /// style it references).
+    pub(crate) bg: bool,
+    /// The characters of the text directly in it, white space left out.
+    pub(crate) chars: Vec<char>,
+    /// The image it shows: the smpte:backgroundImage of a div, the src of
+    /// an image element.
+    pub(crate) image: Option<String>,
+}
+
+/// A computed font size as a glyph of the Hypothetical Render Model tells
+/// it apart: each part of each length, on a grid of 10^-12.
+pub(crate) type FontKey = [i64; 6];
 
 /// The regions of a document for the intermediate synchronic documents.
 #[derive(Debug, Clone)]
@@ -545,6 +582,11 @@ pub(crate) struct IsdLayout {
     /// The default region, for a document without regions.
     pub(crate) default_show: Show,
     root: Root,
+    /// What the Hypothetical Render Model reads of each content element,
+    /// by the byte offset of its start tag; `None` when elements were
+    /// left out past [`MAX_HRM_ELEMENTS`] or characters past
+    /// [`MAX_HRM_CHARS`].
+    pub(crate) hrm: Option<HashMap<usize, HrmEl>>,
 }
 
 impl IsdLayout {
@@ -565,6 +607,96 @@ impl IsdLayout {
                 && r.exceeds(pa.plus(ea), pb)
                 && r.exceeds(pb.plus(eb), pa)
         })
+    }
+
+    /// The share of the root container a length across (`axis` 0) or down
+    /// (1) is, as far as it is known; a part that cannot be put in that
+    /// share (pixels or the other axis, without tts:extent on tt) counts
+    /// as 0, so the share is never more than it is.
+    fn share(&self, l: Lin, axis: usize) -> f64 {
+        let l = self.root.collapse(l);
+        let v = match (self.root.size, axis) {
+            (Some((w, _)), 0) => l.px / w,
+            (Some((_, h)), _) => l.px / h,
+            (None, 0) => l.w,
+            (None, _) => l.h,
+        };
+        if v.is_finite() {
+            v.max(0.0)
+        } else {
+            0.0
+        }
+    }
+
+    /// NSIZE of region `i` (IMSC 1.0 §9.3, 1.1 §10.3): its area as a share
+    /// of that of the root container, at least; `None` is the default
+    /// region, the root container itself.
+    pub(crate) fn region_area(&self, i: Option<usize>) -> f64 {
+        let Some(i) = i else {
+            return 1.0;
+        };
+        match self.regions.get(i).and_then(|r| r.ext) {
+            Some([w, h]) => self.share(w, 0) * self.share(h, 1),
+            None => 0.0,
+        }
+    }
+
+    /// NRGA of a glyph of font size `fs` (IMSC 1.0 §9.5, 1.1 §10.5): the
+    /// square of its font size as a share of the root container height,
+    /// at least. A font size of two lengths counts by the smaller.
+    pub(crate) fn glyph_area(&self, fs: [Lin; 2]) -> f64 {
+        let s = self.share(fs[0], 1).min(self.share(fs[1], 1));
+        s * s
+    }
+
+    /// The size in pixels at which an image of `w` by `h` pixels counts in
+    /// region `i` (`None`: the default region, the root container): per
+    /// axis the smaller of the image's size and the region's, when
+    /// tts:extent on tt gives the region's size in pixels; else the
+    /// image's own size. An image larger than its region is clipped to
+    /// it, so this is never more than the image's own size.
+    pub(crate) fn image_extent(&self, i: Option<usize>, w: u32, h: u32) -> (f64, f64) {
+        let (w, h) = (f64::from(w), f64::from(h));
+        let Some((rw, rh)) = self.root.size else {
+            return (w, h);
+        };
+        let region = match i {
+            None => Some((rw, rh)),
+            Some(i) => self
+                .regions
+                .get(i)
+                .and_then(|r| r.ext)
+                .map(|[a, b]| (self.share(a, 0) * rw, self.share(b, 1) * rh)),
+        };
+        match region {
+            Some((a, b)) if a.is_finite() && b.is_finite() => (w.min(a), h.min(b)),
+            _ => (w, h),
+        }
+    }
+
+    /// NRGA of an image of `w` by `h` pixels (IMSC 1.0 §9.4, 1.1 §10.4):
+    /// its area as a share of that of the root container, when tts:extent
+    /// on tt gives that in pixels; else 0 (and 0 for a result that is not
+    /// finite).
+    pub(crate) fn image_area(&self, w: f64, h: f64) -> f64 {
+        let v = match self.root.size {
+            Some((rw, rh)) => (w * h) / (rw * rh),
+            None => 0.0,
+        };
+        if v.is_finite() {
+            v.max(0.0)
+        } else {
+            0.0
+        }
+    }
+
+    /// The computed font size of a content element for the Hypothetical
+    /// Render Model, and how its glyphs tell it apart.
+    pub(crate) fn font(&self, el: &HrmEl) -> Option<([Lin; 2], FontKey)> {
+        let fs = el.fs?;
+        let q = |v: f64| (v * 1e12).round() as i64;
+        let [a, b] = fs.map(|l| self.root.collapse(l));
+        Some((fs, [q(a.px), q(a.w), q(a.h), q(b.px), q(b.w), q(b.h)]))
     }
 
     /// Where a region lies, as written in a finding.
@@ -647,6 +779,16 @@ pub(crate) struct Layout {
     steps: usize,
     found: BTreeMap<Kind, Places>,
     images: Vec<ImageSize>,
+    /// The computed xml:lang of each open element.
+    langs: Vec<Arc<str>>,
+    /// What the Hypothetical Render Model reads of each content element,
+    /// by the byte offset of its start tag, and the characters kept.
+    hrm: HashMap<usize, HrmEl>,
+    hrm_chars: usize,
+    hrm_full: bool,
+    /// The characters reported outside the sets of Annex B, at most
+    /// [`MAX_CHARACTERS`].
+    reported_chars: HashSet<char>,
 }
 
 impl Layout {
@@ -674,6 +816,11 @@ impl Layout {
             steps: 0,
             found: BTreeMap::new(),
             images: Vec::new(),
+            langs: Vec::new(),
+            hrm: HashMap::new(),
+            hrm_chars: 0,
+            hrm_full: false,
+            reported_chars: HashSet::new(),
         }
     }
 
@@ -695,6 +842,11 @@ impl Layout {
 
     /// An element starts at byte offset `at`.
     pub(crate) fn start(&mut self, at: usize, ns: &str, local: &str, attrs: &[Attr]) {
+        let lang = match attr(attrs, XML_NS, "lang") {
+            Some(l) => Arc::from(l),
+            None => self.langs.last().cloned().unwrap_or_else(|| Arc::from("")),
+        };
+        self.langs.push(lang);
         let tt = ns == TT_NS;
         // 1.0 §7.4: tts:lineHeight is not set to normal, on any element.
         if !self.v1_1() && self.text() {
@@ -765,8 +917,61 @@ impl Layout {
 
     /// The current element ends.
     pub(crate) fn end(&mut self) {
+        self.langs.pop();
         if self.open.pop() == Some(Open::Content) {
             self.content.pop();
+        }
+    }
+
+    /// Characters of text in the current element (white space included,
+    /// character references resolved): kept for the Hypothetical Render
+    /// Model, and under the Text Profile compared with the character sets
+    /// of Annex B (IMSC 1.0 §7.2, 1.1 §8.2), when the element is a p or
+    /// span of body.
+    pub(crate) fn chars(&mut self, s: &str) {
+        if self.open.last() != Some(&Open::Content) {
+            return;
+        }
+        let Some(f) = self.content.last() else {
+            return;
+        };
+        if !matches!(f.el, CEl::P | CEl::Span) {
+            return;
+        }
+        let at = f.at;
+        if !self.hrm_full {
+            if let Some(el) = self.hrm.get_mut(&at) {
+                for c in s.chars().filter(|c| !c.is_whitespace()) {
+                    if self.hrm_chars >= MAX_HRM_CHARS {
+                        self.hrm_full = true;
+                        break;
+                    }
+                    self.hrm_chars += 1;
+                    el.chars.push(c);
+                }
+            }
+        }
+        if self.text() {
+            let lang = self.langs.last().cloned().unwrap_or_else(|| Arc::from(""));
+            for c in s.chars() {
+                if matches!(c, ' ' | '\t' | '\r' | '\n')
+                    || self.reported_chars.contains(&c)
+                    || self.reported_chars.len() >= MAX_CHARACTERS
+                {
+                    continue;
+                }
+                if crate::mxf::ttml_charsets::recommended(self.ed, &lang, c) == Some(false) {
+                    self.reported_chars.insert(c);
+                    let lang = lang.clone();
+                    self.add(Kind::Character, at, || {
+                        format!(
+                            "U+{:04X} {c} with xml:lang \"{}\"",
+                            u32::from(c),
+                            clip(&lang)
+                        )
+                    });
+                }
+            }
         }
     }
 
@@ -1200,10 +1405,12 @@ impl Layout {
         let ctx = self.ctx_of(parent, attr(attrs, "", "region"));
         self.content.push(CFrame {
             el,
+            at,
             own: ok.then_some(own),
             ctx,
             cache: Vec::new(),
         });
+        self.keep_hrm(at, el, attrs);
         let label = || element_label(ns, local, attrs);
         match el {
             CEl::P if self.text() => self.check_p(at, &label),
@@ -1212,6 +1419,42 @@ impl Layout {
             CEl::Image if self.image() => self.check_image(at, attrs, &label),
             _ => {}
         }
+    }
+
+    /// What the Hypothetical Render Model reads of the content element
+    /// that starts at `at`.
+    fn keep_hrm(&mut self, at: usize, el: CEl, attrs: &[Attr]) {
+        if self.hrm_full {
+            return;
+        }
+        if self.hrm.len() >= MAX_HRM_ELEMENTS {
+            self.hrm_full = true;
+            return;
+        }
+        let fs = match el {
+            CEl::P | CEl::Span => self.computed().and_then(|c| c.fs),
+            _ => None,
+        };
+        let bg = self
+            .content
+            .last()
+            .and_then(|f| f.own.as_ref())
+            .is_some_and(|o| o.get(P::BackgroundColor).is_some());
+        let image = match el {
+            CEl::Div => attr(attrs, SMPTE_NS, "backgroundImage"),
+            CEl::Image => attr(attrs, "", "src"),
+            _ => None,
+        }
+        .map(str::to_string);
+        self.hrm.insert(
+            at,
+            HrmEl {
+                fs,
+                bg,
+                chars: Vec::new(),
+                image,
+            },
+        );
     }
 
     /// Where an element with this `region` attribute is flowed, its parent
@@ -1649,21 +1892,25 @@ impl Layout {
             .map(|i| {
                 let def = &self.regions[i];
                 let sss = self.region_sss.get(i).cloned().flatten();
-                let (rect, show) = match sss {
+                let (rect, ext, show, bg) = match sss {
                     Some(sss) if !def.varies => {
-                        let rect = self.region_extent(&sss).and_then(|ext| {
+                        let ext = self.region_extent(&sss);
+                        let rect = ext.and_then(|ext| {
                             let [x, y] = self.region_origin(&sss, ext)?;
                             Some([x, y, ext[0], ext[1]])
                         });
-                        (rect, self.show(&sss))
+                        let bg = sss.get(P::BackgroundColor).is_some();
+                        (rect, ext, self.show(&sss), bg)
                     }
-                    _ => (None, Show::Unknown),
+                    _ => (None, None, Show::Unknown, false),
                 };
                 IsdRegion {
                     at: def.at,
                     label: def.label.clone(),
                     rect,
+                    ext,
                     show,
+                    bg,
                 }
             })
             .collect();
@@ -1672,6 +1919,7 @@ impl Layout {
             ids: self.region_ids.clone(),
             default_show: self.show(&Props::default()),
             root: self.root,
+            hrm: (!self.hrm_full).then(|| std::mem::take(&mut self.hrm)),
         })
     }
 

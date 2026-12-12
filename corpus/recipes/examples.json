@@ -5392,6 +5392,90 @@
     },
     {
       "base": "presets/app2v2016-base",
+      "description": "The App #2 2016 base package with one change: in the timed text Track File, in the essence, \"tts:lineHeight=\"125%\">\" is replaced with \"tts:lineHeight=\"125%\" tts:fontSize=\"300%\">\". This breaks IMSC1:1.0 §6.10 (render model exceeded), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.0:6.10/RenderModelExceeded",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-0/render-model-exceeded",
+      "rule": "The Hypothetical Render Model runs over the document without error: each intermediate synchronic document is painted before it is presented, and the glyphs of each fit the glyph buffer (IMSC 1.0 §6.10, IMSC 1.1 §7.10).",
+      "standard": "IMSC1:1.0",
+      "title": "Render model exceeded"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the timed text Track File, in the essence, \"tts:lineHeight=\"125%\">\" is replaced with \"tts:lineHeight=\"125%\" tts:fontSize=\"300%\">\". This breaks IMSC1:1.1 §7.10 (render model exceeded), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.1:7.10/RenderModelExceeded",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-1/render-model-exceeded",
+      "rule": "The Hypothetical Render Model runs over the document without error: each intermediate synchronic document is painted before it is presented, and the glyphs of each fit the glyph buffer (IMSC 1.0 §6.10, IMSC 1.1 §7.10).",
+      "standard": "IMSC1:1.1",
+      "title": "Render model exceeded"
+    },
+    {
+      "base": "presets/app2v2016-base",
+      "description": "The App #2 2016 base package with one change: in the timed text Track File, in the essence, \"</p></div>\" is replaced with \"</p><p begin=\"2s\" end=\"3s\" tts:lineHeight=\"125%\"><span tts:backgroundColor=\"black\">a</span><span tts:backgroundColor=\"black\">b</span><span tts:backgroundColor=\"black\">c</span><span tts:backgroundColor=\"black\">d</span><span tts:backgroundColor=\"black\">e</span><span tts:backgroundColor=\"black\">f</span><span tts:backgroundColor=\"black\">g</span><span tts:backgroundColor=\"black\">h</span><span tts:backgroundColor=\"black\">i</span><span tts:backgroundColor=\"black\">j</span><span tts:backgroundColor=\"black\">k</span><span tts:backgroundColor=\"black\">l</span></p></div>\". This goes against IMSC1:1.0 §6.10 (render model later start); imferno reports it as a warning.",
+      "expected": {
+        "also": [
+          "ST2067-2:2016:6.3.3/TimedTextResourceDurationShort"
+        ],
+        "code": "IMSC1:1.0:6.10/RenderModelLaterStart",
+        "severity": "Warning"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-0/render-model-later-start",
+      "rule": "Each intermediate synchronic document can be painted from scratch within the initial painting delay of 1 s, as the Hypothetical Render Model applies to any sequence of consecutive intermediate synchronic documents, also one that starts there (IMSC 1.0 §6.10, IMSC 1.1 §7.10).",
+      "standard": "IMSC1:1.0",
+      "title": "Render model later start"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the timed text Track File, in the essence, \"</p></div>\" is replaced with \"</p><p begin=\"2s\" end=\"3s\" tts:lineHeight=\"125%\"><span tts:backgroundColor=\"black\">a</span><span tts:backgroundColor=\"black\">b</span><span tts:backgroundColor=\"black\">c</span><span tts:backgroundColor=\"black\">d</span><span tts:backgroundColor=\"black\">e</span><span tts:backgroundColor=\"black\">f</span><span tts:backgroundColor=\"black\">g</span><span tts:backgroundColor=\"black\">h</span><span tts:backgroundColor=\"black\">i</span><span tts:backgroundColor=\"black\">j</span><span tts:backgroundColor=\"black\">k</span><span tts:backgroundColor=\"black\">l</span></p></div>\". This goes against IMSC1:1.1 §7.10 (render model later start); imferno reports it as a warning.",
+      "expected": {
+        "also": [
+          "ST2067-2:2020:6.3.3/TimedTextResourceDurationShort"
+        ],
+        "code": "IMSC1:1.1:7.10/RenderModelLaterStart",
+        "severity": "Warning"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-1/render-model-later-start",
+      "rule": "Each intermediate synchronic document can be painted from scratch within the initial painting delay of 1 s, as the Hypothetical Render Model applies to any sequence of consecutive intermediate synchronic documents, also one that starts there (IMSC 1.0 §6.10, IMSC 1.1 §7.10).",
+      "standard": "IMSC1:1.1",
+      "title": "Render model later start"
+    },
+    {
+      "base": "presets/app2v2016-base",
+      "description": "The App #2 2016 base package with one change: in the timed text Track File, in the essence, \"</span> (C)\" is replaced with \"</span> (Ж)\". This goes against IMSC1:1.0 §7.2 (text character not recommended); imferno reports it as a warning.",
+      "expected": {
+        "code": "IMSC1:1.0:7.2/TextCharacterNotRecommended",
+        "severity": "Warning"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-0/text-character-not-recommended",
+      "rule": "In the Text Profile, the text uses characters from the character sets Annex B gives for its language (IMSC 1.0 §7.2 and Annex B, IMSC 1.1 §8.2).",
+      "standard": "IMSC1:1.0",
+      "title": "Text character not recommended"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the timed text Track File, in the essence, \"</span> (C)\" is replaced with \"</span> (Ж)\". This goes against IMSC1:1.1 §8.2 (text character not recommended); imferno reports it as a warning.",
+      "expected": {
+        "code": "IMSC1:1.1:8.2/TextCharacterNotRecommended",
+        "severity": "Warning"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-1/text-character-not-recommended",
+      "rule": "In the Text Profile, the text uses characters from the character sets Annex B gives for its language (IMSC 1.0 §7.2 and Annex B, IMSC 1.1 §8.2).",
+      "standard": "IMSC1:1.1",
+      "title": "Text character not recommended"
+    },
+    {
+      "base": "presets/app2v2016-base",
       "description": "The App #2 2016 base package with these changes: in the timed text Track File, in the essence, \"ttp:timeBase=\"media\"\" is replaced with \"ttp:timeBase=\"media\" xmlns:ittp=\"http://www.w3.org/ns/ttml/profile/imsc1#parameter\" ittp:progressivelyDecodable=\"true\"\"; in the essence, \"<span tts:color=\" is replaced with \"<span begin=\"0f\" tts:color=\". This breaks IMSC1:1.0 §6.7.2 (not progressively decodable), reported as an error.",
       "expected": {
         "code": "IMSC1:1.0:6.7.2/NotProgressivelyDecodable",

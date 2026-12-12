@@ -58,11 +58,11 @@ pub const MAX_PAIRS: usize = 1 << 22;
 pub const MAX_DIV_SPANS: usize = 1 << 20;
 
 /// An active interval; an end of `None` never comes.
-type Span = (f64, Option<f64>);
+pub(crate) type Span = (f64, Option<f64>);
 
 /// The region a key stands for: an index into [`IsdLayout::regions`], or
 /// the default region.
-const DEFAULT: usize = usize::MAX;
+pub(crate) const DEFAULT: usize = usize::MAX;
 
 /// What the intermediate synchronic documents give.
 #[derive(Debug, Default)]
@@ -97,14 +97,14 @@ fn intersect(a: Span, b: Span) -> Option<Span> {
 }
 
 /// A time in a finding, in seconds.
-fn secs(t: f64) -> String {
+pub(crate) fn secs(t: f64) -> String {
     let s = format!("{t:.3}");
     let s = s.trim_end_matches('0').trim_end_matches('.');
     format!("{s}s")
 }
 
 /// The begin and end of each span of `spans`, as events for `key`.
-fn events(spans: &[Span], key: usize, out: &mut Vec<(f64, bool, usize)>) {
+pub(crate) fn events(spans: &[Span], key: usize, out: &mut Vec<(f64, bool, usize)>) {
     for (b, e) in spans {
         out.push((*b, true, key));
         if let Some(e) = e {
@@ -115,7 +115,7 @@ fn events(spans: &[Span], key: usize, out: &mut Vec<(f64, bool, usize)>) {
 
 /// Sort events by time; each group of one time is handed to `f` with the
 /// time once its events are applied to the multiset `on`.
-fn sweep(
+pub(crate) fn sweep(
     mut ev: Vec<(f64, bool, usize)>,
     on: &mut BTreeMap<usize, usize>,
     mut f: impl FnMut(f64, &BTreeMap<usize, usize>, &[usize]) -> bool,
@@ -147,13 +147,16 @@ fn sweep(
 }
 
 /// The intermediate synchronic documents of `doc` and what the rules ask
-/// of them (see the module documentation).
+/// of them (see the module documentation). `image_size` gives the size in
+/// pixels of the image a URI names, when known, for the Hypothetical
+/// Render Model.
 pub(crate) fn check(
     doc: &str,
     ed: Imsc1Edition,
     profile: Option<Profile>,
     layout: Option<IsdLayout>,
     progressive: bool,
+    image_size: &dyn Fn(&str) -> Option<(u32, u32)>,
 ) -> Isd {
     let mut out = Isd::default();
     let Some(layout) = layout else {
@@ -253,6 +256,36 @@ pub(crate) fn check(
     }
     if progressive {
         out.out_of_order = order(doc, nodes, &selected);
+    }
+    // The Hypothetical Render Model (IMSC 1.0 §6.10, 1.1 §7.10), when all
+    // it reads is known: no animation, (1.1) no condition, every region
+    // read, no content in no region.
+    let known = profile.is_some()
+        && !nodes
+            .iter()
+            .any(|n| n.tag == Tag::Other || (v1_1 && n.condition))
+        && (0..layout.regions.len()).all(|k| times[k].is_some() && show(k) != Show::Unknown)
+        && (!no_regions || layout.default_show != Show::Unknown)
+        && nodes.iter().enumerate().all(|(i, n)| {
+            let content = match n.tag {
+                Tag::Text | Tag::Br => true,
+                Tag::Image => v1_1,
+                Tag::Div => image && n.background_image,
+                _ => false,
+            };
+            !content || n.active.is_none() || matches!(ctx[i], Ctx::Default | Ctx::Region(_))
+        });
+    if known {
+        crate::mxf::ttml_hrm::check(
+            nodes,
+            &layout,
+            &selected,
+            &times,
+            &show,
+            ed,
+            image_size,
+            &mut out.findings,
+        );
     }
     out
 }
@@ -359,7 +392,7 @@ fn presented_regions(
     }
 }
 
-fn label(ed: Imsc1Edition) -> &'static str {
+pub(crate) fn label(ed: Imsc1Edition) -> &'static str {
     match ed {
         Imsc1Edition::V1_0 => "1.0",
         Imsc1Edition::V1_1 => "1.1",

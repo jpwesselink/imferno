@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "mixed-time-expressions"
 case = "mutations/imsc1-1-0/mixed-time-expressions"
 seed = 2

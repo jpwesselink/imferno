@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "virtual-track-parameter-set-duplicate"
 case = "mutations/st2067-204-2026-05/virtual-track-parameter-set-duplicate"
 seed = 19

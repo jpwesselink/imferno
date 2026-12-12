@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "ancillary-resource-stream-mismatch"
 case = "mutations/st429-5-2017/ancillary-resource-stream-mismatch"
 seed = 40

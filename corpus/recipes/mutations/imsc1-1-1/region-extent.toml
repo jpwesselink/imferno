@@ -1,8 +1,8 @@
-format = 6
+format = 7
 name = "region-extent"
 case = "mutations/imsc1-1-1/region-extent"
 seed = 5
-description = 'The App #2E 2020 base package with one change: in the timed text Track File, in the essence, "</head>" is replaced with "<layout><region xml:id="r1" tts:origin="10% 80%"/></layout></head>". This breaks IMSC1:1.1 §8.4.2 (region extent), reported as an error.'
+description = 'The App #2E 2020 base package with one change: in the timed text Track File, in the essence, "</head>" is replaced with "<layout><region xml:id="r1"/></layout></head>". This breaks IMSC1:1.1 §8.4.2 (region extent), reported as an error.'
 expect = "IMSC1:1.1:8.4.2/RegionExtent Error"
 
 [[track_file]]
@@ -23,4 +23,4 @@ track_files = ["picture", "audio", "timed-text"]
 
 [[mutation]]
 target = "trackfile/timed-text/essence"
-value = 'replace:</head>=><layout><region xml:id="r1" tts:origin="10% 80%"/></layout></head>'
+value = 'replace:</head>=><layout><region xml:id="r1"/></layout></head>'

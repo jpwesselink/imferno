@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "origin-units"
 case = "mutations/imsc1-1-0/origin-units"
 seed = 2

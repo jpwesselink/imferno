@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "transfer-characteristic-missing"
 case = "mutations/st2067-20-2016/transfer-characteristic-missing"
 seed = 2

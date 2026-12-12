@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "descriptor-not-cdci-or-rgba"
 case = "mutations/st2067-20-2016/descriptor-not-cdci-or-rgba"
 seed = 2

@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "alt-text-invalid"
 case = "mutations/imsc1-1-0/alt-text-invalid"
 seed = 2

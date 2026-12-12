@@ -1,0 +1,26 @@
+format = 7
+name = "paragraph-line-height"
+case = "mutations/imsc1-1-0/paragraph-line-height"
+seed = 2
+description = 'The App #2 2016 base package with one change: in the timed text Track File, in the essence, " tts:lineHeight="125%"" is replaced with "". This goes against IMSC1:1.0 §7.4 (paragraph line height); imferno reports it as a warning.'
+expect = "IMSC1:1.0:7.4/ParagraphLineHeight Warning"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2016"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/timed-text/essence"
+value = 'replace: tts:lineHeight="125%"=>'

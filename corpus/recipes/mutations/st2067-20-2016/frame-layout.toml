@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "frame-layout"
 case = "mutations/st2067-20-2016/frame-layout"
 seed = 2

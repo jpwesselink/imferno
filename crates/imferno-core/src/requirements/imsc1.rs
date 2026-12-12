@@ -11,8 +11,9 @@
 //! references, the values and units of attributes as written, the
 //! vocabulary each profile leaves out, the image element, text
 //! alternatives, the document's own profile signalling, progressive
-//! decodability, and which content is timed) and the ST 2067-2 rules on the
-//! timed text document check what this list names. Requirements on
+//! decodability, which content is timed, computed style values and region
+//! geometry) and the ST 2067-2 rules on the timed text document check what
+//! this list names. Requirements on
 //! presentation and transformation processors, and the Hypothetical Render
 //! Model's own definitions, are not applicable; what a document must hold
 //! or leave out is a file requirement. IMSC writes its keywords in capitals
@@ -29,14 +30,18 @@ use super::{DEF, FREE_TEXT, READERS};
 
 /// The intermediate synchronic documents.
 const ISD: &str = "needs the intermediate synchronic documents worked out from the timing and layout of the document, which imferno does not do";
-/// Region geometry.
-const LAYOUT: &str = "the units of tts:extent and tts:origin are read, but they are not resolved into region areas and compared with the root container";
+/// Region geometry, as far as it is read.
+const LAYOUT: &str = "the computed tts:extent and tts:origin of each region of head/layout (and under 1.1 its tts:position, which wins over tts:origin) are resolved against the root container, whatever the profile; not read: a set element that changes them for part of the time, values in em or keywords other than auto, and inline regions; lengths in px without tts:extent on tt are compared only where the result holds for any size of the root container";
 /// What an application delivers alongside a document.
 const DELIVERY: &str = "a requirement on what an application delivers and how it links the documents, which the application chooses; not on what a document holds";
 /// Profile signalling, as far as it is read.
 const SIGNAL: &str = "read when the Timed Text Descriptor names an IMSC profile designator, which is taken as the profile the document conforms to; a claim of EBU-TT-D (ebuttm:conformsToStandard) or SDP-US (a ttp:profile element) is taken as made, the document is not checked against EBU-TT-D or SDP-US";
-/// Computed style values.
-const COMPUTED: &str = "needs computed style values, which imferno does not work out";
+/// Computed style values, as far as they are read.
+const COMPUTED: &str = "checked when the Timed Text Descriptor names the Text Profile designator, with styles resolved by TTML1 §8.4 (1.0) or TTML2 §10.4 (1.1): referential, chained, nested and inline styling, inheritance from ancestors and from the region, initial values; not read: the styles a set element gives for part of the time, a condition attribute, content in no region of a document that has regions, and an element whose style references loop or pass the bounds (64 references, chains of 64, 4096 style elements)";
+/// The computed outline, as far as it is read.
+const OUTLINE: &str = "checked on each span element when the Timed Text Descriptor names the Text Profile designator, with styles resolved by TTML1 §8.4 (1.0) or TTML2 §10.4 (1.1); not read: text directly in a p (an anonymous span), the styles a set element gives for part of the time, a condition attribute, content in no region of a document that has regions, an element whose style references loop or pass the bounds (64 references, chains of 64, 4096 style elements), and lengths in px without tts:extent on tt where the result depends on the size of the root container; for a font size of two lengths the outline is reported only above a tenth of both";
+/// Image sizes, as far as they are read.
+const IMAGE_SIZE: &str = "checked when the Timed Text Descriptor names the Image Profile designator: the IHDR size of the PNG Ancillary Resource of each image is compared with the px tts:extent of the region its div is flowed into; not compared: a div in the default region or in a region whose extent is not in px, the styles a set element gives for part of the time, a missing or encrypted resource, and an image inside the document";
 /// Text alternatives, as far as they are read.
 const ALT: &str = "checked when the Timed Text Descriptor names the Image Profile designator; whether the text is a text alternative of the image is for a person to judge";
 /// The Hypothetical Render Model.
@@ -104,7 +109,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     na(&["", "7.8.6"], Shall, "With itts:fillLineGap true, span backgrounds reach the edges of their line area", READERS),
     c(&["", "7.8.6"], Shall, "itts:fillLineGap takes the value true or false", &["FillLineGapInvalid"]),
     // Regions
-    nc(&["6.8.2", "7.12.1.2"], ShallNot, "No region reaches beyond the root container", LAYOUT),
+    part(&["6.8.2", "7.12.1.2"], ShallNot, "No region reaches beyond the root container", LAYOUT, &["RegionOutsideRootContainer"]),
     nc(&["6.8.2", "7.12.1.2"], ShallNot, "No two presented regions of an intermediate synchronic document overlap", ISD),
     nc(&["6.8.3", "7.12.1.3"], ShallNot, "An intermediate synchronic document presents at most 4 regions", ISD),
     // Profile signalling
@@ -233,18 +238,18 @@ pub(crate) static ENTRIES: &[Entry] = &[
     part(&["", "8.4.2"], Shall, "Every region has a tts:extent, in px, percentages or root container units", TEXT_PROFILE, &["RegionExtent", "CellUnitsOutsideLinePadding"]),
     na(&["7.4", "8.4.3"], Shall, "The default font family is used as monospaceSerif", READERS),
     na(&["7.4", "6"], Shall, "Text Profile processors implement #lineBreak-uax14", READERS),
-    nc(&["7.4", ""], ShouldNot, "tts:lineHeight is not set to normal", "tts:lineHeight is not read"),
-    nc(&["7.4", ""], Should, "Each p has a tts:lineHeight that is specified, not taken from the initial value", "which style each p element inherits is not worked out"),
-    nc(&["", "8.4.6"], Should, "Each p has a specified tts:lineHeight other than normal", "which style each p element inherits is not worked out"),
+    part(&["7.4", ""], ShouldNot, "tts:lineHeight is not set to normal", TEXT_PROFILE, &["LineHeightNormal"]),
+    part(&["7.4", ""], Should, "Each p has a tts:lineHeight that is specified, not taken from the initial value", COMPUTED, &["ParagraphLineHeight"]),
+    part(&["", "8.4.6"], Should, "Each p has a specified tts:lineHeight other than normal", COMPUTED, &["ParagraphLineHeight"]),
     part(&["7.4", ""], Shall, "tts:origin uses px or percentages, and no em units", TEXT_PROFILE, &["OriginUnits", "CellUnitsOutsideLinePadding"]),
     part(&["", "8.4.7"], Shall, "tts:origin uses px or percentages", TEXT_PROFILE, &["OriginUnits", "CellUnitsOutsideLinePadding"]),
     part(&["", "8.4.7"], ShallNot, "No tts:origin when a tts:position is present", TEXT_PROFILE, &["OriginWithPosition"]),
     part(&["", "8.4.8"], Shall, "tts:position uses px, percentages or root container units", TEXT_PROFILE, &["PositionUnits", "CellUnitsOutsideLinePadding"]),
     part(&["", "8.4.8"], ShallNot, "No tts:position when a tts:origin is present", TEXT_PROFILE, &["OriginWithPosition"]),
-    nc(&["7.4", "8.4.10"], Shall, "The computed tts:textOutline of a span is at most 10% of its computed tts:fontSize", COMPUTED),
+    part(&["7.4", "8.4.10"], Shall, "The computed tts:textOutline of a span is at most 10% of its computed tts:fontSize", OUTLINE, &["TextOutlineTooThick"]),
     part(&["", "8.4.4"], ShouldNot, "tts:fontFamily has no white space between its parts", TEXT_PROFILE, &["FontFamilyWhiteSpace"]),
     part(&["", "8.4.5"], ShallNot, "Negative lengths appear only in tts:disparity and tts:textShadow", TEXT_PROFILE, &["NegativeLength"]),
-    nc(&["", "8.4.9"], Shall, "tts:rubyAlign computes to center or spaceAround", COMPUTED),
+    part(&["", "8.4.9"], Shall, "tts:rubyAlign computes to center or spaceAround", COMPUTED, &["RubyAlignValue"]),
     part(&["", "8.4.11"], ShallNot, "tts:textShadow has at most 4 shadows", TEXT_PROFILE, &["TextShadowTooMany"]),
     na(&["7.4", "8.4.12"], Shall, "Processors apply ebutts:linePadding to p only", READERS),
     na(&["7.4", "8.4.12"], Shall, "Processors treat ebutts:linePadding as inherited", READERS),
@@ -253,7 +258,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     // Image Profile
     nc(&["8.2.2", "9.2.2"], Shall, "Each presented region holds at most one div, and that div is a presented image", ISD),
     na(&["8.2.3", "9.2.3"], ShallNot, "A div with smpte:backgroundImage does not count as empty when building intermediate synchronic documents", DEF),
-    nc(&["8.3", "9.4.5.1"], Shall, "A background image has the pixel size of the px tts:extent of its region", "the size of the image is not compared with the extent of its region"),
+    part(&["8.3", "9.4.5.1"], Shall, "A background image has the pixel size of the px tts:extent of its region", IMAGE_SIZE, &["BackgroundImageSize"]),
     part(&["8.3", "9.4.5.1"], Should, "A div with a background image has an ittm:altText that is a text alternative of the image", ALT, &["BackgroundImageAltTextMissing"]),
     part(&["8.3", ""], Shall, "smpte:backgroundImage references a PNG datastream", "each image/png Ancillary Resource of the Track File is checked (ST 2067-2 §5.4.5): the file is read whole up to 64 MiB (of a larger file only the first 64 MiB are checked: image data that does not end within them is not inflated, and the bytes after them are not read) and checked against ISO/IEC 15948: the signature, each chunk's length, type and CRC, IHDR first with valid fields, the chunk order and counts of Table 5.3, PLTE where the colour type asks for it or forbids it, no tRNS for colour types 4 and 6, IDAT present and consecutive, IEND last with nothing after it, and the image data inflated to exactly the size IHDR gives (Adam7 passes included) with a valid filter type on each scanline (image data that inflates to more than 1 GiB is not checked to its end); not checked: the field values of the ancillary chunks, the palette indices of the pixels, and the pixels themselves, and an image embedded in the document", &["ST2067-2/TimedTextImageNotPng"]),
     part(&["", "9.4.5.1"], Shall, "smpte:backgroundImage references an image resource as 9.3 defines it, a PNG datastream", "the Ancillary Resource of each referenced image is checked: the file is read whole up to 64 MiB (of a larger file only the first 64 MiB are checked: image data that does not end within them is not inflated, and the bytes after them are not read) and checked against ISO/IEC 15948: the signature, each chunk's length, type and CRC, IHDR first with valid fields, the chunk order and counts of Table 5.3, PLTE where the colour type asks for it or forbids it, no tRNS for colour types 4 and 6, IDAT present and consecutive, IEND last with nothing after it, and the image data inflated to exactly the size IHDR gives (Adam7 passes included) with a valid filter type on each scanline (image data that inflates to more than 1 GiB is not checked to its end); not checked: the field values of the ancillary chunks, the palette indices of the pixels, and the pixels themselves, and an image embedded in the document", &["ImageNotPng"]),
@@ -267,7 +272,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     part(&["", "9.4.4"], Should, "A div holding an image child carries an altText named metadata item giving the image in text form", ALT, &["ImageAltTextMissing"]),
     part(&["", "9.4.4"], Shall, "image has a src that references an image resource as 9.3 defines it", "an image element without src is reported when the Timed Text Descriptor names the Image Profile designator; the Ancillary Resource a src names is checked to be a PNG datastream (as for 9.4.5.1), and its pHYs chunk to give square pixels; not checked: an image a src carries or names inside the document (a data: URL or a fragment)", &["ImageElementMissingSrc", "ImageNotPng", "ImagePixelsNotSquare"]),
     part(&["", "9.4.4"], Shall, "image has a type attribute", IMAGE_PROFILE, &["ImageElementMissingType"]),
-    nc(&["", "9.4.4"], Shall, "image has a tts:extent equal to its region's and to the pixel size of the image", "the tts:extent of an image element is not compared with the extent of its region or the size of the image"),
+    part(&["", "9.4.4"], Shall, "image has a tts:extent equal to its region's and to the pixel size of the image", "checked when the Timed Text Descriptor names the Image Profile designator: an image element with no tts:extent (its own or from a style it references), one that differs from the computed tts:extent of its region, and one whose extent in pixels differs from the IHDR size of the PNG Ancillary Resource its src names; not compared: extents in em or keywords, extents that cannot be put in pixels (no tts:extent on tt), the styles a set element gives for part of the time, a missing or encrypted resource, and an image inside the document", &["ImageElementExtent"]),
     part(&["", "9.4.5.1"], ShallNot, "A div with smpte:backgroundImage has no image descendant", IMAGE_PROFILE, &["BackgroundImageWithImage"]),
     part(&["8.4", "9.4.5.2"], ShallNot, "smpte:backgroundImageHorizontal and smpte:backgroundImageVertical are not used", IMAGE_PROFILE, &["BackgroundImageHorizontalVertical"]),
     part(&["8.4", "9.4.5.3"], ShallNot, "smpte:image is not used", IMAGE_PROFILE, &["SmpteImageElement"]),

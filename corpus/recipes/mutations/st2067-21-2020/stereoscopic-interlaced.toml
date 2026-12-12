@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "stereoscopic-interlaced"
 case = "mutations/st2067-21-2020/stereoscopic-interlaced"
 seed = 48

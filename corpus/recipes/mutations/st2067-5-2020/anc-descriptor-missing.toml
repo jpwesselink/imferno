@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "anc-descriptor-missing"
 case = "mutations/st2067-5-2020/anc-descriptor-missing"
 seed = 42

@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "channel-assignment-not-mca"
 case = "mutations/st2067-2-2020/channel-assignment-not-mca"
 seed = 5

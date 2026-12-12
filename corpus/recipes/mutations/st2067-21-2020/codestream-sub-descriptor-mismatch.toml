@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "codestream-sub-descriptor-mismatch"
 case = "mutations/st2067-21-2020/codestream-sub-descriptor-mismatch"
 seed = 5

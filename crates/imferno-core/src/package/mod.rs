@@ -6304,7 +6304,9 @@ impl Imferno {
                                     document
                                         .as_deref()
                                         .and_then(|doc| {
-                                            crate::mxf::ttml::referenced_image_ids(doc, file_ed)
+                                            crate::mxf::ttml::referenced_images(
+                                                doc, &regxml, file_ed,
+                                            )
                                         })
                                         .as_ref(),
                                     path,

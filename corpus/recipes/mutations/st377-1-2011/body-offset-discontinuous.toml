@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "body-offset-discontinuous"
 case = "mutations/st377-1-2011/body-offset-discontinuous"
 seed = 5

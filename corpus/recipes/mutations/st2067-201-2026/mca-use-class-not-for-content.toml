@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "mca-use-class-not-for-content"
 case = "mutations/st2067-201-2026/mca-use-class-not-for-content"
 seed = 16

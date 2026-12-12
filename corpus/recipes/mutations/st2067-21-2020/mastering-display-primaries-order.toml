@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "mastering-display-primaries-order"
 case = "mutations/st2067-21-2020/mastering-display-primaries-order"
 seed = 5

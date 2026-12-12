@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "signer-without-signature"
 case = "mutations/st2067-100-2014/signer-without-signature"
 seed = 12

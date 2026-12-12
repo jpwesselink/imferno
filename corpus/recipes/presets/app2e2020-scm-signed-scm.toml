@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "app2e2020-scm-signed-scm"
 case = "presets/app2e2020-scm-signed-scm"
 seed = 24

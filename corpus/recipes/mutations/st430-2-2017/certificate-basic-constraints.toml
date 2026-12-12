@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "certificate-basic-constraints"
 case = "mutations/st430-2-2017/certificate-basic-constraints"
 seed = 24

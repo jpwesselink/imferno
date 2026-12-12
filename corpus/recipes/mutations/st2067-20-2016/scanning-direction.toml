@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "scanning-direction"
 case = "mutations/st2067-20-2016/scanning-direction"
 seed = 2

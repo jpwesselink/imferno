@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "ancillary-element-malformed"
 case = "mutations/st2067-2-2020/ancillary-element-malformed"
 seed = 34

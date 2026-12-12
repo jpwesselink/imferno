@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "max-object-count-above-frames"
 case = "mutations/st2067-201-2026/max-object-count-above-frames"
 seed = 16

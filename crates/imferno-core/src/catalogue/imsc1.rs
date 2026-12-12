@@ -12,7 +12,9 @@
 //! IMSC extension attributes, the units and limits of lengths, the extent
 //! of regions, the vocabulary each profile leaves out, the image element,
 //! text alternatives, the document's own profile signalling, progressive
-//! decodability, and which content is timed (read by `mxf::ttml_imsc`).
+//! decodability, and which content is timed (read by `mxf::ttml_imsc`), and
+//! computed style values, region geometry and the size of images (worked
+//! out by `mxf::ttml_style`).
 //! What ST 2067-2
 //! §5.4.2 itself says of IMSC (some prohibited parameters, the parameters a
 //! document needs for frames, ticks and pixels, no text under the Image
@@ -653,6 +655,108 @@ pub static NotProgressivelyDecodable: Rule<E> = Rule {
     ],
 };
 
+// ── Computed style values and region geometry ──────────────────────────
+//
+// The rules below resolve styles as the edition's TTML does
+// (`mxf::ttml_style`): IMSC 1.0 by TTML1 §8.4, IMSC 1.1 by TTML2 §10.4.
+
+/// How the computed-value rules resolve styles.
+macro_rules! resolution { () => { "Styles are resolved as the style resolution of TTML says (TTML1 §8.4 for IMSC 1.0, TTML2 §10.4 for IMSC 1.1): the specified style set of an element is the specified style sets of the style elements of head/styling its style attribute names, in order (each of them its own references first, then its own attributes; a reference to no such element adds nothing), then for a region its nested style elements, then its own tts attributes; an inheritable property it does not specify comes from its parent, and for body from the region its content is flowed into, whose own unspecified inheritable properties take their initial values (under IMSC 1.1 the value an initial element gives, if any). The region an element is flowed into is the one its region attribute, or that of its nearest ancestor with one, names; when the document has no region elements it is the default region; an element that names another region than an ancestor does, or that is in no region while the document has regions, is not presented and is not checked. Relative values are computed against the element: percentages and em of tts:fontSize against the font size of the parent (of a region, against the cell size), one length against its height; c against the cell size, from ttp:cellResolution on tt (32 by 15 when absent); rw and rh (IMSC 1.1) against the root container. A length in px is a pixel of the root container that tts:extent on tt gives; without one, a comparison is made only where it holds whatever the size of the root container and of a pixel. Not read: the styles a set element gives for part of the time, a condition attribute, and an element whose style references loop, chain deeper than 64, number more than 64 in one attribute or reach a style past the first 4096; such an element is not checked. " }; }
+
+/// A region that reaches outside the root container (1.0 §6.8.2, 1.1
+/// §7.12.1.2).
+pub static RegionOutsideRootContainer: Rule<E> = Rule {
+    name: "RegionOutsideRootContainer",
+    category: Category::Subtitle,
+    description: "Every region lies within the root container: its origin and extent keep it inside the left, top, right and bottom edges (IMSC 1.0 §6.8.2, IMSC 1.1 §7.12.1.2).",
+    example: Some("<region xml:id=\"r1\" tts:origin=\"50% 80%\" tts:extent=\"60% 10%\"/>"),
+    editions: &[
+        checked(E::V1_0, "6.8.2", Shall).interpret(concat!(resolution!(), "Each region element of head/layout (at most 1024) is read, in either profile: its computed tts:extent (auto is the whole root container) and tts:origin (auto is the top left corner), as lengths in px, % or c. Reported, naming the edges it crosses, when the region starts left of or above the root container or ends right of or below it. A region whose extent or origin uses em, or a value that is not two lengths, is not read."), None),
+        checked(E::V1_1, "7.12.1.2", Shall).interpret(concat!(resolution!(), "Each region element of head/layout (at most 1024) is read, in either profile: its computed tts:extent (auto is the whole root container) and, as the Note of the clause says, its position: from tts:position when it has one (TTML2 §10.2.34: a percentage of the room the root container leaves beside the region, by the four-component equivalent of §10.3.33; it wins over tts:origin), else from tts:origin (auto is the top left corner), as lengths in px, %, c, rw or rh. Reported, naming the edges it crosses, when the region starts left of or above the root container or ends right of or below it. A region whose extent or position uses em or a keyword other than auto is not read; inline regions, which TTML2 has and IMSC 1.1 does not list, are not read either."), None),
+    ],
+};
+
+/// tts:lineHeight="normal" (1.0 §7.4; Text Profile).
+pub static LineHeightNormal: Rule<E> = Rule {
+    name: "LineHeightNormal",
+    category: Category::Subtitle,
+    description: "In the IMSC 1.0 Text Profile, tts:lineHeight is not set to normal, as processors do not implement normal alike (§7.4, #lineHeight).",
+    example: Some("<p tts:lineHeight=\"normal\">"),
+    editions: &[
+        checked(E::V1_0, "7.4", Should).interpret(concat!(profile!(), "Under the Text Profile, every tts:lineHeight attribute whose value is normal (white space around it ignored) is reported, on any element: style, region, set and content elements alike. A p that gets normal as the initial value, without any tts:lineHeight, is reported by ParagraphLineHeight instead."), None),
+        absent(E::V1_1).verified().interpret("IMSC 1.1 §8.4.6 asks only that the specified style set of each p holds a tts:lineHeight other than normal, which ParagraphLineHeight checks; it has no sentence on the attribute as written.", None),
+    ],
+};
+
+/// A p whose line height is the initial value (1.0 §7.4) or normal (1.1
+/// §8.4.6); Text Profile.
+pub static ParagraphLineHeight: Rule<E> = Rule {
+    name: "ParagraphLineHeight",
+    category: Category::Subtitle,
+    description: "In the Text Profile, the line height of each p is set explicitly: not left to the initial value (IMSC 1.0 §7.4), and not normal (IMSC 1.1 §8.4.6).",
+    example: Some("<p region=\"r1\">Hello</p> with no tts:lineHeight on it, its ancestors, its region or the styles they reference"),
+    editions: &[
+        checked(E::V1_0, "7.4", Should).interpret(concat!(resolution!(), profile!(), "Under the Text Profile, each presented p is reported whose specified style set gets tts:lineHeight by initial value fallback: when neither it, nor an ancestor up to body, nor the region it is flowed into specifies tts:lineHeight in any way (inline, by a referenced style, or for the region by a nested style). A p that specifies normal is reported by LineHeightNormal instead."), None),
+        checked(E::V1_1, "8.4.6", Should).interpret(concat!(resolution!(), profile!(), "Under the Text Profile, each presented p is reported whose specified style set holds a tts:lineHeight of normal: one it, an ancestor or its region specifies, or the initial value normal when none does. An initial element that gives tts:lineHeight a value other than normal sets it for every p that does not specify one, so such a p is not reported: the clause asks for a value other than normal in the specified style set, which TTML2 §10.4.4.2 fills from the initial element."), None),
+    ],
+};
+
+/// A span whose computed outline is thicker than a tenth of its computed
+/// font size (1.0 §7.4, 1.1 §8.4.10; Text Profile).
+pub static TextOutlineTooThick: Rule<E> = Rule {
+    name: "TextOutlineTooThick",
+    category: Category::Subtitle,
+    description: "In the Text Profile, the computed tts:textOutline of a span is at most 10% of its computed tts:fontSize (IMSC 1.0 §7.4 #textOutline, IMSC 1.1 §8.4.10).",
+    example: Some("<span tts:fontSize=\"1c\" tts:textOutline=\"black 0.2c\">"),
+    editions: &[
+        checked(E::V1_0, "7.4", Shall).interpret(concat!(resolution!(), profile!(), "Under the Text Profile, each presented span element is read: the thickness of its computed tts:textOutline (the first length; a percentage or em of the font size of the element that specifies it, c of the cell height, TTML1 §8.2.20; inherited as computed) against its computed tts:fontSize. Reported when the thickness is above a tenth of the font size; for a font size of two lengths, above a tenth of both. Text directly inside a p (an anonymous span) is not read, as the clause names span elements."), None),
+        checked(E::V1_1, "8.4.10", Shall).interpret(concat!(resolution!(), profile!(), "Under the Text Profile, each presented span element is read: the thickness of its computed tts:textOutline (the first length; a percentage or em of the font size of the element that specifies it, c of the cell height, rw and rh of the root container, TTML2 §10.2.46; inherited as computed) against its computed tts:fontSize, with the special inheritance of TTML2 §10.2.21.1 (a ruby text container, and ruby text outside one, that sets no font size takes half that of its ruby container). Reported when the thickness is above a tenth of the font size; for a font size of two lengths, above a tenth of both. Text directly inside a p (an anonymous span) is not read, as the clause names span elements."), None),
+    ],
+};
+
+/// A ruby container whose computed tts:rubyAlign is not center or
+/// spaceAround (1.1 §8.4.9; Text Profile).
+pub static RubyAlignValue: Rule<E> = Rule {
+    name: "RubyAlignValue",
+    category: Category::Subtitle,
+    description: "In the IMSC 1.1 Text Profile, tts:rubyAlign computes to center or spaceAround (§8.4.9).",
+    example: Some("<span tts:ruby=\"container\" tts:rubyAlign=\"start\">"),
+    editions: &[
+        absent(E::V1_0).verified().interpret("IMSC 1.0 builds on TTML1, which has no ruby.", None),
+        checked(E::V1_1, "8.4.9", Shall).interpret(concat!(resolution!(), profile!(), "Under the Text Profile, each presented span whose specified style set gives tts:ruby the value container, the elements tts:rubyAlign applies to (TTML2 §10.2.36), is read: reported when its computed tts:rubyAlign, inherited from its ancestors, its region, an initial element or the initial value center, is start, end, spaceBetween or withBase. A value TTML2 does not define is not judged here."), None),
+    ],
+};
+
+/// What [`BackgroundImageSize`] and [`ImageElementExtent`] compare with the
+/// image.
+macro_rules! image_size { () => { "The size of the image is the width and height of the IHDR chunk of the PNG file the Ancillary Resource holds (the Type 5 UUID of the URI, ST 2067-2 §5.4.5); a resource that is missing, encrypted, or has no IHDR chunk at its start is not compared. A fragment (an image inside the document) and a data: URL are not read. At most 4096 images are compared. " }; }
+
+/// The image of smpte:backgroundImage is not the size of the px extent of
+/// its region (1.0 §8.3, 1.1 §9.4.5.1; Image Profile).
+pub static BackgroundImageSize: Rule<E> = Rule {
+    name: "BackgroundImageSize",
+    category: Category::Subtitle,
+    description: "In the Image Profile, the image a div shows with smpte:backgroundImage is exactly as wide and high, in pixels, as the px tts:extent of the region the div is presented in (IMSC 1.0 §8.3, IMSC 1.1 §9.4.5.1).",
+    example: Some("<region xml:id=\"r1\" tts:extent=\"640px 80px\"/> and <div region=\"r1\" smpte:backgroundImage=\"1.png\"/> where 1.png is 600 by 80 pixels"),
+    editions: &[
+        checked(E::V1_0, "8.3", Shall).interpret(concat!(resolution!(), smpte_ns!(), profile!(), image_size!(), "Under the Image Profile, each div of the TTML namespace with smpte:backgroundImage that is flowed into a region whose computed tts:extent is two lengths in px is read, and its image compared with that extent. A div in the default region (a document without regions), or in a region whose extent is not in px (ImageProfileRegionExtent reports that), is not compared: the clause compares with the tts:extent of the region in px."), None),
+        checked(E::V1_1, "9.4.5.1", Shall).interpret(concat!(resolution!(), smpte_ns!(), profile!(), image_size!(), "Under the Image Profile, each div of the TTML namespace with smpte:backgroundImage that is flowed into a region whose computed tts:extent is two lengths in px is read, and its image compared with that extent. A div in the default region (a document without regions), or in a region whose extent is not in px (ImageProfileRegionExtent reports that), is not compared: the clause compares with the tts:extent of the region in px."), None),
+    ],
+};
+
+/// An image element without tts:extent, or with one that is not that of
+/// its region or the size of its image (1.1 §9.4.4; Image Profile).
+pub static ImageElementExtent: Rule<E> = Rule {
+    name: "ImageElementExtent",
+    category: Category::Subtitle,
+    description: "In the IMSC 1.1 Image Profile, every image element has a tts:extent, equal to the extent of the region it is presented in and to the size of its image in pixels (§9.4.4).",
+    example: Some("<region xml:id=\"r1\" tts:extent=\"640px 80px\"/> and <div region=\"r1\"><image src=\"1.png\" type=\"image/png\" tts:extent=\"600px 80px\"/></div>"),
+    editions: &[
+        absent(E::V1_0).verified().interpret("IMSC 1.0 builds on TTML1, which has no image element.", None),
+        checked(E::V1_1, "9.4.4", Shall).interpret(concat!(image_element!(), resolution!(), profile!(), image_size!(), "Under the Image Profile, each image element that is a child of a content element of body is read. Reported: an image element whose specified style set (its own attribute or a style it references) has no tts:extent; one whose tts:extent differs from the computed tts:extent of the region it is presented in (auto is the root container); and one whose tts:extent, resolved to pixels, differs from the size of the image its src names. An extent of keywords or em is not compared, nor one that cannot be put in pixels (no tts:extent on tt)."), None),
+    ],
+};
+
 /// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[
     &DocumentNotWellFormed,
@@ -698,4 +802,11 @@ pub static ALL: &[&dyn AnyRule] = &[
     &ImageElementMissingType,
     &BackgroundImageWithImage,
     &NotProgressivelyDecodable,
+    &RegionOutsideRootContainer,
+    &LineHeightNormal,
+    &ParagraphLineHeight,
+    &TextOutlineTooThick,
+    &RubyAlignValue,
+    &BackgroundImageSize,
+    &ImageElementExtent,
 ];

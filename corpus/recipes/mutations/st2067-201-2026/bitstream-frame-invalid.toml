@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "bitstream-frame-invalid"
 case = "mutations/st2067-201-2026/bitstream-frame-invalid"
 seed = 16

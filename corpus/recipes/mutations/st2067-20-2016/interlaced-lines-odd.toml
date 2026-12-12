@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "interlaced-lines-odd"
 case = "mutations/st2067-20-2016/interlaced-lines-odd"
 seed = 2

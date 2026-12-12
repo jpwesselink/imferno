@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "reference-image-edit-rate-mismatch"
 case = "mutations/st2067-2-2013/reference-image-edit-rate-mismatch"
 seed = 1

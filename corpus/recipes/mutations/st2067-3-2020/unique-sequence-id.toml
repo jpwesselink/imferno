@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "unique-sequence-id"
 case = "mutations/st2067-3-2020/unique-sequence-id"
 seed = 5

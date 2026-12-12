@@ -1235,6 +1235,8 @@ impl TimedTextBuilder {
         // The copyright, shown on two lines: "Imferno testing materials." in
         // the brand colour, the rest in the text colour, the repository on
         // the second line. The format and role stay in the metadata only.
+        // The paragraph sets its line height, as the IMSC Text Profile
+        // recommends (IMSC 1.0 §7.4, IMSC 1.1 §8.4.6).
         let shown = crate::readme::essence_copyright();
         let (opening, rest) = shown.split_at(crate::readme::ESSENCE_OPENING.len());
         let rest = rest.replacen(
@@ -1248,7 +1250,7 @@ impl TimedTextBuilder {
 xmlns:tts=\"http://www.w3.org/ns/ttml#styling\" \
 xmlns:ttm=\"http://www.w3.org/ns/ttml#metadata\" \
 ttp:profile=\"{IMSC1_TEXT}\" ttp:timeBase=\"media\" ttp:frameRate=\"{fr}\" {mult}xml:lang=\"{lang}\">\n\
-{head}\n<body><div><p begin=\"0f\" end=\"{end}f\" tts:color=\"{text}\" tts:backgroundColor=\"{background}\">\
+{head}\n<body><div><p begin=\"0f\" end=\"{end}f\" tts:color=\"{text}\" tts:backgroundColor=\"{background}\" tts:lineHeight=\"125%\">\
 <span tts:color=\"{brand}\">{opening}</span>{rest}</p></div></body>\n</tt>\n",
             fr = (self.edit_rate.num + self.edit_rate.den - 1) / self.edit_rate.den,
             mult = if self.edit_rate.den == 1 {

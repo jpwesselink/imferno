@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "not-mxf"
 case = "mutations/st377-1-2011/not-mxf"
 seed = 5

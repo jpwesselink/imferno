@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "signature-digest-mismatch"
 case = "mutations/st429-8-2007/signature-digest-mismatch"
 seed = 24

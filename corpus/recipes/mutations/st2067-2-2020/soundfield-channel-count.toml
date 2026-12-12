@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "soundfield-channel-count"
 case = "mutations/st2067-2-2020/soundfield-channel-count"
 seed = 6

@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "path-too-many-segments"
 case = "mutations/st429-9-2014/path-too-many-segments"
 seed = 5

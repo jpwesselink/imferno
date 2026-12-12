@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "duplicate-cpl-id"
 case = "mutations/st2067-9-2018/duplicate-cpl-id"
 seed = 13

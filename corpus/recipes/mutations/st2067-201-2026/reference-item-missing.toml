@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "reference-item-missing"
 case = "mutations/st2067-201-2026/reference-item-missing"
 seed = 16

@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "wave-element-number"
 case = "mutations/st382-2007/wave-element-number"
 seed = 5

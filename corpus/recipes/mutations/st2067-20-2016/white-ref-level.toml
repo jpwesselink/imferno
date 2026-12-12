@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "white-ref-level"
 case = "mutations/st2067-20-2016/white-ref-level"
 seed = 2

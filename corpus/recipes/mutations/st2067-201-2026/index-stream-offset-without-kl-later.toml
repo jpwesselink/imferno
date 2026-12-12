@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "index-stream-offset-without-kl-later"
 case = "mutations/st2067-201-2026/index-stream-offset-without-kl-later"
 seed = 16

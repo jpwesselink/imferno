@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "segment-shorter-than-one-frame"
 case = "mutations/st2067-2-2020/segment-shorter-than-one-frame"
 seed = 5

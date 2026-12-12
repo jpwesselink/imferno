@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "index-partition-not-following"
 case = "mutations/st2067-2-2020/index-partition-not-following"
 seed = 5

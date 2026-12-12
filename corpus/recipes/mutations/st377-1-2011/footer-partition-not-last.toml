@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "footer-partition-not-last"
 case = "mutations/st377-1-2011/footer-partition-not-last"
 seed = 5

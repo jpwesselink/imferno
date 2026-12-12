@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "pixel-encoder-structure"
 case = "mutations/st2067-101-2014/pixel-encoder-structure"
 seed = 12

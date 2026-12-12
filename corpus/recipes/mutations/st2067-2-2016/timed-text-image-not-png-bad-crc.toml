@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "timed-text-image-not-png-bad-crc"
 case = "mutations/st2067-2-2016/timed-text-image-not-png-bad-crc"
 seed = 2

@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "certificate-not-unique"
 case = "mutations/st430-2-2017/certificate-not-unique"
 seed = 24

@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "channel-count-not-zero"
 case = "mutations/st2067-201-2019/channel-count-not-zero"
 seed = 17

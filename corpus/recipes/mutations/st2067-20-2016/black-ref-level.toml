@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "black-ref-level"
 case = "mutations/st2067-20-2016/black-ref-level"
 seed = 2

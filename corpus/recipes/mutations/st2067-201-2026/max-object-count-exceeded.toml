@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "max-object-count-exceeded"
 case = "mutations/st2067-201-2026/max-object-count-exceeded"
 seed = 16

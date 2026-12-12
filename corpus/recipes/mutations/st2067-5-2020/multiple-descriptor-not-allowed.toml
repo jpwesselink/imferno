@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "multiple-descriptor-not-allowed"
 case = "mutations/st2067-5-2020/multiple-descriptor-not-allowed"
 seed = 5

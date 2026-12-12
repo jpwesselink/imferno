@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "smpte-image-element"
 case = "mutations/imsc1-1-0/smpte-image-element"
 seed = 2

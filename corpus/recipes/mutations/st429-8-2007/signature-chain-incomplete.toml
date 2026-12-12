@@ -1,4 +1,4 @@
-format = 6
+format = 7
 name = "signature-chain-incomplete"
 case = "mutations/st429-8-2007/signature-chain-incomplete"
 seed = 24

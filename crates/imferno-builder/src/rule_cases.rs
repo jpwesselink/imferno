@@ -346,7 +346,7 @@ pub fn committed_preset(name: &str) -> Option<u64> {
 /// The committed recipe of two CPLs, of App #2E 2023 and 2026, sharing
 /// one picture Track File.
 pub const TWO_EDITIONS: &str = r#"
-format = 6
+format = 7
 name = "app2e-two-editions"
 case = "presets/app2e-two-editions"
 seed = 7
@@ -892,6 +892,12 @@ macro_rules! image_body {
 const IMAGE_BODY_END: (&str, &str) = (
     "trackfile/timed-text/essence",
     "replace:</div></body>=></div>--></body>",
+);
+/// A root container of 1920 by 1080 pixels (tts:extent on tt), which a
+/// document that uses px needs (IMSC 1.0 §6.11, IMSC 1.1 §7.12.6).
+const ROOT_EXTENT: (&str, &str) = (
+    "trackfile/timed-text/essence",
+    "replace:ttp:timeBase=\"media\"=>ttp:timeBase=\"media\" tts:extent=\"1920px 1080px\"",
 );
 /// An altText named metadata item (TTML2 §14.3.2) for a div's image.
 macro_rules! alt_item {
@@ -2167,8 +2173,8 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     // paragraph is commented out.
     m("IMSC1:1.1:9.4.5.1/ImageNotPng", E, &[
         ("trackfile/timed-text/timed_text_resource", "image a.png"),
-        IMSC1_1_IMAGE, IMAGE_DOC,
-        ("trackfile/timed-text/essence", "replace:<body>=><body><div><metadata><ttm:item name=\"altText\">Imferno</ttm:item></metadata><image src=\"a.png\" type=\"image/png\" begin=\"0f\" end=\"1f\"/></div><!--"),
+        IMSC1_1_IMAGE, IMAGE_DOC, ROOT_EXTENT,
+        ("trackfile/timed-text/essence", "replace:<body>=><body><div><metadata><ttm:item name=\"altText\">Imferno</ttm:item></metadata><image tts:extent=\"1px 1px\" src=\"a.png\" type=\"image/png\" begin=\"0f\" end=\"1f\"/></div><!--"),
         ("trackfile/timed-text/essence", "replace:</div></body>=></div>--></body>"),
         ("trackfile/timed-text/generic_stream/0", "hex:ffd8ffe000104a464946000101"),
     ])
@@ -2234,10 +2240,10 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     m("IMSC1:1.1:8.4.11/TextShadowTooMany", E, &[("trackfile/timed-text/essence", "replace:<p begin==><p tts:textShadow=\"1% 1%, 1% 1%, 1% 1%, 1% 1%, 1% 1%\" begin=")]),
     // A space after the comma in tts:fontFamily.
     m("IMSC1:1.1:8.4.4/FontFamilyWhiteSpace", W, &[("trackfile/timed-text/essence", "replace:<p begin==><p tts:fontFamily=\"monospaceSerif, proportionalSansSerif\" begin=")]),
-    // A region without tts:extent.
-    on(APP2_2016, "IMSC1:1.0:7.4/RegionExtent", E, &[("trackfile/timed-text/essence", "replace:</head>=><layout><region xml:id=\"r1\" tts:origin=\"10% 80%\"/></layout></head>")]),
-    // A region without tts:extent.
-    m("IMSC1:1.1:8.4.2/RegionExtent", E, &[("trackfile/timed-text/essence", "replace:</head>=><layout><region xml:id=\"r1\" tts:origin=\"10% 80%\"/></layout></head>")]),
+    // A region without tts:extent (auto, the whole root container).
+    on(APP2_2016, "IMSC1:1.0:7.4/RegionExtent", E, &[("trackfile/timed-text/essence", "replace:</head>=><layout><region xml:id=\"r1\"/></layout></head>")]),
+    // A region without tts:extent (auto, the whole root container).
+    m("IMSC1:1.1:8.4.2/RegionExtent", E, &[("trackfile/timed-text/essence", "replace:</head>=><layout><region xml:id=\"r1\"/></layout></head>")]),
     // A background image in a Text Profile document.
     on(APP2_2016, "IMSC1:1.0:7.4/TextProfileImage", E, &[("trackfile/timed-text/essence", "replace:<p begin==><p xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" smpte:backgroundImage=\"#i1\" begin=")]),
     // A background image in a Text Profile document.
@@ -2299,17 +2305,49 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     on(APP2_2016, "IMSC1:1.0:8.3/BackgroundImageAltTextMissing", W, &[IMSC1_0_IMAGE, IMAGE_DOC, image_body!("<div xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" smpte:backgroundImage=\"#i1\" begin=\"0f\" end=\"1f\"/>"), IMAGE_BODY_END]),
     m("IMSC1:1.1:9.4.5.1/BackgroundImageAltTextMissing", W, &[IMSC1_1_IMAGE, IMAGE_DOC, image_body!("<div xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" smpte:backgroundImage=\"#i1\" begin=\"0f\" end=\"1f\"/>"), IMAGE_BODY_END]),
     // An image element with no altText metadata item.
-    m("IMSC1:1.1:9.4.4/ImageAltTextMissing", W, &[IMSC1_1_IMAGE, IMAGE_DOC, image_body!("<div><image src=\"#i1\" type=\"image/png\" begin=\"0f\" end=\"1f\"/></div>"), IMAGE_BODY_END]),
+    m("IMSC1:1.1:9.4.4/ImageAltTextMissing", W, &[IMSC1_1_IMAGE, IMAGE_DOC, image_body!("<div><image tts:extent=\"1px 1px\" src=\"#i1\" type=\"image/png\" begin=\"0f\" end=\"1f\"/></div>"), IMAGE_BODY_END, ROOT_EXTENT]),
     // ── The IMSC 1.1 image element ──
     // An image in head, not in a div.
     m("IMSC1:1.1:9.4.4/ImageElementParent", E, &[IMSC1_1_IMAGE, IMAGE_DOC, image_body!("<div/>"), IMAGE_BODY_END, ("trackfile/timed-text/essence", "replace:</metadata></head>=></metadata><resources><image xml:id=\"i1\" src=\"#i0\" type=\"image/png\"/></resources></head>")]),
     // Two images in one div.
-    m("IMSC1:1.1:9.4.4/ImageElementMultiple", E, &[IMSC1_1_IMAGE, IMAGE_DOC, image_body!(concat!("<div>", alt_item!(), "<image src=\"#i1\" type=\"image/png\" begin=\"0f\" end=\"1f\"/><image src=\"#i2\" type=\"image/png\" begin=\"0f\" end=\"1f\"/></div>")), IMAGE_BODY_END]),
+    m("IMSC1:1.1:9.4.4/ImageElementMultiple", E, &[IMSC1_1_IMAGE, IMAGE_DOC, image_body!(concat!("<div>", alt_item!(), "<image tts:extent=\"1px 1px\" src=\"#i1\" type=\"image/png\" begin=\"0f\" end=\"1f\"/><image tts:extent=\"1px 1px\" src=\"#i2\" type=\"image/png\" begin=\"0f\" end=\"1f\"/></div>")), IMAGE_BODY_END, ROOT_EXTENT]),
     // An image without src, and one without type.
-    m("IMSC1:1.1:9.4.4/ImageElementMissingSrc", E, &[IMSC1_1_IMAGE, IMAGE_DOC, image_body!(concat!("<div>", alt_item!(), "<image type=\"image/png\" begin=\"0f\" end=\"1f\"/></div>")), IMAGE_BODY_END]),
-    m("IMSC1:1.1:9.4.4/ImageElementMissingType", E, &[IMSC1_1_IMAGE, IMAGE_DOC, image_body!(concat!("<div>", alt_item!(), "<image src=\"#i1\" begin=\"0f\" end=\"1f\"/></div>")), IMAGE_BODY_END]),
+    m("IMSC1:1.1:9.4.4/ImageElementMissingSrc", E, &[IMSC1_1_IMAGE, IMAGE_DOC, image_body!(concat!("<div>", alt_item!(), "<image tts:extent=\"1px 1px\" type=\"image/png\" begin=\"0f\" end=\"1f\"/></div>")), IMAGE_BODY_END, ROOT_EXTENT]),
+    m("IMSC1:1.1:9.4.4/ImageElementMissingType", E, &[IMSC1_1_IMAGE, IMAGE_DOC, image_body!(concat!("<div>", alt_item!(), "<image tts:extent=\"1px 1px\" src=\"#i1\" begin=\"0f\" end=\"1f\"/></div>")), IMAGE_BODY_END, ROOT_EXTENT]),
     // An image inside a div with a background image.
-    m("IMSC1:1.1:9.4.5.1/BackgroundImageWithImage", E, &[IMSC1_1_IMAGE, IMAGE_DOC, image_body!(concat!("<div xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" smpte:backgroundImage=\"#i1\" begin=\"0f\" end=\"1f\">", alt_item!(), "<image src=\"#i2\" type=\"image/png\"/></div>")), IMAGE_BODY_END]),
+    m("IMSC1:1.1:9.4.5.1/BackgroundImageWithImage", E, &[IMSC1_1_IMAGE, IMAGE_DOC, image_body!(concat!("<div xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" smpte:backgroundImage=\"#i1\" begin=\"0f\" end=\"1f\">", alt_item!(), "<image tts:extent=\"1px 1px\" src=\"#i2\" type=\"image/png\"/></div>")), IMAGE_BODY_END, ROOT_EXTENT]),
+    // An image element without tts:extent (IMSC 1.1 §9.4.4).
+    m("IMSC1:1.1:9.4.4/ImageElementExtent", E, &[IMSC1_1_IMAGE, IMAGE_DOC, image_body!(concat!("<div>", alt_item!(), "<image src=\"#i1\" type=\"image/png\" begin=\"0f\" end=\"1f\"/></div>")), IMAGE_BODY_END]),
+    // A div shows a.png (1 by 1 pixels) in a region of 2 by 1 pixels
+    // (IMSC 1.0 §8.3, IMSC 1.1 §9.4.5.1).
+    on(APP2_2016, "IMSC1:1.0:8.3/BackgroundImageSize", E, &[
+        ("trackfile/timed-text/timed_text_resource", "image a.png"),
+        IMSC1_0_IMAGE, IMAGE_DOC, ROOT_EXTENT,
+        ("trackfile/timed-text/essence", "replace:</head>=><layout><region xml:id=\"r1\" tts:extent=\"2px 1px\"/></layout></head>"),
+        image_body!("<div region=\"r1\" xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" smpte:backgroundImage=\"a.png\" begin=\"0f\" end=\"1f\"><metadata><ittm:altText xmlns:ittm=\"http://www.w3.org/ns/ttml/profile/imsc1#metadata\">Imferno</ittm:altText></metadata></div>"),
+        IMAGE_BODY_END,
+    ]),
+    m("IMSC1:1.1:9.4.5.1/BackgroundImageSize", E, &[
+        ("trackfile/timed-text/timed_text_resource", "image a.png"),
+        IMSC1_1_IMAGE, IMAGE_DOC, ROOT_EXTENT,
+        ("trackfile/timed-text/essence", "replace:</head>=><layout><region xml:id=\"r1\" tts:extent=\"2px 1px\"/></layout></head>"),
+        image_body!(concat!("<div region=\"r1\" xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" smpte:backgroundImage=\"a.png\" begin=\"0f\" end=\"1f\">", alt_item!(), "</div>")),
+        IMAGE_BODY_END,
+    ]),
+    // ── Computed style values and region geometry (IMSC 1.0 under 2016,
+    // 1.1 under 2020) ──
+    // A region from 50% to 110% across.
+    on(APP2_2016, "IMSC1:1.0:6.8.2/RegionOutsideRootContainer", E, &[("trackfile/timed-text/essence", "replace:</head>=><layout><region xml:id=\"r1\" tts:origin=\"50% 80%\" tts:extent=\"60% 10%\"/></layout></head>")]),
+    m("IMSC1:1.1:7.12.1.2/RegionOutsideRootContainer", E, &[("trackfile/timed-text/essence", "replace:</head>=><layout><region xml:id=\"r1\" tts:origin=\"50% 80%\" tts:extent=\"60% 10%\"/></layout></head>")]),
+    // The paragraph's line height set to normal, or not set.
+    on(APP2_2016, "IMSC1:1.0:7.4/LineHeightNormal", W, &[("trackfile/timed-text/essence", "replace:tts:lineHeight=\"125%\"=>tts:lineHeight=\"normal\"")]),
+    on(APP2_2016, "IMSC1:1.0:7.4/ParagraphLineHeight", W, &[("trackfile/timed-text/essence", "replace: tts:lineHeight=\"125%\"=>")]),
+    m("IMSC1:1.1:8.4.6/ParagraphLineHeight", W, &[("trackfile/timed-text/essence", "replace:tts:lineHeight=\"125%\"=>tts:lineHeight=\"normal\"")]),
+    // An outline of a fifth of the font size.
+    on(APP2_2016, "IMSC1:1.0:7.4/TextOutlineTooThick", E, &[("trackfile/timed-text/essence", "replace:<span tts:color==><span tts:textOutline=\"black 20%\" tts:color=")]),
+    m("IMSC1:1.1:8.4.10/TextOutlineTooThick", E, &[("trackfile/timed-text/essence", "replace:<span tts:color==><span tts:textOutline=\"black 20%\" tts:color=")]),
+    // A ruby container aligned at the start.
+    m("IMSC1:1.1:8.4.9/RubyAlignValue", E, &[("trackfile/timed-text/essence", "replace:<span tts:color==><span tts:ruby=\"container\" tts:rubyAlign=\"start\" tts:color=")]),
     // ── IMSC progressive decodability: marked so, with a span timed
     // inside the paragraph ──
     on(APP2_2016, "IMSC1:1.0:6.7.2/NotProgressivelyDecodable", E, &[("trackfile/timed-text/essence", "replace:ttp:timeBase=\"media\"=>ttp:timeBase=\"media\" xmlns:ittp=\"http://www.w3.org/ns/ttml/profile/imsc1#parameter\" ittp:progressivelyDecodable=\"true\""), ("trackfile/timed-text/essence", "replace:<span tts:color==><span begin=\"0f\" tts:color=")]),

@@ -5265,55 +5265,6 @@ mod tests {
         }
     }
 
-    /// IMSC 1.0 §7.2 and Annex B, 1.1 §8.2: the characters of the text
-    /// against the sets Annex B gives for its language.
-    #[test]
-    fn character_sets_of_annex_b() {
-        use St2067_2Edition::{V2016, V2020};
-        for ed in [V2016, V2020] {
-            let (designator, code) = match ed {
-                V2016 => (TEXT_1_0, "IMSC1:1.0:7.2/TextCharacterNotRecommended"),
-                _ => (TEXT_1_1, "IMSC1:1.1:8.2/TextCharacterNotRecommended"),
-            };
-            let chars = |body: &str| -> Vec<String> {
-                let d = profiled(attrs_doc("", "", body), designator);
-                imsc1_codes(&d, &named(designator), ed)
-                    .into_iter()
-                    .filter(|c| c.contains("TextCharacter"))
-                    .collect()
-            };
-            let none: Vec<String> = Vec::new();
-            assert_eq!(
-                chars("<div><p>Caf\u{e9} \u{2014} 12 \u{20ac}</p></div>"),
-                none
-            );
-            // Cyrillic in English text; not in Russian.
-            assert_eq!(chars("<div><p>\u{41f}\u{440}\u{438}</p></div>"), [code]);
-            assert_eq!(chars(r#"<div><p xml:lang="ru">Привет</p></div>"#), none);
-            assert_eq!(
-                chars(r#"<div xml:lang="ru"><p><span>Привет</span></p></div>"#),
-                none
-            );
-            // Greek: Table 2 and CLDR.
-            assert_eq!(
-                chars(r#"<div><p xml:lang="el-GR">Καλημέρα</p></div>"#),
-                none
-            );
-            // A language Table 2 does not list is not compared.
-            assert_eq!(chars(r#"<div><p xml:lang="ja">こんにちは</p></div>"#), none);
-            // No language: Annex B gives no set, so nothing is compared.
-            assert_eq!(chars(r#"<div><p xml:lang="">Καλημέρα</p></div>"#), none);
-            // A character reference counts as its character.
-            assert_eq!(chars("<div><p>&#x416;</p></div>"), [code]);
-            // Under the Image Profile the text is not read.
-            let img = if ed == V2016 { IMAGE_1_0 } else { IMAGE_1_1 };
-            let d = profiled(attrs_doc("", "", "<div><p>Привет</p></div>"), img);
-            assert!(!imsc1_codes(&d, &named(img), ed)
-                .iter()
-                .any(|c| c.contains("TextCharacter")));
-        }
-    }
-
     /// Many paragraphs and characters: the Hypothetical Render Model stays
     /// bounded.
     #[test]

@@ -923,12 +923,6 @@ const HRM_LATER: (&str, &str) = (
     "trackfile/timed-text/essence",
     "replace:</p></div>=></p><p begin=\"2s\" end=\"3s\" tts:lineHeight=\"125%\"><span tts:backgroundColor=\"black\">a</span><span tts:backgroundColor=\"black\">b</span><span tts:backgroundColor=\"black\">c</span><span tts:backgroundColor=\"black\">d</span><span tts:backgroundColor=\"black\">e</span><span tts:backgroundColor=\"black\">f</span><span tts:backgroundColor=\"black\">g</span><span tts:backgroundColor=\"black\">h</span><span tts:backgroundColor=\"black\">i</span><span tts:backgroundColor=\"black\">j</span><span tts:backgroundColor=\"black\">k</span><span tts:backgroundColor=\"black\">l</span></p></div>",
 );
-/// A Cyrillic letter in the English text of the default document (IMSC
-/// 1.0 §7.2, IMSC 1.1 §8.2).
-const CYRILLIC: (&str, &str) = (
-    "trackfile/timed-text/essence",
-    "replace:</span> (C)=></span> (\u{416})",
-);
 /// An attribute whose prefix no declaration binds (TTML1 and TTML2 §3.1,
 /// Namespaces in XML).
 const TTML_UNDECLARED_PREFIX: (&str, &str) = (
@@ -2442,8 +2436,7 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
         )),
         IMAGE_BODY_END,
     ]),
-    // ── Hypothetical Render Model and character sets (IMSC 1.0 under
-    // 2016, 1.1 under 2020) ──
+    // ── Hypothetical Render Model (IMSC 1.0 under 2016, 1.1 under 2020) ──
     // The paragraph at three times the size: its 33 glyphs take 1.32 of
     // the glyph buffer of 1, and 1.1s to render.
     on(APP2_2016, "IMSC1:1.0:6.10/RenderModelExceeded", E, &[HRM_LARGE_TEXT]),
@@ -2456,9 +2449,6 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
         .with(&["ST2067-2:2016:6.3.3/TimedTextResourceDurationShort"]),
     m("IMSC1:1.1:7.10/RenderModelLaterStart", W, &[HRM_LATER])
         .with(&["ST2067-2:2020:6.3.3/TimedTextResourceDurationShort"]),
-    // A Cyrillic letter in English text.
-    on(APP2_2016, "IMSC1:1.0:7.2/TextCharacterNotRecommended", W, &[CYRILLIC]),
-    m("IMSC1:1.1:8.2/TextCharacterNotRecommended", W, &[CYRILLIC]),
     // ── TTML validity: TTML1 under IMSC 1.0 (2016), TTML2 under IMSC 1.1
     // (2020) ──
     on(APP2_2016, "IMSC1:1.0:4/TtmlNamespaceError", E, &[TTML_UNDECLARED_PREFIX]),

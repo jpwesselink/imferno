@@ -32,7 +32,7 @@
 //! sets are worked out in all. An element whose styles cannot be resolved
 //! within these bounds is not checked.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 
 use crate::catalogue::imsc1::{self, Imsc1Edition};
@@ -66,9 +66,6 @@ pub const MAX_IMAGES: usize = 4096;
 pub const MAX_HRM_ELEMENTS: usize = 1 << 18;
 /// Most characters of text kept for the Hypothetical Render Model.
 pub const MAX_HRM_CHARS: usize = 1 << 22;
-/// Most distinct characters reported outside the character sets of
-/// Annex B.
-pub const MAX_CHARACTERS: usize = 4096;
 
 /// The style properties resolved.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -485,7 +482,6 @@ enum Kind {
     Outline,
     RubyAlign,
     ImageExtent,
-    Character,
 }
 
 impl Kind {
@@ -497,7 +493,6 @@ impl Kind {
             Kind::Outline => &imsc1::TextOutlineTooThick,
             Kind::RubyAlign => &imsc1::RubyAlignValue,
             Kind::ImageExtent => &imsc1::ImageElementExtent,
-            Kind::Character => &imsc1::TextCharacterNotRecommended,
         }
     }
 
@@ -516,7 +511,6 @@ impl Kind {
             Kind::Outline => format!("A span of the timed text document has a text outline thicker than 10% of its font size, which IMSC {v} does not allow."),
             Kind::RubyAlign => "Ruby in the timed text document is aligned other than center or spaceAround, which IMSC 1.1 does not allow.".to_string(),
             Kind::ImageExtent => "An image element of the timed text document has no tts:extent or not that of its region, which IMSC 1.1 requires.".to_string(),
-            Kind::Character => format!("The timed text uses characters outside the sets IMSC {v} Annex B gives for its language, which the Text Profile recommends against."),
         }
     }
 }
@@ -805,16 +799,11 @@ pub(crate) struct Layout {
     steps: usize,
     found: BTreeMap<Kind, Places>,
     images: Vec<ImageSize>,
-    /// The computed xml:lang of each open element.
-    langs: Vec<Arc<str>>,
     /// What the Hypothetical Render Model reads of each content element,
     /// by the byte offset of its start tag, and the characters kept.
     hrm: HashMap<usize, HrmEl>,
     hrm_chars: usize,
     hrm_full: bool,
-    /// The characters reported outside the sets of Annex B, at most
-    /// [`MAX_CHARACTERS`].
-    reported_chars: HashSet<char>,
 }
 
 impl Layout {
@@ -842,11 +831,9 @@ impl Layout {
             steps: 0,
             found: BTreeMap::new(),
             images: Vec::new(),
-            langs: Vec::new(),
             hrm: HashMap::new(),
             hrm_chars: 0,
             hrm_full: false,
-            reported_chars: HashSet::new(),
         }
     }
 
@@ -868,11 +855,6 @@ impl Layout {
 
     /// An element starts at byte offset `at`.
     pub(crate) fn start(&mut self, at: usize, ns: &str, local: &str, attrs: &[Attr]) {
-        let lang = match attr(attrs, XML_NS, "lang") {
-            Some(l) => Arc::from(l),
-            None => self.langs.last().cloned().unwrap_or_else(|| Arc::from("")),
-        };
-        self.langs.push(lang);
         let tt = ns == TT_NS;
         // 1.0 §7.4: tts:lineHeight is not set to normal, on any element.
         if !self.v1_1() && self.text() {
@@ -943,7 +925,6 @@ impl Layout {
 
     /// The current element ends.
     pub(crate) fn end(&mut self) {
-        self.langs.pop();
         if self.open.pop() == Some(Open::Content) {
             self.content.pop();
         }
@@ -951,9 +932,7 @@ impl Layout {
 
     /// Characters of text in the current element (white space included,
     /// character references resolved): kept for the Hypothetical Render
-    /// Model, and under the Text Profile compared with the character sets
-    /// of Annex B (IMSC 1.0 §7.2, 1.1 §8.2), when the element is a p or
-    /// span of body.
+    /// Model when the element is a p or span of body.
     pub(crate) fn chars(&mut self, s: &str) {
         if self.open.last() != Some(&Open::Content) {
             return;
@@ -974,28 +953,6 @@ impl Layout {
                     }
                     self.hrm_chars += 1;
                     el.chars.push(c);
-                }
-            }
-        }
-        if self.text() {
-            let lang = self.langs.last().cloned().unwrap_or_else(|| Arc::from(""));
-            for c in s.chars() {
-                if matches!(c, ' ' | '\t' | '\r' | '\n')
-                    || self.reported_chars.contains(&c)
-                    || self.reported_chars.len() >= MAX_CHARACTERS
-                {
-                    continue;
-                }
-                if crate::mxf::ttml_charsets::recommended(self.ed, &lang, c) == Some(false) {
-                    self.reported_chars.insert(c);
-                    let lang = lang.clone();
-                    self.add(Kind::Character, at, || {
-                        format!(
-                            "U+{:04X} {c} with xml:lang \"{}\"",
-                            u32::from(c),
-                            clip(&lang)
-                        )
-                    });
                 }
             }
         }

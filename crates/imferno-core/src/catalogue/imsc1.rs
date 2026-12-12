@@ -52,7 +52,7 @@ pub fn edition_for(ed: St2067_2Edition) -> Option<Imsc1Edition> {
 /// What the XML reader checks of a document, shared by the editions of
 /// [`DocumentNotWellFormed`] and by ST 2067-2:2013 TimedTextDocumentNotWellFormed.
 macro_rules! well_formed_checks {
-    () => { "The document is read from the essence element of the Timed Text Track File, after its UTF-8 encoding is checked (XmlDocumentNotUtf8 of ST 2067-2 reports a document that is not UTF-8, and it is not read further). Reported: markup the XML reader cannot parse (an unclosed tag, comment, CDATA section or processing instruction, '--' inside a comment, a malformed or duplicate attribute, a '<' in an attribute value); attributes not separated by white space; an end tag that does not match its start tag or has none; elements left open at the end; no root element or more than one; anything but XML white space (space, tab, carriage return, line feed) outside the root element; ']]>' in text; a character XML does not allow; an element name, attribute name, processing instruction target, document type name or declared entity name that is not an XML name (XML 1.0 Fifth Edition productions [4] NameStartChar, [4a] NameChar and [5] Name); an XML declaration anywhere but at the very start of the document (after an optional byte order mark), which also allows only one, or one without a version, or with a version, encoding or standalone that is malformed or out of order; a processing instruction whose target is xml in any case; more than one document type declaration, one after the root element, one not written '<!DOCTYPE' followed by white space, or one with more than white space after its internal subset; a malformed reference; and a reference to an entity that is not one of the five predefined ones and is not declared in the document's internal DTD subset when nothing else could declare it (no external DTD subset and no parameter entity reference in the internal subset). Not checked: the markup declarations of the internal DTD subset beyond the names of the entities they declare; the replacement text of entities (whether it is well-formed content, and whether an entity refers to itself, directly or through others); references to unparsed entities; a standalone=\"yes\" document that refers to entities declared outside its internal subset; and Namespaces in XML (whether every prefix is declared, and whether two attributes have the same namespace and local name), which is not XML 1.0 itself. When the document is not well-formed none of the other timed text checks run, and the finding says so." };
+    () => { "The document is read from the essence element of the Timed Text Track File, after its UTF-8 encoding is checked (XmlDocumentNotUtf8 of ST 2067-2 reports a document that is not UTF-8, and it is not read further). Reported: markup the XML reader cannot parse (an unclosed tag, comment, CDATA section or processing instruction, '--' inside a comment, a malformed or duplicate attribute, a '<' in an attribute value); attributes not separated by white space; an end tag that does not match its start tag or has none; elements left open at the end; no root element or more than one; anything but XML white space (space, tab, carriage return, line feed) outside the root element; ']]>' in text; a character XML does not allow; an element name, attribute name, processing instruction target, document type name or declared entity name that is not an XML name (XML 1.0 Fifth Edition productions [4] NameStartChar, [4a] NameChar and [5] Name); an XML declaration anywhere but at the very start of the document (after an optional byte order mark), which also allows only one, or one without a version, or with a version, encoding or standalone that is malformed or out of order; a processing instruction whose target is xml in any case; more than one document type declaration, one after the root element, one not written '<!DOCTYPE' followed by white space, or one with more than white space after its internal subset; a malformed reference; and a reference to an entity that is not one of the five predefined ones and is not declared in the document's internal DTD subset when nothing else could declare it (no external DTD subset and no parameter entity reference in the internal subset). Not checked: the markup declarations of the internal DTD subset beyond the names of the entities they declare; the replacement text of entities (whether it is well-formed content, and whether an entity refers to itself, directly or through others); references to unparsed entities; a standalone=\"yes\" document that refers to entities declared outside its internal subset; and Namespaces in XML, which is not XML 1.0 itself (under IMSC it is TtmlNamespaceError; a declaration that misuses the reserved prefixes xml or xmlns stops the reader, and under ST 2067-2:2013 it is reported here). When the document is not well-formed none of the other timed text checks run, and the finding says so." };
 }
 pub(crate) use well_formed_checks;
 
@@ -859,6 +859,126 @@ pub static TextCharacterNotRecommended: Rule<E> = Rule {
     ],
 };
 
+// ── TTML validity (1.0 §4, 1.1 §4) ──────────────────────────────────────
+//
+// IMSC 1.0 §4 and IMSC 1.1 §4 define a Document Instance by TTML (§2.2 of
+// TTML1 and TTML2), whose §3.1 asks that the document is a valid abstract
+// document instance of the TTML Content document type (§4), after pruning
+// the elements whose names are not of the vocabulary (with all they hold),
+// white space in elements that are empty, and attributes in no TT
+// namespace; TTML2 also prunes the attributes in a TT namespace that the
+// element does not define. The tables are built from the text of each
+// edition: TTML1 Second Edition (24 September 2013), which IMSC 1.0 cites,
+// and TTML2 (8 November 2018), which IMSC 1.1 cites. Neither edition makes
+// its schemas normative for validity, and they are not used. Each rule
+// reports once per document, naming at most five places (line and column
+// of the element, and what is there) and how many there are in all.
+
+/// How the editions of the TTML validity rules read the document.
+macro_rules! ttml_valid { () => { "IMSC 1.0 asks for a TTML1 Document Instance (TTML1 Second Edition, 24 September 2013, the edition IMSC 1.0 cites; TTML1 §3.1 and §4); IMSC 1.1 for a TTML2 one (TTML2 of 8 November 2018; TTML2 §3.1 and §4). The vocabulary, content models and attributes of each element are those of the XML Representation of the element in that edition's text (TTML1 §6 to §12, TTML2 §6 to §14); the schemas are not used. Before checking, an element whose name is not of the edition's vocabulary (foreign elements such as ittm:altText and smpte:image, and names of a TT namespace that the edition does not define, such as a TTML2 element in a TTML1 document) is left out with all it holds, as the pruning of §4 does; nothing inside it is checked or reported. " }; }
+
+/// What [`TtmlNamespaceError`] reads.
+macro_rules! ns_checks { () => { "Over every element of the document, foreign ones included: an element or attribute name with a prefix that no namespace declaration in scope binds, a name that is not a qualified name (more than one colon, or an empty prefix or local part), an element name with the prefix xmlns, a prefix declaration with an empty value (xmlns:p=\"\", which Namespaces in XML 1.0 does not allow), and two attributes of one element whose prefixes differ but bind the same namespace, with the same local name. A declaration that binds the prefix xml to another namespace, binds xmlns, or binds another prefix to the namespaces of xml or xmlns stops the XML reader; it is reported under this rule, as the reader stopped, so none of the other checks of the document run. Not checked: whether namespace names are absolute URIs. " }; }
+
+/// What [`TtmlContentModelViolation`] reads.
+macro_rules! content_checks { () => { "Reported: a document element other than tt; a child element of the vocabulary that the content model of its parent does not allow (a p directly in body, a region outside layout, a style in head, metadata after the content of a div), one in the wrong order (layout before styling in head, ttm:actor before ttm:name in ttm:agent), or one past an at-most-once term (two head elements in tt, two styling elements in head); and text other than XML white space in an element whose content model has no #PCDATA (white space alone is never reported, and in elements with #PCDATA text may come anywhere, as in mixed content). " }; }
+
+/// What [`TtmlAttributeValueInvalid`] reads.
+macro_rules! value_checks { () => { "Each attribute the element defines is checked against the value syntax the edition gives it, after leaving out white space at either end (which the grammars do not allow, but the XML Schema types of most of these attributes collapse). Attributes the element does not define are not checked here. Checked: begin, end and dur (and under TTML2 clipBegin and clipEnd) against the time expression grammar, with minutes up to 59, seconds up to 60, and, when tt gives ttp:frameRate or ttp:subFrameRate, frames and sub-frames below them; timeContainer; the IDREF and IDREFS syntax of region, style, ttm:agent and agent (NCNames); ttm:role (the listed roles and x- extensions); the enumerations of the metadata, profile and feature elements; xml:space; each ttp: parameter (enumerations, whole numbers above zero, two non-zero whole numbers); and each tts: style attribute: <color> (with white space allowed around the components of rgb( ) and rgba( ), components up to 255, and named colours in any case), <length> and the counts of lengths each attribute takes, <alpha> (an xsd:float), <integer>, font family lists (with white space allowed around the commas), the keyword sets, tts:textDecoration and tts:textOutline. Not checked: xml:lang, ttp:profile and other URIs, and the values that TTML1 Second Edition writes without white space but its Third Edition clarifies may have it, which are taken in both editions. " }; }
+
+/// What [`TtmlIdInvalid`] reads.
+macro_rules! id_checks { () => { "The xml:id of each element of the vocabulary (white space at either end left out) is checked to be an NCName (an XML Name without a colon), and to differ from the xml:id of every earlier element of the vocabulary; the second element is reported. The xml:id of an element left out by the pruning (ittm:altText, for one) is not read. At most 65536 xml:id values are kept; past that no duplicate is reported." }; }
+
+/// What [`TtmlReferenceInvalid`] reads.
+macro_rules! refs { () => { "Each IDREF of the style, region, ttm:agent and agent (of ttm:actor) attributes that an element defines is looked up among the xml:id values of the elements of the vocabulary, once the whole document is read, so a reference forward is resolved: an IDREF that names no element is reported, and one that names an element of the wrong kind or place: a style attribute must name a style element with a styling ancestor (not one nested in a region), a region attribute a region with a layout ancestor, ttm:agent and the agent of ttm:actor a ttm:agent that is a child of head or of a metadata child of head. A loop of chained style references (style elements inside styling whose style attributes lead back to themselves) is reported once per loop, at a style element on it. The recommendation that the same IDREF in a style or ttm:agent attribute has another one between its repeats is not checked. At most 65536 references and 65536 xml:id values are kept; past either, references are not reported as naming no element." }; }
+
+/// Namespaces in XML is broken (1.0 §4, 1.1 §4).
+pub static TtmlNamespaceError: Rule<E> = Rule {
+    name: "TtmlNamespaceError",
+    category: Category::Subtitle,
+    description: "A Document Instance is a Reduced XML Infoset, whose elements and attributes have namespace names, so the document follows Namespaces in XML 1.0: every prefix is declared, names are qualified names, and no element has two attributes with the same namespace and local name (IMSC 1.0 §4 through TTML1 §3.1 and Appendix A, IMSC 1.1 §4 through TTML2 §3.1 and Appendix A).",
+    example: Some("<tt xmlns=\"http://www.w3.org/ns/ttml\" ttx:lang=\"en\"> with no xmlns:ttx"),
+    editions: &[
+        checked(E::V1_0, "4", Shall).interpret(concat!(ns_checks!(), "The XML 1.0 well-formedness of the document is DocumentNotWellFormed."), None),
+        checked(E::V1_1, "4", Shall).interpret(concat!(ns_checks!(), "The XML 1.0 well-formedness of the document is DocumentNotWellFormed (IMSC 1.1 §7.1)."), None),
+    ],
+};
+
+/// An attribute in a TT namespace that the element does not define (1.0
+/// §4).
+pub static TtmlAttributeNotAllowed: Rule<E> = Rule {
+    name: "TtmlAttributeNotAllowed",
+    category: Category::Subtitle,
+    description: "Each attribute of a TTML1 element that is unqualified or in a TT namespace is one the element defines (IMSC 1.0 §4 through TTML1 §3.1 and §4).",
+    example: Some("<head tts:backgroundColor=\"black\">"),
+    editions: &[
+        checked(E::V1_0, "4", Shall).severity(crate::diagnostics::Severity::Warning).reason("TTML1 Second Edition, which IMSC 1.0 cites, prunes before validation only the attributes whose namespace is not one of its Table 1, so an attribute in a TT namespace (and an unqualified one) that the element does not take stays and makes the document invalid. The TTML1 Third Edition and TTML2 prune such attributes too, which the Third Edition presents as a clarification, so it is a warning.").interpret(concat!(ttml_valid!(), "The XML Representation of each TTML1 element lists its unqualified attributes by name, but takes some TT namespaces whole: any TT Parameter attribute on tt, any TT Style attribute on body, div, p, span, br, style and region (and a single one on set), any TT Metadata attribute on body, div, p, span, br and metadata. Reported: an unqualified attribute the element does not list (begin on style); an attribute in a TT namespace the element does not take at all: a tts: attribute on head, styling, layout or metadata, one other than tts:extent on tt, a ttp: attribute on any element but tt, a ttm: attribute other than ttm:role on region or on any element that takes no TT Metadata attribute, an attribute in the TT namespace itself or the TT Profile, Feature or Extension namespaces (which define no attributes); and a set element with more than one tts: attribute (TTML1 §11.1.1). An attribute in a namespace the element takes whole but with a local name TTML1 does not define (a tts: name of a later edition on p, a ttp: name of a later edition on tt) is not reported, and its value is not checked. Attributes of the XML namespace other than those an element lists (xml:base on most elements) are left alone, as the XML namespace is not one of Table 1. Foreign attributes are never reported. The value of an attribute reported here is not checked."), None),
+        absent(E::V1_1).verified().interpret("TTML2 §4 prunes an attribute in a TT namespace that the element does not define before assessing validity, so such an attribute does not make a TTML2 document invalid, and IMSC 1.1 does not report it. Its value is not checked either.", None),
+    ],
+};
+
+/// An element holds elements or text its content model does not allow
+/// (1.0 §4, 1.1 §4).
+pub static TtmlContentModelViolation: Rule<E> = Rule {
+    name: "TtmlContentModelViolation",
+    category: Category::Subtitle,
+    description: "After pruning, the document element is tt and each element of the TTML vocabulary satisfies its content specification: which children it holds, in which order and how many, and whether it holds text (IMSC 1.0 §4 through TTML1 §3.1 and §4, IMSC 1.1 §4 through TTML2 §3.1 and §4).",
+    example: Some("<body><p>Hello</p></body>, a p directly in body"),
+    editions: &[
+        checked(E::V1_0, "4", Shall).interpret(concat!(ttml_valid!(), content_checks!(), "The TTML1 element groups are those of Table 4 (Metadata.class: metadata, ttm:agent, ttm:copyright, ttm:desc, ttm:title; Animation.class: set; Block.class: div, p; Inline.class: span, br and text; Parameters.class: ttp:profile). metadata holds any element of the TT Metadata namespace."), None),
+        checked(E::V1_1, "4", Shall).interpret(concat!(ttml_valid!(), content_checks!(), "The TTML2 element groups are those of Table 5-4 (Metadata.class adds ttm:item; Animation.class: animate, set; Embedded.class: audio, image; Layout.class: region, inline in div and p). Also reported: a ttp:profile with both ttp:features or ttp:extensions and ttp:profile children; a data element with both chunk and source children, with text and child elements, or with metadata but no chunk or source; a ttm:item with both text and ttm:item children."), None),
+    ],
+};
+
+/// A required attribute is missing (1.0 §4, 1.1 §4).
+pub static TtmlAttributeMissing: Rule<E> = Rule {
+    name: "TtmlAttributeMissing",
+    category: Category::Subtitle,
+    description: "The attributes TTML requires are present: xml:lang on tt, type on ttm:agent and ttm:name, agent on ttm:actor, and the others each edition names (IMSC 1.0 §4 through TTML1 §3.1, IMSC 1.1 §4 through TTML2 §3.1).",
+    example: Some("<tt xmlns=\"http://www.w3.org/ns/ttml\"> without xml:lang"),
+    editions: &[
+        checked(E::V1_0, "4", Shall).interpret(concat!(ttml_valid!(), "Reported: tt without xml:lang (TTML1 §7.1.1), ttm:agent and ttm:name without type (§12.1.5, §12.1.6), ttm:actor without agent (§12.1.7), and a set element without a tts: attribute (§11.1.1 gives it a single one). An empty xml:lang is present, and is not reported."), None),
+        checked(E::V1_1, "4", Shall).interpret(concat!(ttml_valid!(), "Reported: tt without xml:lang (TTML2 §8.1.1), ttm:agent and ttm:name without type (§14.1.3, §14.1.7), ttm:actor without agent (§14.1.2), ttm:item without name (§14.1.6), and a region that is a child of layout, or an animate or set that is a child of animation (out-of-line), without xml:id (§11.1.2, §13.1.1, §13.1.3). Not checked: the attributes audio, font, image, source and data need when they have no src (§9)."), None),
+    ],
+};
+
+/// An attribute value does not have its syntax (1.0 §4, 1.1 §4).
+pub static TtmlAttributeValueInvalid: Rule<E> = Rule {
+    name: "TtmlAttributeValueInvalid",
+    category: Category::Subtitle,
+    description: "The value of each attribute satisfies the type the edition declares for it: time expressions, lengths, colours, keywords, ID references and parameters (IMSC 1.0 §4 through TTML1 §3.1 and §4, IMSC 1.1 §4 through TTML2 §3.1 and §4).",
+    example: Some("<p begin=\"1.5\" tts:color=\"#fff\">"),
+    editions: &[
+        checked(E::V1_0, "4", Shall).interpret(concat!(ttml_valid!(), value_checks!(), "Under TTML1 a length has the units px, em and c or is a percentage, and rw and rh are not lengths; wallclock time expressions are TTML2 only; a quoted font family name holds at least one character."), None),
+        checked(E::V1_1, "4", Shall).interpret(concat!(ttml_valid!(), value_checks!(), "Under TTML2 a length may also be in rw or rh, a time expression may be wallclock( ), and also checked: the TTML2 style attributes (<extent> and <measure>, <position>, <border>, <font-variant>, <ruby-reserve>, <text-emphasis>, <text-shadow>, <percentage>, <non-negative-number> and the keyword sets), tta:gain, tta:pan, tta:pitch, tta:speak, the profile attributes on tt, animate, chunk, data and font attributes (calcMode, fill, keySplines, keyTimes, repeatCount, encoding, length, range, style, weight). A quoted font family name may be empty, a quoted string in tts:textEmphasis may hold white space, and the length of chunk and data may have a plus sign (xsd:nonNegativeInteger). Not checked: the values of a set or animate element, which are animation values; condition; src, type and format; backgroundImage beyond being non-empty."), None),
+    ],
+};
+
+/// An xml:id is not an NCName, or is used twice (1.0 §4, 1.1 §4).
+pub static TtmlIdInvalid: Rule<E> = Rule {
+    name: "TtmlIdInvalid",
+    category: Category::Subtitle,
+    description: "Each xml:id is an NCName and no two elements have the same one, as the ID type of xml:id asks (IMSC 1.0 §4 through TTML1 §3.1, IMSC 1.1 §4 through TTML2 §3.1).",
+    example: Some("<style xml:id=\"s1\"/><style xml:id=\"s1\"/>"),
+    editions: &[
+        checked(E::V1_0, "4", Shall).interpret(concat!(ttml_valid!(), id_checks!()), None),
+        checked(E::V1_1, "4", Shall).interpret(concat!(ttml_valid!(), id_checks!()), None),
+    ],
+};
+
+/// A reference names no element, or one of the wrong kind (1.0 §4, 1.1
+/// §4).
+pub static TtmlReferenceInvalid: Rule<E> = Rule {
+    name: "TtmlReferenceInvalid",
+    category: Category::Subtitle,
+    description: "Each IDREF of a style attribute names a style element inside styling, of a region attribute a region inside layout, of ttm:agent and of the agent of ttm:actor a ttm:agent in head, and chained style references do not loop (IMSC 1.0 §4 through TTML1 §3.1, IMSC 1.1 §4 through TTML2 §3.1, which also has the animate attribute).",
+    example: Some("<p style=\"s9\"> where no element has xml:id=\"s9\""),
+    editions: &[
+        checked(E::V1_0, "4", Shall).interpret(concat!(ttml_valid!(), refs!()), None),
+        checked(E::V1_1, "4", Shall).interpret(concat!(ttml_valid!(), refs!(), " Under TTML2 also: each IDREF of an animate attribute names an animate or set element inside animation, and none comes twice in one animate attribute (§13.2.1)."), None),
+    ],
+};
+
 /// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[
     &DocumentNotWellFormed,
@@ -917,4 +1037,11 @@ pub static ALL: &[&dyn AnyRule] = &[
     &RenderModelExceeded,
     &RenderModelLaterStart,
     &TextCharacterNotRecommended,
+    &TtmlNamespaceError,
+    &TtmlAttributeNotAllowed,
+    &TtmlContentModelViolation,
+    &TtmlAttributeMissing,
+    &TtmlAttributeValueInvalid,
+    &TtmlIdInvalid,
+    &TtmlReferenceInvalid,
 ];

@@ -111,6 +111,8 @@ pub(crate) mod ttml_style;
 /// A bounded reading of the TTML timing model: when the last element of a
 /// timed text document stops being active (ST 2067-2 §6.3.3).
 pub mod ttml_timing;
+/// TTML validity of a timed text document (IMSC 1.0 §4, IMSC 1.1 §4).
+pub(crate) mod ttml_valid;
 /// ST 382 rules on Wave PCM Audio Track Files.
 pub mod wave;
 

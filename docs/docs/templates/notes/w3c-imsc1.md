@@ -57,6 +57,17 @@ paints fastest, so a finding holds under every reading; the model is not run
 on a document with animation or content in no region. In a Text Profile
 document, as a warning, characters outside the sets Annex B gives for the
 language of the text (for the languages its Table 2 lists, with CLDR).
+The document is also checked as a TTML document of the edition IMSC cites:
+TTML1 (Second Edition) under IMSC 1.0, TTML2 under IMSC 1.1. Foreign elements
+are left out first, as TTML does. Reported: prefixes that are not declared and
+other breaks of the XML namespace rules; elements in the wrong place, order or
+number, and text where an element takes none; missing required attributes
+(xml:lang on tt, for one); attribute values without their TTML syntax (time
+expressions, lengths, colours, keywords, parameters); xml:id values that are
+not names or are used twice; and style, region and agent references that name
+no element or one of the wrong kind, or loop. Under IMSC 1.0 a TTML attribute
+on an element that does not define it (tts:color on head, for one) is a
+warning; TTML2 leaves such attributes out, so IMSC 1.1 does not report them.
 The profile is the one the Timed Text Descriptor
 names. As ST 2067-2 §5.4.2 requires it, reported under ST 2067-2: the
 parameter attributes these profiles prohibit (clock mode, drop mode, marker

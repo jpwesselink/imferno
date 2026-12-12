@@ -929,6 +929,42 @@ const CYRILLIC: (&str, &str) = (
     "trackfile/timed-text/essence",
     "replace:</span> (C)=></span> (\u{416})",
 );
+/// An attribute whose prefix no declaration binds (TTML1 and TTML2 §3.1,
+/// Namespaces in XML).
+const TTML_UNDECLARED_PREFIX: (&str, &str) = (
+    "trackfile/timed-text/essence",
+    "replace:<body><div>=><body><div foo:role=\"x\">",
+);
+/// A style attribute on head, which TTML1 does not define there.
+const TTML_HEAD_STYLE: (&str, &str) = (
+    "trackfile/timed-text/essence",
+    "replace:<head><metadata>=><head tts:color=\"white\"><metadata>",
+);
+/// layout before styling in head.
+const TTML_HEAD_ORDER: (&str, &str) = (
+    "trackfile/timed-text/essence",
+    "replace:</metadata></head>=></metadata><layout/><styling/></head>",
+);
+/// A ttm:agent without its type.
+const TTML_AGENT_NO_TYPE: (&str, &str) = (
+    "trackfile/timed-text/essence",
+    "replace:</ttm:copyright>=></ttm:copyright><ttm:agent xml:id=\"a1\"/>",
+);
+/// An xml:space that is neither default nor preserve.
+const TTML_SPACE_VALUE: (&str, &str) = (
+    "trackfile/timed-text/essence",
+    "replace:<body><div>=><body><div xml:space=\"keep\">",
+);
+/// Two elements with the same xml:id.
+const TTML_DUPLICATE_ID: (&str, &str) = (
+    "trackfile/timed-text/essence",
+    "replace:<body><div>=><body><div xml:id=\"d1\"><metadata xml:id=\"d1\"/>",
+);
+/// A style reference to no element.
+const TTML_STYLE_NOWHERE: (&str, &str) = (
+    "trackfile/timed-text/essence",
+    "replace:<body><div>=><body><div style=\"nowhere\">",
+);
 /// An altText named metadata item (TTML2 §14.3.2) for a div's image.
 macro_rules! alt_item {
     () => {
@@ -2423,6 +2459,22 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     // A Cyrillic letter in English text.
     on(APP2_2016, "IMSC1:1.0:7.2/TextCharacterNotRecommended", W, &[CYRILLIC]),
     m("IMSC1:1.1:8.2/TextCharacterNotRecommended", W, &[CYRILLIC]),
+    // ── TTML validity: TTML1 under IMSC 1.0 (2016), TTML2 under IMSC 1.1
+    // (2020) ──
+    on(APP2_2016, "IMSC1:1.0:4/TtmlNamespaceError", E, &[TTML_UNDECLARED_PREFIX]),
+    m("IMSC1:1.1:4/TtmlNamespaceError", E, &[TTML_UNDECLARED_PREFIX]),
+    // TTML2 prunes an attribute the element does not define: 1.0 only.
+    on(APP2_2016, "IMSC1:1.0:4/TtmlAttributeNotAllowed", W, &[TTML_HEAD_STYLE]),
+    on(APP2_2016, "IMSC1:1.0:4/TtmlContentModelViolation", E, &[TTML_HEAD_ORDER]),
+    m("IMSC1:1.1:4/TtmlContentModelViolation", E, &[TTML_HEAD_ORDER]),
+    on(APP2_2016, "IMSC1:1.0:4/TtmlAttributeMissing", E, &[TTML_AGENT_NO_TYPE]),
+    m("IMSC1:1.1:4/TtmlAttributeMissing", E, &[TTML_AGENT_NO_TYPE]),
+    on(APP2_2016, "IMSC1:1.0:4/TtmlAttributeValueInvalid", E, &[TTML_SPACE_VALUE]),
+    m("IMSC1:1.1:4/TtmlAttributeValueInvalid", E, &[TTML_SPACE_VALUE]),
+    on(APP2_2016, "IMSC1:1.0:4/TtmlIdInvalid", E, &[TTML_DUPLICATE_ID]),
+    m("IMSC1:1.1:4/TtmlIdInvalid", E, &[TTML_DUPLICATE_ID]),
+    on(APP2_2016, "IMSC1:1.0:4/TtmlReferenceInvalid", E, &[TTML_STYLE_NOWHERE]),
+    m("IMSC1:1.1:4/TtmlReferenceInvalid", E, &[TTML_STYLE_NOWHERE]),
     // ── IMSC progressive decodability: marked so, with a span timed
     // inside the paragraph ──
     on(APP2_2016, "IMSC1:1.0:6.7.2/NotProgressivelyDecodable", E, &[("trackfile/timed-text/essence", "replace:ttp:timeBase=\"media\"=>ttp:timeBase=\"media\" xmlns:ittp=\"http://www.w3.org/ns/ttml/profile/imsc1#parameter\" ittp:progressivelyDecodable=\"true\""), ("trackfile/timed-text/essence", "replace:<span tts:color==><span begin=\"0f\" tts:color=")]),

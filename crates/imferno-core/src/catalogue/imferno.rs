@@ -460,6 +460,17 @@ pub static TimedTextTimingNotChecked: Rule<E> = Rule {
     editions: &[row(E::Current, "Mxf", Severity::Info)],
 };
 
+/// The XML reader stopped at one of its own limits on a timed text
+/// document, so none of the document's checks ran. A coverage notice: it
+/// clears `ValidationReport::is_fully_validated`.
+pub static TimedTextDocumentNotChecked: Rule<E> = Rule {
+    name: "TimedTextDocumentNotChecked",
+    category: Category::Subtitle,
+    description: "The timed text document in a Track File was not read to its end because it passes a limit of imferno's XML reader: more than 4096 namespace declarations in scope at once, or elements nested more than 65 535 levels deep. None of the checks of the document ran (well-formedness, the TTML and IMSC rules, languages, resource ID, images and fonts). Nothing is known to be wrong with the document: this is not a finding against it. One notice per Track File; the detail names the limit and where it was reached. The report is not fully validated (is_fully_validated = false), and is_compliant is unaffected.",
+    example: Some("Skipped the checks of the timed text document in 'subtitles.mxf': it declares more namespaces at once than imferno reads."),
+    editions: &[row(E::Current, "Mxf", Severity::Info)],
+};
+
 /// An Application validator ran, but part of the Application's requirements
 /// were not checked: what the Track Files' essence shows, or the Track
 /// Files themselves when they were not read. A coverage notice: it clears
@@ -601,6 +612,7 @@ pub static NOT_VALIDATED: &[&dyn AnyRule] = &[
     &CodestreamNotChecked,
     &IabFramesNotChecked,
     &TimedTextTimingNotChecked,
+    &TimedTextDocumentNotChecked,
     &ParseError,
     &PklParseError,
     &XmlAssetParseError,
@@ -639,6 +651,7 @@ pub static ALL: &[&dyn AnyRule] = &[
     &CodestreamNotChecked,
     &IabFramesNotChecked,
     &TimedTextTimingNotChecked,
+    &TimedTextDocumentNotChecked,
     &EssenceContainersDetected,
     &IoError,
     &UnreferencedAsset,

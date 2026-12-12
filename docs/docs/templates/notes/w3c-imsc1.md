@@ -47,6 +47,16 @@ document a region that holds two divs at once or a div without an image, and
 a document marked progressively decodable whose paragraphs are shown out of
 document order; only what holds however the document is read is reported,
 so a region whose styles change in time is never counted as presented.
+The Hypothetical Render Model is run over the intermediate synchronic
+documents: a document that cannot be painted in time from the first one on,
+or whose glyphs overflow the glyph buffer, is an error; one that takes more
+than the initial painting delay to paint from scratch, which fails a sequence
+that starts there, a warning. Where the model leaves a choice (which glyphs
+count as the same, white space, repeated documents) imferno takes the one that
+paints fastest, so a finding holds under every reading; the model is not run
+on a document with animation or content in no region. In a Text Profile
+document, as a warning, characters outside the sets Annex B gives for the
+language of the text (for the languages its Table 2 lists, with CLDR).
 The profile is the one the Timed Text Descriptor
 names. As ST 2067-2 §5.4.2 requires it, reported under ST 2067-2: the
 parameter attributes these profiles prohibit (clock mode, drop mode, marker
@@ -54,5 +64,6 @@ mode, pixel aspect ratio, sub-frame rate, a time base other than media),
 ttp:frameRate, ttp:tickRate and the root tts:extent where the document needs
 them, and no text in a document whose descriptor names an Image Profile. Not
 checked: the styles a set element gives for part of the time, most of the
-TTML2 features IMSC 1.1 leaves out, inline regions, and the Hypothetical
-Render Model.
+TTML2 features IMSC 1.1 leaves out, inline regions, the size of the decoded
+image buffer of the Hypothetical Render Model, and the characters of text in
+a language Annex B Table 2 does not list.

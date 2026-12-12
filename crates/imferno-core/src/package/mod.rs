@@ -6291,6 +6291,17 @@ impl Imferno {
                                     std::io::Read::read_exact(r, &mut buf).ok()?;
                                     Some(buf)
                                 };
+                                // The size of each image, for the
+                                // Hypothetical Render Model of IMSC.
+                                let image_sizes = if document.is_some() {
+                                    crate::mxf::ttml::ancillary_image_sizes(
+                                        &regxml,
+                                        &streams,
+                                        &mut read_stream,
+                                    )
+                                } else {
+                                    Default::default()
+                                };
                                 let found = crate::mxf::ttml::check_ancillary_resource_ids(
                                     &regxml, path, file_ed,
                                 )
@@ -6315,8 +6326,12 @@ impl Imferno {
                                 .chain(document.iter().flat_map(|doc| {
                                     // At the essence element that holds
                                     // the document.
-                                    crate::mxf::ttml::check_timed_text_document(
-                                        doc, &regxml, path, file_ed,
+                                    crate::mxf::ttml::check_timed_text_document_with_images(
+                                        doc,
+                                        &regxml,
+                                        path,
+                                        file_ed,
+                                        &image_sizes,
                                     )
                                     .into_iter()
                                     .map(|mut i| {

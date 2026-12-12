@@ -915,6 +915,9 @@ const codes = {
     PresentedRegionsOverlap: "IMSC1/PresentedRegionsOverlap",
     TooManyPresentedRegions: "IMSC1/TooManyPresentedRegions",
     ImageProfileRegionDivs: "IMSC1/ImageProfileRegionDivs",
+    RenderModelExceeded: "IMSC1/RenderModelExceeded",
+    RenderModelLaterStart: "IMSC1/RenderModelLaterStart",
+    TextCharacterNotRecommended: "IMSC1/TextCharacterNotRecommended",
   },
   XSD: {
     ElementMissing: "XSD/ElementMissing",

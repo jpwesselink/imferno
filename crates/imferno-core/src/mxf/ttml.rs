@@ -23,7 +23,7 @@
 //! the images it references are PNG files (1.1 §9.4.5.1) with square
 //! pixels (1.0 §8.3, 1.1 §9.3).
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 use std::path::Path;
 
 use sha1::Digest;
@@ -951,6 +951,21 @@ pub fn check_timed_text_document(
     path: &Path,
     spec_ed: St2067_2Edition,
 ) -> Vec<ValidationIssue> {
+    check_timed_text_document_with_images(doc, regxml, path, spec_ed, &HashMap::new())
+}
+
+/// [`check_timed_text_document`], with the width and height in pixels of
+/// the image/png Ancillary Resources of the Track File, by
+/// AncillaryResourceID ([`ancillary_image_sizes`]), for the Hypothetical
+/// Render Model of IMSC; an image whose size is not given counts as
+/// taking no time to paint.
+pub fn check_timed_text_document_with_images(
+    doc: &[u8],
+    regxml: &str,
+    path: &Path,
+    spec_ed: St2067_2Edition,
+    image_sizes: &HashMap<String, (u32, u32)>,
+) -> Vec<ValidationIssue> {
     let mut issues = Vec::new();
     if !crate::mxf::timed_text::is_timed_text(regxml) {
         return issues;
@@ -1301,7 +1316,7 @@ pub fn check_timed_text_document(
     // vocabulary each profile leaves out, and timing.
     if let (Some(ed), Some(scan)) = (imsc, d.imsc.take()) {
         issues.extend(
-            imsc_findings(scan, ed, text, &file.to_string())
+            imsc_findings(scan, ed, text, &file.to_string(), image_sizes)
                 .into_iter()
                 .map(on_file),
         );
@@ -1375,8 +1390,10 @@ fn imsc_findings(
     ed: imsc1::Imsc1Edition,
     doc: &str,
     file: &str,
+    image_sizes: &HashMap<String, (u32, u32)>,
 ) -> Vec<ValidationIssue> {
-    let findings = scan.finish(doc);
+    let size = |uri: &str| image_sizes.get(&type5(&NAMESPACE_URL, uri)).copied();
+    let findings = scan.finish_with(doc, &size);
     let offsets: Vec<usize> = findings
         .iter()
         .flat_map(|f| f.places.iter().map(|(at, _)| *at))
@@ -1954,6 +1971,43 @@ fn png_pixels_not_square(head: &[u8]) -> Option<String> {
         at = at.checked_add(12)?.checked_add(len)?;
     }
     None
+}
+
+/// The width and height IHDR gives of each image/png Ancillary Resource of
+/// the timed text Track File described by `regxml`, by
+/// AncillaryResourceID, for the Hypothetical Render Model of IMSC. The
+/// streams are found and read as for [`check_ancillary_resource_formats`],
+/// the first 24 bytes of each; a resource that cannot be read, or does not
+/// start with a PNG signature and IHDR chunk, is left out.
+pub fn ancillary_image_sizes(
+    regxml: &str,
+    streams: &[(u32, u64, u64)],
+    read: &mut dyn FnMut(usize, usize) -> Option<Vec<u8>>,
+) -> HashMap<String, (u32, u32)> {
+    let mut out = HashMap::new();
+    if !crate::mxf::timed_text::is_timed_text(regxml) {
+        return out;
+    }
+    let mut by_sid: HashMap<u32, usize> = HashMap::new();
+    for (i, (sid, ..)) in streams.iter().enumerate() {
+        by_sid.entry(*sid).or_insert(i);
+    }
+    for (id, mime, sid) in ancillary_resource_streams(regxml) {
+        if mime.as_deref() != Some("image/png") || out.contains_key(&id) {
+            continue;
+        }
+        let Some(i) = sid.and_then(|sid| by_sid.get(&sid).copied()) else {
+            continue;
+        };
+        let n = usize::try_from(streams[i].2.min(24)).unwrap_or(0);
+        if n < 24 {
+            continue;
+        }
+        if let Some(size) = read(i, n).as_deref().and_then(png_size) {
+            out.insert(id, size);
+        }
+    }
+    out
 }
 
 /// The width and height IHDR gives, when `head` starts with the PNG
@@ -4606,6 +4660,274 @@ mod tests {
         );
         let d = profiled(attrs_doc("", &regions(1025), &body), TEXT_1_0);
         assert!(!imsc1_codes(&d, &named(TEXT_1_0), V2016).iter().any(isd));
+    }
+
+    /// The Hypothetical Render Model over text (IMSC 1.0 §6.10 and §9, 1.1
+    /// §7.10 and §10): the glyph buffer, painting in time from the first
+    /// document on, and painting from scratch from a later one.
+    #[test]
+    fn hypothetical_render_model_of_text() {
+        use St2067_2Edition::{V2016, V2020};
+        let hrm = |ed: St2067_2Edition, layout: &str, body: &str| -> Vec<String> {
+            let designator = if ed == V2016 { TEXT_1_0 } else { TEXT_1_1 };
+            let d = profiled(attrs_doc("", layout, body), designator);
+            imsc1_codes(&d, &named(designator), ed)
+                .into_iter()
+                .filter(|c| c.contains("RenderModel"))
+                .collect()
+        };
+        // 40 different characters.
+        let forty = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmn";
+        // Spans that each specify a background colour: each paints the
+        // root container (the default region) once more.
+        let bg = |n: usize| -> String {
+            (0..n)
+                .map(|_| r#"<span tts:backgroundColor="black">a</span>"#)
+                .collect()
+        };
+        for ed in [V2016, V2020] {
+            let (exceeded, later) = match ed {
+                V2016 => (
+                    "IMSC1:1.0:6.10/RenderModelExceeded",
+                    "IMSC1:1.0:6.10/RenderModelLaterStart",
+                ),
+                _ => (
+                    "IMSC1:1.1:7.10/RenderModelExceeded",
+                    "IMSC1:1.1:7.10/RenderModelLaterStart",
+                ),
+            };
+            let none: Vec<String> = Vec::new();
+            // A subtitle of 40 glyphs of 1c: 40 × (1/15)² of the buffer.
+            let p = |fs: &str, text: &str| {
+                format!(r#"<div><p begin="0s" end="2s" tts:fontSize="{fs}">{text}</p></div>"#)
+            };
+            assert_eq!(hrm(ed, "", &p("100%", forty)), none, "{ed:?}");
+            // At three times the size (a fifth of the root container
+            // height): 40 × 0.04 = 1.6 of the buffer, and 1.33s to render.
+            assert_eq!(hrm(ed, "", &p("300%", forty)), [exceeded], "{ed:?}");
+            // One glyph drawn many times counts once; white space is left
+            // out.
+            let many = "A A ".repeat(500);
+            assert_eq!(hrm(ed, "", &p("300%", &many)), none, "{ed:?}");
+            // The same letters at two sizes are different glyphs.
+            let two = format!(
+                r#"<div><p begin="0s" end="2s" tts:fontSize="250%">{}<span tts:fontSize="110%">{}</span></p></div>"#,
+                &forty[..20],
+                &forty[..20]
+            );
+            assert_eq!(hrm(ed, "", &two), [exceeded], "{ed:?}");
+
+            // A second subtitle 50ms after the first: clearing alone takes
+            // 1/12s.
+            let seq = |b2: &str, t1: &str, t2: &str| {
+                format!(
+                    r#"<div><p begin="0s" end="1s">{t1}</p><p begin="{b2}" end="3s">{t2}</p></div>"#
+                )
+            };
+            assert_eq!(hrm(ed, "", &seq("1s", "abc", "xyz")), none, "{ed:?}");
+            // Taking a line away 50ms after adding one clears and paints
+            // again too.
+            let close =
+                r#"<div><p begin="0s" end="1.05s">abc</p><p begin="1s" end="3s">xyz</p></div>"#;
+            assert_eq!(hrm(ed, "", close), [exceeded], "{ed:?}");
+            let close = r#"<div><p begin="0s" end="3s">abc</p><p begin="1s" end="3s">xyz</p><p begin="1.05s" end="3s">uvw</p></div>"#;
+            assert_eq!(hrm(ed, "", close), [exceeded], "{ed:?}");
+            // The same glyphs again 50ms later: taken as one document.
+            let same = r#"<div><p begin="0s" end="1s">abc</p><p begin="1s" end="1.05s">abc</p><p begin="1.05s" end="3s">abc</p></div>"#;
+            assert_eq!(hrm(ed, "", same), none, "{ed:?}");
+            // An empty document of 20ms between two subtitles is left out.
+            assert_eq!(hrm(ed, "", &seq("1.02s", "abc", "xyz")), none, "{ed:?}");
+
+            // 13 backgrounds on the root container: 13/12s, too long for
+            // the first document at 0s, but not after an empty one when it
+            // starts at 5s.
+            let first = |b: &str| format!(r#"<div><p begin="{b}" end="9s">{}</p></div>"#, bg(13));
+            assert_eq!(hrm(ed, "", &first("0s")), [exceeded], "{ed:?}");
+            assert_eq!(hrm(ed, "", &first("5s")), none, "{ed:?}");
+            // A second subtitle that brings the backgrounds to 12: in time
+            // after the first, but more than 1s from scratch. (Had it the
+            // same glyphs, it would be taken with the first.)
+            let grow = format!(
+                r#"<div><p begin="0s" end="9s">{}</p><p begin="5s" end="9s">{}</p></div>"#,
+                bg(7),
+                bg(5).replace(">a<", ">b<")
+            );
+            assert_eq!(hrm(ed, "", &grow), [later], "{ed:?}");
+            // A region with a background colour, half the root container,
+            // presented all the time, counts for half of it.
+            let region =
+                r#"<region xml:id="r1" tts:extent="100% 50%" tts:backgroundColor="black"/>"#;
+            let grow_in = format!(
+                r#"<div region="r1"><p begin="0s" end="9s">{}</p><p begin="5s" end="9s">{}</p></div>"#,
+                bg(10),
+                bg(13).replace(">a<", ">b<")
+            );
+            assert_eq!(hrm(ed, region, &grow_in), [later], "{ed:?}");
+
+            // Not run when a set element may change the styles.
+            let set = format!(
+                r#"<div><p begin="0s" end="2s" tts:fontSize="300%"><set begin="1s" tts:fontSize="100%"/>{forty}</p></div>"#
+            );
+            assert_eq!(hrm(ed, "", &set), none, "{ed:?}");
+            // Nor when text is in no region of a document that has some.
+            let r = r#"<region xml:id="r1"/>"#;
+            assert_eq!(hrm(ed, r, &p("300%", forty)), none, "{ed:?}");
+            // In px without tts:extent on tt the glyph area is not known,
+            // and counts as 0.
+            assert_eq!(hrm(ed, "", &p("200px", forty)), none, "{ed:?}");
+        }
+        // CJK Unified Ideographs render at half the rate (Ren 0.6): 40 of
+        // them at 2c take 40 × (2/15)² / 0.6 = 1.19s.
+        let cjk: String = ('\u{4e00}'..).take(40).collect();
+        let d = format!(r#"<div><p begin="0s" end="2s" tts:fontSize="200%">{cjk}</p></div>"#);
+        assert_eq!(hrm(V2020, "", &d), ["IMSC1:1.1:7.10/RenderModelExceeded"]);
+        let latin = format!(r#"<div><p begin="0s" end="2s" tts:fontSize="200%">{forty}</p></div>"#);
+        assert_eq!(hrm(V2020, "", &latin), Vec::<String>::new());
+    }
+
+    /// The Hypothetical Render Model over images (IMSC 1.0 §9.4, 1.1
+    /// §10.4): decoding takes the pixels of the image over 2^20 per
+    /// second, copying an image of the document before its area over 6.
+    #[test]
+    fn hypothetical_render_model_of_images() {
+        use St2067_2Edition::{V2016, V2020};
+        for ed in [V2016, V2020] {
+            let (designator, code) = match ed {
+                V2016 => (IMAGE_1_0, "IMSC1:1.0:6.10/RenderModelExceeded"),
+                _ => (IMAGE_1_1, "IMSC1:1.1:7.10/RenderModelExceeded"),
+            };
+            let div = |src: &str, b: &str, e: &str| {
+                format!(
+                    r#"<div region="r1" begin="{b}" end="{e}" smpte:backgroundImage="{src}"><metadata><ittm:altText>x</ittm:altText></metadata></div>"#
+                )
+            };
+            let doc = |body: &str| {
+                profiled(
+                    attrs_doc(
+                        r#"tts:extent="1920px 1080px""#,
+                        r#"<region xml:id="r1" tts:extent="1920px 1080px"/>"#,
+                        body,
+                    ),
+                    designator,
+                )
+            };
+            let run = |body: &str, sizes: &[(&str, (u32, u32))]| -> Vec<String> {
+                let sizes: HashMap<String, (u32, u32)> = sizes
+                    .iter()
+                    .map(|(uri, s)| (type5(&NAMESPACE_URL, uri), *s))
+                    .collect();
+                check_timed_text_document_with_images(
+                    doc(body).as_bytes(),
+                    &named(designator),
+                    Path::new("/tt.mxf"),
+                    ed,
+                    &sizes,
+                )
+                .into_iter()
+                .map(|i| i.code)
+                .filter(|c| c.contains("RenderModel"))
+                .collect()
+            };
+            let full = (1920, 1080);
+            let one = div("a.png", "0s", "2s");
+            // A full frame image takes 1.98s to decode.
+            assert_eq!(run(&one, &[("a.png", full)]), [code], "{ed:?}");
+            assert_eq!(run(&one, &[("a.png", (1920, 200))]), Vec::<String>::new());
+            // An image wider than its region counts at the region's width:
+            // 8000 by 200 pixels would take 1.53s, 1920 by 200 0.37s.
+            assert_eq!(run(&one, &[("a.png", (8000, 200))]), Vec::<String>::new());
+            // An image whose size is not known counts as taking no time.
+            assert_eq!(run(&one, &[]), Vec::<String>::new(), "{ed:?}");
+            // The same image again 0.2s later is taken as the same
+            // document; another image of 0.29s to decode 0.5s later is
+            // decoded in time, 0.2s later not.
+            let small = (1000, 300);
+            let two = |src: &str, b: &str| div("a.png", "0s", b) + &div(src, b, "4s");
+            assert_eq!(
+                run(&two("a.png", "0.2s"), &[("a.png", small)]),
+                Vec::<String>::new()
+            );
+            assert_eq!(
+                run(&two("b.png", "0.5s"), &[("a.png", small), ("b.png", small)]),
+                Vec::<String>::new()
+            );
+            assert_eq!(
+                run(&two("b.png", "0.2s"), &[("a.png", small), ("b.png", small)]),
+                [code],
+                "{ed:?}"
+            );
+        }
+    }
+
+    /// IMSC 1.0 §7.2 and Annex B, 1.1 §8.2: the characters of the text
+    /// against the sets Annex B gives for its language.
+    #[test]
+    fn character_sets_of_annex_b() {
+        use St2067_2Edition::{V2016, V2020};
+        for ed in [V2016, V2020] {
+            let (designator, code) = match ed {
+                V2016 => (TEXT_1_0, "IMSC1:1.0:7.2/TextCharacterNotRecommended"),
+                _ => (TEXT_1_1, "IMSC1:1.1:8.2/TextCharacterNotRecommended"),
+            };
+            let chars = |body: &str| -> Vec<String> {
+                let d = profiled(attrs_doc("", "", body), designator);
+                imsc1_codes(&d, &named(designator), ed)
+                    .into_iter()
+                    .filter(|c| c.contains("TextCharacter"))
+                    .collect()
+            };
+            let none: Vec<String> = Vec::new();
+            assert_eq!(
+                chars("<div><p>Caf\u{e9} \u{2014} 12 \u{20ac}</p></div>"),
+                none
+            );
+            // Cyrillic in English text; not in Russian.
+            assert_eq!(chars("<div><p>\u{41f}\u{440}\u{438}</p></div>"), [code]);
+            assert_eq!(chars(r#"<div><p xml:lang="ru">Привет</p></div>"#), none);
+            assert_eq!(
+                chars(r#"<div xml:lang="ru"><p><span>Привет</span></p></div>"#),
+                none
+            );
+            // Greek: Table 2 and CLDR.
+            assert_eq!(
+                chars(r#"<div><p xml:lang="el-GR">Καλημέρα</p></div>"#),
+                none
+            );
+            // A language Table 2 does not list is not compared.
+            assert_eq!(chars(r#"<div><p xml:lang="ja">こんにちは</p></div>"#), none);
+            // No language: Annex B gives no set, so nothing is compared.
+            assert_eq!(chars(r#"<div><p xml:lang="">Καλημέρα</p></div>"#), none);
+            // A character reference counts as its character.
+            assert_eq!(chars("<div><p>&#x416;</p></div>"), [code]);
+            // Under the Image Profile the text is not read.
+            let img = if ed == V2016 { IMAGE_1_0 } else { IMAGE_1_1 };
+            let d = profiled(attrs_doc("", "", "<div><p>Привет</p></div>"), img);
+            assert!(!imsc1_codes(&d, &named(img), ed)
+                .iter()
+                .any(|c| c.contains("TextCharacter")));
+        }
+    }
+
+    /// Many paragraphs and characters: the Hypothetical Render Model stays
+    /// bounded.
+    #[test]
+    fn hypothetical_render_model_stays_bounded() {
+        use St2067_2Edition::V2016;
+        let body: String = (0..20000)
+            .map(|i| {
+                format!(
+                    r#"<p begin="{}s" end="{}s">{}</p>"#,
+                    f64::from(i) * 0.04,
+                    f64::from(i) * 0.04 + 600.0,
+                    "abcdefghij"
+                )
+            })
+            .collect();
+        let d = profiled(attrs_doc("", "", &format!("<div>{body}</div>")), TEXT_1_0)
+            .replace(r#"end="10s""#, "");
+        let start = std::time::Instant::now();
+        let _ = imsc1_codes(&d, &named(TEXT_1_0), V2016);
+        assert!(start.elapsed().as_secs() < 60);
     }
 
     /// IMSC 1.0 §6.9: ttp:profile on tt, unless the document claims

@@ -1,0 +1,26 @@
+format = 7
+name = "render-model-later-start"
+case = "mutations/imsc1-1-0/render-model-later-start"
+seed = 2
+description = 'The App #2 2016 base package with one change: in the timed text Track File, in the essence, "</p></div>" is replaced with "</p><p begin="2s" end="3s" tts:lineHeight="125%"><span tts:backgroundColor="black">a</span><span tts:backgroundColor="black">b</span><span tts:backgroundColor="black">c</span><span tts:backgroundColor="black">d</span><span tts:backgroundColor="black">e</span><span tts:backgroundColor="black">f</span><span tts:backgroundColor="black">g</span><span tts:backgroundColor="black">h</span><span tts:backgroundColor="black">i</span><span tts:backgroundColor="black">j</span><span tts:backgroundColor="black">k</span><span tts:backgroundColor="black">l</span></p></div>". This goes against IMSC1:1.0 §6.10 (render model later start); imferno reports it as a warning.'
+expect = "IMSC1:1.0:6.10/RenderModelLaterStart Warning"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2016"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/timed-text/essence"
+value = 'replace:</p></div>=></p><p begin="2s" end="3s" tts:lineHeight="125%"><span tts:backgroundColor="black">a</span><span tts:backgroundColor="black">b</span><span tts:backgroundColor="black">c</span><span tts:backgroundColor="black">d</span><span tts:backgroundColor="black">e</span><span tts:backgroundColor="black">f</span><span tts:backgroundColor="black">g</span><span tts:backgroundColor="black">h</span><span tts:backgroundColor="black">i</span><span tts:backgroundColor="black">j</span><span tts:backgroundColor="black">k</span><span tts:backgroundColor="black">l</span></p></div>'

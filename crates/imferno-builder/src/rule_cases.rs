@@ -911,6 +911,24 @@ const FIVE_REGIONS: (&str, &str) = (
     "trackfile/timed-text/essence",
     "replace:</head>=><layout><region xml:id=\"r1\" tts:origin=\"0% 0%\" tts:extent=\"20% 10%\" tts:backgroundColor=\"black\"/><region xml:id=\"r2\" tts:origin=\"20% 0%\" tts:extent=\"20% 10%\" tts:backgroundColor=\"black\"/><region xml:id=\"r3\" tts:origin=\"40% 0%\" tts:extent=\"20% 10%\" tts:backgroundColor=\"black\"/><region xml:id=\"r4\" tts:origin=\"60% 0%\" tts:extent=\"20% 10%\" tts:backgroundColor=\"black\"/><region xml:id=\"r5\" tts:origin=\"80% 0%\" tts:extent=\"20% 10%\" tts:backgroundColor=\"black\"/></layout></head>",
 );
+/// The paragraph of the default document at three times its font size
+/// (IMSC 1.0 §6.10, IMSC 1.1 §7.10).
+const HRM_LARGE_TEXT: (&str, &str) = (
+    "trackfile/timed-text/essence",
+    "replace:tts:lineHeight=\"125%\">=>tts:lineHeight=\"125%\" tts:fontSize=\"300%\">",
+);
+/// A second paragraph from 2s with 12 spans that specify a background
+/// colour (IMSC 1.0 §6.10, IMSC 1.1 §7.10).
+const HRM_LATER: (&str, &str) = (
+    "trackfile/timed-text/essence",
+    "replace:</p></div>=></p><p begin=\"2s\" end=\"3s\" tts:lineHeight=\"125%\"><span tts:backgroundColor=\"black\">a</span><span tts:backgroundColor=\"black\">b</span><span tts:backgroundColor=\"black\">c</span><span tts:backgroundColor=\"black\">d</span><span tts:backgroundColor=\"black\">e</span><span tts:backgroundColor=\"black\">f</span><span tts:backgroundColor=\"black\">g</span><span tts:backgroundColor=\"black\">h</span><span tts:backgroundColor=\"black\">i</span><span tts:backgroundColor=\"black\">j</span><span tts:backgroundColor=\"black\">k</span><span tts:backgroundColor=\"black\">l</span></p></div>",
+);
+/// A Cyrillic letter in the English text of the default document (IMSC
+/// 1.0 §7.2, IMSC 1.1 §8.2).
+const CYRILLIC: (&str, &str) = (
+    "trackfile/timed-text/essence",
+    "replace:</span> (C)=></span> (\u{416})",
+);
 /// An altText named metadata item (TTML2 §14.3.2) for a div's image.
 macro_rules! alt_item {
     () => {
@@ -2388,6 +2406,23 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
         )),
         IMAGE_BODY_END,
     ]),
+    // ── Hypothetical Render Model and character sets (IMSC 1.0 under
+    // 2016, 1.1 under 2020) ──
+    // The paragraph at three times the size: its 33 glyphs take 1.32 of
+    // the glyph buffer of 1, and 1.1s to render.
+    on(APP2_2016, "IMSC1:1.0:6.10/RenderModelExceeded", E, &[HRM_LARGE_TEXT]),
+    m("IMSC1:1.1:7.10/RenderModelExceeded", E, &[HRM_LARGE_TEXT]),
+    // A second paragraph 2s later with 12 spans that each paint the root
+    // container: in time after the first, but over 1s from scratch.
+    // The paragraph ends after the 3 frames of the track file, which the
+    // timed text resource does not cover.
+    on(APP2_2016, "IMSC1:1.0:6.10/RenderModelLaterStart", W, &[HRM_LATER])
+        .with(&["ST2067-2:2016:6.3.3/TimedTextResourceDurationShort"]),
+    m("IMSC1:1.1:7.10/RenderModelLaterStart", W, &[HRM_LATER])
+        .with(&["ST2067-2:2020:6.3.3/TimedTextResourceDurationShort"]),
+    // A Cyrillic letter in English text.
+    on(APP2_2016, "IMSC1:1.0:7.2/TextCharacterNotRecommended", W, &[CYRILLIC]),
+    m("IMSC1:1.1:8.2/TextCharacterNotRecommended", W, &[CYRILLIC]),
     // ── IMSC progressive decodability: marked so, with a span timed
     // inside the paragraph ──
     on(APP2_2016, "IMSC1:1.0:6.7.2/NotProgressivelyDecodable", E, &[("trackfile/timed-text/essence", "replace:ttp:timeBase=\"media\"=>ttp:timeBase=\"media\" xmlns:ittp=\"http://www.w3.org/ns/ttml/profile/imsc1#parameter\" ittp:progressivelyDecodable=\"true\""), ("trackfile/timed-text/essence", "replace:<span tts:color==><span begin=\"0f\" tts:color=")]),

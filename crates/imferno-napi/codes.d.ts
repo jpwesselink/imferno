@@ -915,6 +915,9 @@ export declare const codes: {
     readonly PresentedRegionsOverlap: "IMSC1/PresentedRegionsOverlap";
     readonly TooManyPresentedRegions: "IMSC1/TooManyPresentedRegions";
     readonly ImageProfileRegionDivs: "IMSC1/ImageProfileRegionDivs";
+    readonly RenderModelExceeded: "IMSC1/RenderModelExceeded";
+    readonly RenderModelLaterStart: "IMSC1/RenderModelLaterStart";
+    readonly TextCharacterNotRecommended: "IMSC1/TextCharacterNotRecommended";
   };
   readonly XSD: {
     readonly ElementMissing: "XSD/ElementMissing";

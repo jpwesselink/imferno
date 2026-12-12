@@ -648,6 +648,7 @@ impl Scan {
     /// included (character references resolved), for the elements whose
     /// text is read.
     pub fn chars(&mut self, s: &str) {
+        self.layout.chars(s);
         if self.stack.last().is_some_and(|f| f.el == El::ConformsTo) {
             // White space before the value does not take up the room.
             let s = if self.capture_chars == 0 {
@@ -1005,7 +1006,18 @@ impl Scan {
 
     /// The findings, in a fixed order. `doc` is the document the scan was
     /// fed, for its intermediate synchronic documents.
-    pub fn finish(mut self, doc: &str) -> Vec<Finding> {
+    #[cfg(test)]
+    pub fn finish(self, doc: &str) -> Vec<Finding> {
+        self.finish_with(doc, &|_| None)
+    }
+
+    /// [`Scan::finish`], with the size in pixels of the image each URI of
+    /// the document names, where known, for the Hypothetical Render Model.
+    pub fn finish_with(
+        mut self,
+        doc: &str,
+        image_size: &dyn Fn(&str) -> Option<(u32, u32)>,
+    ) -> Vec<Finding> {
         let ed = self.ed;
         let mut out = Vec::new();
         let isd = crate::mxf::ttml_isd::check(
@@ -1014,6 +1026,7 @@ impl Scan {
             self.profile,
             self.layout.isd_layout(),
             self.progressive,
+            image_size,
         );
         if let Some((at, what)) = isd.out_of_order {
             self.not_progressive_why[3] = true;

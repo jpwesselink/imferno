@@ -806,6 +806,59 @@ pub static ImageProfileRegionDivs: Rule<E> = Rule {
     ],
 };
 
+// ── Hypothetical Render Model and character sets ───────────────────────
+//
+// The Hypothetical Render Model runs over the intermediate synchronic
+// documents (`mxf::ttml_hrm`); the character sets of Annex B are data
+// (`mxf::ttml_charset_data`).
+
+/// How the Hypothetical Render Model is run.
+macro_rules! hrm { () => { "The Hypothetical Render Model (IMSC 1.0 §9, IMSC 1.1 §10) is run over the intermediate synchronic documents, worked out as for PresentedRegionsOverlap, with the parameters of the edition: an initial painting delay of 1 s, BDraw 12 per second, GCpy 12 (a character whose Unicode Script is Latin, Greek, Cyrillic, Hebrew or Common, as Scripts.txt of Unicode 16.0.0 gives it for both editions: both cite Unicode undated, as its latest version, and 16.0.0 is the release current when imferno's data was made, not the one current at either Recommendation) or 3, Ren 0.6 (a character of the CJK Unified Ideographs block, U+4E00 to U+9FFF) or 1.2, a glyph buffer of 1, ICpy 6 and IDec 2^20 pixels per second. Painting a document takes S/BDraw (S: the root container cleared, but for the first document, and for each presented region its area NSIZE times NBG, the number of elements that specify tts:backgroundColor among the region element and the div, p, span and br elements flowed into it), plus for each glyph NRGA (the square of its computed font size as a share of the root container height) over Ren when rendered, over GCpy when copied from the glyph buffer of the document before, plus for each image its pixels over IDec when decoded, its area NRGA over ICpy when copied from the document before; it starts when the document before is presented (the first: 1 s before it is presented) and must end by the time the document is presented. Where the text leaves a choice, the one that paints fastest is taken, so that what is reported fails under every reading: glyphs are told apart by character and computed font size only (other differences in style count as the same glyph), white space characters are left out, a glyph or image counts once per document however often it is drawn, an element that specifies tts:backgroundColor counts once, a document that presents no region is left out and one with the same glyphs and images as the one before is taken with it, the first document is reported only when it also fails after an empty one that starts at 0, IMSC 1.1's script 'base' is read as Common, and a length or image size that cannot be put in a share of the root container (px without tts:extent on tt, an image resource that is missing or not read) counts as 0. The image size is the IHDR size of the PNG Ancillary Resource the URI names, or per axis the size of its region where that is smaller and known in pixels. Run only under the profile the Timed Text Descriptor names, and only where every input is known: not run on a document with a set, animate or audio element in body, (IMSC 1.1) a condition attribute, a region whose styles or timing are not read, content that is in no region, text whose computed font size is not known, more than 262144 content elements or 4194304 characters of text, or past 4194304 steps of the model; nor where the intermediate synchronic documents are not worked out. " }; }
+
+/// The Hypothetical Render Model cannot paint an intermediate synchronic
+/// document in time from the first one on, or its glyph buffer overflows
+/// (1.0 §6.10, 1.1 §7.10).
+pub static RenderModelExceeded: Rule<E> = Rule {
+    name: "RenderModelExceeded",
+    category: Category::Subtitle,
+    description: "The Hypothetical Render Model runs over the document without error: each intermediate synchronic document is painted before it is presented, and the glyphs of each fit the glyph buffer (IMSC 1.0 §6.10, IMSC 1.1 §7.10).",
+    example: Some("<p begin=\"0s\" end=\"2s\" tts:fontSize=\"300%\">Forty different letters, digits and signs at three times the size</p>"),
+    editions: &[
+        checked(E::V1_0, "6.10", Shall).interpret(concat!(hrm!(), "Reported, from the first intermediate synchronic document on: a document whose painting does not end by the time it is presented, and one whose distinct glyphs take more than the glyph buffer of 1. The size of the decoded image buffer is not checked: §9.4 gives it but names no error when it is exceeded."), None),
+        checked(E::V1_1, "7.10", Shall).interpret(concat!(hrm!(), "IMSC 1.1 adds tts:textShadow to the style properties that tell glyphs apart; as glyphs are told apart by character and font size only, it changes nothing here. Reported, from the first intermediate synchronic document on: a document whose painting does not end by the time it is presented, and one whose distinct glyphs take more than the glyph buffer of 1. The size of the decoded image buffer is not checked: §10.4 gives it but names no error when it is exceeded."), None),
+    ],
+};
+
+/// An intermediate synchronic document takes longer than the initial
+/// painting delay to paint from scratch, so the model fails on a sequence
+/// that starts there (1.0 §6.10, 1.1 §7.10).
+pub static RenderModelLaterStart: Rule<E> = Rule {
+    name: "RenderModelLaterStart",
+    category: Category::Subtitle,
+    description: "Each intermediate synchronic document can be painted from scratch within the initial painting delay of 1 s, as the Hypothetical Render Model applies to any sequence of consecutive intermediate synchronic documents, also one that starts there (IMSC 1.0 §6.10, IMSC 1.1 §7.10).",
+    example: Some("a second subtitle that adds twelve spans with tts:backgroundColor to a first one, painted from scratch in more than 1 s"),
+    editions: &[
+        checked(E::V1_0, "6.10", Shall).severity(crate::diagnostics::Severity::Warning).reason("§6.10 asks that the model runs over any sequence of consecutive intermediate synchronic documents without error. \"Any sequence\" reads two ways: any sequence, starting at any intermediate synchronic document, so that a later document must also paint from scratch within the initial painting delay; or the sequence the document itself presents, from its first intermediate synchronic document on. This fails only under the first reading, so it is a warning.").interpret(concat!(hrm!(), "Reported: an intermediate synchronic document, after the first, that paints in time in the sequence from the first document on (else RenderModelExceeded reports it) but takes longer than the initial painting delay of 1 s when painted as the first of a sequence: no clearing, every glyph rendered and every image decoded."), None),
+        checked(E::V1_1, "7.10", Shall).severity(crate::diagnostics::Severity::Warning).reason("§7.10 asks that the model runs over any sequence of consecutive intermediate synchronic documents without error. \"Any sequence\" reads two ways: any sequence, starting at any intermediate synchronic document, so that a later document must also paint from scratch within the initial painting delay; or the sequence the document itself presents, from its first intermediate synchronic document on. This fails only under the first reading, so it is a warning.").interpret(concat!(hrm!(), "Reported: an intermediate synchronic document, after the first, that paints in time in the sequence from the first document on (else RenderModelExceeded reports it) but takes longer than the initial painting delay of 1 s when painted as the first of a sequence: no clearing, every glyph rendered and every image decoded."), None),
+    ],
+};
+
+/// How the character sets of Annex B are compared.
+macro_rules! charsets { () => { "Under the Text Profile, each character of the text of the p and span elements of body (character references resolved; space, tab, carriage return and line feed left out) is compared with the set Annex B gives for the language of the element, its computed xml:lang (inherited from its nearest ancestor with one): the union of Table 1, the row of Table 2 for its primary language subtag, and the CLDR main exemplar characters (with their uppercase), punctuation exemplar characters and the digits and symbols of the numbering systems of that language. CLDR is cited undated; the release current when the edition became a Recommendation is used, and \"no\" is read as CLDR \"nb\". imferno holds the CLDR sets of the languages Table 2 lists only, so text in another language is not compared; text whose xml:lang is empty names no language, so Annex B gives it no set, and it is not compared. A character of a CLDR sequence counts on its own. Each character is reported once, at the first element that holds it; at most 4096 characters are reported. Text in metadata, attributes and head is not read. " }; }
+
+/// Text uses a character outside the character sets of Annex B for its
+/// language (1.0 §7.2 and Annex B, 1.1 §8.2).
+pub static TextCharacterNotRecommended: Rule<E> = Rule {
+    name: "TextCharacterNotRecommended",
+    category: Category::Subtitle,
+    description: "In the Text Profile, the text uses characters from the character sets Annex B gives for its language (IMSC 1.0 §7.2 and Annex B, IMSC 1.1 §8.2).",
+    example: Some("<p xml:lang=\"en\">Привет</p>"),
+    editions: &[
+        checked(E::V1_0, "7.2", Should).interpret(concat!(profile!(), charsets!(), "CLDR 29. Annex B of IMSC 1.0 says it as a recommendation for each language as well; this rule reports both."), None),
+        checked(E::V1_1, "8.2", Should).interpret(concat!(profile!(), charsets!(), "CLDR 34."), None),
+    ],
+};
+
 /// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[
     &DocumentNotWellFormed,
@@ -861,4 +914,7 @@ pub static ALL: &[&dyn AnyRule] = &[
     &PresentedRegionsOverlap,
     &TooManyPresentedRegions,
     &ImageProfileRegionDivs,
+    &RenderModelExceeded,
+    &RenderModelLaterStart,
+    &TextCharacterNotRecommended,
 ];

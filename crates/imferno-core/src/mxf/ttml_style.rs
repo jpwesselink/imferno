@@ -699,6 +699,32 @@ impl IsdLayout {
         Some((fs, [q(a.px), q(a.w), q(a.h), q(b.px), q(b.w), q(b.h)]))
     }
 
+    /// x, y, width and height of region `i`, in pixels when tts:extent on
+    /// tt gives the size of the root container, else in percent of it;
+    /// `None` when not read or (without that size) given in part in
+    /// pixels or in the other axis.
+    pub(crate) fn rect_of(&self, i: usize) -> Option<([f64; 4], &'static str)> {
+        let rect = self.regions.get(i)?.rect?;
+        let r = self.root;
+        if r.size.is_some() {
+            let mut out = [0.0; 4];
+            for (o, l) in out.iter_mut().zip(rect) {
+                *o = r.pixels(l)?;
+            }
+            return Some((out, "px"));
+        }
+        let mut out = [0.0; 4];
+        for (k, (o, l)) in out.iter_mut().zip(rect).enumerate() {
+            let (share, other) = if k % 2 == 0 { (l.w, l.h) } else { (l.h, l.w) };
+            let percent = share * 100.0;
+            if l.px != 0.0 || other != 0.0 || !percent.is_finite() {
+                return None;
+            }
+            *o = percent;
+        }
+        Some((out, "%"))
+    }
+
     /// Where a region lies, as written in a finding.
     pub(crate) fn place(&self, i: usize) -> String {
         match self.regions.get(i).and_then(|r| r.rect) {

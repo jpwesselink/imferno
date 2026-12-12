@@ -1008,20 +1008,35 @@ impl Scan {
     /// fed, for its intermediate synchronic documents.
     #[cfg(test)]
     pub fn finish(self, doc: &str) -> Vec<Finding> {
-        self.finish_with(doc, &|_| None)
+        self.finish_with(doc, &|| crate::mxf::ttml_timing::tree(doc), &|_| None)
+            .0
     }
 
-    /// [`Scan::finish`], with the size in pixels of the image each URI of
-    /// the document names, where known, for the Hypothetical Render Model.
-    pub fn finish_with(
+    /// The regions of the document for its intermediate synchronic
+    /// documents (see [`Layout::isd_layout`]).
+    pub(crate) fn isd_layout(&mut self) -> Option<crate::mxf::ttml_style::IsdLayout> {
+        self.layout.isd_layout()
+    }
+
+    /// [`Scan::finish`], with the timed body of the document (`tree`, read
+    /// only when needed) and the size in pixels of the image each URI of
+    /// the document names, where known, for the Hypothetical Render Model;
+    /// and the sizes the images the document shows should have
+    /// ([`Scan::finish_images`]).
+    pub(crate) fn finish_with(
         mut self,
         doc: &str,
+        tree: &dyn Fn() -> Result<
+            crate::mxf::ttml_timing::Tree,
+            crate::mxf::ttml_timing::NotEvaluated,
+        >,
         image_size: &dyn Fn(&str) -> Option<(u32, u32)>,
-    ) -> Vec<Finding> {
+    ) -> (Vec<Finding>, Vec<ImageSize>) {
         let ed = self.ed;
         let mut out = Vec::new();
         let isd = crate::mxf::ttml_isd::check(
             doc,
+            tree,
             ed,
             self.profile,
             self.layout.isd_layout(),
@@ -1138,9 +1153,10 @@ impl Scan {
                 total: places.total,
             });
         }
-        out.extend(self.layout.finish().0);
+        let (layout, images) = self.layout.finish();
+        out.extend(layout);
         out.extend(isd.findings);
-        out
+        (out, images)
     }
 
     /// The profile signalling of the document (1.0 §6.9; 1.1 §7.9.1), as

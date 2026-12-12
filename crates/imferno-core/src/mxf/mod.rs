@@ -104,6 +104,9 @@ pub(crate) mod ttml_charsets;
 pub(crate) mod ttml_hrm;
 pub(crate) mod ttml_imsc;
 pub(crate) mod ttml_isd;
+/// A timed text document read once into a typed model, and a small
+/// serialisable summary of it.
+pub mod ttml_model;
 pub(crate) mod ttml_style;
 /// A bounded reading of the TTML timing model: when the last element of a
 /// timed text document stops being active (ST 2067-2 §6.3.3).

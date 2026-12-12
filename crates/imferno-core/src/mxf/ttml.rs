@@ -23,6 +23,7 @@
 //! the images it references are PNG files (1.1 §9.4.5.1) with square
 //! pixels (1.0 §8.3, 1.1 §9.3).
 
+use std::cell::OnceCell;
 use std::collections::{BTreeSet, HashMap};
 use std::path::Path;
 
@@ -33,6 +34,8 @@ use crate::catalogue::st2067_2::{self, St2067_2Edition};
 use crate::diagnostics::{Location, ValidationIssue};
 use crate::mxf::audio_mca::{extract_all_fields, extract_field};
 use crate::mxf::ttml_imsc;
+use crate::mxf::ttml_model::{Model, ModelBuilder};
+use crate::mxf::ttml_timing;
 
 const XML_NS: &str = "http://www.w3.org/XML/1998/namespace";
 const TTS_NS: &str = "http://www.w3.org/ns/ttml#styling";
@@ -633,6 +636,39 @@ fn read_document(
     spec_ed: St2067_2Edition,
     scan: Option<ttml_imsc::Scan>,
 ) -> Result<Document, NotWellFormed> {
+    read_with(doc, spec_ed, scan, None)
+}
+
+/// [`read_document`], and the document read into a [`Model`].
+fn read_document_and_model<'a>(
+    doc: &'a str,
+    spec_ed: St2067_2Edition,
+    scan: Option<ttml_imsc::Scan>,
+) -> Result<(Document, Model<'a>), NotWellFormed> {
+    let mut b = ModelBuilder::new(doc);
+    let d = read_with(doc, spec_ed, scan, Some(&mut b))?;
+    Ok((d, b.finish()))
+}
+
+/// `doc` read into a [`Model`], with `scan` fed as by [`read_document`];
+/// `None` when it is not well-formed XML.
+pub(crate) fn read_model<'a>(
+    doc: &'a str,
+    spec_ed: St2067_2Edition,
+    scan: Option<ttml_imsc::Scan>,
+) -> Option<(Option<ttml_imsc::Scan>, Model<'a>)> {
+    let (mut d, m) = read_document_and_model(doc, spec_ed, scan).ok()?;
+    Some((d.imsc.take(), m))
+}
+
+/// [`read_document`], each element and text of the document also handed
+/// to `model` when given.
+fn read_with<'a>(
+    doc: &'a str,
+    spec_ed: St2067_2Edition,
+    scan: Option<ttml_imsc::Scan>,
+    mut model: Option<&mut ModelBuilder<'a>>,
+) -> Result<Document, NotWellFormed> {
     use quick_xml::events::Event;
     use quick_xml::name::ResolveResult;
 
@@ -667,6 +703,12 @@ fn read_document(
         };
         let here = |what: &str| NotWellFormed::new(before, what);
         let in_tt = matches!(&element_ns, ResolveResult::Bound(n) if n.as_ref() == TT_NS);
+        let model_ns = model.as_mut().map(|m| {
+            m.intern(match &element_ns {
+                ResolveResult::Bound(n) => n.as_ref(),
+                _ => "",
+            })
+        });
         let element_ns: String = match &element_ns {
             ResolveResult::Bound(n) if out.imsc.is_some() => n.as_ref().to_owned(),
             _ => String::new(),
@@ -719,6 +761,17 @@ fn read_document(
                     return Err(here("a reference outside the root element"));
                 }
                 entity_reference(r, &doctype, &mut out.entities).map_err(|w| here(&w))?;
+                if let Some(m) = model.as_mut() {
+                    let shows = ttml_timing::reference_shows(r);
+                    match r.resolve_char_ref() {
+                        Ok(Some(c)) => m.text(before as usize, c.encode_utf8(&mut [0; 4]), shows),
+                        _ => m.text(
+                            before as usize,
+                            quick_xml::escape::resolve_predefined_entity(r).unwrap_or_default(),
+                            shows,
+                        ),
+                    }
+                }
                 // A reference in content stands for a character of text
                 // (a character reference to white space does not count).
                 if let Some(scan) = out.imsc.as_mut() {
@@ -749,6 +802,9 @@ fn read_document(
                 return Err(here("a CDATA section outside the root element"));
             }
             Event::CData(ref c) => {
+                if let Some(m) = model.as_mut() {
+                    m.text(before as usize, c, ttml_timing::text_shows(c));
+                }
                 if let Some(scan) = out.imsc.as_mut() {
                     if !AsRef::<str>::as_ref(c).chars().all(xml_space) {
                         scan.text();
@@ -771,6 +827,10 @@ fn read_document(
                 }
                 check_tag(e).map_err(|w| here(&w))?;
                 let local = e.local_name().as_ref().to_string();
+                let is_start = matches!(event, Event::Start(_));
+                if let (Some(m), Some(ns)) = (model.as_mut(), model_ns) {
+                    m.start(before as usize, ns, e.local_name().as_ref(), !is_start);
+                }
                 if in_tt && matches!(local.as_str(), "p" | "span" | "br") {
                     out.text_elements += 1;
                 }
@@ -792,7 +852,18 @@ fn read_document(
                         _ => String::new(),
                     };
                     let alocal = alocal.as_ref().to_string();
-                    let Ok(value) = a.normalized_value(quick_xml::XmlVersion::Implicit1_0) else {
+                    let normalized = a.normalized_value(quick_xml::XmlVersion::Implicit1_0);
+                    let prefixed = a.key.prefix().is_some();
+                    if let Some(m) = model.as_mut() {
+                        m.attr(
+                            &ns,
+                            prefixed,
+                            a.key.local_name().as_ref(),
+                            &a.value,
+                            normalized.as_deref().ok(),
+                        );
+                    }
+                    let Ok(value) = normalized else {
                         continue;
                     };
                     if ns == XML_NS && alocal == "lang" {
@@ -877,7 +948,6 @@ fn read_document(
                     let inherited = lang_stack.last().cloned().unwrap_or_default();
                     out.text_langs.insert(own_lang.clone().unwrap_or(inherited));
                 }
-                let is_start = matches!(event, Event::Start(_));
                 if let Some(scan) = out.imsc.as_mut() {
                     let attrs: Vec<ttml_imsc::Attr> = scanned
                         .iter()
@@ -897,6 +967,9 @@ fn read_document(
                 }
             }
             Event::Text(t) => {
+                if let Some(m) = model.as_mut() {
+                    m.text(before as usize, &t, ttml_timing::text_shows(&t));
+                }
                 if in_resource_id {
                     text.push_str(&t);
                 }
@@ -915,6 +988,9 @@ fn read_document(
                 }
             }
             Event::End(_) => {
+                if let Some(m) = model.as_mut() {
+                    m.end();
+                }
                 if in_resource_id {
                     out.resource_ids.push(text.trim().to_string());
                     in_resource_id = false;
@@ -966,53 +1042,234 @@ pub fn check_timed_text_document_with_images(
     spec_ed: St2067_2Edition,
     image_sizes: &HashMap<String, (u32, u32)>,
 ) -> Vec<ValidationIssue> {
-    let mut issues = Vec::new();
     if !crate::mxf::timed_text::is_timed_text(regxml) {
-        return issues;
+        return Vec::new();
     }
+    TimedTextDocument::read(doc, regxml, spec_ed)
+        .finish(path, image_sizes)
+        .1
+}
+
+/// The timed text document of a Timed Text Track File, read once for all
+/// that is read of it: the images it shows ([`referenced_images`]) and the
+/// document rules ([`check_timed_text_document_with_images`]); and its
+/// timing model read once, when first needed, for its timing
+/// ([`TimedTextDocument::timing`]) and its intermediate synchronic
+/// documents.
+pub struct TimedTextDocument<'a> {
+    regxml: &'a str,
+    spec_ed: St2067_2Edition,
+    /// The document; `None` when it is not UTF-8.
+    utf8: Option<&'a str>,
+    /// The document read (a byte order mark stripped), with the IMSC
+    /// checks of the edition fed; `None` when it is not UTF-8.
+    read: Option<Result<Document, NotWellFormed>>,
+    /// The timing model of the document (its byte order marks stripped),
+    /// read from its text when first asked for, by [`Self::timing`] or
+    /// the intermediate synchronic documents. It is read apart, and not in
+    /// the reading above, so that its nodes are not held at the same time
+    /// as all that reading holds.
+    parsed: OnceCell<Result<ttml_timing::Parsed, ttml_timing::NotEvaluated>>,
+}
+
+impl<'a> TimedTextDocument<'a> {
+    /// Read `doc`, the essence element of the Track File whose header
+    /// metadata is `regxml`.
+    pub fn read(doc: &'a [u8], regxml: &'a str, spec_ed: St2067_2Edition) -> Self {
+        let utf8 = std::str::from_utf8(doc).ok();
+        let read = utf8.map(|t| {
+            let text = t.strip_prefix('\u{feff}').unwrap_or(t);
+            let scan = imsc1::edition_for(spec_ed)
+                .map(|ed| ttml_imsc::Scan::new(ed, ttml_imsc::profile(regxml, spec_ed)));
+            read_document(text, spec_ed, scan)
+        });
+        TimedTextDocument {
+            regxml,
+            spec_ed,
+            utf8,
+            read,
+            parsed: OnceCell::new(),
+        }
+    }
+
+    /// The timing model of the document, its byte order marks stripped;
+    /// read once.
+    fn parsed<'c>(
+        parsed: &'c OnceCell<Result<ttml_timing::Parsed, ttml_timing::NotEvaluated>>,
+        all: &str,
+    ) -> &'c Result<ttml_timing::Parsed, ttml_timing::NotEvaluated> {
+        parsed.get_or_init(|| ttml_timing::parse(all))
+    }
+
+    /// The timing of the document ([`ttml_timing::timing`] of it, its
+    /// byte order marks stripped), or why it is not evaluated.
+    pub fn timing(&self) -> Result<ttml_timing::Timing, String> {
+        let Some(t) = self.utf8 else {
+            return Err("the document is not UTF-8".to_string());
+        };
+        let all = t.trim_start_matches('\u{feff}');
+        Self::parsed(&self.parsed, all)
+            .as_ref()
+            .map(ttml_timing::timing_of)
+            .map_err(|e| e.to_string())
+    }
+
+    /// The images the document shows and the sizes it gives them, as
+    /// [`referenced_images`] gives them, and the issues of
+    /// [`check_timed_text_document_with_images`] (none when `regxml` is not
+    /// that of a Timed Text Track File).
+    pub fn finish(
+        self,
+        path: &Path,
+        image_sizes: &HashMap<String, (u32, u32)>,
+    ) -> (Option<DocumentImages>, Vec<ValidationIssue>) {
+        let TimedTextDocument {
+            regxml,
+            spec_ed,
+            utf8,
+            read,
+            parsed,
+        } = self;
+        let mut issues = Vec::new();
+        let timed_text = crate::mxf::timed_text::is_timed_text(regxml);
+        let on_file = |issue: ValidationIssue| {
+            issue.with_location(Location::new().with_file(path.to_path_buf()))
+        };
+        let file = path.display();
+        let imsc = imsc1::edition_for(spec_ed);
+        let (Some(t), Some(read)) = (utf8, read) else {
+            // §4.3: UTF-8.
+            if timed_text {
+                issues.push(on_file(
+                    ValidationIssue::from_rule(
+                        &st2067_2::XmlDocumentNotUtf8,
+                        spec_ed,
+                        "The timed text document of this track file is not UTF-8.",
+                    )
+                    .with_detail(format!("MXF {file}: the document is not valid UTF-8")),
+                ));
+            }
+            return (None, issues);
+        };
+        let text = t.strip_prefix('\u{feff}').unwrap_or(t);
+        let mut d = match read {
+            Ok(read) => read,
+            Err(why) => {
+                if timed_text {
+                    // IMSC 1.0 §4 / 1.1 §7.1; 2013 §5.4.2 (SMPTE-TT).
+                    let message = "The timed text document of this track file is not well-formed XML, so the other checks of the document could not run.";
+                    let issue = match imsc {
+                        Some(ed) => {
+                            ValidationIssue::from_rule(&imsc1::DocumentNotWellFormed, ed, message)
+                        }
+                        None => ValidationIssue::from_rule(
+                            &st2067_2::TimedTextDocumentNotWellFormed,
+                            spec_ed,
+                            message,
+                        ),
+                    };
+                    issues.push(on_file(issue.with_detail(format!(
+                        "MXF {file}: {}: {}; not checked: the languages, resource ID, images, fonts and IMSC parameters of the document",
+                        why.place(text),
+                        why.what
+                    ))));
+                }
+                return (None, issues);
+            }
+        };
+        // The images the document shows, for the IMSC checks of their
+        // files, in the editions that check them.
+        let checks_images = imsc_png(spec_ed)
+            .or(imsc_phys(spec_ed))
+            .or(imsc_size(spec_ed))
+            .is_some();
+        let ids: BTreeSet<String> = if checks_images {
+            d.images
+                .iter()
+                .map(|uri| type5(&NAMESPACE_URL, uri))
+                .collect()
+        } else {
+            BTreeSet::new()
+        };
+        // Only the Image Profile gives images sizes to check.
+        let sized = imsc_size(spec_ed).is_some()
+            && ttml_imsc::profile(regxml, spec_ed) == Some(ttml_imsc::Profile::Image);
+        // The timed body, for the intermediate synchronic documents. A
+        // document read well-formed holds no byte order mark past the one
+        // stripped, so its timing model is the one of [`Self::timing`].
+        let all = t.trim_start_matches('\u{feff}');
+        let tree = || {
+            if text.len() == all.len() {
+                Self::parsed(&parsed, all)
+                    .as_ref()
+                    .map(ttml_timing::tree_of)
+                    .map_err(Clone::clone)
+            } else {
+                ttml_timing::parse(text).map(|p| ttml_timing::tree_of(&p))
+            }
+        };
+        let found = if timed_text {
+            let (found, sizes) =
+                document_issues(text, d, &tree, regxml, path, spec_ed, image_sizes);
+            issues = found;
+            sizes
+        } else {
+            d.imsc
+                .take()
+                .map(ttml_imsc::Scan::finish_images)
+                .unwrap_or_default()
+        };
+        let images = checks_images.then(|| DocumentImages {
+            ids,
+            sizes: if sized {
+                image_size_checks(text, found)
+            } else {
+                Vec::new()
+            },
+        });
+        (images, issues)
+    }
+}
+
+/// The sizes the document gives the images it shows, with where.
+fn image_size_checks(text: &str, found: Vec<ttml_imsc::ImageSize>) -> Vec<ImageSizeCheck> {
+    let offsets: Vec<usize> = found.iter().map(|i| i.at).collect();
+    let places = ttml_imsc::line_columns(text, &offsets);
+    found
+        .into_iter()
+        .map(|i| ImageSizeCheck {
+            id: type5(&NAMESPACE_URL, &i.uri),
+            element: i.element,
+            width: i.width,
+            height: i.height,
+            place: format!(
+                "{}: {} gives {} by {}",
+                places.get(&i.at).cloned().unwrap_or_default(),
+                i.what,
+                i.width,
+                i.height
+            ),
+        })
+        .collect()
+}
+
+/// The document rules of [`check_timed_text_document_with_images`] on a
+/// document read well-formed, and the sizes the images it shows should
+/// have (from the IMSC checks).
+fn document_issues(
+    text: &str,
+    mut d: Document,
+    tree: &dyn Fn() -> Result<ttml_timing::Tree, ttml_timing::NotEvaluated>,
+    regxml: &str,
+    path: &Path,
+    spec_ed: St2067_2Edition,
+    image_sizes: &HashMap<String, (u32, u32)>,
+) -> (Vec<ValidationIssue>, Vec<ttml_imsc::ImageSize>) {
+    let mut issues = Vec::new();
     let on_file =
         |issue: ValidationIssue| issue.with_location(Location::new().with_file(path.to_path_buf()));
     let file = path.display();
-
-    // §4.3: UTF-8.
-    let text = match std::str::from_utf8(doc) {
-        Ok(t) => t,
-        Err(_) => {
-            issues.push(on_file(
-                ValidationIssue::from_rule(
-                    &st2067_2::XmlDocumentNotUtf8,
-                    spec_ed,
-                    "The timed text document of this track file is not UTF-8.",
-                )
-                .with_detail(format!("MXF {file}: the document is not valid UTF-8")),
-            ));
-            return issues;
-        }
-    };
-    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
     let imsc = imsc1::edition_for(spec_ed);
-    let scan = imsc.map(|ed| ttml_imsc::Scan::new(ed, ttml_imsc::profile(regxml, spec_ed)));
-    let mut d = match read_document(text, spec_ed, scan) {
-        Ok(d) => d,
-        Err(why) => {
-            // IMSC 1.0 §4 / 1.1 §7.1; 2013 §5.4.2 (SMPTE-TT).
-            let message = "The timed text document of this track file is not well-formed XML, so the other checks of the document could not run.";
-            let issue = match imsc {
-                Some(ed) => ValidationIssue::from_rule(&imsc1::DocumentNotWellFormed, ed, message),
-                None => ValidationIssue::from_rule(
-                    &st2067_2::TimedTextDocumentNotWellFormed,
-                    spec_ed,
-                    message,
-                ),
-            };
-            issues.push(on_file(issue.with_detail(format!(
-                "MXF {file}: {}: {}; not checked: the languages, resource ID, images, fonts and IMSC parameters of the document",
-                why.place(text),
-                why.what
-            ))));
-            return issues;
-        }
-    };
     // IMSC 1.1 §7.1 (should not): entity declarations and references.
     if let Some(ed) = imsc.filter(|_| !d.entities.is_empty()) {
         if imsc1::EntityDeclaredOrReferenced.in_edition(ed) {
@@ -1314,12 +1571,11 @@ pub fn check_timed_text_document_with_images(
 
     // IMSC 1.0 / 1.1: attribute values, lengths, region extents, the image
     // vocabulary each profile leaves out, and timing.
+    let mut sizes = Vec::new();
     if let (Some(ed), Some(scan)) = (imsc, d.imsc.take()) {
-        issues.extend(
-            imsc_findings(scan, ed, text, &file.to_string(), image_sizes)
-                .into_iter()
-                .map(on_file),
-        );
+        let (found, images) = imsc_findings(scan, ed, text, &file.to_string(), image_sizes, tree);
+        issues.extend(found.into_iter().map(on_file));
+        sizes = images;
     }
 
     // §5.4.5 / §5.4.6: referenced images and fonts are carried as Ancillary
@@ -1380,26 +1636,28 @@ pub fn check_timed_text_document_with_images(
             )),
         ));
     }
-    issues
+    (issues, sizes)
 }
 
 /// The issues of the IMSC attribute checks, each naming its places in the
-/// document by line and column.
+/// document by line and column, and the sizes the images the document shows
+/// should have.
 fn imsc_findings(
     scan: ttml_imsc::Scan,
     ed: imsc1::Imsc1Edition,
     doc: &str,
     file: &str,
     image_sizes: &HashMap<String, (u32, u32)>,
-) -> Vec<ValidationIssue> {
+    tree: &dyn Fn() -> Result<ttml_timing::Tree, ttml_timing::NotEvaluated>,
+) -> (Vec<ValidationIssue>, Vec<ttml_imsc::ImageSize>) {
     let size = |uri: &str| image_sizes.get(&type5(&NAMESPACE_URL, uri)).copied();
-    let findings = scan.finish_with(doc, &size);
+    let (findings, images) = scan.finish_with(doc, tree, &size);
     let offsets: Vec<usize> = findings
         .iter()
         .flat_map(|f| f.places.iter().map(|(at, _)| *at))
         .collect();
     let places = ttml_imsc::line_columns(doc, &offsets);
-    findings
+    let issues = findings
         .into_iter()
         .filter(|f| f.rule.in_edition(ed))
         .map(|f| {
@@ -1424,7 +1682,8 @@ fn imsc_findings(
             ValidationIssue::from_rule(f.rule, ed, f.message)
                 .with_detail(format!("MXF {file}: {}{more}", shown.join("; ")))
         })
-        .collect()
+        .collect();
+    (issues, images)
 }
 
 /// The start tag at byte offset `at` of `doc`, at most 80 characters.
@@ -2076,24 +2335,7 @@ pub fn referenced_images(
         .map(|uri| type5(&NAMESPACE_URL, uri))
         .collect();
     let found = d.imsc.map(|s| s.finish_images()).unwrap_or_default();
-    let offsets: Vec<usize> = found.iter().map(|i| i.at).collect();
-    let places = ttml_imsc::line_columns(text, &offsets);
-    let sizes = found
-        .into_iter()
-        .map(|i| ImageSizeCheck {
-            id: type5(&NAMESPACE_URL, &i.uri),
-            element: i.element,
-            width: i.width,
-            height: i.height,
-            place: format!(
-                "{}: {} gives {} by {}",
-                places.get(&i.at).cloned().unwrap_or_default(),
-                i.what,
-                i.width,
-                i.height
-            ),
-        })
-        .collect();
+    let sizes = image_size_checks(text, found);
     Some(DocumentImages { ids, sizes })
 }
 

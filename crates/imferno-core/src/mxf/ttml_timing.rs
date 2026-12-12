@@ -335,11 +335,7 @@ fn time_expression(value: &str, p: &Params) -> Option<f64> {
 }
 
 /// The timing parameters of the root element `tt`.
-fn root_params(
-    e: &quick_xml::events::BytesStart<'_>,
-    reader: &quick_xml::NsReader<&[u8]>,
-) -> Result<Params, NotEvaluated> {
-    use quick_xml::name::ResolveResult;
+fn root_params(attrs: &[TAttr]) -> Result<Params, NotEvaluated> {
     let mut frame_rate: Option<f64> = None;
     let mut multiplier = 1.0;
     let mut sub_frame_rate = 1.0;
@@ -347,14 +343,13 @@ fn root_params(
     let mut time_base = "media".to_string();
     let mut marker_mode: Option<String> = None;
     let mut drop = DropMode::NonDrop;
-    for a in e.attributes().flatten() {
-        let (ns, local) = reader.resolver().resolve_attribute(a.key);
-        if !matches!(ns, ResolveResult::Bound(n) if n.as_ref() == TTP_NS) {
+    for a in attrs {
+        if a.ns != TTP_NS {
             continue;
         }
-        let value = a.value.trim().to_string();
+        let value = a.raw.trim().to_string();
         let bad = || NotEvaluated::Expression(value.clone());
-        match local.as_ref() {
+        match a.local {
             "frameRate" => frame_rate = Some(digits(&value).filter(|v| *v > 0.0).ok_or_else(bad)?),
             "frameRateMultiplier" => {
                 let mut it = value.split_whitespace();
@@ -456,7 +451,13 @@ struct Extra {
     background_image: bool,
     image_child: bool,
     condition: bool,
+    /// The node of the [`crate::mxf::ttml_model::Model`] it was read from
+    /// ([`NO_SOURCE`] when read straight from the text).
+    src: usize,
 }
+
+/// The `src` of a node read straight from the text of a document.
+pub(crate) const NO_SOURCE: usize = usize::MAX;
 
 /// The element a node of [`Tree`] is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -493,6 +494,10 @@ pub(crate) struct TreeNode {
     /// The active interval, cut off at the ends of the ancestors; `None`
     /// when the element is never active (or only for no time).
     pub(crate) active: Option<(f64, Option<f64>)>,
+    /// The node of the [`crate::mxf::ttml_model::Model`] it was read from:
+    /// the element, or for an anonymous span its text; [`NO_SOURCE`] when
+    /// read straight from the text.
+    pub(crate) src: usize,
 }
 
 /// The active interval of a region element of head/layout.
@@ -693,7 +698,8 @@ pub(crate) fn merge(mut v: Vec<(f64, Option<f64>)>) -> Vec<(f64, Option<f64>)> {
 }
 
 /// What one reading of a document gives.
-struct Parsed {
+#[derive(Debug)]
+pub(crate) struct Parsed {
     params: Params,
     nodes: Vec<Node>,
     body: Option<usize>,
@@ -704,25 +710,30 @@ struct Parsed {
 /// The active intervals of the body of `doc` (see the module
 /// documentation).
 pub fn timing(doc: &str) -> Result<Timing, NotEvaluated> {
+    parse(doc).map(|p| timing_of(&p))
+}
+
+/// [`timing`] of a document already read.
+pub(crate) fn timing_of(p: &Parsed) -> Timing {
     let Parsed {
         params,
         nodes,
         body,
         ..
-    } = parse(doc)?;
+    } = p;
     let mut t = Timing {
         time_base: params.time_base,
         last: None,
         open_ended: None,
         content: Vec::new(),
     };
-    if let Some(body) = body {
+    if let Some(body) = *body {
         let mut resolved = vec![None; nodes.len()];
         let clock = params.time_base == TimeBase::Clock;
-        resolve(&nodes, body, Some(0.0), false, clock, &mut resolved);
+        resolve(nodes, body, Some(0.0), false, clock, &mut resolved);
         let (mut open_leaf, mut open_container) = (None, None);
         emit(
-            &nodes,
+            nodes,
             &resolved,
             body,
             0,
@@ -736,7 +747,7 @@ pub fn timing(doc: &str) -> Result<Timing, NotEvaluated> {
         }
         t.content = merge(std::mem::take(&mut t.content));
     }
-    Ok(t)
+    t
 }
 
 /// The timed body of `doc`, each node with its active interval cut off at
@@ -747,40 +758,47 @@ pub fn timing(doc: &str) -> Result<Timing, NotEvaluated> {
 /// the document; under the clock time base begin and end are times of
 /// day). A region whose begin, end or dur cannot be read is kept with
 /// `read` false.
+#[cfg(test)]
 pub(crate) fn tree(doc: &str) -> Result<Tree, NotEvaluated> {
+    parse(doc).map(|p| tree_of(&p))
+}
+
+/// [`tree`] of a document already read.
+pub(crate) fn tree_of(p: &Parsed) -> Tree {
     let Parsed {
         params,
         nodes,
         body,
         regions,
         inline_region,
-    } = parse(doc)?;
+    } = p;
     let mut active = vec![None; nodes.len()];
-    if let Some(body) = body {
+    if let Some(body) = *body {
         let mut resolved = vec![None; nodes.len()];
         let clock = params.time_base == TimeBase::Clock;
-        resolve(&nodes, body, Some(0.0), false, clock, &mut resolved);
-        cut(&nodes, &resolved, body, (0.0, None), &mut active);
+        resolve(nodes, body, Some(0.0), false, clock, &mut resolved);
+        cut(nodes, &resolved, body, (0.0, None), &mut active);
     }
     let nodes = nodes
-        .into_iter()
+        .iter()
         .zip(active)
         .map(|(n, active)| TreeNode {
             tag: n.extra.tag,
             at: n.extra.at,
             parent: n.extra.parent,
-            region: n.extra.region,
+            region: n.extra.region.clone(),
             background_image: n.extra.background_image,
             image_child: n.extra.image_child,
             condition: n.extra.condition,
             active,
+            src: n.extra.src,
         })
         .collect();
-    Ok(Tree {
+    Tree {
         nodes,
-        regions,
-        inline_region,
-    })
+        regions: regions.clone(),
+        inline_region: *inline_region,
+    }
 }
 
 /// The active interval of `idx` and its descendants, each cut off at
@@ -807,18 +825,26 @@ fn cut(
 }
 
 /// The begin, end and dur of a region element as its active interval
-/// (see [`tree`]); `None` when one of them cannot be read.
+/// (see [`tree`]); `None` when one of them cannot be read, or when
+/// `malformed`: an attribute of the element could not be read, which only
+/// a document read straight from its text can have ([`parse`]; a model is
+/// made only of a well-formed document).
 fn region_time(
-    e: &quick_xml::events::BytesStart<'_>,
+    attrs: &[TAttr],
+    malformed: bool,
     params: &Params,
 ) -> Option<Option<(f64, Option<f64>)>> {
+    // Nothing is read of a region with an attribute that cannot be read,
+    // whatever the attributes that could be read give.
+    if malformed {
+        return None;
+    }
     let (mut begin, mut end, mut dur): (Option<f64>, Given, Given) = (None, None, None);
-    for a in e.attributes() {
-        let a = a.ok()?;
-        if a.key.prefix().is_some() {
+    for a in attrs {
+        if a.prefixed {
             continue;
         }
-        let value = a.value.trim().to_string();
+        let value = a.raw.trim().to_string();
         let given = |v: &str| -> Option<Given> {
             if v == "indefinite" {
                 Some(Some(None))
@@ -826,7 +852,7 @@ fn region_time(
                 Some(Some(Some(time_expression(v, params)?)))
             }
         };
-        match a.key.local_name().as_ref() {
+        match a.local {
             "begin" => begin = Some(snap(time_expression(&value, params)?)),
             "end" => end = given(&value)?,
             "dur" => dur = given(&value)?,
@@ -848,31 +874,317 @@ fn region_time(
     })
 }
 
+/// An attribute as the timing model reads it: its namespace (empty for
+/// none), whether its name has a prefix, its local name and its value as
+/// written (no references resolved).
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct TAttr<'s> {
+    pub(crate) ns: &'s str,
+    pub(crate) prefixed: bool,
+    pub(crate) local: &'s str,
+    pub(crate) raw: &'s str,
+}
+
+/// Whether text shows something: a byte that is not XML white space.
+pub(crate) fn text_shows(t: &str) -> bool {
+    t.bytes()
+        .any(|b| !matches!(b, b' ' | b'\t' | b'\r' | b'\n'))
+}
+
+/// Whether a reference in text shows something: a character reference to
+/// XML white space is white space; any other reference (an entity, or a
+/// character reference that cannot be read) is taken as content.
+pub(crate) fn reference_shows(r: &quick_xml::events::BytesRef<'_>) -> bool {
+    !matches!(r.resolve_char_ref(), Ok(Some(' ' | '\t' | '\r' | '\n')))
+}
+
+/// The timed nodes of the body and the regions of head/layout, read from
+/// the elements and text of a document in document order: by [`parse`]
+/// straight from its text, or from a [`crate::mxf::ttml_model::Model`].
+/// The caller stops at the first error.
+#[derive(Debug)]
+pub(crate) struct Builder {
+    params: Params,
+    seen_root: bool,
+    depth: usize,
+    /// Elements and anonymous spans read.
+    elements: usize,
+    nodes: Vec<Node>,
+    /// Per open element of the body: the timed node it is, or `None` for an
+    /// element that is not timed (its subtree is skipped).
+    stack: Vec<Option<usize>>,
+    body: Option<usize>,
+    body_done: bool,
+    /// The anonymous span the last text went into, while no element came
+    /// between.
+    text_span: Option<usize>,
+    /// head and head/layout are open.
+    in_head: bool,
+    in_layout: bool,
+    regions: Vec<RegionTime>,
+    inline_region: bool,
+}
+
+impl Builder {
+    pub(crate) fn new() -> Self {
+        Builder {
+            params: Params::default(),
+            seen_root: false,
+            depth: 0,
+            elements: 0,
+            nodes: Vec::new(),
+            stack: Vec::new(),
+            body: None,
+            body_done: false,
+            text_span: None,
+            in_head: false,
+            in_layout: false,
+            regions: Vec::new(),
+            inline_region: false,
+        }
+    }
+
+    /// An element starts at byte offset `at`: `in_tt` when it is in the
+    /// TTML namespace, `empty` for `<x/>`; `malformed` when one of its
+    /// attributes could not be read (and is left out of `attrs`). `src`
+    /// is the node of the model it is.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn start(
+        &mut self,
+        at: usize,
+        in_tt: bool,
+        local: &str,
+        empty: bool,
+        attrs: &[TAttr],
+        malformed: bool,
+        src: usize,
+    ) -> Result<(), NotEvaluated> {
+        self.text_span = None;
+        self.elements += 1;
+        if self.elements > MAX_ELEMENTS || self.depth >= MAX_DEPTH {
+            return Err(NotEvaluated::TooLarge);
+        }
+        let depth = self.depth;
+        if !self.seen_root {
+            if !in_tt || local != "tt" {
+                return Err(NotEvaluated::NotTtml);
+            }
+            self.seen_root = true;
+            self.params = root_params(attrs)?;
+        }
+        let params = self.params;
+        // The regions of head/layout, as `ttml_style` reads them.
+        match (depth, in_tt, local) {
+            (1, true, "head") => self.in_head = !empty,
+            (2, true, "layout") if self.in_head => self.in_layout = !empty,
+            (3, true, "region") if self.in_layout => {
+                let time = region_time(attrs, malformed, &params);
+                self.regions.push(RegionTime {
+                    active: time.flatten(),
+                    read: time.is_some(),
+                });
+            }
+            _ => {}
+        }
+        if in_tt && local == "region" && !self.stack.is_empty() {
+            self.inline_region = true;
+        }
+        let starts_body =
+            !self.body_done && self.body.is_none() && in_tt && local == "body" && depth == 1;
+        let parent = self.stack.last().copied();
+        if starts_body || parent.is_some() {
+            let nodes = &mut self.nodes;
+            if let Some(Some(p)) = parent {
+                nodes[p].has_element_child = true;
+            }
+            let kind = match local {
+                _ if !in_tt => None,
+                "body" if starts_body => Some(Kind::Container),
+                "div" | "p" => Some(Kind::Container),
+                "span" => Some(Kind::Span),
+                // TTML2 §12.4: animate, audio and image have
+                // the implicit duration of an anonymous span.
+                "br" | "set" | "animate" | "audio" | "image" => Some(Kind::Leaf),
+                _ => None,
+            };
+            let timed = match (kind, parent) {
+                (Some(k), Some(Some(_))) | (Some(k), None) => Some(k),
+                _ => None,
+            };
+            let idx = match timed {
+                None => None,
+                Some(kind) => {
+                    let mut node = Node {
+                        label: local.to_string(),
+                        kind,
+                        begin: None,
+                        end: None,
+                        dur: None,
+                        seq: false,
+                        has_element_child: false,
+                        holds_text: matches!(local, "p" | "span"),
+                        // A TTML2 image shows content.
+                        content: local == "image",
+                        children: Vec::new(),
+                        extra: Extra {
+                            tag: match local {
+                                "body" => Tag::Body,
+                                "div" => Tag::Div,
+                                "p" => Tag::P,
+                                "span" => Tag::Span,
+                                "br" => Tag::Br,
+                                "image" => Tag::Image,
+                                _ => Tag::Other,
+                            },
+                            at,
+                            parent: parent.flatten(),
+                            src,
+                            ..Extra::default()
+                        },
+                    };
+                    for a in attrs {
+                        let key = a.local;
+                        if key == "backgroundImage" && a.ns == SMPTE_NS {
+                            node.extra.background_image = true;
+                        }
+                        if a.prefixed {
+                            // xml:id names the element; a
+                            // background image is content.
+                            if key == "id" {
+                                node.label = format!("{local} xml:id=\"{}\"", a.raw);
+                            } else if key == "backgroundImage" && local == "div" {
+                                node.content = true;
+                            }
+                            continue;
+                        }
+                        let value = a.raw.trim().to_string();
+                        let read = |v: &str| {
+                            time_expression(v, &params)
+                                .ok_or_else(|| NotEvaluated::Expression(v.to_string()))
+                        };
+                        let given = |v: &str| -> Result<Given, NotEvaluated> {
+                            if v == "indefinite" {
+                                Ok(Some(None))
+                            } else {
+                                Ok(Some(Some(read(v)?)))
+                            }
+                        };
+                        match key {
+                            "begin" => node.begin = Some(read(&value)?),
+                            "end" => node.end = given(&value)?,
+                            "dur" => node.dur = given(&value)?,
+                            "timeContainer" => node.seq = value == "seq",
+                            "region" => node.extra.region = Some(Box::from(value.as_str())),
+                            "condition" => node.extra.condition = true,
+                            _ => {}
+                        }
+                    }
+                    let i = nodes.len();
+                    let image = node.extra.tag == Tag::Image;
+                    nodes.push(node);
+                    if let Some(Some(p)) = parent {
+                        nodes[p].children.push(i);
+                        nodes[p].extra.image_child |= image;
+                    }
+                    if starts_body {
+                        self.body = Some(i);
+                    }
+                    Some(i)
+                }
+            };
+            if !empty {
+                self.stack.push(idx);
+            } else if starts_body {
+                self.body_done = true;
+            }
+        }
+        if !empty {
+            self.depth += 1;
+        }
+        Ok(())
+    }
+
+    /// The open element ends.
+    pub(crate) fn end(&mut self) {
+        self.text_span = None;
+        self.depth = self.depth.saturating_sub(1);
+        match self.depth {
+            1 => self.in_head = false,
+            2 => self.in_layout = false,
+            _ => {}
+        }
+        if self.body.is_some() && !self.body_done && self.depth >= 1 {
+            self.stack.pop();
+            if self.depth == 1 {
+                self.body_done = true;
+            }
+        }
+    }
+
+    /// Text in the open element: an anonymous span when it is in a `p` or
+    /// `span` of the body and shows something (one span for text that no
+    /// element interrupts). `src` is the node of the model it is.
+    pub(crate) fn text(&mut self, shows: bool, src: usize) -> Result<(), NotEvaluated> {
+        let Some(&Some(p)) = self.stack.last() else {
+            return Ok(());
+        };
+        let nodes = &mut self.nodes;
+        if !shows || self.text_span.is_some() || !nodes[p].holds_text {
+            return Ok(());
+        }
+        self.elements += 1;
+        if self.elements > MAX_ELEMENTS {
+            return Err(NotEvaluated::TooLarge);
+        }
+        let i = nodes.len();
+        nodes.push(Node {
+            label: format!("text of {}", nodes[p].label),
+            kind: Kind::Leaf,
+            begin: None,
+            end: None,
+            dur: None,
+            seq: false,
+            has_element_child: false,
+            holds_text: false,
+            content: true,
+            children: Vec::new(),
+            extra: Extra {
+                tag: Tag::Text,
+                at: nodes[p].extra.at,
+                parent: Some(p),
+                src,
+                ..Extra::default()
+            },
+        });
+        nodes[p].children.push(i);
+        self.text_span = Some(i);
+        Ok(())
+    }
+
+    /// What was read; [`NotEvaluated::NotTtml`] when no root element was.
+    pub(crate) fn finish(self) -> Result<Parsed, NotEvaluated> {
+        if !self.seen_root {
+            return Err(NotEvaluated::NotTtml);
+        }
+        Ok(Parsed {
+            params: self.params,
+            nodes: self.nodes,
+            body: self.body,
+            regions: self.regions,
+            inline_region: self.inline_region,
+        })
+    }
+}
+
 /// Read the timed nodes of the body of `doc`, and the regions of
-/// head/layout.
-fn parse(doc: &str) -> Result<Parsed, NotEvaluated> {
+/// head/layout, straight from its text. A document the XML reader stops
+/// on is not a TTML document.
+pub(crate) fn parse(doc: &str) -> Result<Parsed, NotEvaluated> {
     use quick_xml::events::Event;
     use quick_xml::name::ResolveResult;
 
     let mut reader = quick_xml::NsReader::from_str(doc);
-    let mut params = Params::default();
-    let mut seen_root = false;
-    let mut depth = 0usize;
-    // Elements and anonymous spans read.
-    let mut elements = 0usize;
-    let mut nodes: Vec<Node> = Vec::new();
-    // Per open element of the body: the timed node it is, or `None` for an
-    // element that is not timed (its subtree is skipped).
-    let mut stack: Vec<Option<usize>> = Vec::new();
-    let mut body: Option<usize> = None;
-    let mut body_done = false;
-    // The anonymous span the last text went into, while no element came
-    // between.
-    let mut text_span: Option<usize> = None;
-    // head and head/layout are open.
-    let (mut in_head, mut in_layout) = (false, false);
-    let mut regions: Vec<RegionTime> = Vec::new();
-    let mut inline_region = false;
+    let mut b = Builder::new();
     loop {
         let at = usize::try_from(reader.buffer_position()).unwrap_or(usize::MAX);
         let (ns, event) = reader
@@ -882,244 +1194,49 @@ fn parse(doc: &str) -> Result<Parsed, NotEvaluated> {
         match event {
             Event::Start(ref e) | Event::Empty(ref e) => {
                 let empty = matches!(event, Event::Empty(_));
-                text_span = None;
-                elements += 1;
-                if elements > MAX_ELEMENTS || depth >= MAX_DEPTH {
-                    return Err(NotEvaluated::TooLarge);
-                }
-                let local = e.local_name();
-                let local: &str = local.as_ref();
-                if !seen_root {
-                    if !in_tt || local != "tt" {
-                        return Err(NotEvaluated::NotTtml);
+                let mut read = Vec::new();
+                let mut malformed = false;
+                for a in e.attributes() {
+                    match a {
+                        Ok(a) => read.push(a),
+                        Err(_) => malformed = true,
                     }
-                    seen_root = true;
-                    params = root_params(e, &reader)?;
                 }
-                // The regions of head/layout, as `ttml_style` reads them.
-                match (depth, in_tt, local) {
-                    (1, true, "head") => in_head = !empty,
-                    (2, true, "layout") if in_head => in_layout = !empty,
-                    (3, true, "region") if in_layout => {
-                        let time = region_time(e, &params);
-                        regions.push(RegionTime {
-                            active: time.flatten(),
-                            read: time.is_some(),
-                        });
-                    }
-                    _ => {}
-                }
-                if in_tt && local == "region" && !stack.is_empty() {
-                    inline_region = true;
-                }
-                let starts_body =
-                    !body_done && body.is_none() && in_tt && local == "body" && depth == 1;
-                let parent = stack.last().copied();
-                if starts_body || parent.is_some() {
-                    if let Some(Some(p)) = parent {
-                        nodes[p].has_element_child = true;
-                    }
-                    let kind = match local {
-                        _ if !in_tt => None,
-                        "body" if starts_body => Some(Kind::Container),
-                        "div" | "p" => Some(Kind::Container),
-                        "span" => Some(Kind::Span),
-                        // TTML2 §12.4: animate, audio and image have
-                        // the implicit duration of an anonymous span.
-                        "br" | "set" | "animate" | "audio" | "image" => Some(Kind::Leaf),
-                        _ => None,
-                    };
-                    let timed = match (kind, parent) {
-                        (Some(k), Some(Some(_))) | (Some(k), None) => Some(k),
-                        _ => None,
-                    };
-                    let idx = match timed {
-                        None => None,
-                        Some(kind) => {
-                            let mut node = Node {
-                                label: local.to_string(),
-                                kind,
-                                begin: None,
-                                end: None,
-                                dur: None,
-                                seq: false,
-                                has_element_child: false,
-                                holds_text: matches!(local, "p" | "span"),
-                                // A TTML2 image shows content.
-                                content: local == "image",
-                                children: Vec::new(),
-                                extra: Extra {
-                                    tag: match local {
-                                        "body" => Tag::Body,
-                                        "div" => Tag::Div,
-                                        "p" => Tag::P,
-                                        "span" => Tag::Span,
-                                        "br" => Tag::Br,
-                                        "image" => Tag::Image,
-                                        _ => Tag::Other,
-                                    },
-                                    at,
-                                    parent: parent.flatten(),
-                                    ..Extra::default()
-                                },
-                            };
-                            for a in e.attributes().flatten() {
-                                let key = a.key.local_name();
-                                let key = key.as_ref();
-                                if key == "backgroundImage" {
-                                    let (ans, _) = reader.resolver().resolve_attribute(a.key);
-                                    if matches!(ans, ResolveResult::Bound(n) if n.as_ref() == SMPTE_NS)
-                                    {
-                                        node.extra.background_image = true;
-                                    }
-                                }
-                                if a.key.prefix().is_some() {
-                                    // xml:id names the element; a
-                                    // background image is content.
-                                    if key == "id" {
-                                        node.label = format!("{local} xml:id=\"{}\"", a.value);
-                                    } else if key == "backgroundImage" && local == "div" {
-                                        node.content = true;
-                                    }
-                                    continue;
-                                }
-                                let value = a.value.trim().to_string();
-                                let read = |v: &str| {
-                                    time_expression(v, &params)
-                                        .ok_or_else(|| NotEvaluated::Expression(v.to_string()))
-                                };
-                                let given = |v: &str| -> Result<Given, NotEvaluated> {
-                                    if v == "indefinite" {
-                                        Ok(Some(None))
-                                    } else {
-                                        Ok(Some(Some(read(v)?)))
-                                    }
-                                };
-                                match key {
-                                    "begin" => node.begin = Some(read(&value)?),
-                                    "end" => node.end = given(&value)?,
-                                    "dur" => node.dur = given(&value)?,
-                                    "timeContainer" => node.seq = value == "seq",
-                                    "region" => node.extra.region = Some(Box::from(value.as_str())),
-                                    "condition" => node.extra.condition = true,
-                                    _ => {}
-                                }
-                            }
-                            let i = nodes.len();
-                            let image = node.extra.tag == Tag::Image;
-                            nodes.push(node);
-                            if let Some(Some(p)) = parent {
-                                nodes[p].children.push(i);
-                                nodes[p].extra.image_child |= image;
-                            }
-                            if starts_body {
-                                body = Some(i);
-                            }
-                            Some(i)
+                let resolver = reader.resolver();
+                let attrs: Vec<TAttr> = read
+                    .iter()
+                    .map(|a| {
+                        let (ns, local) = resolver.resolve_attribute(a.key);
+                        TAttr {
+                            ns: match ns {
+                                ResolveResult::Bound(n) => n.into_inner(),
+                                _ => "",
+                            },
+                            prefixed: a.key.prefix().is_some(),
+                            local: local.into_inner(),
+                            raw: &a.value,
                         }
-                    };
-                    if !empty {
-                        stack.push(idx);
-                    } else if starts_body {
-                        body_done = true;
-                    }
-                }
-                if !empty {
-                    depth += 1;
-                }
+                    })
+                    .collect();
+                b.start(
+                    at,
+                    in_tt,
+                    e.local_name().as_ref(),
+                    empty,
+                    &attrs,
+                    malformed,
+                    NO_SOURCE,
+                )?;
             }
-            Event::End(_) => {
-                text_span = None;
-                depth = depth.saturating_sub(1);
-                match depth {
-                    1 => in_head = false,
-                    2 => in_layout = false,
-                    _ => {}
-                }
-                if body.is_some() && !body_done && depth >= 1 {
-                    stack.pop();
-                    if depth == 1 {
-                        body_done = true;
-                    }
-                }
-            }
-            Event::Text(ref t) => {
-                let shows = t
-                    .bytes()
-                    .any(|b| !matches!(b, b' ' | b'\t' | b'\r' | b'\n'));
-                add_text(&mut nodes, &stack, &mut text_span, &mut elements, shows)?;
-            }
-            Event::CData(ref t) => {
-                let shows = t
-                    .bytes()
-                    .any(|b| !matches!(b, b' ' | b'\t' | b'\r' | b'\n'));
-                add_text(&mut nodes, &stack, &mut text_span, &mut elements, shows)?;
-            }
-            Event::GeneralRef(ref r) => {
-                // A character reference to XML white space is white
-                // space; any other reference (an entity, or a character
-                // reference that cannot be read) is taken as content.
-                let shows = !matches!(r.resolve_char_ref(), Ok(Some(' ' | '\t' | '\r' | '\n')));
-                add_text(&mut nodes, &stack, &mut text_span, &mut elements, shows)?;
-            }
+            Event::End(_) => b.end(),
+            Event::Text(ref t) => b.text(text_shows(t), NO_SOURCE)?,
+            Event::CData(ref t) => b.text(text_shows(t), NO_SOURCE)?,
+            Event::GeneralRef(ref r) => b.text(reference_shows(r), NO_SOURCE)?,
             Event::Eof => break,
             _ => {}
         }
     }
-    if !seen_root {
-        return Err(NotEvaluated::NotTtml);
-    }
-    Ok(Parsed {
-        params,
-        nodes,
-        body,
-        regions,
-        inline_region,
-    })
-}
-
-/// Text in the open element: an anonymous span when it is in a `p` or
-/// `span` of the body and is not only white space (one span for text that
-/// no element interrupts).
-fn add_text(
-    nodes: &mut Vec<Node>,
-    stack: &[Option<usize>],
-    text_span: &mut Option<usize>,
-    read: &mut usize,
-    shows: bool,
-) -> Result<(), NotEvaluated> {
-    let Some(&Some(p)) = stack.last() else {
-        return Ok(());
-    };
-    if !shows || text_span.is_some() || !nodes[p].holds_text {
-        return Ok(());
-    }
-    *read += 1;
-    if *read > MAX_ELEMENTS {
-        return Err(NotEvaluated::TooLarge);
-    }
-    let i = nodes.len();
-    nodes.push(Node {
-        label: format!("text of {}", nodes[p].label),
-        kind: Kind::Leaf,
-        begin: None,
-        end: None,
-        dur: None,
-        seq: false,
-        has_element_child: false,
-        holds_text: false,
-        content: true,
-        children: Vec::new(),
-        extra: Extra {
-            tag: Tag::Text,
-            at: nodes[p].extra.at,
-            parent: Some(p),
-            ..Extra::default()
-        },
-    });
-    nodes[p].children.push(i);
-    *text_span = Some(i);
-    Ok(())
+    b.finish()
 }
 
 #[cfg(test)]

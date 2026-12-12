@@ -6240,16 +6240,12 @@ impl Imferno {
                                 });
                                 let document_at = element.as_ref().map(|(at, _)| *at);
                                 let document = element.map(|(_, doc)| doc);
-                                timing = document.as_deref().map(|doc| {
-                                    std::str::from_utf8(doc)
-                                        .map_err(|_| "the document is not UTF-8".to_string())
-                                        .and_then(|d| {
-                                            crate::mxf::ttml_timing::timing(
-                                                d.trim_start_matches('\u{feff}'),
-                                            )
-                                            .map_err(|e| e.to_string())
-                                        })
+                                // Read once, for its timing, the images it
+                                // shows and the document rules.
+                                let read = document.as_deref().map(|doc| {
+                                    crate::mxf::ttml::TimedTextDocument::read(doc, &regxml, file_ed)
                                 });
+                                timing = read.as_ref().map(|d| d.timing());
                                 // Where the Generic Stream resources
                                 // are, for the formats of the images and
                                 // fonts; each is read, only as far as its
@@ -6302,6 +6298,16 @@ impl Imferno {
                                 } else {
                                     Default::default()
                                 };
+                                // The images the document shows (for the
+                                // IMSC checks of their files) and the
+                                // issues of the document.
+                                let (images, document_issues) = match read {
+                                    Some(d) => {
+                                        let (images, issues) = d.finish(path, &image_sizes);
+                                        (images, Some(issues))
+                                    }
+                                    None => (None, None),
+                                };
                                 let found = crate::mxf::ttml::check_ancillary_resource_ids(
                                     &regxml, path, file_ed,
                                 )
@@ -6310,36 +6316,17 @@ impl Imferno {
                                     &regxml,
                                     &streams,
                                     &mut read_stream,
-                                    // The images the document shows, for
-                                    // the IMSC checks of their files.
-                                    document
-                                        .as_deref()
-                                        .and_then(|doc| {
-                                            crate::mxf::ttml::referenced_images(
-                                                doc, &regxml, file_ed,
-                                            )
-                                        })
-                                        .as_ref(),
+                                    images.as_ref(),
                                     path,
                                     file_ed,
                                 ))
-                                .chain(document.iter().flat_map(|doc| {
+                                .chain(document_issues.into_iter().flatten().map(|mut i| {
                                     // At the essence element that holds
                                     // the document.
-                                    crate::mxf::ttml::check_timed_text_document_with_images(
-                                        doc,
-                                        &regxml,
-                                        path,
-                                        file_ed,
-                                        &image_sizes,
-                                    )
-                                    .into_iter()
-                                    .map(|mut i| {
-                                        if i.location.path.is_none() {
-                                            i.location.offset = document_at;
-                                        }
-                                        i
-                                    })
+                                    if i.location.path.is_none() {
+                                        i.location.offset = document_at;
+                                    }
+                                    i
                                 }))
                                 // ST 429-5: the Generic Stream partitions
                                 // of the Ancillary Resources.

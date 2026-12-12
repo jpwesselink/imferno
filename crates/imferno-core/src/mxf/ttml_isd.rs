@@ -3,9 +3,9 @@
 //! construction of TTML1 §9.3.3, IMSC 1.1 (under :2020) with that of TTML2
 //! §11.3.1.3.
 //!
-//! The timing of the body and of the regions comes from
-//! [`crate::mxf::ttml_timing::tree`], the regions (their place in the root
-//! container and their computed styles) from
+//! The timing of the body and of the regions comes from the model of the
+//! document ([`crate::mxf::ttml_model::Model`]), the regions (their place
+//! in the root container and their computed styles) from
 //! [`crate::mxf::ttml_style::Layout`]. Between two times at which some
 //! element becomes active or stops being active the document shows one
 //! intermediate synchronic document (taken to be shown only while body is
@@ -146,27 +146,29 @@ pub(crate) fn sweep(
     }
 }
 
-/// The intermediate synchronic documents of `doc` and what the rules ask
-/// of them (see the module documentation). `image_size` gives the size in
-/// pixels of the image a URI names, when known, for the Hypothetical
-/// Render Model.
-pub(crate) fn check(
-    doc: &str,
+/// What the intermediate synchronic documents are made of: the content
+/// selected into each region and when each region is active.
+pub(crate) struct Selection {
+    /// Where each node of the tree is flowed.
+    ctx: Vec<Ctx>,
+    /// The interval in which each region is active, within that of body;
+    /// `None` when its timing cannot be read.
+    pub(crate) times: Vec<Option<Option<Span>>>,
+    /// The content selected into each region: (node, region, interval).
+    pub(crate) selected: Vec<(usize, usize, Span)>,
+}
+
+/// The content selected into the regions of `layout` from `tree`, and when
+/// the regions are active; `None` when the document is not checked (an
+/// inline region, or regions the layout did not keep).
+pub(crate) fn select(
+    tree: &ttml_timing::Tree,
     ed: Imsc1Edition,
     profile: Option<Profile>,
-    layout: Option<IsdLayout>,
-    progressive: bool,
-    image_size: &dyn Fn(&str) -> Option<(u32, u32)>,
-) -> Isd {
-    let mut out = Isd::default();
-    let Some(layout) = layout else {
-        return out;
-    };
-    let Ok(tree) = ttml_timing::tree(doc) else {
-        return out;
-    };
+    layout: &IsdLayout,
+) -> Option<Selection> {
     if tree.inline_region || tree.regions.len() != layout.regions.len() {
-        return out;
+        return None;
     }
     let v1_1 = ed == Imsc1Edition::V1_1;
     let image = profile == Some(Profile::Image);
@@ -216,13 +218,6 @@ pub(crate) fn check(
             times[key]
         }
     };
-    let show = |key: usize| {
-        if key == DEFAULT {
-            layout.default_show
-        } else {
-            layout.regions[key].show
-        }
-    };
 
     // The content selected into each region: (node, region, interval).
     let mut selected: Vec<(usize, usize, Span)> = Vec::new();
@@ -247,6 +242,53 @@ pub(crate) fn check(
             }
         }
     }
+    Some(Selection {
+        ctx,
+        times,
+        selected,
+    })
+}
+
+/// The intermediate synchronic documents of `doc` and what the rules ask
+/// of them (see the module documentation). `tree` gives the timed body of
+/// `doc` and the timing of its regions. `image_size` gives the size in
+/// pixels of the image a URI names, when known, for the Hypothetical
+/// Render Model.
+pub(crate) fn check(
+    doc: &str,
+    tree: &dyn Fn() -> Result<ttml_timing::Tree, ttml_timing::NotEvaluated>,
+    ed: Imsc1Edition,
+    profile: Option<Profile>,
+    layout: Option<IsdLayout>,
+    progressive: bool,
+    image_size: &dyn Fn(&str) -> Option<(u32, u32)>,
+) -> Isd {
+    let mut out = Isd::default();
+    let Some(layout) = layout else {
+        return out;
+    };
+    let Ok(tree) = tree() else {
+        return out;
+    };
+    let Some(Selection {
+        ctx,
+        times,
+        selected,
+    }) = select(&tree, ed, profile, &layout)
+    else {
+        return out;
+    };
+    let v1_1 = ed == Imsc1Edition::V1_1;
+    let image = profile == Some(Profile::Image);
+    let nodes = &tree.nodes;
+    let no_regions = layout.regions.is_empty();
+    let show = |key: usize| {
+        if key == DEFAULT {
+            layout.default_show
+        } else {
+            layout.regions[key].show
+        }
+    };
 
     if !no_regions {
         presented_regions(&layout, &times, &selected, ed, &mut out, &show);

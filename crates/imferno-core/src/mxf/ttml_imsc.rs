@@ -343,8 +343,9 @@ pub struct Scan {
     progressive: bool,
     not_progressive: Places,
     /// Which of the conditions of progressive decodability fail: timing in
-    /// head, timing below p, a forward reference.
-    not_progressive_why: [bool; 3],
+    /// head, timing below p, a forward reference, the order of the
+    /// intermediate synchronic documents.
+    not_progressive_why: [bool; 4],
     /// The xml:id values met so far, and the references to ids not met
     /// yet (with where and what refers to them).
     ids: HashSet<String>,
@@ -382,7 +383,7 @@ impl Scan {
             capture_chars: 0,
             progressive: false,
             not_progressive: Places::default(),
-            not_progressive_why: [false; 3],
+            not_progressive_why: [false; 4],
             ids: HashSet::new(),
             pending: HashMap::new(),
             layout: Layout::new(ed, profile),
@@ -1002,10 +1003,22 @@ impl Scan {
         self.layout.finish().1
     }
 
-    /// The findings, in a fixed order.
-    pub fn finish(mut self) -> Vec<Finding> {
+    /// The findings, in a fixed order. `doc` is the document the scan was
+    /// fed, for its intermediate synchronic documents.
+    pub fn finish(mut self, doc: &str) -> Vec<Finding> {
         let ed = self.ed;
         let mut out = Vec::new();
+        let isd = crate::mxf::ttml_isd::check(
+            doc,
+            ed,
+            self.profile,
+            self.layout.isd_layout(),
+            self.progressive,
+        );
+        if let Some((at, what)) = isd.out_of_order {
+            self.not_progressive_why[3] = true;
+            self.not_progressive.add(at, || what);
+        }
         if self.v1_0() && self.cell.total > 0 && !self.root_cell_resolution {
             let places = std::mem::take(&mut self.cell.shown);
             out.push(Finding {
@@ -1053,18 +1066,30 @@ impl Scan {
             ));
         }
         if self.progressive && self.not_progressive.total > 0 {
-            let why: Vec<&str> = ["timing in head", "timing inside a p", "a forward reference"]
-                .into_iter()
-                .zip(self.not_progressive_why)
-                .filter_map(|(w, on)| on.then_some(w))
-                .collect();
+            let why: Vec<&str> = [
+                "timing in head",
+                "timing inside a p",
+                "a forward reference",
+                "paragraphs shown out of document order",
+            ]
+            .into_iter()
+            .zip(self.not_progressive_why)
+            .filter_map(|(w, on)| on.then_some(w))
+            .collect();
             let places = std::mem::take(&mut self.not_progressive);
+            let say = |what: String| {
+                format!("The timed text document says it is progressively decodable but is not: it has {what}.")
+            };
+            // All of them when that is short enough, else the first.
+            let all = say(join_or(&why, "and"));
+            let message = if all.chars().count() <= crate::diagnostics::MESSAGE_MAX_CHARS {
+                all
+            } else {
+                say(format!("{} and {} more faults", why[0], why.len() - 1))
+            };
             out.push(Finding {
                 rule: &imsc1::NotProgressivelyDecodable,
-                message: format!(
-                    "The timed text document says it is progressively decodable but is not: it has {}.",
-                    join_or(&why, "and")
-                ),
+                message,
                 places: places.shown,
                 total: places.total,
             });
@@ -1101,6 +1126,7 @@ impl Scan {
             });
         }
         out.extend(self.layout.finish().0);
+        out.extend(isd.findings);
         out
     }
 
@@ -2122,7 +2148,7 @@ mod tests {
             }
         }
         scan.end();
-        scan.finish()
+        scan.finish("")
     }
 
     fn rules(findings: &[Finding]) -> Vec<&'static str> {

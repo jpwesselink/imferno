@@ -1,0 +1,46 @@
+format = 7
+name = "image-profile-region-divs"
+case = "mutations/imsc1-1-0/image-profile-region-divs"
+seed = 2
+description = 'The App #2 2016 base package with these changes: in the timed text Track File, the NamespaceURI of the File Descriptor is set to "http://www.w3.org/ns/ttml/profile/imsc1/image"; in the essence, "profile/imsc1/text"" is replaced with "profile/imsc1/image""; in the essence, "ttp:timeBase="media"" is replaced with "ttp:timeBase="media" tts:extent="1920px 1080px""; in the essence, "</head>" is replaced with "<layout><region xml:id="r1" tts:extent="1px 1px"/></layout></head>"; in the essence, "<body>" is replaced with "<body><div region="r1" xmlns:smpte="http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt" smpte:backgroundImage="#i1" begin="0f" end="1f"><metadata><ittm:altText xmlns:ittm="http://www.w3.org/ns/ttml/profile/imsc1#metadata">Imferno</ittm:altText></metadata></div><div region="r1" xmlns:smpte="http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt" smpte:backgroundImage="#i2" begin="0f" end="1f"><metadata><ittm:altText xmlns:ittm="http://www.w3.org/ns/ttml/profile/imsc1#metadata">Imferno</ittm:altText></metadata></div><!--"; in the essence, "</div></body>" is replaced with "</div>--></body>". This breaks IMSC1:1.0 §8.2.2 (image profile region divs), reported as an error.'
+expect = "IMSC1:1.0:8.2.2/ImageProfileRegionDivs Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2016"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/timed-text/item/descriptor/NamespaceURI"
+value = "hex:0068007400740070003a002f002f007700770077002e00770033002e006f00720067002f006e0073002f00740074006d006c002f00700072006f00660069006c0065002f0069006d007300630031002f0069006d006100670065"
+
+[[mutation]]
+target = "trackfile/timed-text/essence"
+value = 'replace:profile/imsc1/text"=>profile/imsc1/image"'
+
+[[mutation]]
+target = "trackfile/timed-text/essence"
+value = 'replace:ttp:timeBase="media"=>ttp:timeBase="media" tts:extent="1920px 1080px"'
+
+[[mutation]]
+target = "trackfile/timed-text/essence"
+value = 'replace:</head>=><layout><region xml:id="r1" tts:extent="1px 1px"/></layout></head>'
+
+[[mutation]]
+target = "trackfile/timed-text/essence"
+value = 'replace:<body>=><body><div region="r1" xmlns:smpte="http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt" smpte:backgroundImage="#i1" begin="0f" end="1f"><metadata><ittm:altText xmlns:ittm="http://www.w3.org/ns/ttml/profile/imsc1#metadata">Imferno</ittm:altText></metadata></div><div region="r1" xmlns:smpte="http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt" smpte:backgroundImage="#i2" begin="0f" end="1f"><metadata><ittm:altText xmlns:ittm="http://www.w3.org/ns/ttml/profile/imsc1#metadata">Imferno</ittm:altText></metadata></div><!--'
+
+[[mutation]]
+target = "trackfile/timed-text/essence"
+value = "replace:</div></body>=></div>--></body>"

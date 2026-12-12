@@ -899,6 +899,18 @@ const ROOT_EXTENT: (&str, &str) = (
     "trackfile/timed-text/essence",
     "replace:ttp:timeBase=\"media\"=>ttp:timeBase=\"media\" tts:extent=\"1920px 1080px\"",
 );
+/// Two regions with a black background that overlap (IMSC 1.0 §6.8.2,
+/// IMSC 1.1 §7.12.1.2).
+const TWO_REGIONS: (&str, &str) = (
+    "trackfile/timed-text/essence",
+    "replace:</head>=><layout><region xml:id=\"r1\" tts:origin=\"0% 0%\" tts:extent=\"60% 50%\" tts:backgroundColor=\"black\"/><region xml:id=\"r2\" tts:origin=\"40% 0%\" tts:extent=\"60% 50%\" tts:backgroundColor=\"black\"/></layout></head>",
+);
+/// Five regions with a black background side by side (IMSC 1.0 §6.8.3,
+/// IMSC 1.1 §7.12.1.3).
+const FIVE_REGIONS: (&str, &str) = (
+    "trackfile/timed-text/essence",
+    "replace:</head>=><layout><region xml:id=\"r1\" tts:origin=\"0% 0%\" tts:extent=\"20% 10%\" tts:backgroundColor=\"black\"/><region xml:id=\"r2\" tts:origin=\"20% 0%\" tts:extent=\"20% 10%\" tts:backgroundColor=\"black\"/><region xml:id=\"r3\" tts:origin=\"40% 0%\" tts:extent=\"20% 10%\" tts:backgroundColor=\"black\"/><region xml:id=\"r4\" tts:origin=\"60% 0%\" tts:extent=\"20% 10%\" tts:backgroundColor=\"black\"/><region xml:id=\"r5\" tts:origin=\"80% 0%\" tts:extent=\"20% 10%\" tts:backgroundColor=\"black\"/></layout></head>",
+);
 /// An altText named metadata item (TTML2 §14.3.2) for a div's image.
 macro_rules! alt_item {
     () => {
@@ -2140,7 +2152,7 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     // says so too). Its text colours are text styling the Image Profile
     // prohibits as well.
     m("ST2067-2:2020:5.4.2/TimedTextImscImageProfileText", E, &[IMAGE_DOC, ("trackfile/timed-text/item/descriptor/NamespaceURI", "hex:0068007400740070003a002f002f007700770077002e00770033002e006f00720067002f006e0073002f00740074006d006c002f00700072006f00660069006c0065002f0069006d007300630031002e0031002f0069006d006100670065")])
-        .with(&["IMSC1:1.1:6/ImageProfileProhibitedFeature"]),
+        .with(&["IMSC1:1.1:6/ImageProfileProhibitedFeature", "IMSC1:1.1:9.2.2/ImageProfileRegionDivs"]),
     // An Image Profile document (the paragraph commented out) whose div
     // shows a.png, which the track file does not carry.
     m("ST2067-2:2020:5.4.5/TimedTextImageResourceMissing", E, &[IMSC1_1_IMAGE, IMAGE_DOC, ("trackfile/timed-text/essence", "replace:<body>=><body><div xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" smpte:backgroundImage=\"a.png\" begin=\"0f\" end=\"1f\"><metadata><ttm:item name=\"altText\">Imferno</ttm:item></metadata></div><!--"), ("trackfile/timed-text/essence", "replace:</div></body>=></div>--></body>")]),
@@ -2348,6 +2360,34 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     m("IMSC1:1.1:8.4.10/TextOutlineTooThick", E, &[("trackfile/timed-text/essence", "replace:<span tts:color==><span tts:textOutline=\"black 20%\" tts:color=")]),
     // A ruby container aligned at the start.
     m("IMSC1:1.1:8.4.9/RubyAlignValue", E, &[("trackfile/timed-text/essence", "replace:<span tts:color==><span tts:ruby=\"container\" tts:rubyAlign=\"start\" tts:color=")]),
+    // ── Intermediate synchronic documents (IMSC 1.0 under 2016, 1.1
+    // under 2020) ──
+    // Two regions with a black background, from 0% to 60% and from 40% to
+    // 100% across: both presented all the time, they overlap.
+    on(APP2_2016, "IMSC1:1.0:6.8.2/PresentedRegionsOverlap", E, &[TWO_REGIONS]),
+    m("IMSC1:1.1:7.12.1.2/PresentedRegionsOverlap", E, &[TWO_REGIONS]),
+    // Five regions with a black background side by side.
+    on(APP2_2016, "IMSC1:1.0:6.8.3/TooManyPresentedRegions", E, &[FIVE_REGIONS]),
+    m("IMSC1:1.1:7.12.1.3/TooManyPresentedRegions", E, &[FIVE_REGIONS]),
+    // Two divs with an image in one region at the same time.
+    on(APP2_2016, "IMSC1:1.0:8.2.2/ImageProfileRegionDivs", E, &[
+        IMSC1_0_IMAGE, IMAGE_DOC, ROOT_EXTENT,
+        ("trackfile/timed-text/essence", "replace:</head>=><layout><region xml:id=\"r1\" tts:extent=\"1px 1px\"/></layout></head>"),
+        image_body!(concat!(
+            "<div region=\"r1\" xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" smpte:backgroundImage=\"#i1\" begin=\"0f\" end=\"1f\"><metadata><ittm:altText xmlns:ittm=\"http://www.w3.org/ns/ttml/profile/imsc1#metadata\">Imferno</ittm:altText></metadata></div>",
+            "<div region=\"r1\" xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" smpte:backgroundImage=\"#i2\" begin=\"0f\" end=\"1f\"><metadata><ittm:altText xmlns:ittm=\"http://www.w3.org/ns/ttml/profile/imsc1#metadata\">Imferno</ittm:altText></metadata></div>",
+        )),
+        IMAGE_BODY_END,
+    ]),
+    m("IMSC1:1.1:9.2.2/ImageProfileRegionDivs", E, &[
+        IMSC1_1_IMAGE, IMAGE_DOC, ROOT_EXTENT,
+        ("trackfile/timed-text/essence", "replace:</head>=><layout><region xml:id=\"r1\" tts:extent=\"1px 1px\"/></layout></head>"),
+        image_body!(concat!(
+            "<div region=\"r1\" xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" smpte:backgroundImage=\"#i1\" begin=\"0f\" end=\"1f\">", alt_item!(), "</div>",
+            "<div region=\"r1\" xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" smpte:backgroundImage=\"#i2\" begin=\"0f\" end=\"1f\">", alt_item!(), "</div>",
+        )),
+        IMAGE_BODY_END,
+    ]),
     // ── IMSC progressive decodability: marked so, with a span timed
     // inside the paragraph ──
     on(APP2_2016, "IMSC1:1.0:6.7.2/NotProgressivelyDecodable", E, &[("trackfile/timed-text/essence", "replace:ttp:timeBase=\"media\"=>ttp:timeBase=\"media\" xmlns:ittp=\"http://www.w3.org/ns/ttml/profile/imsc1#parameter\" ittp:progressivelyDecodable=\"true\""), ("trackfile/timed-text/essence", "replace:<span tts:color==><span begin=\"0f\" tts:color=")]),

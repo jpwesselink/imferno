@@ -17,6 +17,7 @@ mutations/imsc1-1-0/forced-display-invalid	756c97e0	aa48e7271619d15bb3c7eddc77fb
 mutations/imsc1-1-0/image-pixels-not-square	eb0f4d5d	68cafdc2fb4eef46928c483c291b8b288d7fb5b6819ca23a458c45284b047a47
 mutations/imsc1-1-0/image-profile-nested-div	45d6e498	453f65b832662cd8ec06811c5fbad5bdd420233496d1611b1b55b1bf60904fde
 mutations/imsc1-1-0/image-profile-prohibited-feature	f5bed682	7883e470657ae810f21a3c258daa3beeab02d3281d9d9f73dfbf45def511590c
+mutations/imsc1-1-0/image-profile-region-divs	13a4ee10	dcb1041ca774d59bc829651558ac5034e58c6f8f3c1edc7dc7309f312758b1c7
 mutations/imsc1-1-0/image-profile-region-extent	68131e0e	d53511570c2ec2ae5110fac208408df32f0ba890254bfb0a104f8ffe6aebf687
 mutations/imsc1-1-0/line-height-normal	d24e61b2	7958b12f662dbd106652b8a00a0a4cf31a79dbc760b7fcaae85737d24990b1ef
 mutations/imsc1-1-0/mixed-time-expressions	4895df00	896b3f9c0cb85ece8dea4c314ee278e0bc3ba10b2c4b18c2cdc8517d271dbbe2
@@ -24,6 +25,7 @@ mutations/imsc1-1-0/negative-length	c342fe1b	a8dd6fcd14ea73cc2cfcb44772843982501
 mutations/imsc1-1-0/not-progressively-decodable	e8520ec6	28df63261af986188d954a9cb94521eb5130ef2d3752be26ec94c213df442a23
 mutations/imsc1-1-0/origin-units	56a7decb	cdd9a639415d783c9270d08c498b0bb8c92a82a0d34845b3136823d6462fa3cc
 mutations/imsc1-1-0/paragraph-line-height	43b08209	9692588da7b4d3f46284c446b7e3daca3cb788a2d5979a2045d7dc125823678d
+mutations/imsc1-1-0/presented-regions-overlap	f94773bb	fb7db1dc3671bea73994f521dd1d34d3432f111808ee31482101c813859f8ae5
 mutations/imsc1-1-0/profile-signal-both-profiles	c88666be	46d9a1e5cd3901878a3b8b0c7a0a75a8fea3b96a0643faae407cc99386b8e194
 mutations/imsc1-1-0/profile-signalling	6ffab5a1	c7fa663abebaaf6ddeee5f834c68cb019da287f167acffbae6a7ec63f062d7b9
 mutations/imsc1-1-0/progressively-decodable-invalid	5089d8ca	41d657b32ed5a45342b823466b7a8a9eb362fd17f983b87eb99716ccd37c1c30
@@ -32,6 +34,7 @@ mutations/imsc1-1-0/region-outside-root-container	0b044a0f	018c5303dc425401a186c
 mutations/imsc1-1-0/smpte-image-element	1a66ce1f	6a792f933703c4beba37960d7cc8bbe03a496a80becab45f840dca614c1fa9ee
 mutations/imsc1-1-0/text-outline-too-thick	e9ce02bd	b59fcc8147a82ab454d272d22503cb800ddd7f1f7832dc260a44711ed58342e2
 mutations/imsc1-1-0/text-profile-image	1d898df6	e20e2336b9f3a0a3926d07d855521734acf9f20340d54e58d757287030a7ea4f
+mutations/imsc1-1-0/too-many-presented-regions	bba904b6	90a618d0547e8ec0e516da503f2a63acd6f08abf5e463c014429c4ac9e9fe407
 mutations/imsc1-1-1/active-area-invalid	4febc25b	299abbd85b95f8d12ec2057019720a1c55014b38445be61ce2b9c3e80c3ede50
 mutations/imsc1-1-1/alt-text-invalid	b76c77a8	22b5fc7f2e8114e49c20f621840cdc87c7ade36f3889dbe582558a90591d86e2
 mutations/imsc1-1-1/alt-text-with-alt-text-item	0033c009	34124a1170f6b661f4b3fcdaf5d95a15cbac578585bc2934fcb58d257c63a70b
@@ -62,6 +65,7 @@ mutations/imsc1-1-1/image-pixels-not-square	43f3e5e7	29d304eb6a2e12e4549ba249f39
 mutations/imsc1-1-1/image-profile-negative-length	ffaeca2c	7492314630fbeb863976a13fb8d0161c13d940eeca0c5e18fa3164f3d17bbf52
 mutations/imsc1-1-1/image-profile-nested-div	f128efa2	6e7ffdbac365a9c3d90c2fdb531bcc6ee078f48307e865d1b1644ba999445fb1
 mutations/imsc1-1-1/image-profile-prohibited-feature	14df0255	7486ebf7c26562d18b5dacc8ccd645fc72cb4205216be1573ec720fcb3905013
+mutations/imsc1-1-1/image-profile-region-divs	38555e64	17b4df3e729b931cff036305f790c4fba5993408d826e6247a233cd77e1a1075
 mutations/imsc1-1-1/image-profile-region-extent	63d5a632	da225c74af41e55b4dc6fcf6eb284f9164fd34a65ff08ab9280e8763a1449623
 mutations/imsc1-1-1/negative-length	e7251b68	1f7d3da6bf9424a35430dcfcd8cb2c319ffc7ca76bee860705327d78362d4187
 mutations/imsc1-1-1/not-progressively-decodable	8d6fb9b7	3daf921e06408c777c9682912d3c0bb6e7fb5051d9c108df3db656a5ca73b851
@@ -69,6 +73,7 @@ mutations/imsc1-1-1/origin-units	61c31e47	efea02dfa3efe281c6437b87f7ad64ddea6a6c
 mutations/imsc1-1-1/origin-with-position	7c84b244	181b731fe4b9544e7d112a8361d8e6391c5ee07c85c03a3e7bdd5d7d637ebff8
 mutations/imsc1-1-1/paragraph-line-height	6c3d9f04	6dbb841a8dfb34e0285923c1073660b36350638ee854cf9782994ebfa769e515
 mutations/imsc1-1-1/position-units	f2748a4c	eda8738885d055f6d500764088aac91e3a44d144e5e0e3ee0c8469f2b74d99d0
+mutations/imsc1-1-1/presented-regions-overlap	b25ad752	8a032e62a90abc262cbd072f042de54a1af135ad3208ba70a7e5849ce4440d8c
 mutations/imsc1-1-1/profile-signalling	4d8033db	477bb897ba2d9be3828be110ba67340c360393a8a6009b46dd4757429c9ec473
 mutations/imsc1-1-1/progressively-decodable-invalid	65ff13be	aec121fbf1cc178f54e9bbeeba07c5e4fd087983121a8ee9f8068cfc430978fd
 mutations/imsc1-1-1/region-extent	81d1dad6	b3e2aa5ada662385cfb40a832759f62e1db785fd87ffdb3716cb44cc2bf724aa
@@ -79,6 +84,7 @@ mutations/imsc1-1-1/smpte-image-element	fa16f831	ee12d12853262a68a4d972ad685e6cf
 mutations/imsc1-1-1/text-outline-too-thick	7efdef26	20ee612e29e5ecc5a35545738db60c8c56249a0dec11945521b2131805402f20
 mutations/imsc1-1-1/text-profile-image	c6fdae92	eb33076081c04bff59f14dbc02d15430c26354ffd88e9390f779326cdbeb3200
 mutations/imsc1-1-1/text-shadow-too-many	20df7db8	65c7d6517eb57ffe8a7b9df1b860e8e825cae7bd46a08d1a18d88a128aedcf32
+mutations/imsc1-1-1/too-many-presented-regions	31e546a6	87edd5a6d21fd9eddf38e47164fe4fbf0945628328640720e8083c8aa246d428
 mutations/st2065-5-2016/image-size-not-constant	58999485	666db5bc299552b7afb9bc2cdf362614ec483c52aabc6dc89d3c6bebcd04d732
 mutations/st2065-5-2016/picture-element-key	2dfee32c	6c6f0eb141b14a5d2f50431c4aa9c605e11f37c10a2bd48bb67b42dc0130116b
 mutations/st2067-100-2014/duplicate-alias	49395101	ef930d3a0103a18af06f15ab4520a114ffd3ab3cf2fc2845ead51078dba05c06
@@ -214,7 +220,7 @@ mutations/st2067-2-2020/timed-text-font-not-open-type	9bdaa6a8	7e85b79129c300352
 mutations/st2067-2-2020/timed-text-font-resource-missing	49dac2d2	16a18f699938fa5591c417c6043d64453dca49aea2f5e86765984a91edebf4a3
 mutations/st2067-2-2020/timed-text-image-not-srgb	4051472e	280516168c3d03979d17e188db4be1a7aedac06bbaa961817b81985e705354d2
 mutations/st2067-2-2020/timed-text-image-resource-missing	c9c5c774	1168241e6d5a7060278be54cf49c58c33cea22e8c9bce5ca422c651fe7905143
-mutations/st2067-2-2020/timed-text-imsc-image-profile-text	8a7113c5	ba1e52c2fff275a0896926b38dc59416541f4f3d6bd6a30eb929583a74d3d315
+mutations/st2067-2-2020/timed-text-imsc-image-profile-text	8a7113c5	82c911a616cf807dec1c90292d093fd3162595bd9d30535fc5ddb1f127b2103b
 mutations/st2067-2-2020/timed-text-imsc-parameter-missing	ea146e1a	b2f45a59692186a4d900f8fe07c9fd7d627c4a502b7fa6db2b16fe6a332cf007
 mutations/st2067-2-2020/timed-text-imsc-prohibited-parameter	c410799f	1fea2ee90b654bed9d42478cda4df6f070d7dd4e4f2633ad319a7ead795cc548
 mutations/st2067-2-2020/timed-text-index-not-single-entry	c52250ca	83920e59614e71325e3a20e5307b38f3b749b58318ba1226a765e9d2c99eaf6c

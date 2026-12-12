@@ -1376,7 +1376,7 @@ fn imsc_findings(
     doc: &str,
     file: &str,
 ) -> Vec<ValidationIssue> {
-    let findings = scan.finish();
+    let findings = scan.finish(doc);
     let offsets: Vec<usize> = findings
         .iter()
         .flat_map(|f| f.places.iter().map(|(at, _)| *at))
@@ -1411,7 +1411,7 @@ fn imsc_findings(
 }
 
 /// The start tag at byte offset `at` of `doc`, at most 80 characters.
-fn start_tag(doc: &str, at: usize) -> String {
+pub(crate) fn start_tag(doc: &str, at: usize) -> String {
     let rest = doc.get(at..).unwrap_or_default();
     let end = rest.find('>').map_or(rest.len(), |i| i + 1);
     let tag = &rest[..end];
@@ -4116,7 +4116,7 @@ mod tests {
                 r#"tts:extent="640px 480px""#,
                 r#"<region xml:id="r1" tts:extent="20px 10px"/>"#,
                 s(
-                    r##"<div region="r1"><metadata><ttm:item name="altText">a</ttm:item></metadata><image src="#a" type="image/png"/></div><div region="r1"><metadata><ttm:item name="altText">a</ttm:item></metadata><image src="#a" type="image/png" tts:extent="21px 10px"/></div><div region="r1"><metadata><ttm:item name="altText">a</ttm:item></metadata><image src="#a" type="image/png" tts:extent="20px 10px"/></div>"##,
+                    r##"<div region="r1" begin="0s" end="1s"><metadata><ttm:item name="altText">a</ttm:item></metadata><image src="#a" type="image/png"/></div><div region="r1" begin="1s" end="2s"><metadata><ttm:item name="altText">a</ttm:item></metadata><image src="#a" type="image/png" tts:extent="21px 10px"/></div><div region="r1" begin="2s" end="3s"><metadata><ttm:item name="altText">a</ttm:item></metadata><image src="#a" type="image/png" tts:extent="20px 10px"/></div>"##,
                 ),
                 &["IMSC1:1.1:9.4.4/ImageElementExtent"],
             ),
@@ -4225,6 +4225,387 @@ mod tests {
                 "{ed:?} {designator} {tt_attrs} {layout} {body}"
             );
         }
+    }
+
+    /// The rules on the intermediate synchronic documents: overlapping and
+    /// too many presented regions (1.0 §6.8.2, §6.8.3; 1.1 §7.12.1.2,
+    /// §7.12.1.3), the divs of a region under the Image Profile (1.0
+    /// §8.2.2, 1.1 §9.2.2), and the order of progressive decodability (1.0
+    /// §6.7.2, 1.1 §7.8.2).
+    #[test]
+    fn intermediate_synchronic_documents() {
+        use St2067_2Edition::{V2016, V2020};
+        let text = |ed: St2067_2Edition, tt: &str, layout: &str, body: &str| -> Vec<String> {
+            let designator = if ed == V2016 { TEXT_1_0 } else { TEXT_1_1 };
+            let d = profiled(attrs_doc(tt, layout, body), designator);
+            imsc1_codes(&d, &named(designator), ed)
+        };
+        let region = |id: &str, x: u32, w: u32, extra: &str| {
+            format!(r#"<region xml:id="{id}" tts:origin="{x}% 0%" tts:extent="{w}% 50%" {extra}/>"#)
+        };
+        let black = r#"tts:backgroundColor="black""#;
+        let p = |region: &str, b: u32, e: u32| {
+            format!(r#"<p region="{region}" begin="{b}s" end="{e}s">x</p>"#)
+        };
+        let overlap = |ed| match ed {
+            V2016 => vec!["IMSC1:1.0:6.8.2/PresentedRegionsOverlap".to_string()],
+            _ => vec!["IMSC1:1.1:7.12.1.2/PresentedRegionsOverlap".to_string()],
+        };
+        let many = |ed| match ed {
+            V2016 => vec!["IMSC1:1.0:6.8.3/TooManyPresentedRegions".to_string()],
+            _ => vec!["IMSC1:1.1:7.12.1.3/TooManyPresentedRegions".to_string()],
+        };
+        let none: Vec<String> = Vec::new();
+        for ed in [V2016, V2020] {
+            // Two regions with a background, from 0% to 60% and from 40%
+            // to 100% across: presented all the time, they overlap.
+            let two = |a: &str, b: &str| region("r1", 0, 60, a) + &region("r2", 40, 60, b);
+            assert_eq!(text(ed, "", &two(black, black), ""), overlap(ed), "{ed:?}");
+            // A background shown only with content, or transparent.
+            let when = r#"tts:backgroundColor="black" tts:showBackground="whenActive""#;
+            assert_eq!(text(ed, "", &two(when, when), ""), none, "{ed:?}");
+            let clear = r#"tts:backgroundColor="rgba(0,0,0,0)""#;
+            assert_eq!(text(ed, "", &two(clear, black), ""), none, "{ed:?}");
+            // Not presented: display none, visibility hidden, opacity 0.
+            for hidden in [
+                r#"tts:display="none""#,
+                r#"tts:visibility="hidden""#,
+                r#"tts:opacity="0.0""#,
+            ] {
+                let a = format!("{black} {hidden}");
+                assert_eq!(text(ed, "", &two(&a, black), ""), none, "{ed:?} {hidden}");
+            }
+            // Regions active at different times.
+            let timed = |b: u32, e: u32| format!(r#"{black} begin="{b}s" end="{e}s""#);
+            assert_eq!(text(ed, "", &two(&timed(0, 2), &timed(2, 4)), ""), none);
+            assert_eq!(
+                text(ed, "", &two(&timed(0, 3), &timed(2, 4)), ""),
+                overlap(ed)
+            );
+            // A set child may change the region: not counted.
+            let animated = two(black, black).replacen(
+                "/>",
+                r#"><set begin="1s" end="2s" tts:display="none"/></region>"#,
+                1,
+            );
+            assert_eq!(text(ed, "", &animated, ""), none, "{ed:?}");
+            // A background through a referenced style.
+            let designator = if ed == V2016 { TEXT_1_0 } else { TEXT_1_1 };
+            let d = profiled(attrs_doc("", &two(r#"style="s1""#, black), ""), designator)
+                .replacen(
+                    "<layout>",
+                    r##"<styling><style xml:id="s1" tts:backgroundColor="#000000"/></styling><layout>"##,
+                    1,
+                );
+            assert_eq!(
+                imsc1_codes(&d, &named(designator), ed),
+                overlap(ed),
+                "{ed:?}"
+            );
+            // Regions that only touch.
+            let touching = region("r1", 0, 50, black) + &region("r2", 50, 50, black);
+            assert_eq!(text(ed, "", &touching, ""), none, "{ed:?}");
+            // Content flowed into both at once, or one after the other.
+            assert_eq!(
+                text(ed, "", &two("", ""), &(p("r1", 0, 2) + &p("r2", 1, 3))),
+                overlap(ed)
+            );
+            assert_eq!(
+                text(ed, "", &two("", ""), &(p("r1", 0, 2) + &p("r2", 2, 3))),
+                none
+            );
+            // Content in a div that names the region, and in a p that names
+            // another than its div: the latter is in no region.
+            let body = format!(
+                r#"<div region="r1" begin="0s" end="2s"><p>x</p><p region="r2">y</p></div>{}"#,
+                p("r2", 5, 6)
+            );
+            assert_eq!(text(ed, "", &two("", ""), &body), none, "{ed:?}");
+            // An empty paragraph shows nothing; a br is content.
+            let br = r#"<p region="r1"/><p region="r2"><br/></p>"#;
+            assert_eq!(text(ed, "", &two(black, ""), br), overlap(ed));
+            let empty = r#"<p region="r2"></p>"#;
+            assert_eq!(text(ed, "", &two(black, ""), empty), none);
+            // Lengths in px: compared once the root container is known.
+            let px = r#"<region xml:id="r1" tts:origin="0px 0px" tts:extent="100px 100px" tts:backgroundColor="black"/><region xml:id="r2" tts:origin="50% 0%" tts:extent="50% 50%" tts:backgroundColor="black"/>"#;
+            assert_eq!(text(ed, "", px, ""), none, "{ed:?}");
+            assert_eq!(text(ed, r#"tts:extent="100px 100px""#, px, ""), overlap(ed));
+            assert_eq!(text(ed, r#"tts:extent="400px 100px""#, px, ""), none);
+
+            // Five regions with a background, side by side.
+            let five: String = (0..5)
+                .map(|i| region(&format!("r{i}"), i * 20, 20, black))
+                .collect();
+            assert_eq!(text(ed, "", &five, ""), many(ed), "{ed:?}");
+            let four: String = (0..4)
+                .map(|i| region(&format!("r{i}"), i * 20, 20, black))
+                .collect();
+            assert_eq!(text(ed, "", &four, ""), none, "{ed:?}");
+            // Five regions, content in each, at once or not.
+            let bare: String = (0..5)
+                .map(|i| region(&format!("r{i}"), i * 20, 20, ""))
+                .collect();
+            let at_once: String = (0..5).map(|i| p(&format!("r{i}"), 0, 2)).collect();
+            assert_eq!(text(ed, "", &bare, &at_once), many(ed), "{ed:?}");
+            let in_turn: String = (0..5).map(|i| p(&format!("r{i}"), i, i + 1)).collect();
+            assert_eq!(text(ed, "", &bare, &in_turn), none, "{ed:?}");
+
+            // Progressive decodability: the second paragraph is shown
+            // before the first.
+            let pd = r#"ittp:progressivelyDecodable="true""#;
+            let one = region("r1", 0, 100, "");
+            let late = p("r1", 2, 3) + &p("r1", 0, 1);
+            let code = match ed {
+                V2016 => "IMSC1:1.0:6.7.2/NotProgressivelyDecodable",
+                _ => "IMSC1:1.1:7.8.2/NotProgressivelyDecodable",
+            };
+            assert_eq!(text(ed, pd, &one, &late), [code], "{ed:?}");
+            assert_eq!(text(ed, "", &one, &late), none, "{ed:?}");
+            let ordered = p("r1", 0, 1) + &p("r1", 2, 3);
+            assert_eq!(text(ed, pd, &one, &ordered), none, "{ed:?}");
+            // A later paragraph shown while an earlier one goes on.
+            let within = p("r1", 0, 5) + &p("r1", 1, 2);
+            assert_eq!(text(ed, pd, &one, &within), none, "{ed:?}");
+            // A first paragraph that shows nothing (in no region) does
+            // not count for A.
+            let lost = r#"<p region="r9" begin="2s" end="3s">x</p>"#.to_string() + &p("r1", 0, 1);
+            assert_eq!(text(ed, pd, &one, &lost), none, "{ed:?}");
+        }
+
+        // An initial element (IMSC 1.1) gives every region a background.
+        let initial = r#"<styling><initial tts:backgroundColor="black"/></styling><layout>"#;
+        let two = region("r1", 0, 60, "") + &region("r2", 40, 60, "");
+        let d = profiled(attrs_doc("", &two, ""), TEXT_1_1).replace("<layout>", initial);
+        assert_eq!(imsc1_codes(&d, &named(TEXT_1_1), V2020), overlap(V2020));
+        // An inline region: the documents are not worked out.
+        let body = r#"<div><region xml:id="i1" tts:extent="50% 50%"/><p>x</p></div>"#;
+        let d = profiled(attrs_doc("", &region("r1", 0, 100, black), body), TEXT_1_1);
+        assert!(!imsc1_codes(&d, &named(TEXT_1_1), V2020)
+            .iter()
+            .any(|c| c.contains("PresentedRegions")));
+
+        // Image Profile: two divs in one region at once.
+        let image = |ed: St2067_2Edition, body: &str| -> Vec<String> {
+            let designator = if ed == V2016 { IMAGE_1_0 } else { IMAGE_1_1 };
+            let layout = r#"<region xml:id="r1" tts:origin="0px 0px" tts:extent="20px 10px"/><region xml:id="r2" tts:origin="0px 20px" tts:extent="20px 10px"/>"#;
+            let d = profiled(
+                attrs_doc(r#"tts:extent="640px 480px""#, layout, body),
+                designator,
+            );
+            imsc1_codes(&d, &named(designator), ed)
+        };
+        let div = |region: &str, b: u32, e: u32| {
+            format!(
+                r##"<div region="{region}" begin="{b}s" end="{e}s" smpte:backgroundImage="#i"><metadata><ittm:altText>a</ittm:altText></metadata></div>"##
+            )
+        };
+        let divs = |ed| match ed {
+            V2016 => vec!["IMSC1:1.0:8.2.2/ImageProfileRegionDivs".to_string()],
+            _ => vec!["IMSC1:1.1:9.2.2/ImageProfileRegionDivs".to_string()],
+        };
+        for ed in [V2016, V2020] {
+            assert_eq!(
+                image(ed, &(div("r1", 0, 2) + &div("r1", 1, 3))),
+                divs(ed),
+                "{ed:?}"
+            );
+            assert_eq!(
+                image(ed, &(div("r1", 0, 2) + &div("r1", 2, 3))),
+                none,
+                "{ed:?}"
+            );
+            assert_eq!(
+                image(ed, &(div("r1", 0, 2) + &div("r2", 1, 3))),
+                none,
+                "{ed:?}"
+            );
+        }
+        // A div that holds the image div shows no image itself (and is a
+        // nested div).
+        let nested = format!(r#"<div region="r1">{}</div>"#, div("r1", 0, 2));
+        let found = image(V2016, &nested);
+        assert!(
+            found.contains(&"IMSC1:1.0:8.2.2/ImageProfileRegionDivs".to_string()),
+            "{found:?}"
+        );
+        // IMSC 1.1: divs with an image element.
+        let el = |b: u32, e: u32| {
+            format!(
+                r##"<div region="r1" begin="{b}s" end="{e}s"><metadata><ttm:item name="altText">a</ttm:item></metadata><image src="#a" type="image/png" tts:extent="20px 10px"/></div>"##
+            )
+        };
+        assert_eq!(image(V2020, &(el(0, 2) + &el(1, 3))), divs(V2020));
+        assert_eq!(image(V2020, &(el(0, 1) + &el(1, 3))), none);
+        // The rule is one of the Image Profile.
+        let d = profiled(
+            attrs_doc(
+                "",
+                &region("r1", 0, 100, ""),
+                &(div("r1", 0, 2) + &div("r1", 1, 3)),
+            ),
+            TEXT_1_0,
+        );
+        assert!(!imsc1_codes(&d, &named(TEXT_1_0), V2016)
+            .iter()
+            .any(|c| c.contains("RegionDivs")));
+    }
+
+    /// Content that ends at the frame where other content begins is not
+    /// shown at the same time, also when the two times are reached by
+    /// different sums (at 24 frames per second, 00:00:01:07 plus a dur of
+    /// 00:00:02:09 is 3.666666666666667 in floating point, a begin of
+    /// 00:00:03:16 is 3.6666666666666665).
+    #[test]
+    fn back_to_back_frames_are_not_shown_together() {
+        use St2067_2Edition::{V2016, V2020};
+        let fps = r#"ttp:frameRate="24""#;
+        let black = r#"tts:backgroundColor="black""#;
+        let two = r#"<region xml:id="r1" tts:origin="0% 0%" tts:extent="60% 50%"/><region xml:id="r2" tts:origin="40% 0%" tts:extent="60% 50%"/>"#;
+        // q1 to q3 with a background all the time; q0 and q4 with content.
+        let five: String = (0..5)
+            .map(|i| {
+                let bg = if i == 0 || i == 4 { "" } else { black };
+                format!(
+                    r#"<region xml:id="q{i}" tts:origin="{}% 0%" tts:extent="20% 50%" {bg}/>"#,
+                    i * 20
+                )
+            })
+            .collect();
+        let late = r#"<p region="r2" begin="00:00:03:16" end="00:00:05:00">y</p>"#;
+        // The first p: begin plus dur; in a seq container; in a div whose
+        // begin is the offset of its child.
+        let firsts = [
+            r#"<p region="r1" begin="00:00:01:07" dur="00:00:02:09">x</p>"#.to_string(),
+            r#"<div region="r1" timeContainer="seq"><p dur="00:00:01:07">x</p><p dur="00:00:02:09">x</p></div>"#.to_string(),
+            r#"<div begin="00:00:01:00"><div begin="00:00:00:07"><p region="r1" dur="00:00:02:09">x</p></div></div>"#.to_string(),
+        ];
+        for ed in [V2016, V2020] {
+            let (text, image) = if ed == V2016 {
+                (TEXT_1_0, IMAGE_1_0)
+            } else {
+                (TEXT_1_1, IMAGE_1_1)
+            };
+            // Only the rules on the intermediate synchronic documents (the
+            // body's offset times beside frames are another rule).
+            let codes = |designator: &str, layout: &str, body: &str| {
+                let d = profiled(attrs_doc(fps, layout, body), designator);
+                imsc1_codes(&d, &named(designator), ed)
+                    .into_iter()
+                    .filter(|c| !c.ends_with("/MixedTimeExpressions"))
+                    .collect::<Vec<_>>()
+            };
+            for first in &firsts {
+                let found = codes(text, two, &format!("{first}{late}"));
+                assert_eq!(found, Vec::<String>::new(), "{ed:?} {first}");
+                // One frame later the two overlap.
+                let found = codes(text, two, &format!("{first}{}", late.replace(":16", ":15")));
+                assert!(
+                    found
+                        .iter()
+                        .any(|c| c.ends_with("/PresentedRegionsOverlap")),
+                    "{ed:?} {first}: {found:?}"
+                );
+            }
+            // Four regions presented, the fifth from the end of the first p.
+            let shown = r#"<div region="q0" begin="00:00:01:07" dur="00:00:02:09"><p>x</p></div><p region="q4" begin="00:00:03:16" end="00:00:05:00">y</p>"#;
+            assert_eq!(codes(text, &five, shown), Vec::<String>::new(), "{ed:?}");
+            // Image Profile: one image div after the other in one region.
+            let div = |timing: &str| {
+                format!(
+                    r##"<div region="r1" {timing} smpte:backgroundImage="#i"><metadata><ittm:altText>a</ittm:altText></metadata></div>"##
+                )
+            };
+            let body = div(r#"begin="00:00:01:07" dur="00:00:02:09""#)
+                + &div(r#"begin="00:00:03:16" end="00:00:05:00""#);
+            let layout = r#"<region xml:id="r1" tts:origin="0px 0px" tts:extent="20px 10px"/>"#;
+            let d = profiled(
+                attrs_doc(&format!(r#"{fps} tts:extent="640px 480px""#), layout, &body),
+                image,
+            );
+            let found = imsc1_codes(&d, &named(image), ed);
+            assert!(
+                !found.iter().any(|c| c.ends_with("/ImageProfileRegionDivs")),
+                "{ed:?} {found:?}"
+            );
+        }
+    }
+
+    /// Progressive decodability: a document that includes no p has no
+    /// first p, so it does not count as the earlier document B.
+    #[test]
+    fn documents_without_a_p_do_not_set_the_order() {
+        use St2067_2Edition::{V2016, V2020};
+        let pd = r#"ittp:progressivelyDecodable="true""#;
+        for (ed, designator) in [(V2016, TEXT_1_0), (V2020, TEXT_1_1)] {
+            // Whether a p is reported as shown after a later one.
+            let out_of_order = |layout: &str, body: &str| {
+                let d = profiled(attrs_doc(pd, layout, body), designator);
+                check_timed_text_document(
+                    d.as_bytes(),
+                    &named(designator),
+                    Path::new("/tt.mxf"),
+                    ed,
+                )
+                .iter()
+                .any(|i| format!("{i:?}").contains("further on in the document"))
+            };
+            let r1 = r#"<region xml:id="r1" tts:extent="100% 50%"/>"#;
+            let first = r#"<p region="r1" begin="2s" end="3s">x</p>"#;
+            // Shown, the second p does come first.
+            let shown = format!(r#"{first}<p region="r1" begin="0s" end="1s">y</p>"#);
+            assert!(out_of_order(r1, &shown), "{ed:?}");
+            // The second p is active first but empty.
+            let empty = format!(r#"{first}<p region="r1" begin="0s" end="1s"></p>"#);
+            assert!(!out_of_order(r1, &empty), "{ed:?}");
+            // The second p is active first, but its region only later.
+            let r2 =
+                r#"<region xml:id="r2" tts:origin="0% 50%" tts:extent="100% 50%" begin="5s"/>"#;
+            let unshown = format!(r#"{first}<p region="r2" begin="0s" end="1s">y</p>"#);
+            assert!(!out_of_order(&format!("{r1}{r2}"), &unshown), "{ed:?}");
+        }
+    }
+
+    /// Many regions and many paragraphs: the work stays bounded, and past
+    /// the regions kept nothing is reported.
+    #[test]
+    fn intermediate_synchronic_documents_stay_bounded() {
+        use St2067_2Edition::V2016;
+        let regions = |n: usize| -> String {
+            (0..n)
+                .map(|i| format!(r#"<region xml:id="r{i}" tts:extent="50% 50%" tts:backgroundColor="black"/>"#))
+                .collect()
+        };
+        let body: String = (0..2000)
+            .map(|i| {
+                format!(
+                    r#"<p region="r{}" begin="{i}s" end="{}s">x</p>"#,
+                    i % 1000,
+                    i + 2
+                )
+            })
+            .collect();
+        let isd = |c: &String| c.contains("PresentedRegions") || c.contains("NotProgressively");
+        let d = profiled(
+            attrs_doc(
+                r#"ittp:progressivelyDecodable="true""#,
+                &regions(1000),
+                &body,
+            ),
+            TEXT_1_0,
+        );
+        let found: Vec<String> = imsc1_codes(&d, &named(TEXT_1_0), V2016)
+            .into_iter()
+            .filter(isd)
+            .collect();
+        assert_eq!(
+            found,
+            [
+                "IMSC1:1.0:6.8.2/PresentedRegionsOverlap",
+                "IMSC1:1.0:6.8.3/TooManyPresentedRegions"
+            ]
+        );
+        let d = profiled(attrs_doc("", &regions(1025), &body), TEXT_1_0);
+        assert!(!imsc1_codes(&d, &named(TEXT_1_0), V2016).iter().any(isd));
     }
 
     /// IMSC 1.0 §6.9: ttp:profile on tt, unless the document claims

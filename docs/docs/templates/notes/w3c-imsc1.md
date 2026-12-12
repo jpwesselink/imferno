@@ -40,6 +40,13 @@ warnings, a paragraph whose line height is left to the initial value (IMSC
 Image Profile document a background image that is not the size of the px
 extent of its region and (IMSC 1.1) an image element without a tts:extent,
 or with one that is not that of its region or the size of its image.
+From the intermediate synchronic documents, worked out from the timing of the
+body and the regions and the styles of each region: two presented regions
+that overlap, more than 4 regions presented at once, in an Image Profile
+document a region that holds two divs at once or a div without an image, and
+a document marked progressively decodable whose paragraphs are shown out of
+document order; only what holds however the document is read is reported,
+so a region whose styles change in time is never counted as presented.
 The profile is the one the Timed Text Descriptor
 names. As ST 2067-2 §5.4.2 requires it, reported under ST 2067-2: the
 parameter attributes these profiles prohibit (clock mode, drop mode, marker
@@ -47,7 +54,5 @@ mode, pixel aspect ratio, sub-frame rate, a time base other than media),
 ttp:frameRate, ttp:tickRate and the root tts:extent where the document needs
 them, and no text in a document whose descriptor names an Image Profile. Not
 checked: the styles a set element gives for part of the time, most of the
-TTML2 features IMSC 1.1 leaves out, overlapping regions, the number of
-regions shown at once and the order of intermediate synchronic documents,
-which need the intermediate synchronic documents, and the Hypothetical
+TTML2 features IMSC 1.1 leaves out, inline regions, and the Hypothetical
 Render Model.

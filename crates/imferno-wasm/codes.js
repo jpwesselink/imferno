@@ -912,6 +912,9 @@ export const codes = {
     RubyAlignValue: "IMSC1/RubyAlignValue",
     BackgroundImageSize: "IMSC1/BackgroundImageSize",
     ImageElementExtent: "IMSC1/ImageElementExtent",
+    PresentedRegionsOverlap: "IMSC1/PresentedRegionsOverlap",
+    TooManyPresentedRegions: "IMSC1/TooManyPresentedRegions",
+    ImageProfileRegionDivs: "IMSC1/ImageProfileRegionDivs",
   },
   XSD: {
     ElementMissing: "XSD/ElementMissing",

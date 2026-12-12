@@ -100,6 +100,7 @@ pub mod timed_text_partitions;
 /// File, read from its essence element.
 pub mod ttml;
 pub(crate) mod ttml_imsc;
+pub(crate) mod ttml_isd;
 pub(crate) mod ttml_style;
 /// A bounded reading of the TTML timing model: when the last element of a
 /// timed text document stops being active (ST 2067-2 §6.3.3).

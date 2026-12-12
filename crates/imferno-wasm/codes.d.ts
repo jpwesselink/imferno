@@ -912,6 +912,9 @@ export declare const codes: {
     readonly RubyAlignValue: "IMSC1/RubyAlignValue";
     readonly BackgroundImageSize: "IMSC1/BackgroundImageSize";
     readonly ImageElementExtent: "IMSC1/ImageElementExtent";
+    readonly PresentedRegionsOverlap: "IMSC1/PresentedRegionsOverlap";
+    readonly TooManyPresentedRegions: "IMSC1/TooManyPresentedRegions";
+    readonly ImageProfileRegionDivs: "IMSC1/ImageProfileRegionDivs";
   };
   readonly XSD: {
     readonly ElementMissing: "XSD/ElementMissing";

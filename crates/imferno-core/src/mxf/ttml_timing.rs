@@ -38,8 +38,14 @@
 //!   `smpte`, and frames under `clock`, are not defined, so a document
 //!   that uses them is not evaluated.
 //!
-//! Text that is only XML white space makes no anonymous span, so the line
-//! breaks between the elements of a paragraph do not count as content.
+//! Text that is only XML white space (also when written as a character
+//! reference) makes no anonymous span, so the line breaks between the
+//! elements of a paragraph do not count as content.
+//!
+//! Times are kept on a grid of whole nanoseconds: each begin and end is
+//! rounded to it as it is worked out, so that the same frame reached by
+//! different sums (a begin plus a dur, an offset from a parent) is the same
+//! time, and back-to-back content does not overlap by a rounding error.
 //!
 //! A document with a time expression that cannot be read, more than
 //! [`MAX_ELEMENTS`] nodes (elements and anonymous spans) or more than
@@ -47,6 +53,7 @@
 
 const TT_NS: &str = "http://www.w3.org/ns/ttml";
 const TTP_NS: &str = "http://www.w3.org/ns/ttml#parameter";
+const SMPTE_NS: &str = "http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt";
 
 /// Most nodes read: elements and anonymous spans.
 pub const MAX_ELEMENTS: usize = 100_000;
@@ -144,8 +151,12 @@ pub struct Timing {
 }
 
 impl Timing {
-    /// Whether content is shown at some time in `[from, to)`.
+    /// Whether content is shown at some time in `[from, to)`. `from` and
+    /// `to` are put on the whole-nanosecond grid of the document's times,
+    /// so that a Resource that starts at the frame where content ends does
+    /// not play it.
     pub fn shows_content_in(&self, from: f64, to: f64) -> bool {
+        let (from, to) = (snap(from), snap(to));
         self.content
             .iter()
             .any(|(b, e)| *b < to && e.is_none_or(|e| e > from))
@@ -431,6 +442,78 @@ struct Node {
     holds_text: bool,
     content: bool,
     children: Vec<usize>,
+    /// What the ISD construction needs (see [`tree`]).
+    extra: Extra,
+}
+
+/// What [`tree`] keeps of a node besides its timing.
+#[derive(Debug, Clone, Default)]
+struct Extra {
+    tag: Tag,
+    at: usize,
+    parent: Option<usize>,
+    region: Option<Box<str>>,
+    background_image: bool,
+    image_child: bool,
+    condition: bool,
+}
+
+/// The element a node of [`Tree`] is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub(crate) enum Tag {
+    Body,
+    Div,
+    P,
+    Span,
+    Br,
+    /// An anonymous span.
+    Text,
+    /// A TTML2 image element.
+    Image,
+    /// `set`, or (TTML2) `animate` or `audio`.
+    #[default]
+    Other,
+}
+
+/// A timed node of the body, for the intermediate synchronic documents.
+#[derive(Debug, Clone)]
+pub(crate) struct TreeNode {
+    pub(crate) tag: Tag,
+    /// Byte offset of the start tag (of the parent, for an anonymous span).
+    pub(crate) at: usize,
+    pub(crate) parent: Option<usize>,
+    /// The region attribute (in no namespace), trimmed.
+    pub(crate) region: Option<Box<str>>,
+    /// smpte:backgroundImage, in the SMPTE-TT namespace.
+    pub(crate) background_image: bool,
+    /// An image element of the TTML namespace is a child.
+    pub(crate) image_child: bool,
+    /// A condition attribute (in no namespace).
+    pub(crate) condition: bool,
+    /// The active interval, cut off at the ends of the ancestors; `None`
+    /// when the element is never active (or only for no time).
+    pub(crate) active: Option<(f64, Option<f64>)>,
+}
+
+/// The active interval of a region element of head/layout.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct RegionTime {
+    /// `None` when never active.
+    pub(crate) active: Option<(f64, Option<f64>)>,
+    /// The begin, end and dur of the region could be read.
+    pub(crate) read: bool,
+}
+
+/// The timed body of a document and the timing of its regions, for the
+/// intermediate synchronic documents.
+#[derive(Debug, Clone)]
+pub(crate) struct Tree {
+    /// In document order: a parent comes before its children.
+    pub(crate) nodes: Vec<TreeNode>,
+    /// The region elements of head/layout, in document order.
+    pub(crate) regions: Vec<RegionTime>,
+    /// A region element in body (an inline region, TTML2 §11.3.1.2).
+    pub(crate) inline_region: bool,
 }
 
 impl Node {
@@ -442,6 +525,23 @@ impl Node {
             Kind::Span => self.has_element_child,
             Kind::Leaf => false,
         }
+    }
+}
+
+/// `t` on a grid of whole nanoseconds. Every time the timing model works
+/// out (a begin, an end, an offset added to its reference) is snapped, so
+/// that times reached by different sums are equal when they should be:
+/// at 24 frames per second, a begin of 00:00:01:07 plus a dur of
+/// 00:00:02:09 gives 3.666666666666667 and a begin of 00:00:03:16 gives
+/// 3.6666666666666665, the same frame. No time expression is finer than a
+/// nanosecond in practice (a tick rate or frame rate past 10^9 per
+/// second); a time too large for the grid is left as it is.
+pub(crate) fn snap(t: f64) -> f64 {
+    let ns = t * 1e9;
+    if ns.abs() < 9.0e15 {
+        ns.round() / 1e9
+    } else {
+        t
     }
 }
 
@@ -477,7 +577,7 @@ fn resolve(
     };
     // The time a given begin or end counts from.
     let base = if clock { 0.0 } else { r };
-    let begin = n.begin.map_or(r, |b| base + b);
+    let begin = n.begin.map_or(r, |b| snap(base + b));
     let container = n.is_container();
     // The children, always (the text of a span that is not a container
     // is active as the span is); their ends make the implicit end of a
@@ -504,8 +604,8 @@ fn resolve(
     } else {
         None
     };
-    let given_end = n.end.map(|e| e.map(|e| base + e));
-    let given_dur = n.dur.map(|d| d.map(|d| begin + d));
+    let given_end = n.end.map(|e| e.map(|e| snap(base + e)));
+    let given_dur = n.dur.map(|d| d.map(|d| snap(begin + d)));
     let end = match (given_end, given_dur) {
         (None, None) => implicit,
         (Some(a), None) | (None, Some(a)) => a,
@@ -575,7 +675,7 @@ fn emit(
 }
 
 /// The union of `v`, sorted.
-fn merge(mut v: Vec<(f64, Option<f64>)>) -> Vec<(f64, Option<f64>)> {
+pub(crate) fn merge(mut v: Vec<(f64, Option<f64>)>) -> Vec<(f64, Option<f64>)> {
     v.sort_by(|a, b| a.0.total_cmp(&b.0));
     let mut out: Vec<(f64, Option<f64>)> = Vec::new();
     for (b, e) in v {
@@ -592,9 +692,165 @@ fn merge(mut v: Vec<(f64, Option<f64>)>) -> Vec<(f64, Option<f64>)> {
     out
 }
 
+/// What one reading of a document gives.
+struct Parsed {
+    params: Params,
+    nodes: Vec<Node>,
+    body: Option<usize>,
+    regions: Vec<RegionTime>,
+    inline_region: bool,
+}
+
 /// The active intervals of the body of `doc` (see the module
 /// documentation).
 pub fn timing(doc: &str) -> Result<Timing, NotEvaluated> {
+    let Parsed {
+        params,
+        nodes,
+        body,
+        ..
+    } = parse(doc)?;
+    let mut t = Timing {
+        time_base: params.time_base,
+        last: None,
+        open_ended: None,
+        content: Vec::new(),
+    };
+    if let Some(body) = body {
+        let mut resolved = vec![None; nodes.len()];
+        let clock = params.time_base == TimeBase::Clock;
+        resolve(&nodes, body, Some(0.0), false, clock, &mut resolved);
+        let (mut open_leaf, mut open_container) = (None, None);
+        emit(
+            &nodes,
+            &resolved,
+            body,
+            0,
+            (0.0, None),
+            &mut t,
+            &mut open_leaf,
+            &mut open_container,
+        );
+        if t.open_ended.is_none() {
+            t.open_ended = open_leaf.or(open_container.map(|(o, _)| o));
+        }
+        t.content = merge(std::mem::take(&mut t.content));
+    }
+    Ok(t)
+}
+
+/// The timed body of `doc`, each node with its active interval cut off at
+/// the ends of its ancestors, and the active intervals of the regions of
+/// head/layout: a region is active from its begin (0 when it has none) to
+/// its end or the end of its dur, the earlier, and without either never
+/// ends (TTML1 §9.1.2, TTML2 §11.1.3: its times count from the begin of
+/// the document; under the clock time base begin and end are times of
+/// day). A region whose begin, end or dur cannot be read is kept with
+/// `read` false.
+pub(crate) fn tree(doc: &str) -> Result<Tree, NotEvaluated> {
+    let Parsed {
+        params,
+        nodes,
+        body,
+        regions,
+        inline_region,
+    } = parse(doc)?;
+    let mut active = vec![None; nodes.len()];
+    if let Some(body) = body {
+        let mut resolved = vec![None; nodes.len()];
+        let clock = params.time_base == TimeBase::Clock;
+        resolve(&nodes, body, Some(0.0), false, clock, &mut resolved);
+        cut(&nodes, &resolved, body, (0.0, None), &mut active);
+    }
+    let nodes = nodes
+        .into_iter()
+        .zip(active)
+        .map(|(n, active)| TreeNode {
+            tag: n.extra.tag,
+            at: n.extra.at,
+            parent: n.extra.parent,
+            region: n.extra.region,
+            background_image: n.extra.background_image,
+            image_child: n.extra.image_child,
+            condition: n.extra.condition,
+            active,
+        })
+        .collect();
+    Ok(Tree {
+        nodes,
+        regions,
+        inline_region,
+    })
+}
+
+/// The active interval of `idx` and its descendants, each cut off at
+/// `window` (the interval of its parent), into `out`.
+fn cut(
+    nodes: &[Node],
+    resolved: &[Option<(f64, Option<f64>)>],
+    idx: usize,
+    window: (f64, Option<f64>),
+    out: &mut [Option<(f64, Option<f64>)>],
+) {
+    let Some((b, e)) = resolved[idx] else {
+        return;
+    };
+    let b = b.max(window.0);
+    let e = min_end(e, window.1);
+    if e.is_some_and(|e| e <= b) {
+        return;
+    }
+    out[idx] = Some((b, e));
+    for &c in &nodes[idx].children {
+        cut(nodes, resolved, c, (b, e), out);
+    }
+}
+
+/// The begin, end and dur of a region element as its active interval
+/// (see [`tree`]); `None` when one of them cannot be read.
+fn region_time(
+    e: &quick_xml::events::BytesStart<'_>,
+    params: &Params,
+) -> Option<Option<(f64, Option<f64>)>> {
+    let (mut begin, mut end, mut dur): (Option<f64>, Given, Given) = (None, None, None);
+    for a in e.attributes() {
+        let a = a.ok()?;
+        if a.key.prefix().is_some() {
+            continue;
+        }
+        let value = a.value.trim().to_string();
+        let given = |v: &str| -> Option<Given> {
+            if v == "indefinite" {
+                Some(Some(None))
+            } else {
+                Some(Some(Some(time_expression(v, params)?)))
+            }
+        };
+        match a.key.local_name().as_ref() {
+            "begin" => begin = Some(snap(time_expression(&value, params)?)),
+            "end" => end = given(&value)?,
+            "dur" => dur = given(&value)?,
+            _ => {}
+        }
+    }
+    let b = begin.unwrap_or(0.0);
+    let end = end.map(|e| e.map(snap));
+    let dur = dur.map(|d| d.map(|d| snap(b + d)));
+    let e = match (end, dur) {
+        (None, None) => None,
+        (Some(a), None) | (None, Some(a)) => a,
+        (Some(a), Some(c)) => min_end(a, c),
+    };
+    Some(if e.is_some_and(|e| e <= b) {
+        None
+    } else {
+        Some((b, e))
+    })
+}
+
+/// Read the timed nodes of the body of `doc`, and the regions of
+/// head/layout.
+fn parse(doc: &str) -> Result<Parsed, NotEvaluated> {
     use quick_xml::events::Event;
     use quick_xml::name::ResolveResult;
 
@@ -613,7 +869,12 @@ pub fn timing(doc: &str) -> Result<Timing, NotEvaluated> {
     // The anonymous span the last text went into, while no element came
     // between.
     let mut text_span: Option<usize> = None;
+    // head and head/layout are open.
+    let (mut in_head, mut in_layout) = (false, false);
+    let mut regions: Vec<RegionTime> = Vec::new();
+    let mut inline_region = false;
     loop {
+        let at = usize::try_from(reader.buffer_position()).unwrap_or(usize::MAX);
         let (ns, event) = reader
             .read_resolved_event()
             .map_err(|_| NotEvaluated::NotTtml)?;
@@ -634,6 +895,22 @@ pub fn timing(doc: &str) -> Result<Timing, NotEvaluated> {
                     }
                     seen_root = true;
                     params = root_params(e, &reader)?;
+                }
+                // The regions of head/layout, as `ttml_style` reads them.
+                match (depth, in_tt, local) {
+                    (1, true, "head") => in_head = !empty,
+                    (2, true, "layout") if in_head => in_layout = !empty,
+                    (3, true, "region") if in_layout => {
+                        let time = region_time(e, &params);
+                        regions.push(RegionTime {
+                            active: time.flatten(),
+                            read: time.is_some(),
+                        });
+                    }
+                    _ => {}
+                }
+                if in_tt && local == "region" && !stack.is_empty() {
+                    inline_region = true;
                 }
                 let starts_body =
                     !body_done && body.is_none() && in_tt && local == "body" && depth == 1;
@@ -671,10 +948,31 @@ pub fn timing(doc: &str) -> Result<Timing, NotEvaluated> {
                                 // A TTML2 image shows content.
                                 content: local == "image",
                                 children: Vec::new(),
+                                extra: Extra {
+                                    tag: match local {
+                                        "body" => Tag::Body,
+                                        "div" => Tag::Div,
+                                        "p" => Tag::P,
+                                        "span" => Tag::Span,
+                                        "br" => Tag::Br,
+                                        "image" => Tag::Image,
+                                        _ => Tag::Other,
+                                    },
+                                    at,
+                                    parent: parent.flatten(),
+                                    ..Extra::default()
+                                },
                             };
                             for a in e.attributes().flatten() {
                                 let key = a.key.local_name();
                                 let key = key.as_ref();
+                                if key == "backgroundImage" {
+                                    let (ans, _) = reader.resolver().resolve_attribute(a.key);
+                                    if matches!(ans, ResolveResult::Bound(n) if n.as_ref() == SMPTE_NS)
+                                    {
+                                        node.extra.background_image = true;
+                                    }
+                                }
                                 if a.key.prefix().is_some() {
                                     // xml:id names the element; a
                                     // background image is content.
@@ -702,13 +1000,17 @@ pub fn timing(doc: &str) -> Result<Timing, NotEvaluated> {
                                     "end" => node.end = given(&value)?,
                                     "dur" => node.dur = given(&value)?,
                                     "timeContainer" => node.seq = value == "seq",
+                                    "region" => node.extra.region = Some(Box::from(value.as_str())),
+                                    "condition" => node.extra.condition = true,
                                     _ => {}
                                 }
                             }
                             let i = nodes.len();
+                            let image = node.extra.tag == Tag::Image;
                             nodes.push(node);
                             if let Some(Some(p)) = parent {
                                 nodes[p].children.push(i);
+                                nodes[p].extra.image_child |= image;
                             }
                             if starts_body {
                                 body = Some(i);
@@ -729,6 +1031,11 @@ pub fn timing(doc: &str) -> Result<Timing, NotEvaluated> {
             Event::End(_) => {
                 text_span = None;
                 depth = depth.saturating_sub(1);
+                match depth {
+                    1 => in_head = false,
+                    2 => in_layout = false,
+                    _ => {}
+                }
                 if body.is_some() && !body_done && depth >= 1 {
                     stack.pop();
                     if depth == 1 {
@@ -748,8 +1055,12 @@ pub fn timing(doc: &str) -> Result<Timing, NotEvaluated> {
                     .any(|b| !matches!(b, b' ' | b'\t' | b'\r' | b'\n'));
                 add_text(&mut nodes, &stack, &mut text_span, &mut elements, shows)?;
             }
-            Event::GeneralRef(_) => {
-                add_text(&mut nodes, &stack, &mut text_span, &mut elements, true)?;
+            Event::GeneralRef(ref r) => {
+                // A character reference to XML white space is white
+                // space; any other reference (an entity, or a character
+                // reference that cannot be read) is taken as content.
+                let shows = !matches!(r.resolve_char_ref(), Ok(Some(' ' | '\t' | '\r' | '\n')));
+                add_text(&mut nodes, &stack, &mut text_span, &mut elements, shows)?;
             }
             Event::Eof => break,
             _ => {}
@@ -758,33 +1069,13 @@ pub fn timing(doc: &str) -> Result<Timing, NotEvaluated> {
     if !seen_root {
         return Err(NotEvaluated::NotTtml);
     }
-    let mut t = Timing {
-        time_base: params.time_base,
-        last: None,
-        open_ended: None,
-        content: Vec::new(),
-    };
-    if let Some(body) = body {
-        let mut resolved = vec![None; nodes.len()];
-        let clock = params.time_base == TimeBase::Clock;
-        resolve(&nodes, body, Some(0.0), false, clock, &mut resolved);
-        let (mut open_leaf, mut open_container) = (None, None);
-        emit(
-            &nodes,
-            &resolved,
-            body,
-            0,
-            (0.0, None),
-            &mut t,
-            &mut open_leaf,
-            &mut open_container,
-        );
-        if t.open_ended.is_none() {
-            t.open_ended = open_leaf.or(open_container.map(|(o, _)| o));
-        }
-        t.content = merge(std::mem::take(&mut t.content));
-    }
-    Ok(t)
+    Ok(Parsed {
+        params,
+        nodes,
+        body,
+        regions,
+        inline_region,
+    })
 }
 
 /// Text in the open element: an anonymous span when it is in a `p` or
@@ -819,6 +1110,12 @@ fn add_text(
         holds_text: false,
         content: true,
         children: Vec::new(),
+        extra: Extra {
+            tag: Tag::Text,
+            at: nodes[p].extra.at,
+            parent: Some(p),
+            ..Extra::default()
+        },
     });
     nodes[p].children.push(i);
     *text_span = Some(i);
@@ -1149,6 +1446,107 @@ mod tests {
             )
             .is_err());
         }
+    }
+
+    /// The same frame reached by different sums is the same time: at 24
+    /// frames per second 00:00:01:07 plus 00:00:02:09 is 3.666666666666667
+    /// in floating point, 00:00:03:16 (and 88 edit units at 24/1) is
+    /// 3.6666666666666665.
+    #[test]
+    fn times_are_on_a_nanosecond_grid() {
+        let fps = r#"ttp:frameRate="24""#;
+        let sum = r#"<p begin="00:00:01:07" dur="00:00:02:09">a</p>"#;
+        let direct = r#"<p begin="00:00:03:16" end="00:00:04:00">b</p>"#;
+        // The end of the first text is the begin of the second: by begin
+        // plus dur, through a seq container, and through nested offsets.
+        for first in [
+            sum,
+            r#"<div timeContainer="seq"><p dur="00:00:01:07">a</p><p dur="00:00:02:09">a</p></div>"#,
+            r#"<div begin="00:00:01:00"><div begin="00:00:00:07"><p dur="00:00:02:09">a</p></div></div>"#,
+        ] {
+            let tree = tree(&doc(fps, &format!("{first}{direct}"))).unwrap();
+            let texts: Vec<(f64, Option<f64>)> = tree
+                .nodes
+                .iter()
+                .filter(|n| n.tag == Tag::Text)
+                .filter_map(|n| n.active)
+                .collect();
+            let (a, b) = (texts[texts.len() - 2], texts[texts.len() - 1]);
+            assert_eq!(a.1, Some(b.0), "{first}");
+        }
+        // A Resource that starts at that frame plays none of the first p.
+        let t = times(fps, sum).unwrap();
+        assert!(!t.shows_content_in(88.0 / 24.0, 5.0));
+        assert!(t.shows_content_in(87.0 / 24.0, 5.0));
+        // Regions too.
+        let d = format!(
+            r#"<tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttp="http://www.w3.org/ns/ttml#parameter" {fps}><head><layout><region xml:id="r1" begin="00:00:01:07" dur="00:00:02:09"/></layout></head><body/></tt>"#
+        );
+        let r = tree(&d).unwrap().regions[0].active.unwrap();
+        assert_eq!(r.1, Some(snap(88.0 / 24.0)));
+        // Past the grid a time is left as it is.
+        assert_eq!(snap(1e300), 1e300);
+    }
+
+    /// A character reference to white space is white space.
+    #[test]
+    fn white_space_character_references_show_nothing() {
+        for ws in ["&#32;", "&#x20;", "&#9;", "&#xA;", "&#13;", " &#10; "] {
+            let t = times("", &format!(r#"<p begin="1s" end="2s">{ws}</p>"#)).unwrap();
+            assert!(t.content.is_empty(), "{ws}");
+        }
+        for shown in ["&#65;", "&#xA0;", "&amp;", "&lt;", " &#10;x"] {
+            let t = times("", &format!(r#"<p begin="1s" end="2s">{shown}</p>"#)).unwrap();
+            assert_eq!(t.content, vec![(1.0, Some(2.0))], "{shown}");
+        }
+    }
+
+    #[test]
+    fn the_tree_for_intermediate_synchronic_documents() {
+        let d = r#"<tt xmlns="http://www.w3.org/ns/ttml" xmlns:smpte="http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt" xmlns:x="urn:x"><head><layout><region xml:id="r1"/><region xml:id="r2" begin="1s" dur="2s" end="5s"/><region xml:id="r3" begin="2s" end="2s"/><region xml:id="r4" begin="soon"/></layout></head><body region="r1" begin="0s" end="10s"><div smpte:backgroundImage="a.png" x:backgroundImage="b.png" begin="1s" end="20s"><image/></div><p condition="false">a<br/></p></body></tt>"#;
+        let t = tree(d).unwrap();
+        assert_eq!(
+            t.regions,
+            [
+                RegionTime {
+                    active: Some((0.0, None)),
+                    read: true
+                },
+                RegionTime {
+                    active: Some((1.0, Some(3.0))),
+                    read: true
+                },
+                RegionTime {
+                    active: None,
+                    read: true
+                },
+                RegionTime {
+                    active: None,
+                    read: false
+                },
+            ]
+        );
+        assert!(!t.inline_region);
+        let tags: Vec<Tag> = t.nodes.iter().map(|n| n.tag).collect();
+        assert_eq!(
+            tags,
+            [Tag::Body, Tag::Div, Tag::Image, Tag::P, Tag::Text, Tag::Br]
+        );
+        let (body, div, p, text) = (&t.nodes[0], &t.nodes[1], &t.nodes[3], &t.nodes[4]);
+        assert_eq!(body.region.as_deref(), Some("r1"));
+        assert_eq!(body.active, Some((0.0, Some(10.0))));
+        // Cut off at the end of body.
+        assert_eq!(div.active, Some((1.0, Some(10.0))));
+        assert!(div.background_image && div.image_child);
+        assert!(p.condition && !p.background_image);
+        assert_eq!((text.parent, text.at), (Some(3), p.at));
+        assert!(d[p.at..].starts_with("<p "));
+        // backgroundImage in another namespace is not smpte:backgroundImage.
+        let other = d.replace(r#"smpte:backgroundImage="a.png" "#, "");
+        assert!(!tree(&other).unwrap().nodes[1].background_image);
+        // An inline region.
+        let inline = d.replace("<image/>", r#"<region xml:id="i"/>"#);
+        assert!(tree(&inline).unwrap().inline_region);
     }
 
     #[test]

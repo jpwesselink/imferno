@@ -1,0 +1,26 @@
+format = 7
+name = "too-many-presented-regions"
+case = "mutations/imsc1-1-0/too-many-presented-regions"
+seed = 2
+description = 'The App #2 2016 base package with one change: in the timed text Track File, in the essence, "</head>" is replaced with "<layout><region xml:id="r1" tts:origin="0% 0%" tts:extent="20% 10%" tts:backgroundColor="black"/><region xml:id="r2" tts:origin="20% 0%" tts:extent="20% 10%" tts:backgroundColor="black"/><region xml:id="r3" tts:origin="40% 0%" tts:extent="20% 10%" tts:backgroundColor="black"/><region xml:id="r4" tts:origin="60% 0%" tts:extent="20% 10%" tts:backgroundColor="black"/><region xml:id="r5" tts:origin="80% 0%" tts:extent="20% 10%" tts:backgroundColor="black"/></layout></head>". This breaks IMSC1:1.0 §6.8.3 (too many presented regions), reported as an error.'
+expect = "IMSC1:1.0:6.8.3/TooManyPresentedRegions Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2016"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/timed-text/essence"
+value = 'replace:</head>=><layout><region xml:id="r1" tts:origin="0% 0%" tts:extent="20% 10%" tts:backgroundColor="black"/><region xml:id="r2" tts:origin="20% 0%" tts:extent="20% 10%" tts:backgroundColor="black"/><region xml:id="r3" tts:origin="40% 0%" tts:extent="20% 10%" tts:backgroundColor="black"/><region xml:id="r4" tts:origin="60% 0%" tts:extent="20% 10%" tts:backgroundColor="black"/><region xml:id="r5" tts:origin="80% 0%" tts:extent="20% 10%" tts:backgroundColor="black"/></layout></head>'

@@ -12,9 +12,10 @@
 //! IMSC extension attributes, the units and limits of lengths, the extent
 //! of regions, the vocabulary each profile leaves out, the image element,
 //! text alternatives, the document's own profile signalling, progressive
-//! decodability, and which content is timed (read by `mxf::ttml_imsc`), and
+//! decodability, and which content is timed (read by `mxf::ttml_imsc`),
 //! computed style values, region geometry and the size of images (worked
-//! out by `mxf::ttml_style`).
+//! out by `mxf::ttml_style`), and the presented regions of the
+//! intermediate synchronic documents (worked out by `mxf::ttml_isd`).
 //! What ST 2067-2
 //! §5.4.2 itself says of IMSC (some prohibited parameters, the parameters a
 //! document needs for frames, ticks and pixels, no text under the Image
@@ -640,14 +641,14 @@ pub static BackgroundImageWithImage: Rule<E> = Rule {
 // ── Progressive decodability ────────────────────────────────────────────
 
 /// What [`NotProgressivelyDecodable`] reads.
-macro_rules! progressive { () => { "Read when the tt element has ittp:progressivelyDecodable=\"true\" (white space around it ignored; the attribute counts only on tt). Reported, each place once: a timing attribute (begin, end, dur or timeContainer, in no namespace) on an element of the TTML namespace that is head or inside head; a timing attribute on an element of the TTML namespace inside a p; and an element that refers to an element whose start tag comes later, by an xml:id reference in style, region or ttm:agent, in agent on ttm:actor, or (under IMSC 1.1) in animate, or by a #fragment in smpte:backgroundImage or (under IMSC 1.1) in the src of an image element. A reference to an id that no element has is not a forward reference and is not reported. The order of the intermediate synchronic documents against the order of their p elements is not checked, as imferno does not build them. At most 65536 xml:id values and 65536 unresolved references are kept; past that, later ones are not followed. " }; }
+macro_rules! progressive { () => { "Read when the tt element has ittp:progressivelyDecodable=\"true\" (white space around it ignored; the attribute counts only on tt). Reported, each place once: a timing attribute (begin, end, dur or timeContainer, in no namespace) on an element of the TTML namespace that is head or inside head; a timing attribute on an element of the TTML namespace inside a p; and an element that refers to an element whose start tag comes later, by an xml:id reference in style, region or ttm:agent, in agent on ttm:actor, or (under IMSC 1.1) in animate, or by a #fragment in smpte:backgroundImage or (under IMSC 1.1) in the src of an image element. A reference to an id that no element has is not a forward reference and is not reported. Also reported, once: two intermediate synchronic documents A and B where A starts after B although A includes a p element that comes before every p element B includes; as \"any\" in the clause can be read as \"some\" or \"every\" p of B, it is reported only where it fails under both readings. The intermediate synchronic documents are worked out as for PresentedRegionsOverlap; a p is taken as included in A only when content selected into a region is in it, and every p that is active in B is taken as included in B, so that what is reported holds whatever is left out; the order is not checked where the intermediate synchronic documents are not worked out (see PresentedRegionsOverlap). At most 65536 xml:id values and 65536 unresolved references are kept; past that, later ones are not followed. " }; }
 
 /// A document marked progressively decodable that is not (1.0 §6.7.2, 1.1
 /// §7.8.2).
 pub static NotProgressivelyDecodable: Rule<E> = Rule {
     name: "NotProgressivelyDecodable",
     category: Category::Subtitle,
-    description: "A document whose tt element says ittp:progressivelyDecodable=\"true\" has no timing in head or below p, and no element in it refers to one further on (IMSC 1.0 §6.7.2, IMSC 1.1 §7.8.2).",
+    description: "A document whose tt element says ittp:progressivelyDecodable=\"true\" has no timing in head or below p, no element in it refers to one further on, and its intermediate synchronic documents start in the order of their p elements (IMSC 1.0 §6.7.2, IMSC 1.1 §7.8.2).",
     example: Some("<tt ittp:progressivelyDecodable=\"true\"> with <p style=\"s1\"> before <style xml:id=\"s1\"/>"),
     editions: &[
         checked(E::V1_0, "6.7.2", Shall).interpret(progressive!(), None),
@@ -757,6 +758,54 @@ pub static ImageElementExtent: Rule<E> = Rule {
     ],
 };
 
+// ── Intermediate synchronic documents ──────────────────────────────────
+//
+// The rules below work out the intermediate synchronic documents
+// (`mxf::ttml_isd`): IMSC 1.0 by TTML1 §9.3.3, IMSC 1.1 by TTML2
+// §11.3.1.3.
+
+/// How the intermediate synchronic documents are worked out.
+macro_rules! isd { () => { "The intermediate synchronic documents are worked out from the timing of the body (TTML1 §10 for IMSC 1.0, TTML2 §12 for IMSC 1.1: begin, end and dur, par and seq containers, implicit durations, each element cut off at the end of its parent) and of the regions of head/layout (active from their begin, 0 when absent, to their end or the end of their dur; without either they never end); a document is taken to be shown only while body is active. Between two times at which some element or region becomes active or stops being active the document shows one intermediate synchronic document; an element active for no time is in none. Content selected into a region (TTML1 §9.3.3, TTML2 §11.3.1.3): text, a br element, under IMSC 1.1 an image element (also one without children, its source given by its src attribute: it is not empty), and under the Image Profile a div with smpte:backgroundImage (IMSC 1.0 §8.2.3, IMSC 1.1 §9.2.3), while it is active and the region is active, when it or its nearest ancestor with a region attribute names that region (an ancestor without a region attribute holds a descendant that names the region, so it is associated with it too), or the default region when the document has no regions. A presented region (IMSC 1.0 §6.8.1, IMSC 1.1 §7.12.1.1) is an active region whose computed tts:display is not none, tts:visibility not hidden and tts:opacity not 0, and that has content selected into it, or has tts:showBackground always (its initial value) and a tts:backgroundColor that is not transparent; its computed values come from its specified style set (referenced, nested and inline styles) and else, under IMSC 1.1, from an initial element, else their initial values. What cannot be decided is left out, so that a finding holds whatever the reading: a region whose styles cannot be resolved, that has a set or animate child or (IMSC 1.1) an animate or condition attribute, or whose begin, end or dur cannot be read, is never counted as presented; content under a condition attribute (IMSC 1.1), set and animate elements, and text directly in an element that is in no region are not counted as selected content. Not checked: a document whose timing is not evaluated (a time expression that cannot be read, the smpte time base in discontinuous marker mode, more than 100000 nodes or 64 levels), one with an inline region (a region element in body, TTML2 §11.3.1.2), and one with more than 1024 regions. " }; }
+
+/// Two presented regions of an intermediate synchronic document overlap
+/// (1.0 §6.8.2, 1.1 §7.12.1.2).
+pub static PresentedRegionsOverlap: Rule<E> = Rule {
+    name: "PresentedRegionsOverlap",
+    category: Category::Subtitle,
+    description: "No two regions presented at the same time share an area (IMSC 1.0 §6.8.2, IMSC 1.1 §7.12.1.2).",
+    example: Some("<region xml:id=\"r1\" tts:origin=\"0% 0%\" tts:extent=\"60% 50%\" tts:backgroundColor=\"black\"/> and <region xml:id=\"r2\" tts:origin=\"40% 0%\" tts:extent=\"60% 50%\" tts:backgroundColor=\"black\"/>"),
+    editions: &[
+        checked(E::V1_0, "6.8.2", Shall).interpret(concat!(isd!(), resolution!(), "The place of each region is that RegionOutsideRootContainer reads (tts:origin and tts:extent, in px, % or c). Reported, each pair of regions once, when two regions presented in the same intermediate synchronic document share an area of more than zero: regions that only touch along an edge are not reported. Where the size of the root container is not known (no tts:extent on tt) a pair is reported only when the regions share an area whatever that size. At most 4194304 tests of a pair are made; past that, no overlap is reported."), None),
+        checked(E::V1_1, "7.12.1.2", Shall).interpret(concat!(isd!(), resolution!(), "The place of each region is that RegionOutsideRootContainer reads (tts:position, else tts:origin, and tts:extent, in px, %, c, rw or rh), as the Note of the clause says. Reported, each pair of regions once, when two regions presented in the same intermediate synchronic document share an area of more than zero: regions that only touch along an edge are not reported. Where the size of the root container is not known (no tts:extent on tt) a pair is reported only when the regions share an area whatever that size. At most 4194304 tests of a pair are made; past that, no overlap is reported."), None),
+    ],
+};
+
+/// An intermediate synchronic document presents more than 4 regions (1.0
+/// §6.8.3, 1.1 §7.12.1.3).
+pub static TooManyPresentedRegions: Rule<E> = Rule {
+    name: "TooManyPresentedRegions",
+    category: Category::Subtitle,
+    description: "At most 4 regions are presented at the same time (IMSC 1.0 §6.8.3, IMSC 1.1 §7.12.1.3).",
+    example: Some("five regions with tts:backgroundColor=\"black\", all active at once"),
+    editions: &[
+        checked(E::V1_0, "6.8.3", Shall).interpret(concat!(isd!(), "Reported for each intermediate synchronic document that presents more than 4 regions, naming them and when it starts."), None),
+        checked(E::V1_1, "7.12.1.3", Shall).interpret(concat!(isd!(), "Reported for each intermediate synchronic document that presents more than 4 regions, naming them and when it starts."), None),
+    ],
+};
+
+/// Image Profile: a presented region holds more than one div, or a div
+/// that is not a presented image (1.0 §8.2.2, 1.1 §9.2.2).
+pub static ImageProfileRegionDivs: Rule<E> = Rule {
+    name: "ImageProfileRegionDivs",
+    category: Category::Subtitle,
+    description: "In the Image Profile, a presented region holds at most one div at a time, and that div shows an image (IMSC 1.0 §8.2.2, IMSC 1.1 §9.2.2).",
+    example: Some("<div region=\"r1\" begin=\"0s\" end=\"2s\" smpte:backgroundImage=\"1.png\"/> and <div region=\"r1\" begin=\"1s\" end=\"3s\" smpte:backgroundImage=\"2.png\"/>"),
+    editions: &[
+        checked(E::V1_0, "8.2.2", Shall).interpret(concat!(isd!(), smpte_ns!(), profile!(), "Under the Image Profile, the divs a presented region holds in an intermediate synchronic document are the div elements of the TTML namespace, at any depth, above content selected into it (a div with smpte:backgroundImage holds itself). Reported: two divs held by one region in the same intermediate synchronic document (each div once per region), and a div held by a presented region that has no smpte:backgroundImage (a presented image, §8.2.1). A div around the div with the image is a second div the region holds, and one that shows no image: §8.2.2 limits the divs a region holds, whatever their nesting, and this is its literal reading. Past 1048576 pairs of a piece of content and a div above it, nothing is reported."), None),
+        checked(E::V1_1, "9.2.2", Shall).interpret(concat!(isd!(), smpte_ns!(), image_element!(), profile!(), "Under the Image Profile, the divs a presented region holds in an intermediate synchronic document are the div elements of the TTML namespace, at any depth, above content selected into it (a div with smpte:backgroundImage holds itself, and an image element is content). Reported: two divs held by one region in the same intermediate synchronic document (each div once per region), and a div held by a presented region that has neither smpte:backgroundImage nor an image element child (a presented image, §9.2.1). A div around the div with the image is a second div the region holds, and one that shows no image: §9.2.2 limits the divs a region holds, whatever their nesting, and this is its literal reading. An image element is content also when it has no children. Past 1048576 pairs of a piece of content and a div above it, nothing is reported."), None),
+    ],
+};
+
 /// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[
     &DocumentNotWellFormed,
@@ -809,4 +858,7 @@ pub static ALL: &[&dyn AnyRule] = &[
     &RubyAlignValue,
     &BackgroundImageSize,
     &ImageElementExtent,
+    &PresentedRegionsOverlap,
+    &TooManyPresentedRegions,
+    &ImageProfileRegionDivs,
 ];

@@ -73,9 +73,14 @@ enum P {
     Extent,
     Origin,
     Position,
+    Display,
+    Visibility,
+    Opacity,
+    ShowBackground,
+    BackgroundColor,
 }
 
-const NAMES: [(&str, P); 8] = [
+const NAMES: [(&str, P); 13] = [
     ("fontSize", P::FontSize),
     ("lineHeight", P::LineHeight),
     ("textOutline", P::TextOutline),
@@ -84,11 +89,16 @@ const NAMES: [(&str, P); 8] = [
     ("extent", P::Extent),
     ("origin", P::Origin),
     ("position", P::Position),
+    ("display", P::Display),
+    ("visibility", P::Visibility),
+    ("opacity", P::Opacity),
+    ("showBackground", P::ShowBackground),
+    ("backgroundColor", P::BackgroundColor),
 ];
 
 /// A style set: the value as written (trimmed) of each property it holds.
 #[derive(Clone, Default, Debug)]
-struct Props([Option<Arc<str>>; 8]);
+struct Props([Option<Arc<str>>; 13]);
 
 impl Props {
     fn get(&self, p: P) -> Option<&str> {
@@ -427,12 +437,15 @@ struct RegionDef {
     /// The references and inline styles of each nested style element.
     nested: Vec<(Vec<Box<str>>, Props)>,
     complete: bool,
+    /// A set or animate child, or (IMSC 1.1) an animate or condition
+    /// attribute: what it styles or whether it counts may change in time.
+    varies: bool,
 }
 
 /// What a style reference gives.
 #[derive(Clone, Debug)]
 enum Lookup {
-    Found(Props),
+    Found(Box<Props>),
     Missing,
     /// A loop, a chain too deep, or a style past the ones kept.
     Incomplete,
@@ -492,6 +505,119 @@ impl Kind {
             Kind::RubyAlign => "Ruby in the timed text document is aligned other than center or spaceAround, which IMSC 1.1 does not allow.".to_string(),
             Kind::ImageExtent => "An image element of the timed text document has no tts:extent or not that of its region, which IMSC 1.1 requires.".to_string(),
         }
+    }
+}
+
+/// When an active region is a presented region (IMSC 1.0 §6.8.1, IMSC 1.1
+/// §7.12.1.1), from the computed values of the region.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum Show {
+    /// tts:display none, tts:visibility hidden or tts:opacity 0: never.
+    Never,
+    /// Not known: a value that is not read, styles that could not be
+    /// resolved, or styles that may change in time.
+    Unknown,
+    /// When content is selected into it.
+    WithContent,
+    /// Always: tts:showBackground always with a background colour that
+    /// is not transparent.
+    Always,
+}
+
+/// A region of head/layout as the intermediate synchronic documents need
+/// it.
+#[derive(Debug, Clone)]
+pub(crate) struct IsdRegion {
+    pub(crate) at: usize,
+    pub(crate) label: String,
+    /// x, y, width and height; `None` when not read.
+    rect: Option<[Lin; 4]>,
+    pub(crate) show: Show,
+}
+
+/// The regions of a document for the intermediate synchronic documents.
+#[derive(Debug, Clone)]
+pub(crate) struct IsdLayout {
+    /// The regions of head/layout, in document order.
+    pub(crate) regions: Vec<IsdRegion>,
+    /// The first region with each xml:id.
+    pub(crate) ids: HashMap<Box<str>, usize>,
+    /// The default region, for a document without regions.
+    pub(crate) default_show: Show,
+    root: Root,
+}
+
+impl IsdLayout {
+    /// Regions `a` and `b` share an area (not only an edge), for any size
+    /// of a root container whose size is not known.
+    pub(crate) fn overlap(&self, a: usize, b: usize) -> bool {
+        let (Some(Some(ra)), Some(Some(rb))) = (
+            self.regions.get(a).map(|r| r.rect),
+            self.regions.get(b).map(|r| r.rect),
+        ) else {
+            return false;
+        };
+        let r = self.root;
+        (0..2).all(|k| {
+            let (pa, ea, pb, eb) = (ra[k], ra[k + 2], rb[k], rb[k + 2]);
+            r.exceeds(ea, Lin::ZERO)
+                && r.exceeds(eb, Lin::ZERO)
+                && r.exceeds(pa.plus(ea), pb)
+                && r.exceeds(pb.plus(eb), pa)
+        })
+    }
+
+    /// Where a region lies, as written in a finding.
+    pub(crate) fn place(&self, i: usize) -> String {
+        match self.regions.get(i).and_then(|r| r.rect) {
+            Some([x, y, w, h]) => format!(
+                "at {}, {} with a size of {} by {}",
+                self.root.show(x),
+                self.root.show(y),
+                self.root.show(w),
+                self.root.show(h)
+            ),
+            None => String::new(),
+        }
+    }
+}
+
+/// Whether a colour (TTML1 §8.3.2, TTML2 §10.3.5) is not fully
+/// transparent; `None` when it is not read.
+fn opaque(v: &str) -> Option<bool> {
+    let v = v.trim();
+    if let Some(h) = v.strip_prefix('#') {
+        if !h.bytes().all(|b| b.is_ascii_hexdigit()) {
+            return None;
+        }
+        return match h.len() {
+            6 => Some(true),
+            8 => Some(&h[6..] != "00"),
+            _ => None,
+        };
+    }
+    let args = |name: &str| {
+        v.strip_prefix(name)
+            .and_then(|r| r.trim_start().strip_prefix('('))
+            .and_then(|r| r.strip_suffix(')'))
+            .map(|r| {
+                r.split(',')
+                    .map(|c| c.trim().parse::<u32>().ok().filter(|c| *c <= 255))
+                    .collect::<Option<Vec<u32>>>()
+            })
+    };
+    if let Some(c) = args("rgba") {
+        return c.filter(|c| c.len() == 4).map(|c| c[3] > 0);
+    }
+    if let Some(c) = args("rgb") {
+        return c.filter(|c| c.len() == 3).map(|_| true);
+    }
+    match v {
+        "transparent" => Some(false),
+        "black" | "silver" | "gray" | "white" | "maroon" | "red" | "purple" | "fuchsia"
+        | "magenta" | "green" | "lime" | "olive" | "yellow" | "navy" | "blue" | "teal" | "aqua"
+        | "cyan" => Some(true),
+        _ => None,
     }
 }
 
@@ -599,6 +725,10 @@ impl Layout {
             }
             Some(Open::Layout) if tt && local == "region" => {
                 Open::Region(self.region_def(at, ns, local, attrs))
+            }
+            Some(Open::Region(Some(i))) if tt && matches!(local, "set" | "animate") => {
+                self.regions[i].varies = true;
+                Open::Other
             }
             Some(Open::Region(Some(i))) if tt && local == "style" => {
                 let region = &mut self.regions[i];
@@ -713,6 +843,10 @@ impl Layout {
             refs,
             nested: Vec::new(),
             complete,
+            varies: self.v1_1()
+                && attrs
+                    .iter()
+                    .any(|a| a.ns.is_empty() && matches!(a.local, "animate" | "condition")),
         });
         Some(i)
     }
@@ -794,7 +928,7 @@ impl Layout {
             };
             done.out.merge(&done.inline);
             let res = if done.ok && done.height < MAX_CHAIN {
-                Lookup::Found(done.out)
+                Lookup::Found(Box::new(done.out))
             } else {
                 Lookup::Incomplete
             };
@@ -1465,6 +1599,82 @@ impl Layout {
         }
     }
 
+    /// When a region whose specified style set is `sss` is presented: the
+    /// computed tts:display, tts:visibility, tts:opacity, tts:showBackground
+    /// and tts:backgroundColor, each its specified value, else (IMSC 1.1)
+    /// the value an initial element gives, else its initial value (TTML1
+    /// §8.4.4.2, TTML2 §10.4.4.2).
+    fn show(&self, sss: &Props) -> Show {
+        let v1_1 = self.v1_1();
+        let get = |p: P| sss.get(p).or(if v1_1 { self.initial.get(p) } else { None });
+        let mut known = true;
+        match get(P::Display).unwrap_or("auto") {
+            "none" => return Show::Never,
+            "auto" => {}
+            "inlineBlock" if v1_1 => {}
+            _ => known = false,
+        }
+        match get(P::Visibility).unwrap_or("visible") {
+            "hidden" => return Show::Never,
+            "visible" => {}
+            _ => known = false,
+        }
+        if let Some(o) = get(P::Opacity) {
+            match o.parse::<f64>() {
+                Ok(v) if v.is_finite() && v <= 0.0 => return Show::Never,
+                Ok(v) if v.is_finite() => {}
+                _ => known = false,
+            }
+        }
+        if !known {
+            return Show::Unknown;
+        }
+        let always = get(P::ShowBackground).unwrap_or("always") == "always";
+        let colour = get(P::BackgroundColor).map_or(Some(false), opaque);
+        if always && colour == Some(true) {
+            Show::Always
+        } else {
+            Show::WithContent
+        }
+    }
+
+    /// The regions for the intermediate synchronic documents; `None` when
+    /// regions were left out past [`MAX_REGIONS`].
+    pub(crate) fn isd_layout(&mut self) -> Option<IsdLayout> {
+        self.freeze();
+        if self.regions_full {
+            return None;
+        }
+        let regions = (0..self.regions.len())
+            .map(|i| {
+                let def = &self.regions[i];
+                let sss = self.region_sss.get(i).cloned().flatten();
+                let (rect, show) = match sss {
+                    Some(sss) if !def.varies => {
+                        let rect = self.region_extent(&sss).and_then(|ext| {
+                            let [x, y] = self.region_origin(&sss, ext)?;
+                            Some([x, y, ext[0], ext[1]])
+                        });
+                        (rect, self.show(&sss))
+                    }
+                    _ => (None, Show::Unknown),
+                };
+                IsdRegion {
+                    at: def.at,
+                    label: def.label.clone(),
+                    rect,
+                    show,
+                }
+            })
+            .collect();
+        Some(IsdLayout {
+            regions,
+            ids: self.region_ids.clone(),
+            default_show: self.show(&Props::default()),
+            root: self.root,
+        })
+    }
+
     /// The findings, in a fixed order, and the image sizes to check
     /// against the image resources.
     pub(crate) fn finish(mut self) -> (Vec<Finding>, Vec<ImageSize>) {
@@ -1549,6 +1759,26 @@ mod tests {
     }
 
     use Imsc1Edition::{V1_0, V1_1};
+
+    #[test]
+    fn colours_that_show_a_background() {
+        for (v, shows) in [
+            ("transparent", Some(false)),
+            ("black", Some(true)),
+            ("#000000", Some(true)),
+            ("#00000000", Some(false)),
+            ("#000000aA", Some(true)),
+            ("rgb(0, 0, 0)", Some(true)),
+            ("rgba(0,0,0,0)", Some(false)),
+            ("rgba(0, 0, 0, 1)", Some(true)),
+            ("rgba(0,0,0)", None),
+            ("rgba(0,0,0,256)", None),
+            ("#0000", None),
+            ("chartreuse", None),
+        ] {
+            assert_eq!(opaque(v), shows, "{v}");
+        }
+    }
 
     #[test]
     fn numbers_and_lengths() {

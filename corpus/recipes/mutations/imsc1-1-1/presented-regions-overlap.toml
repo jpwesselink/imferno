@@ -1,0 +1,26 @@
+format = 7
+name = "presented-regions-overlap"
+case = "mutations/imsc1-1-1/presented-regions-overlap"
+seed = 5
+description = 'The App #2E 2020 base package with one change: in the timed text Track File, in the essence, "</head>" is replaced with "<layout><region xml:id="r1" tts:origin="0% 0%" tts:extent="60% 50%" tts:backgroundColor="black"/><region xml:id="r2" tts:origin="40% 0%" tts:extent="60% 50%" tts:backgroundColor="black"/></layout></head>". This breaks IMSC1:1.1 §7.12.1.2 (presented regions overlap), reported as an error.'
+expect = "IMSC1:1.1:7.12.1.2/PresentedRegionsOverlap Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/timed-text/essence"
+value = 'replace:</head>=><layout><region xml:id="r1" tts:origin="0% 0%" tts:extent="60% 50%" tts:backgroundColor="black"/><region xml:id="r2" tts:origin="40% 0%" tts:extent="60% 50%" tts:backgroundColor="black"/></layout></head>'

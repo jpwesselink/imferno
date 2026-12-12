@@ -11,8 +11,9 @@
 //! references, the values and units of attributes as written, the
 //! vocabulary each profile leaves out, the image element, text
 //! alternatives, the document's own profile signalling, progressive
-//! decodability, which content is timed, computed style values and region
-//! geometry) and the ST 2067-2 rules on the timed text document check what
+//! decodability, which content is timed, computed style values, region
+//! geometry, and the presented regions of the intermediate synchronic
+//! documents) and the ST 2067-2 rules on the timed text document check what
 //! this list names. Requirements on
 //! presentation and transformation processors, and the Hypothetical Render
 //! Model's own definitions, are not applicable; what a document must hold
@@ -28,8 +29,12 @@ use super::ReqStrength::{Shall, ShallNot, Should, ShouldNot};
 use super::{c, na, nc, nm, part, sum, Entry, Uncounted};
 use super::{DEF, FREE_TEXT, READERS};
 
-/// The intermediate synchronic documents.
-const ISD: &str = "needs the intermediate synchronic documents worked out from the timing and layout of the document, which imferno does not do";
+/// The intermediate synchronic documents, as far as they are worked out.
+const ISD: &str = "the intermediate synchronic documents are worked out from the timing of the body and of the regions, with content (text, br, under 1.1 image, under the Image Profile a div with smpte:backgroundImage) selected into the region it or its nearest ancestor names, and the presented regions from the computed tts:display, tts:visibility, tts:opacity, tts:showBackground and tts:backgroundColor of each region; reported only where it holds whatever is not read: a region with a set or animate child (or under 1.1 an animate or condition attribute), with styles that do not resolve or values that are not read, or with timing that cannot be read is never counted as presented, and content under a condition attribute, set elements and text directly in an element in no region are not counted as selected; not checked: a document whose timing is not evaluated, one with an inline region, one with more than 1024 regions";
+/// The divs of a presented region, as far as they are read.
+const IMAGE_DIVS: &str = "checked when the Timed Text Descriptor names the Image Profile designator: the divs a presented region holds are those above content selected into it in an intermediate synchronic document, worked out as for the presented-region rows (and with their limits); a div held at the same time as another in one region, or one without smpte:backgroundImage (under 1.1 nor an image child), is reported; a div around the image div counts as a second div, as the text reads literally";
+/// The overlap of presented regions, as far as it is read.
+const OVERLAP: &str = "the intermediate synchronic documents and their presented regions are worked out as for the next row, with its limits; regions that only touch along an edge are not reported, and without tts:extent on tt a pair is reported only when it overlaps for any size of the root container; the place of a region as for the row above (em and keywords other than auto not read); past 4194304 tests of a pair no overlap is reported";
 /// Region geometry, as far as it is read.
 const LAYOUT: &str = "the computed tts:extent and tts:origin of each region of head/layout (and under 1.1 its tts:position, which wins over tts:origin) are resolved against the root container, whatever the profile; not read: a set element that changes them for part of the time, values in em or keywords other than auto, and inline regions; lengths in px without tts:extent on tt are compared only where the result holds for any size of the root container";
 /// What an application delivers alongside a document.
@@ -96,7 +101,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     na(&["", "7.7"], Shall, "The root container region maps to a centred area of its display aspect ratio inside each frame", READERS),
     c(&["6.7.2", "7.8.2"], Shall, "ittp:progressivelyDecodable is true or false", &["ProgressivelyDecodableInvalid"]),
     na(&["6.7.2", "7.8.2"], Shall, "An absent ittp:progressivelyDecodable counts as false", DEF),
-    part(&["6.7.2", "7.8.2"], Shall, "A document marked progressively decodable is one", "no timing in head, no timing below p and no references to elements further on are checked (at most 65536 xml:id values and unresolved references kept); not checked: that the intermediate synchronic documents start in the order of their p elements, as imferno does not build them", &["NotProgressivelyDecodable"]),
+    part(&["6.7.2", "7.8.2"], Shall, "A document marked progressively decodable is one", "no timing in head, no timing below p and no references to elements further on are checked (at most 65536 xml:id values and unresolved references kept); the order of the intermediate synchronic documents is checked as far as they are worked out (see the presented-region rows), and reported only where it fails both when \"any\" p of B is read as some and as every p of B: a p is taken as included in A only when content selected into a region is in it, every active p as included in B", &["NotProgressivelyDecodable"]),
     na(&["6.7.3", "7.8.3"], ShallNot, "With displayForcedOnlyMode true, content whose itts:forcedDisplay is false is not shown", READERS),
     c(&["6.7.3", "7.8.3"], Shall, "itts:forcedDisplay takes the value true or false", &["ForcedDisplayInvalid"]),
     na(&["6.7.3", "7.8.3"], Shall, "Presentation processors accept a displayForcedOnlyMode parameter", READERS),
@@ -110,8 +115,8 @@ pub(crate) static ENTRIES: &[Entry] = &[
     c(&["", "7.8.6"], Shall, "itts:fillLineGap takes the value true or false", &["FillLineGapInvalid"]),
     // Regions
     part(&["6.8.2", "7.12.1.2"], ShallNot, "No region reaches beyond the root container", LAYOUT, &["RegionOutsideRootContainer"]),
-    nc(&["6.8.2", "7.12.1.2"], ShallNot, "No two presented regions of an intermediate synchronic document overlap", ISD),
-    nc(&["6.8.3", "7.12.1.3"], ShallNot, "An intermediate synchronic document presents at most 4 regions", ISD),
+    part(&["6.8.2", "7.12.1.2"], ShallNot, "No two presented regions of an intermediate synchronic document overlap", OVERLAP, &["PresentedRegionsOverlap"]),
+    part(&["6.8.3", "7.12.1.3"], ShallNot, "An intermediate synchronic document presents at most 4 regions", ISD, &["TooManyPresentedRegions"]),
     // Profile signalling
     part(&["6.9", ""], Should, "ttp:profile on tt names the designator of the profile the document conforms to", SIGNAL, &["ProfileSignalling"]),
     part(&["6.9", ""], ShouldNot, "The ttp:profile element is absent", SIGNAL, &["ProfileSignalling"]),
@@ -256,7 +261,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     na(&["7.4", "8.4.13"], Shall, "Processors apply ebutts:multiRowAlign to p only", READERS),
     na(&["7.4", "8.4.13"], Shall, "Processors treat ebutts:multiRowAlign as inherited", READERS),
     // Image Profile
-    nc(&["8.2.2", "9.2.2"], Shall, "Each presented region holds at most one div, and that div is a presented image", ISD),
+    part(&["8.2.2", "9.2.2"], Shall, "Each presented region holds at most one div, and that div is a presented image", IMAGE_DIVS, &["ImageProfileRegionDivs"]),
     na(&["8.2.3", "9.2.3"], ShallNot, "A div with smpte:backgroundImage does not count as empty when building intermediate synchronic documents", DEF),
     part(&["8.3", "9.4.5.1"], Shall, "A background image has the pixel size of the px tts:extent of its region", IMAGE_SIZE, &["BackgroundImageSize"]),
     part(&["8.3", "9.4.5.1"], Should, "A div with a background image has an ittm:altText that is a text alternative of the image", ALT, &["BackgroundImageAltTextMissing"]),

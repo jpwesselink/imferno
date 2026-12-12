@@ -13,11 +13,10 @@
 //! alternatives, the document's own profile signalling, progressive
 //! decodability, which content is timed, computed style values, region
 //! geometry, the presented regions of the intermediate synchronic
-//! documents, the Hypothetical Render Model run over them, and the
-//! character sets of Annex B) and the ST 2067-2 rules on the timed text
-//! document check what this list names. Requirements on
-//! presentation and transformation processors, and the Hypothetical Render
-//! Model's own definitions, are not applicable; what a document must hold
+//! documents, and the Hypothetical Render Model run over them) and the
+//! ST 2067-2 rules on the timed text document check what this list names.
+//! Requirements on presentation and transformation processors, and the
+//! Hypothetical Render Model's own definitions, are not applicable; what a document must hold
 //! or leave out is a file requirement. IMSC writes its keywords in capitals
 //! (RFC 2119); one row per sentence, as for the SMPTE lists. The feature
 //! tables count where a row adds a SHALL or SHOULD, and each table row
@@ -51,9 +50,9 @@ const IMAGE_SIZE: &str = "checked when the Timed Text Descriptor names the Image
 /// Text alternatives, as far as they are read.
 const ALT: &str = "checked when the Timed Text Descriptor names the Image Profile designator; whether the text is a text alternative of the image is for a person to judge";
 /// The Hypothetical Render Model, as far as it is run.
-const HRM_RUN: &str = "the model is run over the intermediate synchronic documents (worked out as for the presented-region rows, with their limits) with the parameters of the edition, under the profile the Timed Text Descriptor names; where the text leaves a choice the reading that paints fastest is taken (glyphs told apart by character and computed font size only, white space left out, each glyph and image counted once per document, one count per element that specifies tts:backgroundColor, documents that present no region left out and repeated ones taken together, 1.1's script 'base' read as Common, lengths and image sizes that cannot be put in a share of the root container counted as 0, an image counted per axis by the smaller of its own size and its region's), so a finding fails under every reading; painting late and an overflowing glyph buffer from the first document on are errors, a later document that cannot be painted from scratch within the initial painting delay (the model run from that document: it fails only where 'any sequence' is read as a sequence starting at any document, not as the document's own sequence from its first document on) a warning; the decoded image buffer size is not checked, as no error is named for it; not run: a document with set, animate or audio elements in body, (1.1) a condition attribute, a region whose styles or timing are not read, content in no region, text whose computed font size is not known, or past its bounds (262144 content elements, 4194304 characters, 4194304 steps)";
-/// The character sets of Annex B, as far as they are compared.
-const CHARSETS: &str = "checked when the Timed Text Descriptor names the Text Profile designator, on the text of the p and span elements of body (space, tab, carriage return and line feed left out), against the union Annex B gives for the primary subtag of the computed xml:lang: Table 1, its row of Table 2 and its CLDR main exemplar characters with their uppercase, punctuation exemplar characters and number symbols and digits (CLDR is cited undated: release 29 for 1.0, 34 for 1.1, current when each became a Recommendation; no read as nb); only languages Table 2 lists are compared, since imferno holds CLDR data for those alone, and text with an empty xml:lang (no language, so no set) is not compared; text in metadata and attributes is not read";
+const HRM_RUN: &str = "the model is run over the intermediate synchronic documents (worked out as for the presented-region rows, with their limits) with the parameters of the edition, under the profile the Timed Text Descriptor names; where the text leaves a choice the reading that paints fastest is taken (glyphs told apart by character and computed font size only, white space left out, each glyph and image counted once per document, one count per element that specifies tts:backgroundColor, documents that present no region left out and repeated ones taken together, 1.1's script 'base' read as Common, GCpy 3 only for characters of imferno's own list of ranges of other scripts (no Unicode Script data is included) and 12 for the rest, lengths and image sizes that cannot be put in a share of the root container counted as 0, an image counted per axis by the smaller of its own size and its region's), so a finding fails under every reading; painting late and an overflowing glyph buffer from the first document on are errors, a later document that cannot be painted from scratch within the initial painting delay (the model run from that document: it fails only where 'any sequence' is read as a sequence starting at any document, not as the document's own sequence from its first document on) a warning; the decoded image buffer size is not checked, as no error is named for it; not run: a document with set, animate or audio elements in body, (1.1) a condition attribute, a region whose styles or timing are not read, content in no region, text whose computed font size is not known, or past its bounds (262144 content elements, 4194304 characters, 4194304 steps)";
+/// Why the character sets of Annex B are not compared.
+const CHARSETS: &str = "for every language the set Annex B gives includes characters of CLDR (its main and punctuation exemplar characters and the digits and symbols of its numbering systems); the CLDR sets are not included in imferno, so it cannot tell that a character is outside the set of any language, and the text is not compared";
 /// The Hypothetical Render Model.
 const HRM: &str = "defines the Hypothetical Render Model; what it asks of documents is the requirement that the model runs without error (1.0 §6.10, 1.1 §7.10)";
 /// Compatibility with IMSC 1.0.1.
@@ -248,8 +247,8 @@ pub(crate) static ENTRIES: &[Entry] = &[
     part(&["8.4", "6"], ShallNot, "An Image Profile document does not use #writingMode-vertical", IMAGE_PROFILE, &["ImageProfileProhibitedFeature"]),
     part(&["", "6"], ShallNot, "A document uses no TTML2 feature the table does not list", PROHIBITED_1_1, &["ST2067-2/TimedTextImscProhibitedParameter", "AnamorphicFontSize", "BlurredTextOutline"]),
     // Text Profile
-    part(&["7.2", "8.2"], Should, "Text uses characters of the character sets of Annex B", CHARSETS, &["TextCharacterNotRecommended"]),
-    part(&["B", ""], Should, "For a given language, authors pick characters from the union of the sets Annex B lists for it", CHARSETS, &["TextCharacterNotRecommended"]),
+    nc(&["7.2", "8.2"], Should, "Text uses characters of the character sets of Annex B", CHARSETS),
+    nc(&["B", ""], Should, "For a given language, authors pick characters from the union of the sets Annex B lists for it", CHARSETS),
     na(&["7.3", "8.3"], Shall, "Processors render the code points of the reference fonts with fonts of the same metrics", READERS),
     na(&["7.4", "8.4.1"], Shall, "The initial value of tts:color is white", DEF),
     part(&["7.4", ""], Shall, "Every region has a tts:extent, in px or percentages", TEXT_PROFILE, &["RegionExtent", "CellUnitsOutsideLinePadding"]),

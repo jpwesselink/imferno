@@ -34,7 +34,6 @@ mutations/imsc1-1-0/region-outside-root-container	0b044a0f	018c5303dc425401a186c
 mutations/imsc1-1-0/render-model-exceeded	3c90a726	58f2b6de376650ae9b75b1ed4831a01053080c6abce3e13a729a167d8b6cd598
 mutations/imsc1-1-0/render-model-later-start	06fed936	fc72b7d30d9f40703b88c9cc350a02e2e8e267f30d373db6188437d6b4f1e7bd
 mutations/imsc1-1-0/smpte-image-element	1a66ce1f	6a792f933703c4beba37960d7cc8bbe03a496a80becab45f840dca614c1fa9ee
-mutations/imsc1-1-0/text-character-not-recommended	3cd7da8b	f0494ce838c1e4745bf6e8bbb439fa7bb6e81d081aa4104ca9a84edfc51b545d
 mutations/imsc1-1-0/text-outline-too-thick	e9ce02bd	b59fcc8147a82ab454d272d22503cb800ddd7f1f7832dc260a44711ed58342e2
 mutations/imsc1-1-0/text-profile-image	1d898df6	e20e2336b9f3a0a3926d07d855521734acf9f20340d54e58d757287030a7ea4f
 mutations/imsc1-1-0/too-many-presented-regions	bba904b6	90a618d0547e8ec0e516da503f2a63acd6f08abf5e463c014429c4ac9e9fe407
@@ -93,7 +92,6 @@ mutations/imsc1-1-1/render-model-later-start	ec1970fe	9f56beeca321874de2f31e9a9a
 mutations/imsc1-1-1/root-container-units-wrong-axis	1068db2b	9a4ae898f784ef6ddfa941055725d030e6d68191c97f23a863743a71f2cc1ca2
 mutations/imsc1-1-1/ruby-align-value	5038245d	9121abc0727d457e358f0315e13126ac06af224ee181cc6014e808716d9d1197
 mutations/imsc1-1-1/smpte-image-element	fa16f831	ee12d12853262a68a4d972ad685e6cfcf34b775af9d4b5f9c12a824a699d90b0
-mutations/imsc1-1-1/text-character-not-recommended	54558034	03e11544fe1a891a47c99976ffb711fb7907edb6346102a442b2885c962de821
 mutations/imsc1-1-1/text-outline-too-thick	7efdef26	20ee612e29e5ecc5a35545738db60c8c56249a0dec11945521b2131805402f20
 mutations/imsc1-1-1/text-profile-image	c6fdae92	eb33076081c04bff59f14dbc02d15430c26354ffd88e9390f779326cdbeb3200
 mutations/imsc1-1-1/text-shadow-too-many	20df7db8	65c7d6517eb57ffe8a7b9df1b860e8e825cae7bd46a08d1a18d88a128aedcf32

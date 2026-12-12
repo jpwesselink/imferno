@@ -917,7 +917,6 @@ export declare const codes: {
     readonly ImageProfileRegionDivs: "IMSC1/ImageProfileRegionDivs";
     readonly RenderModelExceeded: "IMSC1/RenderModelExceeded";
     readonly RenderModelLaterStart: "IMSC1/RenderModelLaterStart";
-    readonly TextCharacterNotRecommended: "IMSC1/TextCharacterNotRecommended";
     readonly TtmlNamespaceError: "IMSC1/TtmlNamespaceError";
     readonly TtmlAttributeNotAllowed: "IMSC1/TtmlAttributeNotAllowed";
     readonly TtmlContentModelViolation: "IMSC1/TtmlContentModelViolation";

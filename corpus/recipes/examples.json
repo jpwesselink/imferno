@@ -5450,32 +5450,6 @@
     },
     {
       "base": "presets/app2v2016-base",
-      "description": "The App #2 2016 base package with one change: in the timed text Track File, in the essence, \"</span> (C)\" is replaced with \"</span> (Ж)\". This goes against IMSC1:1.0 §7.2 (text character not recommended); imferno reports it as a warning.",
-      "expected": {
-        "code": "IMSC1:1.0:7.2/TextCharacterNotRecommended",
-        "severity": "Warning"
-      },
-      "kind": "mutation",
-      "name": "mutations/imsc1-1-0/text-character-not-recommended",
-      "rule": "In the Text Profile, the text uses characters from the character sets Annex B gives for its language (IMSC 1.0 §7.2 and Annex B, IMSC 1.1 §8.2).",
-      "standard": "IMSC1:1.0",
-      "title": "Text character not recommended"
-    },
-    {
-      "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with one change: in the timed text Track File, in the essence, \"</span> (C)\" is replaced with \"</span> (Ж)\". This goes against IMSC1:1.1 §8.2 (text character not recommended); imferno reports it as a warning.",
-      "expected": {
-        "code": "IMSC1:1.1:8.2/TextCharacterNotRecommended",
-        "severity": "Warning"
-      },
-      "kind": "mutation",
-      "name": "mutations/imsc1-1-1/text-character-not-recommended",
-      "rule": "In the Text Profile, the text uses characters from the character sets Annex B gives for its language (IMSC 1.0 §7.2 and Annex B, IMSC 1.1 §8.2).",
-      "standard": "IMSC1:1.1",
-      "title": "Text character not recommended"
-    },
-    {
-      "base": "presets/app2v2016-base",
       "description": "The App #2 2016 base package with one change: in the timed text Track File, in the essence, \"<body><div>\" is replaced with \"<body><div foo:role=\"x\">\". This breaks IMSC1:1.0 §4 (ttml namespace error), reported as an error.",
       "expected": {
         "code": "IMSC1:1.0:4/TtmlNamespaceError",

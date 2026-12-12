@@ -2205,8 +2205,6 @@ IMSC1/RenderModelExceeded | 1.0 | IMSC1:1.0:6.10/RenderModelExceeded | Error | s
 IMSC1/RenderModelExceeded | 1.1 | IMSC1:1.1:7.10/RenderModelExceeded | Error | shall | verified
 IMSC1/RenderModelLaterStart | 1.0 | IMSC1:1.0:6.10/RenderModelLaterStart | Warning | shall | verified
 IMSC1/RenderModelLaterStart | 1.1 | IMSC1:1.1:7.10/RenderModelLaterStart | Warning | shall | verified
-IMSC1/TextCharacterNotRecommended | 1.0 | IMSC1:1.0:7.2/TextCharacterNotRecommended | Warning | should | verified
-IMSC1/TextCharacterNotRecommended | 1.1 | IMSC1:1.1:8.2/TextCharacterNotRecommended | Warning | should | verified
 IMSC1/TtmlNamespaceError | 1.0 | IMSC1:1.0:4/TtmlNamespaceError | Error | shall | verified
 IMSC1/TtmlNamespaceError | 1.1 | IMSC1:1.1:4/TtmlNamespaceError | Error | shall | verified
 IMSC1/TtmlAttributeNotAllowed | 1.0 | IMSC1:1.0:4/TtmlAttributeNotAllowed | Warning | shall | verified

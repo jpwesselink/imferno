@@ -21,6 +21,11 @@
 //!   synchronic document however often it is drawn: Γr, Γc, Ic and Id are
 //!   taken as sets, which undercounts the work (and so is more lenient)
 //!   where the text means each drawing to count;
+//! - a glyph copies at GCpy 3 only when its character lies in the
+//!   hand-written list of [`crate::mxf::ttml_hrm_rates`] of scripts other
+//!   than Latin, Greek, Cyrillic and Hebrew, and at 12 otherwise (imferno
+//!   carries no Unicode Script data, so a character it does not place gets
+//!   the faster copy); IMSC 1.1's "base" is read as 1.0's "common";
 //! - NBG counts one per element that specifies tts:backgroundColor, also
 //!   when it does so both inline and through a style;
 //! - an intermediate synchronic document that presents no region is left
@@ -56,7 +61,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use crate::catalogue::imsc1::{self, Imsc1Edition};
-use crate::mxf::ttml_charsets::{glyph_copy_rate, render_rate};
+use crate::mxf::ttml_hrm_rates::{glyph_copy_rate, render_rate};
 use crate::mxf::ttml_imsc::{Finding, Places};
 use crate::mxf::ttml_isd::{events, label, secs, sweep, Span, DEFAULT};
 use crate::mxf::ttml_style::{FontKey, IsdLayout, Show};

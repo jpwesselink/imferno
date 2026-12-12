@@ -53,10 +53,13 @@ or whose glyphs overflow the glyph buffer, is an error; one that takes more
 than the initial painting delay to paint from scratch, which fails a sequence
 that starts there, a warning. Where the model leaves a choice (which glyphs
 count as the same, white space, repeated documents) imferno takes the one that
-paints fastest, so a finding holds under every reading; the model is not run
-on a document with animation or content in no region. In a Text Profile
-document, as a warning, characters outside the sets Annex B gives for the
-language of the text (for the languages its Table 2 lists, with CLDR).
+paints fastest, so a finding holds under every reading. A glyph gets the slow
+copy of scripts other than Latin, Greek, Cyrillic and Hebrew only when imferno
+is sure of its script (its own list of letter ranges: Arabic, Indic, Thai,
+Hangul, kana, CJK ideographs and the like); any other character gets the fast
+copy. The model is not run on a document with animation or content in no
+region. The character sets of Annex B are not checked: the set of each
+language includes CLDR sets, which are not included in imferno.
 The document is also checked as a TTML document of the edition IMSC cites:
 TTML1 (Second Edition) under IMSC 1.0, TTML2 under IMSC 1.1. Foreign elements
 are left out first, as TTML does. Reported: prefixes that are not declared and
@@ -76,5 +79,5 @@ ttp:frameRate, ttp:tickRate and the root tts:extent where the document needs
 them, and no text in a document whose descriptor names an Image Profile. Not
 checked: the styles a set element gives for part of the time, most of the
 TTML2 features IMSC 1.1 leaves out, inline regions, the size of the decoded
-image buffer of the Hypothetical Render Model, and the characters of text in
-a language Annex B Table 2 does not list.
+image buffer of the Hypothetical Render Model, and the character sets of
+Annex B.

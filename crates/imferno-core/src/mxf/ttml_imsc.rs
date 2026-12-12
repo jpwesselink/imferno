@@ -390,6 +390,11 @@ impl Scan {
         }
     }
 
+    /// The IMSC edition the scan checks.
+    pub fn edition(&self) -> Imsc1Edition {
+        self.ed
+    }
+
     fn v1_0(&self) -> bool {
         self.ed == Imsc1Edition::V1_0
     }

@@ -5476,6 +5476,175 @@
     },
     {
       "base": "presets/app2v2016-base",
+      "description": "The App #2 2016 base package with one change: in the timed text Track File, in the essence, \"<body><div>\" is replaced with \"<body><div foo:role=\"x\">\". This breaks IMSC1:1.0 §4 (ttml namespace error), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.0:4/TtmlNamespaceError",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-0/ttml-namespace-error",
+      "rule": "A Document Instance is a Reduced XML Infoset, whose elements and attributes have namespace names, so the document follows Namespaces in XML 1.0: every prefix is declared, names are qualified names, and no element has two attributes with the same namespace and local name (IMSC 1.0 §4 through TTML1 §3.1 and Appendix A, IMSC 1.1 §4 through TTML2 §3.1 and Appendix A).",
+      "standard": "IMSC1:1.0",
+      "title": "Ttml namespace error"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the timed text Track File, in the essence, \"<body><div>\" is replaced with \"<body><div foo:role=\"x\">\". This breaks IMSC1:1.1 §4 (ttml namespace error), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.1:4/TtmlNamespaceError",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-1/ttml-namespace-error",
+      "rule": "A Document Instance is a Reduced XML Infoset, whose elements and attributes have namespace names, so the document follows Namespaces in XML 1.0: every prefix is declared, names are qualified names, and no element has two attributes with the same namespace and local name (IMSC 1.0 §4 through TTML1 §3.1 and Appendix A, IMSC 1.1 §4 through TTML2 §3.1 and Appendix A).",
+      "standard": "IMSC1:1.1",
+      "title": "Ttml namespace error"
+    },
+    {
+      "base": "presets/app2v2016-base",
+      "description": "The App #2 2016 base package with one change: in the timed text Track File, in the essence, \"<head><metadata>\" is replaced with \"<head tts:color=\"white\"><metadata>\". This goes against IMSC1:1.0 §4 (ttml attribute not allowed); imferno reports it as a warning.",
+      "expected": {
+        "code": "IMSC1:1.0:4/TtmlAttributeNotAllowed",
+        "severity": "Warning"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-0/ttml-attribute-not-allowed",
+      "rule": "Each attribute of a TTML1 element that is unqualified or in a TT namespace is one the element defines (IMSC 1.0 §4 through TTML1 §3.1 and §4).",
+      "standard": "IMSC1:1.0",
+      "title": "Ttml attribute not allowed"
+    },
+    {
+      "base": "presets/app2v2016-base",
+      "description": "The App #2 2016 base package with one change: in the timed text Track File, in the essence, \"</metadata></head>\" is replaced with \"</metadata><layout/><styling/></head>\". This breaks IMSC1:1.0 §4 (ttml content model violation), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.0:4/TtmlContentModelViolation",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-0/ttml-content-model-violation",
+      "rule": "After pruning, the document element is tt and each element of the TTML vocabulary satisfies its content specification: which children it holds, in which order and how many, and whether it holds text (IMSC 1.0 §4 through TTML1 §3.1 and §4, IMSC 1.1 §4 through TTML2 §3.1 and §4).",
+      "standard": "IMSC1:1.0",
+      "title": "Ttml content model violation"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the timed text Track File, in the essence, \"</metadata></head>\" is replaced with \"</metadata><layout/><styling/></head>\". This breaks IMSC1:1.1 §4 (ttml content model violation), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.1:4/TtmlContentModelViolation",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-1/ttml-content-model-violation",
+      "rule": "After pruning, the document element is tt and each element of the TTML vocabulary satisfies its content specification: which children it holds, in which order and how many, and whether it holds text (IMSC 1.0 §4 through TTML1 §3.1 and §4, IMSC 1.1 §4 through TTML2 §3.1 and §4).",
+      "standard": "IMSC1:1.1",
+      "title": "Ttml content model violation"
+    },
+    {
+      "base": "presets/app2v2016-base",
+      "description": "The App #2 2016 base package with one change: in the timed text Track File, in the essence, \"</ttm:copyright>\" is replaced with \"</ttm:copyright><ttm:agent xml:id=\"a1\"/>\". This breaks IMSC1:1.0 §4 (ttml attribute missing), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.0:4/TtmlAttributeMissing",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-0/ttml-attribute-missing",
+      "rule": "The attributes TTML requires are present: xml:lang on tt, type on ttm:agent and ttm:name, agent on ttm:actor, and the others each edition names (IMSC 1.0 §4 through TTML1 §3.1, IMSC 1.1 §4 through TTML2 §3.1).",
+      "standard": "IMSC1:1.0",
+      "title": "Ttml attribute missing"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the timed text Track File, in the essence, \"</ttm:copyright>\" is replaced with \"</ttm:copyright><ttm:agent xml:id=\"a1\"/>\". This breaks IMSC1:1.1 §4 (ttml attribute missing), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.1:4/TtmlAttributeMissing",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-1/ttml-attribute-missing",
+      "rule": "The attributes TTML requires are present: xml:lang on tt, type on ttm:agent and ttm:name, agent on ttm:actor, and the others each edition names (IMSC 1.0 §4 through TTML1 §3.1, IMSC 1.1 §4 through TTML2 §3.1).",
+      "standard": "IMSC1:1.1",
+      "title": "Ttml attribute missing"
+    },
+    {
+      "base": "presets/app2v2016-base",
+      "description": "The App #2 2016 base package with one change: in the timed text Track File, in the essence, \"<body><div>\" is replaced with \"<body><div xml:space=\"keep\">\". This breaks IMSC1:1.0 §4 (ttml attribute value invalid), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.0:4/TtmlAttributeValueInvalid",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-0/ttml-attribute-value-invalid",
+      "rule": "The value of each attribute satisfies the type the edition declares for it: time expressions, lengths, colours, keywords, ID references and parameters (IMSC 1.0 §4 through TTML1 §3.1 and §4, IMSC 1.1 §4 through TTML2 §3.1 and §4).",
+      "standard": "IMSC1:1.0",
+      "title": "Ttml attribute value invalid"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the timed text Track File, in the essence, \"<body><div>\" is replaced with \"<body><div xml:space=\"keep\">\". This breaks IMSC1:1.1 §4 (ttml attribute value invalid), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.1:4/TtmlAttributeValueInvalid",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-1/ttml-attribute-value-invalid",
+      "rule": "The value of each attribute satisfies the type the edition declares for it: time expressions, lengths, colours, keywords, ID references and parameters (IMSC 1.0 §4 through TTML1 §3.1 and §4, IMSC 1.1 §4 through TTML2 §3.1 and §4).",
+      "standard": "IMSC1:1.1",
+      "title": "Ttml attribute value invalid"
+    },
+    {
+      "base": "presets/app2v2016-base",
+      "description": "The App #2 2016 base package with one change: in the timed text Track File, in the essence, \"<body><div>\" is replaced with \"<body><div xml:id=\"d1\"><metadata xml:id=\"d1\"/>\". This breaks IMSC1:1.0 §4 (ttml Id invalid), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.0:4/TtmlIdInvalid",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-0/ttml-id-invalid",
+      "rule": "Each xml:id is an NCName and no two elements have the same one, as the ID type of xml:id asks (IMSC 1.0 §4 through TTML1 §3.1, IMSC 1.1 §4 through TTML2 §3.1).",
+      "standard": "IMSC1:1.0",
+      "title": "Ttml ID invalid"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the timed text Track File, in the essence, \"<body><div>\" is replaced with \"<body><div xml:id=\"d1\"><metadata xml:id=\"d1\"/>\". This breaks IMSC1:1.1 §4 (ttml Id invalid), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.1:4/TtmlIdInvalid",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-1/ttml-id-invalid",
+      "rule": "Each xml:id is an NCName and no two elements have the same one, as the ID type of xml:id asks (IMSC 1.0 §4 through TTML1 §3.1, IMSC 1.1 §4 through TTML2 §3.1).",
+      "standard": "IMSC1:1.1",
+      "title": "Ttml ID invalid"
+    },
+    {
+      "base": "presets/app2v2016-base",
+      "description": "The App #2 2016 base package with one change: in the timed text Track File, in the essence, \"<body><div>\" is replaced with \"<body><div style=\"nowhere\">\". This breaks IMSC1:1.0 §4 (ttml reference invalid), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.0:4/TtmlReferenceInvalid",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-0/ttml-reference-invalid",
+      "rule": "Each IDREF of a style attribute names a style element inside styling, of a region attribute a region inside layout, of ttm:agent and of the agent of ttm:actor a ttm:agent in head, and chained style references do not loop (IMSC 1.0 §4 through TTML1 §3.1, IMSC 1.1 §4 through TTML2 §3.1, which also has the animate attribute).",
+      "standard": "IMSC1:1.0",
+      "title": "Ttml reference invalid"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the timed text Track File, in the essence, \"<body><div>\" is replaced with \"<body><div style=\"nowhere\">\". This breaks IMSC1:1.1 §4 (ttml reference invalid), reported as an error.",
+      "expected": {
+        "code": "IMSC1:1.1:4/TtmlReferenceInvalid",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/imsc1-1-1/ttml-reference-invalid",
+      "rule": "Each IDREF of a style attribute names a style element inside styling, of a region attribute a region inside layout, of ttm:agent and of the agent of ttm:actor a ttm:agent in head, and chained style references do not loop (IMSC 1.0 §4 through TTML1 §3.1, IMSC 1.1 §4 through TTML2 §3.1, which also has the animate attribute).",
+      "standard": "IMSC1:1.1",
+      "title": "Ttml reference invalid"
+    },
+    {
+      "base": "presets/app2v2016-base",
       "description": "The App #2 2016 base package with these changes: in the timed text Track File, in the essence, \"ttp:timeBase=\"media\"\" is replaced with \"ttp:timeBase=\"media\" xmlns:ittp=\"http://www.w3.org/ns/ttml/profile/imsc1#parameter\" ittp:progressivelyDecodable=\"true\"\"; in the essence, \"<span tts:color=\" is replaced with \"<span begin=\"0f\" tts:color=\". This breaks IMSC1:1.0 §6.7.2 (not progressively decodable), reported as an error.",
       "expected": {
         "code": "IMSC1:1.0:6.7.2/NotProgressivelyDecodable",

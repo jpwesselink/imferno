@@ -918,6 +918,13 @@ export declare const codes: {
     readonly RenderModelExceeded: "IMSC1/RenderModelExceeded";
     readonly RenderModelLaterStart: "IMSC1/RenderModelLaterStart";
     readonly TextCharacterNotRecommended: "IMSC1/TextCharacterNotRecommended";
+    readonly TtmlNamespaceError: "IMSC1/TtmlNamespaceError";
+    readonly TtmlAttributeNotAllowed: "IMSC1/TtmlAttributeNotAllowed";
+    readonly TtmlContentModelViolation: "IMSC1/TtmlContentModelViolation";
+    readonly TtmlAttributeMissing: "IMSC1/TtmlAttributeMissing";
+    readonly TtmlAttributeValueInvalid: "IMSC1/TtmlAttributeValueInvalid";
+    readonly TtmlIdInvalid: "IMSC1/TtmlIdInvalid";
+    readonly TtmlReferenceInvalid: "IMSC1/TtmlReferenceInvalid";
   };
   readonly XSD: {
     readonly ElementMissing: "XSD/ElementMissing";
@@ -959,6 +966,7 @@ export declare const codes: {
     readonly CodestreamNotChecked: "IMFERNO/CodestreamNotChecked";
     readonly IabFramesNotChecked: "IMFERNO/IabFramesNotChecked";
     readonly TimedTextTimingNotChecked: "IMFERNO/TimedTextTimingNotChecked";
+    readonly TimedTextDocumentNotChecked: "IMFERNO/TimedTextDocumentNotChecked";
     readonly EssenceContainersDetected: "IMFERNO/EssenceContainersDetected";
     readonly IoError: "IMFERNO/IoError";
     readonly UnreferencedAsset: "IMFERNO/UnreferencedAsset";

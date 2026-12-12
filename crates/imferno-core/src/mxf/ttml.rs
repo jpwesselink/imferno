@@ -36,6 +36,7 @@ use crate::mxf::audio_mca::{extract_all_fields, extract_field};
 use crate::mxf::ttml_imsc;
 use crate::mxf::ttml_model::{Model, ModelBuilder};
 use crate::mxf::ttml_timing;
+use crate::mxf::ttml_valid;
 
 const XML_NS: &str = "http://www.w3.org/XML/1998/namespace";
 const TTS_NS: &str = "http://www.w3.org/ns/ttml#styling";
@@ -228,6 +229,8 @@ struct Document {
     entities: BTreeSet<String>,
     /// The IMSC attribute checks, when the edition cites IMSC.
     imsc: Option<ttml_imsc::Scan>,
+    /// The TTML validity checks, when the edition cites IMSC.
+    valid: Option<ttml_valid::Validity>,
 }
 
 /// Why a document is not well-formed XML: the byte offset in the
@@ -236,13 +239,29 @@ struct Document {
 struct NotWellFormed {
     at: usize,
     what: String,
+    /// The reader stopped at a namespace declaration Namespaces in XML
+    /// does not allow (the reserved prefixes xml and xmlns): the document
+    /// may be well-formed XML 1.0, but it is not namespace-well-formed.
+    namespace: bool,
+    /// The reader stopped at one of its own limits (more namespace
+    /// declarations in scope than [`MAX_NAMESPACE_BINDINGS`], or elements
+    /// nested deeper than it counts): nothing is known to be wrong with
+    /// the document, it was just not read.
+    limit: bool,
 }
+
+/// The most namespace declarations in scope at once that the reader of a
+/// timed text document keeps; past it the document is not read (a reader
+/// limit, not a finding).
+const MAX_NAMESPACE_BINDINGS: usize = 4096;
 
 impl NotWellFormed {
     fn new(at: impl TryInto<usize>, what: impl Into<String>) -> Self {
         NotWellFormed {
             at: at.try_into().unwrap_or(usize::MAX),
             what: what.into(),
+            namespace: false,
+            limit: false,
         }
     }
 
@@ -286,14 +305,14 @@ fn name_start_char(c: char) -> bool {
 
 /// Whether `c` can follow the first character of an XML name (production
 /// [4a] NameChar).
-fn name_char(c: char) -> bool {
+pub(crate) fn name_char(c: char) -> bool {
     name_start_char(c)
         || matches!(c,
             '-' | '.' | '0'..='9' | '\u{B7}' | '\u{300}'..='\u{36F}' | '\u{203F}'..='\u{2040}')
 }
 
 /// Whether `name` is an XML name (production [5] Name).
-fn xml_name(name: &str) -> bool {
+pub(crate) fn xml_name(name: &str) -> bool {
     let mut chars = name.chars();
     chars.next().is_some_and(name_start_char) && chars.all(name_char)
 }
@@ -636,7 +655,7 @@ fn read_document(
     spec_ed: St2067_2Edition,
     scan: Option<ttml_imsc::Scan>,
 ) -> Result<Document, NotWellFormed> {
-    read_with(doc, spec_ed, scan, None)
+    read_with(doc, spec_ed, scan, None, true)
 }
 
 /// [`read_document`], and the document read into a [`Model`].
@@ -646,7 +665,7 @@ fn read_document_and_model<'a>(
     scan: Option<ttml_imsc::Scan>,
 ) -> Result<(Document, Model<'a>), NotWellFormed> {
     let mut b = ModelBuilder::new(doc);
-    let d = read_with(doc, spec_ed, scan, Some(&mut b))?;
+    let d = read_with(doc, spec_ed, scan, Some(&mut b), false)?;
     Ok((d, b.finish()))
 }
 
@@ -662,12 +681,14 @@ pub(crate) fn read_model<'a>(
 }
 
 /// [`read_document`], each element and text of the document also handed
-/// to `model` when given.
+/// to `model` when given; with `validate`, and an IMSC `scan`, also to the
+/// TTML validity checks of its edition ([`Document::valid`]).
 fn read_with<'a>(
     doc: &'a str,
     spec_ed: St2067_2Edition,
     scan: Option<ttml_imsc::Scan>,
     mut model: Option<&mut ModelBuilder<'a>>,
+    validate: bool,
 ) -> Result<Document, NotWellFormed> {
     use quick_xml::events::Event;
     use quick_xml::name::ResolveResult;
@@ -680,8 +701,16 @@ fn read_with<'a>(
     }
     let mut reader = quick_xml::NsReader::from_str(doc);
     reader.config_mut().check_comments = true;
+    reader
+        .resolver_mut()
+        .set_max_namespace_bindings(MAX_NAMESPACE_BINDINGS);
+    let valid = scan
+        .as_ref()
+        .filter(|_| validate)
+        .map(|s| ttml_valid::Validity::new(s.edition()));
     let mut out = Document {
         imsc: scan,
+        valid,
         ..Document::default()
     };
     let mut doctype = Doctype::default();
@@ -696,6 +725,27 @@ fn read_with<'a>(
         let before = reader.buffer_position();
         let (element_ns, event) = match reader.read_resolved_event() {
             Ok(read) => read,
+            Err(quick_xml::Error::Namespace(e)) => {
+                use quick_xml::name::NamespaceError as N;
+                // At the start tag that declares it.
+                let mut why = NotWellFormed::new(before, e.to_string());
+                match e {
+                    N::InvalidXmlPrefixBind(_)
+                    | N::InvalidXmlnsPrefixBind(_)
+                    | N::InvalidPrefixForXml(_)
+                    | N::InvalidPrefixForXmlns(_) => why.namespace = true,
+                    N::TooManyBindings(n) => {
+                        why.limit = true;
+                        why.what = format!("more than {n} namespace declarations in scope");
+                    }
+                    N::TooDeeplyNested(n) => {
+                        why.limit = true;
+                        why.what = format!("elements nested more than {n} levels deep");
+                    }
+                    N::UnknownPrefix(_) => {}
+                }
+                return Err(why);
+            }
             Err(e) => {
                 let what = e.to_string();
                 return Err(NotWellFormed::new(reader.error_position(), what));
@@ -703,6 +753,13 @@ fn read_with<'a>(
         };
         let here = |what: &str| NotWellFormed::new(before, what);
         let in_tt = matches!(&element_ns, ResolveResult::Bound(n) if n.as_ref() == TT_NS);
+        // The namespace of the element for the validity checks; `None` for
+        // a prefix that is not declared.
+        let valid_ns: Option<String> = match &element_ns {
+            ResolveResult::Bound(n) => Some(n.as_ref().to_owned()),
+            ResolveResult::Unbound => Some(String::new()),
+            ResolveResult::Unknown(_) => None,
+        };
         let model_ns = model.as_mut().map(|m| {
             m.intern(match &element_ns {
                 ResolveResult::Bound(n) => n.as_ref(),
@@ -761,6 +818,12 @@ fn read_with<'a>(
                     return Err(here("a reference outside the root element"));
                 }
                 entity_reference(r, &doctype, &mut out.entities).map_err(|w| here(&w))?;
+                if let Some(v) = out.valid.as_mut() {
+                    v.text(
+                        before as usize,
+                        !matches!(r.resolve_char_ref(), Ok(Some(c)) if xml_space(c)),
+                    );
+                }
                 if let Some(m) = model.as_mut() {
                     let shows = ttml_timing::reference_shows(r);
                     match r.resolve_char_ref() {
@@ -805,6 +868,12 @@ fn read_with<'a>(
                 if let Some(m) = model.as_mut() {
                     m.text(before as usize, c, ttml_timing::text_shows(c));
                 }
+                if let Some(v) = out.valid.as_mut() {
+                    v.text(
+                        before as usize,
+                        !AsRef::<str>::as_ref(c).chars().all(xml_space),
+                    );
+                }
                 if let Some(scan) = out.imsc.as_mut() {
                     if !AsRef::<str>::as_ref(c).chars().all(xml_space) {
                         scan.text();
@@ -842,17 +911,30 @@ fn read_with<'a>(
                 // (namespace, local name, value) of each attribute, for the
                 // IMSC attribute checks.
                 let mut scanned: Vec<(String, String, String)> = Vec::new();
+                // (qualified name, namespace or `None` for a prefix not
+                // declared, local name, value) of each attribute, for the
+                // validity checks.
+                let mut checked: Vec<(String, Option<String>, String, Option<String>)> = Vec::new();
                 for a in e.attributes() {
                     let a = a.map_err(|err| here(&format!("a malformed attribute: {err}")))?;
                     attribute_references(&a.value, &doctype, &mut out.entities)
                         .map_err(|w| here(&w))?;
-                    let (ns, alocal) = reader.resolver().resolve_attribute(a.key);
-                    let ns = match ns {
+                    let (resolved, alocal) = reader.resolver().resolve_attribute(a.key);
+                    let undeclared = matches!(resolved, ResolveResult::Unknown(_));
+                    let ns = match resolved {
                         ResolveResult::Bound(n) => n.as_ref().to_string(),
                         _ => String::new(),
                     };
                     let alocal = alocal.as_ref().to_string();
                     let normalized = a.normalized_value(quick_xml::XmlVersion::Implicit1_0);
+                    if out.valid.is_some() {
+                        checked.push((
+                            a.key.as_ref().to_string(),
+                            (!undeclared).then(|| ns.clone()),
+                            alocal.clone(),
+                            normalized.as_deref().ok().map(str::to_string),
+                        ));
+                    }
                     let prefixed = a.key.prefix().is_some();
                     if let Some(m) = model.as_mut() {
                         m.attr(
@@ -955,6 +1037,24 @@ fn read_with<'a>(
                         .collect();
                     scan.start(before as usize, &element_ns, &local, &attrs, !is_start);
                 }
+                if let Some(v) = out.valid.as_mut() {
+                    let attrs: Vec<ttml_valid::VAttr> = checked
+                        .iter()
+                        .map(|(qname, ns, local, value)| ttml_valid::VAttr {
+                            qname,
+                            ns: ns.as_deref(),
+                            local,
+                            value: value.as_deref(),
+                        })
+                        .collect();
+                    let ename = e.name();
+                    let el = ttml_valid::VElement {
+                        qname: ename.as_ref(),
+                        ns: valid_ns.as_deref(),
+                        local: &local,
+                    };
+                    v.start(before as usize, &el, &attrs, !is_start);
+                }
                 if is_start {
                     in_resource_id = local == "TimedTextResourceID"
                         && path.len() == 3
@@ -969,6 +1069,12 @@ fn read_with<'a>(
             Event::Text(t) => {
                 if let Some(m) = model.as_mut() {
                     m.text(before as usize, &t, ttml_timing::text_shows(&t));
+                }
+                if let Some(v) = out.valid.as_mut() {
+                    v.text(
+                        before as usize,
+                        !AsRef::<str>::as_ref(&t).chars().all(xml_space),
+                    );
                 }
                 if in_resource_id {
                     text.push_str(&t);
@@ -999,6 +1105,9 @@ fn read_with<'a>(
                 lang_stack.pop();
                 if let Some(scan) = out.imsc.as_mut() {
                     scan.end();
+                }
+                if let Some(v) = out.valid.as_mut() {
+                    v.end();
                 }
             }
             Event::Eof => {
@@ -1154,11 +1263,36 @@ impl<'a> TimedTextDocument<'a> {
         let text = t.strip_prefix('\u{feff}').unwrap_or(t);
         let mut d = match read {
             Ok(read) => read,
+            Err(why) if why.limit => {
+                // Not a finding: the reader did not get to the end.
+                if timed_text {
+                    issues.push(on_file(
+                        ValidationIssue::from_rule(
+                            &crate::catalogue::imferno::TimedTextDocumentNotChecked,
+                            crate::catalogue::imferno::ImfernoEdition::Current,
+                            "Skipped the checks of the timed text document of this track file: it passes a limit of imferno's XML reader.",
+                        )
+                        .with_detail(format!(
+                            "MXF {file}: {}: {}; not checked: the well-formedness, TTML and IMSC rules, languages, resource ID, images and fonts of the document",
+                            why.place(text),
+                            why.what
+                        )),
+                    ));
+                }
+                return (None, issues);
+            }
             Err(why) => {
                 if timed_text {
                     // IMSC 1.0 §4 / 1.1 §7.1; 2013 §5.4.2 (SMPTE-TT).
                     let message = "The timed text document of this track file is not well-formed XML, so the other checks of the document could not run.";
                     let issue = match imsc {
+                        // A namespace declaration Namespaces in XML does
+                        // not allow stops the reader as well.
+                        Some(ed) if why.namespace => ValidationIssue::from_rule(
+                            &imsc1::TtmlNamespaceError,
+                            ed,
+                            "The timed text document declares a reserved XML namespace prefix wrongly, so the other checks of the document could not run.",
+                        ),
                         Some(ed) => {
                             ValidationIssue::from_rule(&imsc1::DocumentNotWellFormed, ed, message)
                         }
@@ -1569,6 +1703,15 @@ fn document_issues(
         );
     }
 
+    // IMSC 1.0 §4 / 1.1 §4: a valid TTML1 / TTML2 Document Instance.
+    if let (Some(ed), Some(valid)) = (imsc, d.valid.take()) {
+        issues.extend(
+            finding_issues(valid.finish(), ed, text, &file.to_string())
+                .into_iter()
+                .map(on_file),
+        );
+    }
+
     // IMSC 1.0 / 1.1: attribute values, lengths, region extents, the image
     // vocabulary each profile leaves out, and timing.
     let mut sizes = Vec::new();
@@ -1652,12 +1795,23 @@ fn imsc_findings(
 ) -> (Vec<ValidationIssue>, Vec<ttml_imsc::ImageSize>) {
     let size = |uri: &str| image_sizes.get(&type5(&NAMESPACE_URL, uri)).copied();
     let (findings, images) = scan.finish_with(doc, tree, &size);
+    (finding_issues(findings, ed, doc, file), images)
+}
+
+/// The issues of `findings` of IMSC edition `ed`, each naming its places in
+/// `doc` by line and column.
+fn finding_issues(
+    findings: Vec<ttml_imsc::Finding>,
+    ed: imsc1::Imsc1Edition,
+    doc: &str,
+    file: &str,
+) -> Vec<ValidationIssue> {
     let offsets: Vec<usize> = findings
         .iter()
         .flat_map(|f| f.places.iter().map(|(at, _)| *at))
         .collect();
     let places = ttml_imsc::line_columns(doc, &offsets);
-    let issues = findings
+    findings
         .into_iter()
         .filter(|f| f.rule.in_edition(ed))
         .map(|f| {
@@ -1682,8 +1836,7 @@ fn imsc_findings(
             ValidationIssue::from_rule(f.rule, ed, f.message)
                 .with_detail(format!("MXF {file}: {}{more}", shown.join("; ")))
         })
-        .collect();
-    (issues, images)
+        .collect()
 }
 
 /// The start tag at byte offset `at` of `doc`, at most 80 characters.
@@ -2450,7 +2603,17 @@ mod tests {
         )
     }
 
+    /// The codes of a document, but those of the TTML validity rules: the
+    /// documents of the tests of other rules are not all valid TTML (a p
+    /// directly in body, for one). [`all_codes`] keeps them.
     fn codes(doc: &str, regxml: &str, ed: St2067_2Edition) -> Vec<String> {
+        all_codes(doc, regxml, ed)
+            .into_iter()
+            .filter(|c| !c.contains("/Ttml"))
+            .collect()
+    }
+
+    fn all_codes(doc: &str, regxml: &str, ed: St2067_2Edition) -> Vec<String> {
         check_timed_text_document(doc.as_bytes(), regxml, Path::new("/tt.mxf"), ed)
             .into_iter()
             .map(|i| i.code)
@@ -2474,10 +2637,10 @@ mod tests {
         let d = doc(
             "en",
             Some(RID),
-            r#"<div smpte:backgroundImage="a.png"/><p tts:fontFamily="Arial, proportionalSansSerif">x</p>"#,
+            r#"<div smpte:backgroundImage="a.png"/><div><p tts:fontFamily="Arial, proportionalSansSerif">x</p></div>"#,
         );
         for ed in ALL {
-            assert!(codes(&d, &x, ed).is_empty(), "{ed:?}");
+            assert!(all_codes(&d, &x, ed).is_empty(), "{ed:?}");
         }
     }
 
@@ -2576,6 +2739,7 @@ mod tests {
             check_timed_text_document(d.as_bytes(), &regxml(tags, &[]), Path::new("/tt.mxf"), ed)
                 .into_iter()
                 .map(|i| (i.code, i.severity))
+                .filter(|(c, _)| !c.contains("/Ttml"))
                 .collect()
         };
         let w = Severity::Warning;

@@ -1,0 +1,26 @@
+format = 7
+name = "ttml-id-invalid"
+case = "mutations/imsc1-1-0/ttml-id-invalid"
+seed = 2
+description = 'The App #2 2016 base package with one change: in the timed text Track File, in the essence, "<body><div>" is replaced with "<body><div xml:id="d1"><metadata xml:id="d1"/>". This breaks IMSC1:1.0 §4 (ttml Id invalid), reported as an error.'
+expect = "IMSC1:1.0:4/TtmlIdInvalid Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2016"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/timed-text/essence"
+value = 'replace:<body><div>=><body><div xml:id="d1"><metadata xml:id="d1"/>'

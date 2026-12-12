@@ -8,9 +8,11 @@
 //! imferno checks, so they are not listed.
 //!
 //! The IMSC rules (well-formedness, entities, the images a document
-//! references, the values and units of attributes as written, the image
-//! vocabulary each profile leaves out, and which content is timed) and the
-//! ST 2067-2 rules on the timed text document check what this list names. Requirements on
+//! references, the values and units of attributes as written, the
+//! vocabulary each profile leaves out, the image element, text
+//! alternatives, the document's own profile signalling, progressive
+//! decodability, and which content is timed) and the ST 2067-2 rules on the
+//! timed text document check what this list names. Requirements on
 //! presentation and transformation processors, and the Hypothetical Render
 //! Model's own definitions, are not applicable; what a document must hold
 //! or leave out is a file requirement. IMSC writes its keywords in capitals
@@ -31,27 +33,29 @@ const ISD: &str = "needs the intermediate synchronic documents worked out from t
 const LAYOUT: &str = "the units of tts:extent and tts:origin are read, but they are not resolved into region areas and compared with the root container";
 /// What an application delivers alongside a document.
 const DELIVERY: &str = "a requirement on what an application delivers and how it links the documents, which the application chooses; not on what a document holds";
-/// Profile signalling.
-const SIGNAL: &str = "how the document signals its own profile is not read; ST 2067-2 checks the profile designator in the Timed Text Descriptor";
+/// Profile signalling, as far as it is read.
+const SIGNAL: &str = "read when the Timed Text Descriptor names an IMSC profile designator, which is taken as the profile the document conforms to; a claim of EBU-TT-D (ebuttm:conformsToStandard) or SDP-US (a ttp:profile element) is taken as made, the document is not checked against EBU-TT-D or SDP-US";
 /// Computed style values.
 const COMPUTED: &str = "needs computed style values, which imferno does not work out";
-/// Image elements and their metadata.
-const IMAGE: &str = "the image element and the metadata of div elements are not read";
+/// Text alternatives, as far as they are read.
+const ALT: &str = "checked when the Timed Text Descriptor names the Image Profile designator; whether the text is a text alternative of the image is for a person to judge";
 /// The Hypothetical Render Model.
 const HRM: &str = "defines the Hypothetical Render Model; what it asks of documents is the requirement that the model runs without error (1.0 §6.10, 1.1 §7.10)";
 /// Compatibility with IMSC 1.0.1.
 const COMPAT: &str =
     "whether compatibility with IMSC 1.0.1 processors is wanted is not recorded in the files";
-/// A prohibited feature whose vocabulary is not read.
-const FEATURE: &str = "the attributes, elements and values of this feature are not read";
+/// A prohibited feature of an inline area, as far as it is read.
+const INLINE: &str = "checked when the Timed Text Descriptor names the Image Profile designator, on a span element (which the profile leaves out as well); a style that reaches a span through a referenced or inherited style is not resolved";
+/// #bidi, as far as it is read.
+const BIDI: &str = "checked when the Timed Text Descriptor names the Image Profile designator, as tts:direction and tts:unicodeBidi; tts:writingMode with a horizontal value is #writingMode-horizontal, which the profile permits, and is not read as #bidi";
 /// The TTML2 features IMSC 1.1 does not list.
 const PROHIBITED_1_1: &str = "checked for ttp:clockMode, ttp:dropMode, ttp:markerMode, ttp:pixelAspectRatio, ttp:subFrameRate, a ttp:timeBase other than media, #fontSize-anamorphic (a tts:fontSize of two lengths) and #textOutline-blurred (a tts:textOutline with a blur radius); the other TTML2 features the table leaves out are not";
 /// Rows of one profile, checked when the descriptor names it.
-const TEXT_PROFILE: &str = "checked when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling is not read";
-const IMAGE_PROFILE: &str = "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling is not read";
+const TEXT_PROFILE: &str = "checked when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling does not choose the profile";
+const IMAGE_PROFILE: &str = "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling does not choose the profile";
 /// #fontSize-anamorphic and #textOutline-blurred, as far as they are read.
-const ANAMORPHIC: &str = "a tts:fontSize of two lengths, equal or not, is reported when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling is not read";
-const BLURRED: &str = "a tts:textOutline with a blur radius, zero included, is reported when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling is not read";
+const ANAMORPHIC: &str = "a tts:fontSize of two lengths, equal or not, is reported when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling does not choose the profile";
+const BLURRED: &str = "a tts:textOutline with a blur radius, zero included, is reported when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling does not choose the profile";
 /// Timed content, as far as it is read.
 const TIMED: &str = "the timing attributes on each content element and its ancestors are read; text nodes of white space only are not counted as text, and begin and end may come from different ancestors";
 
@@ -87,13 +91,13 @@ pub(crate) static ENTRIES: &[Entry] = &[
     na(&["", "7.7"], Shall, "The root container region maps to a centred area of its display aspect ratio inside each frame", READERS),
     c(&["6.7.2", "7.8.2"], Shall, "ittp:progressivelyDecodable is true or false", &["ProgressivelyDecodableInvalid"]),
     na(&["6.7.2", "7.8.2"], Shall, "An absent ittp:progressivelyDecodable counts as false", DEF),
-    nc(&["6.7.2", "7.8.2"], Shall, "A document marked progressively decodable is one", "the four conditions (no timing in head, paragraphs in time order, no timing below p, no forward references) are not checked"),
+    part(&["6.7.2", "7.8.2"], Shall, "A document marked progressively decodable is one", "no timing in head, no timing below p and no references to elements further on are checked (at most 65536 xml:id values and unresolved references kept); not checked: that the intermediate synchronic documents start in the order of their p elements, as imferno does not build them", &["NotProgressivelyDecodable"]),
     na(&["6.7.3", "7.8.3"], ShallNot, "With displayForcedOnlyMode true, content whose itts:forcedDisplay is false is not shown", READERS),
     c(&["6.7.3", "7.8.3"], Shall, "itts:forcedDisplay takes the value true or false", &["ForcedDisplayInvalid"]),
     na(&["6.7.3", "7.8.3"], Shall, "Presentation processors accept a displayForcedOnlyMode parameter", READERS),
     na(&["6.7.3", "7.8.3"], Shall, "An unset displayForcedOnlyMode counts as false", READERS),
-    nc(&["6.7.4", "7.8.4"], Shall, "ittm:altText holds text only, with xml:id, xml:lang, xml:space and foreign attributes", "ittm:altText elements are not read"),
-    nc(&["6.7.4", "7.8.4"], Shall, "ittm:altText is a child of a metadata element", "ittm:altText elements are not read"),
+    c(&["6.7.4", "7.8.4"], Shall, "ittm:altText holds text only, with xml:id, xml:lang, xml:space and foreign attributes", &["AltTextInvalid"]),
+    c(&["6.7.4", "7.8.4"], Shall, "ittm:altText is a child of a metadata element", &["AltTextInvalid"]),
     c(&["", "7.8.5"], Shall, "ittp:activeArea is four percentages from 0 to 100", &["ActiveAreaInvalid"]),
     na(&["", "7.8.5"], Shall, "The origin of the active area follows from its offsets and size", DEF),
     na(&["", "7.8.5"], Shall, "Without ittp:activeArea the active area is the root container region", DEF),
@@ -104,14 +108,14 @@ pub(crate) static ENTRIES: &[Entry] = &[
     nc(&["6.8.2", "7.12.1.2"], ShallNot, "No two presented regions of an intermediate synchronic document overlap", ISD),
     nc(&["6.8.3", "7.12.1.3"], ShallNot, "An intermediate synchronic document presents at most 4 regions", ISD),
     // Profile signalling
-    nc(&["6.9", ""], Should, "ttp:profile on tt names the designator of the profile the document conforms to", SIGNAL),
-    nc(&["6.9", ""], ShouldNot, "The ttp:profile element is absent", SIGNAL),
-    nc(&["6.9", ""], ShouldNot, "A document that also conforms to EBU-TT-D has neither a ttp:profile attribute nor element", SIGNAL),
-    nc(&["6.9", ""], Should, "Such a document gives the IMSC1 designator and the EBU-TT-D URI each in an ebuttm:conformsToStandard element", SIGNAL),
-    nc(&["6.9", ""], ShouldNot, "A document that also conforms to SDP-US has no ttp:profile attribute", SIGNAL),
-    nc(&["6.9", ""], ShallNot, "ttp:profile and ebuttm:conformsToStandard do not claim both the Image and the Text Profile", SIGNAL),
-    nc(&["", "7.9.1"], Should, "ttp:contentProfiles on tt names exactly one of the Text and Image Profile designators", SIGNAL),
-    nc(&["", "7.9.2"], Shall, "ebuttm:conformsToStandard uses the designators of this specification to claim its profiles", SIGNAL),
+    part(&["6.9", ""], Should, "ttp:profile on tt names the designator of the profile the document conforms to", SIGNAL, &["ProfileSignalling"]),
+    part(&["6.9", ""], ShouldNot, "The ttp:profile element is absent", SIGNAL, &["ProfileSignalling"]),
+    part(&["6.9", ""], ShouldNot, "A document that also conforms to EBU-TT-D has neither a ttp:profile attribute nor element", SIGNAL, &["ProfileSignalling"]),
+    part(&["6.9", ""], Should, "Such a document gives the IMSC1 designator and the EBU-TT-D URI each in an ebuttm:conformsToStandard element", SIGNAL, &["ProfileSignalling"]),
+    part(&["6.9", ""], ShouldNot, "A document that also conforms to SDP-US has no ttp:profile attribute", SIGNAL, &["ProfileSignalling"]),
+    c(&["6.9", ""], ShallNot, "ttp:profile and ebuttm:conformsToStandard do not claim both the Image and the Text Profile", &["ProfileSignalBothProfiles"]),
+    part(&["", "7.9.1"], Should, "ttp:contentProfiles on tt names exactly one of the Text and Image Profile designators", "a ttp:contentProfiles that is present, as a list or inside all( ), is checked when the Timed Text Descriptor names an IMSC profile designator; a document without one is not reported, as the Notes of the clause leave it out of documents also meant for profiles that prohibit it or that build on TTML1, which the files do not record", &["ProfileSignalling"]),
+    nc(&["", "7.9.2"], Shall, "ebuttm:conformsToStandard uses the designators of this specification to claim its profiles", "which profile a document means to claim with an ebuttm:conformsToStandard cannot be told from the value alone, so ebuttm:conformsToStandard is not read under IMSC 1.1; ProfileSignalling reads only the ttp:contentProfiles of 7.9.1"),
     // Hypothetical Render Model, style resolution
     nc(&["6.10", "7.10"], Shall, "The Hypothetical Render Model runs over the document's intermediate synchronic documents without error", "imferno does not implement the Hypothetical Render Model"),
     na(&["", "7.11"], Shall, "ebutts:linePadding and ebutts:multiRowAlign go through the TTML2 style resolution", READERS),
@@ -124,9 +128,9 @@ pub(crate) static ENTRIES: &[Entry] = &[
     c(&["6.11", ""], Should, "All time expressions use one syntax, clock time or offset time", &["MixedTimeExpressions"]),
     part(&["6.11", ""], Should, "Content with text, br or a background image has begin and end on itself or an ancestor", TIMED, &["ContentNotTimed"]),
     part(&["", "7.12.13"], Should, "Content with text, br or a background image has begin, and end or dur, on itself or an ancestor", TIMED, &["ContentNotTimed"]),
-    nc(&["", "7.12.2"], ShallNot, "No altText named metadata item when an ittm:altText element is present", "metadata items and ittm:altText elements are not read"),
+    c(&["", "7.12.2"], ShallNot, "No altText named metadata item when an ittm:altText element is present", &["AltTextWithAltTextItem"]),
     nm(&["", "7.12.3"], ShouldNot, "ittm:altText is used only for compatibility with IMSC 1.0.1 processors", COMPAT),
-    nc(&["", "7.12.3"], ShallNot, "No ittm:altText element when an altText named metadata item is present", "metadata items and ittm:altText elements are not read"),
+    c(&["", "7.12.3"], ShallNot, "No ittm:altText element when an altText named metadata item is present", &["AltTextWithAltTextItem"]),
     nm(&["", "7.12.4"], ShouldNot, "ittp:aspectRatio is used only for compatibility with IMSC 1.0.1 processors", COMPAT),
     c(&["", "7.12.4"], ShallNot, "No ittp:aspectRatio when a ttp:displayAspectRatio is present", &["AspectRatioWithDisplayAspectRatio"]),
     c(&["", "7.12.5"], ShallNot, "No ttp:displayAspectRatio when an ittp:aspectRatio is present", &["AspectRatioWithDisplayAspectRatio"]),
@@ -157,68 +161,68 @@ pub(crate) static ENTRIES: &[Entry] = &[
     part(&["", "6"], ShallNot, "A Text Profile document does not use #image", TEXT_PROFILE, &["TextProfileImage"]),
     part(&["", "6"], ShallNot, "A Text Profile document does not use #image-png", TEXT_PROFILE, &["TextProfileImage"]),
     part(&["", "6"], ShallNot, "A Text Profile document does not use #visibility-image", TEXT_PROFILE, &["TextProfileImage"]),
-    nc(&["8.4", "6"], ShallNot, "An Image Profile document does not use #backgroundColor-inline", FEATURE),
-    nc(&["", "6"], ShallNot, "An Image Profile document does not use #bidi", FEATURE),
-    nc(&["", "6"], ShallNot, "An Image Profile document does not use #bidi-version-2", FEATURE),
-    nc(&["8.4", "6"], ShallNot, "An Image Profile document does not use #color", FEATURE),
-    nc(&["8.4", "6"], ShallNot, "An Image Profile document does not use #direction", FEATURE),
-    nc(&["8.4", "6"], ShallNot, "An Image Profile document does not use #displayAlign", FEATURE),
-    nc(&["", "6"], ShallNot, "An Image Profile document does not use #displayAlign-region", FEATURE),
-    nc(&["", "6"], ShallNot, "An Image Profile document does not use #displayAlign-relative", FEATURE),
-    nc(&["", "6"], ShallNot, "An Image Profile document does not use #displayAlign-version-2", FEATURE),
-    nc(&["", "6"], ShallNot, "An Image Profile document does not use #fillLineGap", FEATURE),
-    nc(&["8.4", "6"], ShallNot, "An Image Profile document does not use #fontFamily", FEATURE),
-    nc(&["8.4", "6"], ShallNot, "An Image Profile document does not use #fontFamily-generic", FEATURE),
-    nc(&["8.4", "6"], ShallNot, "An Image Profile document does not use #fontFamily-non-generic", FEATURE),
-    nc(&["8.4", "6"], ShallNot, "An Image Profile document does not use #fontSize", FEATURE),
-    nc(&["8.4", ""], ShallNot, "An Image Profile document does not use #fontSize-anamorphic", FEATURE),
-    nc(&["8.4", "6"], ShallNot, "An Image Profile document does not use #fontSize-isomorphic", FEATURE),
-    nc(&["8.4", "6"], ShallNot, "An Image Profile document does not use #fontStyle", FEATURE),
-    nc(&["8.4", "6"], ShallNot, "An Image Profile document does not use #fontStyle-italic", FEATURE),
-    nc(&["8.4", "6"], ShallNot, "An Image Profile document does not use #fontStyle-oblique", FEATURE),
-    nc(&["8.4", "6"], ShallNot, "An Image Profile document does not use #fontWeight", FEATURE),
-    nc(&["8.4", "6"], ShallNot, "An Image Profile document does not use #fontWeight-bold", FEATURE),
-    nc(&["", "6"], ShallNot, "An Image Profile document does not use #initial", FEATURE),
-    nc(&["8.4", "6"], ShallNot, "An Image Profile document does not use #length-em", FEATURE),
-    nc(&["", "6"], ShallNot, "An Image Profile document does not use #length-root-container-relative", FEATURE),
-    nc(&["8.4", "6"], ShallNot, "An Image Profile document does not use #lineHeight", FEATURE),
+    part(&["8.4", "6"], ShallNot, "An Image Profile document does not use #backgroundColor-inline", INLINE, &["ImageProfileProhibitedFeature"]),
+    part(&["", "6"], ShallNot, "An Image Profile document does not use #bidi", BIDI, &["ImageProfileProhibitedFeature"]),
+    part(&["", "6"], ShallNot, "An Image Profile document does not use #bidi-version-2", BIDI, &["ImageProfileProhibitedFeature"]),
+    part(&["8.4", "6"], ShallNot, "An Image Profile document does not use #color", IMAGE_PROFILE, &["ImageProfileProhibitedFeature"]),
+    part(&["8.4", "6"], ShallNot, "An Image Profile document does not use #direction", IMAGE_PROFILE, &["ImageProfileProhibitedFeature"]),
+    part(&["8.4", "6"], ShallNot, "An Image Profile document does not use #displayAlign", IMAGE_PROFILE, &["ImageProfileProhibitedFeature"]),
+    part(&["", "6"], ShallNot, "An Image Profile document does not use #displayAlign-region", IMAGE_PROFILE, &["ImageProfileProhibitedFeature"]),
+    part(&["", "6"], ShallNot, "An Image Profile document does not use #displayAlign-relative", IMAGE_PROFILE, &["ImageProfileProhibitedFeature"]),
+    part(&["", "6"], ShallNot, "An Image Profile document does not use #displayAlign-version-2", IMAGE_PROFILE, &["ImageProfileProhibitedFeature"]),
+    part(&["", "6"], ShallNot, "An Image Profile document does not use #fillLineGap", IMAGE_PROFILE, &["ImageProfileProhibitedFeature"]),
+    part(&["8.4", "6"], ShallNot, "An Image Profile document does not use #fontFamily", IMAGE_PROFILE, &["ImageProfileProhibitedFeature"]),
+    part(&["8.4", "6"], ShallNot, "An Image Profile document does not use #fontFamily-generic", IMAGE_PROFILE, &["ImageProfileProhibitedFeature"]),
+    part(&["8.4", "6"], ShallNot, "An Image Profile document does not use #fontFamily-non-generic", IMAGE_PROFILE, &["ImageProfileProhibitedFeature"]),
+    part(&["8.4", "6"], ShallNot, "An Image Profile document does not use #fontSize", IMAGE_PROFILE, &["ImageProfileProhibitedFeature", "AnamorphicFontSize"]),
+    part(&["8.4", ""], ShallNot, "An Image Profile document does not use #fontSize-anamorphic", IMAGE_PROFILE, &["ImageProfileProhibitedFeature"]),
+    part(&["8.4", "6"], ShallNot, "An Image Profile document does not use #fontSize-isomorphic", IMAGE_PROFILE, &["ImageProfileProhibitedFeature"]),
+    part(&["8.4", "6"], ShallNot, "An Image Profile document does not use #fontStyle", IMAGE_PROFILE, &["ImageProfileProhibitedFeature"]),
+    part(&["8.4", "6"], ShallNot, "An Image Profile document does not use #fontStyle-italic", IMAGE_PROFILE, &["ImageProfileProhibitedFeature"]),
+    part(&["8.4", "6"], ShallNot, "An Image Profile document does not use #fontStyle-oblique", IMAGE_PROFILE, &["ImageProfileProhibitedFeature"]),
+    part(&["8.4", "6"], ShallNot, "An Image Profile document does not use #fontWeight", IMAGE_PROFILE, &["ImageProfileProhibitedFeature"]),
+    part(&["8.4", "6"], ShallNot, "An Image Profile document does not use #fontWeight-bold", IMAGE_PROFILE, &["ImageProfileProhibitedFeature"]),
+    part(&["", "6"], ShallNot, "An Image Profile document does not use #initial", IMAGE_PROFILE, &["ImageProfileProhibitedFeature"]),
+    part(&["8.4", "6"], ShallNot, "An Image Profile document does not use #length-em", IMAGE_PROFILE, &["ImageProfileProhibitedFeature"]),
+    part(&["", "6"], ShallNot, "An Image Profile document does not use #length-root-container-relative", IMAGE_PROFILE, &["ImageProfileProhibitedFeature"]),
+    part(&["8.4", "6"], ShallNot, "An Image Profile document does not use #lineHeight", IMAGE_PROFILE, &["ImageProfileProhibitedFeature"]),
     part(&["8.4", "6"], ShallNot, "An Image Profile document does not use #nested-div", IMAGE_PROFILE, &["ImageProfileNestedDiv"]),
     part(&["8.4", "6"], ShallNot, "An Image Profile document does not use #nested-span", "a span is reported when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling is not read", &["ST2067-2/TimedTextImscImageProfileText"]),
-    nc(&["8.4", "6"], ShallNot, "An Image Profile document does not use #padding", FEATURE),
-    nc(&["8.4", "6"], ShallNot, "An Image Profile document does not use #padding-1", FEATURE),
-    nc(&["8.4", "6"], ShallNot, "An Image Profile document does not use #padding-2", FEATURE),
-    nc(&["8.4", "6"], ShallNot, "An Image Profile document does not use #padding-3", FEATURE),
-    nc(&["8.4", "6"], ShallNot, "An Image Profile document does not use #padding-4", FEATURE),
-    nc(&["", "6"], ShallNot, "An Image Profile document does not use #padding-region", FEATURE),
-    nc(&["", "6"], ShallNot, "An Image Profile document does not use #padding-version-2", FEATURE),
-    nc(&["", "6"], ShallNot, "An Image Profile document does not use #position", FEATURE),
-    nc(&["", "6"], ShallNot, "An Image Profile document does not use #ruby", FEATURE),
-    nc(&["", "6"], ShallNot, "An Image Profile document does not use #ruby-full", FEATURE),
-    nc(&["", "6"], ShallNot, "An Image Profile document does not use #rubyAlign", FEATURE),
-    nc(&["", "6"], ShallNot, "An Image Profile document does not use #rubyAlign-minimal", FEATURE),
-    nc(&["", "6"], ShallNot, "An Image Profile document does not use #rubyPosition", FEATURE),
-    nc(&["", "6"], ShallNot, "An Image Profile document does not use #rubyReserve", FEATURE),
-    nc(&["", "6"], ShallNot, "An Image Profile document does not use #shear", FEATURE),
-    nc(&["8.4", "6"], ShallNot, "An Image Profile document does not use #textAlign", FEATURE),
-    nc(&["8.4", "6"], ShallNot, "An Image Profile document does not use #textAlign-absolute", FEATURE),
-    nc(&["8.4", "6"], ShallNot, "An Image Profile document does not use #textAlign-relative", FEATURE),
-    nc(&["", "6"], ShallNot, "An Image Profile document does not use #textAlign-version-2", FEATURE),
-    nc(&["", "6"], ShallNot, "An Image Profile document does not use #textCombine", FEATURE),
-    nc(&["8.4", "6"], ShallNot, "An Image Profile document does not use #textDecoration", FEATURE),
-    nc(&["8.4", "6"], ShallNot, "An Image Profile document does not use #textDecoration-over", FEATURE),
-    nc(&["8.4", "6"], ShallNot, "An Image Profile document does not use #textDecoration-through", FEATURE),
-    nc(&["8.4", "6"], ShallNot, "An Image Profile document does not use #textDecoration-under", FEATURE),
-    nc(&["", "6"], ShallNot, "An Image Profile document does not use #textEmphasis", FEATURE),
-    nc(&["", "6"], ShallNot, "An Image Profile document does not use #textEmphasis-minimal", FEATURE),
-    nc(&["8.4", "6"], ShallNot, "An Image Profile document does not use #textOutline", FEATURE),
-    nc(&["8.4", ""], ShallNot, "An Image Profile document does not use #textOutline-blurred", FEATURE),
-    nc(&["8.4", "6"], ShallNot, "An Image Profile document does not use #textOutline-unblurred", FEATURE),
-    nc(&["", "6"], ShallNot, "An Image Profile document does not use #textShadow", FEATURE),
-    nc(&["8.4", "6"], ShallNot, "An Image Profile document does not use #unicodeBidi", FEATURE),
-    nc(&["", "6"], ShallNot, "An Image Profile document does not use #unicodeBidi-version-2", FEATURE),
-    nc(&["8.4", "6"], ShallNot, "An Image Profile document does not use #visibility-inline", FEATURE),
-    nc(&["8.4", "6"], ShallNot, "An Image Profile document does not use #wrapOption", FEATURE),
-    nc(&["8.4", "6"], ShallNot, "An Image Profile document does not use #writingMode-vertical", FEATURE),
+    part(&["8.4", "6"], ShallNot, "An Image Profile document does not use #padding", IMAGE_PROFILE, &["ImageProfileProhibitedFeature"]),
+    part(&["8.4", "6"], ShallNot, "An Image Profile document does not use #padding-1", IMAGE_PROFILE, &["ImageProfileProhibitedFeature"]),
+    part(&["8.4", "6"], ShallNot, "An Image Profile document does not use #padding-2", IMAGE_PROFILE, &["ImageProfileProhibitedFeature"]),
+    part(&["8.4", "6"], ShallNot, "An Image Profile document does not use #padding-3", IMAGE_PROFILE, &["ImageProfileProhibitedFeature"]),
+    part(&["8.4", "6"], ShallNot, "An Image Profile document does not use #padding-4", IMAGE_PROFILE, &["ImageProfileProhibitedFeature"]),
+    part(&["", "6"], ShallNot, "An Image Profile document does not use #padding-region", IMAGE_PROFILE, &["ImageProfileProhibitedFeature"]),
+    part(&["", "6"], ShallNot, "An Image Profile document does not use #padding-version-2", IMAGE_PROFILE, &["ImageProfileProhibitedFeature"]),
+    part(&["", "6"], ShallNot, "An Image Profile document does not use #position", IMAGE_PROFILE, &["ImageProfileProhibitedFeature"]),
+    part(&["", "6"], ShallNot, "An Image Profile document does not use #ruby", IMAGE_PROFILE, &["ImageProfileProhibitedFeature"]),
+    part(&["", "6"], ShallNot, "An Image Profile document does not use #ruby-full", IMAGE_PROFILE, &["ImageProfileProhibitedFeature"]),
+    part(&["", "6"], ShallNot, "An Image Profile document does not use #rubyAlign", IMAGE_PROFILE, &["ImageProfileProhibitedFeature"]),
+    part(&["", "6"], ShallNot, "An Image Profile document does not use #rubyAlign-minimal", IMAGE_PROFILE, &["ImageProfileProhibitedFeature"]),
+    part(&["", "6"], ShallNot, "An Image Profile document does not use #rubyPosition", IMAGE_PROFILE, &["ImageProfileProhibitedFeature"]),
+    part(&["", "6"], ShallNot, "An Image Profile document does not use #rubyReserve", IMAGE_PROFILE, &["ImageProfileProhibitedFeature"]),
+    part(&["", "6"], ShallNot, "An Image Profile document does not use #shear", IMAGE_PROFILE, &["ImageProfileProhibitedFeature"]),
+    part(&["8.4", "6"], ShallNot, "An Image Profile document does not use #textAlign", IMAGE_PROFILE, &["ImageProfileProhibitedFeature"]),
+    part(&["8.4", "6"], ShallNot, "An Image Profile document does not use #textAlign-absolute", IMAGE_PROFILE, &["ImageProfileProhibitedFeature"]),
+    part(&["8.4", "6"], ShallNot, "An Image Profile document does not use #textAlign-relative", IMAGE_PROFILE, &["ImageProfileProhibitedFeature"]),
+    part(&["", "6"], ShallNot, "An Image Profile document does not use #textAlign-version-2", IMAGE_PROFILE, &["ImageProfileProhibitedFeature"]),
+    part(&["", "6"], ShallNot, "An Image Profile document does not use #textCombine", IMAGE_PROFILE, &["ImageProfileProhibitedFeature"]),
+    part(&["8.4", "6"], ShallNot, "An Image Profile document does not use #textDecoration", IMAGE_PROFILE, &["ImageProfileProhibitedFeature"]),
+    part(&["8.4", "6"], ShallNot, "An Image Profile document does not use #textDecoration-over", IMAGE_PROFILE, &["ImageProfileProhibitedFeature"]),
+    part(&["8.4", "6"], ShallNot, "An Image Profile document does not use #textDecoration-through", IMAGE_PROFILE, &["ImageProfileProhibitedFeature"]),
+    part(&["8.4", "6"], ShallNot, "An Image Profile document does not use #textDecoration-under", IMAGE_PROFILE, &["ImageProfileProhibitedFeature"]),
+    part(&["", "6"], ShallNot, "An Image Profile document does not use #textEmphasis", IMAGE_PROFILE, &["ImageProfileProhibitedFeature"]),
+    part(&["", "6"], ShallNot, "An Image Profile document does not use #textEmphasis-minimal", IMAGE_PROFILE, &["ImageProfileProhibitedFeature"]),
+    part(&["8.4", "6"], ShallNot, "An Image Profile document does not use #textOutline", IMAGE_PROFILE, &["ImageProfileProhibitedFeature", "BlurredTextOutline"]),
+    part(&["8.4", ""], ShallNot, "An Image Profile document does not use #textOutline-blurred", IMAGE_PROFILE, &["ImageProfileProhibitedFeature"]),
+    part(&["8.4", "6"], ShallNot, "An Image Profile document does not use #textOutline-unblurred", IMAGE_PROFILE, &["ImageProfileProhibitedFeature"]),
+    part(&["", "6"], ShallNot, "An Image Profile document does not use #textShadow", IMAGE_PROFILE, &["ImageProfileProhibitedFeature"]),
+    part(&["8.4", "6"], ShallNot, "An Image Profile document does not use #unicodeBidi", IMAGE_PROFILE, &["ImageProfileProhibitedFeature"]),
+    part(&["", "6"], ShallNot, "An Image Profile document does not use #unicodeBidi-version-2", IMAGE_PROFILE, &["ImageProfileProhibitedFeature"]),
+    part(&["8.4", "6"], ShallNot, "An Image Profile document does not use #visibility-inline", INLINE, &["ImageProfileProhibitedFeature"]),
+    part(&["8.4", "6"], ShallNot, "An Image Profile document does not use #wrapOption", IMAGE_PROFILE, &["ImageProfileProhibitedFeature"]),
+    part(&["8.4", "6"], ShallNot, "An Image Profile document does not use #writingMode-vertical", IMAGE_PROFILE, &["ImageProfileProhibitedFeature"]),
     part(&["", "6"], ShallNot, "A document uses no TTML2 feature the table does not list", PROHIBITED_1_1, &["ST2067-2/TimedTextImscProhibitedParameter", "AnamorphicFontSize", "BlurredTextOutline"]),
     // Text Profile
     nc(&["7.2", "8.2"], Should, "Text uses characters of the character sets of Annex B", "the characters of the text are not compared with the sets of Annex B"),
@@ -250,21 +254,21 @@ pub(crate) static ENTRIES: &[Entry] = &[
     nc(&["8.2.2", "9.2.2"], Shall, "Each presented region holds at most one div, and that div is a presented image", ISD),
     na(&["8.2.3", "9.2.3"], ShallNot, "A div with smpte:backgroundImage does not count as empty when building intermediate synchronic documents", DEF),
     nc(&["8.3", "9.4.5.1"], Shall, "A background image has the pixel size of the px tts:extent of its region", "the size of the image is not compared with the extent of its region"),
-    nc(&["8.3", "9.4.5.1"], Should, "A div with a background image has an ittm:altText that is a text alternative of the image", IMAGE),
+    part(&["8.3", "9.4.5.1"], Should, "A div with a background image has an ittm:altText that is a text alternative of the image", ALT, &["BackgroundImageAltTextMissing"]),
     part(&["8.3", ""], Shall, "smpte:backgroundImage references a PNG datastream", "each image/png Ancillary Resource of the Track File is checked (ST 2067-2 §5.4.5): the file is read whole up to 64 MiB (of a larger file only the first 64 MiB are checked: image data that does not end within them is not inflated, and the bytes after them are not read) and checked against ISO/IEC 15948: the signature, each chunk's length, type and CRC, IHDR first with valid fields, the chunk order and counts of Table 5.3, PLTE where the colour type asks for it or forbids it, no tRNS for colour types 4 and 6, IDAT present and consecutive, IEND last with nothing after it, and the image data inflated to exactly the size IHDR gives (Adam7 passes included) with a valid filter type on each scanline (image data that inflates to more than 1 GiB is not checked to its end); not checked: the field values of the ancillary chunks, the palette indices of the pixels, and the pixels themselves, and an image embedded in the document", &["ST2067-2/TimedTextImageNotPng"]),
     part(&["", "9.4.5.1"], Shall, "smpte:backgroundImage references an image resource as 9.3 defines it, a PNG datastream", "the Ancillary Resource of each referenced image is checked: the file is read whole up to 64 MiB (of a larger file only the first 64 MiB are checked: image data that does not end within them is not inflated, and the bytes after them are not read) and checked against ISO/IEC 15948: the signature, each chunk's length, type and CRC, IHDR first with valid fields, the chunk order and counts of Table 5.3, PLTE where the colour type asks for it or forbids it, no tRNS for colour types 4 and 6, IDAT present and consecutive, IEND last with nothing after it, and the image data inflated to exactly the size IHDR gives (Adam7 passes included) with a valid filter type on each scanline (image data that inflates to more than 1 GiB is not checked to its end); not checked: the field values of the ancillary chunks, the palette indices of the pixels, and the pixels themselves, and an image embedded in the document", &["ImageNotPng"]),
     part(&["8.3", "9.3"], Shall, "A pHYs chunk, where present, gives square pixels", "the pHYs chunk of the Ancillary Resource of each image referenced by smpte:backgroundImage (and, under 1.1, by the src of an image element) is read; an image embedded in the document (a fragment, or a data: URL in src) is not checked", &["ImagePixelsNotSquare"]),
     part(&["8.4", "9.4.1"], ShallNot, "No p, span or br elements", "checked when the Timed Text Descriptor names the Image Profile designator; the document's own profile signalling is not read", &["ST2067-2/TimedTextImscImageProfileText"]),
     part(&["8.4", "9.4.2"], Shall, "Every region has a tts:extent in px", IMAGE_PROFILE, &["ImageProfileRegionExtent", "CellUnitsOutsideLinePadding"]),
     part(&["", "9.4.3"], ShallNot, "Negative lengths appear only in tts:disparity", IMAGE_PROFILE, &["ImageProfileNegativeLength"]),
-    nc(&["", "9.4.4"], Shall, "image is used only in an image presentation context", IMAGE),
-    nc(&["", "9.4.4"], Shall, "image is a child of a div without smpte:backgroundImage", IMAGE),
-    nc(&["", "9.4.4"], Shall, "A div has at most one image child", IMAGE),
-    nc(&["", "9.4.4"], Should, "A div holding an image child carries an altText named metadata item giving the image in text form", IMAGE),
-    part(&["", "9.4.4"], Shall, "image has a src that references an image resource as 9.3 defines it", "the Ancillary Resource a src names is checked to be a PNG datastream (as for 9.4.5.1), and its pHYs chunk to give square pixels; not checked: that every image element has a src, and an image a src carries or names inside the document (a data: URL or a fragment)", &["ImageNotPng", "ImagePixelsNotSquare"]),
-    nc(&["", "9.4.4"], Shall, "image has a type attribute", IMAGE),
-    nc(&["", "9.4.4"], Shall, "image has a tts:extent equal to its region's and to the pixel size of the image", IMAGE),
-    nc(&["", "9.4.5.1"], ShallNot, "A div with smpte:backgroundImage has no image descendant", IMAGE),
+    part(&["", "9.4.4"], Shall, "image is used only in an image presentation context", IMAGE_PROFILE, &["ImageElementParent"]),
+    part(&["", "9.4.4"], Shall, "image is a child of a div without smpte:backgroundImage", IMAGE_PROFILE, &["ImageElementParent", "BackgroundImageWithImage"]),
+    part(&["", "9.4.4"], Shall, "A div has at most one image child", IMAGE_PROFILE, &["ImageElementMultiple"]),
+    part(&["", "9.4.4"], Should, "A div holding an image child carries an altText named metadata item giving the image in text form", ALT, &["ImageAltTextMissing"]),
+    part(&["", "9.4.4"], Shall, "image has a src that references an image resource as 9.3 defines it", "an image element without src is reported when the Timed Text Descriptor names the Image Profile designator; the Ancillary Resource a src names is checked to be a PNG datastream (as for 9.4.5.1), and its pHYs chunk to give square pixels; not checked: an image a src carries or names inside the document (a data: URL or a fragment)", &["ImageElementMissingSrc", "ImageNotPng", "ImagePixelsNotSquare"]),
+    part(&["", "9.4.4"], Shall, "image has a type attribute", IMAGE_PROFILE, &["ImageElementMissingType"]),
+    nc(&["", "9.4.4"], Shall, "image has a tts:extent equal to its region's and to the pixel size of the image", "the tts:extent of an image element is not compared with the extent of its region or the size of the image"),
+    part(&["", "9.4.5.1"], ShallNot, "A div with smpte:backgroundImage has no image descendant", IMAGE_PROFILE, &["BackgroundImageWithImage"]),
     part(&["8.4", "9.4.5.2"], ShallNot, "smpte:backgroundImageHorizontal and smpte:backgroundImageVertical are not used", IMAGE_PROFILE, &["BackgroundImageHorizontalVertical"]),
     part(&["8.4", "9.4.5.3"], ShallNot, "smpte:image is not used", IMAGE_PROFILE, &["SmpteImageElement"]),
     // Hypothetical Render Model (1.0 §9, 1.1 §10)

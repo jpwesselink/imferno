@@ -1,0 +1,26 @@
+format = 6
+name = "profile-signalling"
+case = "mutations/imsc1-1-0/profile-signalling"
+seed = 2
+description = 'The App #2 2016 base package with one change: in the timed text Track File, in the essence, "ttp:profile="http://www.w3.org/ns/ttml/profile/imsc1/text" " is replaced with "". This goes against IMSC1:1.0 §6.9 (profile signalling); imferno reports it as a warning.'
+expect = "IMSC1:1.0:6.9/ProfileSignalling Warning"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2016"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/timed-text/essence"
+value = 'replace:ttp:profile="http://www.w3.org/ns/ttml/profile/imsc1/text" =>'

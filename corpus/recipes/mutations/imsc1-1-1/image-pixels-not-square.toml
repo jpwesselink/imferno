@@ -2,7 +2,7 @@ format = 6
 name = "image-pixels-not-square"
 case = "mutations/imsc1-1-1/image-pixels-not-square"
 seed = 5
-description = 'The App #2E 2020 base package with these changes: in the timed text Track File, an image resource "a.png" is added; the NamespaceURI of the File Descriptor is set to "http://www.w3.org/ns/ttml/profile/imsc1.1/image"; in the essence, "<body>" is replaced with "<body><div xmlns:smpte="http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt" smpte:backgroundImage="a.png" begin="0f" end="1f"/><!--"; in the essence, "</div></body>" is replaced with "</div>--></body>"; the resource of Generic Stream partition 1 is set to the bytes 89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de000000097048597300000b1300000ec401c8280d2b0000000c49444154789c63606060000000040001f61738550000000049454e44ae426082. This breaks IMSC1:1.1 §9.3 (image pixels not square), reported as an error.'
+description = 'The App #2E 2020 base package with these changes: in the timed text Track File, an image resource "a.png" is added; the NamespaceURI of the File Descriptor is set to "http://www.w3.org/ns/ttml/profile/imsc1.1/image"; in the essence, "profile/imsc1/text"" is replaced with "profile/imsc1/image""; in the essence, "<body>" is replaced with "<body><div xmlns:smpte="http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt" smpte:backgroundImage="a.png" begin="0f" end="1f"><metadata><ttm:item name="altText">Imferno</ttm:item></metadata></div><!--"; in the essence, "</div></body>" is replaced with "</div>--></body>"; the resource of Generic Stream partition 1 is set to the bytes 89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de000000097048597300000b1300000ec401c8280d2b0000000c49444154789c63606060000000040001f61738550000000049454e44ae426082. This breaks IMSC1:1.1 §9.3 (image pixels not square), reported as an error.'
 expect = "IMSC1:1.1:9.3/ImagePixelsNotSquare Error"
 
 [[track_file]]
@@ -31,7 +31,11 @@ value = "hex:0068007400740070003a002f002f007700770077002e00770033002e006f0072006
 
 [[mutation]]
 target = "trackfile/timed-text/essence"
-value = 'replace:<body>=><body><div xmlns:smpte="http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt" smpte:backgroundImage="a.png" begin="0f" end="1f"/><!--'
+value = 'replace:profile/imsc1/text"=>profile/imsc1/image"'
+
+[[mutation]]
+target = "trackfile/timed-text/essence"
+value = 'replace:<body>=><body><div xmlns:smpte="http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt" smpte:backgroundImage="a.png" begin="0f" end="1f"><metadata><ttm:item name="altText">Imferno</ttm:item></metadata></div><!--'
 
 [[mutation]]
 target = "trackfile/timed-text/essence"

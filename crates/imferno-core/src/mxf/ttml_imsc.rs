@@ -1,16 +1,19 @@
 //! IMSC attribute and vocabulary checks on a timed text document (IMSC 1.0
 //! under ST 2067-2:2016, IMSC 1.1 under :2020): the values of the IMSC
 //! extension attributes, the units and limits of lengths, the extent of
-//! regions, the image vocabulary each profile leaves out, and which content
-//! is timed. See the rules of [`crate::catalogue::imsc1`] for what each
-//! reads.
+//! regions, the vocabulary each profile leaves out, the image element and
+//! text alternatives, the document's own profile signalling, progressive
+//! decodability, and which content is timed. See the rules of
+//! [`crate::catalogue::imsc1`] for what each reads.
 //!
 //! [`Scan`] is fed the elements of the document as the XML reader meets
 //! them (start, text, end); it keeps at most [`MAX_PLACES`] places per rule
 //! and a count, so its memory does not grow with the findings, only with
-//! the nesting depth the reader already tracks.
+//! the nesting depth the reader already tracks (and, for a document that
+//! says it is progressively decodable, with its xml:id values, at most
+//! [`MAX_IDS`]).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use crate::catalogue::imsc1::{self, Imsc1Edition};
 use crate::catalogue::st2067_2::St2067_2Edition;
@@ -27,6 +30,29 @@ const EBUTTS_NS: &str = "urn:ebu:tt:style";
 /// The SMPTE-TT Extension namespace as IMSC 1.0 §6.3 and IMSC 1.1 §7.3
 /// name it, and ST 2052-1:2010 Table 3 defines it.
 const SMPTE_NS: &str = "http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt";
+const TTM_NS: &str = "http://www.w3.org/ns/ttml#metadata";
+/// IMSC 1.0 §6.3, IMSC 1.1 §7.3.
+const ITTM_NS: &str = "http://www.w3.org/ns/ttml/profile/imsc1#metadata";
+/// The namespace of ebuttm:conformsToStandard (EBU-TT Part M).
+const EBUTTM_NS: &str = "urn:ebu:tt:metadata";
+const XML_NS: &str = "http://www.w3.org/XML/1998/namespace";
+
+/// The profile designators (IMSC 1.0 §7.1 and §8.1, IMSC 1.1 §8.1 and §9.1).
+const TEXT_1_0: &str = "http://www.w3.org/ns/ttml/profile/imsc1/text";
+const IMAGE_1_0: &str = "http://www.w3.org/ns/ttml/profile/imsc1/image";
+const TEXT_1_1: &str = "http://www.w3.org/ns/ttml/profile/imsc1.1/text";
+const IMAGE_1_1: &str = "http://www.w3.org/ns/ttml/profile/imsc1.1/image";
+/// The URI IMSC 1.0 §6.9 gives for a document that also conforms to
+/// EBU-TT-D, and the designator of SDP-US, whose ttp:profile element uses it.
+const EBU_TT_D: &str = "urn:ebu:tt:distribution:2014-01";
+const SDP_US: &str = "http://www.w3.org/ns/ttml/profile/sdp-us";
+
+/// Most xml:id values, and most references not yet resolved, that the
+/// progressive decodability check keeps; past either it records no more.
+pub const MAX_IDS: usize = 65_536;
+/// Most ebuttm:conformsToStandard values kept, and characters of each.
+const MAX_CONFORMS: usize = 32;
+const MAX_CONFORMS_CHARS: usize = 512;
 
 /// Most places a finding names.
 pub const MAX_PLACES: usize = 5;
@@ -82,6 +108,15 @@ enum Kind {
     BackgroundImageHv,
     SmpteImage,
     NotTimed,
+    ImageFeature,
+    AltTextInvalid,
+    BackgroundImageAltText,
+    ImageAltText,
+    ImageParent,
+    ImageMultiple,
+    ImageNoSrc,
+    ImageNoType,
+    BackgroundImageWithImage,
 }
 
 impl Kind {
@@ -109,6 +144,15 @@ impl Kind {
             Kind::BackgroundImageHv => &imsc1::BackgroundImageHorizontalVertical,
             Kind::SmpteImage => &imsc1::SmpteImageElement,
             Kind::NotTimed => &imsc1::ContentNotTimed,
+            Kind::ImageFeature => &imsc1::ImageProfileProhibitedFeature,
+            Kind::AltTextInvalid => &imsc1::AltTextInvalid,
+            Kind::BackgroundImageAltText => &imsc1::BackgroundImageAltTextMissing,
+            Kind::ImageAltText => &imsc1::ImageAltTextMissing,
+            Kind::ImageParent => &imsc1::ImageElementParent,
+            Kind::ImageMultiple => &imsc1::ImageElementMultiple,
+            Kind::ImageNoSrc => &imsc1::ImageElementMissingSrc,
+            Kind::ImageNoType => &imsc1::ImageElementMissingType,
+            Kind::BackgroundImageWithImage => &imsc1::BackgroundImageWithImage,
         }
     }
 
@@ -153,6 +197,16 @@ impl Kind {
                 Imsc1Edition::V1_0 => "Some text or images of the timed text document have no begin and end on themselves or above them; IMSC 1.0 recommends both.".to_string(),
                 Imsc1Edition::V1_1 => "Some text or images of the timed text document have no begin, or no end or dur, on themselves or above them; IMSC 1.1 recommends both.".to_string(),
             },
+            // `finish` names the features instead.
+            Kind::ImageFeature => format!("The timed text document uses text styling that the IMSC {v} Image Profile does not allow."),
+            Kind::AltTextInvalid => format!("An ittm:altText of the timed text document is not plain text inside a metadata element, as IMSC {v} requires."),
+            Kind::BackgroundImageAltText => format!("A div of the timed text document shows a background image with no text alternative; the IMSC {v} Image Profile recommends one."),
+            Kind::ImageAltText => format!("A div of the timed text document holds an image with no altText metadata item; the IMSC {v} Image Profile recommends one."),
+            Kind::ImageParent => format!("An image element of the timed text document is not a child of a div, which the IMSC {v} Image Profile requires."),
+            Kind::ImageMultiple => format!("A div of the timed text document holds more than one image element, which the IMSC {v} Image Profile does not allow."),
+            Kind::ImageNoSrc => format!("An image element of the timed text document has no src attribute, which the IMSC {v} Image Profile requires."),
+            Kind::ImageNoType => format!("An image element of the timed text document has no type attribute, which the IMSC {v} Image Profile requires."),
+            Kind::BackgroundImageWithImage => format!("A div of the timed text document with smpte:backgroundImage also holds an image element, which the IMSC {v} Image Profile does not allow."),
         }
     }
 }
@@ -203,6 +257,32 @@ struct Frame {
     /// Already reported as not timed.
     reported: bool,
     at: usize,
+    /// What the element is, as far as the checks below tell elements apart.
+    el: El,
+    /// A div with smpte:backgroundImage is this element or an ancestor.
+    background_above: bool,
+    /// The head element is this element or an ancestor.
+    in_head: bool,
+    /// A p element is an ancestor (not this element).
+    in_p: bool,
+    /// Of a div: its image children, and whether a metadata child holds an
+    /// ittm:altText or an altText named metadata item.
+    images: u32,
+    alt_text: bool,
+    alt_item: bool,
+}
+
+/// The elements the checks tell apart.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum El {
+    /// A div of the TTML namespace; `true` with smpte:backgroundImage.
+    Div(bool),
+    /// The metadata element of the TTML namespace.
+    Metadata,
+    P,
+    AltText,
+    ConformsTo,
+    Other,
 }
 
 /// A finding of the scan: the rule, its message and the places.
@@ -234,6 +314,39 @@ pub struct Scan {
     /// Clock and offset time expressions (1.0).
     clock: Places,
     offset: Places,
+    /// The Image Profile features the document uses.
+    image_features: BTreeSet<&'static str>,
+    /// ittm:altText elements and altText named metadata items (1.1).
+    alt_texts: Places,
+    alt_items: Places,
+    /// Profile signalling: ttp:profile and ttp:contentProfiles on tt, the
+    /// use attribute of each ttp:profile element, and the text of each
+    /// ebuttm:conformsToStandard, with where each is.
+    root_at: usize,
+    tt_profile: Option<(usize, String)>,
+    content_profiles: Option<(usize, String)>,
+    profile_elements: Vec<(usize, String)>,
+    conforms: Vec<(usize, String)>,
+    /// The first ttp:profile or ebuttm:conformsToStandard element that
+    /// claims the IMSC 1.0 Text and the Image Profile, kept whatever the
+    /// number of elements (1.0 §6.9).
+    claims_text: Option<(usize, String)>,
+    claims_image: Option<(usize, String)>,
+    /// The text of the open ebuttm:conformsToStandard, from its first
+    /// character that is not white space, and its length in characters.
+    capture: String,
+    capture_chars: usize,
+    /// ittp:progressivelyDecodable="true" on tt, and where the document is
+    /// not progressively decodable.
+    progressive: bool,
+    not_progressive: Places,
+    /// Which of the conditions of progressive decodability fail: timing in
+    /// head, timing below p, a forward reference.
+    not_progressive_why: [bool; 3],
+    /// The xml:id values met so far, and the references to ids not met
+    /// yet (with where and what refers to them).
+    ids: HashSet<String>,
+    pending: HashMap<String, (usize, String)>,
 }
 
 impl Scan {
@@ -251,6 +364,23 @@ impl Scan {
             position: Places::default(),
             clock: Places::default(),
             offset: Places::default(),
+            image_features: BTreeSet::new(),
+            alt_texts: Places::default(),
+            alt_items: Places::default(),
+            root_at: 0,
+            tt_profile: None,
+            content_profiles: None,
+            profile_elements: Vec::new(),
+            conforms: Vec::new(),
+            claims_text: None,
+            claims_image: None,
+            capture: String::new(),
+            capture_chars: 0,
+            progressive: false,
+            not_progressive: Places::default(),
+            not_progressive_why: [false; 3],
+            ids: HashSet::new(),
+            pending: HashMap::new(),
         }
     }
 
@@ -280,11 +410,68 @@ impl Scan {
         let (mut begin, mut end, mut dur) =
             parent.map(|p| (p.begin, p.end, p.dur)).unwrap_or_default();
         let parent_in_div = parent.is_some_and(|p| p.in_div);
+        let parent_el = parent.map_or(El::Other, |p| p.el);
+        let parent_background = parent.is_some_and(|p| p.background_above);
+        let in_head = parent.is_some_and(|p| p.in_head) || (tt && local == "head");
+        let in_p = parent.is_some_and(|p| p.in_p || p.el == El::P);
         let mut background_image = false;
         let mut extent: Option<&str> = None;
+        let span = tt && local == "span";
+        let region = tt && local == "region";
+        let content_el = tt && matches!(local, "body" | "div" | "p" | "span");
+
+        if root {
+            self.root_at = at;
+            self.progressive = attrs.iter().any(|a| {
+                a.ns == ITTP_NS && a.local == "progressivelyDecodable" && a.value.trim() == "true"
+            });
+        }
+        if self.progressive {
+            self.references(at, ns, local, attrs, &label);
+        }
+        // Inside ittm:altText: text only (1.0 §6.7.4, 1.1 §7.8.4).
+        if parent_el == El::AltText {
+            self.add(Kind::AltTextInvalid, at, || {
+                format!("{} inside ittm:altText", label())
+            });
+        }
 
         for a in attrs {
             let shown = || format!("{} {}=\"{}\"", label(), qname(a.ns, a.local), clip(a.value));
+            if self.image_profile() {
+                let features = image_features(self.ed, span, region, content_el, a);
+                if !features.is_empty() {
+                    self.image_features.extend(features.iter().copied());
+                    self.add(Kind::ImageFeature, at, || {
+                        format!("{} ({})", shown(), features.join(", "))
+                    });
+                }
+            }
+            if root {
+                match (a.ns, a.local) {
+                    (TTP_NS, "profile") => self.tt_profile = Some((at, a.value.trim().to_string())),
+                    (TTP_NS, "contentProfiles") => {
+                        self.content_profiles = Some((at, a.value.trim().to_string()))
+                    }
+                    _ => {}
+                }
+            }
+            // The TTML timing vocabulary (TTML1 §10.2, TTML2 §12.2).
+            if tt
+                && self.progressive
+                && a.ns.is_empty()
+                && matches!(a.local, "begin" | "end" | "dur" | "timeContainer")
+            {
+                if in_head {
+                    self.not_progressive_why[0] = true;
+                    self.not_progressive
+                        .add(at, || format!("{} in head", shown()));
+                } else if in_p {
+                    self.not_progressive_why[1] = true;
+                    self.not_progressive
+                        .add(at, || format!("{} below a p", shown()));
+                }
+            }
             match (a.ns, a.local) {
                 (ITTP_NS, "aspectRatio") => {
                     if !aspect_ratio_ok(a.value) {
@@ -361,10 +548,56 @@ impl Scan {
             }
         } else if tt && local == "image" && !self.v1_0() && self.text_profile() {
             self.add(Kind::TextImage, at, label);
+        } else if tt && local == "image" && !self.v1_0() && self.image_profile() {
+            self.image_element(at, attrs, parent_el, parent_background, &label);
+        }
+        if tt && local == "initial" && !self.v1_0() && self.image_profile() {
+            self.image_features.insert("#initial");
+            self.add(Kind::ImageFeature, at, || format!("{} (#initial)", label()));
         }
         let is_div = tt && local == "div";
         if is_div && parent_in_div && self.image_profile() {
             self.add(Kind::NestedDiv, at, label);
+        }
+        let el = if is_div {
+            El::Div(background_image)
+        } else if tt && local == "metadata" {
+            El::Metadata
+        } else if tt && local == "p" {
+            El::P
+        } else if ns == ITTM_NS && local == "altText" {
+            El::AltText
+        } else if ns == EBUTTM_NS && local == "conformsToStandard" {
+            self.capture.clear();
+            self.capture_chars = 0;
+            El::ConformsTo
+        } else {
+            El::Other
+        };
+        if el == El::AltText {
+            self.alt_text_element(at, attrs, parent_el, &label);
+        }
+        if ns == TTM_NS
+            && local == "item"
+            && attrs
+                .iter()
+                .any(|a| a.ns.is_empty() && a.local == "name" && a.value.trim() == "altText")
+        {
+            self.alt_items.add(at, label);
+            if parent_el == El::Metadata {
+                self.mark_div_above(|d| d.alt_item = true);
+            }
+        }
+        if ns == TTP_NS && local == "profile" {
+            let used = attrs
+                .iter()
+                .find(|a| a.ns.is_empty() && a.local == "use")
+                .map(|a| a.value.trim().to_string())
+                .unwrap_or_default();
+            self.claim(at, &used);
+            if self.profile_elements.len() < MAX_CONFORMS {
+                self.profile_elements.push((at, used));
+            }
         }
 
         let content = tt && matches!(local, "body" | "div" | "p" | "span" | "br");
@@ -376,6 +609,13 @@ impl Scan {
             in_div: parent_in_div || is_div,
             reported: false,
             at,
+            el,
+            background_above: parent_background || (is_div && background_image),
+            in_head,
+            in_p,
+            images: 0,
+            alt_text: false,
+            alt_item: false,
         };
         // An element with a background image holds an image.
         if content && background_image && !self.timed(&frame) {
@@ -397,9 +637,205 @@ impl Scan {
         self.content_held();
     }
 
+    /// The characters of text in the current element, white space
+    /// included (character references resolved), for the elements whose
+    /// text is read.
+    pub fn chars(&mut self, s: &str) {
+        if self.stack.last().is_some_and(|f| f.el == El::ConformsTo) {
+            // White space before the value does not take up the room.
+            let s = if self.capture_chars == 0 {
+                s.trim_start()
+            } else {
+                s
+            };
+            let room = MAX_CONFORMS_CHARS - self.capture_chars;
+            for c in s.chars().take(room) {
+                self.capture.push(c);
+                self.capture_chars += 1;
+            }
+        }
+    }
+
     /// The current element ends.
     pub fn end(&mut self) {
-        self.stack.pop();
+        let Some(f) = self.stack.pop() else {
+            return;
+        };
+        match f.el {
+            El::ConformsTo => {
+                let value = self.capture.trim().to_string();
+                self.claim(f.at, &value);
+                if self.conforms.len() < MAX_CONFORMS {
+                    self.conforms.push((f.at, value));
+                }
+                self.capture.clear();
+                self.capture_chars = 0;
+            }
+            El::Div(background) if self.image_profile() => {
+                // 1.0 §8.3, 1.1 §9.4.5.1; under 1.1 an altText named
+                // metadata item, which §7.8.4 gives the same meaning, also
+                // counts.
+                let described = f.alt_text || (!self.v1_0() && f.alt_item);
+                if background && !described {
+                    self.add(Kind::BackgroundImageAltText, f.at, String::new);
+                }
+                // 1.1 §9.4.4.
+                if !self.v1_0() && f.images > 0 && !f.alt_item {
+                    self.add(Kind::ImageAltText, f.at, String::new);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// A ttp:profile or ebuttm:conformsToStandard element at `at` with
+    /// this value: keep the first that claims each IMSC 1.0 profile.
+    fn claim(&mut self, at: usize, value: &str) {
+        if !self.v1_0() {
+            return;
+        }
+        let slot = match designator(value, self.ed) {
+            Some(Profile::Text) => &mut self.claims_text,
+            Some(Profile::Image) => &mut self.claims_image,
+            None => return,
+        };
+        if slot.is_none() {
+            *slot = Some((at, value.trim().to_string()));
+        }
+    }
+
+    /// Set something on the div that holds the metadata element that holds
+    /// the current element (the grandparent of a new element), if it is a
+    /// div.
+    fn mark_div_above(&mut self, set: impl FnOnce(&mut Frame)) {
+        let n = self.stack.len();
+        if n >= 2 && self.stack[n - 1].el == El::Metadata {
+            if let El::Div(_) = self.stack[n - 2].el {
+                set(&mut self.stack[n - 2]);
+            }
+        }
+    }
+
+    /// An ittm:altText element (1.0 §6.7.4, 1.1 §7.8.4): a child of
+    /// metadata, with xml:id, xml:lang, xml:space and attributes in no TT
+    /// or IMSC namespace (nor in no namespace) only.
+    fn alt_text_element(
+        &mut self,
+        at: usize,
+        attrs: &[Attr],
+        parent: El,
+        label: &dyn Fn() -> String,
+    ) {
+        self.alt_texts.add(at, label);
+        if parent == El::Metadata {
+            self.mark_div_above(|d| d.alt_text = true);
+        } else {
+            self.add(Kind::AltTextInvalid, at, || {
+                format!("{} is not a child of metadata", label())
+            });
+        }
+        for a in attrs {
+            let bad = match a.ns {
+                // A default namespace declaration is no attribute of the
+                // infoset.
+                "" => a.local != "xmlns",
+                XML_NS => a.local == "space" && !matches!(a.value.trim(), "default" | "preserve"),
+                ns => tt_namespace(ns),
+            };
+            if bad {
+                self.add(Kind::AltTextInvalid, at, || {
+                    format!("{} {}=\"{}\"", label(), qname(a.ns, a.local), clip(a.value))
+                });
+            }
+        }
+    }
+
+    /// An image element of the TTML namespace in an IMSC 1.1 Image Profile
+    /// document (§9.4.4, §9.4.5.1).
+    fn image_element(
+        &mut self,
+        at: usize,
+        attrs: &[Attr],
+        parent: El,
+        background_above: bool,
+        label: &dyn Fn() -> String,
+    ) {
+        match parent {
+            El::Div(_) => {
+                let n = self.stack.len();
+                self.stack[n - 1].images += 1;
+                if self.stack[n - 1].images > 1 {
+                    self.add(Kind::ImageMultiple, at, label);
+                }
+            }
+            _ => self.add(Kind::ImageParent, at, label),
+        }
+        if background_above {
+            self.add(Kind::BackgroundImageWithImage, at, label);
+        }
+        let has = |name: &str| attrs.iter().any(|a| a.ns.is_empty() && a.local == name);
+        if !has("src") {
+            self.add(Kind::ImageNoSrc, at, label);
+        }
+        if !has("type") {
+            self.add(Kind::ImageNoType, at, label);
+        }
+    }
+
+    /// The xml:id of an element and the elements it references, for the
+    /// fourth condition of progressive decodability: no element references
+    /// one whose start tag comes later (1.0 §6.7.2, 1.1 §7.8.2).
+    fn references(
+        &mut self,
+        at: usize,
+        ns: &str,
+        local: &str,
+        attrs: &[Attr],
+        label: &dyn Fn() -> String,
+    ) {
+        if let Some(id) = attrs.iter().find(|a| a.ns == XML_NS && a.local == "id") {
+            let id = id.value.trim();
+            if let Some((from, what)) = self.pending.remove(id) {
+                self.not_progressive_why[2] = true;
+                self.not_progressive.add(from, || what);
+            }
+            if self.ids.len() < MAX_IDS {
+                self.ids.insert(id.to_string());
+            }
+        }
+        let tt = ns == TT_NS;
+        let v1_1 = !self.v1_0();
+        for a in attrs {
+            let refs: Vec<&str> = match (a.ns, a.local) {
+                ("", "style" | "region") if tt => a.value.split_whitespace().collect(),
+                ("", "animate") if tt && v1_1 => a.value.split_whitespace().collect(),
+                (TTM_NS, "agent") => a.value.split_whitespace().collect(),
+                ("", "agent") if ns == TTM_NS && local == "actor" => {
+                    a.value.split_whitespace().collect()
+                }
+                (SMPTE_NS, "backgroundImage") => {
+                    a.value.trim().strip_prefix('#').into_iter().collect()
+                }
+                ("", "src") if tt && v1_1 && local == "image" => {
+                    a.value.trim().strip_prefix('#').into_iter().collect()
+                }
+                _ => continue,
+            };
+            for r in refs {
+                if r.is_empty() || self.ids.contains(r) || self.pending.contains_key(r) {
+                    continue;
+                }
+                if self.pending.len() < MAX_IDS {
+                    let what = format!(
+                        "{} {}=\"{}\" refers to a later element",
+                        label(),
+                        qname(a.ns, a.local),
+                        clip(a.value)
+                    );
+                    self.pending.insert(r.to_string(), (at, what));
+                }
+            }
+        }
     }
 
     fn timed(&self, f: &Frame) -> bool {
@@ -595,16 +1031,544 @@ impl Scan {
                 total: 2,
             });
         }
+        if !self.v1_0() && self.alt_texts.total > 0 && self.alt_items.total > 0 {
+            out.push(both(
+                &imsc1::AltTextWithAltTextItem,
+                "The timed text document has both ittm:altText elements and altText metadata items, which IMSC 1.1 does not allow.",
+                std::mem::take(&mut self.alt_texts),
+                std::mem::take(&mut self.alt_items),
+            ));
+        }
+        if self.progressive && self.not_progressive.total > 0 {
+            let why: Vec<&str> = ["timing in head", "timing inside a p", "a forward reference"]
+                .into_iter()
+                .zip(self.not_progressive_why)
+                .filter_map(|(w, on)| on.then_some(w))
+                .collect();
+            let places = std::mem::take(&mut self.not_progressive);
+            out.push(Finding {
+                rule: &imsc1::NotProgressivelyDecodable,
+                message: format!(
+                    "The timed text document says it is progressively decodable but is not: it has {}.",
+                    join_or(&why, "and")
+                ),
+                places: places.shown,
+                total: places.total,
+            });
+        }
+        out.extend(self.profile_findings());
         for (kind, places) in std::mem::take(&mut self.found) {
+            let message = if kind == Kind::ImageFeature {
+                let features: Vec<&str> = self.image_features.iter().copied().collect();
+                let say = |what: String| {
+                    format!(
+                        "The timed text document uses {what}, which the IMSC {} Image Profile does not allow.",
+                        ed_label(ed)
+                    )
+                };
+                // All of them when that is short enough, else the first.
+                let all = say(join_or(&features, "and"));
+                if all.chars().count() <= crate::diagnostics::MESSAGE_MAX_CHARS {
+                    all
+                } else {
+                    say(format!(
+                        "{} and {} more features",
+                        features[0],
+                        features.len() - 1
+                    ))
+                }
+            } else {
+                kind.message(ed)
+            };
             out.push(Finding {
                 rule: kind.rule(),
-                message: kind.message(ed),
+                message,
                 places: places.shown,
                 total: places.total,
             });
         }
         out
     }
+
+    /// The profile signalling of the document (1.0 §6.9; 1.1 §7.9.1), as
+    /// warnings, and (1.0 §6.9) the elements that claim both profiles.
+    fn profile_findings(&mut self) -> Vec<Finding> {
+        let mut out = Vec::new();
+        let ed = self.ed;
+        let v = ed_label(ed);
+        // 1.0: the ttp:profile and ebuttm:conformsToStandard elements claim
+        // the Image and the Text Profile both. Elements only: the clause
+        // names the elements, not the ttp:profile attribute.
+        if self.v1_0() {
+            if let (Some(t), Some(i)) = (&self.claims_text, &self.claims_image) {
+                let mut places = vec![
+                    (t.0, format!("the Text Profile: {}", clip(&t.1))),
+                    (i.0, format!("the Image Profile: {}", clip(&i.1))),
+                ];
+                places.sort_by_key(|(at, _)| *at);
+                out.push(Finding {
+                    rule: &imsc1::ProfileSignalBothProfiles,
+                    message: "The timed text document claims both the Text and the Image Profile in its profile elements, which IMSC 1.0 does not allow.".to_string(),
+                    places,
+                    total: 2,
+                });
+            }
+        }
+        let Some(profile) = self.profile else {
+            return out;
+        };
+        let name = |p: Profile| match p {
+            Profile::Text => "Text",
+            Profile::Image => "Image",
+        };
+        let other = match profile {
+            Profile::Text => Profile::Image,
+            Profile::Image => Profile::Text,
+        };
+        let own = match (ed, profile) {
+            (Imsc1Edition::V1_0, Profile::Text) => TEXT_1_0,
+            (Imsc1Edition::V1_0, Profile::Image) => IMAGE_1_0,
+            (Imsc1Edition::V1_1, Profile::Text) => TEXT_1_1,
+            (Imsc1Edition::V1_1, Profile::Image) => IMAGE_1_1,
+        };
+        let mut n = Notes::default();
+        let root = self.root_at;
+        // Any signal that names the other profile.
+        let wrong = |n: &mut Notes, at: usize, what: &str, value: &str| {
+            if designator(value, ed) == Some(other) {
+                n.note(
+                    at,
+                    format!(
+                        "The timed text document names the {} Profile in its own signalling, but its descriptor names the {} Profile.",
+                        name(other),
+                        name(profile)
+                    ),
+                    format!("{what} names the {} Profile: {}", name(other), clip(value)),
+                );
+            }
+        };
+        match ed {
+            Imsc1Edition::V1_0 => {
+                // 1.0 §6.9 names ttp:profile and ebuttm:conformsToStandard;
+                // 1.1 §7.9.1 names ttp:contentProfiles only (and 1.1
+                // §7.9.2, on ebuttm:conformsToStandard, is not checked).
+                if let Some((at, value)) = &self.tt_profile {
+                    wrong(&mut n, *at, "ttp:profile on tt", value);
+                }
+                for (at, value) in &self.profile_elements {
+                    wrong(&mut n, *at, "a ttp:profile element", value);
+                }
+                for (at, value) in &self.conforms {
+                    wrong(&mut n, *at, "an ebuttm:conformsToStandard element", value);
+                }
+                let ebu = self.conforms.iter().any(|(_, v)| v == EBU_TT_D);
+                let sdp = self.profile_elements.iter().any(|(_, v)| v == SDP_US);
+                if ebu {
+                    // No ttp:profile at all, and both URIs in
+                    // ebuttm:conformsToStandard.
+                    if let Some((at, _)) = &self.tt_profile {
+                        n.note(
+                            *at,
+                            "The timed text document claims EBU-TT-D but has ttp:profile, which IMSC 1.0 recommends against.".to_string(),
+                            "ttp:profile on tt in a document that claims EBU-TT-D".to_string(),
+                        );
+                    }
+                    for (at, _) in &self.profile_elements {
+                        n.note(
+                            *at,
+                            "The timed text document claims EBU-TT-D but has ttp:profile, which IMSC 1.0 recommends against.".to_string(),
+                            "a ttp:profile element in a document that claims EBU-TT-D".to_string(),
+                        );
+                    }
+                    if !self.conforms.iter().any(|(_, v)| v == own) {
+                        let at = self
+                            .conforms
+                            .iter()
+                            .find(|(_, v)| v == EBU_TT_D)
+                            .map_or(root, |c| c.0);
+                        n.note(
+                            at,
+                            "The timed text document claims EBU-TT-D but no ebuttm:conformsToStandard names its IMSC 1.0 profile.".to_string(),
+                            format!("no ebuttm:conformsToStandard names {own}"),
+                        );
+                    }
+                } else {
+                    match &self.tt_profile {
+                        None if !sdp => n.note(
+                            root,
+                            "The tt element of the timed text document has no ttp:profile naming its profile, which IMSC 1.0 recommends.".to_string(),
+                            format!("tt has no ttp:profile; the descriptor names {own}"),
+                        ),
+                        Some((at, value)) if sdp => n.note(
+                            *at,
+                            "The timed text document claims SDP-US but has a ttp:profile attribute, which IMSC 1.0 recommends against.".to_string(),
+                            format!(
+                                "ttp:profile=\"{}\" in a document that claims SDP-US",
+                                clip(value)
+                            ),
+                        ),
+                        Some((at, value))
+                            if value != own && designator(value, ed) != Some(other) =>
+                        {
+                            n.note(
+                                *at,
+                                "The ttp:profile of the timed text document does not name its IMSC 1.0 profile, which IMSC 1.0 recommends.".to_string(),
+                                format!(
+                                    "ttp:profile=\"{}\"; the descriptor names {own}",
+                                    clip(value)
+                                ),
+                            )
+                        }
+                        _ => {}
+                    }
+                    for (at, value) in &self.profile_elements {
+                        if value != SDP_US {
+                            n.note(
+                                *at,
+                                "The timed text document has a ttp:profile element, which IMSC 1.0 recommends against.".to_string(),
+                                format!("a ttp:profile element use=\"{}\"", clip(value)),
+                            );
+                        }
+                    }
+                }
+            }
+            Imsc1Edition::V1_1 => {
+                // When present: exactly one value is the designator of the
+                // Text or the Image Profile, the descriptor's. An IMSC 1.0
+                // designator of that profile alone is accepted (Annex I.6).
+                // An absent ttp:contentProfiles is not reported.
+                if let Some((at, value)) = &self.content_profiles {
+                    let values = content_profiles(value);
+                    let named: Vec<Profile> = values
+                        .iter()
+                        .filter(|v| matches!(**v, TEXT_1_1 | IMAGE_1_1))
+                        .filter_map(|v| designator(v, ed))
+                        .collect();
+                    let older = values.iter().any(|v| {
+                        matches!(*v, TEXT_1_0 | IMAGE_1_0) && designator(v, ed) == Some(profile)
+                    });
+                    let others = values.iter().any(|v| designator(v, ed) == Some(other));
+                    let ok = match named.as_slice() {
+                        [p] => *p == profile,
+                        [] => older,
+                        _ => false,
+                    };
+                    if others {
+                        n.note(
+                            *at,
+                            format!(
+                                "The timed text document names the {} Profile in its own signalling, but its descriptor names the {} Profile.",
+                                name(other),
+                                name(profile)
+                            ),
+                            format!(
+                                "ttp:contentProfiles names the {} Profile: {}",
+                                name(other),
+                                clip(value)
+                            ),
+                        );
+                    } else if !ok {
+                        n.note(
+                            *at,
+                            "The ttp:contentProfiles of the timed text document does not name its IMSC 1.1 profile exactly once, as recommended.".to_string(),
+                            format!("ttp:contentProfiles=\"{}\"", clip(value)),
+                        );
+                    }
+                }
+            }
+        }
+        if n.places.total > 0 {
+            out.push(Finding {
+                rule: &imsc1::ProfileSignalling,
+                message: match n.why.as_slice() {
+                    [one] => one.clone(),
+                    more => format!(
+                        "The timed text document does not signal its own profile as IMSC {v} recommends, in {} ways.",
+                        more.len()
+                    ),
+                },
+                places: n.places.shown,
+                total: n.places.total,
+            });
+        }
+        out
+    }
+}
+
+/// The problems of the profile signalling, and where each is: one place
+/// per element or attribute, the first problem found there (a ttp:profile
+/// element that names the other profile is also one IMSC 1.0 recommends
+/// against, and is shown once).
+#[derive(Default)]
+struct Notes {
+    why: Vec<String>,
+    places: Places,
+    seen: BTreeSet<usize>,
+}
+
+impl Notes {
+    fn note(&mut self, at: usize, why: String, what: String) {
+        if !self.why.contains(&why) {
+            self.why.push(why);
+        }
+        if self.seen.insert(at) {
+            self.places.add(at, || what);
+        }
+    }
+}
+
+/// `a`, `a and b`, `a, b and c`.
+fn join_or(items: &[&str], and: &str) -> String {
+    match items {
+        [] => String::new(),
+        [one] => one.to_string(),
+        [rest @ .., last] => format!("{} {and} {last}", rest.join(", ")),
+    }
+}
+
+/// The designators of a ttp:contentProfiles value: a list separated by
+/// white space, optionally inside all( ) (TTML2 §6.2.1).
+fn content_profiles(value: &str) -> Vec<&str> {
+    let value = value.trim();
+    let list = value
+        .strip_prefix("all(")
+        .and_then(|rest| rest.strip_suffix(')'))
+        .unwrap_or(value);
+    list.split_whitespace().collect()
+}
+
+/// The profile a designator names: the IMSC 1.0 designators, and under
+/// IMSC 1.1 also its own (an IMSC 1.0 document of a profile conforms to
+/// that IMSC 1.1 profile, IMSC 1.1 Annex I.6).
+fn designator(value: &str, ed: Imsc1Edition) -> Option<Profile> {
+    match (value.trim(), ed) {
+        (TEXT_1_0, _) | (TEXT_1_1, Imsc1Edition::V1_1) => Some(Profile::Text),
+        (IMAGE_1_0, _) | (IMAGE_1_1, Imsc1Edition::V1_1) => Some(Profile::Image),
+        _ => None,
+    }
+}
+
+/// A TT namespace (TTML and its parameter, styling, metadata, profile,
+/// feature and extension namespaces) or an IMSC namespace: the namespace
+/// http://www.w3.org/ns/ttml and those below it.
+fn tt_namespace(ns: &str) -> bool {
+    ns.strip_prefix(TT_NS)
+        .is_some_and(|rest| rest.is_empty() || rest.starts_with('#') || rest.starts_with('/'))
+}
+
+/// The generic family names of TTML1 (§8.3.6); TTML2 (§10.3.15) adds emoji.
+fn generic_family(name: &str, ed: Imsc1Edition) -> bool {
+    let spec_ed = match ed {
+        Imsc1Edition::V1_0 => St2067_2Edition::V2016,
+        Imsc1Edition::V1_1 => St2067_2Edition::V2020,
+    };
+    crate::mxf::ttml::is_generic_family(name, spec_ed)
+}
+
+/// The Image Profile features (1.0 §8.4, 1.1 §6) an attribute uses, by
+/// the feature definitions of TTML1 Annex D (1.0) and TTML2 Annex E (1.1).
+/// A tts:fontSize of two lengths and a tts:textOutline with a blur radius
+/// are left to AnamorphicFontSize and BlurredTextOutline under IMSC 1.1,
+/// which reports them in both profiles; the tts:extent of a region to
+/// ImageProfileRegionExtent. `content` is a body, div, p or span of the
+/// TTML namespace.
+fn image_features(
+    ed: Imsc1Edition,
+    span: bool,
+    region: bool,
+    content: bool,
+    a: &Attr,
+) -> Vec<&'static str> {
+    let v1_1 = ed == Imsc1Edition::V1_1;
+    let value = a.value.trim();
+    let parts = parts(value);
+    let lens: Vec<Option<Length>> = parts.iter().map(|p| Length::parse(p)).collect();
+    let mut out: Vec<&'static str> = Vec::new();
+    let has = |words: &[&str]| parts.iter().any(|p| words.contains(p));
+    match (a.ns, a.local) {
+        (TTS_NS, "backgroundColor") if span => out.push("#backgroundColor-inline"),
+        (TTS_NS, "visibility") if span => out.push("#visibility-inline"),
+        (TTS_NS, "color") => out.push("#color"),
+        (TTS_NS, "direction") => {
+            out.push("#direction");
+            if v1_1 {
+                out.push("#bidi");
+            }
+        }
+        (TTS_NS, "unicodeBidi") => {
+            out.push("#unicodeBidi");
+            if v1_1 {
+                out.push("#bidi");
+                if value == "isolate" {
+                    out.extend(["#unicodeBidi-version-2", "#bidi-version-2"]);
+                }
+            }
+        }
+        (TTS_NS, "displayAlign") => {
+            out.push("#displayAlign");
+            if v1_1 {
+                if region {
+                    out.push("#displayAlign-region");
+                }
+                if has(&["before", "center", "after"]) {
+                    out.push("#displayAlign-relative");
+                }
+                if has(&["justify"]) {
+                    out.push("#displayAlign-version-2");
+                }
+            }
+        }
+        (TTS_NS, "fontFamily") => {
+            out.push("#fontFamily");
+            let (mut generic, mut named) = (false, false);
+            for f in value.split(',').map(str::trim).filter(|f| !f.is_empty()) {
+                let quoted = f.starts_with('"') || f.starts_with('\'');
+                if !quoted && generic_family(f, ed) {
+                    generic = true;
+                } else {
+                    named = true;
+                }
+            }
+            if generic {
+                out.push("#fontFamily-generic");
+            }
+            if named {
+                out.push("#fontFamily-non-generic");
+            }
+        }
+        (TTS_NS, "fontSize") => {
+            let anamorphic = matches!(lens.as_slice(), [Some(_), Some(_)]);
+            if anamorphic && v1_1 {
+                return out;
+            }
+            out.push("#fontSize");
+            out.push(if anamorphic {
+                "#fontSize-anamorphic"
+            } else {
+                "#fontSize-isomorphic"
+            });
+        }
+        (TTS_NS, "fontStyle") => {
+            out.push("#fontStyle");
+            if value == "italic" {
+                out.push("#fontStyle-italic");
+            }
+            if value == "oblique" {
+                out.push("#fontStyle-oblique");
+            }
+        }
+        (TTS_NS, "fontWeight") => {
+            out.push("#fontWeight");
+            if value == "bold" {
+                out.push("#fontWeight-bold");
+            }
+        }
+        (TTS_NS, "lineHeight") => out.push("#lineHeight"),
+        (TTS_NS, "padding") => {
+            out.push("#padding");
+            match parts.len() {
+                1 => out.push("#padding-1"),
+                2 => out.push("#padding-2"),
+                3 => out.push("#padding-3"),
+                4 => out.push("#padding-4"),
+                _ => {}
+            }
+            if v1_1 && region {
+                out.push("#padding-region");
+            }
+            // TTML1 applies tts:padding to regions only; on a content
+            // element it is #padding-block or #padding-inline, which
+            // #padding-version-2 adds (TTML2 E.1.157, E.1.158, E.1.160).
+            if v1_1 && content {
+                out.push("#padding-version-2");
+            }
+        }
+        (TTS_NS, "textAlign") => {
+            out.push("#textAlign");
+            if has(&["left", "center", "right"]) {
+                out.push("#textAlign-absolute");
+            }
+            if has(&["start", "center", "end"]) {
+                out.push("#textAlign-relative");
+            }
+            if v1_1 && has(&["justify"]) {
+                out.push("#textAlign-version-2");
+            }
+        }
+        (TTS_NS, "textDecoration") => {
+            out.push("#textDecoration");
+            if has(&["overline", "noOverline"]) {
+                out.push("#textDecoration-over");
+            }
+            if has(&["lineThrough", "noLineThrough"]) {
+                out.push("#textDecoration-through");
+            }
+            if has(&["underline", "noUnderline"]) {
+                out.push("#textDecoration-under");
+            }
+        }
+        (TTS_NS, "textOutline") => {
+            // [color] thickness [blur]: a second length is the blur radius.
+            let blurred = lens.iter().flatten().nth(1).is_some();
+            if blurred && v1_1 {
+                return out;
+            }
+            out.push("#textOutline");
+            out.push(if blurred {
+                "#textOutline-blurred"
+            } else {
+                "#textOutline-unblurred"
+            });
+        }
+        (TTS_NS, "wrapOption") => out.push("#wrapOption"),
+        (TTS_NS, "writingMode") if matches!(value, "tbrl" | "tblr" | "tb") => {
+            out.push("#writingMode-vertical")
+        }
+        (TTS_NS, "position") if v1_1 => out.push("#position"),
+        (TTS_NS, "ruby") if v1_1 => out.push("#ruby"),
+        (TTS_NS, "rubyAlign") if v1_1 => {
+            out.push("#rubyAlign");
+            if matches!(
+                value,
+                "start" | "center" | "end" | "spaceAround" | "spaceBetween"
+            ) {
+                out.push("#rubyAlign-minimal");
+            }
+            // withBase is #rubyAlign-withBase, the part of #ruby-full that
+            // IMSC 1.1 §6 does not list as partial support (TTML2 E.1.180,
+            // E.1.183).
+            if value == "withBase" {
+                out.push("#ruby-full");
+            }
+        }
+        (TTS_NS, "rubyPosition") if v1_1 => out.push("#rubyPosition"),
+        (TTS_NS, "rubyReserve") if v1_1 => out.push("#rubyReserve"),
+        (TTS_NS, "shear") if v1_1 => out.push("#shear"),
+        (TTS_NS, "textCombine") if v1_1 => out.push("#textCombine"),
+        (TTS_NS, "textEmphasis") if v1_1 => {
+            out.push("#textEmphasis");
+            // No colour and no quoted string: keywords only (TTML2
+            // E.1.216, §10.3.12, §10.3.13).
+            if !parts.is_empty() && parts.iter().all(|p| EMPHASIS_KEYWORDS.contains(p)) {
+                out.push("#textEmphasis-minimal");
+            }
+        }
+        (TTS_NS, "textShadow") if v1_1 => out.push("#textShadow"),
+        (ITTS_NS, "fillLineGap") if v1_1 => out.push("#fillLineGap"),
+        _ => {}
+    }
+    let length_attr = (a.ns == TTS_NS && LENGTH_ATTRS.contains(&a.local))
+        || (a.ns == EBUTTS_NS && a.local == "linePadding");
+    if length_attr && !(region && a.ns == TTS_NS && a.local == "extent") {
+        let any = |units: &[&str]| lens.iter().flatten().any(|l| units.contains(&l.unit));
+        if any(&["em"]) {
+            out.push("#length-em");
+        }
+        if v1_1 && any(&["rw", "rh"]) {
+            out.push("#length-root-container-relative");
+        }
+    }
+    out
 }
 
 /// A finding for two attributes that may not both be present: the places
@@ -645,6 +1609,12 @@ const LENGTH_ATTRS: &[&str] = &[
 ];
 
 const POSITION_KEYWORDS: &[&str] = &["left", "center", "right", "top", "bottom"];
+
+/// The keywords of tts:textEmphasis without a colour or a quoted string:
+/// <emphasis-style> and <emphasis-position> (TTML2 §10.3.12, §10.3.13).
+const EMPHASIS_KEYWORDS: &[&str] = &[
+    "none", "auto", "filled", "open", "circle", "dot", "sesame", "outside", "before", "after",
+];
 
 /// A length as written: a number with a unit.
 #[derive(Debug, PartialEq)]
@@ -1003,6 +1973,239 @@ mod tests {
         assert_eq!(time_syntax("12f"), Some(TimeSyntax::Offset));
         assert_eq!(time_syntax("1.5s"), Some(TimeSyntax::Offset));
         assert_eq!(time_syntax("indefinite"), None);
+    }
+
+    #[test]
+    fn image_profile_features_follow_the_feature_definitions() {
+        let f = |ed, span, region, ns, local, value| {
+            image_features(ed, span, region, false, &Attr { ns, local, value })
+        };
+        use Imsc1Edition::{V1_0, V1_1};
+        assert_eq!(f(V1_0, false, false, TTS_NS, "color", "red"), ["#color"]);
+        assert_eq!(
+            f(V1_0, false, false, TTS_NS, "fontSize", "1px 2px"),
+            ["#fontSize", "#fontSize-anamorphic"]
+        );
+        // AnamorphicFontSize and BlurredTextOutline report these in 1.1.
+        assert!(f(V1_1, false, false, TTS_NS, "fontSize", "1px 2px").is_empty());
+        assert!(f(V1_1, false, false, TTS_NS, "textOutline", "red 1px 1px").is_empty());
+        assert_eq!(
+            f(
+                V1_0,
+                false,
+                false,
+                TTS_NS,
+                "fontFamily",
+                "\"serif\",Arial,monospace"
+            ),
+            [
+                "#fontFamily",
+                "#fontFamily-generic",
+                "#fontFamily-non-generic"
+            ]
+        );
+        // Inline areas: on a span only.
+        assert!(f(V1_0, false, false, TTS_NS, "backgroundColor", "red").is_empty());
+        assert_eq!(
+            f(V1_0, true, false, TTS_NS, "visibility", "hidden"),
+            ["#visibility-inline"]
+        );
+        // Horizontal writing modes are permitted.
+        assert!(f(V1_1, false, false, TTS_NS, "writingMode", "lrtb").is_empty());
+        assert_eq!(
+            f(V1_1, false, false, TTS_NS, "writingMode", "tbrl"),
+            ["#writingMode-vertical"]
+        );
+        // Units: em in both editions, rw and rh in 1.1, not in a region's
+        // extent (ImageProfileRegionExtent).
+        assert_eq!(
+            f(V1_0, false, false, TTS_NS, "origin", "1em 1em"),
+            ["#length-em"]
+        );
+        assert_eq!(
+            f(V1_1, false, false, TTS_NS, "origin", "1rw 1rh"),
+            ["#length-root-container-relative"]
+        );
+        assert!(f(V1_1, false, true, TTS_NS, "extent", "1em 1rh").is_empty());
+        // TTML2 vocabulary only under 1.1.
+        assert!(f(V1_0, false, false, TTS_NS, "textShadow", "1px 1px").is_empty());
+        assert_eq!(
+            f(V1_1, false, false, TTS_NS, "direction", "rtl"),
+            ["#direction", "#bidi"]
+        );
+        // The TTML2 features that extend others.
+        assert_eq!(
+            f(V1_1, false, false, TTS_NS, "rubyAlign", "withBase"),
+            ["#rubyAlign", "#ruby-full"]
+        );
+        assert_eq!(
+            f(V1_1, false, false, TTS_NS, "textEmphasis", "open dot after"),
+            ["#textEmphasis", "#textEmphasis-minimal"]
+        );
+        assert_eq!(
+            f(V1_1, false, false, TTS_NS, "textEmphasis", "\"*\" red"),
+            ["#textEmphasis"]
+        );
+        let padding = |content| {
+            image_features(
+                V1_1,
+                false,
+                false,
+                content,
+                &Attr {
+                    ns: TTS_NS,
+                    local: "padding",
+                    value: "1px",
+                },
+            )
+        };
+        assert!(padding(true).contains(&"#padding-version-2"));
+        assert!(!padding(false).contains(&"#padding-version-2"));
+    }
+
+    #[test]
+    fn designators_of_each_edition() {
+        use Imsc1Edition::{V1_0, V1_1};
+        assert_eq!(designator(TEXT_1_0, V1_0), Some(Profile::Text));
+        assert_eq!(designator(IMAGE_1_1, V1_0), None);
+        assert_eq!(
+            designator(" http://www.w3.org/ns/ttml/profile/imsc1.1/image ", V1_1),
+            Some(Profile::Image)
+        );
+        assert_eq!(designator(TEXT_1_0, V1_1), Some(Profile::Text));
+        assert!(tt_namespace(ITTM_NS) && tt_namespace(TTS_NS) && tt_namespace(TT_NS));
+        assert!(!tt_namespace("http://www.w3.org/ns/ttmlx") && !tt_namespace(EBUTTM_NS));
+        assert_eq!(join_or(&["a", "b", "c"], "and"), "a, b and c");
+    }
+
+    /// Run a scan over a tt element with these attributes, then the
+    /// elements of `children` (namespace, local name, use or text).
+    fn signalling(
+        ed: Imsc1Edition,
+        profile: Profile,
+        tt_attrs: &[(&str, &str, &str)],
+        children: &[(&str, &str, &str)],
+    ) -> Vec<Finding> {
+        let mut scan = Scan::new(ed, Some(profile));
+        let attrs: Vec<Attr> = tt_attrs
+            .iter()
+            .map(|&(ns, local, value)| Attr { ns, local, value })
+            .collect();
+        scan.start(0, TT_NS, "tt", &attrs, false);
+        for (i, &(ns, local, value)) in children.iter().enumerate() {
+            let at = 10 * (i + 1);
+            if ns == TTP_NS {
+                let a = [Attr {
+                    ns: "",
+                    local: "use",
+                    value,
+                }];
+                scan.start(at, ns, local, &a, true);
+            } else {
+                scan.start(at, ns, local, &[], false);
+                scan.chars(value);
+                scan.end();
+            }
+        }
+        scan.end();
+        scan.finish()
+    }
+
+    fn rules(findings: &[Finding]) -> Vec<&'static str> {
+        findings.iter().map(|f| f.rule.name).collect()
+    }
+
+    #[test]
+    fn content_profiles_in_the_all_form() {
+        use Imsc1Edition::V1_1;
+        for value in [
+            TEXT_1_1,
+            " all(http://www.w3.org/ns/ttml/profile/imsc1.1/text) ",
+            "all( http://www.w3.org/ns/ttml/profile/imsc1.1/text urn:x )",
+        ] {
+            let found = signalling(
+                V1_1,
+                Profile::Text,
+                &[(TTP_NS, "contentProfiles", value)],
+                &[],
+            );
+            assert!(found.is_empty(), "{value}: {:?}", rules(&found));
+        }
+        let found = signalling(
+            V1_1,
+            Profile::Text,
+            &[(
+                TTP_NS,
+                "contentProfiles",
+                "all(http://www.w3.org/ns/ttml/profile/imsc1.1/image)",
+            )],
+            &[],
+        );
+        assert_eq!(rules(&found), ["ProfileSignalling"]);
+    }
+
+    #[test]
+    fn imsc_1_1_signalling_reads_content_profiles_only() {
+        use Imsc1Edition::V1_1;
+        let found = signalling(
+            V1_1,
+            Profile::Text,
+            &[(TTP_NS, "profile", IMAGE_1_0)],
+            &[
+                (TTP_NS, "profile", IMAGE_1_1),
+                (EBUTTM_NS, "conformsToStandard", IMAGE_1_1),
+            ],
+        );
+        assert!(found.is_empty(), "{:?}", rules(&found));
+    }
+
+    #[test]
+    fn a_profile_element_is_one_place() {
+        use Imsc1Edition::V1_0;
+        let found = signalling(
+            V1_0,
+            Profile::Text,
+            &[(TTP_NS, "profile", TEXT_1_0)],
+            &[(TTP_NS, "profile", IMAGE_1_0)],
+        );
+        let f = found
+            .iter()
+            .find(|f| f.rule.name == "ProfileSignalling")
+            .unwrap();
+        assert_eq!(f.total, 1);
+        assert_eq!(f.places.len(), 1);
+    }
+
+    #[test]
+    fn both_profiles_past_the_kept_elements() {
+        use Imsc1Edition::V1_0;
+        let mut children = vec![(EBUTTM_NS, "conformsToStandard", "urn:x"); MAX_CONFORMS + 3];
+        children.push((TTP_NS, "profile", TEXT_1_0));
+        // White space past the characters kept does not hide the value.
+        let padded = format!("{}{IMAGE_1_0}", " ".repeat(MAX_CONFORMS_CHARS + 10));
+        children.push((EBUTTM_NS, "conformsToStandard", &padded));
+        let found = signalling(
+            V1_0,
+            Profile::Text,
+            &[(TTP_NS, "profile", TEXT_1_0)],
+            &children,
+        );
+        assert!(
+            rules(&found).contains(&"ProfileSignalBothProfiles"),
+            "{:?}",
+            rules(&found)
+        );
+        // Not under 1.1.
+        let found = signalling(
+            Imsc1Edition::V1_1,
+            Profile::Text,
+            &[],
+            &[
+                (TTP_NS, "profile", TEXT_1_0),
+                (TTP_NS, "profile", IMAGE_1_0),
+            ],
+        );
+        assert!(found.is_empty(), "{:?}", rules(&found));
     }
 
     #[test]

@@ -2,7 +2,7 @@ format = 6
 name = "image-profile-negative-length"
 case = "mutations/imsc1-1-1/image-profile-negative-length"
 seed = 5
-description = 'The App #2E 2020 base package with these changes: in the timed text Track File, the NamespaceURI of the File Descriptor is set to "http://www.w3.org/ns/ttml/profile/imsc1.1/image"; in the essence, "<body>" is replaced with "<body><div tts:padding="-5%"/><!--"; in the essence, "</div></body>" is replaced with "</div>--></body>". This breaks IMSC1:1.1 §9.4.3 (image profile negative length), reported as an error.'
+description = 'The App #2E 2020 base package with these changes: in the timed text Track File, the NamespaceURI of the File Descriptor is set to "http://www.w3.org/ns/ttml/profile/imsc1.1/image"; in the essence, "profile/imsc1/text"" is replaced with "profile/imsc1/image""; in the essence, "<body>" is replaced with "<body><div tts:origin="-5% 0%"/><!--"; in the essence, "</div></body>" is replaced with "</div>--></body>". This breaks IMSC1:1.1 §9.4.3 (image profile negative length), reported as an error.'
 expect = "IMSC1:1.1:9.4.3/ImageProfileNegativeLength Error"
 
 [[track_file]]
@@ -27,7 +27,11 @@ value = "hex:0068007400740070003a002f002f007700770077002e00770033002e006f0072006
 
 [[mutation]]
 target = "trackfile/timed-text/essence"
-value = 'replace:<body>=><body><div tts:padding="-5%"/><!--'
+value = 'replace:profile/imsc1/text"=>profile/imsc1/image"'
+
+[[mutation]]
+target = "trackfile/timed-text/essence"
+value = 'replace:<body>=><body><div tts:origin="-5% 0%"/><!--'
 
 [[mutation]]
 target = "trackfile/timed-text/essence"

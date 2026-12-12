@@ -10,8 +10,10 @@
 //! document is well-formed XML, the entities it declares or uses, the
 //! format and pixel shape of the images it references, the values of the
 //! IMSC extension attributes, the units and limits of lengths, the extent
-//! of regions, the image vocabulary each profile leaves out, and which
-//! content is timed (read by `mxf::ttml_imsc`). What ST 2067-2
+//! of regions, the vocabulary each profile leaves out, the image element,
+//! text alternatives, the document's own profile signalling, progressive
+//! decodability, and which content is timed (read by `mxf::ttml_imsc`).
+//! What ST 2067-2
 //! §5.4.2 itself says of IMSC (some prohibited parameters, the parameters a
 //! document needs for frames, ticks and pixels, no text under the Image
 //! Profile) stays with the ST 2067-2 rules.
@@ -127,7 +129,7 @@ pub static ImagePixelsNotSquare: Rule<E> = Rule {
 // written) and how many more there are.
 
 /// How the rules that hold for one profile only tell the profile.
-macro_rules! profile { () => { "The profile is the one the NamespaceURI of the Timed Text Descriptor names (ST 2067-2 §5.4.2): the Text Profile for http://www.w3.org/ns/ttml/profile/imsc1/text, and under IMSC 1.1 also for .../imsc1.1/text (IMSC 1.1 Annex I.6: an IMSC 1.0 Text Profile document conforms to the IMSC 1.1 Text Profile); the Image Profile for .../imsc1/image, and under IMSC 1.1 also for .../imsc1.1/image. A descriptor that names another designator (a superset profile, which ST 2067-2:2020 allows) gives no profile, and these rules are not applied; the document's own profile signalling (ttp:profile, ttp:contentProfiles) is not read. " }; }
+macro_rules! profile { () => { "The profile is the one the NamespaceURI of the Timed Text Descriptor names (ST 2067-2 §5.4.2): the Text Profile for http://www.w3.org/ns/ttml/profile/imsc1/text, and under IMSC 1.1 also for .../imsc1.1/text (IMSC 1.1 Annex I.6: an IMSC 1.0 Text Profile document conforms to the IMSC 1.1 Text Profile); the Image Profile for .../imsc1/image, and under IMSC 1.1 also for .../imsc1.1/image. A descriptor that names another designator (a superset profile, which ST 2067-2:2020 allows) gives no profile, and these rules are not applied; the document's own profile signalling (ttp:profile, ttp:contentProfiles, ebuttm:conformsToStandard) does not choose the profile, and where it names the other profile ProfileSignalling reports it. " }; }
 
 /// What the length rules read.
 macro_rules! lengths { () => { "Lengths are read from the attributes whose values are lengths: tts:extent, tts:origin, tts:position, tts:fontSize, tts:lineHeight, tts:padding, tts:textOutline, tts:textShadow, tts:disparity, tts:rubyReserve, tts:letterSpacing, tts:bpd, tts:ipd, tts:border, tts:backgroundExtent, tts:backgroundPosition and ebutts:linePadding, on any element (style, region, set and content elements alike). A value is split at white space, commas and semicolons (not inside parentheses, so an rgb() colour stays whole); a part is a length when it is a number (optionally signed) followed by px, em, c, %, rw or rh. " }; }
@@ -156,8 +158,8 @@ pub static ProgressivelyDecodableInvalid: Rule<E> = Rule {
     description: "The only values ittp:progressivelyDecodable can take are \"true\" and \"false\" (IMSC 1.0 §6.7.2, IMSC 1.1 §7.8.2).",
     example: Some("<tt ittp:progressivelyDecodable=\"yes\">"),
     editions: &[
-        checked(E::V1_0, "6.7.2", Shall).interpret("Every ittp:progressivelyDecodable attribute is read, on any element; leading and trailing white space is ignored and the comparison is case-sensitive. Whether a document marked true is progressively decodable is not checked.", None),
-        checked(E::V1_1, "7.8.2", Shall).interpret("Every ittp:progressivelyDecodable attribute is read, on any element; leading and trailing white space is ignored and the comparison is case-sensitive. Whether a document marked true is progressively decodable is not checked.", None),
+        checked(E::V1_0, "6.7.2", Shall).interpret("Every ittp:progressivelyDecodable attribute is read, on any element; leading and trailing white space is ignored and the comparison is case-sensitive. Whether a document marked true is progressively decodable is checked by NotProgressivelyDecodable.", None),
+        checked(E::V1_1, "7.8.2", Shall).interpret("Every ittp:progressivelyDecodable attribute is read, on any element; leading and trailing white space is ignored and the comparison is case-sensitive. Whether a document marked true is progressively decodable is checked by NotProgressivelyDecodable.", None),
     ],
 };
 
@@ -256,7 +258,7 @@ pub static ImageProfileNegativeLength: Rule<E> = Rule {
     description: "In the IMSC 1.1 Image Profile, tts:disparity is the only attribute that may take a length below zero (§9.4.3).",
     example: Some("<region tts:origin=\"-10px 900px\"/>"),
     editions: &[
-        absent(E::V1_0).verified().interpret("IMSC 1.0 prohibits negative lengths in both profiles; that is NegativeLength (§6.11).", None),
+        absent(E::V1_0).verified().interpret("IMSC 1.0 prohibits negative lengths in both profiles; that is checked by NegativeLength (§6.11).", None),
         checked(E::V1_1, "9.4.3", Shall).interpret(concat!(lengths!(), profile!(), "Under the Image Profile, each attribute other than tts:disparity with a length below zero is reported (a zero written with a minus sign is not)."), None),
     ],
 };
@@ -462,6 +464,195 @@ pub static ContentNotTimed: Rule<E> = Rule {
     ],
 };
 
+// ── The Image Profile feature table ─────────────────────────────────────
+
+/// What [`ImageProfileProhibitedFeature`] reads, in both editions.
+macro_rules! image_features { () => { "Each attribute is read on any element (style, region, set and content elements alike) and reported with the features it uses, by the feature definitions: an attribute that is the vocabulary of a feature uses it (tts:color is #color, tts:fontFamily #fontFamily, and so on), and a value or form that a sub-feature names uses that one too (tts:fontStyle=\"italic\" is #fontStyle-italic, a tts:padding of two lengths #padding-2, a tts:fontFamily with a generic name #fontFamily-generic). tts:backgroundColor and tts:visibility use #backgroundColor-inline and #visibility-inline only on a span, which the profile also leaves out (#content); one that reaches a span through a referenced or inherited style is not resolved. A length in em is #length-em, read from the length attributes of the length rules, except the tts:extent of a region, which ImageProfileRegionExtent reports. tts:writingMode is reported for its vertical values only (tbrl, tblr, tb). Reported once per document, naming the features found. " }; }
+
+/// Vocabulary of a prohibited Image Profile feature (1.0 §8.4, 1.1 §6).
+pub static ImageProfileProhibitedFeature: Rule<E> = Rule {
+    name: "ImageProfileProhibitedFeature",
+    category: Category::Subtitle,
+    description: "An Image Profile document uses none of the text features its feature table prohibits: no tts:color, tts:fontFamily, tts:fontSize, tts:textAlign, tts:padding and the like (IMSC 1.0 §8.4, IMSC 1.1 §6).",
+    example: Some("<region xml:id=\"r1\" tts:extent=\"640px 80px\" tts:color=\"yellow\"/> in a document whose descriptor names the Image Profile"),
+    editions: &[
+        checked(E::V1_0, "8.4", Shall).interpret(concat!(profile!(), "Under the Image Profile, the features of the table whose disposition is prohibited: #backgroundColor-inline, #color, #direction, #displayAlign, #fontFamily (with -generic and -non-generic), #fontSize (with -anamorphic and -isomorphic), #fontStyle (with -italic and -oblique), #fontWeight (with -bold), #length-em, #lineHeight, #padding (with -1 to -4), #textAlign (with -absolute and -relative), #textDecoration (with -over, -through and -under), #textOutline (with -blurred and -unblurred), #unicodeBidi, #visibility-inline, #wrapOption and #writingMode-vertical, by their definitions in TTML1 Annex D. #nested-div and #nested-span have rules of their own (ImageProfileNestedDiv, and the p, span and br elements of ST 2067-2). ", image_features!()), None),
+        checked(E::V1_1, "6", Shall).interpret(concat!(profile!(), "Under the Image Profile, the features of the table whose Image Profile disposition is prohibited: those of IMSC 1.0 (but #fontSize-anamorphic and #textOutline-blurred, which IMSC 1.1 prohibits in both profiles and AnamorphicFontSize and BlurredTextOutline report), and #bidi and #bidi-version-2 (tts:direction and tts:unicodeBidi; tts:writingMode with a horizontal value is #writingMode-horizontal, which the profile permits, so it is not read as #bidi), #displayAlign-region, -relative and -version-2, #fillLineGap (itts:fillLineGap), #initial (the initial element), #length-root-container-relative (a length in rw or rh), #padding-region and -version-2 (tts:padding on a body, div, p or span, the #padding-block and #padding-inline that TTML1 #padding lacks), #position, #ruby (tts:ruby), #rubyAlign (with -minimal) and #ruby-full (tts:rubyAlign=\"withBase\", the #rubyAlign-withBase that §6 does not list as partial support of #ruby-full), #rubyPosition, #rubyReserve, #shear, #textAlign-version-2, #textCombine, #textEmphasis (with -minimal for a value of keywords only, no colour and no quoted string), #textShadow and #unicodeBidi-version-2, by their definitions in TTML2 Annex E. ", image_features!()), None),
+    ],
+};
+
+// ── Profile signalling ──────────────────────────────────────────────────
+
+/// What [`ProfileSignalling`] reads, in both editions.
+macro_rules! signalling { () => { "White space around a value is ignored. Nothing is reported when the Timed Text Descriptor names no IMSC profile designator. A signal that names the designator of the other profile than the descriptor's (Text for Image, or Image for Text) is reported: the document and its descriptor disagree, and which of them is wrong cannot be told from the files. " }; }
+
+/// The document signals its profile other than IMSC recommends, or names
+/// a different profile than its descriptor (1.0 §6.9, 1.1 §7.9.1; should).
+pub static ProfileSignalling: Rule<E> = Rule {
+    name: "ProfileSignalling",
+    category: Category::Subtitle,
+    description: "A document ought to signal the profile it conforms to: under IMSC 1.0 with ttp:profile on tt (or, for a document that is also EBU-TT-D, with ebuttm:conformsToStandard), and under IMSC 1.1 with ttp:contentProfiles naming exactly one of the Text and Image Profile designators (IMSC 1.0 §6.9, IMSC 1.1 §7.9.1).",
+    example: Some("<tt ttp:profile=\"http://www.w3.org/ns/ttml/profile/imsc1/text\"> in a document whose descriptor names the Image Profile"),
+    editions: &[
+        checked(E::V1_0, "6.9", Should).interpret(concat!(profile!(), "The signals are the ttp:profile attribute of the tt element, the use attribute of each ttp:profile element, and the text of each ebuttm:conformsToStandard element (namespace urn:ebu:tt:metadata, its first 512 characters after leading white space), the first 32 of each kind of element. ", signalling!(), "An element that both names the other profile and is one IMSC 1.0 recommends against is shown once. IMSC 1.0 designators only (imsc1/text, imsc1/image). A document that names urn:ebu:tt:distribution:2014-01 in an ebuttm:conformsToStandard claims EBU-TT-D: it is reported when it has a ttp:profile attribute or element, or when no ebuttm:conformsToStandard names the designator of the descriptor's profile. A document with a ttp:profile element whose use is the SDP-US designator (http://www.w3.org/ns/ttml/profile/sdp-us) claims SDP-US: it is reported when it has a ttp:profile attribute. Any other document is reported when its tt element has no ttp:profile attribute, or one that names neither the descriptor's designator nor that of the other profile (that is the disagreement above), and for each ttp:profile element. Whether the document conforms to EBU-TT-D or SDP-US is not checked; the claim is taken as made."), None),
+        checked(E::V1_1, "7.9.1", Should).interpret(concat!(profile!(), "The signal is the ttp:contentProfiles attribute of the tt element, the only one §7.9.1 names: a list of designators separated by white space, optionally inside all( ) (TTML2 §6.2.1). ttp:profile and ebuttm:conformsToStandard are not read under IMSC 1.1 (§7.9.2, on ebuttm:conformsToStandard, is not checked). ", signalling!(), "The IMSC 1.1 designators and, as an IMSC 1.0 document of a profile conforms to the same IMSC 1.1 profile (Annex I.6), the IMSC 1.0 ones. A ttp:contentProfiles on tt is reported unless exactly one of its values is the IMSC 1.1 designator of the descriptor's profile, or, when it names neither IMSC 1.1 designator, an IMSC 1.0 designator of that profile is among its values. A document without ttp:contentProfiles is not reported: the Notes of §7.9.1 point out that profiles such as EBU-TT-D prohibit the attribute and that TTML2 syntax is not recommended in documents also meant for TTML1-based profiles, and what else a document is meant for is not recorded in the files."), None),
+    ],
+};
+
+/// The ttp:profile and ebuttm:conformsToStandard elements claim both the
+/// Image and the Text Profile (1.0 §6.9).
+pub static ProfileSignalBothProfiles: Rule<E> = Rule {
+    name: "ProfileSignalBothProfiles",
+    category: Category::Subtitle,
+    description: "The ttp:profile and ebuttm:conformsToStandard elements of a document never claim both the Image and the Text Profile (IMSC 1.0 §6.9).",
+    example: Some("<ebuttm:conformsToStandard>http://www.w3.org/ns/ttml/profile/imsc1/text</ebuttm:conformsToStandard> and <ebuttm:conformsToStandard>http://www.w3.org/ns/ttml/profile/imsc1/image</ebuttm:conformsToStandard>"),
+    editions: &[
+        checked(E::V1_0, "6.9", Shall).interpret("The use attribute of each ttp:profile element and the text of each ebuttm:conformsToStandard element (namespace urn:ebu:tt:metadata) are read, every one of them however many there are, white space around a value ignored; reported once per document when one names http://www.w3.org/ns/ttml/profile/imsc1/text and one http://www.w3.org/ns/ttml/profile/imsc1/image. The ttp:profile attribute is not counted, as the sentence names the elements; a ttp:profile attribute that disagrees with the descriptor is reported by ProfileSignalling. Read whatever profile the descriptor names.", None),
+        absent(E::V1_1).verified().interpret("IMSC 1.1 §7.9 has no sentence on signalling both profiles.", None),
+    ],
+};
+
+// ── Text alternatives ───────────────────────────────────────────────────
+
+/// What [`AltTextInvalid`] reads.
+macro_rules! alt_text { () => { "Each ittm:altText element (namespace http://www.w3.org/ns/ttml/profile/imsc1#metadata) is read: reported when its parent is not the metadata element of the TTML namespace, for each element inside it (its content is text only), for each attribute in no namespace (the default namespace of the syntax) or in a namespace of TTML or IMSC, and for an xml:space other than default or preserve. xml:id, xml:lang and attributes in other namespaces are accepted. " }; }
+
+/// An ittm:altText that is not text only, has attributes it may not, or
+/// is not a child of metadata (1.0 §6.7.4, 1.1 §7.8.4).
+pub static AltTextInvalid: Rule<E> = Rule {
+    name: "AltTextInvalid",
+    category: Category::Subtitle,
+    description: "An ittm:altText element holds text only, sits directly in a metadata element, and carries no attributes but xml:id, xml:lang, xml:space and attributes of foreign namespaces (IMSC 1.0 §6.7.4, IMSC 1.1 §7.8.4).",
+    example: Some("<div><ittm:altText>A man runs</ittm:altText></div>"),
+    editions: &[
+        checked(E::V1_0, "6.7.4", Shall).interpret(concat!(alt_text!(), "The namespaces of TTML and IMSC are http://www.w3.org/ns/ttml and those that continue it with # or / (the parameter, styling and metadata namespaces, and the profile, feature and extension namespaces, the IMSC 1.0 ones among them)."), None),
+        checked(E::V1_1, "7.8.4", Shall).interpret(concat!(alt_text!(), "The namespaces of TTML and IMSC are http://www.w3.org/ns/ttml and those that continue it with # or / (the parameter, styling and metadata namespaces, and the profile, feature and extension namespaces, the IMSC ones among them)."), None),
+    ],
+};
+
+/// ittm:altText elements and altText named metadata items in one document
+/// (1.1 §7.12.2, §7.12.3).
+pub static AltTextWithAltTextItem: Rule<E> = Rule {
+    name: "AltTextWithAltTextItem",
+    category: Category::Subtitle,
+    description: "A document gives text alternatives either with ittm:altText elements or with altText named metadata items, never both (IMSC 1.1 §7.12.2, which the clause after it repeats from the other side).",
+    example: Some("<metadata><ittm:altText>A man runs</ittm:altText></metadata> and elsewhere <metadata><ttm:item name=\"altText\">A man runs</ttm:item></metadata>"),
+    editions: &[
+        absent(E::V1_0).verified().interpret("IMSC 1.0 builds on TTML1, which has no named metadata items.", None),
+        checked(E::V1_1, "7.12.2", Shall).interpret("An altText named metadata item is a ttm:item element (namespace http://www.w3.org/ns/ttml#metadata) whose name attribute is altText. Reported once per document when it holds at least one such item and at least one ittm:altText element, anywhere; §7.12.3 says the same from the other side and is not reported again.", None),
+    ],
+};
+
+/// A div with a background image and no text alternative (1.0 §8.3, 1.1
+/// §9.4.5.1; should).
+pub static BackgroundImageAltTextMissing: Rule<E> = Rule {
+    name: "BackgroundImageAltTextMissing",
+    category: Category::Subtitle,
+    description: "In the Image Profile, a div showing an image with smpte:backgroundImage ought to hold a metadata element with an ittm:altText that gives the image as text (IMSC 1.0 §8.3, IMSC 1.1 §9.4.5.1).",
+    example: Some("<div region=\"r1\" smpte:backgroundImage=\"1.png\"/>"),
+    editions: &[
+        checked(E::V1_0, "8.3", Should).interpret(concat!(smpte_ns!(), profile!(), "Under the Image Profile, each div of the TTML namespace with smpte:backgroundImage is reported unless one of its metadata children holds an ittm:altText child. Whether the text is a text alternative of the image is for a person to judge; an empty ittm:altText counts as present."), None),
+        checked(E::V1_1, "9.4.5.1", Should).interpret(concat!(smpte_ns!(), profile!(), "Under the Image Profile, each div of the TTML namespace with smpte:backgroundImage is reported unless one of its metadata children holds an ittm:altText child or an altText named metadata item (a ttm:item whose name is altText): the clause names ittm:altText, but §7.8.4 gives the item the same meaning and §7.12.3 recommends against ittm:altText where IMSC 1.0.1 processors are not a concern, so either is accepted. Whether the text is a text alternative of the image is for a person to judge; an empty one counts as present."), None),
+    ],
+};
+
+/// A div with an image element and no altText named metadata item (1.1
+/// §9.4.4; should).
+pub static ImageAltTextMissing: Rule<E> = Rule {
+    name: "ImageAltTextMissing",
+    category: Category::Subtitle,
+    description: "In the IMSC 1.1 Image Profile, a div holding an image element ought to hold a metadata element with an altText named metadata item that gives the image as text (§9.4.4).",
+    example: Some("<div region=\"r1\"><image src=\"1.png\" type=\"image/png\"/></div>"),
+    editions: &[
+        absent(E::V1_0).verified().interpret("IMSC 1.0 builds on TTML1, which has no image element.", None),
+        checked(E::V1_1, "9.4.4", Should).interpret(concat!(profile!(), "Under the Image Profile, each div of the TTML namespace with an image child is reported unless one of its metadata children holds a ttm:item whose name is altText. Whether the text is a text alternative of the image is for a person to judge; an empty item counts as present."), None),
+    ],
+};
+
+// ── The image element (IMSC 1.1) ────────────────────────────────────────
+
+/// How the image element rules tell the element.
+macro_rules! image_element { () => { "The image element is the element image of the TTML namespace (TTML2 §9.3.3); IMSC 1.0 builds on TTML1, which has none. In a Text Profile document it is reported by TextProfileImage. " }; }
+
+/// An image element that is not a child of a div (1.1 §9.4.4).
+pub static ImageElementParent: Rule<E> = Rule {
+    name: "ImageElementParent",
+    category: Category::Subtitle,
+    description: "In the IMSC 1.1 Image Profile, an image element is presented only, as the child of a div (§9.4.4).",
+    example: Some("<head><resources><image xml:id=\"i1\" src=\"1.png\" type=\"image/png\"/></resources></head>"),
+    editions: &[
+        absent(E::V1_0).verified().interpret("IMSC 1.0 builds on TTML1, which has no image element.", None),
+        checked(E::V1_1, "9.4.4", Shall).interpret(concat!(image_element!(), profile!(), "Under the Image Profile, each image element whose parent is not a div of the TTML namespace is reported. This covers the image presentation context too: an image that defines an image for others to reference (in head, the image defining context of TTML2) has no div parent; an image child of a div is presented. An image child of a div with smpte:backgroundImage is reported by BackgroundImageWithImage."), None),
+    ],
+};
+
+/// A div with more than one image child (1.1 §9.4.4).
+pub static ImageElementMultiple: Rule<E> = Rule {
+    name: "ImageElementMultiple",
+    category: Category::Subtitle,
+    description: "In the IMSC 1.1 Image Profile, a div holds at most one image element (§9.4.4).",
+    example: Some("<div><image src=\"1.png\" type=\"image/png\"/><image src=\"2.png\" type=\"image/png\"/></div>"),
+    editions: &[
+        absent(E::V1_0).verified().interpret("IMSC 1.0 builds on TTML1, which has no image element.", None),
+        checked(E::V1_1, "9.4.4", Shall).interpret(concat!(image_element!(), profile!(), "Under the Image Profile, the image children of each div of the TTML namespace are counted; each one after the first is reported."), None),
+    ],
+};
+
+/// An image element without src (1.1 §9.4.4).
+pub static ImageElementMissingSrc: Rule<E> = Rule {
+    name: "ImageElementMissingSrc",
+    category: Category::Subtitle,
+    description: "In the IMSC 1.1 Image Profile, every image element has a src attribute (§9.4.4).",
+    example: Some("<div><image type=\"image/png\"/></div>"),
+    editions: &[
+        absent(E::V1_0).verified().interpret("IMSC 1.0 builds on TTML1, which has no image element.", None),
+        checked(E::V1_1, "9.4.4", Shall).interpret(concat!(image_element!(), profile!(), "Under the Image Profile, each image element without a src attribute (in no namespace) is reported. What a src references is checked by ImageNotPng and ImagePixelsNotSquare."), None),
+    ],
+};
+
+/// An image element without type (1.1 §9.4.4).
+pub static ImageElementMissingType: Rule<E> = Rule {
+    name: "ImageElementMissingType",
+    category: Category::Subtitle,
+    description: "In the IMSC 1.1 Image Profile, every image element has a type attribute (§9.4.4).",
+    example: Some("<div><image src=\"1.png\"/></div>"),
+    editions: &[
+        absent(E::V1_0).verified().interpret("IMSC 1.0 builds on TTML1, which has no image element.", None),
+        checked(E::V1_1, "9.4.4", Shall).interpret(concat!(image_element!(), profile!(), "Under the Image Profile, each image element without a type attribute (in no namespace) is reported; its value is not compared with the image."), None),
+    ],
+};
+
+/// An image element inside a div with smpte:backgroundImage (1.1
+/// §9.4.5.1).
+pub static BackgroundImageWithImage: Rule<E> = Rule {
+    name: "BackgroundImageWithImage",
+    category: Category::Subtitle,
+    description: "In the IMSC 1.1 Image Profile, a div that shows an image with smpte:backgroundImage holds no image element at any depth (§9.4.5.1).",
+    example: Some("<div smpte:backgroundImage=\"1.png\"><image src=\"2.png\" type=\"image/png\"/></div>"),
+    editions: &[
+        absent(E::V1_0).verified().interpret("IMSC 1.0 builds on TTML1, which has no image element.", None),
+        checked(E::V1_1, "9.4.5.1", Shall).interpret(concat!(image_element!(), smpte_ns!(), profile!(), "Under the Image Profile, each image element with a div ancestor of the TTML namespace that has smpte:backgroundImage is reported."), None),
+    ],
+};
+
+// ── Progressive decodability ────────────────────────────────────────────
+
+/// What [`NotProgressivelyDecodable`] reads.
+macro_rules! progressive { () => { "Read when the tt element has ittp:progressivelyDecodable=\"true\" (white space around it ignored; the attribute counts only on tt). Reported, each place once: a timing attribute (begin, end, dur or timeContainer, in no namespace) on an element of the TTML namespace that is head or inside head; a timing attribute on an element of the TTML namespace inside a p; and an element that refers to an element whose start tag comes later, by an xml:id reference in style, region or ttm:agent, in agent on ttm:actor, or (under IMSC 1.1) in animate, or by a #fragment in smpte:backgroundImage or (under IMSC 1.1) in the src of an image element. A reference to an id that no element has is not a forward reference and is not reported. The order of the intermediate synchronic documents against the order of their p elements is not checked, as imferno does not build them. At most 65536 xml:id values and 65536 unresolved references are kept; past that, later ones are not followed. " }; }
+
+/// A document marked progressively decodable that is not (1.0 §6.7.2, 1.1
+/// §7.8.2).
+pub static NotProgressivelyDecodable: Rule<E> = Rule {
+    name: "NotProgressivelyDecodable",
+    category: Category::Subtitle,
+    description: "A document whose tt element says ittp:progressivelyDecodable=\"true\" has no timing in head or below p, and no element in it refers to one further on (IMSC 1.0 §6.7.2, IMSC 1.1 §7.8.2).",
+    example: Some("<tt ittp:progressivelyDecodable=\"true\"> with <p style=\"s1\"> before <style xml:id=\"s1\"/>"),
+    editions: &[
+        checked(E::V1_0, "6.7.2", Shall).interpret(progressive!(), None),
+        checked(E::V1_1, "7.8.2", Shall).interpret(progressive!(), None),
+    ],
+};
+
 /// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[
     &DocumentNotWellFormed,
@@ -494,4 +685,17 @@ pub static ALL: &[&dyn AnyRule] = &[
     &SmpteImageElement,
     &MixedTimeExpressions,
     &ContentNotTimed,
+    &ImageProfileProhibitedFeature,
+    &ProfileSignalling,
+    &ProfileSignalBothProfiles,
+    &AltTextInvalid,
+    &AltTextWithAltTextItem,
+    &BackgroundImageAltTextMissing,
+    &ImageAltTextMissing,
+    &ImageElementParent,
+    &ImageElementMultiple,
+    &ImageElementMissingSrc,
+    &ImageElementMissingType,
+    &BackgroundImageWithImage,
+    &NotProgressivelyDecodable,
 ];

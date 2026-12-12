@@ -2,7 +2,7 @@ format = 6
 name = "image-profile-nested-div"
 case = "mutations/imsc1-1-1/image-profile-nested-div"
 seed = 5
-description = 'The App #2E 2020 base package with these changes: in the timed text Track File, the NamespaceURI of the File Descriptor is set to "http://www.w3.org/ns/ttml/profile/imsc1.1/image"; in the essence, "<body>" is replaced with "<body><div><div/></div><!--"; in the essence, "</div></body>" is replaced with "</div>--></body>". This breaks IMSC1:1.1 §6 (image profile nested div), reported as an error.'
+description = 'The App #2E 2020 base package with these changes: in the timed text Track File, the NamespaceURI of the File Descriptor is set to "http://www.w3.org/ns/ttml/profile/imsc1.1/image"; in the essence, "profile/imsc1/text"" is replaced with "profile/imsc1/image""; in the essence, "<body>" is replaced with "<body><div><div/></div><!--"; in the essence, "</div></body>" is replaced with "</div>--></body>". This breaks IMSC1:1.1 §6 (image profile nested div), reported as an error.'
 expect = "IMSC1:1.1:6/ImageProfileNestedDiv Error"
 
 [[track_file]]
@@ -24,6 +24,10 @@ track_files = ["picture", "audio", "timed-text"]
 [[mutation]]
 target = "trackfile/timed-text/item/descriptor/NamespaceURI"
 value = "hex:0068007400740070003a002f002f007700770077002e00770033002e006f00720067002f006e0073002f00740074006d006c002f00700072006f00660069006c0065002f0069006d007300630031002e0031002f0069006d006100670065"
+
+[[mutation]]
+target = "trackfile/timed-text/essence"
+value = 'replace:profile/imsc1/text"=>profile/imsc1/image"'
 
 [[mutation]]
 target = "trackfile/timed-text/essence"

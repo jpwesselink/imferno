@@ -892,6 +892,19 @@ export declare const codes: {
     readonly SmpteImageElement: "IMSC1/SmpteImageElement";
     readonly MixedTimeExpressions: "IMSC1/MixedTimeExpressions";
     readonly ContentNotTimed: "IMSC1/ContentNotTimed";
+    readonly ImageProfileProhibitedFeature: "IMSC1/ImageProfileProhibitedFeature";
+    readonly ProfileSignalling: "IMSC1/ProfileSignalling";
+    readonly ProfileSignalBothProfiles: "IMSC1/ProfileSignalBothProfiles";
+    readonly AltTextInvalid: "IMSC1/AltTextInvalid";
+    readonly AltTextWithAltTextItem: "IMSC1/AltTextWithAltTextItem";
+    readonly BackgroundImageAltTextMissing: "IMSC1/BackgroundImageAltTextMissing";
+    readonly ImageAltTextMissing: "IMSC1/ImageAltTextMissing";
+    readonly ImageElementParent: "IMSC1/ImageElementParent";
+    readonly ImageElementMultiple: "IMSC1/ImageElementMultiple";
+    readonly ImageElementMissingSrc: "IMSC1/ImageElementMissingSrc";
+    readonly ImageElementMissingType: "IMSC1/ImageElementMissingType";
+    readonly BackgroundImageWithImage: "IMSC1/BackgroundImageWithImage";
+    readonly NotProgressivelyDecodable: "IMSC1/NotProgressivelyDecodable";
   };
   readonly XSD: {
     readonly ElementMissing: "XSD/ElementMissing";

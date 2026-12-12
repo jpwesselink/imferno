@@ -2155,6 +2155,32 @@ IMSC1/MixedTimeExpressions | 1.0 | IMSC1:1.0:6.11/MixedTimeExpressions | Warning
 IMSC1/MixedTimeExpressions | 1.1 | absent
 IMSC1/ContentNotTimed | 1.0 | IMSC1:1.0:6.11/ContentNotTimed | Warning | should | verified
 IMSC1/ContentNotTimed | 1.1 | IMSC1:1.1:7.12.13/ContentNotTimed | Warning | should | verified
+IMSC1/ImageProfileProhibitedFeature | 1.0 | IMSC1:1.0:8.4/ImageProfileProhibitedFeature | Error | shall | verified
+IMSC1/ImageProfileProhibitedFeature | 1.1 | IMSC1:1.1:6/ImageProfileProhibitedFeature | Error | shall | verified
+IMSC1/ProfileSignalling | 1.0 | IMSC1:1.0:6.9/ProfileSignalling | Warning | should | verified
+IMSC1/ProfileSignalling | 1.1 | IMSC1:1.1:7.9.1/ProfileSignalling | Warning | should | verified
+IMSC1/ProfileSignalBothProfiles | 1.0 | IMSC1:1.0:6.9/ProfileSignalBothProfiles | Error | shall | verified
+IMSC1/ProfileSignalBothProfiles | 1.1 | absent
+IMSC1/AltTextInvalid | 1.0 | IMSC1:1.0:6.7.4/AltTextInvalid | Error | shall | verified
+IMSC1/AltTextInvalid | 1.1 | IMSC1:1.1:7.8.4/AltTextInvalid | Error | shall | verified
+IMSC1/AltTextWithAltTextItem | 1.0 | absent
+IMSC1/AltTextWithAltTextItem | 1.1 | IMSC1:1.1:7.12.2/AltTextWithAltTextItem | Error | shall | verified
+IMSC1/BackgroundImageAltTextMissing | 1.0 | IMSC1:1.0:8.3/BackgroundImageAltTextMissing | Warning | should | verified
+IMSC1/BackgroundImageAltTextMissing | 1.1 | IMSC1:1.1:9.4.5.1/BackgroundImageAltTextMissing | Warning | should | verified
+IMSC1/ImageAltTextMissing | 1.0 | absent
+IMSC1/ImageAltTextMissing | 1.1 | IMSC1:1.1:9.4.4/ImageAltTextMissing | Warning | should | verified
+IMSC1/ImageElementParent | 1.0 | absent
+IMSC1/ImageElementParent | 1.1 | IMSC1:1.1:9.4.4/ImageElementParent | Error | shall | verified
+IMSC1/ImageElementMultiple | 1.0 | absent
+IMSC1/ImageElementMultiple | 1.1 | IMSC1:1.1:9.4.4/ImageElementMultiple | Error | shall | verified
+IMSC1/ImageElementMissingSrc | 1.0 | absent
+IMSC1/ImageElementMissingSrc | 1.1 | IMSC1:1.1:9.4.4/ImageElementMissingSrc | Error | shall | verified
+IMSC1/ImageElementMissingType | 1.0 | absent
+IMSC1/ImageElementMissingType | 1.1 | IMSC1:1.1:9.4.4/ImageElementMissingType | Error | shall | verified
+IMSC1/BackgroundImageWithImage | 1.0 | absent
+IMSC1/BackgroundImageWithImage | 1.1 | IMSC1:1.1:9.4.5.1/BackgroundImageWithImage | Error | shall | verified
+IMSC1/NotProgressivelyDecodable | 1.0 | IMSC1:1.0:6.7.2/NotProgressivelyDecodable | Error | shall | verified
+IMSC1/NotProgressivelyDecodable | 1.1 | IMSC1:1.1:7.8.2/NotProgressivelyDecodable | Error | shall | verified
 XSD/ElementMissing | CPL-2013 | XSD:CPL-2013:5.1/ElementMissing | Error | shall | unverified
 XSD/ElementMissing | CPL-2016 | XSD:CPL-2016:5.1/ElementMissing | Error | shall | unverified
 XSD/ElementMissing | CPL-2020 | XSD:CPL-2020:5.1/ElementMissing | Error | shall | unverified

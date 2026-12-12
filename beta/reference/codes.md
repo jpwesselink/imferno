@@ -2088,6 +2088,12 @@ severity is the default of that edition.
 | [`IMSC1:1.1:7.12.1.3/TooManyPresentedRegions`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:7.12.1.3/TooManyPresentedRegions) | error |  |
 | [`IMSC1:1.0:8.2.2/ImageProfileRegionDivs`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.0:8.2.2/ImageProfileRegionDivs) | error |  |
 | [`IMSC1:1.1:9.2.2/ImageProfileRegionDivs`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:9.2.2/ImageProfileRegionDivs) | error |  |
+| [`IMSC1:1.0:6.10/RenderModelExceeded`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.0:6.10/RenderModelExceeded) | error |  |
+| [`IMSC1:1.1:7.10/RenderModelExceeded`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:7.10/RenderModelExceeded) | error |  |
+| [`IMSC1:1.0:6.10/RenderModelLaterStart`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.0:6.10/RenderModelLaterStart) | warning |  |
+| [`IMSC1:1.1:7.10/RenderModelLaterStart`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:7.10/RenderModelLaterStart) | warning |  |
+| [`IMSC1:1.0:7.2/TextCharacterNotRecommended`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.0:7.2/TextCharacterNotRecommended) | warning |  |
+| [`IMSC1:1.1:8.2/TextCharacterNotRecommended`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:8.2/TextCharacterNotRecommended) | warning |  |
 
 
 

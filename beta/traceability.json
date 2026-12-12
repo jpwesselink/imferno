@@ -3,11 +3,11 @@
     "checkedRequirements": 1298,
     "checkedRequirementsEditionExplicit": 616,
     "checkedRequirementsWithTests": 1164,
-    "rules": 916,
+    "rules": 919,
     "rulesNegativeOnly": 0,
-    "rulesWithTests": 867,
+    "rulesWithTests": 870,
     "rulesWithoutTests": 49,
-    "testFunctions": 2270
+    "testFunctions": 2276
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -53029,14 +53029,22 @@
       "clause": "6.10",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "imferno does not implement the Hypothetical Render Model",
-      "rules": [],
+      "reason": "the model is run over the intermediate synchronic documents (worked out as for the presented-region rows, with their limits) with the parameters of the edition, under the profile the Timed Text Descriptor names; where the text leaves a choice the reading that paints fastest is taken (glyphs told apart by character and computed font size only, white space left out, each glyph and image counted once per document, one count per element that specifies tts:backgroundColor, documents that present no region left out and repeated ones taken together, 1.1's script 'base' read as Common, lengths and image sizes that cannot be put in a share of the root container counted as 0, an image counted per axis by the smaller of its own size and its region's), so a finding fails under every reading; painting late and an overflowing glyph buffer from the first document on are errors, a later document that cannot be painted from scratch within the initial painting delay (the model run from that document: it fails only where 'any sequence' is read as a sequence starting at any document, not as the document's own sequence from its first document on) a warning; the decoded image buffer size is not checked, as no error is named for it; not run: a document with set, animate or audio elements in body, (1.1) a condition attribute, a region whose styles or timing are not read, content in no region, text whose computed font size is not known, or past its bounds (262144 content elements, 4194304 characters, 4194304 steps)",
+      "rules": [
+        "IMSC1:1.0:6.10/RenderModelExceeded",
+        "IMSC1:1.0:6.10/RenderModelLaterStart"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "The Hypothetical Render Model runs over the document's intermediate synchronic documents without error",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:hypothetical_render_model_of_images",
+        "crates/imferno-core/src/mxf/ttml.rs:hypothetical_render_model_of_text"
+      ]
     },
     {
       "clause": "6.11",
@@ -53457,14 +53465,20 @@
       "clause": "7.2",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "the characters of the text are not compared with the sets of Annex B",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Text Profile designator, on the text of the p and span elements of body (space, tab, carriage return and line feed left out), against the union Annex B gives for the primary subtag of the computed xml:lang: Table 1, its row of Table 2 and its CLDR main exemplar characters with their uppercase, punctuation exemplar characters and number symbols and digits (CLDR is cited undated: release 29 for 1.0, 34 for 1.1, current when each became a Recommendation; no read as nb); only languages Table 2 lists are compared, since imferno holds CLDR data for those alone, and text with an empty xml:lang (no language, so no set) is not compared; text in metadata and attributes is not read",
+      "rules": [
+        "IMSC1:1.0:7.2/TextCharacterNotRecommended"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "should",
       "summary": "Text uses characters of the character sets of Annex B",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:character_sets_of_annex_b"
+      ]
     },
     {
       "clause": "7.3",
@@ -55030,14 +55044,20 @@
       "clause": "B",
       "document": "https://www.w3.org/TR/2016/REC-ttml-imsc1-20160421/",
       "edition": "1.0",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "the characters of the text are not compared with the sets of Annex B",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Text Profile designator, on the text of the p and span elements of body (space, tab, carriage return and line feed left out), against the union Annex B gives for the primary subtag of the computed xml:lang: Table 1, its row of Table 2 and its CLDR main exemplar characters with their uppercase, punctuation exemplar characters and number symbols and digits (CLDR is cited undated: release 29 for 1.0, 34 for 1.1, current when each became a Recommendation; no read as nb); only languages Table 2 lists are compared, since imferno holds CLDR data for those alone, and text with an empty xml:lang (no language, so no set) is not compared; text in metadata and attributes is not read",
+      "rules": [
+        "IMSC1:1.0:7.2/TextCharacterNotRecommended"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "should",
       "summary": "For a given language, authors pick characters from the union of the sets Annex B lists for it",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:character_sets_of_annex_b"
+      ]
     },
     {
       "clause": "D",
@@ -56866,14 +56886,22 @@
       "clause": "7.10",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "imferno does not implement the Hypothetical Render Model",
-      "rules": [],
+      "reason": "the model is run over the intermediate synchronic documents (worked out as for the presented-region rows, with their limits) with the parameters of the edition, under the profile the Timed Text Descriptor names; where the text leaves a choice the reading that paints fastest is taken (glyphs told apart by character and computed font size only, white space left out, each glyph and image counted once per document, one count per element that specifies tts:backgroundColor, documents that present no region left out and repeated ones taken together, 1.1's script 'base' read as Common, lengths and image sizes that cannot be put in a share of the root container counted as 0, an image counted per axis by the smaller of its own size and its region's), so a finding fails under every reading; painting late and an overflowing glyph buffer from the first document on are errors, a later document that cannot be painted from scratch within the initial painting delay (the model run from that document: it fails only where 'any sequence' is read as a sequence starting at any document, not as the document's own sequence from its first document on) a warning; the decoded image buffer size is not checked, as no error is named for it; not run: a document with set, animate or audio elements in body, (1.1) a condition attribute, a region whose styles or timing are not read, content in no region, text whose computed font size is not known, or past its bounds (262144 content elements, 4194304 characters, 4194304 steps)",
+      "rules": [
+        "IMSC1:1.1:7.10/RenderModelExceeded",
+        "IMSC1:1.1:7.10/RenderModelLaterStart"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "The Hypothetical Render Model runs over the document's intermediate synchronic documents without error",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:hypothetical_render_model_of_images",
+        "crates/imferno-core/src/mxf/ttml.rs:hypothetical_render_model_of_text"
+      ]
     },
     {
       "clause": "7.11",
@@ -57178,14 +57206,20 @@
       "clause": "8.2",
       "document": "https://www.w3.org/TR/2018/REC-ttml-imsc1.1-20181108/",
       "edition": "1.1",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "the characters of the text are not compared with the sets of Annex B",
-      "rules": [],
+      "reason": "checked when the Timed Text Descriptor names the Text Profile designator, on the text of the p and span elements of body (space, tab, carriage return and line feed left out), against the union Annex B gives for the primary subtag of the computed xml:lang: Table 1, its row of Table 2 and its CLDR main exemplar characters with their uppercase, punctuation exemplar characters and number symbols and digits (CLDR is cited undated: release 29 for 1.0, 34 for 1.1, current when each became a Recommendation; no read as nb); only languages Table 2 lists are compared, since imferno holds CLDR data for those alone, and text with an empty xml:lang (no language, so no set) is not compared; text in metadata and attributes is not read",
+      "rules": [
+        "IMSC1:1.1:8.2/TextCharacterNotRecommended"
+      ],
       "spec": "IMSC1",
       "status": "Not covered",
       "strength": "should",
       "summary": "Text uses characters of the character sets of Annex B",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:character_sets_of_annex_b"
+      ]
     },
     {
       "clause": "8.3",
@@ -107770,6 +107804,28 @@
       ],
       "tests": [
         "crates/imferno-core/src/mxf/ttml.rs:intermediate_synchronic_documents"
+      ]
+    },
+    {
+      "id": "IMSC1/RenderModelExceeded",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:hypothetical_render_model_of_images",
+        "crates/imferno-core/src/mxf/ttml.rs:hypothetical_render_model_of_text"
+      ]
+    },
+    {
+      "id": "IMSC1/RenderModelLaterStart",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:hypothetical_render_model_of_text"
+      ]
+    },
+    {
+      "id": "IMSC1/TextCharacterNotRecommended",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:character_sets_of_annex_b"
       ]
     },
     {

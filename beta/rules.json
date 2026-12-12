@@ -11373,6 +11373,24 @@
               "code": "IMSC1:1.0:8.2.2/ImageProfileRegionDivs",
               "defaultSeverity": "error",
               "description": "In the Image Profile, a presented region holds at most one div at a time, and that div shows an image (IMSC 1.0 §8.2.2, IMSC 1.1 §9.2.2)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.0:6.10/RenderModelExceeded",
+              "defaultSeverity": "error",
+              "description": "The Hypothetical Render Model runs over the document without error: each intermediate synchronic document is painted before it is presented, and the glyphs of each fit the glyph buffer (IMSC 1.0 §6.10, IMSC 1.1 §7.10)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.0:6.10/RenderModelLaterStart",
+              "defaultSeverity": "warn",
+              "description": "Each intermediate synchronic document can be painted from scratch within the initial painting delay of 1 s, as the Hypothetical Render Model applies to any sequence of consecutive intermediate synchronic documents, also one that starts there (IMSC 1.0 §6.10, IMSC 1.1 §7.10)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.0:7.2/TextCharacterNotRecommended",
+              "defaultSeverity": "warn",
+              "description": "In the Text Profile, the text uses characters from the character sets Annex B gives for its language (IMSC 1.0 §7.2 and Annex B, IMSC 1.1 §8.2)."
             }
           ],
           "title": "1.0"
@@ -11672,6 +11690,24 @@
               "code": "IMSC1:1.1:9.2.2/ImageProfileRegionDivs",
               "defaultSeverity": "error",
               "description": "In the Image Profile, a presented region holds at most one div at a time, and that div shows an image (IMSC 1.0 §8.2.2, IMSC 1.1 §9.2.2)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.1:7.10/RenderModelExceeded",
+              "defaultSeverity": "error",
+              "description": "The Hypothetical Render Model runs over the document without error: each intermediate synchronic document is painted before it is presented, and the glyphs of each fit the glyph buffer (IMSC 1.0 §6.10, IMSC 1.1 §7.10)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.1:7.10/RenderModelLaterStart",
+              "defaultSeverity": "warn",
+              "description": "Each intermediate synchronic document can be painted from scratch within the initial painting delay of 1 s, as the Hypothetical Render Model applies to any sequence of consecutive intermediate synchronic documents, also one that starts there (IMSC 1.0 §6.10, IMSC 1.1 §7.10)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.1:8.2/TextCharacterNotRecommended",
+              "defaultSeverity": "warn",
+              "description": "In the Text Profile, the text uses characters from the character sets Annex B gives for its language (IMSC 1.0 §7.2 and Annex B, IMSC 1.1 §8.2)."
             }
           ],
           "title": "1.1"

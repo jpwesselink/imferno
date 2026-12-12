@@ -196,7 +196,7 @@ should |  | Not covered | Tests: [3 tests](#tests-per-rule) |
 | 7.9.2 #1
 shall |  | Not covered |  |
 | 7.10 #1
-shall |  | Not covered |  |
+shall |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 7.12.1.2 #1
 shall not |  | Not covered | Tests: [3 tests](#tests-per-rule) |
 | 7.12.1.2 #2
@@ -230,7 +230,7 @@ shall |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 7.12.13 #1
 should |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 8.2 #1
-should |  | Not covered |  |
+should |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 8.4.2 #1
 shall |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 8.4.4 #1
@@ -345,7 +345,7 @@ should not |  | Not covered | Tests: [4 tests](#tests-per-rule) |
 | 6.9 #6
 shall not |  | Covered | Tests: [2 tests](#tests-per-rule) |
 | 6.10 #1
-shall |  | Not covered |  |
+shall |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 6.11 #1
 should |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 6.11 #2
@@ -393,7 +393,7 @@ shall not |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 6.11 #23
 shall not |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 7.2 #1
-should |  | Not covered |  |
+should |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 7.4 #1
 shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 7.4 #2
@@ -505,7 +505,7 @@ shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 8.4 #42
 shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | B #1
-should |  | Not covered |  |
+should |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | D #1
 should |  | Not machine-checkable (n/m*) |  |
 
@@ -540,7 +540,7 @@ package with exactly that fault (see
 suspected to be wrong. [Rule Codes](/imferno/beta/reference/codes.md) lists every code of
 every standard.
 
-Test packages: 82 of 82 rules have a test package (counted per edition).
+Test packages: 88 of 88 rules have a test package (counted per edition).
 
 ### [#](#1.1-rules)1.1 rules
 
@@ -595,6 +595,9 @@ Test packages: 82 of 82 rules have a test package (counted per edition).
 | `IMSC1:1.1:7.12.1.2/PresentedRegionsOverlap` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-1/presented-regions-overlap`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-1/presented-regions-overlap.toml) |
 | `IMSC1:1.1:7.12.1.3/TooManyPresentedRegions` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-1/too-many-presented-regions`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-1/too-many-presented-regions.toml) |
 | `IMSC1:1.1:9.2.2/ImageProfileRegionDivs` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-1/image-profile-region-divs`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-1/image-profile-region-divs.toml) |
+| `IMSC1:1.1:7.10/RenderModelExceeded` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-1/render-model-exceeded`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-1/render-model-exceeded.toml) |
+| `IMSC1:1.1:7.10/RenderModelLaterStart` ✓ | warning | Interpretation: |  | [`mutations/imsc1-1-1/render-model-later-start`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-1/render-model-later-start.toml) |
+| `IMSC1:1.1:8.2/TextCharacterNotRecommended` ✓ | warning | Interpretation: |  | [`mutations/imsc1-1-1/text-character-not-recommended`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-1/text-character-not-recommended.toml) |
 
 ### [#](#1.0-rules)1.0 rules
 
@@ -633,6 +636,9 @@ Test packages: 82 of 82 rules have a test package (counted per edition).
 | `IMSC1:1.0:6.8.2/PresentedRegionsOverlap` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-0/presented-regions-overlap`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-0/presented-regions-overlap.toml) |
 | `IMSC1:1.0:6.8.3/TooManyPresentedRegions` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-0/too-many-presented-regions`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-0/too-many-presented-regions.toml) |
 | `IMSC1:1.0:8.2.2/ImageProfileRegionDivs` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-0/image-profile-region-divs`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-0/image-profile-region-divs.toml) |
+| `IMSC1:1.0:6.10/RenderModelExceeded` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-0/render-model-exceeded`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-0/render-model-exceeded.toml) |
+| `IMSC1:1.0:6.10/RenderModelLaterStart` ✓ | warning | Interpretation: |  | [`mutations/imsc1-1-0/render-model-later-start`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-0/render-model-later-start.toml) |
+| `IMSC1:1.0:7.2/TextCharacterNotRecommended` ✓ | warning | Interpretation: |  | [`mutations/imsc1-1-0/text-character-not-recommended`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-0/text-character-not-recommended.toml) |
 
 
 
@@ -844,6 +850,15 @@ edition a test names is in [traceability.json](../../traceability.json).
 `crates/imferno-core/src/mxf/ttml_style.rs:region_geometry_from_initial_elements`
 `crates/imferno-core/src/mxf/ttml_style.rs:regions_within_and_outside_the_root_container`
 
+[`IMSC1/RenderModelExceeded`](#IMSC1/RenderModelExceeded): 2 tests
+
+`crates/imferno-core/src/mxf/ttml.rs:hypothetical_render_model_of_images`
+`crates/imferno-core/src/mxf/ttml.rs:hypothetical_render_model_of_text`
+
+[`IMSC1/RenderModelLaterStart`](#IMSC1/RenderModelLaterStart): 1 test
+
+`crates/imferno-core/src/mxf/ttml.rs:hypothetical_render_model_of_text`
+
 [`IMSC1/RootContainerUnitsWrongAxis`](#IMSC1/RootContainerUnitsWrongAxis): 1 test
 
 `crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition`
@@ -856,6 +871,10 @@ edition a test names is in [traceability.json](../../traceability.json).
 [`IMSC1/SmpteImageElement`](#IMSC1/SmpteImageElement): 1 test
 
 `crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition`
+
+[`IMSC1/TextCharacterNotRecommended`](#IMSC1/TextCharacterNotRecommended): 1 test
+
+`crates/imferno-core/src/mxf/ttml.rs:character_sets_of_annex_b`
 
 [`IMSC1/TextOutlineTooThick`](#IMSC1/TextOutlineTooThick): 3 tests
 

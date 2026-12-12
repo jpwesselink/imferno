@@ -2071,6 +2071,17 @@ severity is the default of that edition.
 | [`IMSC1:1.1:9.4.5.1/BackgroundImageWithImage`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:9.4.5.1/BackgroundImageWithImage) | error |  |
 | [`IMSC1:1.0:6.7.2/NotProgressivelyDecodable`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.0:6.7.2/NotProgressivelyDecodable) | error |  |
 | [`IMSC1:1.1:7.8.2/NotProgressivelyDecodable`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:7.8.2/NotProgressivelyDecodable) | error |  |
+| [`IMSC1:1.0:6.8.2/RegionOutsideRootContainer`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.0:6.8.2/RegionOutsideRootContainer) | error |  |
+| [`IMSC1:1.1:7.12.1.2/RegionOutsideRootContainer`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:7.12.1.2/RegionOutsideRootContainer) | error |  |
+| [`IMSC1:1.0:7.4/LineHeightNormal`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.0:7.4/LineHeightNormal) | warning |  |
+| [`IMSC1:1.0:7.4/ParagraphLineHeight`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.0:7.4/ParagraphLineHeight) | warning |  |
+| [`IMSC1:1.1:8.4.6/ParagraphLineHeight`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:8.4.6/ParagraphLineHeight) | warning |  |
+| [`IMSC1:1.0:7.4/TextOutlineTooThick`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.0:7.4/TextOutlineTooThick) | error |  |
+| [`IMSC1:1.1:8.4.10/TextOutlineTooThick`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:8.4.10/TextOutlineTooThick) | error |  |
+| [`IMSC1:1.1:8.4.9/RubyAlignValue`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:8.4.9/RubyAlignValue) | error |  |
+| [`IMSC1:1.0:8.3/BackgroundImageSize`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.0:8.3/BackgroundImageSize) | error |  |
+| [`IMSC1:1.1:9.4.5.1/BackgroundImageSize`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:9.4.5.1/BackgroundImageSize) | error |  |
+| [`IMSC1:1.1:9.4.4/ImageElementExtent`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:9.4.4/ImageElementExtent) | error |  |
 
 
 

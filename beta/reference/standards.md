@@ -82,8 +82,8 @@ as covered. n/m\* counts those no software can check from the files.
 | [ST 436-1 VI Lines and Ancillary Data in MXF](/imferno/beta/reference/requirements/st436-1) | [2013](/imferno/beta/reference/requirements/st436-1#2013) | 18 + 8 partly / 44 | 0 / 4 | 14 |
 | [ST 334-1 Caption Data in VANC](/imferno/beta/reference/requirements/st334-1) | 2007, 2015 | Partial |
 | [ST 2001-1 RegXML](/imferno/beta/reference/requirements/st2001-1) | 2013, 2015 | Partial |
-| [W3C IMSC1](/imferno/beta/reference/requirements/w3c-imsc1) | [1.0](/imferno/beta/reference/requirements/w3c-imsc1#1.0) | 27 + 50 partly / 85 | 2 + 7 partly / 13 | 2 |
-| [1.1](/imferno/beta/reference/requirements/w3c-imsc1#1.1) | 17 + 88 partly / 116 | 0 + 6 partly / 8 | 4 |
+| [W3C IMSC1](/imferno/beta/reference/requirements/w3c-imsc1) | [1.0](/imferno/beta/reference/requirements/w3c-imsc1#1.0) | 27 + 53 partly / 85 | 2 + 9 partly / 13 | 2 |
+| [1.1](/imferno/beta/reference/requirements/w3c-imsc1#1.1) | 17 + 93 partly / 116 | 0 + 7 partly / 8 | 4 |
 | [ST 12-1 Time and Control Code](/imferno/beta/reference/requirements/st12-1) | 2008, 2014 | Partial |
 | Referenced but not checked yet |
 | [ST 379-1 Generic Container](/imferno/beta/reference/requirements/st379-1) |
@@ -242,7 +242,7 @@ give the number of tests per requirement and list the tests once per rule.
 
 What is measured, and what is not:
 
-- **Tests** are the test functions of the workspace (2250 found). The
+- **Tests** are the test functions of the workspace (2262 found). The
   scan in `xtask/src/test_scan.rs` reads their source; it does not run
   them. A test refers to a rule by its id or code in a string, by its
   name in a string passed to an assertion or filter call, by a path to
@@ -257,7 +257,7 @@ What is measured, and what is not:
 - **Helpers.** A reference inside a helper function counts for the tests
   that call that helper, and takes the sense of the call: a helper
   called inside `assert!(!..)` gives a negative test.
-- **Rules** are the checks in the rule catalogue: 906 in all. 857
+- **Rules** are the checks in the rule catalogue: 913 in all. 864
   have at least one positive test. The other 49 are listed in
   `xtask/known-untested.txt`, which may only shrink. A rule whose tests
   are all negative counts as untested (0 such rules now).

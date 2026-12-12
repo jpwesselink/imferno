@@ -11325,6 +11325,36 @@
               "code": "IMSC1:1.0:6.7.2/NotProgressivelyDecodable",
               "defaultSeverity": "error",
               "description": "A document whose tt element says ittp:progressivelyDecodable=\"true\" has no timing in head or below p, and no element in it refers to one further on (IMSC 1.0 §6.7.2, IMSC 1.1 §7.8.2)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.0:6.8.2/RegionOutsideRootContainer",
+              "defaultSeverity": "error",
+              "description": "Every region lies within the root container: its origin and extent keep it inside the left, top, right and bottom edges (IMSC 1.0 §6.8.2, IMSC 1.1 §7.12.1.2)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.0:7.4/LineHeightNormal",
+              "defaultSeverity": "warn",
+              "description": "In the IMSC 1.0 Text Profile, tts:lineHeight is not set to normal, as processors do not implement normal alike (§7.4, #lineHeight)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.0:7.4/ParagraphLineHeight",
+              "defaultSeverity": "warn",
+              "description": "In the Text Profile, the line height of each p is set explicitly: not left to the initial value (IMSC 1.0 §7.4), and not normal (IMSC 1.1 §8.4.6)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.0:7.4/TextOutlineTooThick",
+              "defaultSeverity": "error",
+              "description": "In the Text Profile, the computed tts:textOutline of a span is at most 10% of its computed tts:fontSize (IMSC 1.0 §7.4 #textOutline, IMSC 1.1 §8.4.10)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.0:8.3/BackgroundImageSize",
+              "defaultSeverity": "error",
+              "description": "In the Image Profile, the image a div shows with smpte:backgroundImage is exactly as wide and high, in pixels, as the px tts:extent of the region the div is presented in (IMSC 1.0 §8.3, IMSC 1.1 §9.4.5.1)."
             }
           ],
           "title": "1.0"
@@ -11570,6 +11600,42 @@
               "code": "IMSC1:1.1:7.8.2/NotProgressivelyDecodable",
               "defaultSeverity": "error",
               "description": "A document whose tt element says ittp:progressivelyDecodable=\"true\" has no timing in head or below p, and no element in it refers to one further on (IMSC 1.0 §6.7.2, IMSC 1.1 §7.8.2)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.1:7.12.1.2/RegionOutsideRootContainer",
+              "defaultSeverity": "error",
+              "description": "Every region lies within the root container: its origin and extent keep it inside the left, top, right and bottom edges (IMSC 1.0 §6.8.2, IMSC 1.1 §7.12.1.2)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.1:8.4.6/ParagraphLineHeight",
+              "defaultSeverity": "warn",
+              "description": "In the Text Profile, the line height of each p is set explicitly: not left to the initial value (IMSC 1.0 §7.4), and not normal (IMSC 1.1 §8.4.6)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.1:8.4.10/TextOutlineTooThick",
+              "defaultSeverity": "error",
+              "description": "In the Text Profile, the computed tts:textOutline of a span is at most 10% of its computed tts:fontSize (IMSC 1.0 §7.4 #textOutline, IMSC 1.1 §8.4.10)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.1:8.4.9/RubyAlignValue",
+              "defaultSeverity": "error",
+              "description": "In the IMSC 1.1 Text Profile, tts:rubyAlign computes to center or spaceAround (§8.4.9)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.1:9.4.5.1/BackgroundImageSize",
+              "defaultSeverity": "error",
+              "description": "In the Image Profile, the image a div shows with smpte:backgroundImage is exactly as wide and high, in pixels, as the px tts:extent of the region the div is presented in (IMSC 1.0 §8.3, IMSC 1.1 §9.4.5.1)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.1:9.4.4/ImageElementExtent",
+              "defaultSeverity": "error",
+              "description": "In the IMSC 1.1 Image Profile, every image element has a tts:extent, equal to the extent of the region it is presented in and to the size of its image in pixels (§9.4.4)."
             }
           ],
           "title": "1.1"

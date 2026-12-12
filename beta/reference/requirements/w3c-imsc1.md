@@ -198,7 +198,7 @@ shall |  | Not covered |  |
 | 7.10 #1
 shall |  | Not covered |  |
 | 7.12.1.2 #1
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [3 tests](#tests-per-rule) |
 | 7.12.1.2 #2
 shall not |  | Not covered |  |
 | 7.12.1.3 #1
@@ -238,7 +238,7 @@ should not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 8.4.5 #1
 shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 8.4.6 #1
-should |  | Not covered |  |
+should |  | Not covered | Tests: [3 tests](#tests-per-rule) |
 | 8.4.7 #1
 shall |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 8.4.7 #2
@@ -248,9 +248,9 @@ shall |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 8.4.8 #2
 shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 8.4.9 #1
-shall |  | Not covered |  |
+shall |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 8.4.10 #1
-shall |  | Not covered |  |
+shall |  | Not covered | Tests: [3 tests](#tests-per-rule) |
 | 8.4.11 #1
 shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 9.2.2 #1
@@ -276,9 +276,9 @@ shall |  | Not covered | Tests: [3 tests](#tests-per-rule) |
 | 9.4.4 #6
 shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 9.4.4 #7
-shall |  | Not covered |  |
+shall |  | Not covered | Tests: [3 tests](#tests-per-rule) |
 | 9.4.5.1 #1
-shall |  | Not covered |  |
+shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 9.4.5.1 #2
 should |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 9.4.5.1 #3
@@ -327,7 +327,7 @@ shall |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 6.7.4 #2
 shall |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 6.8.2 #1
-shall not |  | Not covered |  |
+shall not |  | Not covered | Tests: [3 tests](#tests-per-rule) |
 | 6.8.2 #2
 shall not |  | Not covered |  |
 | 6.8.3 #1
@@ -403,17 +403,17 @@ shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 7.4 #5
 shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 7.4 #8
-should not |  | Not covered |  |
+should not |  | Not covered | Tests: [3 tests](#tests-per-rule) |
 | 7.4 #9
-should |  | Not covered |  |
+should |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 7.4 #10
 shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 7.4 #11
-shall |  | Not covered |  |
+shall |  | Not covered | Tests: [3 tests](#tests-per-rule) |
 | 8.2.2 #1
 shall |  | Not covered |  |
 | 8.3 #1
-shall |  | Not covered |  |
+shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 8.3 #2
 should |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 8.3 #3
@@ -540,7 +540,7 @@ package with exactly that fault (see
 suspected to be wrong. [Rule Codes](/imferno/beta/reference/codes.md) lists every code of
 every standard.
 
-Test packages: 65 of 65 rules have a test package (counted per edition).
+Test packages: 76 of 76 rules have a test package (counted per edition).
 
 ### [#](#1.1-rules)1.1 rules
 
@@ -586,6 +586,12 @@ Test packages: 65 of 65 rules have a test package (counted per edition).
 | `IMSC1:1.1:9.4.4/ImageElementMissingType` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-1/image-element-missing-type`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-1/image-element-missing-type.toml) |
 | `IMSC1:1.1:9.4.5.1/BackgroundImageWithImage` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-1/background-image-with-image`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-1/background-image-with-image.toml) |
 | `IMSC1:1.1:7.8.2/NotProgressivelyDecodable` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-1/not-progressively-decodable`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-1/not-progressively-decodable.toml) |
+| `IMSC1:1.1:7.12.1.2/RegionOutsideRootContainer` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-1/region-outside-root-container`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-1/region-outside-root-container.toml) |
+| `IMSC1:1.1:8.4.6/ParagraphLineHeight` ✓ | warning | Interpretation: |  | [`mutations/imsc1-1-1/paragraph-line-height`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-1/paragraph-line-height.toml) |
+| `IMSC1:1.1:8.4.10/TextOutlineTooThick` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-1/text-outline-too-thick`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-1/text-outline-too-thick.toml) |
+| `IMSC1:1.1:8.4.9/RubyAlignValue` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-1/ruby-align-value`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-1/ruby-align-value.toml) |
+| `IMSC1:1.1:9.4.5.1/BackgroundImageSize` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-1/background-image-size`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-1/background-image-size.toml) |
+| `IMSC1:1.1:9.4.4/ImageElementExtent` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-1/image-element-extent`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-1/image-element-extent.toml) |
 
 ### [#](#1.0-rules)1.0 rules
 
@@ -616,6 +622,11 @@ Test packages: 65 of 65 rules have a test package (counted per edition).
 | `IMSC1:1.0:6.7.4/AltTextInvalid` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-0/alt-text-invalid`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-0/alt-text-invalid.toml) |
 | `IMSC1:1.0:8.3/BackgroundImageAltTextMissing` ✓ | warning | Interpretation: |  | [`mutations/imsc1-1-0/background-image-alt-text-missing`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-0/background-image-alt-text-missing.toml) |
 | `IMSC1:1.0:6.7.2/NotProgressivelyDecodable` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-0/not-progressively-decodable`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-0/not-progressively-decodable.toml) |
+| `IMSC1:1.0:6.8.2/RegionOutsideRootContainer` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-0/region-outside-root-container`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-0/region-outside-root-container.toml) |
+| `IMSC1:1.0:7.4/LineHeightNormal` ✓ | warning | Interpretation: |  | [`mutations/imsc1-1-0/line-height-normal`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-0/line-height-normal.toml) |
+| `IMSC1:1.0:7.4/ParagraphLineHeight` ✓ | warning | Interpretation: |  | [`mutations/imsc1-1-0/paragraph-line-height`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-0/paragraph-line-height.toml) |
+| `IMSC1:1.0:7.4/TextOutlineTooThick` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-0/text-outline-too-thick`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-0/text-outline-too-thick.toml) |
+| `IMSC1:1.0:8.3/BackgroundImageSize` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-0/background-image-size`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-0/background-image-size.toml) |
 
 
 
@@ -655,6 +666,10 @@ edition a test names is in [traceability.json](../../traceability.json).
 [`IMSC1/BackgroundImageHorizontalVertical`](#IMSC1/BackgroundImageHorizontalVertical): 1 test
 
 `crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition`
+
+[`IMSC1/BackgroundImageSize`](#IMSC1/BackgroundImageSize): 1 test
+
+`crates/imferno-core/src/mxf/ttml.rs:images_have_the_size_the_document_gives_them`
 
 [`IMSC1/BackgroundImageWithImage`](#IMSC1/BackgroundImageWithImage): 1 test
 
@@ -701,6 +716,12 @@ edition a test names is in [traceability.json](../../traceability.json).
 
 `crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition`
 
+[`IMSC1/ImageElementExtent`](#IMSC1/ImageElementExtent): 3 tests
+
+`crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition`
+`crates/imferno-core/src/mxf/ttml.rs:images_have_the_size_the_document_gives_them`
+`crates/imferno-core/src/mxf/ttml_style.rs:image_sizes_come_from_the_region_or_the_image_element`
+
 [`IMSC1/ImageElementMissingSrc`](#IMSC1/ImageElementMissingSrc): 1 test
 
 `crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition`
@@ -742,6 +763,12 @@ edition a test names is in [traceability.json](../../traceability.json).
 
 `crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition`
 
+[`IMSC1/LineHeightNormal`](#IMSC1/LineHeightNormal): 3 tests
+
+`crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition`
+`crates/imferno-core/src/mxf/ttml_style.rs:line_height_of_paragraphs`
+`crates/imferno-core/src/mxf/ttml_style.rs:style_chains_do_not_depend_on_resolution_order`
+
 [`IMSC1/MixedTimeExpressions`](#IMSC1/MixedTimeExpressions): 1 test
 
 `crates/imferno-core/src/mxf/ttml.rs:untimed_content_and_mixed_time_syntax_are_warnings`
@@ -762,6 +789,12 @@ edition a test names is in [traceability.json](../../traceability.json).
 [`IMSC1/OriginWithPosition`](#IMSC1/OriginWithPosition): 1 test
 
 `crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition`
+
+[`IMSC1/ParagraphLineHeight`](#IMSC1/ParagraphLineHeight): 3 tests
+
+`crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition`
+`crates/imferno-core/src/mxf/ttml_style.rs:line_height_of_paragraphs`
+`crates/imferno-core/src/mxf/ttml_style.rs:style_chains_do_not_depend_on_resolution_order`
 
 [`IMSC1/PositionUnits`](#IMSC1/PositionUnits): 1 test
 
@@ -788,13 +821,30 @@ edition a test names is in [traceability.json](../../traceability.json).
 `crates/imferno-core/src/mxf/ttml.rs:attribute_findings_are_bounded_and_not_reported_twice`
 `crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition`
 
+[`IMSC1/RegionOutsideRootContainer`](#IMSC1/RegionOutsideRootContainer): 3 tests
+
+`crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition`
+`crates/imferno-core/src/mxf/ttml_style.rs:region_geometry_from_initial_elements`
+`crates/imferno-core/src/mxf/ttml_style.rs:regions_within_and_outside_the_root_container`
+
 [`IMSC1/RootContainerUnitsWrongAxis`](#IMSC1/RootContainerUnitsWrongAxis): 1 test
 
 `crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition`
 
+[`IMSC1/RubyAlignValue`](#IMSC1/RubyAlignValue): 2 tests
+
+`crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition`
+`crates/imferno-core/src/mxf/ttml_style.rs:ruby_align_of_ruby_containers`
+
 [`IMSC1/SmpteImageElement`](#IMSC1/SmpteImageElement): 1 test
 
 `crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition`
+
+[`IMSC1/TextOutlineTooThick`](#IMSC1/TextOutlineTooThick): 3 tests
+
+`crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition`
+`crates/imferno-core/src/mxf/ttml_style.rs:ruby_align_of_ruby_containers`
+`crates/imferno-core/src/mxf/ttml_style.rs:text_outline_against_font_size`
 
 [`IMSC1/TextProfileImage`](#IMSC1/TextProfileImage): 1 test
 

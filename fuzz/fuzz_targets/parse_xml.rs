@@ -42,6 +42,7 @@ fuzz_target!(|data: &[u8]| {
             Path::new("fuzz.mxf"),
             ed,
         );
+        let _ = imferno_core::mxf::ttml_model::summary(data, TIMED_TEXT, ed);
     }
     let _ = imferno_core::mxf::audio_mca::check_audio_mca(
         xml,

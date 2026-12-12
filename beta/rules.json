@@ -11388,12 +11388,6 @@
             },
             {
               "category": "Subtitle",
-              "code": "IMSC1:1.0:7.2/TextCharacterNotRecommended",
-              "defaultSeverity": "warn",
-              "description": "In the Text Profile, the text uses characters from the character sets Annex B gives for its language (IMSC 1.0 §7.2 and Annex B, IMSC 1.1 §8.2)."
-            },
-            {
-              "category": "Subtitle",
               "code": "IMSC1:1.0:4/TtmlNamespaceError",
               "defaultSeverity": "error",
               "description": "A Document Instance is a Reduced XML Infoset, whose elements and attributes have namespace names, so the document follows Namespaces in XML 1.0: every prefix is declared, names are qualified names, and no element has two attributes with the same namespace and local name (IMSC 1.0 §4 through TTML1 §3.1 and Appendix A, IMSC 1.1 §4 through TTML2 §3.1 and Appendix A)."
@@ -11744,12 +11738,6 @@
               "code": "IMSC1:1.1:7.10/RenderModelLaterStart",
               "defaultSeverity": "warn",
               "description": "Each intermediate synchronic document can be painted from scratch within the initial painting delay of 1 s, as the Hypothetical Render Model applies to any sequence of consecutive intermediate synchronic documents, also one that starts there (IMSC 1.0 §6.10, IMSC 1.1 §7.10)."
-            },
-            {
-              "category": "Subtitle",
-              "code": "IMSC1:1.1:8.2/TextCharacterNotRecommended",
-              "defaultSeverity": "warn",
-              "description": "In the Text Profile, the text uses characters from the character sets Annex B gives for its language (IMSC 1.0 §7.2 and Annex B, IMSC 1.1 §8.2)."
             },
             {
               "category": "Subtitle",

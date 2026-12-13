@@ -66,7 +66,7 @@ for (const cpl of Object.values(r.package.compositionPlaylists)) {
     void title;
   }
 }
-const kind: "assetmap" | "pkl" | "cpl" | "volindex" | "opl" | "scm" | undefined = r.document?.kind;
+const kind: "assetmap" | "pkl" | "cpl" | "volindex" | "opl" | "scm" | "ttml" | undefined = r.document?.kind;
 void compliant, kind;
 
 // @ts-expect-error — not a core spec edition

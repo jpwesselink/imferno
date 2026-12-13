@@ -79,7 +79,7 @@ if (issue) {
   void sev, code, cplId;
 }
 const cplCount: number = Object.keys(r.package.compositionPlaylists).length;
-const kind: "assetmap" | "pkl" | "cpl" | "volindex" | "opl" | "scm" | undefined = r.document?.kind;
+const kind: "assetmap" | "pkl" | "cpl" | "volindex" | "opl" | "scm" | "ttml" | undefined = r.document?.kind;
 void compliant, cplCount, kind;
 
 // Options reject unknown spec editions and severities.

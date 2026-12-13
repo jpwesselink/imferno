@@ -1,0 +1,26 @@
+format = 8
+name = "ttml-namespace-error"
+case = "mutations/st2052-1-2010/ttml-namespace-error"
+seed = 1
+description = 'The App #2 2013 base package with one change: in the timed text Track File, in the essence, "<body><div>" is replaced with "<body><div foo:role="x">". This breaks ST 2052-1:2010 §5.8 (ttml namespace error), reported as an error.'
+expect = "ST2052-1:2010:5.8/TtmlNamespaceError Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2013"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/timed-text/essence"
+value = 'replace:<body><div>=><body><div foo:role="x">'

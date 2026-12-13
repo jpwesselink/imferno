@@ -217,6 +217,24 @@ export declare const codes: {
     readonly StructuresNotInLineOrder: "ST436-1/StructuresNotInLineOrder";
     readonly AncPacketSampleCount: "ST436-1/AncPacketSampleCount";
   };
+  readonly ST2052_1: {
+    readonly TtmlNamespaceError: "ST2052-1/TtmlNamespaceError";
+    readonly TtmlAttributeNotAllowed: "ST2052-1/TtmlAttributeNotAllowed";
+    readonly TtmlContentModelViolation: "ST2052-1/TtmlContentModelViolation";
+    readonly TtmlAttributeMissing: "ST2052-1/TtmlAttributeMissing";
+    readonly TtmlAttributeValueInvalid: "ST2052-1/TtmlAttributeValueInvalid";
+    readonly TtmlIdInvalid: "ST2052-1/TtmlIdInvalid";
+    readonly TtmlReferenceInvalid: "ST2052-1/TtmlReferenceInvalid";
+    readonly DataPlacement: "ST2052-1/DataPlacement";
+    readonly ImagePlacement: "ST2052-1/ImagePlacement";
+    readonly InformationPlacement: "ST2052-1/InformationPlacement";
+    readonly EncodedContentInvalid: "ST2052-1/EncodedContentInvalid";
+    readonly InformationValueInvalid: "ST2052-1/InformationValueInvalid";
+    readonly BackgroundImageValueInvalid: "ST2052-1/BackgroundImageValueInvalid";
+    readonly BackgroundImageReference: "ST2052-1/BackgroundImageReference";
+    readonly BackgroundImageExtension: "ST2052-1/BackgroundImageExtension";
+    readonly ProfileDesignator: "ST2052-1/ProfileDesignator";
+  };
   readonly ST2065_5: {
     readonly PictureElementKey: "ST2065-5/PictureElementKey";
     readonly ImageSizeNotConstant: "ST2065-5/ImageSizeNotConstant";

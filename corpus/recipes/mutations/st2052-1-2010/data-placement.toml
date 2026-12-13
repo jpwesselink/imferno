@@ -1,0 +1,26 @@
+format = 8
+name = "data-placement"
+case = "mutations/st2052-1-2010/data-placement"
+seed = 1
+description = 'The App #2 2013 base package with one change: in the timed text Track File, in the essence, "<span tts:color=" is replaced with "<smpte:data xmlns:smpte="http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt" encoding="Base64" datatype="x-imferno">AAAA</smpte:data><span tts:color=". This breaks ST 2052-1:2010 §5.7.2.1 (data placement), reported as an error.'
+expect = "ST2052-1:2010:5.7.2.1/DataPlacement Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2013"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/timed-text/essence"
+value = 'replace:<span tts:color==><smpte:data xmlns:smpte="http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt" encoding="Base64" datatype="x-imferno">AAAA</smpte:data><span tts:color='

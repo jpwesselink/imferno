@@ -1125,6 +1125,11 @@ impl AudioBuilder {
 /// The IMSC1 text profile designator (ST 2067-2 §5.4).
 pub const IMSC1_TEXT: &str = "http://www.w3.org/ns/ttml/profile/imsc1/text";
 
+/// The SMPTE-TT profile designator (ST 2052-1:2010 §5.8), which the
+/// document of an ST 2067-2:2013 Track File references.
+pub const SMPTE_TT_FULL: &str =
+    "http://www.smpte-ra.org/schemas/2052-1/2010/profiles/smpte-tt-full";
+
 /// The font of a timed text font resource: Monoid Regular 0.61 by Andreas
 /// Larsen, an OpenType font (TrueType outlines), used under the MIT License
 /// (`fonts/LICENSE-Monoid.txt`). Carried unmodified.
@@ -1212,7 +1217,9 @@ impl TimedTextBuilder {
     /// shows the provenance of the Track File
     /// ([`crate::readme::essence_provenance`]), which its head also carries
     /// as ttm:desc and ttm:copyright metadata. For ST 2067-2:2013 the head
-    /// carries the TimedTextResourceID (§5.4.3) too.
+    /// carries the TimedTextResourceID (§5.4.3) too, and the document, a
+    /// SMPTE-TT one (§5.4.2), references the SMPTE-TT profile (ST 2052-1
+    /// §5.8) instead of the IMSC1 Text Profile.
     pub fn default_document(&self) -> String {
         // TTML1 §12.1.3 and §12.1.4 document metadata (IMSC #metadata):
         // where the document comes from, after the TimedTextResourceID.
@@ -1249,7 +1256,7 @@ impl TimedTextBuilder {
 <tt xmlns=\"http://www.w3.org/ns/ttml\" xmlns:ttp=\"http://www.w3.org/ns/ttml#parameter\" \
 xmlns:tts=\"http://www.w3.org/ns/ttml#styling\" \
 xmlns:ttm=\"http://www.w3.org/ns/ttml#metadata\" \
-ttp:profile=\"{IMSC1_TEXT}\" ttp:timeBase=\"media\" ttp:frameRate=\"{fr}\" {mult}xml:lang=\"{lang}\">\n\
+ttp:profile=\"{profile}\" ttp:timeBase=\"media\" ttp:frameRate=\"{fr}\" {mult}xml:lang=\"{lang}\">\n\
 {head}\n<body><div><p begin=\"0f\" end=\"{end}f\" tts:color=\"{text}\" tts:backgroundColor=\"{background}\" tts:lineHeight=\"125%\">\
 <span tts:color=\"{brand}\">{opening}</span>{rest}</p></div></body>\n</tt>\n",
             fr = (self.edit_rate.num + self.edit_rate.den - 1) / self.edit_rate.den,
@@ -1257,6 +1264,11 @@ ttp:profile=\"{IMSC1_TEXT}\" ttp:timeBase=\"media\" ttp:frameRate=\"{fr}\" {mult
                 String::new()
             } else {
                 "ttp:frameRateMultiplier=\"1000 1001\" ".to_string()
+            },
+            profile = if self.core == Core::V2013 {
+                SMPTE_TT_FULL
+            } else {
+                IMSC1_TEXT
             },
             lang = self.language,
             end = self.frames,

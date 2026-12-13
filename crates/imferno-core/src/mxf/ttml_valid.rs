@@ -1,10 +1,24 @@
 //! TTML validity of a timed text document: what makes a well-formed XML
-//! document a valid TTML Document Instance. IMSC 1.0 (ST 2067-2:2016)
-//! asks for a TTML1 Document Instance (TTML1 Second Edition, 24 September
-//! 2013, the edition IMSC 1.0 cites), IMSC 1.1 (ST 2067-2:2020) for a TTML2
-//! one (TTML2, 8 November 2018). The tables below are built from the
-//! element and attribute definitions of each edition's text, not from its
-//! schemas, which neither edition makes normative for validity.
+//! document a valid TTML Document Instance. SMPTE-TT (ST 2052-1:2010, which
+//! ST 2067-2:2013 cites) is a profile of TTML 1.0 (18 November 2010), so
+//! its documents are TTML 1.0 Document Instances; IMSC 1.0 (ST
+//! 2067-2:2016) asks for a TTML1 Document Instance (TTML1 Second Edition,
+//! 24 September 2013, the edition IMSC 1.0 cites), IMSC 1.1 (ST
+//! 2067-2:2020) for a TTML2 one (TTML2, 8 November 2018). The tables below
+//! are built from the element and attribute definitions of each edition's
+//! text, not from its schemas, which no edition makes normative for
+//! validity.
+//!
+//! TTML 1.0 has the vocabulary, content models, attributes, pruning (§4)
+//! and value syntax of the TTML1 Second Edition tables, but for three
+//! things its text writes otherwise: a <familyName> is a <string> (any
+//! characters but quotes, and no comma) or a <quotedString> (no escapes,
+//! and it may be empty); linear white space may come between the tokens
+//! of any TT Style or TT Parameter value (§8.2, §6.2), the tokens being
+//! those of the 2010 grammars, so "10 px", "125 %", "rgb (1,2,3)" and
+//! "# ff00ff" are taken; and a ttm:agent or ttm:actor agent reference may
+//! name any ttm:agent element of the document (§12.2.1), not only a
+//! significant one.
 //!
 //! [`Validity`] is fed the elements and text of the document as the XML
 //! reader meets them, as [`crate::mxf::ttml_imsc::Scan`] is. It checks:
@@ -34,7 +48,8 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::catalogue::imsc1::{self, Imsc1Edition};
-use crate::diagnostics::rule::Rule;
+use crate::catalogue::st2052_1::{self, St2052_1Edition};
+use crate::diagnostics::rule::{Edition, Rule};
 use crate::mxf::ttml_imsc::{clip, Finding, Places, MAX_PLACES, TTP_NS, TTS_NS, TT_NS, XML_NS};
 
 const TTM_NS: &str = "http://www.w3.org/ns/ttml#metadata";
@@ -945,6 +960,88 @@ fn families(v2: bool, s: &str) -> bool {
     parts.into_iter().all(|p| family(v2, p))
 }
 
+/// tts:fontFamily as TTML 1.0 writes it (§8.2.8, §8.3.5, §8.3.11,
+/// §8.3.12): families separated by commas, each a <quotedString> (a quote,
+/// any characters but that quote, the same quote; no escapes) or a
+/// <string> (one or more characters, none a quote; §8.3.5 has it hold no
+/// comma), a <genericFamilyName> being a <string>. White space around the
+/// commas is taken, as for the other editions.
+fn families10(s: &str) -> bool {
+    let mut rest = s.trim_matches(lwsp);
+    loop {
+        let item_end = if let Some(q) = rest.chars().next().filter(|c| *c == '"' || *c == '\'') {
+            match rest[1..].find(q) {
+                Some(i) => i + 2,
+                None => return false,
+            }
+        } else {
+            let end = rest.find(',').unwrap_or(rest.len());
+            let item = rest[..end].trim_matches(lwsp);
+            if item.is_empty() || item.contains(['"', '\'']) {
+                return false;
+            }
+            end
+        };
+        let after = rest[item_end..].trim_start_matches(lwsp);
+        if after.is_empty() {
+            return true;
+        }
+        let Some(next) = after.strip_prefix(',') else {
+            return false;
+        };
+        rest = next.trim_start_matches(lwsp);
+    }
+}
+
+/// A TT Style or TT Parameter value of TTML 1.0 with the linear white
+/// space taken out that §8.2 and §6.2 allow between the tokens of a value,
+/// so that the TTML1 checks read it. The tokens are those of the 2010
+/// grammars: a sign ("+" "-") and the number after it, a number and its
+/// units ("px" "em" "c") or "%", "#" and the digits after it, "rgb" or
+/// "rgba" and "(", and the "(" "," ")" of a function. White space that
+/// separates two values of a list (the two <length>s of tts:extent, the
+/// columns and rows of ttp:cellResolution) is kept.
+fn joined10(v: &str) -> std::borrow::Cow<'_, str> {
+    if !v.contains(lwsp) {
+        return std::borrow::Cow::Borrowed(v);
+    }
+    let mut out = String::with_capacity(v.len());
+    let mut rest = v;
+    loop {
+        let i = rest.find(lwsp).unwrap_or(rest.len());
+        out.push_str(&rest[..i]);
+        rest = &rest[i..];
+        let after = rest.trim_start_matches(lwsp);
+        if after.is_empty() {
+            break;
+        }
+        if !glued10(&out, after) {
+            out.push_str(&rest[..rest.len() - after.len()]);
+        }
+        rest = after;
+    }
+    std::borrow::Cow::Owned(out)
+}
+
+/// Whether white space between `before` and `after` lies between two
+/// tokens of one value term (see [`joined10`]), not between two terms.
+fn glued10(before: &str, after: &str) -> bool {
+    let mut back = before.chars().rev();
+    let last = back.next();
+    // A sign is a token only where a term starts.
+    let sign_start = back
+        .next()
+        .is_none_or(|c| lwsp(c) || matches!(c, '(' | ','));
+    if matches!(last, Some('#' | '(' | ',')) || (matches!(last, Some('+' | '-')) && sign_start) {
+        return true;
+    }
+    if after.starts_with(['(', ',', ')', '%']) {
+        return true;
+    }
+    let next = &after[..after.find(lwsp).unwrap_or(after.len())];
+    last.is_some_and(|c| c.is_ascii_digit() || c == '.') && matches!(next, "px" | "em" | "c")
+}
+
 fn enumerated(s: &str, values: &[&str]) -> bool {
     values.contains(&s)
 }
@@ -1381,6 +1478,16 @@ fn value_problem(v2: bool, el: El, ns: Ns, local: &str, v: &str, p: TimeParams) 
     }
 }
 
+/// [`value_problem`] for a TT Style or TT Parameter attribute of TTML
+/// 1.0: the TTML1 syntax, but for tts:fontFamily ([`families10`]) and the
+/// white space between the tokens of a value ([`joined10`]).
+fn value_problem10(el: El, ns: Ns, local: &str, v: &str, p: TimeParams) -> Option<String> {
+    if ns == Ns::Tts && local == "fontFamily" {
+        return (!families10(v)).then(|| "not a list of font families".to_string());
+    }
+    value_problem(false, el, ns, local, &joined10(v), p)
+}
+
 /// [`value_problem`] for a TT Style attribute.
 fn style_problem(v2: bool, local: &str, v: &str) -> Option<String> {
     let toks = tokens(v).unwrap_or_default();
@@ -1564,7 +1671,8 @@ enum Kind {
 }
 
 impl Kind {
-    fn rule(self) -> &'static Rule<Imsc1Edition> {
+    /// The rule under IMSC (TTML1 Second Edition, TTML2).
+    fn imsc_rule(self) -> &'static Rule<Imsc1Edition> {
         match self {
             Kind::Namespace => &imsc1::TtmlNamespaceError,
             Kind::NotAllowed => &imsc1::TtmlAttributeNotAllowed,
@@ -1576,13 +1684,32 @@ impl Kind {
         }
     }
 
-    fn message(self, v2: bool) -> &'static str {
+    /// The rule under SMPTE-TT (TTML 1.0).
+    fn smpte_tt_rule(self) -> &'static Rule<St2052_1Edition> {
+        match self {
+            Kind::Namespace => &st2052_1::TtmlNamespaceError,
+            Kind::NotAllowed => &st2052_1::TtmlAttributeNotAllowed,
+            Kind::ContentModel => &st2052_1::TtmlContentModelViolation,
+            Kind::Missing => &st2052_1::TtmlAttributeMissing,
+            Kind::Value => &st2052_1::TtmlAttributeValueInvalid,
+            Kind::Id => &st2052_1::TtmlIdInvalid,
+            Kind::Reference => &st2052_1::TtmlReferenceInvalid,
+        }
+    }
+
+    fn message(self, v2: bool, v10: bool) -> &'static str {
         match (self, v2) {
             (Kind::Namespace, _) => {
                 "The timed text document breaks the rules of XML namespaces: a prefix not declared, a malformed name, or a repeated attribute."
             }
+            (Kind::NotAllowed, _) if v10 => {
+                "The timed text document puts TTML attributes on elements TTML 1.0 does not define them for."
+            }
             (Kind::NotAllowed, _) => {
                 "The timed text document puts TTML attributes on elements TTML1 does not define them for."
+            }
+            (Kind::ContentModel, false) if v10 => {
+                "TTML 1.0 elements of the timed text document hold elements or text TTML 1.0 does not allow there, or in the wrong order."
             }
             (Kind::ContentModel, false) => {
                 "TTML1 elements of the timed text document hold elements or text TTML1 does not allow there, or in the wrong order."
@@ -1687,6 +1814,9 @@ struct Ref {
 #[derive(Debug)]
 pub struct Validity {
     v2: bool,
+    /// TTML 1.0 (SMPTE-TT), read with the TTML1 tables but for the
+    /// differences the module documentation lists.
+    v10: bool,
     found: std::collections::BTreeMap<Kind, Places>,
     stack: Vec<Frame>,
     /// Open ancestors of these kinds.
@@ -1702,9 +1832,20 @@ pub struct Validity {
 }
 
 impl Validity {
+    /// The checks of the TTML edition IMSC `ed` cites.
     pub fn new(ed: Imsc1Edition) -> Self {
+        Self::with(ed == Imsc1Edition::V1_1, false)
+    }
+
+    /// The checks of TTML 1.0, for a SMPTE-TT document (ST 2052-1:2010).
+    pub fn ttml10() -> Self {
+        Self::with(false, true)
+    }
+
+    fn with(v2: bool, v10: bool) -> Self {
         Validity {
-            v2: ed == Imsc1Edition::V1_1,
+            v2,
+            v10,
             found: Default::default(),
             stack: Vec::new(),
             in_styling: 0,
@@ -1904,7 +2045,12 @@ impl Validity {
             if class == Ns::Xml && a.local == "id" {
                 self.id(at, el, v, &label, parent_el, grand_el);
             } else if !animated {
-                if let Some(problem) = value_problem(v2, el, class, a.local, v, self.params) {
+                let problem = if self.v10 && matches!(class, Ns::Tts | Ns::Ttp) {
+                    value_problem10(el, class, a.local, v, self.params)
+                } else {
+                    value_problem(v2, el, class, a.local, v, self.params)
+                };
+                if let Some(problem) = problem {
                     let (l, q, val) = (label.clone(), a.qname.to_string(), clip(raw));
                     self.add(Kind::Value, at, || {
                         format!("{l} {}=\"{val}\": {problem}", clip(&q))
@@ -2041,7 +2187,12 @@ impl Validity {
             Region => self.in_layout > 0,
             // TTML1 §12.1.5, TTML2 §14.1.3: a child of head, or of a
             // metadata child of head.
-            Agent => parent == Some(Head) || (parent == Some(Metadata) && grand == Some(Head)),
+            // TTML 1.0 §12.2.1: any ttm:agent of the document.
+            Agent => {
+                self.v10
+                    || parent == Some(Head)
+                    || (parent == Some(Metadata) && grand == Some(Head))
+            }
             Animate | Set => self.in_animation > 0,
             _ => false,
         };
@@ -2107,15 +2258,25 @@ impl Validity {
         }
     }
 
-    /// The findings, in a fixed order.
-    pub fn finish(mut self) -> Vec<Finding> {
+    /// The findings, in a fixed order, as IMSC findings.
+    pub fn finish(self) -> Vec<Finding> {
+        self.finish_as(Kind::imsc_rule)
+    }
+
+    /// The findings of a TTML 1.0 document ([`Validity::ttml10`]), in a
+    /// fixed order, as SMPTE-TT findings.
+    pub fn finish_smpte_tt(self) -> Vec<Finding<St2052_1Edition>> {
+        self.finish_as(Kind::smpte_tt_rule)
+    }
+
+    fn finish_as<E: Edition>(mut self, rule: fn(Kind) -> &'static Rule<E>) -> Vec<Finding<E>> {
         self.resolve();
-        let v2 = self.v2;
+        let (v2, v10) = (self.v2, self.v10);
         self.found
             .into_iter()
             .map(|(kind, p)| Finding {
-                rule: kind.rule(),
-                message: kind.message(v2).to_string(),
+                rule: rule(kind),
+                message: kind.message(v2, v10).to_string(),
                 places: p.shown,
                 total: p.total,
             })
@@ -2131,6 +2292,7 @@ impl Validity {
             let expected = match r.kind {
                 RefKind::Style => (Style, "a style element inside styling"),
                 RefKind::Region => (Region, "a region element inside layout"),
+                RefKind::Agent if self.v10 => (Agent, "a ttm:agent element"),
                 RefKind::Agent => (Agent, "a ttm:agent element in head"),
                 RefKind::Animate => (Animate, "an animate or set element inside animation"),
             };
@@ -2292,7 +2454,7 @@ mod tests {
             r#"<metadata><ttm:title>t</ttm:title><ittm:altText>foreign</ittm:altText><ttm:agent xml:id="a1" type="person"><ttm:name type="full">A</ttm:name></ttm:agent></metadata>{STYLED}"#
         );
         let body = r#"<div region="r1"><p style="s2" ttm:agent="a1" begin="00:00:00:10" end="1.5s">x<br/><span tts:fontStyle="italic">y</span> <![CDATA[z]]></p></div>"#;
-        for ed in [V2016, V2020] {
+        for ed in [V2013, V2016, V2020] {
             assert_eq!(
                 codes(&ttml("", &head, body), ed),
                 Vec::<String>::new(),
@@ -2301,10 +2463,143 @@ mod tests {
         }
     }
 
+    /// Under 2013 the document is a SMPTE-TT one, checked as TTML 1.0 and
+    /// reported under ST 2052-1:2010.
     #[test]
-    fn nothing_is_checked_under_2013() {
+    fn ttml_1_0_under_2013() {
         let d = ttml("", "", "<p>x</p>");
-        assert!(codes(&d, V2013).is_empty());
+        assert_eq!(
+            codes(&d, V2013),
+            ["ST2052-1:2010:5.8/TtmlContentModelViolation"]
+        );
+        let f = found(
+            &ttml("", "", r#"<div><p tts:color="red" foo="1">x</p></div>"#),
+            V2013,
+        );
+        assert_eq!(f.len(), 1);
+        assert_eq!(f[0].0, "ST2052-1:2010:5.8/TtmlAttributeNotAllowed");
+        assert_eq!(f[0].1, Severity::Warning);
+        let ns = ttml("", "", r#"<div foo:x="1"><p>x</p></div>"#);
+        assert_eq!(codes(&ns, V2013), ["ST2052-1:2010:5.8/TtmlNamespaceError"]);
+        let no_type = ttml(
+            "",
+            r#"<metadata><ttm:agent xml:id="a"/></metadata>"#,
+            "<div><p>x</p></div>",
+        );
+        assert_eq!(
+            codes(&no_type, V2013),
+            ["ST2052-1:2010:5.8/TtmlAttributeMissing"]
+        );
+        let twice = ttml("", "", r#"<div xml:id="d"><p xml:id="d">x</p></div>"#);
+        assert_eq!(codes(&twice, V2013), ["ST2052-1:2010:5.8/TtmlIdInvalid"]);
+    }
+
+    /// The three places TTML 1.0 is written otherwise than the TTML1 Second
+    /// Edition tables: tts:fontFamily, white space in a <color>, and agent
+    /// references to a ttm:agent that is not significant.
+    #[test]
+    fn ttml_1_0_differs_from_ttml1() {
+        let p = |attrs: &str| ttml("", "", &format!("<div><p {attrs}>x</p></div>"));
+        let value =
+            |ed| -> Vec<String> { codes(&p(r#"tts:fontFamily="9pt Font, '', serif""#), ed) };
+        assert!(value(V2013).is_empty());
+        assert_eq!(value(V2016), ["IMSC1:1.0:4/TtmlAttributeValueInvalid"]);
+        let rgb = p(r##"tts:color="rgb (1, 2, 3)" tts:backgroundColor="# ff00ff""##);
+        assert!(codes(&rgb, V2013).is_empty());
+        assert_eq!(
+            codes(&rgb, V2016),
+            ["IMSC1:1.0:4/TtmlAttributeValueInvalid"]
+        );
+        for bad in [
+            r#"tts:fontFamily="a,,b""#,
+            r#"tts:fontFamily="'a""#,
+            r#"tts:fontFamily="a 'b'""#,
+            r#"tts:color="rgb(1, 2)""#,
+            r#"tts:color="redd""#,
+        ] {
+            assert_eq!(
+                codes(&p(bad), V2013),
+                ["ST2052-1:2010:5.8/TtmlAttributeValueInvalid"],
+                "{bad}"
+            );
+        }
+        // A ttm:agent in the metadata of a div is not significant, but TTML
+        // 1.0 asks only for a ttm:agent of the document.
+        let agent = ttml(
+            "",
+            "",
+            r#"<div><metadata><ttm:agent xml:id="a2" type="person"/></metadata><p ttm:agent="a2">x</p></div>"#,
+        );
+        assert!(codes(&agent, V2013).is_empty());
+        assert_eq!(codes(&agent, V2016), ["IMSC1:1.0:4/TtmlReferenceInvalid"]);
+        let wrong = ttml("", "", r#"<div xml:id="d"><p ttm:agent="d">x</p></div>"#);
+        assert_eq!(
+            codes(&wrong, V2013),
+            ["ST2052-1:2010:5.8/TtmlReferenceInvalid"]
+        );
+    }
+
+    /// TTML 1.0 §8.2 and §6.2: linear white space may come between the
+    /// tokens of any TT Style or TT Parameter value, not only in a <color>.
+    /// White space in a timing attribute (not a TT Parameter) is not taken.
+    #[test]
+    fn ttml_1_0_white_space_between_tokens() {
+        let p = |attrs: &str| ttml("", "", &format!("<div><p {attrs}>x</p></div>"));
+        for ok in [
+            r#"tts:fontSize="10 px""#,
+            r#"tts:fontSize="1 c 2c""#,
+            r#"tts:lineHeight="125 %""#,
+            r#"tts:padding="1 em - 2 px""#,
+            r#"tts:extent="80 %  10 %""#,
+            r#"tts:origin="10 px 20 px""#,
+            r#"tts:textOutline="red 1 px""#,
+            r#"tts:color="rgba ( 1 , 2 , 3 , 4 )""#,
+            r#"tts:zIndex="- 1""#,
+        ] {
+            assert!(codes(&p(ok), V2013).is_empty(), "{ok}");
+            assert_eq!(
+                codes(&p(ok), V2016),
+                ["IMSC1:1.0:4/TtmlAttributeValueInvalid"],
+                "{ok}"
+            );
+        }
+        let params = ttml(
+            r#"ttp:cellResolution=" 32
+ 15 " ttp:frameRateMultiplier="1000  1001""#,
+            "",
+            "<div><p>x</p></div>",
+        );
+        assert!(codes(&params, V2013).is_empty());
+        for bad in [
+            // Two terms where one is wanted, or a split number.
+            r#"tts:fontSize="1 0px""#,
+            r#"tts:lineHeight="1 2 %""#,
+            r#"tts:fontSize="10 pt""#,
+            r#"tts:extent="80%10%""#,
+            r#"begin="1 s""#,
+        ] {
+            assert_eq!(
+                codes(&p(bad), V2013),
+                ["ST2052-1:2010:5.8/TtmlAttributeValueInvalid"],
+                "{bad}"
+            );
+        }
+        let split = ttml(r#"ttp:cellResolution="3 2 15""#, "", "<div><p>x</p></div>");
+        assert_eq!(
+            codes(&split, V2013),
+            ["ST2052-1:2010:5.8/TtmlAttributeValueInvalid"]
+        );
+    }
+
+    #[test]
+    fn joined10_keeps_terms_apart() {
+        assert_eq!(joined10("10 px  20 %"), "10px  20%");
+        assert_eq!(joined10("# ff00ff"), "#ff00ff");
+        assert_eq!(joined10("RGB ( 1 ,2 , 3 )"), "RGB(1,2,3)");
+        assert_eq!(joined10("1px - 2px"), "1px -2px");
+        assert_eq!(joined10("a-b c"), "a-b c");
+        assert_eq!(joined10("10 cyan"), "10 cyan");
+        assert_eq!(joined10("lineThrough underline"), "lineThrough underline");
     }
 
     #[test]
@@ -2682,7 +2977,10 @@ mod tests {
         let body = r#"<div xml:id="d" region="s2"><p style="rs later" ttm:agent="ag r1" xml:id="1x">x</p><p xml:id="later" region="r1">y</p><p xml:id="d">z</p></div>"#;
         for ed in [V2016, V2020] {
             let f = found(&ttml("", head, body), ed);
-            let id = f.iter().find(|x| x.0.ends_with("/TtmlIdInvalid")).unwrap();
+            let id = f
+                .iter()
+                .find(|x| x.0.ends_with(":4/TtmlIdInvalid"))
+                .unwrap();
             assert!(
                 id.2.contains("xml:id=\"1x\"> the xml:id is not an NCName")
                     || id.2.contains("not an NCName")

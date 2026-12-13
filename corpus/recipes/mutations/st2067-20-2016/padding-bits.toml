@@ -1,4 +1,4 @@
-format = 7
+format = 8
 name = "padding-bits"
 case = "mutations/st2067-20-2016/padding-bits"
 seed = 2

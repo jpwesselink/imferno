@@ -8,6 +8,7 @@
 
 pub mod imferno;
 pub mod imsc1;
+pub mod st2052_1;
 pub mod st2065_5;
 pub mod st2067_100;
 pub mod st2067_101;
@@ -88,7 +89,7 @@ impl Edition for crate::validation::App2EEdition {
 }
 
 /// The rule tables of every spec, in catalogue order.
-pub fn tables() -> [(Spec, &'static [&'static dyn AnyRule]); 28] {
+pub fn tables() -> [(Spec, &'static [&'static dyn AnyRule]); 29] {
     [
         (Spec::St377_1, st377_1::ALL),
         (Spec::St377_4, st377_4::ALL),
@@ -99,6 +100,7 @@ pub fn tables() -> [(Spec, &'static [&'static dyn AnyRule]); 28] {
         (Spec::St429_9, st429_9::ALL),
         (Spec::St430_2, st430_2::ALL),
         (Spec::St436_1, st436_1::ALL),
+        (Spec::St2052_1, st2052_1::ALL),
         (Spec::St2065_5, st2065_5::ALL),
         (Spec::St2067_2, st2067_2::ALL),
         (Spec::St2067_3, st2067_3::ALL),

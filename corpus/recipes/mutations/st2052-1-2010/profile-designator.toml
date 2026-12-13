@@ -1,0 +1,26 @@
+format = 8
+name = "profile-designator"
+case = "mutations/st2052-1-2010/profile-designator"
+seed = 1
+description = 'The App #2 2013 base package with one change: in the timed text Track File, in the essence, "http://www.smpte-ra.org/schemas/2052-1/2010/profiles/smpte-tt-full" is replaced with "http://www.w3.org/ns/ttml/profile/dfxp-full". This goes against ST 2052-1:2010 §5.8 (profile designator); imferno reports it as a warning.'
+expect = "ST2052-1:2010:5.8/ProfileDesignator Warning"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2013"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/timed-text/essence"
+value = "replace:http://www.smpte-ra.org/schemas/2052-1/2010/profiles/smpte-tt-full=>http://www.w3.org/ns/ttml/profile/dfxp-full"

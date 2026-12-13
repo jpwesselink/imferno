@@ -85,13 +85,16 @@ pub mod png;
 /// ST 2067-203 / ST 2067-204 Track File rules (MGA S-ADM and ADM audio)
 /// applied against RegXML.
 pub mod sadm_track_file;
-/// ST 377-1 Annex H: the static local tags and their ULs.
-pub(crate) mod static_tags;
 /// ST 2067-2 §5.4 timed-text essence rules applied against RegXML.
 /// UCSEncoding=UTF-8, NamespaceURI ∈ IMSC1, MIMEType whitelist.
 ///
 /// ST 377-1 Annex B structural-metadata rules applied against RegXML
 /// (Duration on Timeline Track components).
+/// SMPTE-TT (ST 2052-1:2010) checks of a timed text document under ST
+/// 2067-2:2013: its extension vocabulary and profile designator.
+pub(crate) mod smpte_tt;
+/// ST 377-1 Annex H: the static local tags and their ULs.
+pub(crate) mod static_tags;
 pub mod structural;
 pub mod timed_text;
 /// ST 429-5 rules on the partitions of a Timed Text Track File.
@@ -112,7 +115,8 @@ pub(crate) mod ttml_style;
 /// A bounded reading of the TTML timing model: when the last element of a
 /// timed text document stops being active (ST 2067-2 §6.3.3).
 pub mod ttml_timing;
-/// TTML validity of a timed text document (IMSC 1.0 §4, IMSC 1.1 §4).
+/// TTML validity of a timed text document (IMSC 1.0 §4, IMSC 1.1 §4, and
+/// TTML 1.0 for SMPTE-TT).
 pub(crate) mod ttml_valid;
 /// ST 382 rules on Wave PCM Audio Track Files.
 pub mod wave;

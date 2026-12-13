@@ -1,4 +1,4 @@
-format = 7
+format = 8
 name = "reversed-byte-order"
 case = "mutations/st2067-20-2016/reversed-byte-order"
 seed = 2

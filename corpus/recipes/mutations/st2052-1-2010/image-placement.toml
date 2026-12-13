@@ -1,0 +1,26 @@
+format = 8
+name = "image-placement"
+case = "mutations/st2052-1-2010/image-placement"
+seed = 1
+description = 'The App #2 2013 base package with one change: in the timed text Track File, in the essence, "<body><div>" is replaced with "<body><div><smpte:image xmlns:smpte="http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt" imagetype="PNG" encoding="Base64">iVBORw0KGgo=</smpte:image>". This breaks ST 2052-1:2010 §5.7.3.1 (image placement), reported as an error.'
+expect = "ST2052-1:2010:5.7.3.1/ImagePlacement Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2013"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/timed-text/essence"
+value = 'replace:<body><div>=><body><div><smpte:image xmlns:smpte="http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt" imagetype="PNG" encoding="Base64">iVBORw0KGgo=</smpte:image>'

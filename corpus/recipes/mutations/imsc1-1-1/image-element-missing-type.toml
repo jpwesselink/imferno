@@ -1,4 +1,4 @@
-format = 7
+format = 8
 name = "image-element-missing-type"
 case = "mutations/imsc1-1-1/image-element-missing-type"
 seed = 5

@@ -229,8 +229,11 @@ struct Document {
     entities: BTreeSet<String>,
     /// The IMSC attribute checks, when the edition cites IMSC.
     imsc: Option<ttml_imsc::Scan>,
-    /// The TTML validity checks, when the edition cites IMSC.
+    /// The TTML validity checks, when the edition cites IMSC (TTML1 or
+    /// TTML2) or SMPTE-TT (TTML 1.0, ST 2067-2:2013).
     valid: Option<ttml_valid::Validity>,
+    /// The SMPTE-TT checks, under ST 2067-2:2013.
+    smpte: Option<crate::mxf::smpte_tt::Scan>,
 }
 
 /// Why a document is not well-formed XML: the byte offset in the
@@ -682,7 +685,9 @@ pub(crate) fn read_model<'a>(
 
 /// [`read_document`], each element and text of the document also handed
 /// to `model` when given; with `validate`, and an IMSC `scan`, also to the
-/// TTML validity checks of its edition ([`Document::valid`]).
+/// TTML validity checks of its edition ([`Document::valid`]); with
+/// `validate` under ST 2067-2:2013, to the TTML 1.0 validity checks and the
+/// SMPTE-TT checks ([`Document::smpte`]).
 fn read_with<'a>(
     doc: &'a str,
     spec_ed: St2067_2Edition,
@@ -704,13 +709,16 @@ fn read_with<'a>(
     reader
         .resolver_mut()
         .set_max_namespace_bindings(MAX_NAMESPACE_BINDINGS);
-    let valid = scan
-        .as_ref()
-        .filter(|_| validate)
-        .map(|s| ttml_valid::Validity::new(s.edition()));
+    let smpte_tt = validate && spec_ed == St2067_2Edition::V2013;
+    let valid = match &scan {
+        Some(s) if validate => Some(ttml_valid::Validity::new(s.edition())),
+        _ if smpte_tt => Some(ttml_valid::Validity::ttml10()),
+        _ => None,
+    };
     let mut out = Document {
         imsc: scan,
         valid,
+        smpte: smpte_tt.then(crate::mxf::smpte_tt::Scan::new),
         ..Document::default()
     };
     let mut doctype = Doctype::default();
@@ -824,6 +832,12 @@ fn read_with<'a>(
                         !matches!(r.resolve_char_ref(), Ok(Some(c)) if xml_space(c)),
                     );
                 }
+                if let Some(s) = out.smpte.as_mut() {
+                    match r.resolve_char_ref() {
+                        Ok(Some(c)) => s.text(c.encode_utf8(&mut [0; 4])),
+                        _ => s.text(quick_xml::escape::resolve_predefined_entity(r).unwrap_or("&")),
+                    }
+                }
                 if let Some(m) = model.as_mut() {
                     let shows = ttml_timing::reference_shows(r);
                     match r.resolve_char_ref() {
@@ -873,6 +887,9 @@ fn read_with<'a>(
                         before as usize,
                         !AsRef::<str>::as_ref(c).chars().all(xml_space),
                     );
+                }
+                if let Some(s) = out.smpte.as_mut() {
+                    s.text(c.as_ref());
                 }
                 if let Some(scan) = out.imsc.as_mut() {
                     if !AsRef::<str>::as_ref(c).chars().all(xml_space) {
@@ -1054,6 +1071,9 @@ fn read_with<'a>(
                         local: &local,
                     };
                     v.start(before as usize, &el, &attrs, !is_start);
+                    if let Some(s) = out.smpte.as_mut() {
+                        s.start(before as usize, &el, &attrs, !is_start);
+                    }
                 }
                 if is_start {
                     in_resource_id = local == "TimedTextResourceID"
@@ -1075,6 +1095,9 @@ fn read_with<'a>(
                         before as usize,
                         !AsRef::<str>::as_ref(&t).chars().all(xml_space),
                     );
+                }
+                if let Some(s) = out.smpte.as_mut() {
+                    s.text(&t);
                 }
                 if in_resource_id {
                     text.push_str(&t);
@@ -1108,6 +1131,9 @@ fn read_with<'a>(
                 }
                 if let Some(v) = out.valid.as_mut() {
                     v.end();
+                }
+                if let Some(s) = out.smpte.as_mut() {
+                    s.end();
                 }
             }
             Event::Eof => {
@@ -1747,13 +1773,26 @@ fn document_issues(
         );
     }
 
-    // IMSC 1.0 §4 / 1.1 §4: a valid TTML1 / TTML2 Document Instance.
-    if let (Some(ed), Some(valid)) = (imsc, d.valid.take()) {
-        issues.extend(
+    // IMSC 1.0 §4 / 1.1 §4: a valid TTML1 / TTML2 Document Instance;
+    // 2013 §5.4.2: a SMPTE-TT document (ST 2052-1:2010), so a valid TTML
+    // 1.0 Document Instance with the SMPTE-TT vocabulary.
+    match (imsc, d.valid.take()) {
+        (Some(ed), Some(valid)) => issues.extend(
             finding_issues(valid.finish(), ed, text, &file.to_string())
                 .into_iter()
                 .map(on_file),
-        );
+        ),
+        (None, Some(valid)) if spec_ed == St2067_2Edition::V2013 => {
+            let ed = crate::catalogue::st2052_1::St2052_1Edition::V2010;
+            let mut found = valid.finish_smpte_tt();
+            found.extend(d.smpte.take().map(|s| s.finish()).unwrap_or_default());
+            issues.extend(
+                finding_issues(found, ed, text, &file.to_string())
+                    .into_iter()
+                    .map(on_file),
+            );
+        }
+        _ => {}
     }
 
     // IMSC 1.0 / 1.1: attribute values, lengths, region extents, the image
@@ -1847,9 +1886,9 @@ fn imsc_findings(
 
 /// The issues of `findings` of IMSC edition `ed`, each naming its places in
 /// `doc` by line and column.
-fn finding_issues(
-    findings: Vec<ttml_imsc::Finding>,
-    ed: imsc1::Imsc1Edition,
+fn finding_issues<E: crate::diagnostics::rule::Edition>(
+    findings: Vec<ttml_imsc::Finding<E>>,
+    ed: E,
     doc: &str,
     file: &str,
 ) -> Vec<ValidationIssue> {
@@ -2566,7 +2605,9 @@ pub fn referenced_images(
 /// an image element; neither a fragment nor a data: URL); `None` when it is
 /// not well-formed XML.
 pub(crate) fn image_uris(text: &str, spec_ed: St2067_2Edition) -> Option<BTreeSet<String>> {
-    read_document(text, spec_ed, None).ok().map(|d| d.images)
+    read_with(text, spec_ed, None, None, false)
+        .ok()
+        .map(|d| d.images)
 }
 
 /// The AncillaryResourceID a Track File gives the image `uri` (ST 2067-2
@@ -2709,7 +2750,7 @@ mod tests {
     fn codes(doc: &str, regxml: &str, ed: St2067_2Edition) -> Vec<String> {
         all_codes(doc, regxml, ed)
             .into_iter()
-            .filter(|c| !c.contains("/Ttml"))
+            .filter(|c| !c.contains("/Ttml") && !c.starts_with("ST2052-1"))
             .collect()
     }
 
@@ -2739,9 +2780,21 @@ mod tests {
             Some(RID),
             r#"<div smpte:backgroundImage="a.png"/><div><p tts:fontFamily="Arial, proportionalSansSerif">x</p></div>"#,
         );
-        for ed in ALL {
+        for ed in [St2067_2Edition::V2016, St2067_2Edition::V2020] {
             assert!(all_codes(&d, &x, ed).is_empty(), "{ed:?}");
         }
+        // Under 2013 with the SMPTE-TT profile designator, which the
+        // documents of these tests leave out (a warning when they do).
+        let profiled = d.replacen(
+            " xml:lang=",
+            " xmlns:ttp=\"http://www.w3.org/ns/ttml#parameter\" ttp:profile=\"http://www.smpte-ra.org/schemas/2052-1/2010/profiles/smpte-tt-full\" xml:lang=",
+            1,
+        );
+        assert!(all_codes(&profiled, &x, St2067_2Edition::V2013).is_empty());
+        assert_eq!(
+            all_codes(&d, &x, St2067_2Edition::V2013),
+            ["ST2052-1:2010:5.8/ProfileDesignator"]
+        );
     }
 
     #[test]
@@ -2839,7 +2892,7 @@ mod tests {
             check_timed_text_document(d.as_bytes(), &regxml(tags, &[]), Path::new("/tt.mxf"), ed)
                 .into_iter()
                 .map(|i| (i.code, i.severity))
-                .filter(|(c, _)| !c.contains("/Ttml"))
+                .filter(|(c, _)| !c.contains("/Ttml") && !c.starts_with("ST2052-1"))
                 .collect()
         };
         let w = Severity::Warning;

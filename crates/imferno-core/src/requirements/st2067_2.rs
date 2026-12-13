@@ -217,7 +217,10 @@ pub(crate) static ENTRIES: &[Entry] = &[
     na(&["I", "I", "H"], Shall, "The annex table defines the RFC 5646 Language Tag List item", DEF),
     c(&["I", "I", "H"], Shall, "The Language Tag List holds one or more RFC 5646 tags in the given syntax", &["TimedTextEmptyLanguageTag", "TimedTextMalformedLanguageTag"]),
     // IMF Packing List (2016 Annex K; 2020 Annex J)
-    part(&["", "K", "J"], Shall, "The IMF Packing List is an ST 429-8 Packing List with this annex's changes", "the document is checked against the schema, the asset sizes and hashes against the files, and its Signer and Signature as ST 429-8 requires them (reported under ST 429-8); not derived from the ST 429-8:2007 list (leaving out its namespace, §4.1, and SHA-1 hash, §6.3, which this annex replaces): the rows of that list left open ask what its free-text items mean, which the files do not show", &["SizeMismatch", "ChecksumMismatch"]),
+    // The annex replaces the namespace name (ST 429-8 §4.1) and the SHA-1
+    // Hash (§6.3: the algorithm is the one HashAlgorithm names); the rows
+    // of the annex below cover each, and the Asset schema.
+    inc(&["", "K", "J"], Shall, "The IMF Packing List is an ST 429-8 Packing List with this annex's changes", Spec::St429_8, &["", "2007", "2007"], &["4.1", "6.3"]).checked_by(&["SizeMismatch", "ChecksumMismatch"]),
     c(&["", "K", "J"], Shall, "The Packing List namespace is the ST 2067-2 2016 PKL namespace", &["PklUnknownNamespace"]),
     x(&["", "K", "J"], Shall, "The Asset element follows the schema of the annex table"),
     c(&["", "K", "J"], Shall, "HashAlgorithm names the algorithm of the Hash value", &["ChecksumMismatch"]),

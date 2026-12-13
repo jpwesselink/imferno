@@ -1,0 +1,50 @@
+format = 8
+name = "timecode-start-address-dropped"
+case = "mutations/st2067-3-2013/timecode-start-address-dropped"
+seed = 1
+description = 'The App #2 2013 base package with these changes: the EssenceDescriptorList of the CPL gets a CompositionTimecode element with TimecodeDropFrame "true", TimecodeRate "30" and TimecodeStartAddress "00:01:00;00" after it; in the picture Track File, the edit rate is set to 30000/1001; in the audio Track File, the edit rate is set to 30000/1001; in the timed text Track File, the edit rate is set to 30000/1001; in the picture Track File, the Track File holds 5 frames; in the audio Track File, the Track File holds 5 frames; in the timed text Track File, the Track File holds 5 frames. This breaks ST 2067-3:2013 §8 (timecode start address dropped), reported as an error.'
+expect = "ST2067-3:2013:8/TimecodeStartAddressDropped Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2013"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "cpl/0/EssenceDescriptorList"
+value = "insert-after:<CompositionTimecode><TimecodeDropFrame>true</TimecodeDropFrame><TimecodeRate>30</TimecodeRate><TimecodeStartAddress>00:01:00;00</TimecodeStartAddress></CompositionTimecode>"
+
+[[mutation]]
+target = "trackfile/picture/rate"
+value = "30000/1001"
+
+[[mutation]]
+target = "trackfile/audio/rate"
+value = "30000/1001"
+
+[[mutation]]
+target = "trackfile/timed-text/rate"
+value = "30000/1001"
+
+[[mutation]]
+target = "trackfile/picture/frames"
+value = "5"
+
+[[mutation]]
+target = "trackfile/audio/frames"
+value = "5"
+
+[[mutation]]
+target = "trackfile/timed-text/frames"
+value = "5"

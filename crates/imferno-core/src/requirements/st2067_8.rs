@@ -9,7 +9,7 @@ use super::{na, part, Entry, Uncounted};
 use super::{DEF, SPECS};
 
 /// What the ST 2067-2 Table 8 check reads of a label UL.
-const UL_LAYOUT: &str = "checked on the MCA labels of Wave PCM Audio Track Files: a UL with this standard's bytes 1 to 12 must name an entry of its table, with the reserved bytes zero; the labels of ADM Audio Track Files (ST 2067-204) are not read, and byte 8 (the registry version) is not compared";
+const UL_LAYOUT: &str = "checked on the MCA labels of Wave PCM Audio Track Files: a UL with this standard's bytes 1 to 12 must name an entry of its table, with the reserved bytes zero; the labels of ADM Audio Track Files (ST 2067-204) are not read, and byte 8 is not compared: the tables give it as the registry version at the point the label was registered, the ST 298 version byte, which says when a label entered the register and not which label it is, so labels are matched with byte 8 masked and a UL with another version byte names the same entry";
 
 pub(crate) static ENTRIES: &[Entry] = &[
     // 4 Parameters

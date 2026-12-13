@@ -617,7 +617,7 @@ pub static TimecodeStartAddressOutOfRange: Rule<E> = Rule {
     ],
 };
 
-const TC_ADDRESS: &str = "Clause 8 says the starting timecode value shall be TimecodeStartAddress and the timecode is one specified in ST 12-1, so the fields take the ranges of an ST 12-1 timecode (§6.3 only names the fields): hours 0 to 23; frames 0 to TimecodeRate - 1 up to a rate of 30, and 0 to half the rate (rounded up) - 1 above 30 up to 60, where the timecode counts frame pairs. The schema pattern already limits minutes and seconds to 59. Not checked above a TimecodeRate of 60 (Clause 8 defines no timecode there); drop-frame addresses that ST 12-1 skips are reported on their own (TimecodeStartAddressDropped, TimecodeStartAddressDroppedPair; ST 2067-3:2020 only). ST 2067-3:2013 and :2016 cite ST 12-1:2008, ST 2067-3:2020 cites ST 12-1:2014. The ranges are taken from ST 12-1:2014 (hours 00 to 23 in §5.2, §6.2 and §7.2) and assumed to be the same in ST 12-1:2008, whose text was not available. The frame-pair range above 30 is taken from Clause 8 of ST 2067-3 in every edition.";
+const TC_ADDRESS: &str = "Clause 8 says the starting timecode value shall be TimecodeStartAddress and the timecode is one specified in ST 12-1, so the fields take the ranges of an ST 12-1 timecode (§6.3 only names the fields): hours 0 to 23; frames 0 to TimecodeRate - 1 up to a rate of 30, and 0 to half the rate (rounded up) - 1 above 30 up to 60, where the timecode counts frame pairs. The schema pattern already limits minutes and seconds to 59. Not checked above a TimecodeRate of 60 (Clause 8 defines no timecode there); drop-frame addresses that ST 12-1 skips are reported on their own (TimecodeStartAddressDropped, TimecodeStartAddressDroppedPair). ST 2067-3:2013 and :2016 cite ST 12-1:2008, ST 2067-3:2020 cites ST 12-1:2014; both editions of ST 12-1 give hours 00 to 23 (§5.2, §6.2 and §7.2). The frame-pair range above 30 is taken from Clause 8 of ST 2067-3 in every edition.";
 
 /// A drop-frame TimecodeStartAddress at TimecodeRate 30 is a frame address
 /// drop-frame counting skips.
@@ -627,15 +627,15 @@ pub static TimecodeStartAddressDropped: Rule<E> = Rule {
     description: "TimecodeDropFrame is true, TimecodeRate is 30 and TimecodeStartAddress is frame 00 or 01 of second 00 of a minute not divisible by 10: drop-frame counting leaves those frame numbers out, so no timecode starts there (Clause 8).",
     example: Some("<TimecodeDropFrame>true</TimecodeDropFrame><TimecodeRate>30</TimecodeRate><TimecodeStartAddress>01:01:00;00</TimecodeStartAddress>"),
     editions: &[
-        absent(E::V2013).interpret(TC_DROP_2008, None),
-        absent(E::V2016).interpret(TC_DROP_2008, None),
+        checked(E::V2013, "8", Shall).interpret(TC_DROP_2008, None),
+        checked(E::V2016, "8", Shall).interpret(TC_DROP_2008, None),
         checked(E::V2020, "8", Shall).interpret(TC_DROP, None),
     ],
 };
 
 const TC_DROP: &str = "Clause 8 makes the canonical synthetic timecode an ST 12-1 timecode whose drop-frame flag is TimecodeDropFrame, starting at TimecodeStartAddress, and up to a TimecodeRate of 30 counts it \"subject to the rules in SMPTE ST 12-1 regarding dropframe and non-dropframe counts\". ST 12-1:2014 §5.2.2 says frame numbers 00 and 01 shall be omitted at the start of each minute except minutes 00, 10, 20, 30, 40 and 50 (30-frame counting), so a drop-frame timecode has no such address to start at. ST 12-1 defines drop-frame counting only for 30-frame counting; at TimecodeRate 60 see TimecodeStartAddressDroppedPair.";
 
-const TC_DROP_2008: &str = "This edition cites ST 12-1:2008 for the drop-frame counting rules. Only its Amendment 1:2013 was available, which does not restate them, and this edition's own text does not say which addresses drop-frame counting skips, so they are not checked.";
+const TC_DROP_2008: &str = "Clause 8 makes the canonical synthetic timecode an ST 12-1 timecode whose drop-frame flag is TimecodeDropFrame, starting at TimecodeStartAddress, and up to a TimecodeRate of 30 counts it \"subject to the rules in SMPTE ST 12-1 regarding dropframe and non-dropframe counts\". This edition cites ST 12-1:2008, whose §5.2.2 says frame numbers 00 and 01 shall be omitted at the start of each minute except minutes 00, 10, 20, 30, 40 and 50 (30-frame counting), so a drop-frame timecode has no such address to start at. ST 12-1:2008 defines drop-frame counting only for 30-frame counting; at TimecodeRate 60 see TimecodeStartAddressDroppedPair.";
 
 /// A drop-frame TimecodeStartAddress at TimecodeRate 60 is a frame pair
 /// address drop-frame counting skips.
@@ -645,8 +645,8 @@ pub static TimecodeStartAddressDroppedPair: Rule<E> = Rule {
     description: "TimecodeDropFrame is true, TimecodeRate is 60 and TimecodeStartAddress is frame pair 00 or 01 of second 00 of a minute not divisible by 10: drop-frame counting of frame pairs leaves those numbers out (Clause 8).",
     example: Some("<TimecodeDropFrame>true</TimecodeDropFrame><TimecodeRate>60</TimecodeRate><TimecodeStartAddress>01:01:00;01</TimecodeStartAddress>"),
     editions: &[
-        absent(E::V2013).interpret(TC_DROP_2008, None),
-        absent(E::V2016).interpret(TC_DROP_2008, None),
+        checked(E::V2013, "8", Shall).severity(Severity::Warning).reason(TC_DROP_PAIR_WHY_2008).interpret(TC_DROP_PAIR_2008, None),
+        checked(E::V2016, "8", Shall).severity(Severity::Warning).reason(TC_DROP_PAIR_WHY_2008).interpret(TC_DROP_PAIR_2008, None),
         checked(E::V2020, "8", Shall).severity(Severity::Warning).reason(TC_DROP_PAIR_WHY).interpret(TC_DROP_PAIR, None),
     ],
 };
@@ -654,6 +654,10 @@ pub static TimecodeStartAddressDroppedPair: Rule<E> = Rule {
 const TC_DROP_PAIR_WHY: &str = "Clause 8 ties only the count up to a TimecodeRate of 30 to the ST 12-1 drop-frame rules, and ST 12-1:2014 §5.2.2 says the same counting \"may\" be applied to the frame pairs of 60/1.001, so the skipped addresses at 60 are inferred, not stated: reported as a Warning, not an Error.";
 
 const TC_DROP_PAIR: &str = "Above a TimecodeRate of 30 Clause 8 counts the timecode once per pair of Composition Edit Units, with the drop-frame flag set to TimecodeDropFrame. ST 12-1:2014 §5.2.2 omits frame numbers 00 and 01 at the start of each minute except minutes 00, 10, 20, 30, 40 and 50, and says that counting may be applied to the frame pairs of 60/1.001 frames per second; §8.3.1 sets the drop-frame flag when compensation as in §5.2.2 is performed. A drop-frame start address at frame pair 00 or 01 of such a minute is reported. Other rates above 30 (48, 50) have no drop-frame counting in ST 12-1 and are not checked.";
+
+const TC_DROP_PAIR_WHY_2008: &str = "Clause 8 ties only the count up to a TimecodeRate of 30 to the ST 12-1 drop-frame rules, and ST 12-1:2008 §5.2.2 says the same counting \"may\" be applied to the frame pairs of 60/1.001, so the skipped addresses at 60 are inferred, not stated: reported as a Warning, not an Error.";
+
+const TC_DROP_PAIR_2008: &str = "Above a TimecodeRate of 30 Clause 8 counts the timecode once per pair of Composition Edit Units, with the drop-frame flag set to TimecodeDropFrame. This edition cites ST 12-1:2008, whose §5.2.2 omits frame numbers 00 and 01 at the start of each minute except minutes 00, 10, 20, 30, 40 and 50, and says that counting may be applied to the frame pairs of 60/1.001 frames per second; its §8.3.1 sets the drop-frame flag when compensation as in §5.2.2 is performed. A drop-frame start address at frame pair 00 or 01 of such a minute is reported. Other rates above 30 (48, 50) have no drop-frame counting in ST 12-1:2008 (§6.2 and §7.2 rule it out for 25 and 24 frame counting) and are not checked.";
 
 /// An encrypted Track File's Resource has no KeyId.
 pub static KeyIdMissing: Rule<E> = Rule {

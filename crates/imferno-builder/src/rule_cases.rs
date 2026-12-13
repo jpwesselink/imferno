@@ -2209,8 +2209,18 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     // Another id, the document's own one commented out.
     on(APP2_2013, "ST2067-2:2013:5.4.3/TimedTextResourceIdMismatch", E, &[("trackfile/timed-text/essence", "replace:urn:uuid:=>urn:uuid:ffffffff-ffff-4fff-8fff-ffffffffffff<!--"), ("trackfile/timed-text/essence", "replace:</TimedTextResourceID>=>--></TimedTextResourceID>")]),
     on(APP2_2013, "ST2067-3:2013:6.12.4/ResourceHashLength", E, &[("cpl/0/TrackFileId", "insert-after:<Hash>AAAA</Hash>")]),
+    // Drop-frame start addresses ST 12-1:2008 §5.2.2 leaves out (cited by
+    // ST 2067-3:2013): frame 00 of minute 01 at 30000/1001, and frame pair
+    // 01 at 60000/1001. Five frames: a whole number of audio samples.
+    on(APP2_2013, "ST2067-3:2013:8/TimecodeStartAddressDropped", E, &[("cpl/0/EssenceDescriptorList", "insert-after:<CompositionTimecode><TimecodeDropFrame>true</TimecodeDropFrame><TimecodeRate>30</TimecodeRate><TimecodeStartAddress>00:01:00;00</TimecodeStartAddress></CompositionTimecode>"), ("trackfile/picture/rate", "30000/1001"), ("trackfile/audio/rate", "30000/1001"), ("trackfile/timed-text/rate", "30000/1001"), ("trackfile/picture/frames", "5"), ("trackfile/audio/frames", "5"), ("trackfile/timed-text/frames", "5")]),
+    on(APP2_2013, "ST2067-3:2013:8/TimecodeStartAddressDroppedPair", W, &[("cpl/0/EssenceDescriptorList", "insert-after:<CompositionTimecode><TimecodeDropFrame>true</TimecodeDropFrame><TimecodeRate>60</TimecodeRate><TimecodeStartAddress>00:01:00;01</TimecodeStartAddress></CompositionTimecode>"), ("trackfile/picture/rate", "60000/1001"), ("trackfile/audio/rate", "60000/1001"), ("trackfile/timed-text/rate", "60000/1001"), ("trackfile/picture/frames", "5"), ("trackfile/audio/frames", "5"), ("trackfile/timed-text/frames", "5")]),
     on(APP2_2016, "ST2067-2:2016:6.3.2/AudioVirtualTrackMissing", E, &[("trackfile/audio/omit", "true")]),
     on(APP2_2016, "ST2067-2:2016:6.7/ContentVersionMissing", E, &[("cpl/0/ContentVersionList", "remove")]),
+    // Drop-frame start addresses ST 12-1:2008 §5.2.2 leaves out (cited by
+    // ST 2067-3:2016): frame 00 of minute 01 at 30000/1001, and frame pair
+    // 01 at 60000/1001. Five frames: a whole number of audio samples.
+    on(APP2_2016, "ST2067-3:2016:8/TimecodeStartAddressDropped", E, &[("cpl/0/EssenceDescriptorList", "insert-after:<CompositionTimecode><TimecodeDropFrame>true</TimecodeDropFrame><TimecodeRate>30</TimecodeRate><TimecodeStartAddress>00:01:00;00</TimecodeStartAddress></CompositionTimecode>"), ("trackfile/picture/rate", "30000/1001"), ("trackfile/audio/rate", "30000/1001"), ("trackfile/timed-text/rate", "30000/1001"), ("trackfile/picture/frames", "5"), ("trackfile/audio/frames", "5"), ("trackfile/timed-text/frames", "5")]),
+    on(APP2_2016, "ST2067-3:2016:8/TimecodeStartAddressDroppedPair", W, &[("cpl/0/EssenceDescriptorList", "insert-after:<CompositionTimecode><TimecodeDropFrame>true</TimecodeDropFrame><TimecodeRate>60</TimecodeRate><TimecodeStartAddress>00:01:00;01</TimecodeStartAddress></CompositionTimecode>"), ("trackfile/picture/rate", "60000/1001"), ("trackfile/audio/rate", "60000/1001"), ("trackfile/timed-text/rate", "60000/1001"), ("trackfile/picture/frames", "5"), ("trackfile/audio/frames", "5"), ("trackfile/timed-text/frames", "5")]),
     // NamespaceURI http://example.com/tt (UTF-16).
     on(APP2_2016, "ST2067-2:2016:5.4.2/TimedTextNamespaceNotIMSC", E, &[("trackfile/timed-text/item/descriptor/NamespaceURI", "hex:0068007400740070003a002f002f006500780061006d0070006c0065002e0063006f006d002f00740074")]),
     // ── ST 2067-2:2020, timed text ──

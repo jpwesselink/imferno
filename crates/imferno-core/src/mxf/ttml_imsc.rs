@@ -102,6 +102,7 @@ enum Kind {
     TextShadow,
     FontFamily,
     RegionExtent,
+    RegionExtentFromStyle,
     ImageRegionExtent,
     TextImage,
     Anamorphic,
@@ -138,6 +139,7 @@ impl Kind {
             Kind::TextShadow => &imsc1::TextShadowTooMany,
             Kind::FontFamily => &imsc1::FontFamilyWhiteSpace,
             Kind::RegionExtent => &imsc1::RegionExtent,
+            Kind::RegionExtentFromStyle => &imsc1::RegionExtentFromStyle,
             Kind::ImageRegionExtent => &imsc1::ImageProfileRegionExtent,
             Kind::TextImage => &imsc1::TextProfileImage,
             Kind::Anamorphic => &imsc1::AnamorphicFontSize,
@@ -182,6 +184,7 @@ impl Kind {
                 Imsc1Edition::V1_0 => "A region of the timed text document has no tts:extent in px or %, which the IMSC 1.0 Text Profile requires.".to_string(),
                 Imsc1Edition::V1_1 => "A region of the timed text document has no tts:extent in px, % or rw/rh, which the IMSC 1.1 Text Profile requires.".to_string(),
             },
+            Kind::RegionExtentFromStyle => format!("A region of the timed text document gets its tts:extent only from a style, not from its own attribute as the IMSC {v} Text Profile asks."),
             Kind::ImageRegionExtent => format!("A region of the timed text document has no tts:extent in px, which the IMSC {v} Image Profile requires."),
             Kind::TextImage => format!("The timed text document uses images, but its descriptor names the IMSC {v} Text Profile, which does not allow them."),
             Kind::Anamorphic => match ed {
@@ -352,7 +355,26 @@ pub struct Scan {
     pending: HashMap<String, (usize, String)>,
     /// Computed style values and region geometry.
     layout: Layout,
+    /// The open region element with no tts:extent of its own (1.1 Text
+    /// Profile), whose extent may come from its styles.
+    styled_region: Option<StyledRegion>,
 }
+
+/// A region element with no tts:extent of its own, while it is open: its
+/// depth (the elements open above it), where it is, its label, the styles
+/// it references, and the references and tts:extent of each nested style
+/// element.
+#[derive(Debug)]
+struct StyledRegion {
+    depth: usize,
+    at: usize,
+    label: String,
+    refs: Vec<Box<str>>,
+    nested: Vec<crate::mxf::ttml_style::NestedStyle>,
+}
+
+/// Most nested style elements of one region read for its extent.
+const MAX_NESTED_STYLES: usize = 64;
 
 impl Scan {
     pub fn new(ed: Imsc1Edition, profile: Option<Profile>) -> Self {
@@ -387,6 +409,7 @@ impl Scan {
             ids: HashSet::new(),
             pending: HashMap::new(),
             layout: Layout::new(ed, profile),
+            styled_region: None,
         }
     }
 
@@ -549,8 +572,37 @@ impl Scan {
             }
         }
 
+        let depth = self.stack.len();
+        if let Some(r) = self.styled_region.as_mut() {
+            // A style element that is a child of the open region.
+            if tt && local == "style" && depth == r.depth + 1 && r.nested.len() < MAX_NESTED_STYLES
+            {
+                let refs = crate::mxf::ttml_style::style_refs(attrs).0;
+                let extent = attrs
+                    .iter()
+                    .find(|a| a.ns == TTS_NS && a.local == "extent")
+                    .map(|a| Box::from(a.value.trim()));
+                r.nested.push((refs, extent));
+            }
+        }
         if tt && local == "region" {
-            self.region(at, extent, &label);
+            // 1.1 Text Profile: an extent may reach the region through its
+            // styles; known when the region ends.
+            let styled = extent.is_none()
+                && !self.v1_0()
+                && self.text_profile()
+                && self.styled_region.is_none();
+            if styled {
+                self.styled_region = Some(StyledRegion {
+                    depth,
+                    at,
+                    label: label(),
+                    refs: crate::mxf::ttml_style::style_refs(attrs).0,
+                    nested: Vec::new(),
+                });
+            } else {
+                self.region(at, extent, &label);
+            }
         }
         if ns == SMPTE_NS && local == "image" {
             if self.text_profile() {
@@ -675,6 +727,15 @@ impl Scan {
         let Some(f) = self.stack.pop() else {
             return;
         };
+        if self
+            .styled_region
+            .as_ref()
+            .is_some_and(|r| r.depth == self.stack.len())
+        {
+            if let Some(r) = self.styled_region.take() {
+                self.styled_region_ends(r);
+            }
+        }
         match f.el {
             El::ConformsTo => {
                 let value = self.capture.trim().to_string();
@@ -976,6 +1037,41 @@ impl Scan {
         }
     }
 
+    /// A region element with no tts:extent of its own ends (1.1 Text
+    /// Profile): an extent of px, %, rw or rh (or c) from its referenced or
+    /// nested styles is RegionExtentFromStyle; none, or another value,
+    /// RegionExtent.
+    fn styled_region_ends(&mut self, r: StyledRegion) {
+        let StyledRegion {
+            at,
+            label,
+            refs,
+            nested,
+            ..
+        } = r;
+        match self.layout.styled_extent(&refs, &nested) {
+            None => self.add(Kind::RegionExtent, at, || {
+                format!("{label} has no tts:extent")
+            }),
+            Some(v) => {
+                let parts = parts(&v);
+                let ok = !parts.is_empty()
+                    && parts.iter().all(|p| {
+                        Length::parse(p)
+                            .is_some_and(|l| ["px", "%", "rw", "rh", "c"].contains(&l.unit))
+                    });
+                let kind = if ok {
+                    Kind::RegionExtentFromStyle
+                } else {
+                    Kind::RegionExtent
+                };
+                self.add(kind, at, || {
+                    format!("{label} gets tts:extent=\"{}\" from a style", clip(&v))
+                });
+            }
+        }
+    }
+
     /// The tts:extent of a region element.
     fn region(&mut self, at: usize, extent: Option<&str>, label: &dyn Fn() -> String) {
         let (kind, allowed): (Kind, &[&str]) = match (self.profile, self.ed) {
@@ -1037,6 +1133,10 @@ impl Scan {
         >,
         image_size: &dyn Fn(&str) -> Option<(u32, u32)>,
     ) -> (Vec<Finding>, Vec<ImageSize>) {
+        // A region left open (a document cut short) is judged as it is.
+        if let Some(r) = self.styled_region.take() {
+            self.styled_region_ends(r);
+        }
         let ed = self.ed;
         let mut out = Vec::new();
         let isd = crate::mxf::ttml_isd::check(

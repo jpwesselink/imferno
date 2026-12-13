@@ -184,25 +184,32 @@ fn imsc_1_1_takes_the_profile_from_1_0_designators() {
              tts:extent=\"1920px 1080px\"",
         ),
     );
-    // Read from the document: IMSC 1.0, saying a 1.1 document may carry
-    // the 1.0 designator.
+    // Read from the document: only IMSC 1.0 is signalled, so it is checked
+    // as IMSC 1.1, with a notice saying so and how to check it as 1.0.
     let r = validate(&doc, &[]);
     let tt = &r["timed_text"];
-    assert_eq!(tt["imsc"], "1.0");
+    assert_eq!(tt["imsc"], "1.1");
     assert_eq!(tt["imsc_from"], "document");
     assert!(
         tt["imsc_detail"]
             .as_str()
             .unwrap()
-            .contains("--imsc 1.1 checks it as IMSC 1.1"),
+            .contains("--imsc 1.0 checks it as IMSC 1.0"),
         "{tt}"
     );
     assert_eq!(tt["profile"], "text");
+    assert!(has(&r, "TimedTextImscVersionAssumed"), "{:?}", findings(&r));
     let out = run(&["validate", doc.to_str().unwrap()]);
     let text = String::from_utf8_lossy(&out.stdout);
+    assert!(text.contains("it signals only IMSC 1.0"), "{text}");
+    // --imsc 1.0 checks it as IMSC 1.0, without the notice.
+    let r = validate(&doc, &["--imsc", "1.0"]);
+    assert_eq!(r["timed_text"]["imsc"], "1.0");
+    assert_eq!(r["timed_text"]["profile"], "text");
     assert!(
-        text.contains("an IMSC 1.1 document may carry the IMSC 1.0 designator too"),
-        "{text}"
+        !has(&r, "TimedTextImscVersionAssumed"),
+        "{:?}",
+        findings(&r)
     );
     // Given 1.1: the 1.0 Text Profile designator names the 1.1 Text Profile.
     let r = validate(&doc, &["--imsc", "1.1"]);

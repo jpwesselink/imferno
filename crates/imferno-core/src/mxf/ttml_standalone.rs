@@ -598,9 +598,9 @@ fn named_designators(s: &Signals) -> Vec<Named<'_>> {
 /// Where a ttp:contentProfiles designator is named.
 const CONTENT_PROFILES: &str = "ttp:contentProfiles on tt";
 
-/// What is said of a version read from IMSC 1.0 designators alone: an IMSC
-/// 1.1 document may name them too.
-const MAY_BE_1_1: &str = "an IMSC 1.1 document may carry the IMSC 1.0 designator too (its Text and Image Profiles include those of IMSC 1.0, IMSC 1.1 Annex I.6); --imsc 1.1 checks it as IMSC 1.1";
+/// What is said of a document that signals IMSC 1.0 designators alone,
+/// checked as IMSC 1.1.
+const ASSUMED_1_1: &str = "it signals only IMSC 1.0, whose Text and Image Profiles the IMSC 1.1 ones include (IMSC 1.1 Annex I.6), and a ttp:profile names a processor profile, not what the document conforms to (TTML2 §6.2.7), so it was checked as IMSC 1.1; --imsc 1.0 checks it as IMSC 1.0";
 
 /// The profile `named` names under `version`: the one its designators of
 /// that version name; none when they name both or neither. Under IMSC 1.1,
@@ -664,13 +664,16 @@ fn profile_title(p: Profile) -> &'static str {
 /// - ttp:contentProfiles (IMSC 1.1 §7.9.1), a TTML2 attribute, names IMSC
 ///   1.1, whichever IMSC designator it gives.
 /// - ttp:profile on tt, a ttp:profile element and ebuttm:conformsToStandard
-///   (IMSC 1.0 §6.9; 1.1 §7.9.2 for conformsToStandard) name the version
-///   and profile of the designator they give.
+///   (IMSC 1.0 §6.9; 1.1 §7.9.2 for conformsToStandard) name the profile of
+///   the designator they give.
 ///
-/// A 1.1 designator anywhere makes it 1.1, whatever else is named (a
-/// document may claim both). The profile is the one [`profile_for`] gives.
-/// The third value is whether the version was read from IMSC 1.0
-/// designators alone (an IMSC 1.1 document may carry them too).
+/// Any IMSC designator makes it IMSC 1.1. IMSC 1.0 designators alone do
+/// too: a ttp:profile names a processor profile, not what the document
+/// conforms to (TTML2 §6.2.7), and the IMSC 1.1 profiles include the IMSC
+/// 1.0 ones (IMSC 1.1 Annex I.6), so a document of an IMSC 1.0 profile is
+/// one of the IMSC 1.1 profile; `--imsc 1.0` checks it as IMSC 1.0. The
+/// profile is the one [`profile_for`] gives. The third value is whether
+/// the document signals IMSC 1.0 designators alone.
 fn signalled(s: &Signals) -> (Found<ImscVersion>, Found<Profile>, bool) {
     if !s.tt {
         let why = "its root element is not tt in the TTML namespace".to_string();
@@ -678,10 +681,9 @@ fn signalled(s: &Signals) -> (Found<ImscVersion>, Found<Profile>, bool) {
     }
     let named = named_designators(s);
     let cp_names = named.iter().any(|n| n.0 == CONTENT_PROFILES);
-    let version = if cp_names || named.iter().any(|n| n.2 == ImscVersion::V1_1) {
+    let only_1_0 = !cp_names && named.iter().all(|n| n.2 == ImscVersion::V1_0);
+    let version = if !named.is_empty() {
         ImscVersion::V1_1
-    } else if !named.is_empty() {
-        ImscVersion::V1_0
     } else {
         let why = "the document names no IMSC 1.0 or 1.1 profile designator (in ttp:contentProfiles, ttp:profile or ebuttm:conformsToStandard)".to_string();
         return ((None, why.clone()), (None, why), false);
@@ -699,9 +701,8 @@ fn signalled(s: &Signals) -> (Found<ImscVersion>, Found<Profile>, bool) {
         .filter(|v| **v != version && named.iter().any(|n| n.2 == **v))
         .map(|v| v.label())
         .collect();
-    let only_1_0 = version == ImscVersion::V1_0;
     let version_how = if only_1_0 {
-        format!("{first}; {MAY_BE_1_1}")
+        format!("{first}; {ASSUMED_1_1}")
     } else if others.is_empty() {
         first
     } else {
@@ -1004,25 +1005,16 @@ pub fn check(
                 ));
             }
             if given.imsc.is_none() && sig_only_1_0 {
-                // Read as IMSC 1.0 from 1.0 designators alone: a TTML2
-                // (IMSC 1.1) document breaks TTML1 validity, so say how to
-                // check it as 1.1.
-                for i in issues.iter_mut().filter(|i| {
-                    i.code.starts_with("IMSC1:1.0:")
-                        && i.code
-                            .rsplit('/')
-                            .next()
-                            .is_some_and(|c| c.starts_with("Ttml"))
-                        || i.code.ends_with("/TimedTextDocumentNotChecked")
-                }) {
-                    let note = format!(
-                        "Checked as IMSC 1.0, read from its IMSC 1.0 designators: {MAY_BE_1_1}."
-                    );
-                    i.suggestion = Some(match i.suggestion.take() {
-                        Some(s) => format!("{s} {note}"),
-                        None => note,
-                    });
-                }
+                // IMSC 1.0 designators alone: checked as IMSC 1.1.
+                issues.push(on_file(
+                    ValidationIssue::from_rule(
+                        &imferno::TimedTextImscVersionAssumed,
+                        ImfernoEdition::Current,
+                        "The timed text document signals only an IMSC 1.0 profile, so it was checked as IMSC 1.1, whose profiles include those of IMSC 1.0.",
+                    )
+                    .with_detail(format!("{name}: {imsc_detail}."))
+                    .with_suggestion("Give --imsc 1.0 to check it as IMSC 1.0."),
+                ));
             }
             crate::mxf::ttml_model::summary_of(body, spec_ed, Some(v.edition()), profile)
         }
@@ -1179,29 +1171,29 @@ mod tests {
                 "ttp:profile=\"http://www.w3.org/ns/ttml/profile/imsc1/image\"",
                 ""
             )),
-            (Some(V1_0), Some(Profile::Image))
+            (Some(V1_1), Some(Profile::Image))
         );
         assert_eq!(
             detect(&tt(
                 "",
                 "<ttp:profile use=\"http://www.w3.org/ns/ttml/profile/imsc1/text\"/>"
             )),
-            (Some(V1_0), Some(Profile::Text))
+            (Some(V1_1), Some(Profile::Text))
         );
         assert_eq!(
             detect(&tt(
                 "",
                 "<metadata><ebuttm:conformsToStandard> http://www.w3.org/ns/ttml/profile/imsc1/text </ebuttm:conformsToStandard></metadata>"
             )),
-            (Some(V1_0), Some(Profile::Text))
+            (Some(V1_1), Some(Profile::Text))
         );
-        // Both profiles of 1.0: version known, profile not.
+        // Both profiles of 1.0: version (1.1) known, profile not.
         assert_eq!(
             detect(&tt(
                 "ttp:profile=\"http://www.w3.org/ns/ttml/profile/imsc1/image\"",
                 "<ttp:profile use=\"http://www.w3.org/ns/ttml/profile/imsc1/text\"/>"
             )),
-            (Some(V1_0), None)
+            (Some(V1_1), None)
         );
         assert_eq!(detect(&tt("", "")), (None, None));
         assert_eq!(detect("<x/>"), (None, None));
@@ -1346,11 +1338,11 @@ mod tests {
         );
     }
 
-    /// A version read from 1.0 designators alone says that a 1.1 document
-    /// may carry them, in the detail and in the TTML validity findings.
+    /// IMSC 1.0 designators alone: checked as IMSC 1.1, with a notice that
+    /// says so; given --imsc 1.0, as IMSC 1.0 and no notice.
     #[test]
-    fn version_from_1_0_designators_names_imsc_1_1() {
-        // A TTML1 validity finding: a tts:fontSize value of no syntax.
+    fn imsc_1_0_designators_alone_are_checked_as_imsc_1_1() {
+        // A TTML validity finding: a tts:fontSize value of no syntax.
         let doc = tt(
             "ttp:profile=\"http://www.w3.org/ns/ttml/profile/imsc1/text\"",
             "",
@@ -1365,28 +1357,41 @@ mod tests {
                 images: None,
             },
         );
-        assert_eq!(info.imsc.as_deref(), Some("1.0"));
+        assert_eq!(info.imsc.as_deref(), Some("1.1"));
+        assert_eq!(info.imsc_from, Determined::Document);
+        assert_eq!(info.profile.as_deref(), Some("text"));
         assert!(
-            info.imsc_detail
-                .contains("--imsc 1.1 checks it as IMSC 1.1"),
+            info.imsc_detail.contains("it signals only IMSC 1.0")
+                && info
+                    .imsc_detail
+                    .contains("--imsc 1.0 checks it as IMSC 1.0"),
             "{}",
             info.imsc_detail
         );
-        let ttml: Vec<&ValidationIssue> = issues
+        let codes: Vec<&str> = issues.iter().map(|i| i.code.as_str()).collect();
+        let note = issues
             .iter()
-            .filter(|i| i.code == "IMSC1:1.0:4/TtmlAttributeValueInvalid")
-            .collect();
+            .find(|i| i.code.ends_with("/TimedTextImscVersionAssumed"))
+            .unwrap_or_else(|| panic!("{codes:?}"));
+        assert_eq!(note.severity, crate::diagnostics::Severity::Info);
         assert!(
-            !ttml.is_empty(),
+            note.detail
+                .as_deref()
+                .unwrap_or_default()
+                .starts_with("a.ttml: ttp:profile on tt names"),
             "{:?}",
-            issues.iter().map(|i| &i.code).collect::<Vec<_>>()
+            note.detail
         );
-        for i in ttml {
-            let s = i.suggestion.as_deref().unwrap_or_default();
-            assert!(s.contains("--imsc 1.1 checks it as IMSC 1.1"), "{s}");
-        }
-        // Given, it is not said.
-        let (_, info) = check(
+        assert!(
+            codes.contains(&"IMSC1:1.1:4/TtmlAttributeValueInvalid"),
+            "{codes:?}"
+        );
+        assert!(
+            !codes.iter().any(|c| c.starts_with("IMSC1:1.0:")),
+            "{codes:?}"
+        );
+        // Given, it is checked as 1.0, and the notice is not given.
+        let (issues, info) = check(
             &doc,
             "a.ttml",
             Standalone {
@@ -1395,7 +1400,29 @@ mod tests {
                 images: None,
             },
         );
-        assert!(!info.imsc_detail.contains("--imsc 1.1"));
+        assert_eq!(info.imsc.as_deref(), Some("1.0"));
+        assert_eq!(info.profile.as_deref(), Some("text"));
+        assert!(issues
+            .iter()
+            .any(|i| i.code == "IMSC1:1.0:4/TtmlAttributeValueInvalid"));
+        assert!(!issues
+            .iter()
+            .any(|i| i.code.ends_with("/TimedTextImscVersionAssumed")));
+        // A 1.1 designator: no notice.
+        let doc11 = doc.replace("imsc1/text", "imsc1.1/text");
+        let (issues, info) = check(
+            &doc11,
+            "a.ttml",
+            Standalone {
+                imsc: None,
+                profile: None,
+                images: None,
+            },
+        );
+        assert_eq!(info.imsc.as_deref(), Some("1.1"));
+        assert!(!issues
+            .iter()
+            .any(|i| i.code.ends_with("/TimedTextImscVersionAssumed")));
     }
 
     /// Past MAX_IMAGES the images are counted, not one per reason.

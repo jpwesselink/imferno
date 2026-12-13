@@ -318,6 +318,16 @@ pub static TimedTextImageMissing: Rule<E> = Rule {
     )],
 };
 
+/// A timed text document validated on its own signals only IMSC 1.0
+/// designators and was checked as IMSC 1.1.
+pub static TimedTextImscVersionAssumed: Rule<E> = Rule {
+    name: "TimedTextImscVersionAssumed",
+    category: Category::Subtitle,
+    description: "A timed text document validated on its own (not in a Timed Text Track File), with no IMSC version given (--imsc), signals only IMSC 1.0 profile designators (in ttp:profile on tt, a ttp:profile element or ebuttm:conformsToStandard), and was checked as IMSC 1.1. A ttp:profile names the profile a processor needs to present the document, not a claim of what the document conforms to (TTML2 §6.2.7), and the IMSC 1.1 Text and Image Profiles include those of IMSC 1.0 (IMSC 1.1 Annex I.6), so a document of an IMSC 1.0 profile is also one of the IMSC 1.1 profile, and a TTML2 document may name the IMSC 1.0 processor profile. The IMSC 1.0 designator still names the profile (Text or Image). Give --imsc 1.0 to check the document as IMSC 1.0. Nothing is known to be wrong with the document.",
+    example: Some("The timed text document signals only an IMSC 1.0 profile, so it was checked as IMSC 1.1, whose profiles include those of IMSC 1.0."),
+    editions: &[row(E::Current, "Mxf", Severity::Info)],
+};
+
 /// Some MXF checks of a Track File read by random access (a browser's file)
 /// did not run: the scans of its essence item by item, off for a large
 /// file, or checks that needed more of the file than may be read.
@@ -681,6 +691,7 @@ pub static ALL: &[&dyn AnyRule] = &[
     &TimedTextDocumentNotChecked,
     &TimedTextImageNotRead,
     &TimedTextImageMissing,
+    &TimedTextImscVersionAssumed,
     &EssenceContainersDetected,
     &IoError,
     &UnreferencedAsset,

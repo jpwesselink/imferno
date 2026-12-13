@@ -128,13 +128,23 @@ fn compare(app: App, version: ImscVersion, core: &str) {
         let j = standalone.iter().find(|j| j.code == i.code).unwrap();
         assert_eq!(i.severity, j.severity, "{}", i.code);
     }
-    // The document signals IMSC 1.0 (ttp:profile): read alone it is
-    // checked against 1.0, and says that --imsc 1.1 checks it as 1.1.
+    // The document signals only IMSC 1.0 (ttp:profile): read alone without
+    // --imsc it is checked as IMSC 1.1 (whose profiles include those of
+    // 1.0), says so in a notice, and that --imsc 1.0 checks it as 1.0. The
+    // comparison above gives the version, so it holds for the 2016 case.
     let auto = validate_timed_text(None, &doc, None, &ValidationOptions::default());
-    let tt = auto.timed_text.unwrap();
-    assert_eq!(tt.imsc.as_deref(), Some("1.0"));
+    let tt = auto.timed_text.as_ref().unwrap();
+    assert_eq!(tt.imsc.as_deref(), Some("1.1"));
     assert_eq!(tt.profile.as_deref(), Some("text"));
-    assert!(tt.imsc_detail.contains("--imsc 1.1"), "{}", tt.imsc_detail);
+    assert!(tt.imsc_detail.contains("--imsc 1.0"), "{}", tt.imsc_detail);
+    let notice = all(&auto.validation)
+        .into_iter()
+        .find(|i| i.code.ends_with("/TimedTextImscVersionAssumed"))
+        .expect("the notice that it was checked as IMSC 1.1");
+    assert_eq!(notice.severity, imferno_core::Severity::Info);
+    assert!(all(&auto.validation)
+        .iter()
+        .all(|i| !i.code.starts_with("IMSC1:1.0:")));
     // Under IMSC 1.1 without the profile given, the 1.0 designator names
     // the Text Profile.
     let as_1_1 = ValidationOptions {

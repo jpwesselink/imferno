@@ -2160,6 +2160,8 @@ IMSC1/FontFamilyWhiteSpace | 1.0 | absent
 IMSC1/FontFamilyWhiteSpace | 1.1 | IMSC1:1.1:8.4.4/FontFamilyWhiteSpace | Warning | should | verified
 IMSC1/RegionExtent | 1.0 | IMSC1:1.0:7.4/RegionExtent | Error | shall | verified
 IMSC1/RegionExtent | 1.1 | IMSC1:1.1:8.4.2/RegionExtent | Error | shall | verified
+IMSC1/RegionExtentFromStyle | 1.0 | absent
+IMSC1/RegionExtentFromStyle | 1.1 | IMSC1:1.1:8.4.2/RegionExtentFromStyle | Warning | shall | verified
 IMSC1/ImageProfileRegionExtent | 1.0 | IMSC1:1.0:8.4/ImageProfileRegionExtent | Error | shall | verified
 IMSC1/ImageProfileRegionExtent | 1.1 | IMSC1:1.1:9.4.2/ImageProfileRegionExtent | Error | shall | verified
 IMSC1/TextProfileImage | 1.0 | IMSC1:1.0:7.4/TextProfileImage | Error | shall | verified
@@ -2345,6 +2347,7 @@ IMFERNO/TimedTextTimingNotChecked | - | IMFERNO:Mxf/TimedTextTimingNotChecked | 
 IMFERNO/TimedTextDocumentNotChecked | - | IMFERNO:Mxf/TimedTextDocumentNotChecked | Info | may | unverified
 IMFERNO/TimedTextImageNotRead | - | IMFERNO:Mxf/TimedTextImageNotRead | Info | may | unverified
 IMFERNO/TimedTextImageMissing | - | IMFERNO:Mxf/TimedTextImageMissing | Warning | should | unverified
+IMFERNO/TimedTextImscVersionAssumed | - | IMFERNO:Mxf/TimedTextImscVersionAssumed | Info | may | unverified
 IMFERNO/EssenceContainersDetected | - | IMFERNO:Mxf/EssenceContainersDetected | Info | may | unverified
 IMFERNO/IoError | - | IMFERNO:General/IoError | Error | shall | unverified
 IMFERNO/UnreferencedAsset | - | IMFERNO:Package/UnreferencedAsset | Info | may | unverified

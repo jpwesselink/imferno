@@ -140,9 +140,13 @@ impl Props {
     }
 }
 
+/// A style element nested in a region, as [`Layout::styled_extent`] reads
+/// it: the styles it references, and its own tts:extent.
+pub(crate) type NestedStyle = (Vec<Box<str>>, Option<Box<str>>);
+
 /// The references of the `style` attribute (in no namespace), and whether
 /// all of them are kept.
-fn style_refs(attrs: &[Attr]) -> (Vec<Box<str>>, bool) {
+pub(crate) fn style_refs(attrs: &[Attr]) -> (Vec<Box<str>>, bool) {
     match attrs.iter().find(|a| a.ns.is_empty() && a.local == "style") {
         None => (Vec::new(), true),
         Some(a) => {
@@ -1141,6 +1145,28 @@ impl Layout {
             }
         }
         ok
+    }
+
+    /// The tts:extent a region element with none of its own gets by
+    /// referential and nested styling (TTML2 §10.4.4.1): the styles `refs`
+    /// names, in order, then each nested style element (the styles it
+    /// names, then its own tts:extent). `None` when none gives one.
+    pub(crate) fn styled_extent(
+        &mut self,
+        refs: &[Box<str>],
+        nested: &[NestedStyle],
+    ) -> Option<String> {
+        let mut sss = Props::default();
+        self.merge_refs(refs, &mut sss);
+        for (nrefs, extent) in nested {
+            let mut n = Props::default();
+            self.merge_refs(nrefs, &mut n);
+            if let Some(e) = extent {
+                n.0[P::Extent as usize] = Some(Arc::from(&**e));
+            }
+            sss.merge(&n);
+        }
+        sss.get(P::Extent).map(str::to_string)
     }
 
     /// Head is done: resolve the regions and check where they lie.

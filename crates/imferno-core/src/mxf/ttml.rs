@@ -5678,4 +5678,87 @@ mod tests {
         assert!(detail.ends_with("(and 7 more; 12 in all)"), "{detail}");
         assert!(detail.contains("line 3, column "), "{detail}");
     }
+
+    /// Under the IMSC 1.1 Text Profile a tts:extent that reaches a region
+    /// only through a referenced or nested style is a warning
+    /// (RegionExtentFromStyle); none by any way, or auto, stays an error.
+    /// IMSC 1.0 keeps the text as written.
+    #[test]
+    fn region_extent_through_styles() {
+        use St2067_2Edition::{V2016, V2020};
+        let d = |styling: &str, layout: &str| {
+            attrs_doc("", layout, r#"<div region="r1"><p>x</p></div>"#)
+                .replace("<layout>", &format!("<styling>{styling}</styling><layout>"))
+        };
+        let w = crate::diagnostics::Severity::Warning;
+        let e = crate::diagnostics::Severity::Error;
+        let of = |d: &str,
+                  designator: &str,
+                  ed: St2067_2Edition|
+         -> Vec<(String, crate::diagnostics::Severity)> {
+            check_timed_text_document(d.as_bytes(), &named(designator), Path::new("/tt.mxf"), ed)
+                .into_iter()
+                .filter(|i| i.code.contains("RegionExtent"))
+                .map(|i| (i.code, i.severity))
+                .collect()
+        };
+        let referenced = d(
+            r#"<style xml:id="s0" tts:extent="80% 10%"/><style xml:id="s1" style="s0"/>"#,
+            r#"<region xml:id="r1" style="s1"/>"#,
+        );
+        let nested = d(
+            "",
+            r#"<region xml:id="r1"><style tts:extent="80rw 10rh"/></region>"#,
+        );
+        for doc in [&referenced, &nested] {
+            assert_eq!(
+                of(doc, TEXT_1_1, V2020),
+                [("IMSC1:1.1:8.4.2/RegionExtentFromStyle".to_string(), w)]
+            );
+        }
+        assert_eq!(
+            of(&referenced, TEXT_1_0, V2016),
+            [("IMSC1:1.0:7.4/RegionExtent".to_string(), e)]
+        );
+        // auto through a style, a style without an extent, and a nested
+        // style overriding a referenced extent with auto.
+        for (styling, layout) in [
+            (
+                r#"<style xml:id="s1" tts:extent="auto"/>"#,
+                r#"<region xml:id="r1" style="s1"/>"#,
+            ),
+            (
+                r#"<style xml:id="s1" tts:origin="0% 0%"/>"#,
+                r#"<region xml:id="r1" style="s1"/>"#,
+            ),
+            (
+                r#"<style xml:id="s1" tts:extent="80% 10%"/>"#,
+                r#"<region xml:id="r1" style="s1"><style tts:extent="auto"/></region>"#,
+            ),
+        ] {
+            assert_eq!(
+                of(&d(styling, layout), TEXT_1_1, V2020),
+                [("IMSC1:1.1:8.4.2/RegionExtent".to_string(), e)],
+                "{layout}"
+            );
+        }
+        // The region's own attribute wins and is checked as before.
+        let own = d(
+            r#"<style xml:id="s1" tts:extent="80% 10%"/>"#,
+            r#"<region xml:id="r1" style="s1" tts:extent="auto"/>"#,
+        );
+        assert_eq!(
+            of(&own, TEXT_1_1, V2020),
+            [("IMSC1:1.1:8.4.2/RegionExtent".to_string(), e)]
+        );
+        // The Image Profile keeps its own rule.
+        let image = d(
+            r#"<style xml:id="s1" tts:extent="80px 10px"/>"#,
+            r#"<region xml:id="r1" style="s1"/>"#,
+        );
+        assert_eq!(
+            of(&image, IMAGE_1_1, V2020),
+            [("IMSC1:1.1:9.4.2/ImageProfileRegionExtent".to_string(), e)]
+        );
+    }
 }

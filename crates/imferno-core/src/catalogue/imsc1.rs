@@ -348,11 +348,27 @@ pub static FontFamilyWhiteSpace: Rule<E> = Rule {
 pub static RegionExtent: Rule<E> = Rule {
     name: "RegionExtent",
     category: Category::Subtitle,
-    description: "In the Text Profile, each region element carries its own tts:extent, in px or % (IMSC 1.0 §7.4), and under IMSC 1.1 also in rw or rh (§8.4.2).",
+    description: "In the Text Profile, each region element carries its own tts:extent, in px or % (IMSC 1.0 §7.4), and under IMSC 1.1 also in rw or rh (§8.4.2). Under IMSC 1.1 an extent that reaches the region through a referenced or nested style is reported by RegionExtentFromStyle instead.",
     example: Some("<region xml:id=\"r1\" tts:origin=\"10% 80%\"/>"),
     editions: &[
-        checked(E::V1_0, "7.4", Shall).interpret(concat!(lengths!(), profile!(), "Under the Text Profile, each region element of the TTML namespace (in head/layout or anywhere else) is read: reported when it has no tts:extent attribute of its own, or when a part of it is not a length in px or %, such as auto, em, rw or rh. An extent that reaches the region only through a referenced or nested style does not count: the clause puts the attribute on the region element itself, and IMSC 1.2 (Annex L.2.2) lists allowing any way of associating the style as one of its changes, so IMSC 1.0 and 1.1 did not allow it. A length in c is reported by CellUnitsOutsideLinePadding instead."), None),
-        checked(E::V1_1, "8.4.2", Shall).interpret(concat!(lengths!(), profile!(), "Under the Text Profile, each region element of the TTML namespace (in head/layout, or inline in the body) is read: reported when it has no tts:extent attribute of its own, or when a part of it is not a length in px, %, rw or rh, such as auto or em. An extent that reaches the region only through a referenced or nested style does not count: the clause puts the attribute on the region element itself, and IMSC 1.2 (Annex L.2.2) lists allowing any way of associating the style as one of its changes, so IMSC 1.1 did not allow it. A length in c is reported by CellUnitsOutsideLinePadding instead."), None),
+        checked(E::V1_0, "7.4", Shall).interpret(concat!(lengths!(), profile!(), "Under the Text Profile, each region element of the TTML namespace (in head/layout or anywhere else) is read: reported when it has no tts:extent attribute of its own, or when a part of it is not a length in px or %, such as auto, em, rw or rh. An extent that reaches the region only through a referenced or nested style does not count: the clause puts the attribute on the region element itself. IMSC 1.2 (Annex L.2.2) later allows any way of associating the style; imferno reads that as a correction for IMSC 1.1 only (see RegionExtentFromStyle) and keeps the text of IMSC 1.0 as written. A length in c is reported by CellUnitsOutsideLinePadding instead."), None),
+        checked(E::V1_1, "8.4.2", Shall).interpret(concat!(lengths!(), profile!(), "Under the Text Profile, each region element of the TTML namespace (in head/layout, or inline in the body) is read: reported when no tts:extent reaches it, by its own attribute or through a referenced or nested style, or when a part of the extent it gets is not a length in px, %, rw or rh, such as auto or em. A valid extent that reaches the region only through a referenced or nested style is reported by RegionExtentFromStyle instead, a warning. An initial element is not a way of associating a style with the region, so an extent from one alone is reported here. A length in c is reported by CellUnitsOutsideLinePadding instead."), None),
+    ],
+};
+
+/// A region whose tts:extent comes only through a referenced or nested
+/// style (1.1 §8.4.2; Text Profile).
+pub static RegionExtentFromStyle: Rule<E> = Rule {
+    name: "RegionExtentFromStyle",
+    category: Category::Subtitle,
+    description: "In the IMSC 1.1 Text Profile, a region gets its tts:extent only through a referenced or nested style, not from an attribute on the region element, as the text of §8.4.2 asks. IMSC 1.2 allows any way of associating the style (Annex L.2.2).",
+    example: Some("<region xml:id=\"r1\" style=\"s1\"/> where style s1 sets tts:extent=\"80% 10%\""),
+    editions: &[
+        absent(E::V1_0).verified().interpret("Not checked under this rule for IMSC 1.0: §7.4 has the same text as IMSC 1.1 §8.4.2, and the later IMSC 1.2 text is not read back into IMSC 1.0, so such a region is reported by RegionExtent.", None),
+        checked(E::V1_1, "8.4.2", Shall)
+            .severity(crate::diagnostics::Severity::Warning)
+            .reason("The clause says the tts:extent attribute shall be present on all region elements, which read literally asks for the attribute on the element. IMSC 1.2 (Annex L.2.2) allows the specified value to be set by any style association mechanism, such as nested styling, and that later text can be read as correcting IMSC 1.1 rather than changing it. The reading is contested, so it is a warning.")
+            .interpret(concat!(lengths!(), profile!(), "Under the Text Profile, each region element of the TTML namespace with no tts:extent attribute of its own is read: its specified tts:extent is worked out from the styles it references and then its nested style elements, in that order (TTML2 §10.4.4.1). Reported when that gives an extent whose parts are all lengths in px, %, rw or rh. No extent, or one with another part (auto, em), is reported by RegionExtent."), None),
     ],
 };
 
@@ -986,6 +1002,7 @@ pub static ALL: &[&dyn AnyRule] = &[
     &TextShadowTooMany,
     &FontFamilyWhiteSpace,
     &RegionExtent,
+    &RegionExtentFromStyle,
     &ImageProfileRegionExtent,
     &TextProfileImage,
     &AnamorphicFontSize,

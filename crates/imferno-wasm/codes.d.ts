@@ -904,6 +904,7 @@ export declare const codes: {
     readonly TextShadowTooMany: "IMSC1/TextShadowTooMany";
     readonly FontFamilyWhiteSpace: "IMSC1/FontFamilyWhiteSpace";
     readonly RegionExtent: "IMSC1/RegionExtent";
+    readonly RegionExtentFromStyle: "IMSC1/RegionExtentFromStyle";
     readonly ImageProfileRegionExtent: "IMSC1/ImageProfileRegionExtent";
     readonly TextProfileImage: "IMSC1/TextProfileImage";
     readonly AnamorphicFontSize: "IMSC1/AnamorphicFontSize";
@@ -989,6 +990,7 @@ export declare const codes: {
     readonly TimedTextDocumentNotChecked: "IMFERNO/TimedTextDocumentNotChecked";
     readonly TimedTextImageNotRead: "IMFERNO/TimedTextImageNotRead";
     readonly TimedTextImageMissing: "IMFERNO/TimedTextImageMissing";
+    readonly TimedTextImscVersionAssumed: "IMFERNO/TimedTextImscVersionAssumed";
     readonly EssenceContainersDetected: "IMFERNO/EssenceContainersDetected";
     readonly IoError: "IMFERNO/IoError";
     readonly UnreferencedAsset: "IMFERNO/UnreferencedAsset";

@@ -3,11 +3,11 @@
     "checkedRequirements": 1299,
     "checkedRequirementsEditionExplicit": 617,
     "checkedRequirementsWithTests": 1165,
-    "rules": 929,
+    "rules": 931,
     "rulesNegativeOnly": 0,
-    "rulesWithTests": 880,
+    "rulesWithTests": 882,
     "rulesWithoutTests": 49,
-    "testFunctions": 2315
+    "testFunctions": 2317
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -9784,7 +9784,7 @@
       "edition": "2013",
       "editionExplicit": false,
       "n": 4,
-      "reason": "the range is taken from the ST 12-1 timecode of Clause 8; above a TimecodeRate of 60 Clause 8 defines no timecode, so the text sets no range there; the addresses a drop-frame timecode skips are not checked: 2013 and 2016 cite ST 12-1:2008 and 2020 cites ST 12-1:2014, and §5.2.2 of both editions says the same, that frame numbers 00 and 01 are left out at the start of every minute except minutes 00, 10, 20, 30, 40 and 50 (30-frame counting; both say the same counting may be applied to the frame pairs of 60/1.001), so checking it would take comparing a drop-frame TimecodeStartAddress with those addresses",
+      "reason": "the range is taken from the ST 12-1 timecode of Clause 8; above a TimecodeRate of 60 Clause 8 defines no timecode, so the text sets no range there; the addresses a drop-frame timecode skips are not checked: this edition cites ST 12-1:2008 for the drop-frame counting, whose text was not available, and does not say itself which addresses are skipped",
       "rules": [
         "ST2067-3:2013:8/TimecodeStartAddressOutOfRange"
       ],
@@ -10576,7 +10576,7 @@
       "edition": "2013",
       "editionExplicit": false,
       "n": 2,
-      "reason": "encryption is seen only when the Track File's header lists the encrypted essence container, and only for Track Files in the package",
+      "reason": "encryption is seen when the Track File's header lists the encrypted essence container or the first item of an essence partition is an ST 429-6 encrypted triplet (the essence is not read item by item), and only for Track Files in the package",
       "rules": [
         "ST2067-3:2013:6.12.3/KeyIdMissing"
       ],
@@ -11820,7 +11820,7 @@
       "edition": "2016",
       "editionExplicit": false,
       "n": 4,
-      "reason": "the range is taken from the ST 12-1 timecode of Clause 8; above a TimecodeRate of 60 Clause 8 defines no timecode, so the text sets no range there; the addresses a drop-frame timecode skips are not checked: 2013 and 2016 cite ST 12-1:2008 and 2020 cites ST 12-1:2014, and §5.2.2 of both editions says the same, that frame numbers 00 and 01 are left out at the start of every minute except minutes 00, 10, 20, 30, 40 and 50 (30-frame counting; both say the same counting may be applied to the frame pairs of 60/1.001), so checking it would take comparing a drop-frame TimecodeStartAddress with those addresses",
+      "reason": "the range is taken from the ST 12-1 timecode of Clause 8; above a TimecodeRate of 60 Clause 8 defines no timecode, so the text sets no range there; the addresses a drop-frame timecode skips are not checked: this edition cites ST 12-1:2008 for the drop-frame counting, whose text was not available, and does not say itself which addresses are skipped",
       "rules": [
         "ST2067-3:2016:8/TimecodeStartAddressOutOfRange"
       ],
@@ -12613,7 +12613,7 @@
       "edition": "2016",
       "editionExplicit": false,
       "n": 2,
-      "reason": "encryption is seen only when the Track File's header lists the encrypted essence container, and only for Track Files in the package",
+      "reason": "encryption is seen when the Track File's header lists the encrypted essence container or the first item of an essence partition is an ST 429-6 encrypted triplet (the essence is not read item by item), and only for Track Files in the package",
       "rules": [
         "ST2067-3:2016:6.12.3/KeyIdMissing"
       ],
@@ -13889,9 +13889,11 @@
       "edition": "2020",
       "editionExplicit": false,
       "n": 4,
-      "reason": "the range is taken from the ST 12-1 timecode of Clause 8; above a TimecodeRate of 60 Clause 8 defines no timecode, so the text sets no range there; the addresses a drop-frame timecode skips are not checked: 2013 and 2016 cite ST 12-1:2008 and 2020 cites ST 12-1:2014, and §5.2.2 of both editions says the same, that frame numbers 00 and 01 are left out at the start of every minute except minutes 00, 10, 20, 30, 40 and 50 (30-frame counting; both say the same counting may be applied to the frame pairs of 60/1.001), so checking it would take comparing a drop-frame TimecodeStartAddress with those addresses",
+      "reason": "the range is taken from the ST 12-1 timecode of Clause 8; above a TimecodeRate of 60 Clause 8 defines no timecode, so the text sets no range there; the addresses a drop-frame timecode skips are taken from ST 12-1:2014 §5.2.2 (frame numbers 00 and 01 are left out at the start of every minute except minutes 00, 10, 20, 30, 40 and 50): an Error at a TimecodeRate of 30, a Warning for the frame pairs of 60, where ST 12-1 says the same counting may be applied",
       "rules": [
-        "ST2067-3:2020:8/TimecodeStartAddressOutOfRange"
+        "ST2067-3:2020:8/TimecodeStartAddressOutOfRange",
+        "ST2067-3:2020:8/TimecodeStartAddressDropped",
+        "ST2067-3:2020:8/TimecodeStartAddressDroppedPair"
       ],
       "spec": "ST 2067-3",
       "status": "Not covered",
@@ -13899,6 +13901,7 @@
       "summary": "Timecode address: the fourth field is frames",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/cpl/validate.rs:drop_frame_start_address_is_not_a_skipped_frame",
         "crates/imferno-core/src/cpl/validate.rs:timecode_start_address_fields_are_in_range"
       ]
     },
@@ -14712,7 +14715,7 @@
       "edition": "2020",
       "editionExplicit": true,
       "n": 2,
-      "reason": "encryption is seen only when the Track File's header lists the encrypted essence container, and only for Track Files in the package",
+      "reason": "encryption is seen when the Track File's header lists the encrypted essence container or the first item of an essence partition is an ST 429-6 encrypted triplet (the essence is not read item by item), and only for Track Files in the package",
       "rules": [
         "ST2067-3:2020:6.12.3/KeyIdMissing"
       ],
@@ -104322,6 +104325,24 @@
       ],
       "tests": [
         "crates/imferno-core/src/cpl/validate.rs:timecode_start_address_fields_are_in_range"
+      ]
+    },
+    {
+      "id": "ST2067-3/TimecodeStartAddressDropped",
+      "negativeTests": [
+        "crates/imferno-core/src/cpl/validate.rs:drop_frame_start_address_is_not_a_skipped_frame"
+      ],
+      "tests": [
+        "crates/imferno-core/src/cpl/validate.rs:drop_frame_start_address_is_not_a_skipped_frame"
+      ]
+    },
+    {
+      "id": "ST2067-3/TimecodeStartAddressDroppedPair",
+      "negativeTests": [
+        "crates/imferno-core/src/cpl/validate.rs:drop_frame_start_address_is_not_a_skipped_frame"
+      ],
+      "tests": [
+        "crates/imferno-core/src/cpl/validate.rs:drop_frame_start_address_is_not_a_skipped_frame"
       ]
     },
     {

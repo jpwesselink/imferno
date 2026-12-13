@@ -105,6 +105,10 @@
     {
       "label": "#223 fix/iab-2026-partitions",
       "path": "/pr-223/"
+    },
+    {
+      "label": "#286 feat/st2067-2-timed-text-rows",
+      "path": "/pr-286/"
     }
   ],
   "latest": "/v3.0.1/"

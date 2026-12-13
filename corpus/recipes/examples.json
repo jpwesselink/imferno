@@ -4785,7 +4785,7 @@
       },
       "kind": "mutation",
       "name": "mutations/imsc1-1-0/region-extent",
-      "rule": "In the Text Profile, each region element carries its own tts:extent, in px or % (IMSC 1.0 §7.4), and under IMSC 1.1 also in rw or rh (§8.4.2). Under IMSC 1.1 an extent that reaches the region through a referenced or nested style is reported by RegionExtentFromStyle instead.",
+      "rule": "In the Text Profile, each region element carries its own tts:extent, in px or % (IMSC 1.0 §7.4), and under IMSC 1.1 also in rw or rh (§8.4.2). Under IMSC 1.1 an extent that reaches the region through a referenced or nested style, or from an initial element, is reported by RegionExtentFromStyle instead.",
       "standard": "IMSC1:1.0",
       "title": "Region extent"
     },
@@ -4798,7 +4798,7 @@
       },
       "kind": "mutation",
       "name": "mutations/imsc1-1-1/region-extent",
-      "rule": "In the Text Profile, each region element carries its own tts:extent, in px or % (IMSC 1.0 §7.4), and under IMSC 1.1 also in rw or rh (§8.4.2). Under IMSC 1.1 an extent that reaches the region through a referenced or nested style is reported by RegionExtentFromStyle instead.",
+      "rule": "In the Text Profile, each region element carries its own tts:extent, in px or % (IMSC 1.0 §7.4), and under IMSC 1.1 also in rw or rh (§8.4.2). Under IMSC 1.1 an extent that reaches the region through a referenced or nested style, or from an initial element, is reported by RegionExtentFromStyle instead.",
       "standard": "IMSC1:1.1",
       "title": "Region extent"
     },
@@ -4811,7 +4811,7 @@
       },
       "kind": "mutation",
       "name": "mutations/imsc1-1-1/region-extent-from-style",
-      "rule": "In the IMSC 1.1 Text Profile, a region gets its tts:extent only through a referenced or nested style, not from an attribute on the region element, as the text of §8.4.2 asks. IMSC 1.2 allows any way of associating the style (Annex L.2.2).",
+      "rule": "In the IMSC 1.1 Text Profile, a region gets its tts:extent only through a referenced or nested style, or from an initial element, not from an attribute on the region element, as the text of §8.4.2 asks. IMSC 1.2 allows any way of associating the style (Annex L.2.2).",
       "standard": "IMSC1:1.1",
       "title": "Region extent from style"
     },

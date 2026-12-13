@@ -147,10 +147,12 @@ console.log(result.timedText); // { imsc: '1.1', imscFrom: 'option', profile: 'i
 `images` maps each image's path relative to the document to its bytes;
 `null` when they are not given, and then they are not checked. Without
 `imsc` and `imscProfile` the document's own profile signalling is read; when
-it names no version, only well-formedness is checked. A document that names
-only IMSC 1.0 designators is checked as IMSC 1.1, which includes IMSC 1.0,
-with a `TimedTextImscVersionAssumed` info notice; `imsc: "1.0"` checks it as
-IMSC 1.0. `validateDocument`
+it names no version, only well-formedness is checked. A document whose only
+IMSC designators are 1.0 ones in `ttp:profile` (a processor profile) is
+checked as IMSC 1.1, which includes IMSC 1.0, with a
+`TimedTextImscVersionAssumed` info notice; `imsc: "1.0"` checks it as IMSC
+1.0. A 1.0 designator in `ebuttm:conformsToStandard` claims conformance, so
+that document is checked as IMSC 1.0. `validateDocument`
 validates a timed text document too, without its images; `imsc` or
 `imscProfile` with a document that is not timed text throws. `timedText` holds
 the version and profile, where each comes from, and a bounded summary of the

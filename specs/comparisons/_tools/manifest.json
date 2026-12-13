@@ -1,5 +1,5 @@
 {
-  "comment": "Map from vendored XSD basename to the matching SMPTE prose PDF on pub.smpte.org. Edition-aligned: the PDF year matches the XSD year. Paywalled entries (no free PDF at /pub/) have prose_url set to null and are emitted as stub docs.",
+  "comment": "Map from XSD basename to the matching SMPTE prose PDF on pub.smpte.org. Edition-aligned: the PDF year matches the XSD year. Paywalled entries (no free PDF at /pub/) have prose_url set to null and are emitted as stub docs. Entries with location \"external\" are not in the repository (imferno does not use them); the tools read them from $IMFERNO_EXTERNAL_XSD_DIR, default ~/projects/specs/smpte-xsd.",
   "specs": {
     "imf-core-constraints-20130620.xsd": {
       "spec": "ST 2067-2",
@@ -79,7 +79,8 @@
       "title": "OPL Common Macros",
       "namespace": "http://www.smpte-ra.org/schemas/2067-102/2014",
       "prose_url": "https://pub.smpte.org/doc/st2067-102/20141212-pub/st2067-102-2014.pdf",
-      "catalogue_files": []
+      "catalogue_files": [],
+      "location": "external"
     },
     "st2067-103b-2014.xsd": {
       "spec": "ST 2067-103",
@@ -87,7 +88,8 @@
       "title": "OPL",
       "namespace": "http://www.smpte-ra.org/schemas/2067-103/2014",
       "prose_url": "https://pub.smpte.org/doc/st2067-103/20141212-pub/st2067-103-2014.pdf",
-      "catalogue_files": []
+      "catalogue_files": [],
+      "location": "external"
     },
     "SMPTE-429-8-PKL-2007.xsd": {
       "spec": "ST 429-8",
@@ -103,7 +105,8 @@
       "title": "Auxiliary Data",
       "namespace": null,
       "prose_url": "https://pub.smpte.org/doc/st429-14/20140513-pub/st0429-14-2014.pdf",
-      "catalogue_files": []
+      "catalogue_files": [],
+      "location": "external"
     },
     "st430-1-2017-kdm.xsd": {
       "spec": "ST 430-1",
@@ -111,7 +114,8 @@
       "title": "KDM",
       "namespace": null,
       "prose_url": "https://pub.smpte.org/doc/st430-1/20170112-pub/st0430-1-2017.pdf",
-      "catalogue_files": []
+      "catalogue_files": [],
+      "location": "external"
     },
     "st430-3-2012.xsd": {
       "spec": "ST 430-3",
@@ -119,7 +123,8 @@
       "title": "ETM",
       "namespace": null,
       "prose_url": "https://pub.smpte.org/doc/st430-3/20120822-pub/st0430-3-2012.pdf",
-      "catalogue_files": []
+      "catalogue_files": [],
+      "location": "external"
     }
   }
 }

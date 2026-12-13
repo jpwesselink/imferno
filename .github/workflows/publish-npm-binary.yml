@@ -112,6 +112,10 @@ jobs:
         shell: bash
         run: cp target/${{ matrix.target }}/release/${{ matrix.binary }} crates/imferno/npm/${{ matrix.npm_pkg }}/
 
+      - name: Copy LICENSE and THIRD-PARTY-NOTICES
+        shell: bash
+        run: cp LICENSE THIRD-PARTY-NOTICES crates/imferno/npm/${{ matrix.npm_pkg }}/
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
@@ -174,8 +178,8 @@ jobs:
             done
           done
 
-      - name: Copy LICENSE
-        run: cp LICENSE crates/imferno/npm/imferno/LICENSE
+      - name: Copy LICENSE and THIRD-PARTY-NOTICES
+        run: cp LICENSE THIRD-PARTY-NOTICES crates/imferno/npm/imferno/
 
       - name: Publish meta-package
         working-directory: crates/imferno/npm/imferno

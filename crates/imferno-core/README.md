@@ -106,4 +106,6 @@ cargo test -p imferno-core
 
 ## License
 
-MIT
+MIT. The crate compiles in SMPTE XML schemas, the W3C XML Signature
+schema and the SMPTE Metadata Registers; `THIRD-PARTY-NOTICES` lists
+each with its source and licence.

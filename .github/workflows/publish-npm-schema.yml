@@ -83,6 +83,9 @@ jobs:
           ls -la schemas/
           test -f schemas/validation-result.json
 
+      - name: Copy LICENSE and THIRD-PARTY-NOTICES
+        run: cp LICENSE THIRD-PARTY-NOTICES crates/imferno-core/npm/schema/
+
       - name: Update package version
         working-directory: crates/imferno-core/npm/schema
         env:

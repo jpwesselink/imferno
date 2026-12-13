@@ -1180,6 +1180,7 @@ severity is the default of that edition.
 | [`ST2067-9:2018:7.2.5/SignatureDigestMismatch`](/imferno/beta/reference/requirements/st2067-9#ST2067-9:2018:7.2.5/SignatureDigestMismatch) | error |  |
 | [`ST2067-9:2018:7.2.5/SignatureValueInvalid`](/imferno/beta/reference/requirements/st2067-9#ST2067-9:2018:7.2.5/SignatureValueInvalid) | error |  |
 | [`ST2067-9:2018:7.2.4/SignerNotSigningCertificate`](/imferno/beta/reference/requirements/st2067-9#ST2067-9:2018:7.2.4/SignerNotSigningCertificate) | error |  |
+| [`ST2067-9:2018:7.2.4/SignerX509Data`](/imferno/beta/reference/requirements/st2067-9#ST2067-9:2018:7.2.4/SignerX509Data) | error |  |
 | [`ST2067-9:2018:6.1/MalformedXml`](/imferno/beta/reference/requirements/st2067-9#ST2067-9:2018:6.1/MalformedXml) | critical |  |
 | [`ST2067-9:2018:5/SidecarAssetReferencedByVirtualTrack`](/imferno/beta/reference/requirements/st2067-9#ST2067-9:2018:5/SidecarAssetReferencedByVirtualTrack) | error |  |
 | [`ST2067-9:2018:7.2.3/DuplicateAssetId`](/imferno/beta/reference/requirements/st2067-9#ST2067-9:2018:7.2.3/DuplicateAssetId) | error |  |

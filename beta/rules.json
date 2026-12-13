@@ -6550,6 +6550,12 @@
               "description": "The Signer of the Sidecar Composition Map does not identify the certificate used to sign it: its X509IssuerSerial names no certificate of KeyInfo, or one whose key does not verify the signature (§7.2.4)."
             },
             {
+              "category": "Structure",
+              "code": "ST2067-9:2018:7.2.4/SignerX509Data",
+              "defaultSeverity": "error",
+              "description": "X.509 certificates are used, but the Signer of the Sidecar Composition Map does not hold exactly one X509Data element with exactly one X509IssuerSerial element (§7.2.4)."
+            },
+            {
               "category": "Reference",
               "code": "ST2067-9:2018:6.1/MalformedXml",
               "defaultSeverity": "critical",

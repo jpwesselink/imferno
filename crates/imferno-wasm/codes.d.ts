@@ -482,6 +482,7 @@ export declare const codes: {
     readonly SignatureDigestMismatch: "ST2067-9/SignatureDigestMismatch";
     readonly SignatureValueInvalid: "ST2067-9/SignatureValueInvalid";
     readonly SignerNotSigningCertificate: "ST2067-9/SignerNotSigningCertificate";
+    readonly SignerX509Data: "ST2067-9/SignerX509Data";
     readonly MalformedXml: "ST2067-9/MalformedXml";
     readonly SidecarAssetReferencedByVirtualTrack: "ST2067-9/SidecarAssetReferencedByVirtualTrack";
     readonly DuplicateAssetId: "ST2067-9/DuplicateAssetId";

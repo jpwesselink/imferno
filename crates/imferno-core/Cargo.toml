@@ -75,6 +75,12 @@ regxml-dict = { version = "0.1" }
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
 
+# Telling whether a package folder is where a volume is mounted
+# (`package::is_mount_point`); already in the lock file through other
+# crates. MIT OR Apache-2.0.
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Storage_FileSystem"] }
+
 [dev-dependencies]
 jsonschema = { version = "0.60", default-features = false }
 pretty_assertions = { workspace = true }

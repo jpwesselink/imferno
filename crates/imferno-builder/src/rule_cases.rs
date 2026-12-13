@@ -3126,6 +3126,7 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     on(APP2E_2020_SIGNED_SCM, "ST2067-9:2018:7.2.5/SignatureValueInvalid", E, &[("scm/0/SignatureValue", "text:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")]),
     on(APP2E_2020_SIGNED_SCM, "ST2067-9:2018:7.2.4/SignerNotSigningCertificate", E, &[("scm/0/X509SerialNumber#0", "text:42")]),
     on(APP2E_2020_SIGNED_SCM, "ST2067-9:2018:7.2.5/SignatureWithoutSigner", E, &[("scm/0/Signer", "remove")]),
+    on(APP2E_2020_SIGNED_SCM, "ST2067-9:2018:7.2.4/SignerX509Data", E, &[("scm/0/X509IssuerSerial#0", "duplicate")]),
     // ST 430-2:2017 (ST 2067-2:2020 §6.10, §7.3.2): the signer's
     // certificate of the CPL, issued anew by the root with one change.
     on(APP2E_2020_SIGNED_CPL, "ST430-2:2017:5.2/CertificateNotVersion3", E, &[("cpl/0/cert/signer/version", "u8:1")]),

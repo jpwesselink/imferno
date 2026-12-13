@@ -16,11 +16,66 @@ use crate::dsig::verify::{self, Finding};
 /// The signature findings of the SCM `scm` with source `xml`, at `path`.
 pub(crate) fn issues(xml: &str, scm: &SidecarCompositionMap, path: &str) -> Vec<ValidationIssue> {
     let mut out = Vec::new();
-    if !scm.has_signature {
+    if !scm.has_signer && !scm.has_signature {
         return out;
     }
     let name = crate::diagnostics::short_name(path);
     let form = crate::dsig::read_with(xml, Some(super::SCM_NAMESPACE));
+    // §7.2.4: with X.509 certificates, the Signer holds one X509Data with
+    // one X509IssuerSerial. Not checked on a form read only in part.
+    if form.signer
+        && !form.too_deep
+        && form.unreadable.is_none()
+        && form.uses_x509()
+        && !form.signer_has_one_issuer_serial()
+    {
+        out.push(
+            ValidationIssue::from_rule(
+                &st2067_9::SignerX509Data,
+                St2067_9Edition::V2018,
+                format!(
+                    "The Signer of Sidecar Composition Map '{name}' does not name one certificate."
+                ),
+            )
+            .with_detail(format!(
+                "Signer holds {} X509Data element(s) with {} X509IssuerSerial element(s); \
+                 one of each is required when X.509 certificates are used",
+                form.signer_x509.len(),
+                form.signer_x509
+                    .iter()
+                    .map(|x| x.issuer_serials)
+                    .sum::<usize>()
+            ))
+            .with_file(path)
+            .with_path("SidecarCompositionMap/Signer")
+            .with_context("scm_id", scm.id.to_string()),
+        );
+    }
+    if !scm.has_signature {
+        // A Signer alone, read only in part: its X509Data was not checked
+        // (as for a CPL or Packing List with a Signer).
+        let why = if form.too_deep {
+            Some(format!(
+                "its elements nest deeper than {} levels",
+                crate::dsig::MAX_DEPTH
+            ))
+        } else {
+            form.unreadable.clone()
+        };
+        if let Some(why) = why.filter(|_| form.signer) {
+            out.push(
+                ValidationIssue::from_rule(
+                    &imferno::SignatureNotValidated,
+                    ImfernoEdition::Current,
+                    format!("Skipped checking the Signer of Sidecar Composition Map '{name}'."),
+                )
+                .with_detail(why)
+                .with_file(path)
+                .with_context("scm_id", scm.id.to_string()),
+            );
+        }
+        return out;
+    }
     let mut not_verified = Vec::new();
     let mut not_validated_2020 = Vec::new();
     if form.too_deep {
@@ -130,7 +185,12 @@ mod tests {
     use crate::dsig::test_signing::*;
 
     fn scm(signature: &str) -> String {
-        let xml = format!(
+        sign(&unsigned_scm(signature))
+    }
+
+    /// The SCM with `signature` after its SidecarAssetList, not signed.
+    fn unsigned_scm(signature: &str) -> String {
+        format!(
             r#"<?xml version="1.0" encoding="UTF-8"?>
 <SidecarCompositionMap xmlns="http://www.smpte-ra.org/ns/2067-9/2018" xmlns:ds="http://www.w3.org/2000/09/xmldsig#">
   <Id>urn:uuid:5ad4cbe2-4a3d-4b7e-9f2a-3c0d8e7f6a51</Id>
@@ -139,8 +199,7 @@ mod tests {
   {signature}
 </SidecarCompositionMap>
 "#
-        );
-        sign(&xml)
+        )
     }
 
     fn codes(xml: &str) -> Vec<String> {
@@ -281,6 +340,69 @@ mod tests {
                 .unwrap_or_default();
             assert!(detail.contains("2 Signature elements"), "{detail}");
         }
+    }
+
+    /// §7.2.4: with X.509 certificates the Signer holds one X509Data with
+    /// one X509IssuerSerial; checked with or without a Signature.
+    #[test]
+    fn the_signer_holds_one_x509_data_with_one_issuer_serial() {
+        let one = x509_data(&root_dn(), ROOT_SERIAL, None);
+        let two = format!("<Signer>{one}{one}</Signer>");
+        let sig = signature(SHA256, RSA_SHA256, &key_info());
+        let c = codes(&scm(&format!("{two}{sig}")));
+        assert!(
+            c.iter().any(|c| c == "ST2067-9:2018:7.2.4/SignerX509Data"),
+            "{c:?}"
+        );
+        let doubled = one.replacen(
+            "</ds:X509IssuerSerial>",
+            &format!(
+                "</ds:X509IssuerSerial><ds:X509IssuerSerial><ds:X509IssuerName>{}</ds:X509IssuerName><ds:X509SerialNumber>{ROOT_SERIAL}</ds:X509SerialNumber></ds:X509IssuerSerial>",
+                root_dn()
+            ),
+            1,
+        );
+        let c = codes(&scm(&format!("<Signer>{doubled}</Signer>{sig}")));
+        assert!(
+            c.iter().any(|c| c == "ST2067-9:2018:7.2.4/SignerX509Data"),
+            "{c:?}"
+        );
+        // A Signer without a Signature: its X509Data still counts.
+        let xml = unsigned_scm(&two);
+        let parsed = crate::scm::parse_scm(&xml).unwrap();
+        assert!(parsed.has_signer && !parsed.has_signature);
+        assert_eq!(codes(&xml), ["ST2067-9:2018:7.2.4/SignerX509Data"]);
+        // A Signer with only a KeyName, while the KeyInfo of the Signature
+        // holds an X509Data: X.509 certificates are used, so the Signer
+        // names none.
+        let key_name_signed = format!("<Signer><ds:KeyName>k</ds:KeyName></Signer>{sig}");
+        let c = codes(&scm(&key_name_signed));
+        assert!(
+            c.iter().any(|c| c == "ST2067-9:2018:7.2.4/SignerX509Data"),
+            "{c:?}"
+        );
+        // A Signer alone that could not be read to the end is not checked,
+        // and reported as such.
+        let at = xml.find("<Signer>").unwrap() + "<Signer>".len();
+        let deep = format!(
+            "{}<x:a xmlns:x=\"urn:x\">{}{}{}",
+            &xml[..at],
+            "<x:a>".repeat(200_000),
+            "</x:a>".repeat(200_001),
+            &xml[at..]
+        );
+        let c = codes(&deep);
+        assert!(
+            c.len() == 1 && c[0].ends_with("/SignatureNotValidated"),
+            "{c:?}"
+        );
+        // Without X.509 certificates there is nothing to check.
+        let key_name = "<Signer><ds:KeyName>imferno</ds:KeyName></Signer>";
+        assert_eq!(codes(&unsigned_scm(key_name)), Vec::<String>::new());
+        // The Signer of a correct signature passes.
+        assert!(!codes(&scm(&signer_and_signature()))
+            .iter()
+            .any(|c| c.ends_with("/SignerX509Data")));
     }
 
     /// SignedInfo changed after signing: the document digest still

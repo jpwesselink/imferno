@@ -105,6 +105,10 @@
     {
       "label": "#223 fix/iab-2026-partitions",
       "path": "/pr-223/"
+    },
+    {
+      "label": "#288 chore/requirements-bookkeeping",
+      "path": "/pr-288/"
     }
   ],
   "latest": "/v3.0.1/"

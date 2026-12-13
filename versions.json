@@ -109,6 +109,10 @@
     {
       "label": "#289 chore/third-party-notices",
       "path": "/pr-289/"
+    },
+    {
+      "label": "#290 feat/imsc-contested-readings",
+      "path": "/pr-290/"
     }
   ],
   "latest": "/v3.0.1/"

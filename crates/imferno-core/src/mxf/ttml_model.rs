@@ -772,12 +772,14 @@ const MAX_ID_CHARS: usize = 64;
 const MAX_SUMMARY_KEYS: usize = 4096;
 
 /// A small picture of a timed text document, for a report or a viewer.
+#[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Summary {
-    /// The IMSC profile the Timed Text Descriptor names: `text` or
-    /// `image`.
+    /// The IMSC profile the Timed Text Descriptor names (for a document
+    /// on its own: the one it is checked against): `text` or `image`.
     pub profile: Option<String>,
-    /// The IMSC edition the ST 2067-2 edition cites: `1.0` or `1.1`.
+    /// The IMSC edition the ST 2067-2 edition cites (for a document on its
+    /// own: the one it is checked against): `1.0` or `1.1`.
     pub edition: Option<String>,
     /// The regions of head/layout, at most [`MAX_SUMMARY_REGIONS`].
     pub regions: Vec<RegionSummary>,
@@ -796,6 +798,7 @@ pub struct Summary {
 }
 
 /// A region of a [`Summary`].
+#[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RegionSummary {
     /// Its xml:id.
@@ -809,6 +812,7 @@ pub struct RegionSummary {
 }
 
 /// An intermediate synchronic document of a [`Summary`].
+#[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct IsdSummary {
     /// Seconds of document time.
@@ -858,9 +862,25 @@ fn excerpt(text: &str) -> Vec<(&str, usize)> {
 /// `None` when the document is not UTF-8 or not well-formed XML.
 pub fn summary(doc: &[u8], regxml: &str, spec_ed: St2067_2Edition) -> Option<Summary> {
     let text = std::str::from_utf8(doc).ok()?;
+    summary_of(
+        text,
+        spec_ed,
+        imsc1::edition_for(spec_ed),
+        ttml_imsc::profile(regxml, spec_ed),
+    )
+}
+
+/// [`summary`] of the document `text` read as under `spec_ed`, with IMSC
+/// edition `ed` (`None`: none applies, so no timeline) and `profile`: the
+/// form for a document validated on its own, whose edition and profile do
+/// not come from a Track File.
+pub(crate) fn summary_of(
+    text: &str,
+    spec_ed: St2067_2Edition,
+    ed: Option<Imsc1Edition>,
+    profile: Option<Profile>,
+) -> Option<Summary> {
     let text = text.strip_prefix('\u{feff}').unwrap_or(text);
-    let profile = ttml_imsc::profile(regxml, spec_ed);
-    let ed = imsc1::edition_for(spec_ed);
     let scan = ed.map(|ed| ttml_imsc::Scan::new(ed, profile));
     let (scan, model) = crate::mxf::ttml::read_model(text, spec_ed, scan)?;
     Some(summarize(&model, ed, profile, scan))

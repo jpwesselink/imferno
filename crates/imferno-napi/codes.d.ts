@@ -967,6 +967,8 @@ export declare const codes: {
     readonly IabFramesNotChecked: "IMFERNO/IabFramesNotChecked";
     readonly TimedTextTimingNotChecked: "IMFERNO/TimedTextTimingNotChecked";
     readonly TimedTextDocumentNotChecked: "IMFERNO/TimedTextDocumentNotChecked";
+    readonly TimedTextImageNotRead: "IMFERNO/TimedTextImageNotRead";
+    readonly TimedTextImageMissing: "IMFERNO/TimedTextImageMissing";
     readonly EssenceContainersDetected: "IMFERNO/EssenceContainersDetected";
     readonly IoError: "IMFERNO/IoError";
     readonly UnreferencedAsset: "IMFERNO/UnreferencedAsset";

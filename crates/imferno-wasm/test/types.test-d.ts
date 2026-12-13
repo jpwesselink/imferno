@@ -45,6 +45,7 @@ assert<Equals<ReturnType<typeof api.validateCpl>, Promise<ValidationResult>>>();
 assert<Equals<ReturnType<typeof api.validateVolIndex>, Promise<ValidationResult>>>();
 assert<Equals<ReturnType<typeof api.validateOpl>, Promise<ValidationResult>>>();
 assert<Equals<ReturnType<typeof api.validateScm>, Promise<ValidationResult>>>();
+assert<Equals<ReturnType<typeof api.validateTimedText>, Promise<ValidationResult>>>();
 assert<Equals<ReturnType<typeof api.parsePackage>, Promise<Imferno>>>();
 assert<Equals<ReturnType<typeof api.formatReport>, Promise<string>>>();
 assert<Equals<Parameters<typeof api.formatReport>, [report: ValidationResult]>>();
@@ -65,7 +66,7 @@ for (const cpl of Object.values(r.package.compositionPlaylists)) {
     void title;
   }
 }
-const kind: "assetmap" | "pkl" | "cpl" | "volindex" | "opl" | "scm" | undefined = r.document?.kind;
+const kind: "assetmap" | "pkl" | "cpl" | "volindex" | "opl" | "scm" | "ttml" | undefined = r.document?.kind;
 void compliant, kind;
 
 // @ts-expect-error — not a core spec edition

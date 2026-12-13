@@ -106,6 +106,8 @@ pub(crate) mod ttml_isd;
 /// A timed text document read once into a typed model, and a small
 /// serialisable summary of it.
 pub mod ttml_model;
+/// A timed text document validated on its own, not in a Track File.
+pub mod ttml_standalone;
 pub(crate) mod ttml_style;
 /// A bounded reading of the TTML timing model: when the last element of a
 /// timed text document stops being active (ST 2067-2 §6.3.3).

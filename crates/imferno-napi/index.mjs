@@ -58,6 +58,7 @@ export const {
   validateVolIndex,
   validateOpl,
   validateScm,
+  validateTimedText,
   listRules,
   toSarif,
 } = nativeModule;

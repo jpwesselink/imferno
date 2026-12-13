@@ -123,7 +123,7 @@ describe("hand-written option types match what the shared option parser accepts"
   });
 
   it("NAPI: DocumentValidateOptions declares exactly the keys a document entry point accepts", () => {
-    expect(declaredKeys("DocumentValidateOptions")).toEqual(list("COMMON").filter((k) => k !== "with").sort());
+    expect(declaredKeys("DocumentValidateOptions")).toEqual([...list("COMMON").filter((k) => k !== "with"), ...list("TIMED_TEXT")].sort());
   });
 
   const literals = (t, prop) => {

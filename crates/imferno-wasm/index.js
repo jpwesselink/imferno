@@ -87,6 +87,13 @@ export async function validateScm(xml, options) {
     return wasm.validateScm(xml, options);
 }
 
+// A timed text (TTML) document on its own, with the images it references
+// by relative path ({ path: Uint8Array }, or null when not given)
+export async function validateTimedText(xml, images, options) {
+    await ensureInit();
+    return wasm.validateTimedText(xml, images ?? null, options);
+}
+
 // Validation findings as a SARIF 2.1.0 log
 export async function toSarif(report) {
     await ensureInit();

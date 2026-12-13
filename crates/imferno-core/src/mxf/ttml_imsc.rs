@@ -36,14 +36,14 @@ const TTM_NS: &str = "http://www.w3.org/ns/ttml#metadata";
 /// IMSC 1.0 §6.3, IMSC 1.1 §7.3.
 const ITTM_NS: &str = "http://www.w3.org/ns/ttml/profile/imsc1#metadata";
 /// The namespace of ebuttm:conformsToStandard (EBU-TT Part M).
-const EBUTTM_NS: &str = "urn:ebu:tt:metadata";
+pub(crate) const EBUTTM_NS: &str = "urn:ebu:tt:metadata";
 pub(crate) const XML_NS: &str = "http://www.w3.org/XML/1998/namespace";
 
 /// The profile designators (IMSC 1.0 §7.1 and §8.1, IMSC 1.1 §8.1 and §9.1).
-const TEXT_1_0: &str = "http://www.w3.org/ns/ttml/profile/imsc1/text";
-const IMAGE_1_0: &str = "http://www.w3.org/ns/ttml/profile/imsc1/image";
-const TEXT_1_1: &str = "http://www.w3.org/ns/ttml/profile/imsc1.1/text";
-const IMAGE_1_1: &str = "http://www.w3.org/ns/ttml/profile/imsc1.1/image";
+pub(crate) const TEXT_1_0: &str = "http://www.w3.org/ns/ttml/profile/imsc1/text";
+pub(crate) const IMAGE_1_0: &str = "http://www.w3.org/ns/ttml/profile/imsc1/image";
+pub(crate) const TEXT_1_1: &str = "http://www.w3.org/ns/ttml/profile/imsc1.1/text";
+pub(crate) const IMAGE_1_1: &str = "http://www.w3.org/ns/ttml/profile/imsc1.1/image";
 /// The URI IMSC 1.0 §6.9 gives for a document that also conforms to
 /// EBU-TT-D, and the designator of SDP-US, whose ttp:profile element uses it.
 const EBU_TT_D: &str = "urn:ebu:tt:distribution:2014-01";

@@ -254,6 +254,14 @@ export interface ValidateOptions {
    */
   with?: ${target === "wasm" ? "Array<Record<string, string>>" : "Array<string | Record<string, string>>"};
 }
+
+/** The IMSC version and profile of a timed text document validated on its own (\`validateTimedText\`, \`validateDocument\`). */
+export interface TimedTextOptions {
+  /** The IMSC version to check it against. Default: the one its profile signalling names; when it names none, only its well-formedness is checked. */
+  imsc?: "1.0" | "1.1";
+  /** The IMSC profile to check it against. Default: the one its profile signalling names; when it names none, the checks that depend on it do not run. */
+  imscProfile?: "text" | "image";
+}
 `;
 
 writeFileSync(out, dts);

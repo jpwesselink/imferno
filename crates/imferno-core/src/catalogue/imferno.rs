@@ -277,7 +277,7 @@ pub static DiskChecksNotRun: Rule<E> = Rule {
 pub static PackageChecksNotRun: Rule<E> = Rule {
     name: "PackageChecksNotRun",
     category: Category::Structure,
-    description: "One document (an Asset Map, Packing List, Composition Playlist, Volume Index, Output Profile List or Sidecar Composition Map) was validated on its own, not as part of a package. Its schema and its own rules were checked: structure, Ids, Asset Map paths, signatures, the edition it follows. The checks that need the rest of the package did not run: the references between the Asset Map, the Packing Lists and the CPLs, the Track Files a CPL uses, asset presence, size and hashes, and the MXF checks. Nor are findings about documents that are not there (no Asset Map, no Packing List) reported. The report is not fully validated, also when this rule is switched off.",
+    description: "One document (an Asset Map, Packing List, Composition Playlist, Volume Index, Output Profile List or Sidecar Composition Map) was validated on its own, not as part of a package. Its schema and its own rules were checked: structure, Ids, Asset Map paths, signatures, the edition it follows. The checks that need the rest of the package did not run: the references between the Asset Map, the Packing Lists and the CPLs, the Track Files a CPL uses, asset presence, size and hashes, and the MXF checks. Nor are findings about documents that are not there (no Asset Map, no Packing List) reported. For a timed text (TTML) document validated on its own, not in a Timed Text Track File, the document gets the checks it gets in a Track File of the ST 2067-2 edition that cites its IMSC version (IMSC 1.0: 2016, IMSC 1.1: 2020), with the images it references read from the files next to it; the ST 2067-2 rules that compare it with the Track File do not run: the Timed Text Descriptor (profile designator, language list, Resource ID), the Ancillary Resources (images and fonts carried, their ids, the font files) and the Track File's own structure and durations. The report is not fully validated, also when this rule is switched off.",
     example: Some("Validated the Composition Playlist 'CPL.xml' on its own: the checks that need the rest of the package did not run."),
     editions: &[row(E::Current, "Package", Severity::Info)],
 };
@@ -291,6 +291,31 @@ pub static DocumentTypeMismatch: Rule<E> = Rule {
     description: "A document validated on its own as the type the caller named (--as, or a typed function such as validateCpl) does not have the root element of that type: it is another IMF document, or none imferno knows. It is still validated as the type named, so the findings of that type's schema and reader show what is wrong with it. Without a type named, imferno tells the type from the root element and does not validate a document of no known type.",
     example: Some("'CPL.xml' is not a Composition Playlist."),
     editions: &[row(E::Current, "Package", Severity::Error)],
+};
+
+/// An image a timed text document validated on its own references was not
+/// read by imferno's choice: a URI that is no relative path, a path that
+/// leaves the document's folder, or a folder that cannot be resolved. A
+/// coverage notice: it clears `ValidationReport::is_fully_validated`.
+pub static TimedTextImageNotRead: Rule<E> = Rule {
+    name: "TimedTextImageNotRead",
+    category: Category::Subtitle,
+    description: "A timed text document validated on its own (not in a Timed Text Track File) references an image (smpte:backgroundImage, or the src of an image element) that imferno did not read, so the checks of that image did not run: that it is a PNG file, its pixels are square, its color space and its size against the size the document gives it. imferno reads an image only as a relative path inside the folder of the document: a URI with a scheme (http:, urn:, file:), an absolute path, a path whose .. steps or symbolic links leave that folder, an image past the first 4096 of a document, or any image when the document's folder cannot be resolved, is not read. Nothing is known to be wrong with the document: such a reference may be right where the document is used. A file that is not there is TimedTextImageMissing. The report is not fully validated (is_fully_validated = false), also when this rule is switched off.",
+    example: Some("An image the timed text document references was not read, so it was not checked."),
+    editions: &[row(E::Current, "Mxf", Severity::Info)],
+};
+
+/// A relative path a timed text document validated on its own references
+/// as an image names no file next to it. Coverage too: it clears
+/// `ValidationReport::is_fully_validated`.
+pub static TimedTextImageMissing: Rule<E> = Rule {
+    name: "TimedTextImageMissing",
+    category: Category::Subtitle,
+    description: "A timed text document validated on its own (not in a Timed Text Track File) references an image (smpte:backgroundImage, or the src of an image element) by a relative path, and there is no file at that path in the document's folder (or what is there is no file; with images given in memory, none of that name was given). The checks of that image did not run. In a Track File the images are Ancillary Resources, and ST 2067-2 TimedTextImageResourceMissing reports one that is not carried. The images may be delivered apart from the document, so this is a Warning, not an Error. The report is not fully validated (is_fully_validated = false).",
+    example: Some("An image the timed text document references is not next to it, so it was not checked."),
+    editions: &[row(E::Current, "Mxf", Severity::Warning).reason(
+        "The document references a file that is not there, which is worth a look; it is not an Error because the images may be delivered apart from the document.",
+    )],
 };
 
 /// Some MXF checks of a Track File read by random access (a browser's file)
@@ -466,7 +491,7 @@ pub static TimedTextTimingNotChecked: Rule<E> = Rule {
 pub static TimedTextDocumentNotChecked: Rule<E> = Rule {
     name: "TimedTextDocumentNotChecked",
     category: Category::Subtitle,
-    description: "The timed text document in a Track File was not read to its end because it passes a limit of imferno's XML reader: more than 4096 namespace declarations in scope at once, or elements nested more than 65 535 levels deep. None of the checks of the document ran (well-formedness, the TTML and IMSC rules, languages, resource ID, images and fonts). Nothing is known to be wrong with the document: this is not a finding against it. One notice per Track File; the detail names the limit and where it was reached. The report is not fully validated (is_fully_validated = false), and is_compliant is unaffected.",
+    description: "The timed text document in a Track File was not read to its end because it passes a limit of imferno's XML reader: more than 4096 namespace declarations in scope at once, or elements nested more than 65 535 levels deep. None of the checks of the document ran (well-formedness, the TTML and IMSC rules, languages, resource ID, images and fonts). Also reported for a timed text document validated on its own whose IMSC version or profile is neither given (--imsc, --imsc-profile) nor signalled by the document with a designator of that version: without the version only well-formedness is checked; without the profile the checks that depend on it do not run. Nothing is known to be wrong with the document: this is not a finding against it. The detail names what was not determined, or the limit and where it was reached. The report is not fully validated (is_fully_validated = false), and is_compliant is unaffected.",
     example: Some("Skipped the checks of the timed text document in 'subtitles.mxf': it declares more namespaces at once than imferno reads."),
     editions: &[row(E::Current, "Mxf", Severity::Info)],
 };
@@ -613,6 +638,8 @@ pub static NOT_VALIDATED: &[&dyn AnyRule] = &[
     &IabFramesNotChecked,
     &TimedTextTimingNotChecked,
     &TimedTextDocumentNotChecked,
+    &TimedTextImageNotRead,
+    &TimedTextImageMissing,
     &ParseError,
     &PklParseError,
     &XmlAssetParseError,
@@ -652,6 +679,8 @@ pub static ALL: &[&dyn AnyRule] = &[
     &IabFramesNotChecked,
     &TimedTextTimingNotChecked,
     &TimedTextDocumentNotChecked,
+    &TimedTextImageNotRead,
+    &TimedTextImageMissing,
     &EssenceContainersDetected,
     &IoError,
     &UnreferencedAsset,

@@ -1083,7 +1083,11 @@ severity is the default of that edition.
 | [`ST2067-3:2013:8/TimecodeStartAddressOutOfRange`](/imferno/beta/reference/requirements/st2067-3#ST2067-3:2013:8/TimecodeStartAddressOutOfRange) | error |  |
 | [`ST2067-3:2016:8/TimecodeStartAddressOutOfRange`](/imferno/beta/reference/requirements/st2067-3#ST2067-3:2016:8/TimecodeStartAddressOutOfRange) | error |  |
 | [`ST2067-3:2020:8/TimecodeStartAddressOutOfRange`](/imferno/beta/reference/requirements/st2067-3#ST2067-3:2020:8/TimecodeStartAddressOutOfRange) | error |  |
+| [`ST2067-3:2013:8/TimecodeStartAddressDropped`](/imferno/beta/reference/requirements/st2067-3#ST2067-3:2013:8/TimecodeStartAddressDropped) | error |  |
+| [`ST2067-3:2016:8/TimecodeStartAddressDropped`](/imferno/beta/reference/requirements/st2067-3#ST2067-3:2016:8/TimecodeStartAddressDropped) | error |  |
 | [`ST2067-3:2020:8/TimecodeStartAddressDropped`](/imferno/beta/reference/requirements/st2067-3#ST2067-3:2020:8/TimecodeStartAddressDropped) | error |  |
+| [`ST2067-3:2013:8/TimecodeStartAddressDroppedPair`](/imferno/beta/reference/requirements/st2067-3#ST2067-3:2013:8/TimecodeStartAddressDroppedPair) | warning |  |
+| [`ST2067-3:2016:8/TimecodeStartAddressDroppedPair`](/imferno/beta/reference/requirements/st2067-3#ST2067-3:2016:8/TimecodeStartAddressDroppedPair) | warning |  |
 | [`ST2067-3:2020:8/TimecodeStartAddressDroppedPair`](/imferno/beta/reference/requirements/st2067-3#ST2067-3:2020:8/TimecodeStartAddressDroppedPair) | warning |  |
 | [`ST2067-3:2013:6.12.3/KeyIdMissing`](/imferno/beta/reference/requirements/st2067-3#ST2067-3:2013:6.12.3/KeyIdMissing) | error |  |
 | [`ST2067-3:2016:6.12.3/KeyIdMissing`](/imferno/beta/reference/requirements/st2067-3#ST2067-3:2016:6.12.3/KeyIdMissing) | error |  |

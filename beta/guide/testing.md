@@ -19,7 +19,7 @@ one row in a traceability matrix: standard, edition, clause, requirement, the
 rules that check it, and the tests of those rules.
 
 - 6382 requirement rows, for 52 editions of 28 standards.
-- 1304 requirements are checked by rules. For 1170 of them, each of
+- 1303 requirements are checked by rules. For 1169 of them, each of
   their rules has a test that asserts the rule fires. A test that only shows a
   rule stays silent does not count.
 - 898 of the 947 rules have such a test. The rest are listed in
@@ -36,7 +36,7 @@ The matrix itself: [traceability.json](../traceability.json) and
 The XML documents of a package are checked against the XML schema of their
 standard and edition, where imferno has it. Schema findings have their own `XSD` codes, listed under
 [imferno checks](/imferno/beta/reference/requirements/imferno-checks.md). imferno carries
-22 schema files in `crates/imferno-core/specs`; a weekly job
+14 schema files in `crates/imferno-core/specs`; a weekly job
 compares them with the published copies.
 
 The schemas checked, by the name their findings give: `AM-2014`, `CPL-2013`, `CPL-2016`, `CPL-2020`, `DCI-PKL-2007`, `OPL-2014`, `PKL-2016`, `SCM-2018`.
@@ -53,7 +53,7 @@ under `test-data/generated/`; the last part of the name is enough when no
 other case ends the same way. The package's README and CPL Annotation carry the
 case name, the recipe hash and the builder format, so they say which recipe
 made the bytes. The same recipe and builder format give the same bytes: the
-948 recipes are committed with the SHA-256 of each
+952 recipes are committed with the SHA-256 of each
 package's files, and a test fails when those bytes change while the recipe
 and the builder format did not.
 
@@ -134,10 +134,10 @@ thing and must give exactly the findings expected.
 
 
 
-**One fault, one rule.** 873 rule cases each start from the
+**One fault, one rule.** 877 rule cases each start from the
 `app2e2020-base` preset and change exactly one thing. Each must raise exactly its
 rule, with its severity, and nothing else. 781 of the 947
-checks have such a sample package (853 of the 2024 rule codes,
+checks have such a sample package (857 of the 2028 rule codes,
 counting each edition of a check separately). More are added with every
 release: first the checks on CPL, Packing List and Asset Map XML, then the
 MXF header metadata items, then the package kinds the builder cannot make yet.
@@ -158,7 +158,7 @@ The Rules section of each standard's page links the package, for example
 | [SMPTE ST 2052-1 — Timed Text Format (SMPTE-TT)](/imferno/beta/reference/requirements/st2052-1#rules) | 16 | 16 |
 | [SMPTE ST 2065-5 — ACES in the MXF Generic Container](/imferno/beta/reference/requirements/st2065-5#rules) | 2 | 2 |
 | [SMPTE ST 2067-2 — Core Constraints](/imferno/beta/reference/requirements/st2067-2#rules) | 413 | 132 |
-| [SMPTE ST 2067-3 — Composition Playlist](/imferno/beta/reference/requirements/st2067-3#rules) | 146 | 37 |
+| [SMPTE ST 2067-3 — Composition Playlist](/imferno/beta/reference/requirements/st2067-3#rules) | 150 | 41 |
 | [SMPTE ST 2067-5 — Essence Component](/imferno/beta/reference/requirements/st2067-5#rules) | 94 | 50 |
 | [SMPTE ST 2067-9 — Sidecar Composition Map](/imferno/beta/reference/requirements/st2067-9#rules) | 12 | 11 |
 | [SMPTE ST 2067-20 — Application #2](/imferno/beta/reference/requirements/st2067-20#rules) | 125 | 61 |
@@ -271,15 +271,15 @@ seed once the crash is fixed, so every such pull request checks it again.
 Rules are edition-exact. Each rule lists, per edition of its standard, the
 clause it comes from, or that the edition does not contain it. A finding's
 code names the edition that was applied, for example
-`ST2067-3:2016:7.2/SegmentDuration`. There are 2024 rule codes, one per
-rule and edition; 1920 of them have been checked against that edition's
+`ST2067-3:2016:7.2/SegmentDuration`. There are 2028 rule codes, one per
+rule and edition; 1924 of them have been checked against that edition's
 text (marked `✓` in the Rules sections).
 
 Where a standard is unclear, or two clauses contradict each other, the rule
 records an interpretation: what imferno does and why. It is shown as
 "Interpretation" under the rule in the Rules section of the standard's page,
 for example [ST 2067-2](/imferno/beta/reference/requirements/st2067-2.md#rules).
-1368 rule codes carry one. 0 clauses known or suspected to be
+1372 rule codes carry one. 0 clauses known or suspected to be
 wrong are marked `†` until they are corrected.
 
 ## Reproduce

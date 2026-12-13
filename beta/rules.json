@@ -5439,6 +5439,18 @@
               "description": "The hours field of TimecodeStartAddress is above 23, or its frames field is not below the number of frame counts per second of the timecode: the starting value of the canonical synthetic timecode, an ST 12-1 timecode, is out of range (Clause 8)."
             },
             {
+              "category": "Timing",
+              "code": "ST2067-3:2013:8/TimecodeStartAddressDropped",
+              "defaultSeverity": "error",
+              "description": "TimecodeDropFrame is true, TimecodeRate is 30 and TimecodeStartAddress is frame 00 or 01 of second 00 of a minute not divisible by 10: drop-frame counting leaves those frame numbers out, so no timecode starts there (Clause 8)."
+            },
+            {
+              "category": "Timing",
+              "code": "ST2067-3:2013:8/TimecodeStartAddressDroppedPair",
+              "defaultSeverity": "warn",
+              "description": "TimecodeDropFrame is true, TimecodeRate is 60 and TimecodeStartAddress is frame pair 00 or 01 of second 00 of a minute not divisible by 10: drop-frame counting of frame pairs leaves those numbers out (Clause 8)."
+            },
+            {
               "category": "Reference",
               "code": "ST2067-3:2013:6.12.3/KeyIdMissing",
               "defaultSeverity": "error",
@@ -5730,6 +5742,18 @@
               "code": "ST2067-3:2016:8/TimecodeStartAddressOutOfRange",
               "defaultSeverity": "error",
               "description": "The hours field of TimecodeStartAddress is above 23, or its frames field is not below the number of frame counts per second of the timecode: the starting value of the canonical synthetic timecode, an ST 12-1 timecode, is out of range (Clause 8)."
+            },
+            {
+              "category": "Timing",
+              "code": "ST2067-3:2016:8/TimecodeStartAddressDropped",
+              "defaultSeverity": "error",
+              "description": "TimecodeDropFrame is true, TimecodeRate is 30 and TimecodeStartAddress is frame 00 or 01 of second 00 of a minute not divisible by 10: drop-frame counting leaves those frame numbers out, so no timecode starts there (Clause 8)."
+            },
+            {
+              "category": "Timing",
+              "code": "ST2067-3:2016:8/TimecodeStartAddressDroppedPair",
+              "defaultSeverity": "warn",
+              "description": "TimecodeDropFrame is true, TimecodeRate is 60 and TimecodeStartAddress is frame pair 00 or 01 of second 00 of a minute not divisible by 10: drop-frame counting of frame pairs leaves those numbers out (Clause 8)."
             },
             {
               "category": "Reference",

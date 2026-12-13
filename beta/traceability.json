@@ -1,8 +1,8 @@
 {
   "counts": {
-    "checkedRequirements": 1304,
-    "checkedRequirementsEditionExplicit": 622,
-    "checkedRequirementsWithTests": 1170,
+    "checkedRequirements": 1303,
+    "checkedRequirementsEditionExplicit": 621,
+    "checkedRequirementsWithTests": 1169,
     "rules": 947,
     "rulesNegativeOnly": 0,
     "rulesWithTests": 898,
@@ -5554,14 +5554,21 @@
       "document": "https://pub.smpte.org/doc/st2067-2/20160518-pub/",
       "edition": "2016",
       "editionExplicit": false,
+      "incorporates": "ST 429-8:2007",
       "n": 1,
-      "reason": "the document is checked against the schema, the asset sizes and hashes against the files, and its Signer and Signature as ST 429-8 requires them (reported under ST 429-8); not derived from the ST 429-8:2007 list (leaving out its namespace, §4.1, and SHA-1 hash, §6.3, which this annex replaces): the rows of that list left open ask what its free-text items mean, which the files do not show",
+      "openClauses": [
+        "5.2",
+        "5.5",
+        "5.6",
+        "6.2"
+      ],
+      "reason": "derived from the clauses or the standard it names: those of their requirements that are not checked cannot be checked by software",
       "rules": [
         "ST2067-2:2016:K/SizeMismatch",
         "ST2067-2:2016:K/ChecksumMismatch"
       ],
       "spec": "ST 2067-2",
-      "status": "Not covered",
+      "status": "Not machine-checkable",
       "strength": "shall",
       "summary": "The IMF Packing List is an ST 429-8 Packing List with this annex's changes",
       "testedInEdition": true,
@@ -8816,14 +8823,21 @@
       "document": "https://pub.smpte.org/doc/st2067-2/20200407-pub/",
       "edition": "2020",
       "editionExplicit": false,
+      "incorporates": "ST 429-8:2007",
       "n": 1,
-      "reason": "the document is checked against the schema, the asset sizes and hashes against the files, and its Signer and Signature as ST 429-8 requires them (reported under ST 429-8); not derived from the ST 429-8:2007 list (leaving out its namespace, §4.1, and SHA-1 hash, §6.3, which this annex replaces): the rows of that list left open ask what its free-text items mean, which the files do not show",
+      "openClauses": [
+        "5.2",
+        "5.5",
+        "5.6",
+        "6.2"
+      ],
+      "reason": "derived from the clauses or the standard it names: those of their requirements that are not checked cannot be checked by software",
       "rules": [
         "ST2067-2:2020:J/SizeMismatch",
         "ST2067-2:2020:J/ChecksumMismatch"
       ],
       "spec": "ST 2067-2",
-      "status": "Not covered",
+      "status": "Not machine-checkable",
       "strength": "shall",
       "summary": "The IMF Packing List is an ST 429-8 Packing List with this annex's changes",
       "testedInEdition": true,
@@ -9864,16 +9878,19 @@
       "edition": "2013",
       "editionExplicit": false,
       "n": 4,
-      "reason": "the range is taken from the ST 12-1 timecode of Clause 8; above a TimecodeRate of 60 Clause 8 defines no timecode, so the text sets no range there; the addresses a drop-frame timecode skips are not checked: this edition cites ST 12-1:2008 for the drop-frame counting, whose text was not available, and does not say itself which addresses are skipped",
+      "reason": "the range is taken from the ST 12-1 timecode of Clause 8; above a TimecodeRate of 60 Clause 8 defines no timecode, so the text sets no range there; the addresses a drop-frame timecode skips are taken from ST 12-1:2008 §5.2.2, which this edition cites (frame numbers 00 and 01 are left out at the start of every minute except minutes 00, 10, 20, 30, 40 and 50): an Error at a TimecodeRate of 30, a Warning for the frame pairs of 60, where ST 12-1:2008 says the same counting may be applied",
       "rules": [
-        "ST2067-3:2013:8/TimecodeStartAddressOutOfRange"
+        "ST2067-3:2013:8/TimecodeStartAddressOutOfRange",
+        "ST2067-3:2013:8/TimecodeStartAddressDropped",
+        "ST2067-3:2013:8/TimecodeStartAddressDroppedPair"
       ],
       "spec": "ST 2067-3",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Timecode address: the fourth field is frames",
-      "testedInEdition": true,
+      "testedInEdition": false,
       "tests": [
+        "crates/imferno-core/src/cpl/validate.rs:drop_frame_start_address_is_not_a_skipped_frame",
         "crates/imferno-core/src/cpl/validate.rs:timecode_start_address_fields_are_in_range"
       ]
     },
@@ -10420,7 +10437,7 @@
       "document": "https://pub.smpte.org/doc/st2067-3/20130221-pub/",
       "edition": "2013",
       "n": 1,
-      "reason": "§6.12 leaves the native duration of a Track File to the Track File's specification; none of ST 2067-2, ST 2067-5 and ST 377-1 defines it for an MXF Track File (ST 2067-2 bounds it only for timed text, checked there), so there is no value in the Track File to compare with",
+      "reason": "§4.10 defines the native duration as the total number of Resource Edit Units in the Asset, but §6.11.4 and §6.12 leave the native duration of a Track File to its defining specification, and none of ST 2067-2, ST 2067-5 and ST 377-1 says which value of an MXF Track File it is (the Duration of the File Package essence track, that of the Material Package, or the edit units the index tables count; ST 2067-2 bounds it only for timed text, checked there); imferno has no rule comparing IntrinsicDuration with a value read from the Track File",
       "rules": [],
       "spec": "ST 2067-3",
       "status": "Not covered",
@@ -10433,7 +10450,7 @@
       "document": "https://pub.smpte.org/doc/st2067-3/20130221-pub/",
       "edition": "2013",
       "n": 2,
-      "reason": "§6.12 leaves the native duration of a Track File to the Track File's specification; none of ST 2067-2, ST 2067-5 and ST 377-1 defines it for an MXF Track File (ST 2067-2 bounds it only for timed text, checked there), so there is no value in the Track File to compare with",
+      "reason": "§4.10 defines the native duration as the total number of Resource Edit Units in the Asset, but §6.11.4 and §6.12 leave the native duration of a Track File to its defining specification, and none of ST 2067-2, ST 2067-5 and ST 377-1 says which value of an MXF Track File it is (the Duration of the File Package essence track, that of the Material Package, or the edit units the index tables count; ST 2067-2 bounds it only for timed text, checked there); imferno has no rule comparing IntrinsicDuration with a value read from the Track File",
       "rules": [],
       "spec": "ST 2067-3",
       "status": "Not covered",
@@ -11900,16 +11917,19 @@
       "edition": "2016",
       "editionExplicit": false,
       "n": 4,
-      "reason": "the range is taken from the ST 12-1 timecode of Clause 8; above a TimecodeRate of 60 Clause 8 defines no timecode, so the text sets no range there; the addresses a drop-frame timecode skips are not checked: this edition cites ST 12-1:2008 for the drop-frame counting, whose text was not available, and does not say itself which addresses are skipped",
+      "reason": "the range is taken from the ST 12-1 timecode of Clause 8; above a TimecodeRate of 60 Clause 8 defines no timecode, so the text sets no range there; the addresses a drop-frame timecode skips are taken from ST 12-1:2008 §5.2.2, which this edition cites (frame numbers 00 and 01 are left out at the start of every minute except minutes 00, 10, 20, 30, 40 and 50): an Error at a TimecodeRate of 30, a Warning for the frame pairs of 60, where ST 12-1:2008 says the same counting may be applied",
       "rules": [
-        "ST2067-3:2016:8/TimecodeStartAddressOutOfRange"
+        "ST2067-3:2016:8/TimecodeStartAddressOutOfRange",
+        "ST2067-3:2016:8/TimecodeStartAddressDropped",
+        "ST2067-3:2016:8/TimecodeStartAddressDroppedPair"
       ],
       "spec": "ST 2067-3",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Timecode address: the fourth field is frames",
-      "testedInEdition": true,
+      "testedInEdition": false,
       "tests": [
+        "crates/imferno-core/src/cpl/validate.rs:drop_frame_start_address_is_not_a_skipped_frame",
         "crates/imferno-core/src/cpl/validate.rs:timecode_start_address_fields_are_in_range"
       ]
     },
@@ -12457,7 +12477,7 @@
       "document": "https://pub.smpte.org/doc/st2067-3/20160518-pub/",
       "edition": "2016",
       "n": 1,
-      "reason": "§6.12 leaves the native duration of a Track File to the Track File's specification; none of ST 2067-2, ST 2067-5 and ST 377-1 defines it for an MXF Track File (ST 2067-2 bounds it only for timed text, checked there), so there is no value in the Track File to compare with",
+      "reason": "§4.10 defines the native duration as the total number of Resource Edit Units in the Asset, but §6.11.4 and §6.12 leave the native duration of a Track File to its defining specification, and none of ST 2067-2, ST 2067-5 and ST 377-1 says which value of an MXF Track File it is (the Duration of the File Package essence track, that of the Material Package, or the edit units the index tables count; ST 2067-2 bounds it only for timed text, checked there); imferno has no rule comparing IntrinsicDuration with a value read from the Track File",
       "rules": [],
       "spec": "ST 2067-3",
       "status": "Not covered",
@@ -12470,7 +12490,7 @@
       "document": "https://pub.smpte.org/doc/st2067-3/20160518-pub/",
       "edition": "2016",
       "n": 2,
-      "reason": "§6.12 leaves the native duration of a Track File to the Track File's specification; none of ST 2067-2, ST 2067-5 and ST 377-1 defines it for an MXF Track File (ST 2067-2 bounds it only for timed text, checked there), so there is no value in the Track File to compare with",
+      "reason": "§4.10 defines the native duration as the total number of Resource Edit Units in the Asset, but §6.11.4 and §6.12 leave the native duration of a Track File to its defining specification, and none of ST 2067-2, ST 2067-5 and ST 377-1 says which value of an MXF Track File it is (the Duration of the File Package essence track, that of the Material Package, or the edit units the index tables count; ST 2067-2 bounds it only for timed text, checked there); imferno has no rule comparing IntrinsicDuration with a value read from the Track File",
       "rules": [],
       "spec": "ST 2067-3",
       "status": "Not covered",
@@ -14543,7 +14563,7 @@
       "document": "https://pub.smpte.org/doc/st2067-3/20200407-pub/",
       "edition": "2020",
       "n": 1,
-      "reason": "§6.12 leaves the native duration of a Track File to the Track File's specification; none of ST 2067-2, ST 2067-5 and ST 377-1 defines it for an MXF Track File (ST 2067-2 bounds it only for timed text, checked there), so there is no value in the Track File to compare with",
+      "reason": "§4.10 defines the native duration as the total number of Resource Edit Units in the Asset, but §6.11.4 and §6.12 leave the native duration of a Track File to its defining specification, and none of ST 2067-2, ST 2067-5 and ST 377-1 says which value of an MXF Track File it is (the Duration of the File Package essence track, that of the Material Package, or the edit units the index tables count; ST 2067-2 bounds it only for timed text, checked there); imferno has no rule comparing IntrinsicDuration with a value read from the Track File",
       "rules": [],
       "spec": "ST 2067-3",
       "status": "Not covered",
@@ -14556,7 +14576,7 @@
       "document": "https://pub.smpte.org/doc/st2067-3/20200407-pub/",
       "edition": "2020",
       "n": 2,
-      "reason": "§6.12 leaves the native duration of a Track File to the Track File's specification; none of ST 2067-2, ST 2067-5 and ST 377-1 defines it for an MXF Track File (ST 2067-2 bounds it only for timed text, checked there), so there is no value in the Track File to compare with",
+      "reason": "§4.10 defines the native duration as the total number of Resource Edit Units in the Asset, but §6.11.4 and §6.12 leave the native duration of a Track File to its defining specification, and none of ST 2067-2, ST 2067-5 and ST 377-1 says which value of an MXF Track File it is (the Duration of the File Package essence track, that of the Material Package, or the edit units the index tables count; ST 2067-2 bounds it only for timed text, checked there); imferno has no rule comparing IntrinsicDuration with a value read from the Track File",
       "rules": [],
       "spec": "ST 2067-3",
       "status": "Not covered",
@@ -18235,11 +18255,12 @@
       "edition": "2020",
       "editionExplicit": true,
       "n": 16,
+      "reason": "checked for clip-wrapped PCM audio (the Broadcast Wave and AES3 mappings); other clip-wrapped sound essence is not compared with the audio sampling rate: applications may set its edit rate otherwise (ST 2067-203 does for MGA S-ADM), and imferno does not tell which essence no application covers",
       "rules": [
         "ST2067-5:2020:5.3/TrackEditRate"
       ],
       "spec": "ST 2067-5",
-      "status": "Covered",
+      "status": "Not covered",
       "strength": "shall",
       "summary": "Table 9: clip-wrapped audio has the audio sampling rate as edit rate, unless an application says otherwise",
       "testedInEdition": true,
@@ -43573,7 +43594,7 @@
       "edition": "2013",
       "editionExplicit": true,
       "n": 1,
-      "reason": "checked on the MCA labels of Wave PCM Audio Track Files: a UL with this standard's bytes 1 to 12 must name an entry of its table, with the reserved bytes zero; the labels of ADM Audio Track Files (ST 2067-204) are not read, and byte 8 (the registry version) is not compared",
+      "reason": "checked on the MCA labels of Wave PCM Audio Track Files: a UL with this standard's bytes 1 to 12 must name an entry of its table, with the reserved bytes zero; the labels of ADM Audio Track Files (ST 2067-204) are not read, and byte 8 is not compared: the tables give it as the registry version at the point the label was registered, the ST 298 version byte, which says when a label entered the register and not which label it is, so labels are matched with byte 8 masked and a UL with another version byte names the same entry",
       "rules": [
         "ST2067-2/MCALabelNotPerTable8"
       ],
@@ -43605,7 +43626,7 @@
       "edition": "2013",
       "editionExplicit": true,
       "n": 2,
-      "reason": "checked on the MCA labels of Wave PCM Audio Track Files: a UL with this standard's bytes 1 to 12 must name an entry of its table, with the reserved bytes zero; the labels of ADM Audio Track Files (ST 2067-204) are not read, and byte 8 (the registry version) is not compared",
+      "reason": "checked on the MCA labels of Wave PCM Audio Track Files: a UL with this standard's bytes 1 to 12 must name an entry of its table, with the reserved bytes zero; the labels of ADM Audio Track Files (ST 2067-204) are not read, and byte 8 is not compared: the tables give it as the registry version at the point the label was registered, the ST 298 version byte, which says when a label entered the register and not which label it is, so labels are matched with byte 8 masked and a UL with another version byte names the same entry",
       "rules": [
         "ST2067-2/MCALabelNotPerTable8"
       ],
@@ -43637,7 +43658,7 @@
       "edition": "2013",
       "editionExplicit": true,
       "n": 2,
-      "reason": "checked on the MCA labels of Wave PCM Audio Track Files: a UL with this standard's bytes 1 to 12 must name an entry of its table, with the reserved bytes zero; the labels of ADM Audio Track Files (ST 2067-204) are not read, and byte 8 (the registry version) is not compared",
+      "reason": "checked on the MCA labels of Wave PCM Audio Track Files: a UL with this standard's bytes 1 to 12 must name an entry of its table, with the reserved bytes zero; the labels of ADM Audio Track Files (ST 2067-204) are not read, and byte 8 is not compared: the tables give it as the registry version at the point the label was registered, the ST 298 version byte, which says when a label entered the register and not which label it is, so labels are matched with byte 8 masked and a UL with another version byte names the same entry",
       "rules": [
         "ST2067-2/MCALabelNotPerTable8"
       ],
@@ -105398,9 +105419,7 @@
     },
     {
       "id": "ST2067-3/TimecodeStartAddressDroppedPair",
-      "negativeTests": [
-        "crates/imferno-core/src/cpl/validate.rs:drop_frame_start_address_is_not_a_skipped_frame"
-      ],
+      "negativeTests": [],
       "tests": [
         "crates/imferno-core/src/cpl/validate.rs:drop_frame_start_address_is_not_a_skipped_frame"
       ]

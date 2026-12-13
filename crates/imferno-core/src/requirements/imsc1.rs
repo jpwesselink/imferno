@@ -252,7 +252,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     na(&["7.3", "8.3"], Shall, "Processors render the code points of the reference fonts with fonts of the same metrics", READERS),
     na(&["7.4", "8.4.1"], Shall, "The initial value of tts:color is white", DEF),
     part(&["7.4", ""], Shall, "Every region has a tts:extent, in px or percentages", TEXT_PROFILE, &["RegionExtent", "CellUnitsOutsideLinePadding"]),
-    part(&["", "8.4.2"], Shall, "Every region has a tts:extent, in px, percentages or root container units", TEXT_PROFILE, &["RegionExtent", "CellUnitsOutsideLinePadding"]),
+    part(&["", "8.4.2"], Shall, "Every region has a tts:extent, in px, percentages or root container units", TEXT_PROFILE, &["RegionExtent", "RegionExtentFromStyle", "CellUnitsOutsideLinePadding"]),
     na(&["7.4", "8.4.3"], Shall, "The default font family is used as monospaceSerif", READERS),
     na(&["7.4", "6"], Shall, "Text Profile processors implement #lineBreak-uax14", READERS),
     part(&["7.4", ""], ShouldNot, "tts:lineHeight is not set to normal", TEXT_PROFILE, &["LineHeightNormal"]),

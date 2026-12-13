@@ -2343,6 +2343,8 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     on(APP2_2016, "IMSC1:1.0:7.4/RegionExtent", E, &[("trackfile/timed-text/essence", "replace:</head>=><layout><region xml:id=\"r1\"/></layout></head>")]),
     // A region without tts:extent (auto, the whole root container).
     m("IMSC1:1.1:8.4.2/RegionExtent", E, &[("trackfile/timed-text/essence", "replace:</head>=><layout><region xml:id=\"r1\"/></layout></head>")]),
+    // A region whose tts:extent comes only from a nested style.
+    m("IMSC1:1.1:8.4.2/RegionExtentFromStyle", W, &[("trackfile/timed-text/essence", "replace:</head>=><layout><region xml:id=\"r1\"><style tts:extent=\"80% 10%\"/></region></layout></head>")]),
     // A background image in a Text Profile document.
     on(APP2_2016, "IMSC1:1.0:7.4/TextProfileImage", E, &[("trackfile/timed-text/essence", "replace:<p begin==><p xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" smpte:backgroundImage=\"#i1\" begin=")]),
     // A background image in a Text Profile document.

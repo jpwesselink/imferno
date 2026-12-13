@@ -167,19 +167,29 @@ Timed Text Track File gets, with the same rule codes, under the ST 2067-2
 edition that cites its IMSC version: IMSC 1.0 (2016, TTML1 Second Edition
 validity) or IMSC 1.1 (2020, TTML2 validity).
 
-The version and profile are `--imsc` and `--imsc-profile`. Without them they are
-read from the document's own signalling, with the designators of each
+The version and profile are `--imsc` and `--imsc-profile`. Without them
+they are read from the document's own signalling, with the designators of each
 version: `ttp:contentProfiles` (IMSC 1.1), `ttp:profile` on `tt`, a
 `ttp:profile` element or `ebuttm:conformsToStandard`. A 1.1 designator
-anywhere makes it 1.1, and so does any IMSC designator in
-`ttp:contentProfiles`, a 1.0 one included, since that attribute is TTML2.
-IMSC 1.0 designators alone make it 1.0; an IMSC 1.1 document may carry them
-too, and `--imsc 1.1` checks it as IMSC 1.1. Under IMSC 1.1, when no 1.1
-designator names the profile, a 1.0 one does: the IMSC 1.1 Text and Image
-Profiles include those of IMSC 1.0. When the version is not known only
-well-formedness is checked; when the profile is not known the checks that
-depend on it do not run. An `IMFERNO:Mxf/TimedTextDocumentNotChecked` info
-notice says which.
+anywhere makes it IMSC 1.1, and so does any IMSC designator in
+`ttp:contentProfiles`. When only IMSC 1.0 designators are named, it depends
+on where:
+
+- An `ebuttm:conformsToStandard` element claims the document conforms to the
+  profile it names (IMSC 1.0 §6.9), so the document is checked as IMSC 1.0.
+  The claim wins over a 1.0 `ttp:profile` next to it.
+- A `ttp:profile` (attribute or element) names the profile a processor
+  needs, not what the document conforms to (TTML2 §6.2.7), and the IMSC 1.1
+  Text and Image Profiles include those of IMSC 1.0 (IMSC 1.1 Annex I.6). So
+  with 1.0 designators only in `ttp:profile` the document is checked as IMSC
+  1.1, and an `IMFERNO:Mxf/TimedTextImscVersionAssumed` info notice says so;
+  `--imsc 1.0` checks it as IMSC 1.0.
+
+Under IMSC 1.1, when no 1.1 designator names the profile, a 1.0 one does. A
+document that names no IMSC designator has no known version. When the
+version is not known only well-formedness is checked; when the profile is
+not known the checks that depend on it do not run. An
+`IMFERNO:Mxf/TimedTextDocumentNotChecked` info notice says which.
 
 The images it references (`smpte:backgroundImage`, `image@src`) are read as
 paths relative to the document's folder, and checked as the Ancillary

@@ -2066,6 +2066,7 @@ severity is the default of that edition.
 | [`IMSC1:1.1:8.4.4/FontFamilyWhiteSpace`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:8.4.4/FontFamilyWhiteSpace) | warning |  |
 | [`IMSC1:1.0:7.4/RegionExtent`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.0:7.4/RegionExtent) | error |  |
 | [`IMSC1:1.1:8.4.2/RegionExtent`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:8.4.2/RegionExtent) | error |  |
+| [`IMSC1:1.1:8.4.2/RegionExtentFromStyle`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:8.4.2/RegionExtentFromStyle) | warning |  |
 | [`IMSC1:1.0:8.4/ImageProfileRegionExtent`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.0:8.4/ImageProfileRegionExtent) | error |  |
 | [`IMSC1:1.1:9.4.2/ImageProfileRegionExtent`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.1:9.4.2/ImageProfileRegionExtent) | error |  |
 | [`IMSC1:1.0:7.4/TextProfileImage`](/imferno/beta/reference/requirements/w3c-imsc1#IMSC1:1.0:7.4/TextProfileImage) | error |  |
@@ -2237,6 +2238,7 @@ severity is the default of that edition.
 | [`IMFERNO:Mxf/TimedTextDocumentNotChecked`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:Mxf/TimedTextDocumentNotChecked) | info |  |
 | [`IMFERNO:Mxf/TimedTextImageNotRead`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:Mxf/TimedTextImageNotRead) | info |  |
 | [`IMFERNO:Mxf/TimedTextImageMissing`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:Mxf/TimedTextImageMissing) | warning |  |
+| [`IMFERNO:Mxf/TimedTextImscVersionAssumed`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:Mxf/TimedTextImscVersionAssumed) | info |  |
 | [`IMFERNO:Mxf/EssenceContainersDetected`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:Mxf/EssenceContainersDetected) | info |  |
 | [`IMFERNO:General/IoError`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:General/IoError) | error |  |
 | [`IMFERNO:Package/UnreferencedAsset`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:Package/UnreferencedAsset) | info |  |

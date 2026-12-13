@@ -6,12 +6,12 @@
 <script src="/imferno/beta/version-switcher.js" defer><link rel="alternate" type="text/markdown" href="/imferno/beta/reference/cli.md"><link rel="describedby" href="/imferno/beta/llms.txt">
   <script>{;const saved = localStorage.getItem('rspress-theme-appearance');const preferDark = window.matchMedia('(prefers-color-scheme: dark)').matches;const defaultTheme = 'auto';const theme = saved === 'light' || saved === 'dark' || saved === 'auto' ? saved : defaultTheme;const isDark = theme === 'auto' ? preferDark : theme === 'dark';document.documentElement.classList.toggle('dark', isDark);document.documentElement.classList.toggle('rp-dark', isDark);document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';}</script>
 <link href="/imferno/beta/static/css/styles.3bf2378b43.css" rel="stylesheet">
-<link rel="preload" href="/imferno/beta/static/js/async/route-31f8541a03fe.8f3178addf.js" as="script">
+<link rel="preload" href="/imferno/beta/static/js/async/route-31f8541a03fe.b9c7b4f9b3.js" as="script">
 <script defer src="/imferno/beta/static/js/styles.2e73e24aad.js"></script>
 <script defer src="/imferno/beta/static/js/lib-react.0783d5eefa.js"></script>
 <script defer src="/imferno/beta/static/js/lib-router.1ff47ac47a.js"></script>
 <script defer src="/imferno/beta/static/js/w.f9bc705a15.js"></script>
-<script defer src="/imferno/beta/static/js/index.64ffcf1006.js"></script>
+<script defer src="/imferno/beta/static/js/index.fb7fc1f07d.js"></script>
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="generator" content="Rspress v2.2.0">
 <link rel="sitemap" type="application/xml" href="/imferno/beta/sitemap.xml">
@@ -135,19 +135,29 @@ package; <code>--format json</code> adds <code>&quot;document&quot;: { &quot;kin
 Timed Text Track File gets, with the same rule codes, under the ST 2067-2
 edition that cites its IMSC version: IMSC 1.0 (2016, TTML1 Second Edition
 validity) or IMSC 1.1 (2020, TTML2 validity).</p>
-<p>The version and profile are <code>--imsc</code> and <code>--imsc-profile</code>. Without them they are
-read from the document&#x27;s own signalling, with the designators of each
+<p>The version and profile are <code>--imsc</code> and <code>--imsc-profile</code>. Without them
+they are read from the document&#x27;s own signalling, with the designators of each
 version: <code>ttp:contentProfiles</code> (IMSC 1.1), <code>ttp:profile</code> on <code>tt</code>, a
 <code>ttp:profile</code> element or <code>ebuttm:conformsToStandard</code>. A 1.1 designator
-anywhere makes it 1.1, and so does any IMSC designator in
-<code>ttp:contentProfiles</code>, a 1.0 one included, since that attribute is TTML2.
-IMSC 1.0 designators alone make it 1.0; an IMSC 1.1 document may carry them
-too, and <code>--imsc 1.1</code> checks it as IMSC 1.1. Under IMSC 1.1, when no 1.1
-designator names the profile, a 1.0 one does: the IMSC 1.1 Text and Image
-Profiles include those of IMSC 1.0. When the version is not known only
-well-formedness is checked; when the profile is not known the checks that
-depend on it do not run. An <code>IMFERNO:Mxf/TimedTextDocumentNotChecked</code> info
-notice says which.</p>
+anywhere makes it IMSC 1.1, and so does any IMSC designator in
+<code>ttp:contentProfiles</code>. When only IMSC 1.0 designators are named, it depends
+on where:</p>
+<ul>
+<li>An <code>ebuttm:conformsToStandard</code> element claims the document conforms to the
+profile it names (IMSC 1.0 §6.9), so the document is checked as IMSC 1.0.
+The claim wins over a 1.0 <code>ttp:profile</code> next to it.</li>
+<li>A <code>ttp:profile</code> (attribute or element) names the profile a processor
+needs, not what the document conforms to (TTML2 §6.2.7), and the IMSC 1.1
+Text and Image Profiles include those of IMSC 1.0 (IMSC 1.1 Annex I.6). So
+with 1.0 designators only in <code>ttp:profile</code> the document is checked as IMSC
+1.1, and an <code>IMFERNO:Mxf/TimedTextImscVersionAssumed</code> info notice says so;
+<code>--imsc 1.0</code> checks it as IMSC 1.0.</li>
+</ul>
+<p>Under IMSC 1.1, when no 1.1 designator names the profile, a 1.0 one does. A
+document that names no IMSC designator has no known version. When the
+version is not known only well-formedness is checked; when the profile is
+not known the checks that depend on it do not run. An
+<code>IMFERNO:Mxf/TimedTextDocumentNotChecked</code> info notice says which.</p>
 <p>The images it references (<code>smpte:backgroundImage</code>, <code>image@src</code>) are read as
 paths relative to the document&#x27;s folder, and checked as the Ancillary
 Resources of a Track File are (PNG, square pixels, size). A relative path

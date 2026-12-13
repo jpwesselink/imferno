@@ -11382,7 +11382,7 @@
               "category": "Subtitle",
               "code": "IMSC1:1.0:7.4/RegionExtent",
               "defaultSeverity": "error",
-              "description": "In the Text Profile, each region element carries its own tts:extent, in px or % (IMSC 1.0 §7.4), and under IMSC 1.1 also in rw or rh (§8.4.2)."
+              "description": "In the Text Profile, each region element carries its own tts:extent, in px or % (IMSC 1.0 §7.4), and under IMSC 1.1 also in rw or rh (§8.4.2). Under IMSC 1.1 an extent that reaches the region through a referenced or nested style, or from an initial element, is reported by RegionExtentFromStyle instead."
             },
             {
               "category": "Subtitle",
@@ -11699,7 +11699,13 @@
               "category": "Subtitle",
               "code": "IMSC1:1.1:8.4.2/RegionExtent",
               "defaultSeverity": "error",
-              "description": "In the Text Profile, each region element carries its own tts:extent, in px or % (IMSC 1.0 §7.4), and under IMSC 1.1 also in rw or rh (§8.4.2)."
+              "description": "In the Text Profile, each region element carries its own tts:extent, in px or % (IMSC 1.0 §7.4), and under IMSC 1.1 also in rw or rh (§8.4.2). Under IMSC 1.1 an extent that reaches the region through a referenced or nested style, or from an initial element, is reported by RegionExtentFromStyle instead."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMSC1:1.1:8.4.2/RegionExtentFromStyle",
+              "defaultSeverity": "warn",
+              "description": "In the IMSC 1.1 Text Profile, a region gets its tts:extent only through a referenced or nested style, or from an initial element, not from an attribute on the region element, as the text of §8.4.2 asks. IMSC 1.2 allows any way of associating the style (Annex L.2.2)."
             },
             {
               "category": "Subtitle",
@@ -12515,6 +12521,12 @@
               "code": "IMFERNO:Mxf/TimedTextImageMissing",
               "defaultSeverity": "warn",
               "description": "A timed text document validated on its own (not in a Timed Text Track File) references an image (smpte:backgroundImage, or the src of an image element) by a relative path, and there is no file at that path in the document's folder (or what is there is no file; with images given in memory, none of that name was given). The checks of that image did not run. In a Track File the images are Ancillary Resources, and ST 2067-2 TimedTextImageResourceMissing reports one that is not carried. The images may be delivered apart from the document, so this is a Warning, not an Error. The report is not fully validated (is_fully_validated = false)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "IMFERNO:Mxf/TimedTextImscVersionAssumed",
+              "defaultSeverity": "info",
+              "description": "A timed text document validated on its own (not in a Timed Text Track File), with no IMSC version given (--imsc), names only IMSC 1.0 profile designators, all in ttp:profile (on tt or as a ttp:profile element), and was checked as IMSC 1.1. A ttp:profile names the profile a processor needs to present the document, not a claim of what the document conforms to (TTML2 §6.2.7), and the IMSC 1.1 Text and Image Profiles include those of IMSC 1.0 (IMSC 1.1 Annex I.6), so an IMSC 1.1 processor presents the document, and a TTML2 document may name the IMSC 1.0 processor profile. The IMSC 1.0 designator still names the profile (Text or Image). An IMSC 1.0 designator in ebuttm:conformsToStandard is a claim of conformance (IMSC 1.0 §6.9), so such a document is checked as IMSC 1.0 and this notice is not given. Give --imsc 1.0 to check the document as IMSC 1.0."
             },
             {
               "category": "Container",

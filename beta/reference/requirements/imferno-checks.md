@@ -11,7 +11,7 @@ lists every code of every standard.
 
 ## imferno engine
 
-Test packages: 0 of 49 rules have a test package (counted per edition).
+Test packages: 0 of 50 rules have a test package (counted per edition).
 
 | Rule | Severity | Reports | Requirements | Test package |
 | --- | --- | --- | --- | --- |
@@ -48,6 +48,7 @@ Test packages: 0 of 49 rules have a test package (counted per edition).
 | `IMFERNO:Mxf/TimedTextDocumentNotChecked` | info |  |  | — |
 | `IMFERNO:Mxf/TimedTextImageNotRead` | info |  |  | — |
 | `IMFERNO:Mxf/TimedTextImageMissing` | warning |  |  | — |
+| `IMFERNO:Mxf/TimedTextImscVersionAssumed` | info |  |  | — |
 | `IMFERNO:Mxf/EssenceContainersDetected` | info |  |  | — |
 | `IMFERNO:General/IoError` | error |  |  | — |
 | `IMFERNO:Package/UnreferencedAsset` | info |  |  | — |

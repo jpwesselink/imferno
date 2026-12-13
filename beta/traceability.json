@@ -3,11 +3,11 @@
     "checkedRequirements": 1303,
     "checkedRequirementsEditionExplicit": 621,
     "checkedRequirementsWithTests": 1169,
-    "rules": 947,
+    "rules": 949,
     "rulesNegativeOnly": 0,
-    "rulesWithTests": 898,
+    "rulesWithTests": 900,
     "rulesWithoutTests": 49,
-    "testFunctions": 2341
+    "testFunctions": 2343
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -52567,7 +52567,7 @@
       "summary": "A document is a conforming TTML1 Document Instance: a valid abstract document instance of TTML Content (TTML1 §3.1, §4)",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/ttml_standalone.rs:version_from_1_0_designators_names_imsc_1_1",
+        "crates/imferno-core/src/mxf/ttml_standalone.rs:imsc_1_0_designators_alone_are_checked_as_imsc_1_1",
         "crates/imferno-core/src/mxf/ttml_valid.rs:a_reader_limit_is_a_notice_not_a_finding",
         "crates/imferno-core/src/mxf/ttml_valid.rs:attributes_an_element_does_not_define_are_a_warning_under_ttml1_only",
         "crates/imferno-core/src/mxf/ttml_valid.rs:content_models",
@@ -53730,7 +53730,8 @@
       "summary": "Every region has a tts:extent, in px or percentages",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition",
+        "crates/imferno-core/src/mxf/ttml.rs:region_extent_through_styles"
       ]
     },
     {
@@ -55289,6 +55290,7 @@
       "summary": "A document is a conforming TTML2 Document Instance: a valid abstract document instance of the TTML Content Document Type (TTML2 §3.1, §4)",
       "testedInEdition": false,
       "tests": [
+        "crates/imferno-core/src/mxf/ttml_standalone.rs:imsc_1_0_designators_alone_are_checked_as_imsc_1_1",
         "crates/imferno-core/src/mxf/ttml_valid.rs:attributes_an_element_does_not_define_are_a_warning_under_ttml1_only",
         "crates/imferno-core/src/mxf/ttml_valid.rs:ids_and_references",
         "crates/imferno-core/src/mxf/ttml_valid.rs:namespaces",
@@ -57425,6 +57427,7 @@
       "reason": "checked when the Timed Text Descriptor names the Text Profile designator; the document's own profile signalling does not choose the profile",
       "rules": [
         "IMSC1:1.1:8.4.2/RegionExtent",
+        "IMSC1:1.1:8.4.2/RegionExtentFromStyle",
         "IMSC1:1.1:7.12.8/CellUnitsOutsideLinePadding"
       ],
       "spec": "IMSC1",
@@ -57434,7 +57437,8 @@
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/mxf/ttml.rs:attribute_findings_are_bounded_and_not_reported_twice",
-        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition",
+        "crates/imferno-core/src/mxf/ttml.rs:region_extent_through_styles"
       ]
     },
     {
@@ -57789,7 +57793,8 @@
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/mxf/ttml.rs:attribute_findings_are_bounded_and_not_reported_twice",
-        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition",
+        "crates/imferno-core/src/mxf/ttml.rs:region_extent_through_styles"
       ]
     },
     {
@@ -108737,14 +108742,23 @@
       "negativeTests": [],
       "tests": [
         "crates/imferno-core/src/mxf/ttml.rs:attribute_findings_are_bounded_and_not_reported_twice",
-        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition",
+        "crates/imferno-core/src/mxf/ttml.rs:region_extent_through_styles"
+      ]
+    },
+    {
+      "id": "IMSC1/RegionExtentFromStyle",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:region_extent_through_styles"
       ]
     },
     {
       "id": "IMSC1/ImageProfileRegionExtent",
       "negativeTests": [],
       "tests": [
-        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition"
+        "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition",
+        "crates/imferno-core/src/mxf/ttml.rs:region_extent_through_styles"
       ]
     },
     {
@@ -109038,7 +109052,7 @@
       "id": "IMSC1/TtmlAttributeValueInvalid",
       "negativeTests": [],
       "tests": [
-        "crates/imferno-core/src/mxf/ttml_standalone.rs:version_from_1_0_designators_names_imsc_1_1",
+        "crates/imferno-core/src/mxf/ttml_standalone.rs:imsc_1_0_designators_alone_are_checked_as_imsc_1_1",
         "crates/imferno-core/src/mxf/ttml_valid.rs:attributes_an_element_does_not_define_are_a_warning_under_ttml1_only",
         "crates/imferno-core/src/mxf/ttml_valid.rs:ttml_1_0_differs_from_ttml1",
         "crates/imferno-core/src/mxf/ttml_valid.rs:ttml_1_0_white_space_between_tokens"
@@ -109621,6 +109635,20 @@
       "tests": [
         "crates/imferno-core/src/mxf/ttml_standalone.rs:images_read_from_memory",
         "crates/imferno/tests/cli_timed_text.rs:image_profile_reads_relative_pngs"
+      ]
+    },
+    {
+      "id": "IMFERNO/TimedTextImscVersionAssumed",
+      "negativeTests": [
+        "crates/imferno-core/src/mxf/ttml_standalone.rs:imsc_1_0_designators_alone_are_checked_as_imsc_1_1",
+        "crates/imferno/tests/cli_timed_text.rs:imsc_1_1_takes_the_profile_from_1_0_designators"
+      ],
+      "tests": [
+        "crates/corpus-tests/tests/timed_text_standalone.rs:standalone_findings_equal_the_track_file_findings",
+        "crates/corpus-tests/tests/timed_text_standalone.rs:standalone_findings_equal_the_track_file_findings_imsc_1_0",
+        "crates/imferno-core/src/mxf/ttml_standalone.rs:imsc_1_0_designators_alone_are_checked_as_imsc_1_1",
+        "crates/imferno-core/src/mxf/ttml_standalone.rs:imsc_1_0_designators_by_where_they_are",
+        "crates/imferno/tests/cli_timed_text.rs:imsc_1_1_takes_the_profile_from_1_0_designators"
       ]
     },
     {

@@ -6,12 +6,12 @@
 <script src="/imferno/beta/version-switcher.js" defer><link rel="alternate" type="text/markdown" href="/imferno/beta/reference/node.md"><link rel="describedby" href="/imferno/beta/llms.txt">
   <script>{;const saved = localStorage.getItem('rspress-theme-appearance');const preferDark = window.matchMedia('(prefers-color-scheme: dark)').matches;const defaultTheme = 'auto';const theme = saved === 'light' || saved === 'dark' || saved === 'auto' ? saved : defaultTheme;const isDark = theme === 'auto' ? preferDark : theme === 'dark';document.documentElement.classList.toggle('dark', isDark);document.documentElement.classList.toggle('rp-dark', isDark);document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';}</script>
 <link href="/imferno/beta/static/css/styles.3bf2378b43.css" rel="stylesheet">
-<link rel="preload" href="/imferno/beta/static/js/async/route-73301319d503.a4262c1adc.js" as="script">
+<link rel="preload" href="/imferno/beta/static/js/async/route-73301319d503.8709bf5a63.js" as="script">
 <script defer src="/imferno/beta/static/js/styles.2e73e24aad.js"></script>
 <script defer src="/imferno/beta/static/js/lib-react.0783d5eefa.js"></script>
 <script defer src="/imferno/beta/static/js/lib-router.1ff47ac47a.js"></script>
 <script defer src="/imferno/beta/static/js/w.f9bc705a15.js"></script>
-<script defer src="/imferno/beta/static/js/index.64ffcf1006.js"></script>
+<script defer src="/imferno/beta/static/js/index.fb7fc1f07d.js"></script>
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="generator" content="Rspress v2.2.0">
 <link rel="sitemap" type="application/xml" href="/imferno/beta/sitemap.xml">
@@ -168,7 +168,12 @@ rule codes, under the ST 2067-2 edition that cites its IMSC version.</p>
 <p>Given <code>{ path }</code>, the images it references are read from the document&#x27;s
 folder, never outside it; given its text, they are not checked. Without
 <code>imsc</code> and <code>imscProfile</code> the document&#x27;s own profile signalling is read; when
-it names no version, only well-formedness is checked. <code>validateDocument</code>
+it names no version, only well-formedness is checked. A document whose only
+IMSC designators are 1.0 ones in <code>ttp:profile</code> (a processor profile) is
+checked as IMSC 1.1, which includes IMSC 1.0, with a
+<code>TimedTextImscVersionAssumed</code> info notice; <code>imsc: &quot;1.0&quot;</code> checks it as IMSC
+1.0. A 1.0 designator in <code>ebuttm:conformsToStandard</code> claims conformance, so
+that document is checked as IMSC 1.0. <code>validateDocument</code>
 validates a timed text document the same way. <code>imsc</code> or <code>imscProfile</code> with a
 document that is not timed text throws, as <code>--imsc</code> does in the CLI.</p>
 <h2 class="rp-toc-include" id="parsepackage--parsepackagefrompath"><a href="#parsepackage--parsepackagefrompath" class="rp-header-anchor rp-link" aria-hidden="true" tabindex="-1">#</a><code>parsePackage</code> / <code>parsePackageFromPath</code></h2>

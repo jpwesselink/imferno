@@ -38,7 +38,7 @@ Tests: 17 of 17 requirements checked by rules have a test that asserts each of t
 | 4 #1
 shall |  | Not covered |  |
 | 4 #2
-shall |  | Not covered | Tests: [4 tests, not for every rule](#tests-per-rule) |
+shall |  | Not covered | Tests: [5 tests, not for every rule](#tests-per-rule) |
 | 6 #1
 shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #2
@@ -234,7 +234,7 @@ should |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 8.2 #1
 should |  | Not covered |  |
 | 8.4.2 #1
-shall |  | Not covered | Tests: [2 tests](#tests-per-rule) |
+shall |  | Not covered | Tests: [3 tests](#tests-per-rule) |
 | 8.4.4 #1
 should not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 8.4.5 #1
@@ -262,7 +262,7 @@ shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 9.4.1 #1
 shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 9.4.2 #1
-shall |  | Not covered | Tests: [2 tests](#tests-per-rule) |
+shall |  | Not covered | Tests: [3 tests](#tests-per-rule) |
 | 9.4.3 #1
 shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 9.4.4 #1
@@ -405,7 +405,7 @@ shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 7.4 #3
 shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 7.4 #5
-shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
+shall |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 7.4 #8
 should not |  | Not covered | Tests: [3 tests](#tests-per-rule) |
 | 7.4 #9
@@ -544,7 +544,7 @@ package with exactly that fault (see
 suspected to be wrong. [Rule Codes](/imferno/beta/reference/codes.md) lists every code of
 every standard.
 
-Test packages: 99 of 99 rules have a test package (counted per edition).
+Test packages: 100 of 100 rules have a test package (counted per edition).
 
 ### [#](#1.1-rules)1.1 rules
 
@@ -570,6 +570,7 @@ Test packages: 99 of 99 rules have a test package (counted per edition).
 | `IMSC1:1.1:8.4.11/TextShadowTooMany` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-1/text-shadow-too-many`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-1/text-shadow-too-many.toml) |
 | `IMSC1:1.1:8.4.4/FontFamilyWhiteSpace` ✓ | warning | Interpretation: |  | [`mutations/imsc1-1-1/font-family-white-space`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-1/font-family-white-space.toml) |
 | `IMSC1:1.1:8.4.2/RegionExtent` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-1/region-extent`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-1/region-extent.toml) |
+| `IMSC1:1.1:8.4.2/RegionExtentFromStyle` ✓ | warning | Interpretation: |  | [`mutations/imsc1-1-1/region-extent-from-style`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-1/region-extent-from-style.toml) |
 | `IMSC1:1.1:9.4.2/ImageProfileRegionExtent` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-1/image-profile-region-extent`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-1/image-profile-region-extent.toml) |
 | `IMSC1:1.1:6/TextProfileImage` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-1/text-profile-image`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-1/text-profile-image.toml) |
 | `IMSC1:1.1:6/AnamorphicFontSize` ✓ | error | Interpretation: |  | [`mutations/imsc1-1-1/anamorphic-font-size`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/imsc1-1-1/anamorphic-font-size.toml) |
@@ -792,9 +793,10 @@ edition a test names is in [traceability.json](../../traceability.json).
 
 `crates/imferno-core/src/mxf/ttml.rs:intermediate_synchronic_documents`
 
-[`IMSC1/ImageProfileRegionExtent`](#IMSC1/ImageProfileRegionExtent): 1 test
+[`IMSC1/ImageProfileRegionExtent`](#IMSC1/ImageProfileRegionExtent): 2 tests
 
 `crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition`
+`crates/imferno-core/src/mxf/ttml.rs:region_extent_through_styles`
 
 [`IMSC1/LineHeightNormal`](#IMSC1/LineHeightNormal): 3 tests
 
@@ -856,10 +858,15 @@ edition a test names is in [traceability.json](../../traceability.json).
 
 `crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition`
 
-[`IMSC1/RegionExtent`](#IMSC1/RegionExtent): 2 tests
+[`IMSC1/RegionExtent`](#IMSC1/RegionExtent): 3 tests
 
 `crates/imferno-core/src/mxf/ttml.rs:attribute_findings_are_bounded_and_not_reported_twice`
 `crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition`
+`crates/imferno-core/src/mxf/ttml.rs:region_extent_through_styles`
+
+[`IMSC1/RegionExtentFromStyle`](#IMSC1/RegionExtentFromStyle): 1 test
+
+`crates/imferno-core/src/mxf/ttml.rs:region_extent_through_styles`
 
 [`IMSC1/RegionOutsideRootContainer`](#IMSC1/RegionOutsideRootContainer): 3 tests
 
@@ -919,7 +926,7 @@ edition a test names is in [traceability.json](../../traceability.json).
 
 [`IMSC1/TtmlAttributeValueInvalid`](#IMSC1/TtmlAttributeValueInvalid): 4 tests
 
-`crates/imferno-core/src/mxf/ttml_standalone.rs:version_from_1_0_designators_names_imsc_1_1`
+`crates/imferno-core/src/mxf/ttml_standalone.rs:imsc_1_0_designators_alone_are_checked_as_imsc_1_1`
 `crates/imferno-core/src/mxf/ttml_valid.rs:attributes_an_element_does_not_define_are_a_warning_under_ttml1_only`
 `crates/imferno-core/src/mxf/ttml_valid.rs:ttml_1_0_differs_from_ttml1`
 `crates/imferno-core/src/mxf/ttml_valid.rs:ttml_1_0_white_space_between_tokens`

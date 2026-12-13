@@ -3058,10 +3058,18 @@ mod tests {
                 "frame pairs 00 and 01 (frames 00 to 03)"
             };
             assert!(detail.contains(skipped), "{detail}");
-            // 2013 and 2016 cite ST 12-1:2008, which is not checked.
-            for ed in [St2067_3Edition::V2013, St2067_3Edition::V2016] {
-                assert!(codes_for(&cpl, ed, "TimecodeStartAddressDropped").is_empty());
-                assert!(codes_for(&cpl, ed, "TimecodeStartAddressDroppedPair").is_empty());
+            // 2013 and 2016 cite ST 12-1:2008, whose §5.2.2 drops the same
+            // frame numbers and allows the same counting for frame pairs.
+            let rule = code.rsplit('/').next().unwrap();
+            for (ed, year) in [
+                (St2067_3Edition::V2013, "2013"),
+                (St2067_3Edition::V2016, "2016"),
+            ] {
+                assert_eq!(
+                    codes_for(&cpl, ed, rule),
+                    [format!("ST2067-3:{year}:8/{rule}")],
+                    "{year} {rate} {address}"
+                );
             }
         }
         for (rate, address) in [

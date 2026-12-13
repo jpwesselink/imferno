@@ -111,7 +111,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     c(&["5.3", "5.3"], Shall, "Table: one essence descriptor for the essence of the file package", &["EssenceDescriptorMissing", "MultipleDescriptorNotAllowed"]),
     c(&["5.3", "5.3"], Shall, "Table: the edit rate of a frame-wrapped track is the rate of the content packages", &["TrackEditRate"]),
     part(&["5.3", ""], Shall, "Table: clip-wrapped audio has the audio sampling rate as edit rate", "checked for clip-wrapped PCM audio; for other clip-wrapped sound essence the edit rate is not compared with the audio sampling rate", &["TrackEditRate"]),
-    c(&["", "5.3"], Shall, "Table 9: clip-wrapped audio has the audio sampling rate as edit rate, unless an application says otherwise", &["TrackEditRate"]),
+    part(&["", "5.3"], Shall, "Table 9: clip-wrapped audio has the audio sampling rate as edit rate, unless an application says otherwise", "checked for clip-wrapped PCM audio (the Broadcast Wave and AES3 mappings); other clip-wrapped sound essence is not compared with the audio sampling rate: applications may set its edit rate otherwise (ST 2067-203 does for MGA S-ADM), and imferno does not tell which essence no application covers", &["TrackEditRate"]),
     nm(&["5.3", "5.3"], Shall, "Table: metadata on an event track lasts as long as it is valid", MEANING),
     c(&["5.3", "5.3"], Should, "Table: static metadata goes on an event track lasting the whole file", &["StaticTrackMetadata"]),
     na(&["5.3", "5.3"], Should, "Table: applications editing files keep in mind that static metadata may change", READERS),

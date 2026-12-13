@@ -4166,6 +4166,32 @@
       "title": "Resource hash length"
     },
     {
+      "base": "presets/app2v2013-base",
+      "description": "The App #2 2013 base package with these changes: the EssenceDescriptorList of the CPL gets a CompositionTimecode element with TimecodeDropFrame \"true\", TimecodeRate \"30\" and TimecodeStartAddress \"00:01:00;00\" after it; in the picture Track File, the edit rate is set to 30000/1001; in the audio Track File, the edit rate is set to 30000/1001; in the timed text Track File, the edit rate is set to 30000/1001; in the picture Track File, the Track File holds 5 frames; in the audio Track File, the Track File holds 5 frames; in the timed text Track File, the Track File holds 5 frames. This breaks ST 2067-3:2013 §8 (timecode start address dropped), reported as an error.",
+      "expected": {
+        "code": "ST2067-3:2013:8/TimecodeStartAddressDropped",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-3-2013/timecode-start-address-dropped",
+      "rule": "TimecodeDropFrame is true, TimecodeRate is 30 and TimecodeStartAddress is frame 00 or 01 of second 00 of a minute not divisible by 10: drop-frame counting leaves those frame numbers out, so no timecode starts there (Clause 8).",
+      "standard": "ST 2067-3:2013",
+      "title": "Timecode start address dropped"
+    },
+    {
+      "base": "presets/app2v2013-base",
+      "description": "The App #2 2013 base package with these changes: the EssenceDescriptorList of the CPL gets a CompositionTimecode element with TimecodeDropFrame \"true\", TimecodeRate \"60\" and TimecodeStartAddress \"00:01:00;01\" after it; in the picture Track File, the edit rate is set to 60000/1001; in the audio Track File, the edit rate is set to 60000/1001; in the timed text Track File, the edit rate is set to 60000/1001; in the picture Track File, the Track File holds 5 frames; in the audio Track File, the Track File holds 5 frames; in the timed text Track File, the Track File holds 5 frames. This goes against ST 2067-3:2013 §8 (timecode start address dropped pair); imferno reports it as a warning.",
+      "expected": {
+        "code": "ST2067-3:2013:8/TimecodeStartAddressDroppedPair",
+        "severity": "Warning"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-3-2013/timecode-start-address-dropped-pair",
+      "rule": "TimecodeDropFrame is true, TimecodeRate is 60 and TimecodeStartAddress is frame pair 00 or 01 of second 00 of a minute not divisible by 10: drop-frame counting of frame pairs leaves those numbers out (Clause 8).",
+      "standard": "ST 2067-3:2013",
+      "title": "Timecode start address dropped pair"
+    },
+    {
       "base": "presets/app2v2016-base",
       "description": "The App #2 2016 base package with one change: the audio Track File is left out. This breaks ST 2067-2:2016 §6.3.2 (audio virtual track missing), reported as an error.",
       "expected": {
@@ -4190,6 +4216,32 @@
       "rule": "A Composition Playlist instance shall contain at least one ContentVersion element (ST 2067-2:2013 and 2016 §6.7; dropped in 2020).",
       "standard": "ST 2067-2:2016",
       "title": "Content version missing"
+    },
+    {
+      "base": "presets/app2v2016-base",
+      "description": "The App #2 2016 base package with these changes: the EssenceDescriptorList of the CPL gets a CompositionTimecode element with TimecodeDropFrame \"true\", TimecodeRate \"30\" and TimecodeStartAddress \"00:01:00;00\" after it; in the picture Track File, the edit rate is set to 30000/1001; in the audio Track File, the edit rate is set to 30000/1001; in the timed text Track File, the edit rate is set to 30000/1001; in the picture Track File, the Track File holds 5 frames; in the audio Track File, the Track File holds 5 frames; in the timed text Track File, the Track File holds 5 frames. This breaks ST 2067-3:2016 §8 (timecode start address dropped), reported as an error.",
+      "expected": {
+        "code": "ST2067-3:2016:8/TimecodeStartAddressDropped",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-3-2016/timecode-start-address-dropped",
+      "rule": "TimecodeDropFrame is true, TimecodeRate is 30 and TimecodeStartAddress is frame 00 or 01 of second 00 of a minute not divisible by 10: drop-frame counting leaves those frame numbers out, so no timecode starts there (Clause 8).",
+      "standard": "ST 2067-3:2016",
+      "title": "Timecode start address dropped"
+    },
+    {
+      "base": "presets/app2v2016-base",
+      "description": "The App #2 2016 base package with these changes: the EssenceDescriptorList of the CPL gets a CompositionTimecode element with TimecodeDropFrame \"true\", TimecodeRate \"60\" and TimecodeStartAddress \"00:01:00;01\" after it; in the picture Track File, the edit rate is set to 60000/1001; in the audio Track File, the edit rate is set to 60000/1001; in the timed text Track File, the edit rate is set to 60000/1001; in the picture Track File, the Track File holds 5 frames; in the audio Track File, the Track File holds 5 frames; in the timed text Track File, the Track File holds 5 frames. This goes against ST 2067-3:2016 §8 (timecode start address dropped pair); imferno reports it as a warning.",
+      "expected": {
+        "code": "ST2067-3:2016:8/TimecodeStartAddressDroppedPair",
+        "severity": "Warning"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-3-2016/timecode-start-address-dropped-pair",
+      "rule": "TimecodeDropFrame is true, TimecodeRate is 60 and TimecodeStartAddress is frame pair 00 or 01 of second 00 of a minute not divisible by 10: drop-frame counting of frame pairs leaves those numbers out (Clause 8).",
+      "standard": "ST 2067-3:2016",
+      "title": "Timecode start address dropped pair"
     },
     {
       "base": "presets/app2v2016-base",

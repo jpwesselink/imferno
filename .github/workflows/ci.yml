@@ -34,6 +34,7 @@ jobs:
           cmp LICENSE crates/imferno/LICENSE
           cmp LICENSE crates/imferno-wasm/LICENSE
           cmp THIRD-PARTY-NOTICES crates/imferno-core/THIRD-PARTY-NOTICES
+          cmp THIRD-PARTY-NOTICES crates/imferno/THIRD-PARTY-NOTICES
 
       - name: Lint (clippy)
         run: cargo clippy --workspace --all-targets -- -D warnings

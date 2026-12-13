@@ -108,7 +108,6 @@ def main() -> int:
                 print(
                     f"[{verdict}] {basename}: not in the repository; expected a copy at "
                     f"{local} (set IMFERNO_EXTERNAL_XSD_DIR to its folder)",
-                    file=sys.stderr,
                 )
                 if args.strict:
                     drift += 1

@@ -11,8 +11,9 @@ licence of the file.
 
 Compiled into imferno-core (and every binary built from it) with
 include_str!, from crates/imferno-core/specs/. Used to validate CPL, PKL,
-OPL, SCM and Core Constraints documents. Source: the SMPTE standards and
-the SMPTE Registration Authority (https://smpte-ra.org, https://pub.smpte.org).
+OPL, SCM, Core Constraints, Asset Map and Volume Index documents.
+Source: the SMPTE standards and the SMPTE Registration Authority
+(https://smpte-ra.org, https://pub.smpte.org).
 
 1a. Files that carry the SMPTE licence notice in their header
 
@@ -120,9 +121,9 @@ Schema for XML Signatures
   crates/imferno-core/resources/registers/Types.xml
 
 Elements, Groups and Types are compiled into imferno-core with
-include_bytes! to read MXF header metadata; Labels is used by the
-tests and by the generator of src/mxf/label_symbols.rs, a table of
-its symbols and ULs. The imferno-builder test-package builder (not
+include_bytes! to read MXF header metadata; Labels itself is read only by
+the tests and by the generator of src/mxf/label_symbols.rs; that
+generated table of its symbols and ULs is compiled into imferno-core. The imferno-builder test-package builder (not
 published) compiles in Elements, Groups, Labels and Types.
 
 Source: the SMPTE Metadata Registers, https://registry.smpte-ra.org

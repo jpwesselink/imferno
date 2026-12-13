@@ -105,6 +105,10 @@
     {
       "label": "#223 fix/iab-2026-partitions",
       "path": "/pr-223/"
+    },
+    {
+      "label": "#283 feat/scm-signer-asset-map-folder",
+      "path": "/pr-283/"
     }
   ],
   "latest": "/v3.0.1/"

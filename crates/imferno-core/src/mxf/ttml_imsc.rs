@@ -184,7 +184,7 @@ impl Kind {
                 Imsc1Edition::V1_0 => "A region of the timed text document has no tts:extent in px or %, which the IMSC 1.0 Text Profile requires.".to_string(),
                 Imsc1Edition::V1_1 => "A region of the timed text document has no tts:extent in px, % or rw/rh, which the IMSC 1.1 Text Profile requires.".to_string(),
             },
-            Kind::RegionExtentFromStyle => format!("A region of the timed text document gets its tts:extent only from a style, not from its own attribute as the IMSC {v} Text Profile asks."),
+            Kind::RegionExtentFromStyle => format!("A region of the timed text document takes its tts:extent from a style or initial element, not its own attribute (IMSC {v} Text Profile)."),
             Kind::ImageRegionExtent => format!("A region of the timed text document has no tts:extent in px, which the IMSC {v} Image Profile requires."),
             Kind::TextImage => format!("The timed text document uses images, but its descriptor names the IMSC {v} Text Profile, which does not allow them."),
             Kind::Anamorphic => match ed {
@@ -358,12 +358,15 @@ pub struct Scan {
     /// The open region element with no tts:extent of its own (1.1 Text
     /// Profile), whose extent may come from its styles.
     styled_region: Option<StyledRegion>,
+    /// Such regions that ended before the head was read, judged once it
+    /// has been (a region may name a style defined after it).
+    head_regions: Vec<StyledRegion>,
 }
 
-/// A region element with no tts:extent of its own, while it is open: its
-/// depth (the elements open above it), where it is, its label, the styles
-/// it references, and the references and tts:extent of each nested style
-/// element.
+/// A region element with no tts:extent of its own: its depth (the
+/// elements open above it), where it is, its label, the styles it
+/// references, the references and tts:extent of each nested style
+/// element, and whether all of those were kept.
 #[derive(Debug)]
 struct StyledRegion {
     depth: usize,
@@ -371,10 +374,16 @@ struct StyledRegion {
     label: String,
     refs: Vec<Box<str>>,
     nested: Vec<crate::mxf::ttml_style::NestedStyle>,
+    complete: bool,
 }
 
-/// Most nested style elements of one region read for its extent.
+/// Most nested style elements of one region read for its extent; past
+/// it the region's extent is not known and it is not judged.
 const MAX_NESTED_STYLES: usize = 64;
+
+/// Most regions kept to be judged once the head has been read; past it a
+/// region is not judged.
+const MAX_HEAD_REGIONS: usize = crate::mxf::ttml_style::MAX_REGIONS;
 
 impl Scan {
     pub fn new(ed: Imsc1Edition, profile: Option<Profile>) -> Self {
@@ -410,6 +419,7 @@ impl Scan {
             pending: HashMap::new(),
             layout: Layout::new(ed, profile),
             styled_region: None,
+            head_regions: Vec::new(),
         }
     }
 
@@ -438,6 +448,11 @@ impl Scan {
     /// (empty for none), `empty` whether it has no content (`<x/>`).
     pub fn start(&mut self, at: usize, ns: &str, local: &str, attrs: &[Attr], empty: bool) {
         self.layout.start(at, ns, local, attrs);
+        if self.layout.frozen() && !self.head_regions.is_empty() {
+            for r in std::mem::take(&mut self.head_regions) {
+                self.judge_styled_region(r);
+            }
+        }
         let tt = ns == TT_NS;
         let root = self.stack.is_empty();
         let label = || element_label(ns, local, attrs);
@@ -575,30 +590,37 @@ impl Scan {
         let depth = self.stack.len();
         if let Some(r) = self.styled_region.as_mut() {
             // A style element that is a child of the open region.
-            if tt && local == "style" && depth == r.depth + 1 && r.nested.len() < MAX_NESTED_STYLES
-            {
-                let refs = crate::mxf::ttml_style::style_refs(attrs).0;
-                let extent = attrs
-                    .iter()
-                    .find(|a| a.ns == TTS_NS && a.local == "extent")
-                    .map(|a| Box::from(a.value.trim()));
-                r.nested.push((refs, extent));
+            if tt && local == "style" && depth == r.depth + 1 {
+                if r.nested.len() < MAX_NESTED_STYLES {
+                    let (refs, all) = crate::mxf::ttml_style::style_refs(attrs);
+                    r.complete &= all;
+                    let extent = attrs
+                        .iter()
+                        .find(|a| a.ns == TTS_NS && a.local == "extent")
+                        .map(|a| Box::from(a.value.trim()));
+                    r.nested.push((refs, extent));
+                } else {
+                    r.complete = false;
+                }
             }
         }
         if tt && local == "region" {
             // 1.1 Text Profile: an extent may reach the region through its
-            // styles; known when the region ends.
+            // styles or an initial element; known when the region ends and
+            // the head has been read.
             let styled = extent.is_none()
                 && !self.v1_0()
                 && self.text_profile()
                 && self.styled_region.is_none();
             if styled {
+                let (refs, complete) = crate::mxf::ttml_style::style_refs(attrs);
                 self.styled_region = Some(StyledRegion {
                     depth,
                     at,
                     label: label(),
-                    refs: crate::mxf::ttml_style::style_refs(attrs).0,
+                    refs,
                     nested: Vec::new(),
+                    complete,
                 });
             } else {
                 self.region(at, extent, &label);
@@ -1038,23 +1060,38 @@ impl Scan {
     }
 
     /// A region element with no tts:extent of its own ends (1.1 Text
-    /// Profile): an extent of px, %, rw or rh (or c) from its referenced or
-    /// nested styles is RegionExtentFromStyle; none, or another value,
-    /// RegionExtent.
+    /// Profile): judged now when the head has been read, else kept until
+    /// it has been.
     fn styled_region_ends(&mut self, r: StyledRegion) {
+        if self.layout.frozen() {
+            self.judge_styled_region(r);
+        } else if self.head_regions.len() < MAX_HEAD_REGIONS {
+            self.head_regions.push(r);
+        }
+    }
+
+    /// Judge a region with no tts:extent of its own (1.1 Text Profile): an
+    /// extent of px, %, rw or rh (or c) from its referenced or nested
+    /// styles, or else from an initial element, is RegionExtentFromStyle;
+    /// none, or another value, RegionExtent. Nothing when the extent is not
+    /// known ([`StyledExtent::Unknown`]).
+    fn judge_styled_region(&mut self, r: StyledRegion) {
+        use crate::mxf::ttml_style::StyledExtent;
         let StyledRegion {
             at,
             label,
             refs,
             nested,
+            complete,
             ..
         } = r;
-        match self.layout.styled_extent(&refs, &nested) {
-            None => self.add(Kind::RegionExtent, at, || {
+        match self.layout.styled_extent(&refs, complete, &nested) {
+            StyledExtent::Unknown => {}
+            StyledExtent::None => self.add(Kind::RegionExtent, at, || {
                 format!("{label} has no tts:extent")
             }),
-            Some(v) => {
-                let parts = parts(&v);
+            StyledExtent::Found { value, initial } => {
+                let parts = parts(&value);
                 let ok = !parts.is_empty()
                     && parts.iter().all(|p| {
                         Length::parse(p)
@@ -1065,8 +1102,13 @@ impl Scan {
                 } else {
                     Kind::RegionExtent
                 };
+                let from = if initial {
+                    "an initial element"
+                } else {
+                    "a style"
+                };
                 self.add(kind, at, || {
-                    format!("{label} gets tts:extent=\"{}\" from a style", clip(&v))
+                    format!("{label} gets tts:extent=\"{}\" from {from}", clip(&value))
                 });
             }
         }
@@ -1133,9 +1175,13 @@ impl Scan {
         >,
         image_size: &dyn Fn(&str) -> Option<(u32, u32)>,
     ) -> (Vec<Finding>, Vec<ImageSize>) {
-        // A region left open (a document cut short) is judged as it is.
-        if let Some(r) = self.styled_region.take() {
-            self.styled_region_ends(r);
+        // The whole document has been read: the regions kept until the
+        // head was, and one left open (a document cut short), are judged.
+        self.layout.freeze();
+        let mut regions = std::mem::take(&mut self.head_regions);
+        regions.extend(self.styled_region.take());
+        for r in regions {
+            self.judge_styled_region(r);
         }
         let ed = self.ed;
         let mut out = Vec::new();

@@ -201,7 +201,10 @@ fn imsc_1_1_takes_the_profile_from_1_0_designators() {
     assert!(has(&r, "TimedTextImscVersionAssumed"), "{:?}", findings(&r));
     let out = run(&["validate", doc.to_str().unwrap()]);
     let text = String::from_utf8_lossy(&out.stdout);
-    assert!(text.contains("it signals only IMSC 1.0"), "{text}");
+    assert!(
+        text.contains("names the profile a processor needs"),
+        "{text}"
+    );
     // --imsc 1.0 checks it as IMSC 1.0, without the notice.
     let r = validate(&doc, &["--imsc", "1.0"]);
     assert_eq!(r["timed_text"]["imsc"], "1.0");

@@ -144,6 +144,19 @@ impl Props {
 /// it: the styles it references, and its own tts:extent.
 pub(crate) type NestedStyle = (Vec<Box<str>>, Option<Box<str>>);
 
+/// What [`Layout::styled_extent`] finds for a region with no tts:extent of
+/// its own.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum StyledExtent {
+    /// The extent, and whether it comes from an initial element (no
+    /// referenced or nested style gives one).
+    Found { value: String, initial: bool },
+    /// No style and no initial element gives one.
+    None,
+    /// Not known: a style could not be resolved or was not kept.
+    Unknown,
+}
+
 /// The references of the `style` attribute (in no namespace), and whether
 /// all of them are kept.
 pub(crate) fn style_refs(attrs: &[Attr]) -> (Vec<Box<str>>, bool) {
@@ -1147,30 +1160,60 @@ impl Layout {
         ok
     }
 
-    /// The tts:extent a region element with none of its own gets by
-    /// referential and nested styling (TTML2 §10.4.4.1): the styles `refs`
-    /// names, in order, then each nested style element (the styles it
-    /// names, then its own tts:extent). `None` when none gives one.
+    /// Whether the head has been read and the regions resolved: the
+    /// styles a region can name are all known.
+    pub(crate) fn frozen(&self) -> bool {
+        self.frozen
+    }
+
+    /// The tts:extent a region element with none of its own gets, worked
+    /// out once the head has been read (a region may name a style defined
+    /// after it): by referential and then nested styling, in that order
+    /// (TTML2 §10.4.4.2), the styles `refs` names, then each nested style
+    /// element (the styles it names, then its own tts:extent); failing
+    /// those, under IMSC 1.1, the one an initial element gives (the last
+    /// step of §10.4.4.2). `complete` is whether all the region's
+    /// references and nested styles were kept. [`StyledExtent::Unknown`]
+    /// when a style could not be resolved (a loop, a chain past
+    /// [`MAX_CHAIN`], a style past [`MAX_STYLES`]) or something was not
+    /// kept.
     pub(crate) fn styled_extent(
         &mut self,
         refs: &[Box<str>],
+        complete: bool,
         nested: &[NestedStyle],
-    ) -> Option<String> {
+    ) -> StyledExtent {
+        debug_assert!(self.frozen, "resolved before the head was read");
         let mut sss = Props::default();
-        self.merge_refs(refs, &mut sss);
+        let mut ok = complete && self.merge_refs(refs, &mut sss);
         for (nrefs, extent) in nested {
             let mut n = Props::default();
-            self.merge_refs(nrefs, &mut n);
+            ok &= self.merge_refs(nrefs, &mut n);
             if let Some(e) = extent {
                 n.0[P::Extent as usize] = Some(Arc::from(&**e));
             }
             sss.merge(&n);
         }
-        sss.get(P::Extent).map(str::to_string)
+        if !ok {
+            return StyledExtent::Unknown;
+        }
+        if let Some(v) = sss.get(P::Extent) {
+            return StyledExtent::Found {
+                value: v.to_string(),
+                initial: false,
+            };
+        }
+        match self.initial.get(P::Extent) {
+            Some(v) if self.v1_1() => StyledExtent::Found {
+                value: v.to_string(),
+                initial: true,
+            },
+            _ => StyledExtent::None,
+        }
     }
 
     /// Head is done: resolve the regions and check where they lie.
-    fn freeze(&mut self) {
+    pub(crate) fn freeze(&mut self) {
         if self.frozen {
             return;
         }

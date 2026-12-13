@@ -5751,6 +5751,64 @@ mod tests {
             of(&own, TEXT_1_1, V2020),
             [("IMSC1:1.1:8.4.2/RegionExtent".to_string(), e)]
         );
+        // Layout before styling: the styles named are read before the
+        // region is judged.
+        let late = d(
+            "",
+            r#"<region xml:id="r1" style="s1"/>"#,
+        )
+        .replace("<styling></styling>", "")
+        .replace(
+            "</layout>",
+            r#"</layout><styling><style xml:id="s1" style="s0"/><style xml:id="s0" tts:extent="80% 10%"/></styling>"#,
+        );
+        assert_eq!(
+            of(&late, TEXT_1_1, V2020),
+            [("IMSC1:1.1:8.4.2/RegionExtentFromStyle".to_string(), w)]
+        );
+        // Not known, so not judged: a loop of references (with an extent),
+        // a chain past MAX_CHAIN, more nested styles than are read.
+        let looped = d(
+            r#"<style xml:id="s1" style="s2" tts:extent="80% 10%"/><style xml:id="s2" style="s1"/>"#,
+            r#"<region xml:id="r1" style="s1"/>"#,
+        );
+        let n = crate::mxf::ttml_style::MAX_CHAIN + 5;
+        let chain: String = (0..n)
+            .map(|i| match i {
+                0 => r#"<style xml:id="s0" tts:extent="80% 10%"/>"#.to_string(),
+                i => format!(r#"<style xml:id="s{i}" style="s{}"/>"#, i - 1),
+            })
+            .collect();
+        let long = d(
+            &chain,
+            &format!(r#"<region xml:id="r1" style="s{}"/>"#, n - 1),
+        );
+        let many = d(
+            "",
+            &format!(
+                r#"<region xml:id="r1">{}<style tts:extent="80% 10%"/></region>"#,
+                "<style/>".repeat(64)
+            ),
+        );
+        for doc in [&looped, &long, &many] {
+            assert_eq!(of(doc, TEXT_1_1, V2020), [], "{doc}");
+        }
+        // From an initial element alone: the warning too (contested); auto
+        // from one stays an error.
+        for (value, want) in [
+            ("80% 10%", ("IMSC1:1.1:8.4.2/RegionExtentFromStyle", w)),
+            ("auto", ("IMSC1:1.1:8.4.2/RegionExtent", e)),
+        ] {
+            let doc = d(
+                &format!(r#"<initial tts:extent="{value}"/>"#),
+                r#"<region xml:id="r1"/>"#,
+            );
+            assert_eq!(
+                of(&doc, TEXT_1_1, V2020),
+                [(want.0.to_string(), want.1)],
+                "{value}"
+            );
+        }
         // The Image Profile keeps its own rule.
         let image = d(
             r#"<style xml:id="s1" tts:extent="80px 10px"/>"#,

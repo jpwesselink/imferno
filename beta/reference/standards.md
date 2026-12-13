@@ -19,7 +19,7 @@ as covered. n/m\* counts those no software can check from the files.
 | Standard | Editions | Shall (covered / checkable) | Should (covered / checkable) | Not checkable (n/m*) |
 | --- | --- | --- | --- | --- |
 | IMF (ST 2067) |
-| [ST 2067-2 Core Constraints](/imferno/beta/reference/requirements/st2067-2) | [2013](/imferno/beta/reference/requirements/st2067-2#2013) | 69 + 12 partly / 87+ ST 2067-5:2013 42 / 64+ ST 377-4:2012 2 / 24+ ST 429-5:2009 11 / 42+ ST 436-1:2013 18 / 44 | 1 + 1 partly / 2 | 19 |
+| [ST 2067-2 Core Constraints](/imferno/beta/reference/requirements/st2067-2) | [2013](/imferno/beta/reference/requirements/st2067-2#2013) | 69 + 12 partly / 87+ ST 2067-5:2013 42 / 64+ ST 377-4:2012 2 / 24+ ST 429-5:2009 11 / 42+ ST 2052-1:2010 5 / 15+ ST 436-1:2013 18 / 44 | 1 + 1 partly / 2 | 19 |
 | [2016](/imferno/beta/reference/requirements/st2067-2#2016) | 94 + 15 partly / 115+ ST 2067-5:2013 42 / 64+ ST 377-4:2012 2 / 24+ ST 429-5:2009 11 / 42+ IMSC1:1.0 27 / 86+ IMSC1:1.0 27 / 86+ ST 436-1:2013 18 / 44 | 4 + 1 partly / 5 | 20 |
 | [2020](/imferno/beta/reference/requirements/st2067-2#2020) | 93 + 16 partly / 113+ ST 2067-5:2020 46 / 68+ ST 377-4:2012 2 / 24+ ST 429-5:2017 9 / 33+ IMSC1:1.1 17 / 117+ ST 436-1:2013 18 / 44 | 5 + 1 partly / 6 | 19 |
 | [ST 2067-3 Composition Playlist](/imferno/beta/reference/requirements/st2067-3) | [2013](/imferno/beta/reference/requirements/st2067-3#2013) | 38 + 7 partly / 49 | 0 / 1 | 21 |
@@ -82,6 +82,7 @@ as covered. n/m\* counts those no software can check from the files.
 | [ST 436-1 VI Lines and Ancillary Data in MXF](/imferno/beta/reference/requirements/st436-1) | [2013](/imferno/beta/reference/requirements/st436-1#2013) | 18 + 8 partly / 44 | 0 / 4 | 14 |
 | [ST 334-1 Caption Data in VANC](/imferno/beta/reference/requirements/st334-1) | 2007, 2015 | Partial |
 | [ST 2001-1 RegXML](/imferno/beta/reference/requirements/st2001-1) | 2013, 2015 | Partial |
+| [ST 2052-1 SMPTE-TT](/imferno/beta/reference/requirements/st2052-1) | [2010](/imferno/beta/reference/requirements/st2052-1#2010) | 5 + 9 partly / 15 | 0 / 1 | 12 |
 | [W3C IMSC1](/imferno/beta/reference/requirements/w3c-imsc1) | [1.0](/imferno/beta/reference/requirements/w3c-imsc1#1.0) | 27 + 58 partly / 86 | 2 + 9 partly / 13 | 2 |
 | [1.1](/imferno/beta/reference/requirements/w3c-imsc1#1.1) | 17 + 98 partly / 117 | 0 + 7 partly / 8 | 4 |
 | [ST 12-1 Time and Control Code](/imferno/beta/reference/requirements/st12-1) | 2008, 2014 | Partial |
@@ -115,7 +116,7 @@ only, and the report says that its Application was not validated.
 
 ## Requirement coverage
 
-For ST 2067-2, ST 2067-3, ST 2067-5, ST 2067-9, ST 2067-20, ST 2067-21, ST 429-8, ST 429-9, ST 2067-201, ST 2067-202, ST 2067-203, ST 2067-204, ST 2067-50, ST 2065-5, ST 2067-100, ST 2067-101, ST 2067-102, ST 2067-103, ST 2067-8, ST 382, ST 377-4, ST 429-6, ST 430-2, W3C IMSC1, ST 377-1, ST 429-5 and ST 436-1 every requirement of every
+For ST 2067-2, ST 2067-3, ST 2067-5, ST 2067-9, ST 2067-20, ST 2067-21, ST 429-8, ST 429-9, ST 2067-201, ST 2067-202, ST 2067-203, ST 2067-204, ST 2067-50, ST 2065-5, ST 2067-100, ST 2067-101, ST 2067-102, ST 2067-103, ST 2067-8, ST 382, ST 377-4, ST 429-6, ST 430-2, W3C IMSC1, ST 377-1, ST 429-5, ST 436-1 and ST 2052-1 every requirement of every
 edition is listed, so the table gives numbers per edition: the
 "shall" requirements covered (by a rule, or by the XML schema imferno
 validates against) of all the checkable ones, the same for the "should"
@@ -227,6 +228,7 @@ How requirements are counted:
 | [ST 429-5](/imferno/beta/reference/requirements/st429-5) | 2009 | 42 | 11 | 0 | 31 | 0 | 11 of 42 | 0 of 0 |
 | [ST 429-5](/imferno/beta/reference/requirements/st429-5) | 2017 | 45 | 9 | 0 | 36 | 0 | 9 of 45 | 0 of 1 |
 | [ST 436-1](/imferno/beta/reference/requirements/st436-1) | 2013 | 58 | 18 | 0 | 26 | 14 | 18 of 44 | 0 of 4 |
+| [ST 2052-1](/imferno/beta/reference/requirements/st2052-1) | 2010 | 27 | 5 | 0 | 10 | 12 | 5 of 15 | 0 of 1 |
 
 
 
@@ -242,7 +244,7 @@ give the number of tests per requirement and list the tests once per rule.
 
 What is measured, and what is not:
 
-- **Tests** are the test functions of the workspace (2329 found). The
+- **Tests** are the test functions of the workspace (2341 found). The
   scan in `xtask/src/test_scan.rs` reads their source; it does not run
   them. A test refers to a rule by its id or code in a string, by its
   name in a string passed to an assertion or filter call, by a path to
@@ -257,14 +259,14 @@ What is measured, and what is not:
 - **Helpers.** A reference inside a helper function counts for the tests
   that call that helper, and takes the sense of the call: a helper
   called inside `assert!(!..)` gives a negative test.
-- **Rules** are the checks in the rule catalogue: 931 in all. 882
+- **Rules** are the checks in the rule catalogue: 947 in all. 898
   have at least one positive test. The other 49 are listed in
   `xtask/known-untested.txt`, which may only shrink. A rule whose tests
   are all negative counts as untested (0 such rules now).
-- **Requirements**: of the 1299 requirements checked by rules,
-  1165 have a positive test for each of their rules. A test
+- **Requirements**: of the 1304 requirements checked by rules,
+  1170 have a positive test for each of their rules. A test
   that names a rule without an edition counts for every edition of that
-  rule. In 617 of them each rule's test names the edition:
+  rule. In 622 of them each rule's test names the edition:
   the rule's code in that edition, or its id when the rule exists in one
   edition only.
 

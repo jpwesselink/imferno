@@ -25,6 +25,7 @@
 - [RP 2057 Text-Based Metadata in MXF](/imferno/beta/reference/requirements/rp-2057.md): What imferno checks of RP 2057.
 - [ST 12-1 Time and Control Code](/imferno/beta/reference/requirements/st12-1.md): What imferno checks of ST 12-1.
 - [ST 2001-1 RegXML](/imferno/beta/reference/requirements/st2001-1.md): What imferno checks of ST 2001-1.
+- [ST 2052-1 SMPTE-TT](/imferno/beta/reference/requirements/st2052-1.md): What imferno checks of ST 2052-1, and every requirement of each edition.
 - [ST 2065-5 ACES in MXF](/imferno/beta/reference/requirements/st2065-5.md): What imferno checks of ST 2065-5, and every requirement of each edition.
 - [ST 2067-100 Output Profile List](/imferno/beta/reference/requirements/st2067-100.md): What imferno checks of ST 2067-100, and every requirement of each edition.
 - [ST 2067-101 OPL Image Macros](/imferno/beta/reference/requirements/st2067-101.md): What imferno checks of ST 2067-101, and every requirement of each edition.

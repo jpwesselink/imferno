@@ -492,6 +492,29 @@ severity is the default of that edition.
 
 
 
+## SMPTE ST 2052-1 — Timed Text Format (SMPTE-TT)
+
+| Code | Severity | Reports |
+| --- | --- | --- |
+| [`ST2052-1:2010:5.8/TtmlNamespaceError`](/imferno/beta/reference/requirements/st2052-1#ST2052-1:2010:5.8/TtmlNamespaceError) | error |  |
+| [`ST2052-1:2010:5.8/TtmlAttributeNotAllowed`](/imferno/beta/reference/requirements/st2052-1#ST2052-1:2010:5.8/TtmlAttributeNotAllowed) | warning |  |
+| [`ST2052-1:2010:5.8/TtmlContentModelViolation`](/imferno/beta/reference/requirements/st2052-1#ST2052-1:2010:5.8/TtmlContentModelViolation) | error |  |
+| [`ST2052-1:2010:5.8/TtmlAttributeMissing`](/imferno/beta/reference/requirements/st2052-1#ST2052-1:2010:5.8/TtmlAttributeMissing) | error |  |
+| [`ST2052-1:2010:5.8/TtmlAttributeValueInvalid`](/imferno/beta/reference/requirements/st2052-1#ST2052-1:2010:5.8/TtmlAttributeValueInvalid) | error |  |
+| [`ST2052-1:2010:5.8/TtmlIdInvalid`](/imferno/beta/reference/requirements/st2052-1#ST2052-1:2010:5.8/TtmlIdInvalid) | error |  |
+| [`ST2052-1:2010:5.8/TtmlReferenceInvalid`](/imferno/beta/reference/requirements/st2052-1#ST2052-1:2010:5.8/TtmlReferenceInvalid) | error |  |
+| [`ST2052-1:2010:5.7.2.1/DataPlacement`](/imferno/beta/reference/requirements/st2052-1#ST2052-1:2010:5.7.2.1/DataPlacement) | error |  |
+| [`ST2052-1:2010:5.7.3.1/ImagePlacement`](/imferno/beta/reference/requirements/st2052-1#ST2052-1:2010:5.7.3.1/ImagePlacement) | error |  |
+| [`ST2052-1:2010:5.7.4.1/InformationPlacement`](/imferno/beta/reference/requirements/st2052-1#ST2052-1:2010:5.7.4.1/InformationPlacement) | error |  |
+| [`ST2052-1:2010:5.7.2/EncodedContentInvalid`](/imferno/beta/reference/requirements/st2052-1#ST2052-1:2010:5.7.2/EncodedContentInvalid) | error |  |
+| [`ST2052-1:2010:5.7.4.1/InformationValueInvalid`](/imferno/beta/reference/requirements/st2052-1#ST2052-1:2010:5.7.4.1/InformationValueInvalid) | error |  |
+| [`ST2052-1:2010:5.5.2/BackgroundImageValueInvalid`](/imferno/beta/reference/requirements/st2052-1#ST2052-1:2010:5.5.2/BackgroundImageValueInvalid) | error |  |
+| [`ST2052-1:2010:5.5.5/BackgroundImageReference`](/imferno/beta/reference/requirements/st2052-1#ST2052-1:2010:5.5.5/BackgroundImageReference) | error |  |
+| [`ST2052-1:2010:5.5.5/BackgroundImageExtension`](/imferno/beta/reference/requirements/st2052-1#ST2052-1:2010:5.5.5/BackgroundImageExtension) | error |  |
+| [`ST2052-1:2010:5.8/ProfileDesignator`](/imferno/beta/reference/requirements/st2052-1#ST2052-1:2010:5.8/ProfileDesignator) | warning |  |
+
+
+
 ## SMPTE ST 2065-5 — ACES in the MXF Generic Container
 
 | Code | Severity | Reports |

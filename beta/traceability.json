@@ -1,13 +1,13 @@
 {
   "counts": {
-    "checkedRequirements": 1299,
-    "checkedRequirementsEditionExplicit": 617,
-    "checkedRequirementsWithTests": 1165,
-    "rules": 931,
+    "checkedRequirements": 1304,
+    "checkedRequirementsEditionExplicit": 622,
+    "checkedRequirementsWithTests": 1170,
+    "rules": 947,
     "rulesNegativeOnly": 0,
-    "rulesWithTests": 882,
+    "rulesWithTests": 898,
     "rulesWithoutTests": 49,
-    "testFunctions": 2329
+    "testFunctions": 2341
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -957,21 +957,49 @@
       "document": "https://pub.smpte.org/doc/st2067-2/20130829-pub/",
       "edition": "2013",
       "editionExplicit": false,
+      "incorporates": "ST 2052-1:2010",
       "n": 2,
-      "reason": "the encoding and that the document is well-formed XML are checked, and the following clauses are listed one by one; conformance of the document to SMPTE-TT needs a TTML validator, which imferno does not include",
+      "openClauses": [
+        "5.1.2",
+        "5.1.2.1",
+        "5.1.2.2",
+        "5.4.1",
+        "5.5.2",
+        "5.5.3",
+        "5.5.4",
+        "5.5.5",
+        "5.5.6",
+        "5.7.2",
+        "5.7.2.1",
+        "5.7.3",
+        "5.7.3.1",
+        "5.7.4",
+        "5.7.4.1"
+      ],
+      "reason": "the encoding and that the document is well-formed XML are checked, and the following clauses are listed one by one; that the document is a valid TTML 1.0 Document Instance is checked against tables built from the TTML 1.0 text (ST 2052-1:2010 TTML rules): Namespaces in XML, the document element, the content model of each element after the pruning of TTML 1.0 §4, attributes an element does not define (a warning), required attributes, the value syntax of each attribute the element defines, xml:id syntax and uniqueness, and the style, region and agent references; not checked: xml:lang and URI values, and the constraints TTML 1.0 states only in its prose on processing; the requirements of ST 2052-1:2010 itself are its own list",
       "rules": [
         "ST2067-2:2013:5.4.2/TimedTextUCSEncodingNotUTF8",
         "ST2067-2:2013:4.3/XmlDocumentNotUtf8",
-        "ST2067-2:2013:5.4.2/TimedTextDocumentNotWellFormed"
+        "ST2067-2:2013:5.4.2/TimedTextDocumentNotWellFormed",
+        "ST2052-1/TtmlNamespaceError",
+        "ST2052-1/TtmlAttributeNotAllowed",
+        "ST2052-1/TtmlContentModelViolation",
+        "ST2052-1/TtmlAttributeMissing",
+        "ST2052-1/TtmlAttributeValueInvalid",
+        "ST2052-1/TtmlIdInvalid",
+        "ST2052-1/TtmlReferenceInvalid"
       ],
       "spec": "ST 2067-2",
       "status": "Not covered",
       "strength": "shall",
-      "summary": "The resource is one SMPTE-TT document, UTF-8 encoded, meeting the following clauses",
+      "summary": "The resource is one SMPTE-TT document (ST 2052-1:2010), so a valid TTML 1.0 Document Instance, UTF-8 encoded, meeting the following clauses",
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/mxf/ttml.rs:a_document_that_is_not_well_formed_is_reported_once",
         "crates/imferno-core/src/mxf/ttml_valid.rs:namespaces",
+        "crates/imferno-core/src/mxf/ttml_valid.rs:ttml_1_0_differs_from_ttml1",
+        "crates/imferno-core/src/mxf/ttml_valid.rs:ttml_1_0_under_2013",
+        "crates/imferno-core/src/mxf/ttml_valid.rs:ttml_1_0_white_space_between_tokens",
         "crates/imferno-core/src/package/document.rs:an_opl_or_scm_not_declared_utf8_is_reported",
         "crates/imferno-core/src/package/loading_tests.rs:cpl_whose_bytes_are_not_utf8_is_read_and_reported",
         "crates/imferno-core/src/package/loading_tests.rs:opl_not_in_utf8_is_reported",
@@ -52520,13 +52548,14 @@
       "tests": [
         "crates/imferno-core/src/mxf/ttml_standalone.rs:version_from_1_0_designators_names_imsc_1_1",
         "crates/imferno-core/src/mxf/ttml_valid.rs:a_reader_limit_is_a_notice_not_a_finding",
-        "crates/imferno-core/src/mxf/ttml_valid.rs:attribute_values",
         "crates/imferno-core/src/mxf/ttml_valid.rs:attributes_an_element_does_not_define_are_a_warning_under_ttml1_only",
         "crates/imferno-core/src/mxf/ttml_valid.rs:content_models",
         "crates/imferno-core/src/mxf/ttml_valid.rs:ids_and_references",
         "crates/imferno-core/src/mxf/ttml_valid.rs:namespaces",
         "crates/imferno-core/src/mxf/ttml_valid.rs:required_attributes",
-        "crates/imferno-core/src/mxf/ttml_valid.rs:ttml1_reports_a_namespace_the_element_does_not_take"
+        "crates/imferno-core/src/mxf/ttml_valid.rs:ttml1_reports_a_namespace_the_element_does_not_take",
+        "crates/imferno-core/src/mxf/ttml_valid.rs:ttml_1_0_differs_from_ttml1",
+        "crates/imferno-core/src/mxf/ttml_valid.rs:ttml_1_0_white_space_between_tokens"
       ]
     },
     {
@@ -55237,11 +55266,9 @@
       "status": "Not covered",
       "strength": "shall",
       "summary": "A document is a conforming TTML2 Document Instance: a valid abstract document instance of the TTML Content Document Type (TTML2 §3.1, §4)",
-      "testedInEdition": true,
+      "testedInEdition": false,
       "tests": [
-        "crates/imferno-core/src/mxf/ttml_valid.rs:attribute_values",
         "crates/imferno-core/src/mxf/ttml_valid.rs:attributes_an_element_does_not_define_are_a_warning_under_ttml1_only",
-        "crates/imferno-core/src/mxf/ttml_valid.rs:content_models",
         "crates/imferno-core/src/mxf/ttml_valid.rs:ids_and_references",
         "crates/imferno-core/src/mxf/ttml_valid.rs:namespaces",
         "crates/imferno-core/src/mxf/ttml_valid.rs:required_attributes"
@@ -100983,6 +101010,866 @@
       "strength": "shall",
       "summary": "Scheme B.5: no payload array has padding",
       "tests": []
+    },
+    {
+      "clause": "5.1.2",
+      "document": "https://pub.smpte.org/doc/st2052-1/20101203-pub/",
+      "edition": "2010",
+      "n": 1,
+      "reason": "whether a document was translated from a legacy format, from which one, and what that format held is not delivered with the document, so what the translation must preserve or record cannot be checked",
+      "rules": [],
+      "spec": "ST 2052-1",
+      "status": "Not machine-checkable",
+      "strength": "shall",
+      "summary": "The translation mode is recorded in the smpte:information element",
+      "tests": []
+    },
+    {
+      "clause": "5.1.2",
+      "document": "https://pub.smpte.org/doc/st2052-1/20101203-pub/",
+      "edition": "2010",
+      "n": 2,
+      "reason": "whether a document was translated from a legacy format, from which one, and what that format held is not delivered with the document, so what the translation must preserve or record cannot be checked",
+      "rules": [],
+      "spec": "ST 2052-1",
+      "status": "Not machine-checkable",
+      "strength": "shall",
+      "summary": "A translated document uses one translation mode exclusively",
+      "tests": []
+    },
+    {
+      "clause": "5.1.2.1",
+      "document": "https://pub.smpte.org/doc/st2052-1/20101203-pub/",
+      "edition": "2010",
+      "n": 1,
+      "reason": "a requirement on a process (encoding, playback, ingest), not on the files",
+      "rules": [],
+      "spec": "ST 2052-1",
+      "status": "Not applicable",
+      "strength": "shall",
+      "summary": "Preserve mode converts all legacy data so the rendering is as close to the original as the formats allow",
+      "tests": []
+    },
+    {
+      "clause": "5.1.2.1",
+      "document": "https://pub.smpte.org/doc/st2052-1/20101203-pub/",
+      "edition": "2010",
+      "n": 2,
+      "reason": "whether a document was translated from a legacy format, from which one, and what that format held is not delivered with the document, so what the translation must preserve or record cannot be checked",
+      "rules": [],
+      "spec": "ST 2052-1",
+      "status": "Not machine-checkable",
+      "strength": "shall",
+      "summary": "In Preserve mode, a feature of the original that no SMPTE-TT feature captures is indicated with smpte:information in the header",
+      "tests": []
+    },
+    {
+      "clause": "5.1.2.1",
+      "document": "https://pub.smpte.org/doc/st2052-1/20101203-pub/",
+      "edition": "2010",
+      "n": 3,
+      "reason": "a requirement on a process (encoding, playback, ingest), not on the files",
+      "rules": [],
+      "spec": "ST 2052-1",
+      "status": "Not applicable",
+      "strength": "shall",
+      "summary": "The translation goes on preserving as much as possible of the rest of the document",
+      "tests": []
+    },
+    {
+      "clause": "5.1.2.2",
+      "document": "https://pub.smpte.org/doc/st2052-1/20101203-pub/",
+      "edition": "2010",
+      "n": 1,
+      "reason": "a requirement on a process (encoding, playback, ingest), not on the files",
+      "rules": [],
+      "spec": "ST 2052-1",
+      "status": "Not applicable",
+      "strength": "shall",
+      "summary": "Enhance mode uses SMPTE-TT to convey the semantic information of the legacy data",
+      "tests": []
+    },
+    {
+      "clause": "5.1.2.2",
+      "document": "https://pub.smpte.org/doc/st2052-1/20101203-pub/",
+      "edition": "2010",
+      "n": 2,
+      "reason": "whether a document was translated from a legacy format, from which one, and what that format held is not delivered with the document, so what the translation must preserve or record cannot be checked",
+      "rules": [],
+      "spec": "ST 2052-1",
+      "status": "Not machine-checkable",
+      "strength": "shall",
+      "summary": "In Enhance mode, content in one style in the legacy data is translated to one common style",
+      "tests": []
+    },
+    {
+      "clause": "5.2",
+      "document": "https://pub.smpte.org/doc/st2052-1/20101203-pub/",
+      "edition": "2010",
+      "n": 1,
+      "reason": "a requirement on software that reads the files",
+      "rules": [],
+      "spec": "ST 2052-1",
+      "status": "Not applicable",
+      "strength": "shall",
+      "summary": "The initial style values of Table 1 (tts:color white) apply when style inheritance is computed",
+      "tests": []
+    },
+    {
+      "clause": "5.2",
+      "document": "https://pub.smpte.org/doc/st2052-1/20101203-pub/",
+      "edition": "2010",
+      "n": 2,
+      "reason": "a requirement on software that reads the files",
+      "rules": [],
+      "spec": "ST 2052-1",
+      "status": "Not applicable",
+      "strength": "shall",
+      "summary": "A document with no region is presented with the initial values of Table 2",
+      "tests": []
+    },
+    {
+      "clause": "5.4.1",
+      "document": "https://pub.smpte.org/doc/st2052-1/20101203-pub/",
+      "edition": "2010",
+      "editionExplicit": true,
+      "n": 1,
+      "reason": "a child element, an encoding other than Base64 and text that is not Base64 are reported; the text of an element without an encoding attribute is not read, as the XML Representation does not mark the attribute required",
+      "rules": [
+        "ST2052-1:2010:5.7.2/EncodedContentInvalid"
+      ],
+      "spec": "ST 2052-1",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "Binary data is converted to a text format that XML can hold",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/smpte_tt.rs:encoded_content"
+      ]
+    },
+    {
+      "clause": "5.4.1",
+      "document": "https://pub.smpte.org/doc/st2052-1/20101203-pub/",
+      "edition": "2010",
+      "editionExplicit": true,
+      "n": 2,
+      "reason": "a smpte:data element outside a metadata element and outside head is reported; one directly in head is taken, as §5.7.2 puts it there; binary data carried in other foreign elements is not recognised as such",
+      "rules": [
+        "ST2052-1:2010:5.7.2.1/DataPlacement"
+      ],
+      "spec": "ST 2052-1",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "Binary data is carried with a TTML metadata element and the smpte:data element, as Table 4 shows",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/smpte_tt.rs:placement"
+      ]
+    },
+    {
+      "clause": "5.5.2",
+      "document": "https://pub.smpte.org/doc/st2052-1/20101203-pub/",
+      "edition": "2010",
+      "n": 1,
+      "reason": "defines a term, a value's meaning, a default or a calculation; nothing in the files to check",
+      "rules": [],
+      "spec": "ST 2052-1",
+      "status": "Not applicable",
+      "strength": "shall",
+      "summary": "smpte:backgroundImage specifies the style property of the background image of an area",
+      "tests": []
+    },
+    {
+      "clause": "5.5.2",
+      "document": "https://pub.smpte.org/doc/st2052-1/20101203-pub/",
+      "edition": "2010",
+      "editionExplicit": true,
+      "n": 2,
+      "reason": "the value is checked against the values the table gives (BackgroundImageValueInvalid); that the style applies to div only is for presentation processors",
+      "rules": [
+        "ST2052-1:2010:5.5.2/BackgroundImageValueInvalid"
+      ],
+      "spec": "ST 2052-1",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "smpte:backgroundImage applies as a style only to div (Table 5), with a <uri-specification> or none as its value",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/smpte_tt.rs:background_images"
+      ]
+    },
+    {
+      "clause": "5.5.2",
+      "document": "https://pub.smpte.org/doc/st2052-1/20101203-pub/",
+      "edition": "2010",
+      "n": 3,
+      "reason": "a requirement on software that reads the files",
+      "rules": [],
+      "spec": "ST 2052-1",
+      "status": "Not applicable",
+      "strength": "shall",
+      "summary": "The background image style follows the semantics of XSL 1.1 §7.8.3",
+      "tests": []
+    },
+    {
+      "clause": "5.5.3",
+      "document": "https://pub.smpte.org/doc/st2052-1/20101203-pub/",
+      "edition": "2010",
+      "n": 1,
+      "reason": "defines a term, a value's meaning, a default or a calculation; nothing in the files to check",
+      "rules": [],
+      "spec": "ST 2052-1",
+      "status": "Not applicable",
+      "strength": "shall",
+      "summary": "smpte:backgroundImageHorizontal specifies the style property of the horizontal position of the background image",
+      "tests": []
+    },
+    {
+      "clause": "5.5.3",
+      "document": "https://pub.smpte.org/doc/st2052-1/20101203-pub/",
+      "edition": "2010",
+      "editionExplicit": true,
+      "n": 2,
+      "reason": "the value is checked against the values the table gives (BackgroundImageValueInvalid); that the style applies to div only is for presentation processors",
+      "rules": [
+        "ST2052-1:2010:5.5.2/BackgroundImageValueInvalid"
+      ],
+      "spec": "ST 2052-1",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "smpte:backgroundImageHorizontal applies as a style only to div (Table 7), with a percentage, a length, left, center, right or inherit as its value",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/smpte_tt.rs:background_images"
+      ]
+    },
+    {
+      "clause": "5.5.4",
+      "document": "https://pub.smpte.org/doc/st2052-1/20101203-pub/",
+      "edition": "2010",
+      "n": 1,
+      "reason": "defines a term, a value's meaning, a default or a calculation; nothing in the files to check",
+      "rules": [],
+      "spec": "ST 2052-1",
+      "status": "Not applicable",
+      "strength": "shall",
+      "summary": "smpte:backgroundImageVertical specifies the style property of the vertical position of the background image",
+      "tests": []
+    },
+    {
+      "clause": "5.5.4",
+      "document": "https://pub.smpte.org/doc/st2052-1/20101203-pub/",
+      "edition": "2010",
+      "editionExplicit": true,
+      "n": 2,
+      "reason": "the value is checked against the values of Table 8 and the top and bottom of XSL 1.1, since Table 8 repeats the horizontal keywords (BackgroundImageValueInvalid); that the style applies to div only is for presentation processors",
+      "rules": [
+        "ST2052-1:2010:5.5.2/BackgroundImageValueInvalid"
+      ],
+      "spec": "ST 2052-1",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "smpte:backgroundImageVertical applies as a style only to div (Table 8), with the values Table 8 gives",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/smpte_tt.rs:background_images"
+      ]
+    },
+    {
+      "clause": "5.5.5",
+      "document": "https://pub.smpte.org/doc/st2052-1/20101203-pub/",
+      "edition": "2010",
+      "editionExplicit": true,
+      "n": 1,
+      "rules": [
+        "ST2052-1:2010:5.5.5/BackgroundImageReference"
+      ],
+      "spec": "ST 2052-1",
+      "status": "Covered",
+      "strength": "shall",
+      "summary": "A smpte:backgroundImage URI with a #fragment refers to an element of the same document with that id",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/smpte_tt.rs:background_images"
+      ]
+    },
+    {
+      "clause": "5.5.5",
+      "document": "https://pub.smpte.org/doc/st2052-1/20101203-pub/",
+      "edition": "2010",
+      "editionExplicit": true,
+      "n": 2,
+      "rules": [
+        "ST2052-1:2010:5.5.5/BackgroundImageReference"
+      ],
+      "spec": "ST 2052-1",
+      "status": "Covered",
+      "strength": "shall",
+      "summary": "The element a fragment refers to is a smpte:image element",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/smpte_tt.rs:background_images"
+      ]
+    },
+    {
+      "clause": "5.5.5",
+      "document": "https://pub.smpte.org/doc/st2052-1/20101203-pub/",
+      "edition": "2010",
+      "n": 3,
+      "reason": "a requirement on software that reads the files",
+      "rules": [],
+      "spec": "ST 2052-1",
+      "status": "Not applicable",
+      "strength": "shall",
+      "summary": "The data in that smpte:image element is treated as an encoded image in the format the element defines",
+      "tests": []
+    },
+    {
+      "clause": "5.5.5",
+      "document": "https://pub.smpte.org/doc/st2052-1/20101203-pub/",
+      "edition": "2010",
+      "n": 4,
+      "reason": "a requirement on software that reads the files",
+      "rules": [],
+      "spec": "ST 2052-1",
+      "status": "Not applicable",
+      "strength": "shall",
+      "summary": "When referencing or decoding the image fails, tts:backgroundColor is used",
+      "tests": []
+    },
+    {
+      "clause": "5.5.5",
+      "document": "https://pub.smpte.org/doc/st2052-1/20101203-pub/",
+      "edition": "2010",
+      "editionExplicit": true,
+      "n": 5,
+      "reason": "how a URI maps to a resource is left to the container; under ST 2067-2 each image is an Ancillary Resource of the Track File, which ST 2067-2 checks",
+      "rules": [
+        "ST2067-2/TimedTextImageResourceMissing"
+      ],
+      "spec": "ST 2052-1",
+      "status": "Not machine-checkable",
+      "strength": "shall",
+      "summary": "A URI without a fragment refers to an external image resource",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:an_image_without_a_resource_is_reported_in_2013_and_2016",
+        "crates/imferno-core/src/mxf/ttml.rs:background_images_are_read_in_the_smpte_tt_namespace",
+        "crates/imferno-core/src/mxf/ttml.rs:image_elements_reference_images_in_2020"
+      ]
+    },
+    {
+      "clause": "5.5.5",
+      "document": "https://pub.smpte.org/doc/st2052-1/20101203-pub/",
+      "edition": "2010",
+      "n": 6,
+      "reason": "says what a value means or describes; software cannot check that",
+      "rules": [],
+      "spec": "ST 2052-1",
+      "status": "Not machine-checkable",
+      "strength": "shall",
+      "summary": "The reference resolves to an image of the pre-rendered content of the area",
+      "tests": []
+    },
+    {
+      "clause": "5.5.5",
+      "document": "https://pub.smpte.org/doc/st2052-1/20101203-pub/",
+      "edition": "2010",
+      "editionExplicit": true,
+      "n": 7,
+      "rules": [
+        "ST2052-1:2010:5.5.5/BackgroundImageExtension"
+      ],
+      "spec": "ST 2052-1",
+      "status": "Covered",
+      "strength": "shall",
+      "summary": "The filename extension of an external image URI matches the image type, .png for PNG (Table 9)",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/smpte_tt.rs:background_images"
+      ]
+    },
+    {
+      "clause": "5.5.5",
+      "document": "https://pub.smpte.org/doc/st2052-1/20101203-pub/",
+      "edition": "2010",
+      "n": 8,
+      "reason": "a requirement on software that reads the files",
+      "rules": [],
+      "spec": "ST 2052-1",
+      "status": "Not applicable",
+      "strength": "shall",
+      "summary": "Presentation processors support the image formats of Table 9",
+      "tests": []
+    },
+    {
+      "clause": "5.5.6",
+      "document": "https://pub.smpte.org/doc/st2052-1/20101203-pub/",
+      "edition": "2010",
+      "n": 1,
+      "reason": "a requirement on software that reads the files",
+      "rules": [],
+      "spec": "ST 2052-1",
+      "status": "Not applicable",
+      "strength": "shall",
+      "summary": "The image is rendered as the XSL background-image trait",
+      "tests": []
+    },
+    {
+      "clause": "5.5.6",
+      "document": "https://pub.smpte.org/doc/st2052-1/20101203-pub/",
+      "edition": "2010",
+      "n": 2,
+      "reason": "a requirement on software that reads the files",
+      "rules": [],
+      "spec": "ST 2052-1",
+      "status": "Not applicable",
+      "strength": "shall",
+      "summary": "The minimum height and width of the area are the intrinsic size of the image",
+      "tests": []
+    },
+    {
+      "clause": "5.5.6",
+      "document": "https://pub.smpte.org/doc/st2052-1/20101203-pub/",
+      "edition": "2010",
+      "n": 3,
+      "reason": "a requirement on software that reads the files",
+      "rules": [],
+      "spec": "ST 2052-1",
+      "status": "Not applicable",
+      "strength": "should",
+      "summary": "The foreground colour for additional marks is transparent",
+      "tests": []
+    },
+    {
+      "clause": "5.5.6",
+      "document": "https://pub.smpte.org/doc/st2052-1/20101203-pub/",
+      "edition": "2010",
+      "n": 4,
+      "reason": "a requirement on software that reads the files",
+      "rules": [],
+      "spec": "ST 2052-1",
+      "status": "Not applicable",
+      "strength": "shall",
+      "summary": "background-repeat is taken to be no-repeat",
+      "tests": []
+    },
+    {
+      "clause": "5.5.6",
+      "document": "https://pub.smpte.org/doc/st2052-1/20101203-pub/",
+      "edition": "2010",
+      "n": 5,
+      "reason": "a requirement on software that reads the files",
+      "rules": [],
+      "spec": "ST 2052-1",
+      "status": "Not applicable",
+      "strength": "shall",
+      "summary": "The image is not scaled, and the background colour shows around it",
+      "tests": []
+    },
+    {
+      "clause": "5.5.6",
+      "document": "https://pub.smpte.org/doc/st2052-1/20101203-pub/",
+      "edition": "2010",
+      "n": 6,
+      "reason": "not compared: the size of the region a div with smpte:backgroundImage is flowed into is not read against the size of its image under SMPTE-TT",
+      "rules": [],
+      "spec": "ST 2052-1",
+      "status": "Not covered",
+      "strength": "should",
+      "summary": "Authors size the div to match the pre-rendered image",
+      "tests": []
+    },
+    {
+      "clause": "5.6",
+      "document": "https://pub.smpte.org/doc/st2052-1/20101203-pub/",
+      "edition": "2010",
+      "n": 1,
+      "reason": "a requirement on other specifications, not on the files",
+      "rules": [],
+      "spec": "ST 2052-1",
+      "status": "Not applicable",
+      "strength": "shall",
+      "summary": "A system delivering SMPTE-TT defines how font family names map to font resources",
+      "tests": []
+    },
+    {
+      "clause": "5.7.2",
+      "document": "https://pub.smpte.org/doc/st2052-1/20101203-pub/",
+      "edition": "2010",
+      "n": 1,
+      "reason": "says what free text means or describes; no software can verify that from the files",
+      "rules": [],
+      "spec": "ST 2052-1",
+      "status": "Not machine-checkable",
+      "strength": "shall",
+      "summary": "smpte:data records the binary data of the input format the document was made from",
+      "tests": []
+    },
+    {
+      "clause": "5.7.2",
+      "document": "https://pub.smpte.org/doc/st2052-1/20101203-pub/",
+      "edition": "2010",
+      "editionExplicit": true,
+      "n": 2,
+      "reason": "a child element, an encoding other than Base64 and text that is not Base64 are reported; the text of an element without an encoding attribute is not read, as the XML Representation does not mark the attribute required",
+      "rules": [
+        "ST2052-1:2010:5.7.2/EncodedContentInvalid"
+      ],
+      "spec": "ST 2052-1",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "The content of smpte:data is text: the binary data in the encoding its encoding attribute names",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/smpte_tt.rs:encoded_content"
+      ]
+    },
+    {
+      "clause": "5.7.2.1",
+      "document": "https://pub.smpte.org/doc/st2052-1/20101203-pub/",
+      "edition": "2010",
+      "n": 1,
+      "reason": "not checked: the datatype values the mapping RPs define are not listed in imferno, so a value without x- cannot be told from a defined one",
+      "rules": [],
+      "spec": "ST 2052-1",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "A private data type has a datatype value with the prefix x-",
+      "tests": []
+    },
+    {
+      "clause": "5.7.2.1",
+      "document": "https://pub.smpte.org/doc/st2052-1/20101203-pub/",
+      "edition": "2010",
+      "editionExplicit": true,
+      "n": 2,
+      "reason": "a second smpte:data and one outside head and outside any metadata element are reported; one in a metadata element (of head or of body) is taken, as §5.4.1 and Table 4 put it there",
+      "rules": [
+        "ST2052-1:2010:5.7.2.1/DataPlacement"
+      ],
+      "spec": "ST 2052-1",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "A document has only one smpte:data element, a child of head",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/smpte_tt.rs:placement"
+      ]
+    },
+    {
+      "clause": "5.7.2.1",
+      "document": "https://pub.smpte.org/doc/st2052-1/20101203-pub/",
+      "edition": "2010",
+      "n": 3,
+      "reason": "a requirement on software that reads the files",
+      "rules": [],
+      "spec": "ST 2052-1",
+      "status": "Not applicable",
+      "strength": "shall",
+      "summary": "The presentation semantics of smpte:data are the reconstitution of the legacy format",
+      "tests": []
+    },
+    {
+      "clause": "5.7.2.1",
+      "document": "https://pub.smpte.org/doc/st2052-1/20101203-pub/",
+      "edition": "2010",
+      "n": 4,
+      "reason": "a requirement on a process (encoding, playback, ingest), not on the files",
+      "rules": [],
+      "spec": "ST 2052-1",
+      "status": "Not applicable",
+      "strength": "shall",
+      "summary": "Transformation engines keep smpte:data only when they keep the presentation semantics, and remove it otherwise",
+      "tests": []
+    },
+    {
+      "clause": "5.7.3",
+      "document": "https://pub.smpte.org/doc/st2052-1/20101203-pub/",
+      "edition": "2010",
+      "n": 1,
+      "reason": "says what a value means or describes; software cannot check that",
+      "rules": [],
+      "spec": "ST 2052-1",
+      "status": "Not machine-checkable",
+      "strength": "shall",
+      "summary": "smpte:image records a pre-rendered image whose text or font is not available",
+      "tests": []
+    },
+    {
+      "clause": "5.7.3.1",
+      "document": "https://pub.smpte.org/doc/st2052-1/20101203-pub/",
+      "edition": "2010",
+      "editionExplicit": true,
+      "n": 1,
+      "rules": [
+        "ST2052-1:2010:5.7.3.1/ImagePlacement"
+      ],
+      "spec": "ST 2052-1",
+      "status": "Covered",
+      "strength": "shall",
+      "summary": "Each smpte:image element is a child of a TTML metadata element",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/smpte_tt.rs:placement"
+      ]
+    },
+    {
+      "clause": "5.7.3.1",
+      "document": "https://pub.smpte.org/doc/st2052-1/20101203-pub/",
+      "edition": "2010",
+      "editionExplicit": true,
+      "n": 2,
+      "reason": "the XML Representation is normative (§2); an imagetype other than PNG, an encoding other than Base64, a child element, text that is not Base64 and PNG data that does not start with the PNG signature are reported; the rest of the PNG data is not decoded, and the text of an element without an encoding attribute is not read, as the XML Representation does not mark the attributes required",
+      "rules": [
+        "ST2052-1:2010:5.7.2/EncodedContentInvalid"
+      ],
+      "spec": "ST 2052-1",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "The content of smpte:image is a PNG image (imagetype PNG) as Base64 text (encoding Base64), as its XML Representation gives",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/smpte_tt.rs:encoded_content"
+      ]
+    },
+    {
+      "clause": "5.7.3.1",
+      "document": "https://pub.smpte.org/doc/st2052-1/20101203-pub/",
+      "edition": "2010",
+      "n": 3,
+      "reason": "a requirement on software that reads the files",
+      "rules": [],
+      "spec": "ST 2052-1",
+      "status": "Not applicable",
+      "strength": "shall",
+      "summary": "The presentation semantics of smpte:image are those of §5.5.2",
+      "tests": []
+    },
+    {
+      "clause": "5.7.4",
+      "document": "https://pub.smpte.org/doc/st2052-1/20101203-pub/",
+      "edition": "2010",
+      "n": 1,
+      "reason": "says what free text means or describes; no software can verify that from the files",
+      "rules": [],
+      "spec": "ST 2052-1",
+      "status": "Not machine-checkable",
+      "strength": "shall",
+      "summary": "smpte:information records the details of the conversion, among them the data type translated from",
+      "tests": []
+    },
+    {
+      "clause": "5.7.4.1",
+      "document": "https://pub.smpte.org/doc/st2052-1/20101203-pub/",
+      "edition": "2010",
+      "editionExplicit": true,
+      "n": 1,
+      "reason": "a second smpte:information and one outside head are reported; one in a metadata element of head is taken, as §5.7.2 and Table 4 do not use \"child element of head\" strictly",
+      "rules": [
+        "ST2052-1:2010:5.7.4.1/InformationPlacement"
+      ],
+      "spec": "ST 2052-1",
+      "status": "Not covered",
+      "strength": "shall",
+      "summary": "A document has only one smpte:information element, a child of head",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/smpte_tt.rs:placement"
+      ]
+    },
+    {
+      "clause": "5.7.4.1",
+      "document": "https://pub.smpte.org/doc/st2052-1/20101203-pub/",
+      "edition": "2010",
+      "n": 2,
+      "reason": "a requirement on a process (encoding, playback, ingest), not on the files",
+      "rules": [],
+      "spec": "ST 2052-1",
+      "status": "Not applicable",
+      "strength": "shall",
+      "summary": "Transformation engines keep smpte:information only when they keep the presentation semantics, and remove it otherwise",
+      "tests": []
+    },
+    {
+      "clause": "5.7.4.1",
+      "document": "https://pub.smpte.org/doc/st2052-1/20101203-pub/",
+      "edition": "2010",
+      "n": 3,
+      "reason": "defines a term, a value's meaning, a default or a calculation; nothing in the files to check",
+      "rules": [],
+      "spec": "ST 2052-1",
+      "status": "Not applicable",
+      "strength": "shall",
+      "summary": "The default of origin is NONE",
+      "tests": []
+    },
+    {
+      "clause": "5.7.4.1",
+      "document": "https://pub.smpte.org/doc/st2052-1/20101203-pub/",
+      "edition": "2010",
+      "editionExplicit": true,
+      "n": 4,
+      "reason": "that the value is NONE or a URI is checked; whether the document was translated is not recorded elsewhere",
+      "rules": [
+        "ST2052-1:2010:5.7.4.1/InformationValueInvalid"
+      ],
+      "spec": "ST 2052-1",
+      "status": "Not machine-checkable",
+      "strength": "shall",
+      "summary": "origin is NONE only for a document not translated from prior data, and a specific value otherwise",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/smpte_tt.rs:information_values"
+      ]
+    },
+    {
+      "clause": "5.7.4.1",
+      "document": "https://pub.smpte.org/doc/st2052-1/20101203-pub/",
+      "edition": "2010",
+      "editionExplicit": true,
+      "n": 5,
+      "reason": "the value is checked to be Enhanced or Preserved (Enhance and Preserve taken too); whether it says how the document was translated is not recorded elsewhere",
+      "rules": [
+        "ST2052-1:2010:5.7.4.1/InformationValueInvalid"
+      ],
+      "spec": "ST 2052-1",
+      "status": "Not machine-checkable",
+      "strength": "shall",
+      "summary": "mode says whether the translation is Preserve or Enhance",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/smpte_tt.rs:information_values"
+      ]
+    },
+    {
+      "clause": "5.7.4.1",
+      "document": "https://pub.smpte.org/doc/st2052-1/20101203-pub/",
+      "edition": "2010",
+      "editionExplicit": true,
+      "n": 6,
+      "reason": "the value is checked to be a real number; whether it is the threshold the translation used is not recorded elsewhere",
+      "rules": [
+        "ST2052-1:2010:5.7.4.1/InformationValueInvalid"
+      ],
+      "spec": "ST 2052-1",
+      "status": "Not machine-checkable",
+      "strength": "shall",
+      "summary": "threshold is a real number, the duration used to suppress temporary states in the translation",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/smpte_tt.rs:information_values"
+      ]
+    },
+    {
+      "clause": "5.7.4.1",
+      "document": "https://pub.smpte.org/doc/st2052-1/20101203-pub/",
+      "edition": "2010",
+      "n": 7,
+      "reason": "defines a term, a value's meaning, a default or a calculation; nothing in the files to check",
+      "rules": [],
+      "spec": "ST 2052-1",
+      "status": "Not applicable",
+      "strength": "shall",
+      "summary": "The default threshold is 1/20th of a second",
+      "tests": []
+    },
+    {
+      "clause": "5.8",
+      "document": "https://pub.smpte.org/doc/st2052-1/20101203-pub/",
+      "edition": "2010",
+      "editionExplicit": true,
+      "n": 1,
+      "rules": [
+        "ST2052-1:2010:5.8/ProfileDesignator"
+      ],
+      "spec": "ST 2052-1",
+      "status": "Covered",
+      "strength": "shall",
+      "summary": "A conforming document references the SMPTE-TT profile by its designator",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/smpte_tt.rs:the_profile_designator_is_a_warning",
+        "crates/imferno-core/src/mxf/ttml.rs:a_conforming_document_is_accepted"
+      ]
+    },
+    {
+      "clause": "5.9.1",
+      "document": "https://pub.smpte.org/doc/st2052-1/20101203-pub/",
+      "edition": "2010",
+      "n": 1,
+      "reason": "a requirement on software that reads the files",
+      "rules": [],
+      "spec": "ST 2052-1",
+      "status": "Not applicable",
+      "strength": "shall",
+      "summary": "A SMPTE-TT transformation processor supports #data",
+      "tests": []
+    },
+    {
+      "clause": "5.9.1",
+      "document": "https://pub.smpte.org/doc/st2052-1/20101203-pub/",
+      "edition": "2010",
+      "n": 2,
+      "reason": "a requirement on software that reads the files",
+      "rules": [],
+      "spec": "ST 2052-1",
+      "status": "Not applicable",
+      "strength": "shall",
+      "summary": "A SMPTE-TT presentation processor supports #data",
+      "tests": []
+    },
+    {
+      "clause": "5.9.2",
+      "document": "https://pub.smpte.org/doc/st2052-1/20101203-pub/",
+      "edition": "2010",
+      "n": 1,
+      "reason": "a requirement on software that reads the files",
+      "rules": [],
+      "spec": "ST 2052-1",
+      "status": "Not applicable",
+      "strength": "shall",
+      "summary": "A SMPTE-TT transformation processor supports #image",
+      "tests": []
+    },
+    {
+      "clause": "5.9.2",
+      "document": "https://pub.smpte.org/doc/st2052-1/20101203-pub/",
+      "edition": "2010",
+      "n": 2,
+      "reason": "a requirement on software that reads the files",
+      "rules": [],
+      "spec": "ST 2052-1",
+      "status": "Not applicable",
+      "strength": "shall",
+      "summary": "A SMPTE-TT presentation processor supports #image",
+      "tests": []
+    },
+    {
+      "clause": "5.9.3",
+      "document": "https://pub.smpte.org/doc/st2052-1/20101203-pub/",
+      "edition": "2010",
+      "n": 1,
+      "reason": "a requirement on software that reads the files",
+      "rules": [],
+      "spec": "ST 2052-1",
+      "status": "Not applicable",
+      "strength": "shall",
+      "summary": "A SMPTE-TT transformation processor supports #information",
+      "tests": []
+    },
+    {
+      "clause": "5.9.3",
+      "document": "https://pub.smpte.org/doc/st2052-1/20101203-pub/",
+      "edition": "2010",
+      "n": 2,
+      "reason": "a requirement on software that reads the files",
+      "rules": [],
+      "spec": "ST 2052-1",
+      "status": "Not applicable",
+      "strength": "shall",
+      "summary": "A SMPTE-TT presentation processor supports #information",
+      "tests": []
     }
   ],
   "rules": [
@@ -102542,6 +103429,120 @@
       "negativeTests": [],
       "tests": [
         "crates/imferno-core/src/mxf/ancillary.rs:st436_sample_count_is_reported"
+      ]
+    },
+    {
+      "id": "ST2052-1/TtmlNamespaceError",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml_valid.rs:ttml_1_0_under_2013"
+      ]
+    },
+    {
+      "id": "ST2052-1/TtmlAttributeNotAllowed",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml_valid.rs:ttml_1_0_under_2013"
+      ]
+    },
+    {
+      "id": "ST2052-1/TtmlContentModelViolation",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml_valid.rs:ttml_1_0_under_2013"
+      ]
+    },
+    {
+      "id": "ST2052-1/TtmlAttributeMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml_valid.rs:ttml_1_0_under_2013"
+      ]
+    },
+    {
+      "id": "ST2052-1/TtmlAttributeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml_valid.rs:ttml_1_0_differs_from_ttml1",
+        "crates/imferno-core/src/mxf/ttml_valid.rs:ttml_1_0_white_space_between_tokens"
+      ]
+    },
+    {
+      "id": "ST2052-1/TtmlIdInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml_valid.rs:ttml_1_0_under_2013"
+      ]
+    },
+    {
+      "id": "ST2052-1/TtmlReferenceInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml_valid.rs:ttml_1_0_differs_from_ttml1"
+      ]
+    },
+    {
+      "id": "ST2052-1/DataPlacement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/smpte_tt.rs:placement"
+      ]
+    },
+    {
+      "id": "ST2052-1/ImagePlacement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/smpte_tt.rs:placement"
+      ]
+    },
+    {
+      "id": "ST2052-1/InformationPlacement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/smpte_tt.rs:placement"
+      ]
+    },
+    {
+      "id": "ST2052-1/EncodedContentInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/smpte_tt.rs:encoded_content"
+      ]
+    },
+    {
+      "id": "ST2052-1/InformationValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/smpte_tt.rs:information_values"
+      ]
+    },
+    {
+      "id": "ST2052-1/BackgroundImageValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/smpte_tt.rs:background_images"
+      ]
+    },
+    {
+      "id": "ST2052-1/BackgroundImageReference",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/smpte_tt.rs:background_images"
+      ]
+    },
+    {
+      "id": "ST2052-1/BackgroundImageExtension",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/smpte_tt.rs:background_images"
+      ]
+    },
+    {
+      "id": "ST2052-1/ProfileDesignator",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/smpte_tt.rs:the_profile_designator_is_a_warning",
+        "crates/imferno-core/src/mxf/ttml.rs:a_conforming_document_is_accepted"
       ]
     },
     {
@@ -107994,9 +108995,7 @@
     },
     {
       "id": "IMSC1/TtmlAttributeNotAllowed",
-      "negativeTests": [
-        "crates/imferno-core/src/mxf/ttml_valid.rs:ttml1_reports_a_namespace_the_element_does_not_take"
-      ],
+      "negativeTests": [],
       "tests": [
         "crates/imferno-core/src/mxf/ttml_valid.rs:attributes_an_element_does_not_define_are_a_warning_under_ttml1_only",
         "crates/imferno-core/src/mxf/ttml_valid.rs:ttml1_reports_a_namespace_the_element_does_not_take"
@@ -108018,13 +109017,12 @@
     },
     {
       "id": "IMSC1/TtmlAttributeValueInvalid",
-      "negativeTests": [
-        "crates/imferno-core/src/mxf/ttml_valid.rs:attribute_values"
-      ],
+      "negativeTests": [],
       "tests": [
         "crates/imferno-core/src/mxf/ttml_standalone.rs:version_from_1_0_designators_names_imsc_1_1",
-        "crates/imferno-core/src/mxf/ttml_valid.rs:attribute_values",
-        "crates/imferno-core/src/mxf/ttml_valid.rs:attributes_an_element_does_not_define_are_a_warning_under_ttml1_only"
+        "crates/imferno-core/src/mxf/ttml_valid.rs:attributes_an_element_does_not_define_are_a_warning_under_ttml1_only",
+        "crates/imferno-core/src/mxf/ttml_valid.rs:ttml_1_0_differs_from_ttml1",
+        "crates/imferno-core/src/mxf/ttml_valid.rs:ttml_1_0_white_space_between_tokens"
       ]
     },
     {
@@ -108038,7 +109036,7 @@
       "id": "IMSC1/TtmlReferenceInvalid",
       "negativeTests": [],
       "tests": [
-        "crates/imferno-core/src/mxf/ttml_valid.rs:ids_and_references"
+        "crates/imferno-core/src/mxf/ttml_valid.rs:ttml_1_0_differs_from_ttml1"
       ]
     },
     {

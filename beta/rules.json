@@ -2549,6 +2549,112 @@
         {
           "rules": [
             {
+              "category": "Subtitle",
+              "code": "ST2052-1:2010:5.8/TtmlNamespaceError",
+              "defaultSeverity": "error",
+              "description": "A TTML 1.0 Document Instance is a Reduced XML Infoset, whose elements and attributes have namespace names, so the document follows Namespaces in XML: every prefix is declared, names are qualified names, and no element has two attributes with the same namespace and local name (ST 2052-1:2010 through TTML 1.0 §3.1 and its Appendix A)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2052-1:2010:5.8/TtmlAttributeNotAllowed",
+              "defaultSeverity": "warn",
+              "description": "Each attribute of a TTML 1.0 element that is unqualified or in a TT namespace is one the element defines (ST 2052-1:2010 through TTML 1.0 §3.1 and TTML 1.0 §4)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2052-1:2010:5.8/TtmlContentModelViolation",
+              "defaultSeverity": "error",
+              "description": "After pruning, the document element is tt and each element of the TTML 1.0 vocabulary satisfies its content specification: which children it holds, in which order and how many, and whether it holds text (ST 2052-1:2010 through TTML 1.0 §3.1 and TTML 1.0 §4)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2052-1:2010:5.8/TtmlAttributeMissing",
+              "defaultSeverity": "error",
+              "description": "The attributes TTML 1.0 requires are present: xml:lang on tt, type on ttm:agent and ttm:name, agent on ttm:actor, and a TT Style attribute on set (ST 2052-1:2010 through TTML 1.0 §3.1)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2052-1:2010:5.8/TtmlAttributeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "The value of each attribute satisfies the type TTML 1.0 declares for it: time expressions, lengths, colours, keywords, ID references and parameters (ST 2052-1:2010 through TTML 1.0 §3.1 and TTML 1.0 §4)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2052-1:2010:5.8/TtmlIdInvalid",
+              "defaultSeverity": "error",
+              "description": "Each xml:id of a TTML 1.0 element is an NCName and no two elements have the same one, as the ID type of xml:id asks (ST 2052-1:2010 through TTML 1.0 §3.1)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2052-1:2010:5.8/TtmlReferenceInvalid",
+              "defaultSeverity": "error",
+              "description": "Each IDREF of a style attribute names a style element inside styling, of a region attribute a region inside layout, of ttm:agent and of the agent of ttm:actor a ttm:agent element, and chained style references do not loop (ST 2052-1:2010 through the reference rules of TTML 1.0, among them TTML 1.0 §8.4.1 and TTML 1.0 §12.2.1)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2052-1:2010:5.7.2.1/DataPlacement",
+              "defaultSeverity": "error",
+              "description": "Only a single smpte:data element is present in a SMPTE-TT document, as a child element of the TTML head element (§5.7.2; clause 5.4.1 and Table 4 carry it in a TTML metadata element)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2052-1:2010:5.7.3.1/ImagePlacement",
+              "defaultSeverity": "error",
+              "description": "Each smpte:image element present in a SMPTE-TT document is a child element of a TTML metadata element (§5.7.3)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2052-1:2010:5.7.4.1/InformationPlacement",
+              "defaultSeverity": "error",
+              "description": "Only a single smpte:information element is present in a SMPTE-TT document, as a child element of the TTML head element (§5.7.4)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2052-1:2010:5.7.2/EncodedContentInvalid",
+              "defaultSeverity": "error",
+              "description": "The content of smpte:data is a text string, the binary data in the encoding its encoding attribute names (§5.7.2); smpte:image likewise holds an image as Base64 text of the type its imagetype attribute names, PNG (clauses 5.7.3.1 and 5.5.5)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2052-1:2010:5.7.4.1/InformationValueInvalid",
+              "defaultSeverity": "error",
+              "description": "The attributes of smpte:information have the values §5.7.4 gives them: mode Enhanced or Preserved, threshold a real number, origin a URI or NONE."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2052-1:2010:5.5.2/BackgroundImageValueInvalid",
+              "defaultSeverity": "error",
+              "description": "smpte:backgroundImage takes a URI or none (§5.5.2, Table 5), smpte:backgroundImageHorizontal and smpte:backgroundImageVertical a percentage, a length or a keyword (clause 5.5.3, Table 7; clause 5.5.4, Table 8)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2052-1:2010:5.5.5/BackgroundImageReference",
+              "defaultSeverity": "error",
+              "description": "A smpte:backgroundImage URI with a #fragment refers to an element of the same document whose id is the fragment, and that element is a smpte:image element (§5.5.5)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2052-1:2010:5.5.5/BackgroundImageExtension",
+              "defaultSeverity": "error",
+              "description": "When smpte:backgroundImage refers to an image outside the document, the filename extension in the URI matches the encoding type of the image (§5.5.5). ST 2067-2:2013 §5.4.5 has every image resource be PNG, so the extension is always .png."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2052-1:2010:5.8/ProfileDesignator",
+              "defaultSeverity": "warn",
+              "description": "The SMPTE-TT profile is referenced in a conforming SMPTE-TT document by the designator http://www.smpte-ra.org/schemas/2052-1/2010/profiles/smpte-tt-full, used as the TTML profile designators are (§5.8)."
+            }
+          ],
+          "title": "2010"
+        }
+      ],
+      "title": "ST2052-1"
+    },
+    {
+      "groups": [
+        {
+          "rules": [
+            {
               "category": "Video",
               "code": "ST2065-5:2016:7.1/PictureElementKey",
               "defaultSeverity": "error",

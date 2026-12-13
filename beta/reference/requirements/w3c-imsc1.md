@@ -38,7 +38,7 @@ Tests: 17 of 17 requirements checked by rules have a test that asserts each of t
 | 4 #1
 shall |  | Not covered |  |
 | 4 #2
-shall |  | Not covered | Tests: [6 tests, edition not named](#tests-per-rule) |
+shall |  | Not covered | Tests: [4 tests, not for every rule](#tests-per-rule) |
 | 6 #1
 shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #2
@@ -313,7 +313,7 @@ Tests: 29 of 29 requirements checked by rules have a test that asserts each of t
 | 4 #1
 shall |  | Not covered |  |
 | 4 #2
-shall |  | Not covered | Tests: [9 tests, edition not named](#tests-per-rule) |
+shall |  | Not covered | Tests: [10 tests, edition not named](#tests-per-rule) |
 | 6.1 #1
 shall |  | Covered | Tests: [7 tests](#tests-per-rule) |
 | 6.4 #1
@@ -917,11 +917,12 @@ edition a test names is in [traceability.json](../../traceability.json).
 `crates/imferno-core/src/mxf/ttml_valid.rs:attributes_an_element_does_not_define_are_a_warning_under_ttml1_only`
 `crates/imferno-core/src/mxf/ttml_valid.rs:ttml1_reports_a_namespace_the_element_does_not_take`
 
-[`IMSC1/TtmlAttributeValueInvalid`](#IMSC1/TtmlAttributeValueInvalid): 3 tests
+[`IMSC1/TtmlAttributeValueInvalid`](#IMSC1/TtmlAttributeValueInvalid): 4 tests
 
 `crates/imferno-core/src/mxf/ttml_standalone.rs:version_from_1_0_designators_names_imsc_1_1`
-`crates/imferno-core/src/mxf/ttml_valid.rs:attribute_values`
 `crates/imferno-core/src/mxf/ttml_valid.rs:attributes_an_element_does_not_define_are_a_warning_under_ttml1_only`
+`crates/imferno-core/src/mxf/ttml_valid.rs:ttml_1_0_differs_from_ttml1`
+`crates/imferno-core/src/mxf/ttml_valid.rs:ttml_1_0_white_space_between_tokens`
 
 [`IMSC1/TtmlContentModelViolation`](#IMSC1/TtmlContentModelViolation): 1 test
 
@@ -938,7 +939,7 @@ edition a test names is in [traceability.json](../../traceability.json).
 
 [`IMSC1/TtmlReferenceInvalid`](#IMSC1/TtmlReferenceInvalid): 1 test
 
-`crates/imferno-core/src/mxf/ttml_valid.rs:ids_and_references`
+`crates/imferno-core/src/mxf/ttml_valid.rs:ttml_1_0_differs_from_ttml1`
 
 `ST2067-2/TimedTextImageNotPng`: 2 tests
 

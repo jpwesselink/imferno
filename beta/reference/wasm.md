@@ -112,7 +112,7 @@ that type also when its root element is another: an
 `IMFERNO:Package/DocumentTypeMismatch` error says what the root element is,
 and the schema and reader of that type report what is wrong with it (a CPL
 whose root element is misnamed still gets its CPL findings). For
-`validateDocument`, a document whose root element is none of the six is not
+`validateDocument`, a document whose root element is none of the seven is not
 validated: the result holds one critical `IMFERNO:Package/ParseError` finding
 that says what it is. The Promise does not reject for either.
 
@@ -129,6 +129,28 @@ Options: `coreSpec`, `cplSpec`, `iabSpec`, `app2eSpec`, `rules` and
 `aggregateRepeats`; `with` rejects.
 
 ***
+
+## `validateTimedText`
+
+Validate a timed text (TTML, IMSC) document on its own, not in a Timed Text
+Track File. It gets the checks a Track File's document gets, with the same
+rule codes, under the ST 2067-2 edition that cites its IMSC version.
+
+```typescript
+import { validateTimedText } from '@imferno/wasm';
+
+const result = await validateTimedText(ttml, { 'img/1.png': pngBytes }, { imsc: '1.1', imscProfile: 'image' });
+console.log(result.timedText); // { imsc: '1.1', imscFrom: 'option', profile: 'image', ... }
+```
+
+`images` maps each image's path relative to the document to its bytes;
+`null` when they are not given, and then they are not checked. Without
+`imsc` and `imscProfile` the document's own profile signalling is read; when
+it names no version, only well-formedness is checked. `validateDocument`
+validates a timed text document too, without its images; `imsc` or
+`imscProfile` with a document that is not timed text throws. `timedText` holds
+the version and profile, where each comes from, and a bounded summary of the
+regions and timeline.
 
 ## `parsePackage`
 

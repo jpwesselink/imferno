@@ -3,11 +3,11 @@
     "checkedRequirements": 1299,
     "checkedRequirementsEditionExplicit": 617,
     "checkedRequirementsWithTests": 1165,
-    "rules": 927,
+    "rules": 929,
     "rulesNegativeOnly": 0,
-    "rulesWithTests": 878,
+    "rulesWithTests": 880,
     "rulesWithoutTests": 49,
-    "testFunctions": 2299
+    "testFunctions": 2315
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -3671,7 +3671,10 @@
         "crates/imferno-core/src/mxf/ttml.rs:images_the_document_shows_are_png_under_imsc_1_1",
         "crates/imferno-core/src/mxf/ttml.rs:images_the_document_shows_have_square_pixels",
         "crates/imferno-core/src/mxf/ttml.rs:imsc_image_profile_documents_hold_no_text",
-        "crates/imferno-core/src/mxf/ttml.rs:imsc_parameters_are_checked_from_2016"
+        "crates/imferno-core/src/mxf/ttml.rs:imsc_parameters_are_checked_from_2016",
+        "crates/imferno-core/src/mxf/ttml_standalone.rs:images_read_from_memory",
+        "crates/imferno/tests/cli_timed_text.rs:text_profile_with_flags",
+        "crates/imferno/tests/cli_timed_text.rs:unknown_version_is_an_info_and_only_well_formedness_runs"
       ]
     },
     {
@@ -6929,7 +6932,10 @@
         "crates/imferno-core/src/mxf/ttml.rs:images_the_document_shows_are_png_under_imsc_1_1",
         "crates/imferno-core/src/mxf/ttml.rs:images_the_document_shows_have_square_pixels",
         "crates/imferno-core/src/mxf/ttml.rs:imsc_image_profile_documents_hold_no_text",
-        "crates/imferno-core/src/mxf/ttml.rs:imsc_parameters_are_checked_from_2016"
+        "crates/imferno-core/src/mxf/ttml.rs:imsc_parameters_are_checked_from_2016",
+        "crates/imferno-core/src/mxf/ttml_standalone.rs:images_read_from_memory",
+        "crates/imferno/tests/cli_timed_text.rs:text_profile_with_flags",
+        "crates/imferno/tests/cli_timed_text.rs:unknown_version_is_an_info_and_only_well_formedness_runs"
       ]
     },
     {
@@ -52450,6 +52456,7 @@
       "summary": "A document is a conforming TTML1 Document Instance: a valid abstract document instance of TTML Content (TTML1 §3.1, §4)",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/ttml_standalone.rs:version_from_1_0_designators_names_imsc_1_1",
         "crates/imferno-core/src/mxf/ttml_valid.rs:a_reader_limit_is_a_notice_not_a_finding",
         "crates/imferno-core/src/mxf/ttml_valid.rs:attribute_values",
         "crates/imferno-core/src/mxf/ttml_valid.rs:attributes_an_element_does_not_define_are_a_warning_under_ttml1_only",
@@ -53113,7 +53120,8 @@
       "summary": "With lengths in px, tts:extent is on tt",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/ttml.rs:imsc_parameters_are_checked_from_2016"
+        "crates/imferno-core/src/mxf/ttml.rs:imsc_parameters_are_checked_from_2016",
+        "crates/imferno/tests/cli_timed_text.rs:text_profile_with_flags"
       ]
     },
     {
@@ -53131,7 +53139,8 @@
       "summary": "With time expressions in frames, ttp:frameRate is on tt",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/ttml.rs:imsc_parameters_are_checked_from_2016"
+        "crates/imferno-core/src/mxf/ttml.rs:imsc_parameters_are_checked_from_2016",
+        "crates/imferno/tests/cli_timed_text.rs:text_profile_with_flags"
       ]
     },
     {
@@ -53167,7 +53176,8 @@
       "summary": "With time expressions in ticks, ttp:tickRate is on tt",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/ttml.rs:imsc_parameters_are_checked_from_2016"
+        "crates/imferno-core/src/mxf/ttml.rs:imsc_parameters_are_checked_from_2016",
+        "crates/imferno/tests/cli_timed_text.rs:text_profile_with_flags"
       ]
     },
     {
@@ -56588,7 +56598,8 @@
         "crates/imferno-core/src/package/loading_tests.rs:opl_not_in_utf8_is_reported",
         "crates/imferno-core/src/package/loading_tests.rs:pkl_declared_in_another_encoding_is_reported",
         "crates/imferno-core/src/package/loading_tests.rs:pkl_with_bytes_that_are_not_utf8_is_reported",
-        "crates/imferno-core/tests/core_constraints.rs:a_cpl_declared_in_another_encoding_is_reported"
+        "crates/imferno-core/tests/core_constraints.rs:a_cpl_declared_in_another_encoding_is_reported",
+        "crates/imferno/tests/cli_timed_text.rs:unknown_version_is_an_info_and_only_well_formedness_runs"
       ]
     },
     {
@@ -57140,7 +57151,8 @@
       "summary": "With lengths in px, tts:extent is on tt",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/ttml.rs:imsc_parameters_are_checked_from_2016"
+        "crates/imferno-core/src/mxf/ttml.rs:imsc_parameters_are_checked_from_2016",
+        "crates/imferno/tests/cli_timed_text.rs:text_profile_with_flags"
       ]
     },
     {
@@ -57158,7 +57170,8 @@
       "summary": "With time expressions in frames, ttp:frameRate is on tt",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/ttml.rs:imsc_parameters_are_checked_from_2016"
+        "crates/imferno-core/src/mxf/ttml.rs:imsc_parameters_are_checked_from_2016",
+        "crates/imferno/tests/cli_timed_text.rs:text_profile_with_flags"
       ]
     },
     {
@@ -57231,7 +57244,8 @@
       "summary": "With time expressions in ticks, ttp:tickRate is on tt",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/ttml.rs:imsc_parameters_are_checked_from_2016"
+        "crates/imferno-core/src/mxf/ttml.rs:imsc_parameters_are_checked_from_2016",
+        "crates/imferno/tests/cli_timed_text.rs:text_profile_with_flags"
       ]
     },
     {
@@ -57784,7 +57798,8 @@
       "tests": [
         "crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition",
         "crates/imferno-core/src/mxf/ttml.rs:images_the_document_shows_are_png_under_imsc_1_1",
-        "crates/imferno-core/src/mxf/ttml.rs:images_the_document_shows_have_square_pixels"
+        "crates/imferno-core/src/mxf/ttml.rs:images_the_document_shows_have_square_pixels",
+        "crates/imferno-core/src/mxf/ttml_standalone.rs:images_read_from_memory"
       ]
     },
     {
@@ -57881,7 +57896,8 @@
       "summary": "smpte:backgroundImage references an image resource as 9.3 defines it, a PNG datastream",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/ttml.rs:images_the_document_shows_are_png_under_imsc_1_1"
+        "crates/imferno-core/src/mxf/ttml.rs:images_the_document_shows_are_png_under_imsc_1_1",
+        "crates/imferno-core/src/mxf/ttml_standalone.rs:images_read_from_memory"
       ]
     },
     {
@@ -98374,7 +98390,8 @@
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/mxf/ttml.rs:a_document_that_is_not_well_formed_is_reported_once",
-        "crates/imferno-core/src/mxf/ttml_valid.rs:namespaces"
+        "crates/imferno-core/src/mxf/ttml_valid.rs:namespaces",
+        "crates/imferno/tests/cli_timed_text.rs:unknown_version_is_an_info_and_only_well_formedness_runs"
       ]
     },
     {
@@ -98546,7 +98563,8 @@
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/mxf/ttml.rs:a_document_that_is_not_well_formed_is_reported_once",
-        "crates/imferno-core/src/mxf/ttml_valid.rs:namespaces"
+        "crates/imferno-core/src/mxf/ttml_valid.rs:namespaces",
+        "crates/imferno/tests/cli_timed_text.rs:unknown_version_is_an_info_and_only_well_formedness_runs"
       ]
     },
     {
@@ -99097,7 +99115,8 @@
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/mxf/ttml.rs:a_document_that_is_not_well_formed_is_reported_once",
-        "crates/imferno-core/src/mxf/ttml_valid.rs:namespaces"
+        "crates/imferno-core/src/mxf/ttml_valid.rs:namespaces",
+        "crates/imferno/tests/cli_timed_text.rs:unknown_version_is_an_info_and_only_well_formedness_runs"
       ]
     },
     {
@@ -99238,7 +99257,8 @@
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/mxf/ttml.rs:a_document_that_is_not_well_formed_is_reported_once",
-        "crates/imferno-core/src/mxf/ttml_valid.rs:namespaces"
+        "crates/imferno-core/src/mxf/ttml_valid.rs:namespaces",
+        "crates/imferno/tests/cli_timed_text.rs:unknown_version_is_an_info_and_only_well_formedness_runs"
       ]
     },
     {
@@ -103802,9 +103822,12 @@
     },
     {
       "id": "ST2067-2/TimedTextImscParameterMissing",
-      "negativeTests": [],
+      "negativeTests": [
+        "crates/imferno/tests/cli_timed_text.rs:version_and_profile_from_the_document"
+      ],
       "tests": [
-        "crates/imferno-core/src/mxf/ttml.rs:imsc_parameters_are_checked_from_2016"
+        "crates/imferno-core/src/mxf/ttml.rs:imsc_parameters_are_checked_from_2016",
+        "crates/imferno/tests/cli_timed_text.rs:text_profile_with_flags"
       ]
     },
     {
@@ -107469,7 +107492,8 @@
       "id": "IMSC1/DocumentNotWellFormed",
       "negativeTests": [],
       "tests": [
-        "crates/imferno-core/src/mxf/ttml.rs:a_document_that_is_not_well_formed_is_reported_once"
+        "crates/imferno-core/src/mxf/ttml.rs:a_document_that_is_not_well_formed_is_reported_once",
+        "crates/imferno/tests/cli_timed_text.rs:unknown_version_is_an_info_and_only_well_formedness_runs"
       ]
     },
     {
@@ -107483,7 +107507,8 @@
       "id": "IMSC1/ImageNotPng",
       "negativeTests": [],
       "tests": [
-        "crates/imferno-core/src/mxf/ttml.rs:images_the_document_shows_are_png_under_imsc_1_1"
+        "crates/imferno-core/src/mxf/ttml.rs:images_the_document_shows_are_png_under_imsc_1_1",
+        "crates/imferno-core/src/mxf/ttml_standalone.rs:images_read_from_memory"
       ]
     },
     {
@@ -107916,6 +107941,7 @@
         "crates/imferno-core/src/mxf/ttml_valid.rs:attribute_values"
       ],
       "tests": [
+        "crates/imferno-core/src/mxf/ttml_standalone.rs:version_from_1_0_designators_names_imsc_1_1",
         "crates/imferno-core/src/mxf/ttml_valid.rs:attribute_values",
         "crates/imferno-core/src/mxf/ttml_valid.rs:attributes_an_element_does_not_define_are_a_warning_under_ttml1_only"
       ]
@@ -108335,14 +108361,18 @@
         "crates/imferno-core/src/package/document.rs:findings_name_the_callers_file",
         "crates/imferno-core/src/package/document.rs:forced_kind_that_does_not_match_is_validated_as_that_kind",
         "crates/imferno-core/src/package/document.rs:notice_switched_off_still_not_fully_validated",
-        "crates/imferno/tests/cli_documents.rs:a_directory_is_still_a_package"
+        "crates/imferno/tests/cli_documents.rs:a_directory_is_still_a_package",
+        "crates/imferno/tests/cli_timed_text.rs:image_profile_reads_relative_pngs"
       ],
       "tests": [
+        "crates/imferno-core/src/mxf/ttml_standalone.rs:unknown_version_checks_well_formedness_only",
         "crates/imferno-core/src/package/document.rs:typed_functions_match_validate_document",
         "crates/imferno/tests/cli_documents.rs:as_cpl_validates_a_cpl_with_a_misnamed_root_element",
         "crates/imferno/tests/cli_documents.rs:each_document_type_can_be_named_with_as",
         "crates/imferno/tests/cli_documents.rs:each_document_type_is_told_from_its_root_element",
-        "crates/imferno/tests/cli_documents.rs:every_format_works_on_a_document"
+        "crates/imferno/tests/cli_documents.rs:every_format_works_on_a_document",
+        "crates/imferno/tests/cli_timed_text.rs:text_profile_with_flags",
+        "crates/imferno/tests/cli_timed_text.rs:unknown_version_is_an_info_and_only_well_formedness_runs"
       ]
     },
     {
@@ -108354,7 +108384,8 @@
         "crates/imferno-core/src/package/document.rs:forced_kind_that_does_not_match_is_validated_as_that_kind",
         "crates/imferno/tests/cli_documents.rs:as_cpl_validates_a_cpl_with_a_misnamed_root_element",
         "crates/imferno/tests/cli_documents.rs:as_that_does_not_match_the_root_element_validates_as_that_type",
-        "crates/imferno/tests/cli_documents.rs:unknown_root_element_exits_2_with_a_hint"
+        "crates/imferno/tests/cli_documents.rs:unknown_root_element_exits_2_with_a_hint",
+        "crates/imferno/tests/cli_timed_text.rs:as_ttml_and_flag_misuse"
       ]
     },
     {
@@ -108462,9 +108493,36 @@
     },
     {
       "id": "IMFERNO/TimedTextDocumentNotChecked",
-      "negativeTests": [],
+      "negativeTests": [
+        "crates/imferno/tests/cli_timed_text.rs:imsc_1_1_takes_the_profile_from_1_0_designators",
+        "crates/imferno/tests/cli_timed_text.rs:text_profile_with_flags",
+        "crates/imferno/tests/cli_timed_text.rs:version_and_profile_from_the_document"
+      ],
       "tests": [
-        "crates/imferno-core/src/mxf/ttml_valid.rs:a_reader_limit_is_a_notice_not_a_finding"
+        "crates/imferno-core/src/mxf/ttml_standalone.rs:unknown_version_checks_well_formedness_only",
+        "crates/imferno-core/src/mxf/ttml_valid.rs:a_reader_limit_is_a_notice_not_a_finding",
+        "crates/imferno/tests/cli_timed_text.rs:unknown_version_is_an_info_and_only_well_formedness_runs",
+        "crates/imferno/tests/cli_timed_text.rs:version_and_profile_from_the_document"
+      ]
+    },
+    {
+      "id": "IMFERNO/TimedTextImageNotRead",
+      "negativeTests": [
+        "crates/imferno/tests/cli_timed_text.rs:image_profile_reads_relative_pngs"
+      ],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml_standalone.rs:images_read_from_memory",
+        "crates/imferno/tests/cli_timed_text.rs:image_paths_that_leave_the_folder_are_not_read"
+      ]
+    },
+    {
+      "id": "IMFERNO/TimedTextImageMissing",
+      "negativeTests": [
+        "crates/imferno/tests/cli_timed_text.rs:image_paths_that_leave_the_folder_are_not_read"
+      ],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml_standalone.rs:images_read_from_memory",
+        "crates/imferno/tests/cli_timed_text.rs:image_profile_reads_relative_pngs"
       ]
     },
     {
@@ -108531,9 +108589,11 @@
       "tests": [
         "crates/imferno-core/src/diagnostics/mod.rs:pseudo_specs_drop_empty_code_parts",
         "crates/imferno-core/src/diagnostics/mod.rs:test_validation_report",
+        "crates/imferno-core/src/mxf/ttml_standalone.rs:unknown_version_checks_well_formedness_only",
         "crates/imferno-core/src/package/document.rs:unknown_root_is_not_validated",
         "crates/imferno/tests/cli_settings.rs:load_failure_in_json_is_a_parse_error_finding",
-        "crates/imferno/tests/cli_settings.rs:text_load_failure_message_matches_the_exit_status"
+        "crates/imferno/tests/cli_settings.rs:text_load_failure_message_matches_the_exit_status",
+        "crates/imferno/tests/cli_timed_text.rs:unknown_version_is_an_info_and_only_well_formedness_runs"
       ]
     },
     {

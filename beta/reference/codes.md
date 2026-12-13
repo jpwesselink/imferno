@@ -2206,6 +2206,8 @@ severity is the default of that edition.
 | [`IMFERNO:Mxf/IabFramesNotChecked`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:Mxf/IabFramesNotChecked) | info |  |
 | [`IMFERNO:Mxf/TimedTextTimingNotChecked`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:Mxf/TimedTextTimingNotChecked) | info |  |
 | [`IMFERNO:Mxf/TimedTextDocumentNotChecked`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:Mxf/TimedTextDocumentNotChecked) | info |  |
+| [`IMFERNO:Mxf/TimedTextImageNotRead`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:Mxf/TimedTextImageNotRead) | info |  |
+| [`IMFERNO:Mxf/TimedTextImageMissing`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:Mxf/TimedTextImageMissing) | warning |  |
 | [`IMFERNO:Mxf/EssenceContainersDetected`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:Mxf/EssenceContainersDetected) | info |  |
 | [`IMFERNO:General/IoError`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:General/IoError) | error |  |
 | [`IMFERNO:Package/UnreferencedAsset`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:Package/UnreferencedAsset) | info |  |

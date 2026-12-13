@@ -113,6 +113,27 @@ export function validatePkl(xml: string, options: any): any;
 export function validateScm(xml: string, options: any): any;
 
 /**
+ * Validate a timed text (TTML, IMSC) document on its own, not in a Timed
+ * Text Track File: it gets the checks a Track File's document gets under
+ * the ST 2067-2 edition that cites its IMSC version, with the same rule
+ * codes, except those that need the Track File (a
+ * `PackageChecksNotRun` notice lists them).
+ *
+ * `images`: the images it references, `{ "relative/path.png": Uint8Array }`
+ * by their path relative to the document; `null` or `undefined` when they
+ * are not given (they are then not checked, and the report says so). An
+ * image referenced but not given is a `TimedTextImageMissing` warning;
+ * one by a path that leaves the document's folder (or no relative path)
+ * a `TimedTextImageNotRead` notice.
+ *
+ * Options: those of `validateDocument`, and `imsc` (`"1.0"` or `"1.1"`)
+ * and `imscProfile` (`"text"` or `"image"`); without them the document's
+ * own profile signalling is read. Returns `{ package, validation,
+ * document, timedText }`.
+ */
+export function validateTimedText(xml: string, images: any, options: any): any;
+
+/**
  * `validateDocument` for a Volume Index.
  */
 export function validateVolIndex(xml: string, options: any): any;
@@ -136,6 +157,7 @@ export interface InitOutput {
     readonly validatePackage: (a: number, b: any, c: any, d: any) => void;
     readonly validatePkl: (a: number, b: number, c: number, d: any) => void;
     readonly validateScm: (a: number, b: number, c: number, d: any) => void;
+    readonly validateTimedText: (a: number, b: number, c: number, d: any, e: any) => void;
     readonly validateVolIndex: (a: number, b: number, c: number, d: any) => void;
     readonly __wbindgen_export: (a: number, b: number) => number;
     readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;

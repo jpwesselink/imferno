@@ -16,6 +16,7 @@ export const validateOpl: (a: number, b: number, c: number, d: any) => void;
 export const validatePackage: (a: number, b: any, c: any, d: any) => void;
 export const validatePkl: (a: number, b: number, c: number, d: any) => void;
 export const validateScm: (a: number, b: number, c: number, d: any) => void;
+export const validateTimedText: (a: number, b: number, c: number, d: any, e: any) => void;
 export const validateVolIndex: (a: number, b: number, c: number, d: any) => void;
 export const __wbindgen_export: (a: number, b: number) => number;
 export const __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;

@@ -6,12 +6,12 @@
 <script src="/imferno/beta/version-switcher.js" defer><link rel="alternate" type="text/markdown" href="/imferno/beta/reference/rust.md"><link rel="describedby" href="/imferno/beta/llms.txt">
   <script>{;const saved = localStorage.getItem('rspress-theme-appearance');const preferDark = window.matchMedia('(prefers-color-scheme: dark)').matches;const defaultTheme = 'auto';const theme = saved === 'light' || saved === 'dark' || saved === 'auto' ? saved : defaultTheme;const isDark = theme === 'auto' ? preferDark : theme === 'dark';document.documentElement.classList.toggle('dark', isDark);document.documentElement.classList.toggle('rp-dark', isDark);document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';}</script>
 <link href="/imferno/beta/static/css/styles.3bf2378b43.css" rel="stylesheet">
-<link rel="preload" href="/imferno/beta/static/js/async/route-20bfea7630bc.c1eca6ed0a.js" as="script">
+<link rel="preload" href="/imferno/beta/static/js/async/route-20bfea7630bc.69f40e36f3.js" as="script">
 <script defer src="/imferno/beta/static/js/styles.2e73e24aad.js"></script>
 <script defer src="/imferno/beta/static/js/lib-react.0783d5eefa.js"></script>
 <script defer src="/imferno/beta/static/js/lib-router.1ff47ac47a.js"></script>
 <script defer src="/imferno/beta/static/js/w.f9bc705a15.js"></script>
-<script defer src="/imferno/beta/static/js/index.76480f2ee9.js"></script>
+<script defer src="/imferno/beta/static/js/index.f87a6e8a7d.js"></script>
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="generator" content="Rspress v2.2.0">
 <link rel="sitemap" type="application/xml" href="/imferno/beta/sitemap.xml">
@@ -52,7 +52,11 @@ Playlist, Volume Index, Output Profile List or Sidecar Composition Map.</p>
 <p>The type is told from the local name of the root element
 (<code>detect_document(xml) -&gt; Option&lt;DocumentKind&gt;</code>). <code>validate_assetmap</code>,
 <code>validate_pkl</code>, <code>validate_cpl</code>, <code>validate_volindex</code>, <code>validate_opl</code> and
-<code>validate_scm</code> take one type. <code>validate_document_named(name, xml, kind, options)</code> takes the file name the findings use (default: the usual name of
+<code>validate_scm</code> take one type; <code>validate_timed_text(name, xml, images, options)</code>
+validates a timed text (TTML, IMSC) document, its IMSC version and profile in
+<code>options.imsc</code> and <code>options.imsc_profile</code> (else read from the document), its
+images read through an <code>ImageFiles</code> (<code>DirImages</code>, <code>MemoryImages</code>) or not at
+all. <code>validate_document_named(name, xml, kind, options)</code> takes the file name the findings use (default: the usual name of
 the type, such as <code>CPL.xml</code>) and an optional <code>DocumentKind</code>. A document is
 validated as the type asked for also when its root element is another: an
 <code>IMFERNO:Package/DocumentTypeMismatch</code> error says what the root element is,

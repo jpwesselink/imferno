@@ -45,7 +45,11 @@ let result = validate_document(&xml, &ValidationOptions::default());
 The type is told from the local name of the root element
 (`detect_document(xml) -> Option<DocumentKind>`). `validate_assetmap`,
 `validate_pkl`, `validate_cpl`, `validate_volindex`, `validate_opl` and
-`validate_scm` take one type. `validate_document_named(name, xml, kind,
+`validate_scm` take one type; `validate_timed_text(name, xml, images, options)`
+validates a timed text (TTML, IMSC) document, its IMSC version and profile in
+`options.imsc` and `options.imsc_profile` (else read from the document), its
+images read through an `ImageFiles` (`DirImages`, `MemoryImages`) or not at
+all. `validate_document_named(name, xml, kind,
 options)` takes the file name the findings use (default: the usual name of
 the type, such as `CPL.xml`) and an optional `DocumentKind`. A document is
 validated as the type asked for also when its root element is another: an

@@ -377,6 +377,47 @@ export function validateScm(xml, options) {
 }
 
 /**
+ * Validate a timed text (TTML, IMSC) document on its own, not in a Timed
+ * Text Track File: it gets the checks a Track File's document gets under
+ * the ST 2067-2 edition that cites its IMSC version, with the same rule
+ * codes, except those that need the Track File (a
+ * `PackageChecksNotRun` notice lists them).
+ *
+ * `images`: the images it references, `{ "relative/path.png": Uint8Array }`
+ * by their path relative to the document; `null` or `undefined` when they
+ * are not given (they are then not checked, and the report says so). An
+ * image referenced but not given is a `TimedTextImageMissing` warning;
+ * one by a path that leaves the document's folder (or no relative path)
+ * a `TimedTextImageNotRead` notice.
+ *
+ * Options: those of `validateDocument`, and `imsc` (`"1.0"` or `"1.1"`)
+ * and `imscProfile` (`"text"` or `"image"`); without them the document's
+ * own profile signalling is read. Returns `{ package, validation,
+ * document, timedText }`.
+ * @param {string} xml
+ * @param {any} images
+ * @param {any} options
+ * @returns {any}
+ */
+export function validateTimedText(xml, images, options) {
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
+        const ptr0 = passStringToWasm0(xml, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len0 = WASM_VECTOR_LEN;
+        wasm.validateTimedText(retptr, ptr0, len0, images, options);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+        if (r2) {
+            throw takeFromExternrefTable0(r1);
+        }
+        return takeFromExternrefTable0(r0);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+    }
+}
+
+/**
  * `validateDocument` for a Volume Index.
  * @param {string} xml
  * @param {any} options
@@ -497,6 +538,10 @@ function __wbg_get_imports() {
             const ret = Object.entries(arg0);
             return ret;
         },
+        __wbg_from_eac91875c8a5ffa4: function(arg0) {
+            const ret = Array.from(arg0);
+            return ret;
+        },
         __wbg_getTime_edc91481cbc4cd78: function(arg0) {
             const ret = arg0.getTime();
             return ret;
@@ -527,6 +572,16 @@ function __wbg_get_imports() {
             let result;
             try {
                 result = arg0 instanceof Map;
+            } catch (_) {
+                result = false;
+            }
+            const ret = result;
+            return ret;
+        },
+        __wbg_instanceof_Object_97e16a01fd368661: function(arg0) {
+            let result;
+            try {
+                result = arg0 instanceof Object;
             } catch (_) {
                 result = false;
             }

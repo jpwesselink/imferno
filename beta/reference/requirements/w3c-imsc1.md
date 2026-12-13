@@ -172,7 +172,7 @@ shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #66
 shall not |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 7.1 #1
-shall |  | Not covered | Tests: [8 tests](#tests-per-rule) |
+shall |  | Not covered | Tests: [9 tests](#tests-per-rule) |
 | 7.1 #2
 should not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 7.4 #1
@@ -218,9 +218,9 @@ shall not |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 7.12.5 #1
 shall not |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 7.12.6 #1
-shall |  | Covered | Tests: [1 test](#tests-per-rule) |
+shall |  | Covered | Tests: [2 tests](#tests-per-rule) |
 | 7.12.7 #1
-shall |  | Covered | Tests: [1 test](#tests-per-rule) |
+shall |  | Covered | Tests: [2 tests](#tests-per-rule) |
 | 7.12.8 #1
 shall not |  | Covered | Tests: [2 tests](#tests-per-rule) |
 | 7.12.9 #1
@@ -228,7 +228,7 @@ shall not |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 7.12.9 #2
 shall not |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 7.12.10 #1
-shall |  | Covered | Tests: [1 test](#tests-per-rule) |
+shall |  | Covered | Tests: [2 tests](#tests-per-rule) |
 | 7.12.13 #1
 should |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 8.2 #1
@@ -274,7 +274,7 @@ shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 9.4.4 #4
 should |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 9.4.4 #5
-shall |  | Not covered | Tests: [3 tests](#tests-per-rule) |
+shall |  | Not covered | Tests: [4 tests](#tests-per-rule) |
 | 9.4.4 #6
 shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 9.4.4 #7
@@ -284,7 +284,7 @@ shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 9.4.5.1 #2
 should |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 9.4.5.1 #3
-shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
+shall |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 9.4.5.1 #4
 shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 9.4.5.2 #1
@@ -313,7 +313,7 @@ Tests: 29 of 29 requirements checked by rules have a test that asserts each of t
 | 4 #1
 shall |  | Not covered |  |
 | 4 #2
-shall |  | Not covered | Tests: [8 tests, edition not named](#tests-per-rule) |
+shall |  | Not covered | Tests: [9 tests, edition not named](#tests-per-rule) |
 | 6.1 #1
 shall |  | Covered | Tests: [7 tests](#tests-per-rule) |
 | 6.4 #1
@@ -353,13 +353,13 @@ shall |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 6.11 #1
 should |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 6.11 #2
-shall |  | Covered | Tests: [1 test](#tests-per-rule) |
+shall |  | Covered | Tests: [2 tests](#tests-per-rule) |
 | 6.11 #3
-shall |  | Covered | Tests: [1 test](#tests-per-rule) |
+shall |  | Covered | Tests: [2 tests](#tests-per-rule) |
 | 6.11 #4
 shall not |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 6.11 #5
-shall |  | Covered | Tests: [1 test](#tests-per-rule) |
+shall |  | Covered | Tests: [2 tests](#tests-per-rule) |
 | 6.11 #6
 should |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 6.11 #7
@@ -719,9 +719,10 @@ edition a test names is in [traceability.json](../../traceability.json).
 
 `crates/imferno-core/src/mxf/ttml.rs:untimed_content_and_mixed_time_syntax_are_warnings`
 
-[`IMSC1/DocumentNotWellFormed`](#IMSC1/DocumentNotWellFormed): 1 test
+[`IMSC1/DocumentNotWellFormed`](#IMSC1/DocumentNotWellFormed): 2 tests
 
 `crates/imferno-core/src/mxf/ttml.rs:a_document_that_is_not_well_formed_is_reported_once`
+`crates/imferno/tests/cli_timed_text.rs:unknown_version_is_an_info_and_only_well_formedness_runs`
 
 [`IMSC1/EntityDeclaredOrReferenced`](#IMSC1/EntityDeclaredOrReferenced): 1 test
 
@@ -765,9 +766,10 @@ edition a test names is in [traceability.json](../../traceability.json).
 
 `crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition`
 
-[`IMSC1/ImageNotPng`](#IMSC1/ImageNotPng): 1 test
+[`IMSC1/ImageNotPng`](#IMSC1/ImageNotPng): 2 tests
 
 `crates/imferno-core/src/mxf/ttml.rs:images_the_document_shows_are_png_under_imsc_1_1`
+`crates/imferno-core/src/mxf/ttml_standalone.rs:images_read_from_memory`
 
 [`IMSC1/ImagePixelsNotSquare`](#IMSC1/ImagePixelsNotSquare): 1 test
 
@@ -915,8 +917,9 @@ edition a test names is in [traceability.json](../../traceability.json).
 `crates/imferno-core/src/mxf/ttml_valid.rs:attributes_an_element_does_not_define_are_a_warning_under_ttml1_only`
 `crates/imferno-core/src/mxf/ttml_valid.rs:ttml1_reports_a_namespace_the_element_does_not_take`
 
-[`IMSC1/TtmlAttributeValueInvalid`](#IMSC1/TtmlAttributeValueInvalid): 2 tests
+[`IMSC1/TtmlAttributeValueInvalid`](#IMSC1/TtmlAttributeValueInvalid): 3 tests
 
+`crates/imferno-core/src/mxf/ttml_standalone.rs:version_from_1_0_designators_names_imsc_1_1`
 `crates/imferno-core/src/mxf/ttml_valid.rs:attribute_values`
 `crates/imferno-core/src/mxf/ttml_valid.rs:attributes_an_element_does_not_define_are_a_warning_under_ttml1_only`
 
@@ -946,9 +949,10 @@ edition a test names is in [traceability.json](../../traceability.json).
 
 `crates/imferno-core/src/mxf/ttml.rs:imsc_image_profile_documents_hold_no_text`
 
-`ST2067-2/TimedTextImscParameterMissing`: 1 test
+`ST2067-2/TimedTextImscParameterMissing`: 2 tests
 
 `crates/imferno-core/src/mxf/ttml.rs:imsc_parameters_are_checked_from_2016`
+`crates/imferno/tests/cli_timed_text.rs:text_profile_with_flags`
 
 `ST2067-2/TimedTextImscProhibitedParameter`: 1 test
 

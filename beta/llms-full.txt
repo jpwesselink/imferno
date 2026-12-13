@@ -49,7 +49,11 @@ let result = validate_document(&xml, &ValidationOptions::default());
 The type is told from the local name of the root element
 (`detect_document(xml) -> Option<DocumentKind>`). `validate_assetmap`,
 `validate_pkl`, `validate_cpl`, `validate_volindex`, `validate_opl` and
-`validate_scm` take one type. `validate_document_named(name, xml, kind,
+`validate_scm` take one type; `validate_timed_text(name, xml, images, options)`
+validates a timed text (TTML, IMSC) document, its IMSC version and profile in
+`options.imsc` and `options.imsc_profile` (else read from the document), its
+images read through an `ImageFiles` (`DirImages`, `MemoryImages`) or not at
+all. `validate_document_named(name, xml, kind,
 options)` takes the file name the findings use (default: the usual name of
 the type, such as `CPL.xml`) and an optional `DocumentKind`. A document is
 validated as the type asked for also when its root element is another: an
@@ -1288,7 +1292,7 @@ rules that check it, and the tests of those rules.
 - 1299 requirements are checked by rules. For 1165 of them, each of
   their rules has a test that asserts the rule fires. A test that only shows a
   rule stays silent does not count.
-- 878 of the 927 rules have such a test. The rest are listed in
+- 880 of the 929 rules have such a test. The rest are listed in
   `xtask/known-untested.txt`, which may only shrink.
 
 The counts are per edition: a test that names a rule in another edition does
@@ -1402,8 +1406,8 @@ thing and must give exactly the findings expected.
 
 **One fault, one rule.** 855 rule cases each start from the
 `app2e2020-base` preset and change exactly one thing. Each must raise exactly its
-rule, with its severity, and nothing else. 763 of the 927
-checks have such a sample package (835 of the 2004 rule codes,
+rule, with its severity, and nothing else. 763 of the 929
+checks have such a sample package (835 of the 2006 rule codes,
 counting each edition of a check separately). More are added with every
 release: first the checks on CPL, Packing List and Asset Map XML, then the
 MXF header metadata items, then the package kinds the builder cannot make yet.
@@ -1536,7 +1540,7 @@ seed once the crash is fixed, so every such pull request checks it again.
 Rules are edition-exact. Each rule lists, per edition of its standard, the
 clause it comes from, or that the edition does not contain it. A finding's
 code names the edition that was applied, for example
-`ST2067-3:2016:7.2/SegmentDuration`. There are 2004 rule codes, one per
+`ST2067-3:2016:7.2/SegmentDuration`. There are 2006 rule codes, one per
 rule and edition; 1902 of them have been checked against that edition's
 text (marked `✓` in the Rules sections).
 
@@ -1932,7 +1936,9 @@ imferno validate s3://my-bucket/path/to/imp/
 
 | Option | Description |
 | - | - |
-| `--as <TYPE>` | What the path is: `package`, `assetmap`, `pkl`, `cpl`, `volindex`, `opl` or `scm`. Default: a directory is a package, a file is the document its root element names. A file is validated as the type given, also when its root element is another: a `DocumentTypeMismatch` error says what it is (see [One document](#one-document)) |
+| `--as <TYPE>` | What the path is: `package`, `assetmap`, `pkl`, `cpl`, `volindex`, `opl`, `scm` or `ttml`. Default: a directory is a package, a file is the document its root element names. A file is validated as the type given, also when its root element is another: a `DocumentTypeMismatch` error says what it is (see [One document](#one-document)) |
+| `--imsc <VERSION>` | For a timed text document: the IMSC version to check it against, `1.0` or `1.1`. Default: the one the document signals (see [A timed text document](#a-timed-text-document)) |
+| `--imsc-profile <PROFILE>` | For a timed text document: the IMSC profile, `text` or `image`. Default: the one the document signals |
 | `--with <PATH>` | A package this one depends on (repeatable), such as the original package of a supplemental package. Track files its CPLs use are looked up in this package first, then in each `--with` package in the order given: the first package whose Packing List lists the track file is used; see [Supplemental packages](/imferno/beta/guide/packages.md#supplemental-packages). A package that cannot be read exits 2 |
 | `--skip-hashes` | Skip SHA-1/SHA-256 hash verification (hashes are verified by default). Presence and size are still checked |
 | `--hash-concurrency <N>` | Number of files to hash in parallel (default: 8) |
@@ -1989,6 +1995,9 @@ imferno validate s3://my-bucket/path/to/imp/
 # One document on its own
 imferno validate ./my-imp/CPL_def.xml
 imferno validate ./my-imp/PKL_abc.xml --as pkl
+
+# A timed text document on its own
+imferno validate ./subtitles.ttml --imsc 1.1 --imsc-profile text
 ```
 
 ### One document
@@ -2033,11 +2042,55 @@ package; `--format json` adds `"document": { "kind": "cpl", "name":
 
 These exit 2, with a message on stderr and nothing validated:
 
-- without `--as`, a file whose root element is none of the six (the message says to use `--as`, or to validate the package directory);
+- without `--as`, a file whose root element is none of the seven (the message says to use `--as`, or to validate the package directory);
 - a file that is no XML document, is not UTF-8 (UTF-16 with or without a byte order mark included), or is larger than 64 MiB;
 - `--as assetmap` (or another document type) on a directory, and `--as package` on a file;
 - a URI that names a file, and `--as` with a document type on a URI;
-- `--with` with a document.
+- `--with` with a document;
+- `--imsc` or `--imsc-profile` with a package, or with a document that is no timed text document.
+
+### A timed text document
+
+A file whose root element is `tt` in the TTML namespace (or any file with
+`--as ttml`) is a timed text document. It gets the checks the document of a
+Timed Text Track File gets, with the same rule codes, under the ST 2067-2
+edition that cites its IMSC version: IMSC 1.0 (2016, TTML1 Second Edition
+validity) or IMSC 1.1 (2020, TTML2 validity).
+
+The version and profile are `--imsc` and `--imsc-profile`. Without them they are
+read from the document's own signalling, with the designators of each
+version: `ttp:contentProfiles` (IMSC 1.1), `ttp:profile` on `tt`, a
+`ttp:profile` element or `ebuttm:conformsToStandard`. A 1.1 designator
+anywhere makes it 1.1, and so does any IMSC designator in
+`ttp:contentProfiles`, a 1.0 one included, since that attribute is TTML2.
+IMSC 1.0 designators alone make it 1.0; an IMSC 1.1 document may carry them
+too, and `--imsc 1.1` checks it as IMSC 1.1. Under IMSC 1.1, when no 1.1
+designator names the profile, a 1.0 one does: the IMSC 1.1 Text and Image
+Profiles include those of IMSC 1.0. When the version is not known only
+well-formedness is checked; when the profile is not known the checks that
+depend on it do not run. An `IMFERNO:Mxf/TimedTextDocumentNotChecked` info
+notice says which.
+
+The images it references (`smpte:backgroundImage`, `image@src`) are read as
+paths relative to the document's folder, and checked as the Ancillary
+Resources of a Track File are (PNG, square pixels, size). A relative path
+with no file there is an `IMFERNO:Mxf/TimedTextImageMissing` warning. An
+absolute path, a URI with a scheme, or a path that leaves the folder
+(through `..` or a symbolic link) is not read: an
+`IMFERNO:Mxf/TimedTextImageNotRead` info notice names each.
+
+The ST 2067-2 rules that compare the document with its Track File (the
+Timed Text Descriptor, the Ancillary Resources, the Track File itself) do
+not run: the `IMFERNO:Package/PackageChecksNotRun` notice lists them, and
+`is_fully_validated` is `false`. The summary shows the version and profile
+and where each comes from, and the number of regions and intermediate
+synchronic documents; `--format json` adds `timed_text` with the same and
+a bounded summary of the regions and timeline.
+
+```bash
+imferno validate ./subtitles.ttml                  # version and profile from the document
+imferno validate ./subtitles.ttml --imsc 1.0 --imsc-profile image
+```
 
 ### JSON field names
 
@@ -4356,6 +4409,8 @@ severity is the default of that edition.
 | [`IMFERNO:Mxf/IabFramesNotChecked`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:Mxf/IabFramesNotChecked) | info |  |
 | [`IMFERNO:Mxf/TimedTextTimingNotChecked`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:Mxf/TimedTextTimingNotChecked) | info |  |
 | [`IMFERNO:Mxf/TimedTextDocumentNotChecked`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:Mxf/TimedTextDocumentNotChecked) | info |  |
+| [`IMFERNO:Mxf/TimedTextImageNotRead`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:Mxf/TimedTextImageNotRead) | info |  |
+| [`IMFERNO:Mxf/TimedTextImageMissing`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:Mxf/TimedTextImageMissing) | warning |  |
 | [`IMFERNO:Mxf/EssenceContainersDetected`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:Mxf/EssenceContainersDetected) | info |  |
 | [`IMFERNO:General/IoError`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:General/IoError) | error |  |
 | [`IMFERNO:Package/UnreferencedAsset`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:Package/UnreferencedAsset) | info |  |
@@ -4555,7 +4610,7 @@ that type also when its root element is another: an
 `IMFERNO:Package/DocumentTypeMismatch` error says what the root element is,
 and the schema and reader of that type report what is wrong with it (a CPL
 whose root element is misnamed still gets its CPL findings). For
-`validateDocument`, a document whose root element is none of the six is not
+`validateDocument`, a document whose root element is none of the seven is not
 validated: the result holds one critical `IMFERNO:Package/ParseError` finding
 that says what it is. Neither is thrown. A file that cannot be read, is not
 UTF-8 (UTF-16 with or without a byte order mark included), or is over 64 MiB
@@ -4576,6 +4631,26 @@ Options: `coreSpec`, `cplSpec`, `iabSpec`, `app2eSpec`, `rules` and
 throw.
 
 ***
+
+## `validateTimedText`
+
+Validate a timed text (TTML, IMSC) document on its own, not in a Timed Text
+Track File. It gets the checks a Track File's document gets, with the same
+rule codes, under the ST 2067-2 edition that cites its IMSC version.
+
+```javascript
+import { validateTimedText } from '@imferno/node';
+
+const result = validateTimedText({ path: './subtitles.ttml' }, { imsc: '1.1', imscProfile: 'text' });
+console.log(result.timedText); // { imsc: '1.1', imscFrom: 'option', profile: 'text', ... }
+```
+
+Given `{ path }`, the images it references are read from the document's
+folder, never outside it; given its text, they are not checked. Without
+`imsc` and `imscProfile` the document's own profile signalling is read; when
+it names no version, only well-formedness is checked. `validateDocument`
+validates a timed text document the same way. `imsc` or `imscProfile` with a
+document that is not timed text throws, as `--imsc` does in the CLI.
 
 ## `parsePackage` / `parsePackageFromPath`
 
@@ -4689,7 +4764,7 @@ lists every code of every standard.
 
 ## imferno engine
 
-Test packages: 0 of 47 rules have a test package (counted per edition).
+Test packages: 0 of 49 rules have a test package (counted per edition).
 
 | Rule | Severity | Reports | Requirements | Test package |
 | --- | --- | --- | --- | --- |
@@ -4724,6 +4799,8 @@ Test packages: 0 of 47 rules have a test package (counted per edition).
 | `IMFERNO:Mxf/IabFramesNotChecked` | info |  |  | — |
 | `IMFERNO:Mxf/TimedTextTimingNotChecked` | info |  |  | — |
 | `IMFERNO:Mxf/TimedTextDocumentNotChecked` | info |  |  | — |
+| `IMFERNO:Mxf/TimedTextImageNotRead` | info |  |  | — |
+| `IMFERNO:Mxf/TimedTextImageMissing` | warning |  |  | — |
 | `IMFERNO:Mxf/EssenceContainersDetected` | info |  |  | — |
 | `IMFERNO:General/IoError` | error |  |  | — |
 | `IMFERNO:Package/UnreferencedAsset` | info |  |  | — |
@@ -6327,7 +6404,7 @@ shall not |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 5.4.2 #1
 shall |  | Not covered | Tests: [3 tests, not for every rule](#tests-per-rule) |
 | 5.4.2 #2
-shall |  | Not covered | Tests: [6 tests](#tests-per-rule) |
+shall |  | Not covered | Tests: [9 tests](#tests-per-rule) |
 | 5.4.2 #3
 shall |  | Not covered | Tests: [2 tests, edition not named](#tests-per-rule) |
 | 5.4.3 #1
@@ -6616,7 +6693,7 @@ shall |  | Not covered |  |
 | 5.4.2 #1
 shall |  | Not covered | Tests: [4 tests, edition not named](#tests-per-rule) |
 | 5.4.2 #2
-shall |  | Not covered | Tests: [6 tests](#tests-per-rule) |
+shall |  | Not covered | Tests: [9 tests](#tests-per-rule) |
 | 5.4.2 #3
 shall |  | Not covered | Tests: [5 tests](#tests-per-rule) |
 | 5.4.3 #1
@@ -7513,17 +7590,19 @@ edition a test names is in [traceability.json](../../traceability.json).
 `crates/imferno-core/src/package/loading_tests.rs:symlink_out_of_package_is_not_read`
 `crates/imferno-core/tests/messages.rs:long_asset_map_paths_are_kept_in_full`
 
-`IMSC1/DocumentNotWellFormed`: 1 test
+`IMSC1/DocumentNotWellFormed`: 2 tests
 
 `crates/imferno-core/src/mxf/ttml.rs:a_document_that_is_not_well_formed_is_reported_once`
+`crates/imferno/tests/cli_timed_text.rs:unknown_version_is_an_info_and_only_well_formedness_runs`
 
 `IMSC1/EntityDeclaredOrReferenced`: 1 test
 
 `crates/imferno-core/src/mxf/ttml.rs:entities_are_reported_under_imsc_1_1_only`
 
-`IMSC1/ImageNotPng`: 1 test
+`IMSC1/ImageNotPng`: 2 tests
 
 `crates/imferno-core/src/mxf/ttml.rs:images_the_document_shows_are_png_under_imsc_1_1`
+`crates/imferno-core/src/mxf/ttml_standalone.rs:images_read_from_memory`
 
 `IMSC1/ImagePixelsNotSquare`: 1 test
 
@@ -8029,9 +8108,10 @@ edition a test names is in [traceability.json](../../traceability.json).
 
 `crates/imferno-core/src/mxf/ttml.rs:imsc_image_profile_documents_hold_no_text`
 
-[`ST2067-2/TimedTextImscParameterMissing`](#ST2067-2/TimedTextImscParameterMissing): 1 test
+[`ST2067-2/TimedTextImscParameterMissing`](#ST2067-2/TimedTextImscParameterMissing): 2 tests
 
 `crates/imferno-core/src/mxf/ttml.rs:imsc_parameters_are_checked_from_2016`
+`crates/imferno/tests/cli_timed_text.rs:text_profile_with_flags`
 
 [`ST2067-2/TimedTextImscProhibitedParameter`](#ST2067-2/TimedTextImscProhibitedParameter): 1 test
 
@@ -20760,7 +20840,7 @@ shall not |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 6.3 #2
 shall |  | Not covered | Tests: [3 tests](#tests-per-rule) |
 | 7.1 #1
-shall |  | Not covered | Tests: [2 tests](#tests-per-rule) |
+shall |  | Not covered | Tests: [3 tests](#tests-per-rule) |
 | 7.1 #2
 shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 7.1 #3
@@ -20774,7 +20854,7 @@ shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 7.2 #3
 shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 7.3 #1
-shall |  | Covered | Tests: [2 tests](#tests-per-rule) |
+shall |  | Covered | Tests: [3 tests](#tests-per-rule) |
 | 7.3 #2
 should |  | Not covered |  |
 | 7.4 #1
@@ -20875,7 +20955,7 @@ shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 7 #3
 shall |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 7.1 #1
-shall |  | Not covered | Tests: [2 tests](#tests-per-rule) |
+shall |  | Not covered | Tests: [3 tests](#tests-per-rule) |
 | 7.1 #2
 shall |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 7.1 #3
@@ -20893,7 +20973,7 @@ shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 7.2 #4
 shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 7.3 #1
-shall |  | Covered | Tests: [2 tests](#tests-per-rule) |
+shall |  | Covered | Tests: [3 tests](#tests-per-rule) |
 | 7.3 #2
 shall |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 7.3 #3
@@ -20991,9 +21071,10 @@ Test packages: 1 of 19 rules has a test package (counted per edition).
 The tests that assert each rule named above fires, in any edition. Which
 edition a test names is in [traceability.json](../../traceability.json).
 
-`IMSC1/DocumentNotWellFormed`: 1 test
+`IMSC1/DocumentNotWellFormed`: 2 tests
 
 `crates/imferno-core/src/mxf/ttml.rs:a_document_that_is_not_well_formed_is_reported_once`
+`crates/imferno/tests/cli_timed_text.rs:unknown_version_is_an_info_and_only_well_formedness_runs`
 
 `ST2067-2/TimedTextDocumentNotWellFormed`: 2 tests
 
@@ -22704,7 +22785,7 @@ shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 6 #66
 shall not |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 7.1 #1
-shall |  | Not covered | Tests: [8 tests](#tests-per-rule) |
+shall |  | Not covered | Tests: [9 tests](#tests-per-rule) |
 | 7.1 #2
 should not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 7.4 #1
@@ -22750,9 +22831,9 @@ shall not |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 7.12.5 #1
 shall not |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 7.12.6 #1
-shall |  | Covered | Tests: [1 test](#tests-per-rule) |
+shall |  | Covered | Tests: [2 tests](#tests-per-rule) |
 | 7.12.7 #1
-shall |  | Covered | Tests: [1 test](#tests-per-rule) |
+shall |  | Covered | Tests: [2 tests](#tests-per-rule) |
 | 7.12.8 #1
 shall not |  | Covered | Tests: [2 tests](#tests-per-rule) |
 | 7.12.9 #1
@@ -22760,7 +22841,7 @@ shall not |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 7.12.9 #2
 shall not |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 7.12.10 #1
-shall |  | Covered | Tests: [1 test](#tests-per-rule) |
+shall |  | Covered | Tests: [2 tests](#tests-per-rule) |
 | 7.12.13 #1
 should |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 8.2 #1
@@ -22806,7 +22887,7 @@ shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 9.4.4 #4
 should |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 9.4.4 #5
-shall |  | Not covered | Tests: [3 tests](#tests-per-rule) |
+shall |  | Not covered | Tests: [4 tests](#tests-per-rule) |
 | 9.4.4 #6
 shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 9.4.4 #7
@@ -22816,7 +22897,7 @@ shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 9.4.5.1 #2
 should |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 9.4.5.1 #3
-shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
+shall |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 9.4.5.1 #4
 shall not |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 9.4.5.2 #1
@@ -22845,7 +22926,7 @@ Tests: 29 of 29 requirements checked by rules have a test that asserts each of t
 | 4 #1
 shall |  | Not covered |  |
 | 4 #2
-shall |  | Not covered | Tests: [8 tests, edition not named](#tests-per-rule) |
+shall |  | Not covered | Tests: [9 tests, edition not named](#tests-per-rule) |
 | 6.1 #1
 shall |  | Covered | Tests: [7 tests](#tests-per-rule) |
 | 6.4 #1
@@ -22885,13 +22966,13 @@ shall |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 6.11 #1
 should |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 6.11 #2
-shall |  | Covered | Tests: [1 test](#tests-per-rule) |
+shall |  | Covered | Tests: [2 tests](#tests-per-rule) |
 | 6.11 #3
-shall |  | Covered | Tests: [1 test](#tests-per-rule) |
+shall |  | Covered | Tests: [2 tests](#tests-per-rule) |
 | 6.11 #4
 shall not |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 6.11 #5
-shall |  | Covered | Tests: [1 test](#tests-per-rule) |
+shall |  | Covered | Tests: [2 tests](#tests-per-rule) |
 | 6.11 #6
 should |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 6.11 #7
@@ -23251,9 +23332,10 @@ edition a test names is in [traceability.json](../../traceability.json).
 
 `crates/imferno-core/src/mxf/ttml.rs:untimed_content_and_mixed_time_syntax_are_warnings`
 
-[`IMSC1/DocumentNotWellFormed`](#IMSC1/DocumentNotWellFormed): 1 test
+[`IMSC1/DocumentNotWellFormed`](#IMSC1/DocumentNotWellFormed): 2 tests
 
 `crates/imferno-core/src/mxf/ttml.rs:a_document_that_is_not_well_formed_is_reported_once`
+`crates/imferno/tests/cli_timed_text.rs:unknown_version_is_an_info_and_only_well_formedness_runs`
 
 [`IMSC1/EntityDeclaredOrReferenced`](#IMSC1/EntityDeclaredOrReferenced): 1 test
 
@@ -23297,9 +23379,10 @@ edition a test names is in [traceability.json](../../traceability.json).
 
 `crates/imferno-core/src/mxf/ttml.rs:each_attribute_rule_is_reported_under_its_edition`
 
-[`IMSC1/ImageNotPng`](#IMSC1/ImageNotPng): 1 test
+[`IMSC1/ImageNotPng`](#IMSC1/ImageNotPng): 2 tests
 
 `crates/imferno-core/src/mxf/ttml.rs:images_the_document_shows_are_png_under_imsc_1_1`
+`crates/imferno-core/src/mxf/ttml_standalone.rs:images_read_from_memory`
 
 [`IMSC1/ImagePixelsNotSquare`](#IMSC1/ImagePixelsNotSquare): 1 test
 
@@ -23447,8 +23530,9 @@ edition a test names is in [traceability.json](../../traceability.json).
 `crates/imferno-core/src/mxf/ttml_valid.rs:attributes_an_element_does_not_define_are_a_warning_under_ttml1_only`
 `crates/imferno-core/src/mxf/ttml_valid.rs:ttml1_reports_a_namespace_the_element_does_not_take`
 
-[`IMSC1/TtmlAttributeValueInvalid`](#IMSC1/TtmlAttributeValueInvalid): 2 tests
+[`IMSC1/TtmlAttributeValueInvalid`](#IMSC1/TtmlAttributeValueInvalid): 3 tests
 
+`crates/imferno-core/src/mxf/ttml_standalone.rs:version_from_1_0_designators_names_imsc_1_1`
 `crates/imferno-core/src/mxf/ttml_valid.rs:attribute_values`
 `crates/imferno-core/src/mxf/ttml_valid.rs:attributes_an_element_does_not_define_are_a_warning_under_ttml1_only`
 
@@ -23478,9 +23562,10 @@ edition a test names is in [traceability.json](../../traceability.json).
 
 `crates/imferno-core/src/mxf/ttml.rs:imsc_image_profile_documents_hold_no_text`
 
-`ST2067-2/TimedTextImscParameterMissing`: 1 test
+`ST2067-2/TimedTextImscParameterMissing`: 2 tests
 
 `crates/imferno-core/src/mxf/ttml.rs:imsc_parameters_are_checked_from_2016`
+`crates/imferno/tests/cli_timed_text.rs:text_profile_with_flags`
 
 `ST2067-2/TimedTextImscProhibitedParameter`: 1 test
 
@@ -23745,7 +23830,7 @@ give the number of tests per requirement and list the tests once per rule.
 
 What is measured, and what is not:
 
-- **Tests** are the test functions of the workspace (2299 found). The
+- **Tests** are the test functions of the workspace (2315 found). The
   scan in `xtask/src/test_scan.rs` reads their source; it does not run
   them. A test refers to a rule by its id or code in a string, by its
   name in a string passed to an assertion or filter call, by a path to
@@ -23760,7 +23845,7 @@ What is measured, and what is not:
 - **Helpers.** A reference inside a helper function counts for the tests
   that call that helper, and takes the sense of the call: a helper
   called inside `assert!(!..)` gives a negative test.
-- **Rules** are the checks in the rule catalogue: 927 in all. 878
+- **Rules** are the checks in the rule catalogue: 929 in all. 880
   have at least one positive test. The other 49 are listed in
   `xtask/known-untested.txt`, which may only shrink. A rule whose tests
   are all negative counts as untested (0 such rules now).
@@ -23913,7 +23998,7 @@ that type also when its root element is another: an
 `IMFERNO:Package/DocumentTypeMismatch` error says what the root element is,
 and the schema and reader of that type report what is wrong with it (a CPL
 whose root element is misnamed still gets its CPL findings). For
-`validateDocument`, a document whose root element is none of the six is not
+`validateDocument`, a document whose root element is none of the seven is not
 validated: the result holds one critical `IMFERNO:Package/ParseError` finding
 that says what it is. The Promise does not reject for either.
 
@@ -23930,6 +24015,28 @@ Options: `coreSpec`, `cplSpec`, `iabSpec`, `app2eSpec`, `rules` and
 `aggregateRepeats`; `with` rejects.
 
 ***
+
+## `validateTimedText`
+
+Validate a timed text (TTML, IMSC) document on its own, not in a Timed Text
+Track File. It gets the checks a Track File's document gets, with the same
+rule codes, under the ST 2067-2 edition that cites its IMSC version.
+
+```typescript
+import { validateTimedText } from '@imferno/wasm';
+
+const result = await validateTimedText(ttml, { 'img/1.png': pngBytes }, { imsc: '1.1', imscProfile: 'image' });
+console.log(result.timedText); // { imsc: '1.1', imscFrom: 'option', profile: 'image', ... }
+```
+
+`images` maps each image's path relative to the document to its bytes;
+`null` when they are not given, and then they are not checked. Without
+`imsc` and `imscProfile` the document's own profile signalling is read; when
+it names no version, only well-formedness is checked. `validateDocument`
+validates a timed text document too, without its images; `imsc` or
+`imscProfile` with a document that is not timed text throws. `timedText` holds
+the version and profile, where each comes from, and a bounded summary of the
+regions and timeline.
 
 ## `parsePackage`
 

@@ -35,7 +35,11 @@ fuzz_target!(|data: &[u8]| {
     let _ = imferno_core::scm::parse_scm(xml);
     let _ = imferno_core::mxf::ttml_timing::timing(xml);
     imferno_core::mxf::core_track_file::fuzz(xml);
-    for ed in [St2067_2Edition::V2016, St2067_2Edition::V2020] {
+    for ed in [
+        St2067_2Edition::V2013,
+        St2067_2Edition::V2016,
+        St2067_2Edition::V2020,
+    ] {
         let _ = imferno_core::mxf::ttml::check_timed_text_document(
             data,
             TIMED_TEXT,

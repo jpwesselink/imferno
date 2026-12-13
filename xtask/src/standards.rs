@@ -196,6 +196,12 @@ const ROWS: &[Row] = &[
         title: "Mapping Audio Definition Model (ADM) and other audio metadata RIFF Chunks to MXF",
     },
     Row {
+        doc: "ST 2052-1",
+        spec: Some(Spec::St2052_1),
+        editions: "",
+        title: "Timed Text Format (SMPTE-TT)",
+    },
+    Row {
         doc: "W3C IMSC1",
         spec: Some(Spec::Imsc1),
         editions: "",
@@ -827,6 +833,7 @@ fn sidebar_label(row: &Row) -> &'static str {
         "ISO/IEC 15444-1" => "JPEG 2000 Core Coding",
         "ST 12-1" => "Time and Control Code",
         "W3C IMSC1" => "",
+        "ST 2052-1" => "SMPTE-TT",
         _ => short_title(row),
     }
 }
@@ -1349,6 +1356,7 @@ const BLOCKS: &[(&str, &[&str])] = &[
             "ST 334-1",
             "ST 2001-1",
             "RP 2057",
+            "ST 2052-1",
             "W3C IMSC1",
             "ST 12-1",
         ],

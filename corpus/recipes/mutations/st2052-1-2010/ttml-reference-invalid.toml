@@ -1,0 +1,26 @@
+format = 8
+name = "ttml-reference-invalid"
+case = "mutations/st2052-1-2010/ttml-reference-invalid"
+seed = 1
+description = 'The App #2 2013 base package with one change: in the timed text Track File, in the essence, "<body><div>" is replaced with "<body><div style="nowhere">". This breaks ST 2052-1:2010 §5.8 (ttml reference invalid), reported as an error.'
+expect = "ST2052-1:2010:5.8/TtmlReferenceInvalid Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2013"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/timed-text/essence"
+value = 'replace:<body><div>=><body><div style="nowhere">'

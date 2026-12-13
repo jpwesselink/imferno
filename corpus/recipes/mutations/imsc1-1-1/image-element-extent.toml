@@ -1,4 +1,4 @@
-format = 7
+format = 8
 name = "image-element-extent"
 case = "mutations/imsc1-1-1/image-element-extent"
 seed = 5

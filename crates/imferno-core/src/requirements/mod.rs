@@ -45,6 +45,7 @@
 //! standard, not again here.
 
 pub mod imsc1;
+pub mod st2052_1;
 pub mod st2065_5;
 pub mod st2067_100;
 pub mod st2067_101;
@@ -232,6 +233,16 @@ impl Entry {
     /// one that makes another standard apply: what it adds to it).
     pub(crate) const fn checked_by(self, rules: &'static [&'static str]) -> Entry {
         Entry { rules, ..self }
+    }
+
+    /// What the requirement adds of its own (to the clauses or the
+    /// standard it names) is checked only in part: `reason` says what is
+    /// open. The status stays not checked whatever the derivation finds.
+    pub(crate) const fn partly(self, reason: &'static str) -> Entry {
+        Entry {
+            status: Coverage::NotChecked(reason),
+            ..self
+        }
     }
 }
 
@@ -481,6 +492,7 @@ pub const SPECS_COVERED: &[Spec] = &[
     Spec::St377_1,
     Spec::St429_5,
     Spec::St436_1,
+    Spec::St2052_1,
 ];
 
 fn table(spec: Spec) -> Option<(&'static [Entry], &'static [Uncounted])> {
@@ -512,6 +524,7 @@ fn table(spec: Spec) -> Option<(&'static [Entry], &'static [Uncounted])> {
         Spec::St377_1 => (st377_1::ENTRIES, st377_1::UNCOUNTED),
         Spec::St429_5 => (st429_5::ENTRIES, st429_5::UNCOUNTED),
         Spec::St436_1 => (st436_1::ENTRIES, st436_1::UNCOUNTED),
+        Spec::St2052_1 => (st2052_1::ENTRIES, st2052_1::UNCOUNTED),
         _ => return None,
     })
 }

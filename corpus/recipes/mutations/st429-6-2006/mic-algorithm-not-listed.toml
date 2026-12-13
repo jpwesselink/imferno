@@ -1,4 +1,4 @@
-format = 7
+format = 8
 name = "mic-algorithm-not-listed"
 case = "mutations/st429-6-2006/mic-algorithm-not-listed"
 seed = 28

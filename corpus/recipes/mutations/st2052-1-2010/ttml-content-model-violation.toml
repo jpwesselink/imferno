@@ -1,0 +1,26 @@
+format = 8
+name = "ttml-content-model-violation"
+case = "mutations/st2052-1-2010/ttml-content-model-violation"
+seed = 1
+description = 'The App #2 2013 base package with one change: in the timed text Track File, in the essence, "</metadata></head>" is replaced with "</metadata><layout/><styling/></head>". This breaks ST 2052-1:2010 §5.8 (ttml content model violation), reported as an error.'
+expect = "ST2052-1:2010:5.8/TtmlContentModelViolation Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2013"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/timed-text/essence"
+value = "replace:</metadata></head>=></metadata><layout/><styling/></head>"

@@ -398,9 +398,11 @@ fn clauses_in_text(text: &str) -> BTreeMap<String, usize> {
         let first = rest.chars().next()?;
         // "7.2 <fmt> Chunk" names a chunk in its title, "5.4.1 1-bit
         // sample coding" a bit depth.
+        // "5.9.1 #data" names a feature designation.
         if !(first.is_alphabetic()
             || first == '('
             || first == '<'
+            || first == '#'
             || (num.contains('.') && rest.ends_with("-bit")))
         {
             return None;

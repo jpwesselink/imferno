@@ -1,4 +1,4 @@
-format = 7
+format = 8
 name = "ruby-align-value"
 case = "mutations/imsc1-1-1/ruby-align-value"
 seed = 5

@@ -313,7 +313,7 @@ fn other_seeds_other_ids_still_no_errors() {
 
 /// Two CPLs of different App #2E editions sharing one image Track File.
 const TWO_EDITIONS: &str = r#"
-format = 7
+format = 8
 name = "app2e-two-editions"
 seed = 7
 
@@ -394,13 +394,13 @@ fn recipe_to_name_to_identical_bytes() {
     assert_eq!(tree_hash(&a), tree_hash(&b), "case {id}");
     // The bytes are fixed by the recipe and the builder format: when this
     // changes, raise imferno_builder::FORMAT and update it.
-    assert_eq!(imferno_builder::FORMAT, 7);
+    assert_eq!(imferno_builder::FORMAT, 8);
     assert_eq!(
         (id.as_str(), hash.as_str(), tree_hash(&a).as_str()),
         (
             "presets/app2e2020-uhd-b12-pcm51",
-            "7e2e7665",
-            "13fbd3ba5431894697ea168f4d55a38523a5671305662f37a2e40b4f9be9aea1"
+            "c0a15582",
+            "6e415875f097464157c9903074e7884ff422e643d54a37f1b87397298e015d12"
         ),
         "case {id}"
     );

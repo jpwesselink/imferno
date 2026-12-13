@@ -1,0 +1,26 @@
+format = 8
+name = "ttml-attribute-missing"
+case = "mutations/st2052-1-2010/ttml-attribute-missing"
+seed = 1
+description = 'The App #2 2013 base package with one change: in the timed text Track File, in the essence, "</ttm:copyright>" is replaced with "</ttm:copyright><ttm:agent xml:id="a1"/>". This breaks ST 2052-1:2010 §5.8 (ttml attribute missing), reported as an error.'
+expect = "ST2052-1:2010:5.8/TtmlAttributeMissing Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2013"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/timed-text/essence"
+value = 'replace:</ttm:copyright>=></ttm:copyright><ttm:agent xml:id="a1"/>'

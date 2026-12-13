@@ -289,8 +289,8 @@ enum El {
 
 /// A finding of the scan: the rule, its message and the places.
 #[derive(Debug)]
-pub struct Finding {
-    pub rule: &'static Rule<Imsc1Edition>,
+pub struct Finding<E: crate::diagnostics::rule::Edition = Imsc1Edition> {
+    pub rule: &'static Rule<E>,
     pub message: String,
     /// Places as `(byte offset, what)`, at most [`MAX_PLACES`].
     pub places: Vec<(usize, String)>,

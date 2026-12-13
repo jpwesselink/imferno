@@ -346,7 +346,7 @@ pub fn committed_preset(name: &str) -> Option<u64> {
 /// The committed recipe of two CPLs, of App #2E 2023 and 2026, sharing
 /// one picture Track File.
 pub const TWO_EDITIONS: &str = r#"
-format = 7
+format = 8
 name = "app2e-two-editions"
 case = "presets/app2e-two-editions"
 seed = 7
@@ -2494,6 +2494,33 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     m("IMSC1:1.1:4/TtmlIdInvalid", E, &[TTML_DUPLICATE_ID]),
     on(APP2_2016, "IMSC1:1.0:4/TtmlReferenceInvalid", E, &[TTML_STYLE_NOWHERE]),
     m("IMSC1:1.1:4/TtmlReferenceInvalid", E, &[TTML_STYLE_NOWHERE]),
+    // ── SMPTE-TT (ST 2052-1:2010) under 2013: TTML 1.0 validity ──
+    on(APP2_2013, "ST2052-1:2010:5.8/TtmlNamespaceError", E, &[TTML_UNDECLARED_PREFIX]),
+    on(APP2_2013, "ST2052-1:2010:5.8/TtmlAttributeNotAllowed", W, &[TTML_HEAD_STYLE]),
+    on(APP2_2013, "ST2052-1:2010:5.8/TtmlContentModelViolation", E, &[TTML_HEAD_ORDER]),
+    on(APP2_2013, "ST2052-1:2010:5.8/TtmlAttributeMissing", E, &[TTML_AGENT_NO_TYPE]),
+    on(APP2_2013, "ST2052-1:2010:5.8/TtmlAttributeValueInvalid", E, &[TTML_SPACE_VALUE]),
+    on(APP2_2013, "ST2052-1:2010:5.8/TtmlIdInvalid", E, &[TTML_DUPLICATE_ID]),
+    on(APP2_2013, "ST2052-1:2010:5.8/TtmlReferenceInvalid", E, &[TTML_STYLE_NOWHERE]),
+    // ── SMPTE-TT (ST 2052-1:2010) under 2013: its own vocabulary ──
+    // smpte:data inside a p, neither in head nor in a metadata element.
+    on(APP2_2013, "ST2052-1:2010:5.7.2.1/DataPlacement", E, &[("trackfile/timed-text/essence", "replace:<span tts:color==><smpte:data xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" encoding=\"Base64\" datatype=\"x-imferno\">AAAA</smpte:data><span tts:color=")]),
+    // smpte:image directly in a div.
+    on(APP2_2013, "ST2052-1:2010:5.7.3.1/ImagePlacement", E, &[("trackfile/timed-text/essence", "replace:<body><div>=><body><div><smpte:image xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" imagetype=\"PNG\" encoding=\"Base64\">iVBORw0KGgo=</smpte:image>")]),
+    // smpte:information in body.
+    on(APP2_2013, "ST2052-1:2010:5.7.4.1/InformationPlacement", E, &[("trackfile/timed-text/essence", "replace:<body><div>=><body><div><smpte:information xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" mode=\"Preserved\"/>")]),
+    // A smpte:image in head whose Base64 text is three characters long.
+    on(APP2_2013, "ST2052-1:2010:5.7.2/EncodedContentInvalid", E, &[("trackfile/timed-text/essence", "replace:</ttm:copyright>=></ttm:copyright><smpte:image xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" imagetype=\"PNG\" encoding=\"Base64\">AAA</smpte:image>")]),
+    // smpte:information in head with a mode SMPTE-TT does not define.
+    on(APP2_2013, "ST2052-1:2010:5.7.4.1/InformationValueInvalid", E, &[("trackfile/timed-text/essence", "replace:<head><metadata>=><head><smpte:information xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" mode=\"Fast\"/><metadata>")]),
+    on(APP2_2013, "ST2052-1:2010:5.5.2/BackgroundImageValueInvalid", E, &[("trackfile/timed-text/essence", "replace:<body><div>=><body><div xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" smpte:backgroundImageHorizontal=\"middle\">")]),
+    // A fragment that names no element.
+    on(APP2_2013, "ST2052-1:2010:5.5.5/BackgroundImageReference", E, &[("trackfile/timed-text/essence", "replace:<body><div>=><body><div xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" smpte:backgroundImage=\"#nowhere\">")]),
+    // An external image named .jpg, which the Track File does not carry.
+    on(APP2_2013, "ST2052-1:2010:5.5.5/BackgroundImageExtension", E, &[("trackfile/timed-text/essence", "replace:<body><div>=><body><div xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" smpte:backgroundImage=\"a.jpg\">")])
+        .with(&["ST2067-2:2013:5.4.5/TimedTextImageResourceMissing"]),
+    // The TTML dfxp-full profile instead of the SMPTE-TT one.
+    on(APP2_2013, "ST2052-1:2010:5.8/ProfileDesignator", W, &[("trackfile/timed-text/essence", "replace:http://www.smpte-ra.org/schemas/2052-1/2010/profiles/smpte-tt-full=>http://www.w3.org/ns/ttml/profile/dfxp-full")]),
     // ── IMSC progressive decodability: marked so, with a span timed
     // inside the paragraph ──
     on(APP2_2016, "IMSC1:1.0:6.7.2/NotProgressivelyDecodable", E, &[("trackfile/timed-text/essence", "replace:ttp:timeBase=\"media\"=>ttp:timeBase=\"media\" xmlns:ittp=\"http://www.w3.org/ns/ttml/profile/imsc1#parameter\" ittp:progressivelyDecodable=\"true\""), ("trackfile/timed-text/essence", "replace:<span tts:color==><span begin=\"0f\" tts:color=")]),

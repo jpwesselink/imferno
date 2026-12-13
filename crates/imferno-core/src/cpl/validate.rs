@@ -1212,7 +1212,7 @@ fn validate_composition_timecode(
         .split(|c: char| !c.is_ascii_digit())
         .filter_map(|f| f.parse().ok())
         .collect();
-    let [hours, _, _, frames] = fields.as_slice() else {
+    let [hours, minutes, seconds, frames] = fields.as_slice() else {
         return; // the schema reports the form
     };
     let counts = if rate <= 30 { rate } else { rate.div_ceil(2) };
@@ -1237,6 +1237,39 @@ fn validate_composition_timecode(
             .with_location(at("TimecodeStartAddress")),
         );
     }
+    // Drop-frame counting (ST 12-1:2014 §5.2.2): frame numbers 00 and 01
+    // are left out at the start of every minute except minutes 00, 10, 20,
+    // 30, 40 and 50. At TimecodeRate 30 Clause 8 makes the count subject to
+    // those rules; at 60 the timecode counts frame pairs, which ST 12-1 says
+    // the same counting "may" be applied to.
+    let dropped = tc.timecode_drop_frame == Some(true)
+        && *seconds == 0
+        && *frames < 2
+        && *minutes % 10 != 0
+        && *minutes < 60;
+    let rule = match rate {
+        30 => Some((&st2067_3::TimecodeStartAddressDropped, "frames 00 and 01")),
+        60 => Some((
+            &st2067_3::TimecodeStartAddressDroppedPair,
+            "frame pairs 00 and 01 (frames 00 to 03)",
+        )),
+        _ => None,
+    };
+    if let Some((rule, skipped)) = rule.filter(|(rule, _)| dropped && rule.in_edition(spec_ed)) {
+        issues.push(
+            ValidationIssue::from_rule(
+                rule,
+                spec_ed,
+                "The CPL TimecodeStartAddress is a frame that drop-frame timecode skips.",
+            )
+            .with_detail(format!(
+                "TimecodeStartAddress {address} at TimecodeRate {rate} with TimecodeDropFrame \
+                 true: drop-frame counting leaves out {skipped} at the start of minute \
+                 {minutes:02}, as of every minute not divisible by 10"
+            ))
+            .with_location(at("TimecodeStartAddress")),
+        );
+    }
 }
 
 // ─── §6.12.3 KeyId ───────────────────────────────────────────────────────────
@@ -1254,19 +1287,71 @@ pub(crate) fn is_encrypted_container(ul: &str) -> bool {
     hex.len() == 32 && hex.starts_with("060e2b34040101") && &hex[16..] == "0d010301020b0100"
 }
 
-/// ST 2067-3 §6.12.3: KeyId is present when the Track File is encrypted.
-/// `containers` are the Essence Container labels of the header partition
-/// pack of Track File `track_file`; the Resources of `cpl` that use it
+/// How a Track File was seen to be encrypted, for ST 2067-3 §6.12.3.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum TrackFileEncryption {
+    /// The header partition pack lists the encrypted essence container.
+    Header,
+    /// The essence holds an encrypted triplet (ST 429-6), its key at this
+    /// offset.
+    Triplet(u64),
+}
+
+/// How Track File `track_file` is encrypted: from `containers`, the
+/// Essence Container labels of its header partition pack, else from
+/// `first_triplet`, the offset of the first encrypted triplet of its
+/// essence (called only when the header says nothing and some Resource of
+/// `cpls` uses the Track File without a KeyId).
+pub(crate) fn track_file_encryption<'a>(
+    cpls: impl IntoIterator<Item = &'a CompositionPlaylist>,
+    track_file: crate::assetmap::ImfUuid,
+    containers: &[String],
+    first_triplet: impl FnOnce() -> Option<u64>,
+) -> Option<TrackFileEncryption> {
+    if containers.iter().any(|c| is_encrypted_container(c)) {
+        return Some(TrackFileEncryption::Header);
+    }
+    let without_key_id = cpls.into_iter().any(|cpl| {
+        cpl.segment_list.segments.iter().any(|segment| {
+            segment
+                .sequence_list
+                .referencing_sequences()
+                .iter()
+                .any(|seq| {
+                    seq.resource_list()
+                        .resources
+                        .iter()
+                        .any(|r| r.track_file_id == Some(track_file) && r.key_id.is_none())
+                })
+        })
+    });
+    if !without_key_id {
+        return None;
+    }
+    first_triplet().map(TrackFileEncryption::Triplet)
+}
+
+/// ST 2067-3 §6.12.3: KeyId is present when any part of the Track File is
+/// encrypted. `encryption` says how Track File `track_file` was seen to be
+/// encrypted (`None`: it was not); the Resources of `cpl` that use it
 /// without a KeyId are reported.
 pub(crate) fn key_id_missing(
     cpl: &CompositionPlaylist,
     spec_ed: St2067_3Edition,
     track_file: crate::assetmap::ImfUuid,
-    containers: &[String],
+    encryption: Option<TrackFileEncryption>,
 ) -> Vec<ValidationIssue> {
-    if !containers.iter().any(|c| is_encrypted_container(c)) {
+    let Some(encryption) = encryption else {
         return Vec::new();
-    }
+    };
+    let how = match encryption {
+        TrackFileEncryption::Header => {
+            format!("the header of Track File {track_file} lists the encrypted essence container")
+        }
+        TrackFileEncryption::Triplet(at) => format!(
+            "the essence of Track File {track_file} holds an encrypted triplet at byte {at}"
+        ),
+    };
     let mut out = Vec::new();
     for segment in &cpl.segment_list.segments {
         for seq in segment.sequence_list.referencing_sequences() {
@@ -1278,11 +1363,7 @@ pub(crate) fn key_id_missing(
                             spec_ed,
                             "A CPL Resource uses an encrypted Track File but has no KeyId.",
                         )
-                        .with_detail(format!(
-                            "Resource {}: the header of Track File {track_file} lists the \
-                             encrypted essence container",
-                            r.id
-                        ))
+                        .with_detail(format!("Resource {}: {how}", r.id))
                         .with_location(
                             Location::new()
                                 .with_cpl(cpl.id)
@@ -2932,6 +3013,86 @@ mod tests {
         }
     }
 
+    fn drop_frame(rate: u32, address: &str) -> CompositionPlaylist {
+        let head = format!(
+            "<CompositionTimecode><TimecodeDropFrame>true</TimecodeDropFrame>\
+             <TimecodeRate>{rate}</TimecodeRate><TimecodeStartAddress>{address}</TimecodeStartAddress>\
+             </CompositionTimecode>"
+        );
+        let mut cpl = xml_cpl("2016", &head, "", "");
+        let n = if rate == 30 { 30000 } else { 60000 };
+        cpl.edit_rate = Some(EditRate::new(n, 1001));
+        cpl
+    }
+
+    #[test]
+    fn drop_frame_start_address_is_not_a_skipped_frame() {
+        for (rate, address, code) in [
+            (
+                30,
+                "01:01:00;00",
+                "ST2067-3:2020:8/TimecodeStartAddressDropped",
+            ),
+            (
+                30,
+                "00:59:00;01",
+                "ST2067-3:2020:8/TimecodeStartAddressDropped",
+            ),
+            (
+                60,
+                "01:01:00;01",
+                "ST2067-3:2020:8/TimecodeStartAddressDroppedPair",
+            ),
+        ] {
+            let cpl = drop_frame(rate, address);
+            let issues: Vec<_> = validate_cpl_for(&cpl, St2067_3Edition::V2020)
+                .into_iter()
+                .filter(|i| i.code.contains("/TimecodeStartAddressDropped"))
+                .collect();
+            let found: Vec<&str> = issues.iter().map(|i| i.code.as_str()).collect();
+            assert_eq!(found, [code], "{rate} {address}");
+            let detail = issues[0].detail.as_deref().unwrap_or_default();
+            let skipped = if rate == 30 {
+                "frames 00 and 01 at"
+            } else {
+                "frame pairs 00 and 01 (frames 00 to 03)"
+            };
+            assert!(detail.contains(skipped), "{detail}");
+            // 2013 and 2016 cite ST 12-1:2008, which is not checked.
+            for ed in [St2067_3Edition::V2013, St2067_3Edition::V2016] {
+                assert!(codes_for(&cpl, ed, "TimecodeStartAddressDropped").is_empty());
+                assert!(codes_for(&cpl, ed, "TimecodeStartAddressDroppedPair").is_empty());
+            }
+        }
+        for (rate, address) in [
+            (30, "01:00:00;00"),
+            (30, "01:10:00;01"),
+            (30, "01:01:00;02"),
+            (30, "01:01:01;00"),
+            (60, "01:20:00;00"),
+            (60, "01:01:00;02"),
+        ] {
+            let cpl = drop_frame(rate, address);
+            assert!(
+                validate_cpl_for(&cpl, St2067_3Edition::V2020)
+                    .iter()
+                    .all(|i| !i.code.contains("/TimecodeStartAddressDropped")),
+                "{rate} {address}"
+            );
+        }
+        // Not drop-frame, or a rate without drop-frame counting.
+        let non_drop = timecode("30000 1001", 30, "01:01:00:00");
+        assert!(validate_cpl_for(&non_drop, St2067_3Edition::V2020)
+            .iter()
+            .all(|i| !i.code.contains("/TimecodeStartAddressDropped")));
+        let mut at_24 = drop_frame(30, "01:01:00;00");
+        at_24.composition_timecode.as_mut().unwrap().timecode_rate = Some(24);
+        at_24.edit_rate = Some(EditRate::new(24, 1));
+        assert!(validate_cpl_for(&at_24, St2067_3Edition::V2020)
+            .iter()
+            .all(|i| !i.code.contains("/TimecodeStartAddressDropped")));
+    }
+
     // ── §6.12.3 KeyId ────────────────────────────────────────────────────────
 
     #[test]
@@ -2940,26 +3101,50 @@ mod tests {
         let encrypted = vec!["urn:smpte:ul:060e2b34.04010107.0d010301.020b0100".to_string()];
         let plain = vec!["urn:smpte:ul:060e2b34.0401010d.0d010301.020c0100".to_string()];
         let cpl = xml_cpl("2016", "", "", "");
-        let codes = |cpl: &CompositionPlaylist, c: &[String]| -> Vec<String> {
-            key_id_missing(cpl, St2067_3Edition::V2020, track_file, c)
-                .into_iter()
-                .map(|i| i.code)
-                .collect()
-        };
-        assert_eq!(
-            codes(&cpl, &encrypted),
-            ["ST2067-3:2020:6.12.3/KeyIdMissing"]
-        );
-        assert!(codes(&cpl, &plain).is_empty());
         let with_key = xml_cpl(
             "2016",
             "",
             "<KeyId>urn:uuid:00000000-0000-0000-0000-000000000099</KeyId>",
             "",
         );
-        assert!(codes(&with_key, &encrypted).is_empty());
         let other = ImfUuid::parse("urn:uuid:00000000-0000-0000-0000-000000000023").unwrap();
-        assert!(key_id_missing(&cpl, St2067_3Edition::V2020, other, &encrypted).is_empty());
+        let codes = |cpl: &CompositionPlaylist, c: &[String], triplet: Option<u64>| {
+            let encryption = track_file_encryption([cpl], track_file, c, || triplet);
+            key_id_missing(cpl, St2067_3Edition::V2020, track_file, encryption)
+                .into_iter()
+                .map(|i| (i.code, i.detail.unwrap_or_default()))
+                .collect::<Vec<_>>()
+        };
+        // The header lists the encrypted essence container.
+        let found = codes(&cpl, &encrypted, None);
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].0, "ST2067-3:2020:6.12.3/KeyIdMissing");
+        assert!(found[0].1.contains("header"), "{}", found[0].1);
+        // The header does not, but the essence holds an encrypted triplet.
+        let found = codes(&cpl, &plain, Some(4096));
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].0, "ST2067-3:2020:6.12.3/KeyIdMissing");
+        assert!(
+            found[0].1.contains("triplet at byte 4096"),
+            "{}",
+            found[0].1
+        );
+        // Neither.
+        assert!(codes(&cpl, &plain, None).is_empty());
+        // A Resource with a KeyId: the essence is not read.
+        assert_eq!(
+            track_file_encryption([&with_key], track_file, &plain, || panic!("read")),
+            None
+        );
+        assert!(codes(&with_key, &encrypted, None).is_empty());
+        // A Track File no Resource uses.
+        assert!(key_id_missing(
+            &cpl,
+            St2067_3Edition::V2020,
+            other,
+            Some(TrackFileEncryption::Header)
+        )
+        .is_empty());
     }
 
     // ── §6.1.12 / §6.11.3 Edit Rate of zero ──────────────────────────────────

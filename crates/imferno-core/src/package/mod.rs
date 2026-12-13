@@ -6845,21 +6845,37 @@ impl Imferno {
                         // (ST 2067-2 OperationalPatternNotOP1A).
 
                         // ST 2067-3 §6.12.3: an encrypted Track File's
-                        // Resources carry a KeyId.
-                        let mut cpls: Vec<&CompositionPlaylist> =
-                            self.composition_playlists.values().collect();
-                        cpls.sort_by_key(|c| c.id.to_string());
-                        for cpl in cpls {
-                            if let Some(ed) =
+                        // Resources carry a KeyId. Encrypted when its
+                        // header says so, or when the first item of an
+                        // essence partition is an encrypted triplet (read
+                        // only when the header does not say so and a
+                        // Resource lacks a KeyId; the essence is not read
+                        // item by item).
+                        let mut cpls: Vec<(
+                            &CompositionPlaylist,
+                            crate::catalogue::st2067_3::St2067_3Edition,
+                        )> = self
+                            .composition_playlists
+                            .values()
+                            .filter_map(|cpl| {
                                 crate::validation::selected_cpl_edition(cpl, selection)
-                            {
-                                report.extend(crate::cpl::validate::key_id_missing(
-                                    cpl,
-                                    ed.edition,
-                                    asset.id,
-                                    &info.essence_containers,
-                                ));
-                            }
+                                    .map(|ed| (cpl, ed.edition))
+                            })
+                            .collect();
+                        cpls.sort_by_key(|(c, _)| c.id.to_string());
+                        let encryption = crate::cpl::validate::track_file_encryption(
+                            cpls.iter().map(|(c, _)| *c),
+                            asset.id,
+                            &info.essence_containers,
+                            || {
+                                let mut r = reader().ok()?;
+                                crate::mxf::partitions::first_item_encrypted_triplet_at(&mut r)
+                            },
+                        );
+                        for (cpl, ed) in cpls {
+                            report.extend(crate::cpl::validate::key_id_missing(
+                                cpl, ed, asset.id, encryption,
+                            ));
                         }
 
                         // ST 377-1 §7.1: the header partition pack lists the essence containers

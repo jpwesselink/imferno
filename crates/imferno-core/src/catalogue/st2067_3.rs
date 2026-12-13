@@ -617,13 +617,49 @@ pub static TimecodeStartAddressOutOfRange: Rule<E> = Rule {
     ],
 };
 
-const TC_ADDRESS: &str = "Clause 8 says the starting timecode value shall be TimecodeStartAddress and the timecode is one specified in ST 12-1, so the fields take the ranges of an ST 12-1 timecode (§6.3 only names the fields): hours 0 to 23; frames 0 to TimecodeRate - 1 up to a rate of 30, and 0 to half the rate (rounded up) - 1 above 30 up to 60, where the timecode counts frame pairs. The schema pattern already limits minutes and seconds to 59. Not checked above a TimecodeRate of 60 (Clause 8 defines no timecode there); drop-frame addresses that ST 12-1 skips are not checked. ST 2067-3:2013 and :2016 cite ST 12-1:2008, ST 2067-3:2020 cites ST 12-1:2014; both editions give the same ranges (hours 00 to 23 in §5.2, §6.2 and §7.2) and the same drop-frame rule in §5.2.2 (frame numbers 00 and 01 are left out at the start of every minute except minutes 00, 10, 20, 30, 40 and 50, and the same counting may be applied to the frame pairs of 60/1.001). ST 12-1:2014 §7.2 adds frame pairs for 48 and 48/1.001 frames per second, which ST 12-1:2008 does not name; the frame-pair range above 30 is taken from Clause 8 of ST 2067-3 in every edition.";
+const TC_ADDRESS: &str = "Clause 8 says the starting timecode value shall be TimecodeStartAddress and the timecode is one specified in ST 12-1, so the fields take the ranges of an ST 12-1 timecode (§6.3 only names the fields): hours 0 to 23; frames 0 to TimecodeRate - 1 up to a rate of 30, and 0 to half the rate (rounded up) - 1 above 30 up to 60, where the timecode counts frame pairs. The schema pattern already limits minutes and seconds to 59. Not checked above a TimecodeRate of 60 (Clause 8 defines no timecode there); drop-frame addresses that ST 12-1 skips are reported on their own (TimecodeStartAddressDropped, TimecodeStartAddressDroppedPair; ST 2067-3:2020 only). ST 2067-3:2013 and :2016 cite ST 12-1:2008, ST 2067-3:2020 cites ST 12-1:2014. The ranges are taken from ST 12-1:2014 (hours 00 to 23 in §5.2, §6.2 and §7.2) and assumed to be the same in ST 12-1:2008, whose text was not available. The frame-pair range above 30 is taken from Clause 8 of ST 2067-3 in every edition.";
+
+/// A drop-frame TimecodeStartAddress at TimecodeRate 30 is a frame address
+/// drop-frame counting skips.
+pub static TimecodeStartAddressDropped: Rule<E> = Rule {
+    name: "TimecodeStartAddressDropped",
+    category: Category::Timing,
+    description: "TimecodeDropFrame is true, TimecodeRate is 30 and TimecodeStartAddress is frame 00 or 01 of second 00 of a minute not divisible by 10: drop-frame counting leaves those frame numbers out, so no timecode starts there (Clause 8).",
+    example: Some("<TimecodeDropFrame>true</TimecodeDropFrame><TimecodeRate>30</TimecodeRate><TimecodeStartAddress>01:01:00;00</TimecodeStartAddress>"),
+    editions: &[
+        absent(E::V2013).interpret(TC_DROP_2008, None),
+        absent(E::V2016).interpret(TC_DROP_2008, None),
+        checked(E::V2020, "8", Shall).interpret(TC_DROP, None),
+    ],
+};
+
+const TC_DROP: &str = "Clause 8 makes the canonical synthetic timecode an ST 12-1 timecode whose drop-frame flag is TimecodeDropFrame, starting at TimecodeStartAddress, and up to a TimecodeRate of 30 counts it \"subject to the rules in SMPTE ST 12-1 regarding dropframe and non-dropframe counts\". ST 12-1:2014 §5.2.2 says frame numbers 00 and 01 shall be omitted at the start of each minute except minutes 00, 10, 20, 30, 40 and 50 (30-frame counting), so a drop-frame timecode has no such address to start at. ST 12-1 defines drop-frame counting only for 30-frame counting; at TimecodeRate 60 see TimecodeStartAddressDroppedPair.";
+
+const TC_DROP_2008: &str = "This edition cites ST 12-1:2008 for the drop-frame counting rules. Only its Amendment 1:2013 was available, which does not restate them, and this edition's own text does not say which addresses drop-frame counting skips, so they are not checked.";
+
+/// A drop-frame TimecodeStartAddress at TimecodeRate 60 is a frame pair
+/// address drop-frame counting skips.
+pub static TimecodeStartAddressDroppedPair: Rule<E> = Rule {
+    name: "TimecodeStartAddressDroppedPair",
+    category: Category::Timing,
+    description: "TimecodeDropFrame is true, TimecodeRate is 60 and TimecodeStartAddress is frame pair 00 or 01 of second 00 of a minute not divisible by 10: drop-frame counting of frame pairs leaves those numbers out (Clause 8).",
+    example: Some("<TimecodeDropFrame>true</TimecodeDropFrame><TimecodeRate>60</TimecodeRate><TimecodeStartAddress>01:01:00;01</TimecodeStartAddress>"),
+    editions: &[
+        absent(E::V2013).interpret(TC_DROP_2008, None),
+        absent(E::V2016).interpret(TC_DROP_2008, None),
+        checked(E::V2020, "8", Shall).severity(Severity::Warning).reason(TC_DROP_PAIR_WHY).interpret(TC_DROP_PAIR, None),
+    ],
+};
+
+const TC_DROP_PAIR_WHY: &str = "Clause 8 ties only the count up to a TimecodeRate of 30 to the ST 12-1 drop-frame rules, and ST 12-1:2014 §5.2.2 says the same counting \"may\" be applied to the frame pairs of 60/1.001, so the skipped addresses at 60 are inferred, not stated: reported as a Warning, not an Error.";
+
+const TC_DROP_PAIR: &str = "Above a TimecodeRate of 30 Clause 8 counts the timecode once per pair of Composition Edit Units, with the drop-frame flag set to TimecodeDropFrame. ST 12-1:2014 §5.2.2 omits frame numbers 00 and 01 at the start of each minute except minutes 00, 10, 20, 30, 40 and 50, and says that counting may be applied to the frame pairs of 60/1.001 frames per second; §8.3.1 sets the drop-frame flag when compensation as in §5.2.2 is performed. A drop-frame start address at frame pair 00 or 01 of such a minute is reported. Other rates above 30 (48, 50) have no drop-frame counting in ST 12-1 and are not checked.";
 
 /// An encrypted Track File's Resource has no KeyId.
 pub static KeyIdMissing: Rule<E> = Rule {
     name: "KeyIdMissing",
     category: Category::Reference,
-    description: "The header of a Track File lists the encrypted essence container (MXF-GC Frame-wrapped Encrypted Data), but a Resource that uses it has no KeyId (§6.12.3).",
+    description: "A Track File is encrypted (its header lists the encrypted essence container, MXF-GC Frame-wrapped Encrypted Data, or its essence holds encrypted triplets), but a Resource that uses it has no KeyId (§6.12.3).",
     example: Some("<Resource xsi:type=\"TrackFileResourceType\">…<TrackFileId>urn:uuid:…</TrackFileId></Resource>  <!-- Track File encrypted, no <KeyId> -->"),
     editions: &[
         checked(E::V2013, "6.12.3", Shall).interpret(KEY_ID, None),
@@ -632,7 +668,7 @@ pub static KeyIdMissing: Rule<E> = Rule {
     ],
 };
 
-const KEY_ID: &str = "A Track File is taken to be encrypted when the Essence Containers batch of its header partition pack holds the MXF-GC Frame-wrapped Encrypted Data label (urn:smpte:ul:060e2b34.04010107.0d010301.020b0100, any version byte). Encryption that the header does not declare is not seen; Track Files that are not in the package are not read.";
+const KEY_ID: &str = "A Track File is taken to be encrypted when the Essence Containers batch of its header partition pack holds the MXF-GC Frame-wrapped Encrypted Data label (urn:smpte:ul:060e2b34.04010107.0d010301.020b0100, any version byte), or, when the header does not say so, when the first item of an essence partition is an ST 429-6 encrypted triplet (key 060e2b34.02040101.0d010301.027e0100, any version byte). Only the first item of each essence partition is read, not the essence item by item, so a Track File whose encrypted triplets all follow unencrypted items in their partition is not seen as encrypted. Track Files that are not in the package are not read.";
 
 /// The digest of the CPL, without its Signature, differs from the DigestValue of the Signature: the CPL was changed after it was signed, so the signature does not apply to the entire CPL (§6.1.18).
 pub static SignatureDigestMismatch: Rule<E> = Rule {
@@ -750,6 +786,8 @@ pub static ALL: &[&dyn AnyRule] = &[
     &SignerX509Data,
     &TimecodeRateMismatch,
     &TimecodeStartAddressOutOfRange,
+    &TimecodeStartAddressDropped,
+    &TimecodeStartAddressDroppedPair,
     &KeyIdMissing,
     &CompositionEditRateZero,
     &ResourceEditRateZero,

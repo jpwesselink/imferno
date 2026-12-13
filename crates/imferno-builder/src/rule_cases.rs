@@ -1913,6 +1913,35 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
             "insert-after:<CompositionTimecode><TimecodeDropFrame>false</TimecodeDropFrame><TimecodeRate>24</TimecodeRate><TimecodeStartAddress>00:00:00:30</TimecodeStartAddress></CompositionTimecode>",
         )],
     ),
+    // A drop-frame timecode at 30000/1001 starting on a frame number
+    // drop-frame counting leaves out (minute 01, frame 00).
+    m(
+        "ST2067-3:2020:8/TimecodeStartAddressDropped",
+        E,
+        &[
+            (
+                "cpl/0/EssenceDescriptorList",
+                "insert-after:<CompositionTimecode><TimecodeDropFrame>true</TimecodeDropFrame><TimecodeRate>30</TimecodeRate><TimecodeStartAddress>00:01:00;00</TimecodeStartAddress></CompositionTimecode>",
+            ),
+            ("trackfile/picture/rate", "30000/1001"),
+            ("trackfile/audio/rate", "30000/1001"),
+            ("trackfile/timed-text/rate", "30000/1001"),
+            // Five frames: a whole number of audio samples (ST 2067-21 §7.4).
+            ("trackfile/picture/frames", "5"),
+            ("trackfile/audio/frames", "5"),
+            ("trackfile/timed-text/frames", "5"),
+        ],
+    ),
+    // The same for the frame pairs of 60000/1001 (frame pair 01).
+    on(
+        APP2E_2020_YCC,
+        "ST2067-3:2020:8/TimecodeStartAddressDroppedPair",
+        W,
+        &[(
+            "cpl/0/EssenceDescriptorList",
+            "insert-after:<CompositionTimecode><TimecodeDropFrame>true</TimecodeDropFrame><TimecodeRate>60</TimecodeRate><TimecodeStartAddress>00:01:00;01</TimecodeStartAddress></CompositionTimecode>",
+        )],
+    ),
     m(
         "ST2067-3:2020:6.12.5/HashAlgorithmMissing",
         E,

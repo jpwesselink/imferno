@@ -5,7 +5,7 @@
   "os": ["darwin"],
   "cpu": ["arm64"],
   "main": "imferno-node.darwin-arm64.node",
-  "files": ["imferno-node.darwin-arm64.node"],
+  "files": ["imferno-node.darwin-arm64.node", "LICENSE", "THIRD-PARTY-NOTICES"],
   "publishConfig": {
     "access": "public"
   },

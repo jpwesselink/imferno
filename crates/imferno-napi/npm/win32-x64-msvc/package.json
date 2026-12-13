@@ -5,7 +5,7 @@
   "os": ["win32"],
   "cpu": ["x64"],
   "main": "imferno-node.win32-x64-msvc.node",
-  "files": ["imferno-node.win32-x64-msvc.node"],
+  "files": ["imferno-node.win32-x64-msvc.node", "LICENSE", "THIRD-PARTY-NOTICES"],
   "publishConfig": {
     "access": "public"
   },

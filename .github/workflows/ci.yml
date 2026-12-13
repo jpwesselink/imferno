@@ -27,6 +27,15 @@ jobs:
       - name: Check formatting
         run: cargo fmt --all -- --check
 
+      - name: Licence copies match the root
+        # The crate tarballs and the WASM package need their own copies.
+        run: |
+          cmp LICENSE crates/imferno-core/LICENSE
+          cmp LICENSE crates/imferno/LICENSE
+          cmp LICENSE crates/imferno-wasm/LICENSE
+          cmp THIRD-PARTY-NOTICES crates/imferno-core/THIRD-PARTY-NOTICES
+          cmp THIRD-PARTY-NOTICES crates/imferno/THIRD-PARTY-NOTICES
+
       - name: Lint (clippy)
         run: cargo clippy --workspace --all-targets -- -D warnings
 

@@ -9,7 +9,9 @@
     "x64"
   ],
   "files": [
-    "imferno"
+    "imferno",
+    "LICENSE",
+    "THIRD-PARTY-NOTICES"
   ],
   "publishConfig": {
     "access": "public"

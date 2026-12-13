@@ -94,6 +94,13 @@ free PDF on the public preview and get stub docs:
 (Check `manifest.json` for the current paywall list — entries with
 `prose_url: null`.)
 
+Five XSDs in the manifest are not used by imferno and are not in the
+repository: `st2067-102a-2014.xsd`, `st2067-103b-2014.xsd`,
+`ST429-14-2014.xsd`, `st430-1-2017-kdm.xsd` and `st430-3-2012.xsd`
+(`"location": "external"`). The tools read them from
+`$IMFERNO_EXTERNAL_XSD_DIR`, by default `~/projects/specs/smpte-xsd`,
+and say so when the copy is missing.
+
 ## Index
 
 | Comparison | Spec | Edition | Status |

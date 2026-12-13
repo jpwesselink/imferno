@@ -38,7 +38,8 @@
     "codes.mjs",
     "codes.d.ts",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "THIRD-PARTY-NOTICES"
   ],
   "scripts": {
     "build": "napi build --release",

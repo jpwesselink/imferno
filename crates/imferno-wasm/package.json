@@ -16,7 +16,8 @@
     "index.d.ts",
     "types.d.ts",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "THIRD-PARTY-NOTICES"
   ],
   "scripts": {
     "build": "./build.sh",

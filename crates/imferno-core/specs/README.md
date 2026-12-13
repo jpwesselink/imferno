@@ -1,14 +1,26 @@
 # SMPTE XML schemas
 
-Vendored copies of the SMPTE XML Schema (XSD) documents that imferno's
-catalogue mirrors. Source: <https://smpte-ra.org/ns>.
+Vendored copies of the SMPTE XML Schema (XSD) documents that imferno
+validates against at run time (`src/xsd/`). Source: <https://smpte-ra.org/ns>.
 
 ## License
 
-Each XSD carries the SMPTE BSD-style license in its header comment
-block. Redistribution in source form is permitted provided the
-copyright notice is retained — these files are checked in unmodified
-so the notice is intact.
+Only some of these files carry a licence notice. The SMPTE BSD-3-Clause
+notice is in the header comment of `st2067-2a-2016.xsd`,
+`st2067-2a-2020.xsd`, `st2067-2b-2016.xsd`, `st2067-3a-2016.xsd`,
+`st2067-3a-2020.xsd` and `st2067-21a-2016.xsd`. These are checked in
+unmodified so the notice stays intact.
+
+`imf-cpl.xsd`, `imf-core-constraints-20130620.xsd`,
+`st2067-100a-2014.xsd`, `st2067-9a-2018.xsd` and
+`SMPTE-429-8-PKL-2007.xsd` come from the same SMPTE publication source
+but have no notice in the file. `st429-9-2014.xsd` is transcribed from
+the text of ST 429-9:2014 §11. `xmldsig-core-schema.xsd` is the W3C
+schema under the W3C Software License (notice in the file).
+`dcml-types-stub.xsd` is imferno's own.
+
+The repository's `THIRD-PARTY-NOTICES` lists every third-party file that
+is compiled into or shipped with imferno, with its source and licence.
 
 ## What's vendored
 
@@ -22,14 +34,9 @@ so the notice is intact.
 | `st2067-3a-2020.xsd` | ST 2067-3:2020 — CPL schema | `http://www.smpte-ra.org/schemas/2067-3/2020` | `de304263…` |
 | `st2067-21a-2016.xsd` | ST 2067-21:2016 — IMF App #2E | `http://www.smpte-ra.org/schemas/2067-21/2016` | `acff3391…` |
 | `st2067-100a-2014.xsd` | ST 2067-100:2014 — IMF OPL | `http://www.smpte-ra.org/schemas/2067-100/2014` | `a35f3b05…` |
-| `st2067-102a-2014.xsd` | ST 2067-102:2014 — IMF OPL Common Macros | `http://www.smpte-ra.org/schemas/2067-102/2014` | `e972ed09…` |
-| `st2067-103b-2014.xsd` | ST 2067-103:2014 — IMF OPL | `http://www.smpte-ra.org/schemas/2067-103/2014` | `6eb41d78…` |
 | `SMPTE-429-8-PKL-2007.xsd` | ST 429-8:2007 — Packing List | `http://www.smpte-ra.org/schemas/429-8/2007/PKL` | `662e27b3…` |
-| `ST429-14-2014.xsd` | ST 429-14:2014 — Auxiliary Data | (see file) | `e48ec594…` |
-| `st430-1-2017-kdm.xsd` | ST 430-1:2017 — KDM | (see file) | `ceac4f22…` |
-| `st430-3-2012.xsd` | ST 430-3:2012 — ETM | (see file) | `4fac3824…` |
-| `st2067-202a-2023.xsd` | ST 2067-202:2023 — ISXD Plug-in (canonical publication copy, pub.smpte.org zip) | `http://www.smpte-ra.org/ns/2067-202/2022` | `04cedb3a…` |
-| `st2067-203a-2023.xsd` | ST 2067-203:2023 — S-ADM Plug-in (canonical publication copy, pub.smpte.org zip) | `http://www.smpte-ra.org/ns/2067-203/2022` | `fed8b9e6…` |
+| `st2067-2b-2016.xsd` | ST 2067-2:2016 — IMF Packing List schema (also covers 2020) | `http://www.smpte-ra.org/schemas/2067-2/2016/PKL` | `ae572bab…` |
+| `st2067-9a-2018.xsd` | ST 2067-9:2018 — Sidecar Composition Map | `http://www.smpte-ra.org/ns/2067-9/2018` | `899b8c31…` |
 | `st429-9-2014.xsd` | ST 429-9:2014 §11 — Asset Map and Volume Index schema, transcribed from the standard's text | `http://www.smpte-ra.org/schemas/429-9/2007/AM` | `dd792ae8…` |
 | `xmldsig-core-schema.xsd` | W3C XML Signature Syntax and Processing (2nd ed.) schema, rev. 1.2, unmodified from <https://www.w3.org/TR/xmldsig-core/xmldsig-core-schema.xsd> (W3C Software License, notice in the file). Imported by every CPL/PKL/SCM/OPL schema. | `http://www.w3.org/2000/09/xmldsig#` | `d102ad3d…` |
 
@@ -51,9 +58,9 @@ mirrors.
 |---|---|
 | ST 433:2008 — `dcmlTypes` | Imported by every CPL/PKL XSD (`xmlns:dcml`). Without it XSD validation cannot resolve `dcml:RationalType`, `dcml:UUIDType`, `dcml:UserTextType`. |
 | ~~ST 429-9:2014 — Volume Index~~ | Resolved: transcribed from §11 of the standard as `st429-9-2014.xsd`. |
-| ST 2067-9:2018 — SCM | `/schemas/2067-9` returns 404. |
+| ~~ST 2067-9:2018 — SCM~~ | `/schemas/2067-9` returns 404; `st2067-9a-2018.xsd` is vendored all the same. |
 | ST 2067-201:2019/2021 — IAB | `/schemas/2067-201` returns 404. |
-| ~~ST 2067-202 — ISXD~~ | Resolved: canonical `st2067-202a-2023.xsd` and `st2067-203a-2023.xsd` are vendored from the pub.smpte.org publication zips (namespace-only imports; the earlier third-party copies carried bundle-relative `schemaLocation` hints). |
+| ST 2067-202 — ISXD, ST 2067-203 — S-ADM | imferno does not validate against these schemas, so they are not vendored. |
 | ST 2067-21:2020/2023/2026 — newer App #2E editions | Only the 2016 edition is published under `/schemas/2067-21`. |
 
 For runtime XSD validation to work end-to-end on a CPL we also need

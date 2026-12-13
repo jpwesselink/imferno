@@ -1,0 +1,166 @@
+THIRD-PARTY NOTICES
+
+imferno is MIT-licensed (see LICENSE). The files below are not imferno's
+own work. They are compiled into, or shipped with, imferno's published
+crates, npm packages and binaries. Each entry gives the source and the
+licence of the file.
+
+========================================================================
+1. SMPTE XML schemas (XSD)
+========================================================================
+
+Compiled into imferno-core (and every binary built from it) with
+include_str!, from crates/imferno-core/specs/. Used to validate CPL, PKL,
+OPL, SCM, Core Constraints, Asset Map and Volume Index documents.
+Source: the SMPTE standards and the SMPTE Registration Authority
+(https://smpte-ra.org, https://pub.smpte.org).
+
+1a. Files that carry the SMPTE licence notice in their header
+
+  st2067-2a-2016.xsd   SMPTE ST 2067-2:2016
+  st2067-2a-2020.xsd   SMPTE ST 2067-2:2020
+  st2067-2b-2016.xsd   SMPTE ST 2067-2:2016 (Packing List)
+  st2067-3a-2016.xsd   SMPTE ST 2067-3:2016
+  st2067-3a-2020.xsd   SMPTE ST 2067-3:2020
+  st2067-21a-2016.xsd  SMPTE ST 2067-21:2016
+
+They are included unmodified. The notice in each file reads:
+
+Copyright (c), Society of Motion Pictures and Television Engineers. All rights
+reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+1. Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright
+notice, this list of conditions and the following disclaimer in the
+documentation and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+contributors may be used to endorse or promote products derived from
+this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS
+IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED
+TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
+PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED
+TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
+LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
+NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+Each file also carries SMPTE's note that users are encouraged to retain
+that notice, to retrieve recent versions of the document and its
+defining engineering document, to highlight and explain any
+modification, and to report issues to the SMPTE Director of Standards.
+
+1b. Files from the same SMPTE source with no notice in the file
+
+  imf-cpl.xsd                         SMPTE ST 2067-3:2013
+  imf-core-constraints-20130620.xsd   SMPTE ST 2067-2:2013
+  st2067-100a-2014.xsd                SMPTE ST 2067-100:2014
+  st2067-9a-2018.xsd                  SMPTE ST 2067-9:2018
+  SMPTE-429-8-PKL-2007.xsd            SMPTE ST 429-8:2007
+
+These come from the same SMPTE publication source as the files in 1a
+but contain no copyright or licence notice. They are included
+unmodified.
+
+1c. Schema transcribed from a standard
+
+  st429-9-2014.xsd                    SMPTE ST 429-9:2014, section 11
+
+SMPTE does not publish this schema as a file. It was transcribed from
+the XML Schema printed in section 11 ("XML Schema") of SMPTE ST
+429-9:2014; the one pattern the standard prints across two lines is
+joined. The standard's text is (c) SMPTE.
+
+(crates/imferno-core/specs/dcml-types-stub.xsd is imferno's own work
+and is covered by LICENSE.)
+
+========================================================================
+2. W3C XML Signature schema
+========================================================================
+
+  crates/imferno-core/specs/xmldsig-core-schema.xsd
+
+Compiled into imferno-core with include_str!; imported by every CPL,
+PKL, OPL and SCM schema. Source, unmodified:
+https://www.w3.org/TR/xmldsig-core/xmldsig-core-schema.xsd
+Licence: W3C Software License. The notice in the file reads:
+
+Schema for XML Signatures
+    http://www.w3.org/2000/09/xmldsig#
+    $Revision: 1.2 $ on $Date: 2013/04/16 12:48:49 $ by $Author: denis $
+
+    Copyright 2001 The Internet Society and W3C (Massachusetts Institute
+    of Technology, Institut National de Recherche en Informatique et en
+    Automatique, Keio University). All Rights Reserved.
+    http://www.w3.org/Consortium/Legal/
+
+    This document is governed by the W3C Software License [1] as described
+    in the FAQ [2].
+
+    [1] http://www.w3.org/Consortium/Legal/copyright-software-19980720
+    [2] http://www.w3.org/Consortium/Legal/IPR-FAQ-20000620.html#DTD
+
+========================================================================
+3. SMPTE Metadata Registers
+========================================================================
+
+  crates/imferno-core/resources/registers/Elements.xml
+  crates/imferno-core/resources/registers/Groups.xml
+  crates/imferno-core/resources/registers/Labels.xml
+  crates/imferno-core/resources/registers/Types.xml
+
+Elements, Groups and Types are compiled into imferno-core with
+include_bytes! to read MXF header metadata; Labels itself is read only by
+the tests and by the generator of src/mxf/label_symbols.rs; that
+generated table of its symbols and ULs is compiled into imferno-core. The imferno-builder test-package builder (not
+published) compiles in Elements, Groups, Labels and Types.
+
+Source: the SMPTE Metadata Registers, https://registry.smpte-ra.org
+(header of each file: "SMPTE METADATA REGISTER ... DRAFT REGISTER").
+No copyright or licence text was found in these files.
+
+========================================================================
+4. Monoid font
+========================================================================
+
+  crates/imferno-builder/fonts/Monoid-Regular.ttf
+
+Used by imferno-builder, which is not published, to draw text into the
+test pictures it builds. The packages it writes embed the rendered
+glyphs. Licence: crates/imferno-builder/fonts/LICENSE-Monoid.txt, which
+reads:
+
+Monoid is dual licensed under the MIT License or the SIL Open Font License 1.1; this repository uses it under the MIT License.
+
+The MIT License (MIT)
+
+Copyright (c) 2015, Andreas Larsen and contributors.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

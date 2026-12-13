@@ -99,6 +99,10 @@ jobs:
         working-directory: crates/imferno-wasm
         run: npx vitest run
 
+      - name: Copy THIRD-PARTY-NOTICES
+        # crates/imferno-wasm/LICENSE is checked in.
+        run: cp THIRD-PARTY-NOTICES crates/imferno-wasm/
+
       - name: Update package version
         working-directory: crates/imferno-wasm
         env:

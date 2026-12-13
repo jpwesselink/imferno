@@ -170,3 +170,5 @@ If imferno is useful to your workflow, consider [sponsoring the project](https:/
 ## License
 
 MIT. The font in `crates/imferno-builder/fonts/` is Monoid by Andreas Larsen, also under the MIT License (`crates/imferno-builder/fonts/LICENSE-Monoid.txt`).
+
+imferno compiles in SMPTE XML schemas, the W3C XML Signature schema and the SMPTE Metadata Registers. [THIRD-PARTY-NOTICES](THIRD-PARTY-NOTICES) lists each of these files with its source and licence.

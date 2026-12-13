@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import sys
 import urllib.request
 from pathlib import Path
@@ -29,7 +30,13 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[3]
 TOOLS_DIR = Path(__file__).resolve().parent
 COMPARISONS_DIR = REPO_ROOT / "specs" / "comparisons"
-SPECS_DIR = REPO_ROOT / "specs"
+SPECS_DIR = REPO_ROOT / "crates" / "imferno-core" / "specs"
+# XSDs imferno does not use (manifest `"location": "external"`) are kept
+# outside the repository.
+EXTERNAL_XSD_DIR = Path(
+    os.environ.get("IMFERNO_EXTERNAL_XSD_DIR")
+    or Path.home() / "projects" / "specs" / "smpte-xsd"
+)
 PDF_CACHE = Path("/tmp/spec-staging")
 MANIFEST = TOOLS_DIR / "manifest.json"
 
@@ -63,7 +70,15 @@ def xsd_line_count(path: Path) -> int:
 
 def skeleton(xsd_name: str, info: dict, paywalled: bool) -> str:
     """Build the .md skeleton with frontmatter + empty section headers."""
-    xsd_path = SPECS_DIR / xsd_name
+    if info.get("location") == "external":
+        xsd_path = EXTERNAL_XSD_DIR / xsd_name
+        if not xsd_path.is_file():
+            sys.exit(
+                f"{xsd_name} is not in the repository; expected a copy at "
+                f"{xsd_path} (set IMFERNO_EXTERNAL_XSD_DIR to its folder)"
+            )
+    else:
+        xsd_path = SPECS_DIR / xsd_name
     xsd_sha = sha256_file(xsd_path)
     xsd_lines = xsd_line_count(xsd_path)
 

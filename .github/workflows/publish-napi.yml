@@ -175,8 +175,14 @@ jobs:
             fi
           done
 
-      - name: Copy LICENSE
-        run: cp LICENSE ${{ env.NAPI_DIR }}/LICENSE
+      - name: Copy LICENSE and THIRD-PARTY-NOTICES
+        shell: bash
+        run: |
+          # The platform packages carry the native module, which embeds
+          # the third-party schemas and registers, so they get both too.
+          for dir in "${{ env.NAPI_DIR }}" "${{ env.NAPI_DIR }}"/npm/*/; do
+            cp LICENSE THIRD-PARTY-NOTICES "$dir"
+          done
 
       - name: Publish platform packages
         working-directory: ${{ env.NAPI_DIR }}

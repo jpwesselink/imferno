@@ -17,9 +17,10 @@ fixture/
 # scripts/fetch-fraunhofer-corpus.sh, CC-BY-NC-ND 4.0, not vendored.
 test-data/Fraunhofer-SMPTE-ST2067-203-204/
 
-# Large / copyrighted SMPTE registers go elsewhere — see specs/README.md.
-# specs/ itself is checked in: the SMPTE XSDs are BSD-licensed
-# (redistribution permitted with the copyright notice retained).
+# crates/imferno-core/specs/ is checked in. Only some of the SMPTE XSDs
+# there carry SMPTE's BSD licence header (the 2067-2, 2067-3 and 2067-21
+# 2016/2020 schemas); see crates/imferno-core/specs/README.md and
+# THIRD-PARTY-NOTICES for the source and licence of each file.
 
 # Rust
 /target

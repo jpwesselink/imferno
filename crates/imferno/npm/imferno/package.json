@@ -8,7 +8,8 @@
   "files": [
     "bin/imferno.js",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "THIRD-PARTY-NOTICES"
   ],
   "optionalDependencies": {
     "@imferno/linux-x64-gnu": "0.1.1",

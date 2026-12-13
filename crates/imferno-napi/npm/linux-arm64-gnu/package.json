@@ -5,7 +5,7 @@
   "os": ["linux"],
   "cpu": ["arm64"],
   "main": "imferno-node.linux-arm64-gnu.node",
-  "files": ["imferno-node.linux-arm64-gnu.node"],
+  "files": ["imferno-node.linux-arm64-gnu.node", "LICENSE", "THIRD-PARTY-NOTICES"],
   "publishConfig": {
     "access": "public"
   },

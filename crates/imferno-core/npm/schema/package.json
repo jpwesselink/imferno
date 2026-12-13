@@ -8,7 +8,9 @@
   "files": [
     "schemas/",
     "index.js",
-    "index.d.ts"
+    "index.d.ts",
+    "LICENSE",
+    "THIRD-PARTY-NOTICES"
   ],
   "keywords": [
     "imf",

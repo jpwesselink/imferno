@@ -80,8 +80,8 @@ Per edition: shall and should requirements covered, of those that can be checked
 | --- | --- | --- | --- | --- | --- |
 | IMF (ST 2067) |
 | [ST 2067-2](/imferno/beta/reference/requirements/st2067-2) | Core Constraints | [2013](/imferno/beta/reference/requirements/st2067-2#2013) | 69 + 12 partly / 87+ ST 2067-5:2013 42 / 64+ ST 377-4:2012 2 / 24+ ST 429-5:2009 11 / 42+ ST 436-1:2013 18 / 44 | 1 + 1 partly / 2 | 19 |
-| [2016](/imferno/beta/reference/requirements/st2067-2#2016) | 94 + 15 partly / 115+ ST 2067-5:2013 42 / 64+ ST 377-4:2012 2 / 24+ ST 429-5:2009 11 / 42+ ST 436-1:2013 18 / 44 | 4 + 1 partly / 5 | 20 |
-| [2020](/imferno/beta/reference/requirements/st2067-2#2020) | 93 + 16 partly / 113+ ST 2067-5:2020 46 / 68+ ST 377-4:2012 2 / 24+ ST 429-5:2017 9 / 33+ ST 436-1:2013 18 / 44 | 5 + 1 partly / 6 | 19 |
+| [2016](/imferno/beta/reference/requirements/st2067-2#2016) | 94 + 15 partly / 115+ ST 2067-5:2013 42 / 64+ ST 377-4:2012 2 / 24+ ST 429-5:2009 11 / 42+ IMSC1:1.0 27 / 86+ IMSC1:1.0 27 / 86+ ST 436-1:2013 18 / 44 | 4 + 1 partly / 5 | 20 |
+| [2020](/imferno/beta/reference/requirements/st2067-2#2020) | 93 + 16 partly / 113+ ST 2067-5:2020 46 / 68+ ST 377-4:2012 2 / 24+ ST 429-5:2017 9 / 33+ IMSC1:1.1 17 / 117+ ST 436-1:2013 18 / 44 | 5 + 1 partly / 6 | 19 |
 | [ST 2067-3](/imferno/beta/reference/requirements/st2067-3) | Composition Playlist | [2013](/imferno/beta/reference/requirements/st2067-3#2013) | 38 + 7 partly / 49 | 0 / 1 | 21 |
 | [2016](/imferno/beta/reference/requirements/st2067-3#2016) | 40 + 7 partly / 50 | 0 / 1 | 21 |
 | [2020](/imferno/beta/reference/requirements/st2067-3#2020) | 42 + 6 partly / 51 | 0 / 1 | 22 |

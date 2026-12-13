@@ -7,7 +7,7 @@
     "rulesNegativeOnly": 0,
     "rulesWithTests": 882,
     "rulesWithoutTests": 49,
-    "testFunctions": 2317
+    "testFunctions": 2329
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -1125,7 +1125,7 @@
       "edition": "2013",
       "editionExplicit": false,
       "n": 3,
-      "reason": "the file is read whole up to 64 MiB (of a larger file only the first 64 MiB are checked: image data that does not end within them is not inflated, and the bytes after them are not read) and checked against ISO/IEC 15948: the signature, each chunk's length, type and CRC, IHDR first with valid fields, the chunk order and counts of Table 5.3, PLTE where the colour type asks for it or forbids it, no tRNS for colour types 4 and 6, IDAT present and consecutive, IEND last with nothing after it, and the image data inflated to exactly the size IHDR gives (Adam7 passes included) with a valid filter type on each scanline (image data that inflates to more than 1 GiB is not checked to its end); not checked: the field values of the ancillary chunks, the palette indices of the pixels, and the pixels themselves",
+      "reason": "the file is read whole up to 64 MiB (of a larger file only the first 64 MiB are checked: image data that does not end within them is not inflated, and the bytes after them are not read) and checked against ISO/IEC 15948: the signature, each chunk's length, type and CRC, IHDR first with valid fields, the chunk order and counts of Table 5.3, PLTE where the colour type asks for it or forbids it, no tRNS for colour types 4 and 6, IDAT present and consecutive, IEND last with nothing after it, and the image data inflated to exactly the size IHDR gives (Adam7 passes included) with a valid filter type on each scanline (image data that inflates to more than 1 GiB is not checked to its end), the field values of the ancillary chunks where PNG states them as a requirement or a limit (tRNS and bKGD sample values within the bit depth by §15.2.1; at most 16 MiB of iCCP, zTXt and iTXt data inflated per image), and, for an indexed-colour image with fewer palette entries than its bit depth can index or with a hIST chunk, each pixel's palette index after unfiltering (scanlines over 16 MiB are not unfiltered); not checked: the colour space of an embedded ICC profile, and the pixels themselves",
       "rules": [
         "ST2067-2:2013:5.4.5/TimedTextImageNotPng"
       ],
@@ -1686,7 +1686,7 @@
       "edition": "2013",
       "editionExplicit": false,
       "n": 7,
-      "reason": "the IntrinsicDuration is checked against the active intervals of the document under the TTML1 timing model (par and seq time containers, implicit and indefinite ends; an element that never ends is reported as such), in the media, clock and smpte time bases (smpte in continuous marker mode, the default of TTML 1.0). Not evaluated: a document of the smpte time base in discontinuous marker mode (its times are markers that the Related Media Object emits when it meets a time code, which the Track File does not carry), a time expression or timing parameter imferno cannot read, a document over the size or depth limits (100 000 nodes including anonymous spans, 64 levels of elements), a document that is not UTF-8 or not TTML (all named in IMFERNO:Mxf/TimedTextTimingNotChecked), an encrypted document (IMFERNO:Package/EncryptedEssenceNotChecked), and a Resource whose Track File is not in the package (as in a supplemental package). The TTML1 text read is a later edition than the TTML 1.0 (2010) that ST 2067-2:2013 cites",
+      "reason": "the IntrinsicDuration is checked against the active intervals of the document under the timing model of TTML 1.0 (2010), the edition ST 2067-2:2013 cites (par and seq time containers, implicit and indefinite ends; an element that never ends is reported as such), in the media, clock and smpte time bases (smpte in continuous marker mode, the default of TTML 1.0). Not evaluated: a document of the smpte time base in discontinuous marker mode (its times are markers that the Related Media Object emits when it meets a time code, which the Track File does not carry), a dur of zero or a set element with neither end nor dur (TTML 1.0 leaves both to SMIL 2.1, which imferno does not read), a time expression or timing parameter imferno cannot read, a document over the size or depth limits (100 000 nodes including anonymous spans, 64 levels of elements), a document that is not UTF-8 or not TTML (all named in IMFERNO:Mxf/TimedTextTimingNotChecked), an encrypted document (IMFERNO:Package/EncryptedEssenceNotChecked), and a Resource whose Track File is not in the package (as in a supplemental package)",
       "rules": [
         "ST2067-2:2013:6.3.3/TimedTextResourceDurationShort",
         "ST2067-2:2013:6.3.3/TimedTextActiveWithoutEnd",
@@ -3649,16 +3649,30 @@
       "document": "https://pub.smpte.org/doc/st2067-2/20160518-pub/",
       "edition": "2016",
       "editionExplicit": true,
+      "incorporates": "IMSC1:1.0",
       "n": 2,
-      "reason": "the parameters both profiles prohibit (clock, drop and marker mode, pixel aspect ratio, sub-frame rate, a time base other than media), the frame rate, tick rate and root extent the document needs, and the absence of text under an Image Profile designator are checked, and the IMSC rules check that the document is well-formed XML, its entities and the images it references; the other features and their values, the layout and the Hypothetical Render Model need a full IMSC validator, which imferno does not include",
+      "openClauses": [
+        "4",
+        "6.4",
+        "6.7.2",
+        "6.8.2",
+        "6.8.3",
+        "6.9",
+        "6.10",
+        "6.11",
+        "7.2",
+        "7.4",
+        "8.2.2",
+        "8.3",
+        "8.4",
+        "B",
+        "D"
+      ],
+      "reason": "derived from the clauses or the standard it names: not all of their requirements are checked",
       "rules": [
         "ST2067-2:2016:5.4.2/TimedTextImscProhibitedParameter",
         "ST2067-2:2016:5.4.2/TimedTextImscParameterMissing",
-        "ST2067-2:2016:5.4.2/TimedTextImscImageProfileText",
-        "IMSC1/DocumentNotWellFormed",
-        "IMSC1/EntityDeclaredOrReferenced",
-        "IMSC1/ImageNotPng",
-        "IMSC1/ImagePixelsNotSquare"
+        "ST2067-2:2016:5.4.2/TimedTextImscImageProfileText"
       ],
       "spec": "ST 2067-2",
       "status": "Not covered",
@@ -3666,15 +3680,9 @@
       "summary": "The resource is one document of the IMSC Text or Image profile (IMSC 1.0 in 2016, 1.1 in 2020)",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/ttml.rs:a_document_that_is_not_well_formed_is_reported_once",
-        "crates/imferno-core/src/mxf/ttml.rs:entities_are_reported_under_imsc_1_1_only",
-        "crates/imferno-core/src/mxf/ttml.rs:images_the_document_shows_are_png_under_imsc_1_1",
-        "crates/imferno-core/src/mxf/ttml.rs:images_the_document_shows_have_square_pixels",
         "crates/imferno-core/src/mxf/ttml.rs:imsc_image_profile_documents_hold_no_text",
         "crates/imferno-core/src/mxf/ttml.rs:imsc_parameters_are_checked_from_2016",
-        "crates/imferno-core/src/mxf/ttml_standalone.rs:images_read_from_memory",
-        "crates/imferno/tests/cli_timed_text.rs:text_profile_with_flags",
-        "crates/imferno/tests/cli_timed_text.rs:unknown_version_is_an_info_and_only_well_formedness_runs"
+        "crates/imferno/tests/cli_timed_text.rs:text_profile_with_flags"
       ]
     },
     {
@@ -3682,8 +3690,26 @@
       "document": "https://pub.smpte.org/doc/st2067-2/20160518-pub/",
       "edition": "2016",
       "editionExplicit": true,
+      "incorporates": "IMSC1:1.0",
       "n": 3,
-      "reason": "the value is checked to be an IMSC profile designator, and a document under an Image Profile designator to hold no text; full conformance to the profile needs a full IMSC validator, which imferno does not include",
+      "openClauses": [
+        "4",
+        "6.4",
+        "6.7.2",
+        "6.8.2",
+        "6.8.3",
+        "6.9",
+        "6.10",
+        "6.11",
+        "7.2",
+        "7.4",
+        "8.2.2",
+        "8.3",
+        "8.4",
+        "B",
+        "D"
+      ],
+      "reason": "derived from the clauses or the standard it names: not all of their requirements are checked",
       "rules": [
         "ST2067-2:2016:5.4.2/TimedTextNamespaceNotIMSC",
         "ST2067-2:2016:5.4.2/TimedTextImscImageProfileText"
@@ -3826,7 +3852,7 @@
       "edition": "2016",
       "editionExplicit": true,
       "n": 3,
-      "reason": "the file is read whole up to 64 MiB (of a larger file only the first 64 MiB are checked: image data that does not end within them is not inflated, and the bytes after them are not read) and checked against ISO/IEC 15948: the signature, each chunk's length, type and CRC, IHDR first with valid fields, the chunk order and counts of Table 5.3, PLTE where the colour type asks for it or forbids it, no tRNS for colour types 4 and 6, IDAT present and consecutive, IEND last with nothing after it, and the image data inflated to exactly the size IHDR gives (Adam7 passes included) with a valid filter type on each scanline (image data that inflates to more than 1 GiB is not checked to its end); not checked: the field values of the ancillary chunks, the palette indices of the pixels, and the pixels themselves",
+      "reason": "the file is read whole up to 64 MiB (of a larger file only the first 64 MiB are checked: image data that does not end within them is not inflated, and the bytes after them are not read) and checked against ISO/IEC 15948: the signature, each chunk's length, type and CRC, IHDR first with valid fields, the chunk order and counts of Table 5.3, PLTE where the colour type asks for it or forbids it, no tRNS for colour types 4 and 6, IDAT present and consecutive, IEND last with nothing after it, and the image data inflated to exactly the size IHDR gives (Adam7 passes included) with a valid filter type on each scanline (image data that inflates to more than 1 GiB is not checked to its end), the field values of the ancillary chunks where PNG states them as a requirement or a limit (tRNS and bKGD sample values within the bit depth by §15.2.1; at most 16 MiB of iCCP, zTXt and iTXt data inflated per image), and, for an indexed-colour image with fewer palette entries than its bit depth can index or with a hIST chunk, each pixel's palette index after unfiltering (scanlines over 16 MiB are not unfiltered); not checked: the colour space of an embedded ICC profile, and the pixels themselves",
       "rules": [
         "ST2067-2:2016:5.4.5/TimedTextImageNotPng"
       ],
@@ -6910,16 +6936,48 @@
       "document": "https://pub.smpte.org/doc/st2067-2/20200407-pub/",
       "edition": "2020",
       "editionExplicit": true,
+      "incorporates": "IMSC1:1.1",
       "n": 2,
-      "reason": "the parameters both profiles prohibit (clock, drop and marker mode, pixel aspect ratio, sub-frame rate, a time base other than media), the frame rate, tick rate and root extent the document needs, and the absence of text under an Image Profile designator are checked, and the IMSC rules check that the document is well-formed XML, its entities and the images it references; the other features and their values, the layout and the Hypothetical Render Model need a full IMSC validator, which imferno does not include",
+      "openClauses": [
+        "4",
+        "6",
+        "7.1",
+        "7.4",
+        "7.8.2",
+        "7.9.1",
+        "7.9.2",
+        "7.10",
+        "7.12.1.2",
+        "7.12.1.3",
+        "7.12.3",
+        "7.12.4",
+        "7.12.13",
+        "8.2",
+        "8.4.2",
+        "8.4.4",
+        "8.4.5",
+        "8.4.6",
+        "8.4.7",
+        "8.4.8",
+        "8.4.9",
+        "8.4.10",
+        "8.4.11",
+        "9.2.2",
+        "9.3",
+        "9.4.1",
+        "9.4.2",
+        "9.4.3",
+        "9.4.4",
+        "9.4.5.1",
+        "9.4.5.2",
+        "9.4.5.3",
+        "D.1"
+      ],
+      "reason": "derived from the clauses or the standard it names: not all of their requirements are checked",
       "rules": [
         "ST2067-2:2020:5.4.2/TimedTextImscProhibitedParameter",
         "ST2067-2:2020:5.4.2/TimedTextImscParameterMissing",
-        "ST2067-2:2020:5.4.2/TimedTextImscImageProfileText",
-        "IMSC1/DocumentNotWellFormed",
-        "IMSC1/EntityDeclaredOrReferenced",
-        "IMSC1/ImageNotPng",
-        "IMSC1/ImagePixelsNotSquare"
+        "ST2067-2:2020:5.4.2/TimedTextImscImageProfileText"
       ],
       "spec": "ST 2067-2",
       "status": "Not covered",
@@ -6927,15 +6985,9 @@
       "summary": "The resource is one document of the IMSC Text or Image profile (IMSC 1.0 in 2016, 1.1 in 2020)",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/ttml.rs:a_document_that_is_not_well_formed_is_reported_once",
-        "crates/imferno-core/src/mxf/ttml.rs:entities_are_reported_under_imsc_1_1_only",
-        "crates/imferno-core/src/mxf/ttml.rs:images_the_document_shows_are_png_under_imsc_1_1",
-        "crates/imferno-core/src/mxf/ttml.rs:images_the_document_shows_have_square_pixels",
         "crates/imferno-core/src/mxf/ttml.rs:imsc_image_profile_documents_hold_no_text",
         "crates/imferno-core/src/mxf/ttml.rs:imsc_parameters_are_checked_from_2016",
-        "crates/imferno-core/src/mxf/ttml_standalone.rs:images_read_from_memory",
-        "crates/imferno/tests/cli_timed_text.rs:text_profile_with_flags",
-        "crates/imferno/tests/cli_timed_text.rs:unknown_version_is_an_info_and_only_well_formedness_runs"
+        "crates/imferno/tests/cli_timed_text.rs:text_profile_with_flags"
       ]
     },
     {
@@ -6944,7 +6996,7 @@
       "edition": "2020",
       "editionExplicit": false,
       "n": 3,
-      "reason": "the value is checked to be an IMSC profile designator, and a document under an Image Profile designator to hold no text; full conformance to the profile needs a full IMSC validator, which imferno does not include",
+      "reason": "an empty value is reported, and under an IMSC Image Profile designator (1.0 or 1.1) a document that holds text; with an IMSC 1.1 designator, conformance of the document to that profile is what the row before (derived from the IMSC 1.1 list) checks; not checked: conformance to the IMSC 1.0 profile an IMSC 1.0 designator names (the IMSC rules check the document against IMSC 1.1, whose profiles are strict supersets of the IMSC 1.0 ones), and conformance to any other profile a designator names, which imferno does not know",
       "rules": [
         "ST2067-2:2020:5.4.2/TimedTextNamespaceNotIMSC",
         "ST2067-2:2020:5.4.2/TimedTextImscImageProfileText"
@@ -36958,7 +37010,7 @@
       "edition": "2018",
       "editionExplicit": true,
       "n": 1,
-      "reason": "the file is read whole up to 64 MiB (of a larger file only the first 64 MiB are checked: image data that does not end within them is not inflated, and the bytes after them are not read) and checked against ISO/IEC 15948 (the same text as the W3C PNG Second Edition): the signature, each chunk's length, type and CRC, IHDR first with valid fields, the chunk order and counts of Table 5.3, no tRNS for colour types 4 and 6, IDAT present and consecutive, IEND last with nothing after it, and the image data inflated to exactly the size IHDR gives with a valid filter type on each scanline (image data that inflates to more than 1 GiB is not checked to its end), with the constraints of Table 22; not checked: the field values of the ancillary chunks and the pixels themselves",
+      "reason": "the file is read whole up to 64 MiB (of a larger file only the first 64 MiB are checked: image data that does not end within them is not inflated, and the bytes after them are not read) and checked against ISO/IEC 15948 (the same text as the W3C PNG Second Edition): the signature, each chunk's length, type and CRC, IHDR first with valid fields, the chunk order and counts of Table 5.3, no tRNS for colour types 4 and 6, IDAT present and consecutive, IEND last with nothing after it, and the image data inflated to exactly the size IHDR gives with a valid filter type on each scanline (image data that inflates to more than 1 GiB is not checked to its end), with the constraints of Table 22, and the field values of the ancillary chunks where PNG states them as a requirement or a limit (tRNS and bKGD sample values within the bit depth by §15.2.1; at most 16 MiB of zTXt and iTXt data inflated per image); not checked: the pixels themselves",
       "rules": [
         "ST2067-50:2018:7.2/TargetFrameFileFormat",
         "ST2067-50:2018:B.1/TargetFrameNotPng",
@@ -36996,6 +37048,7 @@
         "crates/imferno-core/src/mxf/aces.rs:a_broken_chunk_table_22_forbids_is_still_not_png",
         "crates/imferno-core/src/mxf/aces.rs:ihdr_faults_are_split_between_table_22_and_b1",
         "crates/imferno-core/src/mxf/aces.rs:png_constraints",
+        "crates/imferno-core/src/mxf/aces.rs:png_file",
         "crates/imferno-core/src/mxf/aces.rs:table_22_findings_are_not_reported_again"
       ]
     },
@@ -37017,6 +37070,7 @@
         "crates/imferno-core/src/mxf/aces.rs:a_broken_chunk_table_22_forbids_is_still_not_png",
         "crates/imferno-core/src/mxf/aces.rs:ihdr_faults_are_split_between_table_22_and_b1",
         "crates/imferno-core/src/mxf/aces.rs:png_constraints",
+        "crates/imferno-core/src/mxf/aces.rs:png_file",
         "crates/imferno-core/src/mxf/aces.rs:table_22_findings_are_not_reported_again"
       ]
     },
@@ -37038,6 +37092,7 @@
         "crates/imferno-core/src/mxf/aces.rs:a_broken_chunk_table_22_forbids_is_still_not_png",
         "crates/imferno-core/src/mxf/aces.rs:ihdr_faults_are_split_between_table_22_and_b1",
         "crates/imferno-core/src/mxf/aces.rs:png_constraints",
+        "crates/imferno-core/src/mxf/aces.rs:png_file",
         "crates/imferno-core/src/mxf/aces.rs:table_22_findings_are_not_reported_again"
       ]
     },
@@ -37059,6 +37114,7 @@
         "crates/imferno-core/src/mxf/aces.rs:a_broken_chunk_table_22_forbids_is_still_not_png",
         "crates/imferno-core/src/mxf/aces.rs:ihdr_faults_are_split_between_table_22_and_b1",
         "crates/imferno-core/src/mxf/aces.rs:png_constraints",
+        "crates/imferno-core/src/mxf/aces.rs:png_file",
         "crates/imferno-core/src/mxf/aces.rs:table_22_findings_are_not_reported_again"
       ]
     },
@@ -37093,6 +37149,7 @@
         "crates/imferno-core/src/mxf/aces.rs:a_broken_chunk_table_22_forbids_is_still_not_png",
         "crates/imferno-core/src/mxf/aces.rs:ihdr_faults_are_split_between_table_22_and_b1",
         "crates/imferno-core/src/mxf/aces.rs:png_constraints",
+        "crates/imferno-core/src/mxf/aces.rs:png_file",
         "crates/imferno-core/src/mxf/aces.rs:table_22_findings_are_not_reported_again"
       ]
     },
@@ -37114,6 +37171,7 @@
         "crates/imferno-core/src/mxf/aces.rs:a_broken_chunk_table_22_forbids_is_still_not_png",
         "crates/imferno-core/src/mxf/aces.rs:ihdr_faults_are_split_between_table_22_and_b1",
         "crates/imferno-core/src/mxf/aces.rs:png_constraints",
+        "crates/imferno-core/src/mxf/aces.rs:png_file",
         "crates/imferno-core/src/mxf/aces.rs:table_22_findings_are_not_reported_again"
       ]
     },
@@ -37135,6 +37193,7 @@
         "crates/imferno-core/src/mxf/aces.rs:a_broken_chunk_table_22_forbids_is_still_not_png",
         "crates/imferno-core/src/mxf/aces.rs:ihdr_faults_are_split_between_table_22_and_b1",
         "crates/imferno-core/src/mxf/aces.rs:png_constraints",
+        "crates/imferno-core/src/mxf/aces.rs:png_file",
         "crates/imferno-core/src/mxf/aces.rs:table_22_findings_are_not_reported_again"
       ]
     },
@@ -53860,7 +53919,7 @@
       "edition": "1.0",
       "editionExplicit": true,
       "n": 3,
-      "reason": "each image/png Ancillary Resource of the Track File is checked (ST 2067-2 §5.4.5): the file is read whole up to 64 MiB (of a larger file only the first 64 MiB are checked: image data that does not end within them is not inflated, and the bytes after them are not read) and checked against ISO/IEC 15948: the signature, each chunk's length, type and CRC, IHDR first with valid fields, the chunk order and counts of Table 5.3, PLTE where the colour type asks for it or forbids it, no tRNS for colour types 4 and 6, IDAT present and consecutive, IEND last with nothing after it, and the image data inflated to exactly the size IHDR gives (Adam7 passes included) with a valid filter type on each scanline (image data that inflates to more than 1 GiB is not checked to its end); not checked: the field values of the ancillary chunks, the palette indices of the pixels, and the pixels themselves, and an image embedded in the document",
+      "reason": "each image/png Ancillary Resource of the Track File is checked (ST 2067-2 §5.4.5): the file is read whole up to 64 MiB (of a larger file only the first 64 MiB are checked: image data that does not end within them is not inflated, and the bytes after them are not read) and checked against ISO/IEC 15948: the signature, each chunk's length, type and CRC, IHDR first with valid fields, the chunk order and counts of Table 5.3, PLTE where the colour type asks for it or forbids it, no tRNS for colour types 4 and 6, IDAT present and consecutive, IEND last with nothing after it, and the image data inflated to exactly the size IHDR gives (Adam7 passes included) with a valid filter type on each scanline (image data that inflates to more than 1 GiB is not checked to its end), the field values of the ancillary chunks where PNG states them as a requirement or a limit (tRNS and bKGD sample values within the bit depth by §15.2.1; at most 16 MiB of iCCP, zTXt and iTXt data inflated per image), and, for an indexed-colour image with fewer palette entries than its bit depth can index or with a hIST chunk, each pixel's palette index after unfiltering (scanlines over 16 MiB are not unfiltered); not checked: the colour space of an embedded ICC profile, and the pixels themselves, and an image embedded in the document",
       "rules": [
         "ST2067-2/TimedTextImageNotPng"
       ],
@@ -57889,7 +57948,7 @@
       "edition": "1.1",
       "editionExplicit": true,
       "n": 3,
-      "reason": "the Ancillary Resource of each referenced image is checked: the file is read whole up to 64 MiB (of a larger file only the first 64 MiB are checked: image data that does not end within them is not inflated, and the bytes after them are not read) and checked against ISO/IEC 15948: the signature, each chunk's length, type and CRC, IHDR first with valid fields, the chunk order and counts of Table 5.3, PLTE where the colour type asks for it or forbids it, no tRNS for colour types 4 and 6, IDAT present and consecutive, IEND last with nothing after it, and the image data inflated to exactly the size IHDR gives (Adam7 passes included) with a valid filter type on each scanline (image data that inflates to more than 1 GiB is not checked to its end); not checked: the field values of the ancillary chunks, the palette indices of the pixels, and the pixels themselves, and an image embedded in the document",
+      "reason": "the Ancillary Resource of each referenced image is checked: the file is read whole up to 64 MiB (of a larger file only the first 64 MiB are checked: image data that does not end within them is not inflated, and the bytes after them are not read) and checked against ISO/IEC 15948: the signature, each chunk's length, type and CRC, IHDR first with valid fields, the chunk order and counts of Table 5.3, PLTE where the colour type asks for it or forbids it, no tRNS for colour types 4 and 6, IDAT present and consecutive, IEND last with nothing after it, and the image data inflated to exactly the size IHDR gives (Adam7 passes included) with a valid filter type on each scanline (image data that inflates to more than 1 GiB is not checked to its end), the field values of the ancillary chunks where PNG states them as a requirement or a limit (tRNS and bKGD sample values within the bit depth by §15.2.1; at most 16 MiB of iCCP, zTXt and iTXt data inflated per image), and, for an indexed-colour image with fewer palette entries than its bit depth can index or with a hIST chunk, each pixel's palette index after unfiltering (scanlines over 16 MiB are not unfiltered); not checked: the colour space of an embedded ICC profile, and the pixels themselves, and an image embedded in the document",
       "rules": [
         "IMSC1:1.1:9.4.5.1/ImageNotPng"
       ],
@@ -106368,6 +106427,7 @@
         "crates/imferno-core/src/mxf/aces.rs:a_broken_chunk_table_22_forbids_is_still_not_png",
         "crates/imferno-core/src/mxf/aces.rs:ihdr_faults_are_split_between_table_22_and_b1",
         "crates/imferno-core/src/mxf/aces.rs:png_constraints",
+        "crates/imferno-core/src/mxf/aces.rs:png_file",
         "crates/imferno-core/src/mxf/aces.rs:table_22_findings_are_not_reported_again"
       ]
     },

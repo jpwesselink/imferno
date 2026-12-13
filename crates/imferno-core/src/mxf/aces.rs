@@ -743,14 +743,22 @@ mod tests {
         assert!(image_sizes(&[clip_label], &[klv(100), klv(96)], p).is_empty());
     }
 
-    /// A 4x2 PNG file with `extra` chunks (a PLTE of one entry, the others
-    /// four zero bytes) between IHDR and IDAT, in that order.
+    /// A 4x2 PNG file with `extra` chunks (a PLTE of one entry, a cHRM of
+    /// eight zero values, the others four zero bytes) between IHDR and
+    /// IDAT, in that order.
     fn png(bit_depth: u8, colour: u8, extra: &[&[u8; 4]]) -> Vec<u8> {
         let ihdr = [0, 0, 0, 4, 0, 0, 0, 2, bit_depth, colour, 0, 0, 0];
         let size = png::Ihdr::parse(&ihdr).unwrap().filtered_size() as usize;
         let before: Vec<(&[u8; 4], Vec<u8>)> = extra
             .iter()
-            .map(|&k| (k, if k == b"PLTE" { vec![0; 3] } else { vec![0; 4] }))
+            .map(|&k| {
+                let len = match k {
+                    b"PLTE" => 3,
+                    b"cHRM" => 32,
+                    _ => 4,
+                };
+                (k, vec![0; len])
+            })
             .collect();
         png::tests::png(ihdr, &before, &vec![0; size])
     }
@@ -933,6 +941,20 @@ mod tests {
         let mut trailing = png(16, 6, &[]);
         trailing.push(0);
         assert_eq!(tf(&x, &[(3, trailing)]), not_png);
+        // A field value of an ancillary chunk Table 22 allows: a tIME
+        // month of 13.
+        let ihdr = [0, 0, 0, 4, 0, 0, 0, 2, 16, 6, 0, 0, 0];
+        let size = png::Ihdr::parse(&ihdr).unwrap().filtered_size() as usize;
+        let time = png::tests::png(
+            ihdr,
+            &[(b"tIME", vec![7, 0xe2, 13, 1, 0, 0, 0])],
+            &vec![0; size],
+        );
+        assert_eq!(tf(&x, &[(3, time)]), not_png);
+        // A field value of a chunk Table 22 forbids (an sRGB rendering
+        // intent of 9) is Table 22's alone.
+        let srgb = png::tests::png(ihdr, &[(b"sRGB", vec![9])], &vec![0; size]);
+        assert_eq!(tf(&x, &[(3, srgb)]), ["ST2067-50:2018:B.2/TargetFramePng"]);
     }
 
     #[test]

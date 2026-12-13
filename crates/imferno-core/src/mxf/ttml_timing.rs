@@ -38,6 +38,41 @@
 //!   `smpte`, and frames under `clock`, are not defined, so a document
 //!   that uses them is not evaluated.
 //!
+//! That is the reading of the later TTML1 editions (the Third Edition of
+//! 2018 is read; its Annex N is non-normative) and TTML2. ST 2067-2:2013
+//! cites TTML 1.0, the Recommendation of 18 November 2010, which differs,
+//! and [`Reading::Ttml10`] follows it:
+//!
+//! - A `span` is a time container whatever it holds, its text anonymous
+//!   spans (§7.1.6, §10.4); only the later editions give a span of text
+//!   alone the implicit duration of text.
+//! - `br` has no timing attributes (§7.1.7) and no implicit duration
+//!   (§10.4): it is not a timed element, and what it holds belongs to its
+//!   parent's time container. `image`, `animate` and `audio` do not exist.
+//! - `set` has no implicit duration in §10.4, and SMIL 2.1, which TTML 1.0
+//!   leaves it to, is not read: a `set` with neither `end` nor `dur` is
+//!   not evaluated ([`NotEvaluated::LeftToSmil`]), unless its duration
+//!   cannot change the timing: its parent, or a `par` ancestor its parent
+//!   ends within, has an `end` or `dur` that gives a time. Likewise a
+//!   `dur` of zero, which only the later editions permit ("a deliberate
+//!   divergence from SMIL 2.1").
+//! - No endsync default is named (the later editions name `all`); SMIL
+//!   2.1's applies, and a container is read as ending with the last of its
+//!   children to end, which is what `all` gives for children that all
+//!   begin, as the children of a TTML container do.
+//! - A frame is one of ttp:frameRate divisions of a second of media time
+//!   and a sub-frame one of ttp:subFrameRate divisions of a frame (§6.2.4,
+//!   §6.2.9); the multiplier gives the effective frame rate, which only
+//!   sets the default tick rate (§6.2.5, §6.2.10). The later editions
+//!   count frames at the effective frame rate (Annex N.2).
+//! - Under `clock`, frames are divisions of a second of the clock, the
+//!   "media time" of that time base (§6.2.11); the later editions make
+//!   them an error. Under `smpte` in continuous marker mode (the default,
+//!   §6.2.6) every time expression is an offset (§10.4): the fraction of a
+//!   clock-time and the offset-time form are read, which the later
+//!   editions leave undefined; a time code's frames count as §6.2.3 gives
+//!   them, over the effective frame rate.
+//!
 //! Text that is only XML white space (also when written as a character
 //! reference) makes no anonymous span, so the line breaks between the
 //! elements of a paragraph do not count as content.
@@ -74,6 +109,9 @@ pub enum NotEvaluated {
     Expression(String),
     /// More elements or levels than are read.
     TooLarge,
+    /// Under TTML 1.0 (2010), what the document's timing rests on that
+    /// TTML 1.0 leaves to SMIL 2.1, which imferno does not read.
+    LeftToSmil(&'static str),
 }
 
 impl std::fmt::Display for NotEvaluated {
@@ -89,6 +127,11 @@ impl std::fmt::Display for NotEvaluated {
                 f,
                 "the document has more than {MAX_ELEMENTS} nodes, including anonymous spans, or \
                  more than {MAX_DEPTH} levels of elements"
+            ),
+            NotEvaluated::LeftToSmil(what) => write!(
+                f,
+                "the document has {what}, which TTML 1.0 (2010), the edition ST 2067-2:2013 \
+                 cites, leaves to SMIL 2.1, and imferno does not read SMIL 2.1"
             ),
         }
     }
@@ -117,6 +160,32 @@ impl TimeBase {
             TimeBase::Media => "media",
             TimeBase::Smpte { .. } => "smpte",
             TimeBase::Clock => "clock",
+        }
+    }
+}
+
+/// The TTML text the timing model follows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Reading {
+    /// TTML 1.0, the W3C Recommendation of 18 November 2010, which ST
+    /// 2067-2:2013 cites (through ST 2052-1:2010). See the module
+    /// documentation for where it differs from the later editions.
+    Ttml10,
+    /// The later TTML1 editions (the Third Edition of 2018 is read), and
+    /// TTML2 for the elements it adds.
+    #[default]
+    Later,
+}
+
+impl Reading {
+    /// The reading for a timed text document under `ed`: TTML 1.0 (2010)
+    /// under ST 2067-2:2013, the later editions under 2016 (TTML1 through
+    /// IMSC 1.0) and 2020 (TTML2 through IMSC 1.1).
+    pub fn for_edition(ed: crate::catalogue::st2067_2::St2067_2Edition) -> Reading {
+        if ed == crate::catalogue::st2067_2::St2067_2Edition::V2013 {
+            Reading::Ttml10
+        } else {
+            Reading::Later
         }
     }
 }
@@ -182,6 +251,7 @@ struct Params {
     tick_rate: f64,
     time_base: TimeBase,
     drop: DropMode,
+    reading: Reading,
 }
 
 impl Default for Params {
@@ -195,6 +265,7 @@ impl Default for Params {
             tick_rate: 1.0,
             time_base: TimeBase::Media,
             drop: DropMode::NonDrop,
+            reading: Reading::Later,
         }
     }
 }
@@ -273,23 +344,46 @@ fn clock_time(v: &str) -> Option<ClockTime> {
 }
 
 /// A TTML time expression, in seconds of the document's time base.
+///
+/// Under TTML 1.0 (2010) a frame is one of ttp:frameRate divisions of a
+/// second of media time, and a sub-frame one of ttp:subFrameRate divisions
+/// of a frame (§6.2.4, §6.2.9; the multiplier only gives the effective
+/// frame rate, which sets the default tick rate, §6.2.5, §6.2.10), in the
+/// clock time base too, whose "media time" is the real-time clock
+/// (§6.2.11); and every time expression of the smpte time base in
+/// continuous marker mode is an offset (§10.4), the fraction and the
+/// offset-time form included. The later editions count frames at the
+/// effective frame rate (Annex N.2), and leave frames under clock, and the
+/// fraction and offset-time under smpte, undefined (§10.3.1).
 fn time_expression(value: &str, p: &Params) -> Option<f64> {
     let v = value.trim();
+    let ttml10 = p.reading == Reading::Ttml10;
+    // Frames per second of media time, for the frames of a media or clock
+    // time expression.
+    let per_second = if ttml10 {
+        p.base_frame_rate
+    } else {
+        p.frame_rate
+    };
     let secs = if v.contains(':') {
         let t = clock_time(v)?;
         let whole = t.hours * 3600.0 + t.minutes * 60.0;
         match p.time_base {
             TimeBase::Media => {
-                whole + t.seconds + (t.frames + t.sub_frames / p.sub_frame_rate) / p.frame_rate
+                whole + t.seconds + (t.frames + t.sub_frames / p.sub_frame_rate) / per_second
+            }
+            TimeBase::Clock if ttml10 => {
+                whole + t.seconds + (t.frames + t.sub_frames / p.sub_frame_rate) / per_second
             }
             // Annex N.1: frames do not apply.
             TimeBase::Clock if t.with_frames => return None,
             TimeBase::Clock => whole + t.seconds,
-            // §10.3.1: the fraction is not defined under smpte. Annex
-            // N.3: frames counted at frameRate, less the dropped ones,
-            // over the effective frame rate.
+            // §10.3.1 (later editions): the fraction is not defined under
+            // smpte. Annex N.3, and under TTML 1.0 §6.2.3 and §6.2.5:
+            // frames counted at frameRate, less the dropped ones, over the
+            // effective frame rate.
             TimeBase::Smpte { .. } => {
-                if t.fraction || t.frames >= p.base_frame_rate {
+                if (t.fraction && !ttml10) || t.frames >= p.base_frame_rate {
                     return None;
                 }
                 let (h, m, s, f) = (t.hours, t.minutes, t.seconds, t.frames);
@@ -312,9 +406,10 @@ fn time_expression(value: &str, p: &Params) -> Option<f64> {
             }
         }
     } else {
-        // offset-time: time-count fraction? metric. §10.3.1: not defined
-        // under smpte.
-        if matches!(p.time_base, TimeBase::Smpte { .. }) {
+        // offset-time: time-count fraction? metric. §10.3.1 of the later
+        // editions: not defined under smpte; TTML 1.0 §10.4 makes it an
+        // offset there as in the media time base.
+        if matches!(p.time_base, TimeBase::Smpte { .. }) && !ttml10 {
             return None;
         }
         let split = v.find(|c: char| c.is_ascii_alphabetic())?;
@@ -325,8 +420,8 @@ fn time_expression(value: &str, p: &Params) -> Option<f64> {
             "m" => count * 60.0,
             "s" => count,
             "ms" => count / 1000.0,
-            "f" if p.time_base == TimeBase::Clock => return None,
-            "f" => count / p.frame_rate,
+            "f" if p.time_base == TimeBase::Clock && !ttml10 => return None,
+            "f" => count / per_second,
             "t" => count / p.tick_rate,
             _ => return None,
         }
@@ -334,8 +429,9 @@ fn time_expression(value: &str, p: &Params) -> Option<f64> {
     (secs.is_finite() && (0.0..=MAX_SECONDS).contains(&secs)).then_some(secs)
 }
 
-/// The timing parameters of the root element `tt`.
-fn root_params(attrs: &[TAttr]) -> Result<Params, NotEvaluated> {
+/// The timing parameters of the root element `tt`, read as `reading`
+/// gives.
+fn root_params(attrs: &[TAttr], reading: Reading) -> Result<Params, NotEvaluated> {
     let mut frame_rate: Option<f64> = None;
     let mut multiplier = 1.0;
     let mut sub_frame_rate = 1.0;
@@ -406,6 +502,7 @@ fn root_params(attrs: &[TAttr]) -> Result<Params, NotEvaluated> {
         }),
         time_base,
         drop,
+        reading,
     })
 }
 
@@ -708,9 +805,14 @@ pub(crate) struct Parsed {
 }
 
 /// The active intervals of the body of `doc` (see the module
-/// documentation).
+/// documentation), read as the later TTML editions give them.
 pub fn timing(doc: &str) -> Result<Timing, NotEvaluated> {
-    parse(doc).map(|p| timing_of(&p))
+    timing_in(doc, Reading::Later)
+}
+
+/// [`timing`], read as `reading` gives.
+pub fn timing_in(doc: &str, reading: Reading) -> Result<Timing, NotEvaluated> {
+    parse_in(doc, reading).map(|p| timing_of(&p))
 }
 
 /// [`timing`] of a document already read.
@@ -904,6 +1006,7 @@ pub(crate) fn reference_shows(r: &quick_xml::events::BytesRef<'_>) -> bool {
 /// The caller stops at the first error.
 #[derive(Debug)]
 pub(crate) struct Builder {
+    reading: Reading,
     params: Params,
     seen_root: bool,
     depth: usize,
@@ -923,12 +1026,50 @@ pub(crate) struct Builder {
     in_layout: bool,
     regions: Vec<RegionTime>,
     inline_region: bool,
+    /// Under TTML 1.0, the `set` elements with neither `end` nor `dur`,
+    /// whose duration TTML 1.0 leaves to SMIL 2.1 (see [`set_cannot_matter`]).
+    open_sets: Vec<usize>,
+}
+
+/// Whether the duration of the `set` element `idx` cannot change the
+/// timing: going up from its parent, each container is a `par` (a `seq`
+/// would begin the next child when the set ends) whose end follows its
+/// children, and that shows no content, up to one whose own `end` or `dur`
+/// gives a time. That one ends at that time whatever the set does, and
+/// the set and the containers in between end within it; a set shows
+/// nothing, and a `par` container that ends later because of it holds
+/// nothing more than the set in that time.
+fn set_cannot_matter(nodes: &[Node], idx: usize) -> bool {
+    let mut up = nodes[idx].extra.parent;
+    while let Some(p) = up {
+        let n = &nodes[p];
+        if n.seq {
+            return false;
+        }
+        if matches!(n.end, Some(Some(_))) || matches!(n.dur, Some(Some(_))) {
+            return true;
+        }
+        if n.content || n.end.is_some() || n.dur.is_some() {
+            return false;
+        }
+        up = n.extra.parent;
+    }
+    false
 }
 
 impl Builder {
     pub(crate) fn new() -> Self {
+        Self::with(Reading::Later)
+    }
+
+    /// A builder that reads the timing as `reading` gives.
+    pub(crate) fn with(reading: Reading) -> Self {
         Builder {
-            params: Params::default(),
+            reading,
+            params: Params {
+                reading,
+                ..Params::default()
+            },
             seen_root: false,
             depth: 0,
             elements: 0,
@@ -941,6 +1082,7 @@ impl Builder {
             in_layout: false,
             regions: Vec::new(),
             inline_region: false,
+            open_sets: Vec::new(),
         }
     }
 
@@ -970,7 +1112,7 @@ impl Builder {
                 return Err(NotEvaluated::NotTtml);
             }
             self.seen_root = true;
-            self.params = root_params(attrs)?;
+            self.params = root_params(attrs, self.reading)?;
         }
         let params = self.params;
         // The regions of head/layout, as `ttml_style` reads them.
@@ -992,6 +1134,20 @@ impl Builder {
         let starts_body =
             !self.body_done && self.body.is_none() && in_tt && local == "body" && depth == 1;
         let parent = self.stack.last().copied();
+        let ttml10 = self.reading == Reading::Ttml10;
+        // TTML 1.0 gives br no timing attributes (§7.1.7) and no implicit
+        // duration (§10.4): it is not a timed element, and what it holds
+        // (set, metadata) belongs to its parent's time container.
+        if ttml10 && in_tt && local == "br" {
+            if let Some(Some(p)) = parent {
+                self.nodes[p].has_element_child = true;
+                if !empty {
+                    self.stack.push(Some(p));
+                    self.depth += 1;
+                }
+                return Ok(());
+            }
+        }
         if starts_body || parent.is_some() {
             let nodes = &mut self.nodes;
             if let Some(Some(p)) = parent {
@@ -1001,7 +1157,12 @@ impl Builder {
                 _ if !in_tt => None,
                 "body" if starts_body => Some(Kind::Container),
                 "div" | "p" => Some(Kind::Container),
+                // TTML 1.0 §10.4: a span is a time container whatever it
+                // holds; its text is anonymous spans (§7.1.6).
+                "span" if ttml10 => Some(Kind::Container),
                 "span" => Some(Kind::Span),
+                // TTML 1.0 has no animate, audio or image element.
+                "animate" | "audio" | "image" if ttml10 => None,
                 // TTML2 §12.4: animate, audio and image have
                 // the implicit duration of an anonymous span.
                 "br" | "set" | "animate" | "audio" | "image" => Some(Kind::Leaf),
@@ -1072,7 +1233,15 @@ impl Builder {
                         match key {
                             "begin" => node.begin = Some(read(&value)?),
                             "end" => node.end = given(&value)?,
-                            "dur" => node.dur = given(&value)?,
+                            "dur" => {
+                                node.dur = given(&value)?;
+                                // The later editions permit a dur of zero
+                                // "in a deliberate divergence from SMIL
+                                // 2.1"; TTML 1.0 does not.
+                                if ttml10 && node.dur == Some(Some(0.0)) {
+                                    return Err(NotEvaluated::LeftToSmil("a dur of zero"));
+                                }
+                            }
                             "timeContainer" => node.seq = value == "seq",
                             "region" => node.extra.region = Some(Box::from(value.as_str())),
                             "condition" => node.extra.condition = true,
@@ -1080,6 +1249,11 @@ impl Builder {
                         }
                     }
                     let i = nodes.len();
+                    // TTML 1.0 §10.4 gives set no implicit duration: it is
+                    // looked at once the document is read.
+                    if ttml10 && local == "set" && node.end.is_none() && node.dur.is_none() {
+                        self.open_sets.push(i);
+                    }
                     let image = node.extra.tag == Tag::Image;
                     nodes.push(node);
                     if let Some(Some(p)) = parent {
@@ -1166,6 +1340,15 @@ impl Builder {
         if !self.seen_root {
             return Err(NotEvaluated::NotTtml);
         }
+        if !self
+            .open_sets
+            .iter()
+            .all(|&i| set_cannot_matter(&self.nodes, i))
+        {
+            return Err(NotEvaluated::LeftToSmil(
+                "a set element with neither end nor dur, whose implicit duration TTML 1.0 does not define",
+            ));
+        }
         Ok(Parsed {
             params: self.params,
             nodes: self.nodes,
@@ -1180,11 +1363,16 @@ impl Builder {
 /// head/layout, straight from its text. A document the XML reader stops
 /// on is not a TTML document.
 pub(crate) fn parse(doc: &str) -> Result<Parsed, NotEvaluated> {
+    parse_in(doc, Reading::Later)
+}
+
+/// [`parse`], reading the timing as `reading` gives.
+pub(crate) fn parse_in(doc: &str, reading: Reading) -> Result<Parsed, NotEvaluated> {
     use quick_xml::events::Event;
     use quick_xml::name::ResolveResult;
 
     let mut reader = quick_xml::NsReader::from_str(doc);
-    let mut b = Builder::new();
+    let mut b = Builder::with(reading);
     loop {
         let at = usize::try_from(reader.buffer_position()).unwrap_or(usize::MAX);
         let (ns, event) = reader
@@ -1680,5 +1868,159 @@ mod tests {
         assert_eq!(timing("<tt"), Err(NotEvaluated::NotTtml));
         let deep = format!("{}{}", "<span>".repeat(80), "</span>".repeat(80));
         assert_eq!(last("", &deep), Err(NotEvaluated::TooLarge));
+    }
+
+    fn times10(params: &str, body: &str) -> Result<Timing, NotEvaluated> {
+        timing_in(&doc(params, body), Reading::Ttml10)
+    }
+
+    fn last10(params: &str, body: &str) -> Result<Option<f64>, NotEvaluated> {
+        times10(params, body).map(|t| t.last)
+    }
+
+    #[test]
+    fn the_reading_follows_the_edition() {
+        use crate::catalogue::st2067_2::St2067_2Edition as E;
+        assert_eq!(Reading::for_edition(E::V2013), Reading::Ttml10);
+        assert_eq!(Reading::for_edition(E::V2016), Reading::Later);
+        assert_eq!(Reading::for_edition(E::V2020), Reading::Later);
+    }
+
+    #[test]
+    fn ttml_1_0_frames_are_divisions_of_a_second_of_media_time() {
+        // TTML 1.0 §6.2.4: F frames to a second of media time, F the
+        // ttp:frameRate; the later editions count them at the effective
+        // frame rate (Annex N.2).
+        let p = r#"ttp:frameRate="30" ttp:frameRateMultiplier="1000 1001" ttp:subFrameRate="2""#;
+        let body = r#"<p end="00:00:01:15.1">a</p>"#;
+        assert!(close(last10(p, body).unwrap(), 1.0 + 15.5 / 30.0));
+        assert!(close(
+            last(p, body).unwrap(),
+            1.0 + 15.5 / (30000.0 / 1001.0)
+        ));
+        assert!(close(last10(p, r#"<p end="45f">a</p>"#).unwrap(), 1.5));
+        // Ticks: the default tick rate is the effective frame rate times
+        // the sub-frame rate in both.
+        let ticks = r#"<p end="120t">a</p>"#;
+        assert!(close(last10(p, ticks).unwrap(), 120.0 / (60000.0 / 1001.0)));
+        assert_eq!(last10(p, ticks), last(p, ticks));
+    }
+
+    #[test]
+    fn ttml_1_0_reads_frames_under_clock_and_offsets_under_smpte() {
+        // clock: TTML 1.0 does not leave frames out (the later editions
+        // make them an error); a frame is a division of a second of the
+        // clock (§6.2.4, §6.2.11).
+        let clock = r#"ttp:timeBase="clock" ttp:frameRate="25""#;
+        let body = r#"<p begin="10:00:00:05" end="10:00:01:00">a</p>"#;
+        assert!(close(last10(clock, body).unwrap(), 36001.0));
+        assert_eq!(
+            last(clock, body),
+            Err(NotEvaluated::Expression("10:00:00:05".into()))
+        );
+        assert!(close(
+            last10(clock, r#"<p begin="10:00:00" dur="50f">a</p>"#).unwrap(),
+            36002.0
+        ));
+        // smpte in continuous marker mode: offset-time and a fraction of a
+        // second are offsets (§10.4), not left undefined.
+        let smpte = r#"ttp:timeBase="smpte" ttp:frameRate="25""#;
+        assert!(close(
+            last10(smpte, r#"<p begin="00:00:01:00" dur="2s">a</p>"#).unwrap(),
+            3.0
+        ));
+        assert!(close(
+            last10(smpte, r#"<p end="00:00:01.5">a</p>"#).unwrap(),
+            1.5
+        ));
+        assert!(close(last10(smpte, r#"<p end="50f">a</p>"#).unwrap(), 2.0));
+        // Time codes count as in the later editions: drop frames less,
+        // over the effective frame rate; a dropped code is not read.
+        let ntsc = r#"ttp:timeBase="smpte" ttp:frameRate="30" ttp:frameRateMultiplier="1000 1001" ttp:dropMode="dropNTSC""#;
+        let body = r#"<p end="00:01:00:02">a</p>"#;
+        assert_eq!(last10(ntsc, body), last(ntsc, body));
+        assert_eq!(
+            last10(ntsc, r#"<p end="00:01:00:00">a</p>"#),
+            Err(NotEvaluated::Expression("00:01:00:00".into()))
+        );
+    }
+
+    #[test]
+    fn ttml_1_0_spans_are_time_containers_and_br_is_not_timed() {
+        // A span that holds only text, in a seq container: TTML 1.0 makes
+        // the span a par container of its anonymous span, which never
+        // ends; the later editions give the span the implicit duration of
+        // text, zero in a seq container.
+        let seq = r#"<div begin="1s" timeContainer="seq"><span>a</span></div>"#;
+        assert_eq!(
+            times10("", seq).unwrap().open_ended.map(|o| o.element),
+            Some("text of span".into())
+        );
+        assert_eq!(times("", seq).unwrap().open_ended, None);
+        // br has no timing in TTML 1.0: a p whose only timed child would be
+        // a br ends when it begins; the later editions give br the
+        // implicit duration of text, indefinite in a par container.
+        let br = r#"<p begin="1s"><br/></p>"#;
+        let t = times10("", br).unwrap();
+        assert_eq!((t.last, t.open_ended), (Some(1.0), None));
+        assert!(times("", br).unwrap().open_ended.is_some());
+        // Text after a br is a new anonymous span of the same p.
+        let t = times10("", r#"<p begin="1s" end="2s">a<br/>b</p>"#).unwrap();
+        assert_eq!((t.last, t.content), (Some(2.0), vec![(1.0, Some(2.0))]));
+        // TTML 1.0 has no image element: it is not timed.
+        let img = r#"<div begin="1s" end="2s"><image begin="3s"/></div>"#;
+        assert_eq!(times10("", img).unwrap().content, vec![]);
+    }
+
+    #[test]
+    fn ttml_1_0_leaves_some_timing_to_smil() {
+        for body in [
+            r#"<p dur="0s">a</p>"#,
+            r#"<div begin="1s" end="2s"><p dur="0s"/></div>"#,
+            // A set whose duration could change the timing: in a seq
+            // container it begins the next child when it ends; in a par
+            // container with no end of its own, the set could make it end
+            // later; up to the body; a container whose end is indefinite;
+            // a container between that shows content.
+            r#"<div timeContainer="seq" end="9s"><p><set/></p><p>a</p></div>"#,
+            r#"<div><p><set/></p></div>"#,
+            r#"<div end="indefinite"><p><set/>a</p></div>"#,
+            r#"<div xmlns:smpte="http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt" end="5s"><div smpte:backgroundImage="a.png"><set/></div></div>"#,
+        ] {
+            assert!(
+                matches!(last10("", body), Err(NotEvaluated::LeftToSmil(_))),
+                "{body}"
+            );
+            assert!(last("", body).is_ok(), "{body}");
+        }
+        // A set whose parent ends at a time of its own, or ends within a
+        // par ancestor that does, cannot change the timing: it shows
+        // nothing, and is read as the later editions read it.
+        for (body, end) in [
+            (r#"<p begin="1s" end="2s"><set/>a</p>"#, 2.0),
+            (r#"<p begin="1s" dur="3s"><set/>a</p>"#, 4.0),
+            (r#"<div end="5s"><p><span><set/>a</span></p></div>"#, 5.0),
+            (
+                r#"<div timeContainer="seq"><p end="1s"><set/></p><p dur="1s">a</p></div>"#,
+                2.0,
+            ),
+        ] {
+            assert!(close(last10("", body).unwrap(), end), "{body}");
+            assert_eq!(
+                times10("", body).unwrap().content,
+                times("", body).unwrap().content,
+                "{body}"
+            );
+        }
+        // A set with an end or a dur is timed as given.
+        assert!(close(
+            last10("", r#"<p begin="1s" end="2s"><set dur="1s"/>a</p>"#).unwrap(),
+            2.0
+        ));
+        let why = NotEvaluated::LeftToSmil("a dur of zero").to_string();
+        assert!(
+            why.contains("TTML 1.0 (2010)") && why.contains("SMIL 2.1"),
+            "{why}"
+        );
     }
 }

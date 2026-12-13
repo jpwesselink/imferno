@@ -7344,8 +7344,9 @@ impl Imferno {
                             std::str::from_utf8(&doc)
                                 .map_err(|_| "the document is not UTF-8".to_string())
                                 .and_then(|d| {
-                                    crate::mxf::ttml_timing::timing(
+                                    crate::mxf::ttml_timing::timing_in(
                                         d.trim_start_matches('\u{feff}'),
+                                        crate::mxf::ttml_timing::Reading::for_edition(spec_ed),
                                     )
                                     .map_err(|e| e.to_string())
                                 })

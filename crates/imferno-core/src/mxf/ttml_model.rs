@@ -488,6 +488,10 @@ impl<'a> Model<'a> {
             .map_err(Clone::clone)
     }
 
+    /// The timing model of the document, read as the later TTML editions
+    /// read it ([`ttml_timing::Reading::Later`]): the model is used only
+    /// for IMSC (ST 2067-2:2016 and 2020). A use under ST 2067-2:2013 has
+    /// to pass the edition through to read it as TTML 1.0 does.
     fn parsed(&self) -> &Result<Parsed, NotEvaluated> {
         self.timing.get_or_init(|| {
             self.replay()
@@ -499,6 +503,7 @@ impl<'a> Model<'a> {
     /// document order, as the XML reader would hand them; `None` when the
     /// part of the document the model keeps does not settle it.
     fn replay(&self) -> Option<Result<Parsed, NotEvaluated>> {
+        // The later reading; see [`Self::parsed`].
         let mut b = Builder::new();
         let mut open: Vec<NodeId> = Vec::new();
         for (id, n) in self.nodes.iter().enumerate() {

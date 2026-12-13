@@ -1235,13 +1235,15 @@ impl<'a> TimedTextDocument<'a> {
         }
     }
 
-    /// The timing model of the document, its byte order marks stripped;
-    /// read once.
+    /// The timing model of the document, its byte order marks stripped,
+    /// as the TTML edition `spec_ed` reaches reads it; read once.
     fn parsed<'c>(
         parsed: &'c OnceCell<Result<ttml_timing::Parsed, ttml_timing::NotEvaluated>>,
         all: &str,
+        spec_ed: St2067_2Edition,
     ) -> &'c Result<ttml_timing::Parsed, ttml_timing::NotEvaluated> {
-        parsed.get_or_init(|| ttml_timing::parse(all))
+        parsed
+            .get_or_init(|| ttml_timing::parse_in(all, ttml_timing::Reading::for_edition(spec_ed)))
     }
 
     /// The timing of the document ([`ttml_timing::timing`] of it, its
@@ -1251,7 +1253,7 @@ impl<'a> TimedTextDocument<'a> {
             return Err("the document is not UTF-8".to_string());
         };
         let all = t.trim_start_matches('\u{feff}');
-        Self::parsed(&self.parsed, all)
+        Self::parsed(&self.parsed, all, self.spec_ed)
             .as_ref()
             .map(ttml_timing::timing_of)
             .map_err(|e| e.to_string())
@@ -1368,12 +1370,13 @@ impl<'a> TimedTextDocument<'a> {
         let all = t.trim_start_matches('\u{feff}');
         let tree = || {
             if text.len() == all.len() {
-                Self::parsed(&parsed, all)
+                Self::parsed(&parsed, all, spec_ed)
                     .as_ref()
                     .map(ttml_timing::tree_of)
                     .map_err(Clone::clone)
             } else {
-                ttml_timing::parse(text).map(|p| ttml_timing::tree_of(&p))
+                ttml_timing::parse_in(text, ttml_timing::Reading::for_edition(spec_ed))
+                    .map(|p| ttml_timing::tree_of(&p))
             }
         };
         let found = if timed_text {
@@ -3077,6 +3080,24 @@ mod tests {
         );
     }
 
+    #[test]
+    fn the_timing_follows_the_ttml_edition_the_core_edition_cites() {
+        // A span of text alone in a seq container: TTML 1.0 (2013) makes
+        // the span a time container whose text never ends; the later
+        // TTML1 editions (2016, through IMSC 1.0) give it no duration.
+        let doc = br#"<tt xmlns="http://www.w3.org/ns/ttml"><head/><body><div begin="1s" timeContainer="seq"><span>a</span></div></body></tt>"#;
+        let x = regxml_with_streams(&[]);
+        let open = |ed| {
+            TimedTextDocument::read(doc, &x, ed)
+                .timing()
+                .unwrap()
+                .open_ended
+                .is_some()
+        };
+        assert!(open(St2067_2Edition::V2013));
+        assert!(!open(St2067_2Edition::V2016));
+    }
+
     /// The header metadata of a timed text Track File whose Ancillary
     /// Resources (id, MIME type) are carried in BodySIDs 16, 17, ….
     fn regxml_with_streams(resources: &[(&str, &str)]) -> String {
@@ -3139,7 +3160,21 @@ mod tests {
             short.truncate(short.len() - 6);
             let mut tail = good.clone();
             tail.extend_from_slice(&good[good.len() - 12..]);
-            for (bad, want) in [(crc, "CRC"), (short, "cut short"), (tail, "after its IEND")] {
+            // A field value of an ancillary chunk, and a pixel whose
+            // palette index is past the palette.
+            let time = png_with(&[(b"tIME", vec![7, 0xe2, 13, 1, 0, 0, 0])]);
+            let index = crate::mxf::png::tests::png(
+                [0, 0, 0, 1, 0, 0, 0, 1, 8, 3, 0, 0, 0],
+                &[(b"PLTE", vec![0; 3])],
+                &[0, 1],
+            );
+            for (bad, want) in [
+                (crc, "CRC"),
+                (short, "cut short"),
+                (tail, "after its IEND"),
+                (time, "with month 13"),
+                (index, "palette index is past its 1 PLTE entries"),
+            ] {
                 let found = formats(&x, &[(16, 0, bad)], path, ed);
                 assert_eq!(found.len(), 1, "{found:#?}");
                 let detail = found[0].detail.as_deref().unwrap_or_default();

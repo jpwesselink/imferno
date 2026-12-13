@@ -47,6 +47,7 @@ assert<Equals<ReturnType<typeof api.validateCpl>, ValidationResult>>();
 assert<Equals<ReturnType<typeof api.validateVolIndex>, ValidationResult>>();
 assert<Equals<ReturnType<typeof api.validateOpl>, ValidationResult>>();
 assert<Equals<ReturnType<typeof api.validateScm>, ValidationResult>>();
+assert<Equals<ReturnType<typeof api.validateTimedText>, ValidationResult>>();
 assert<Equals<Parameters<typeof api.validateDocument>[0], DocumentInput>>();
 assert<Equals<DocumentInput, string | { path: string }>>();
 assert<Equals<PackageInput, Record<string, string> | { path: string } | { uri: string }>>();

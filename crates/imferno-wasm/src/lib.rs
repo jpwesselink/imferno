@@ -7,6 +7,8 @@
 //! - [`validate_document_js`] (`validateDocument`) and the typed
 //!   `validateAssetMap`, `validatePkl`, `validateCpl`, `validateVolIndex`,
 //!   `validateOpl`, `validateScm` — validate one document on its own.
+//! - [`validate_timed_text_js`] (`validateTimedText`) — validate a timed
+//!   text (TTML, IMSC) document on its own, with the images it references.
 //! - [`format_report_js`] (`formatReport`) — render a result as text.
 
 use imferno_core::diagnostics::rules::RulesConfig;
@@ -253,12 +255,82 @@ pub fn validate_scm_js(
     document(&xml, Some(DocumentKind::Scm), &options_js)
 }
 
+/// Validate a timed text (TTML, IMSC) document on its own, not in a Timed
+/// Text Track File: it gets the checks a Track File's document gets under
+/// the ST 2067-2 edition that cites its IMSC version, with the same rule
+/// codes, except those that need the Track File (a
+/// `PackageChecksNotRun` notice lists them).
+///
+/// `images`: the images it references, `{ "relative/path.png": Uint8Array }`
+/// by their path relative to the document; `null` or `undefined` when they
+/// are not given (they are then not checked, and the report says so). An
+/// image referenced but not given is a `TimedTextImageMissing` warning;
+/// one by a path that leaves the document's folder (or no relative path)
+/// a `TimedTextImageNotRead` notice.
+///
+/// Options: those of `validateDocument`, and `imsc` (`"1.0"` or `"1.1"`)
+/// and `imscProfile` (`"text"` or `"image"`); without them the document's
+/// own profile signalling is read. Returns `{ package, validation,
+/// document, timedText }`.
+#[wasm_bindgen(js_name = "validateTimedText")]
+pub fn validate_timed_text_js(
+    #[wasm_bindgen(js_name = "xml")] xml: String,
+    #[wasm_bindgen(js_name = "images")] images_js: JsValue,
+    #[wasm_bindgen(js_name = "options")] options_js: JsValue,
+) -> Result<JsValue, JsValue> {
+    let options = parse_scoped_options(&options_js, OptionScope::Document)?;
+    let mut images = if images_js.is_null() || images_js.is_undefined() {
+        None
+    } else {
+        let obj = images_js
+            .dyn_into::<js_sys::Object>()
+            .map_err(|_| JsValue::from_str("images must be an object of path to Uint8Array"))?;
+        let mut files = Vec::new();
+        for entry in js_sys::Object::entries(&obj).iter() {
+            let pair = js_sys::Array::from(&entry);
+            let key = pair
+                .get(0)
+                .as_string()
+                .ok_or_else(|| JsValue::from_str("images: a key is not a string"))?;
+            let bytes = pair
+                .get(1)
+                .dyn_into::<js_sys::Uint8Array>()
+                .map_err(|_| JsValue::from_str(&format!("images['{key}'] must be a Uint8Array")))?;
+            files.push((key, bytes.to_vec()));
+        }
+        Some(imferno_core::mxf::ttml_standalone::MemoryImages::new(files))
+    };
+    let result = imferno_core::package::validate_timed_text(
+        None,
+        &xml,
+        images
+            .as_mut()
+            .map(|i| i as &mut dyn imferno_core::mxf::ttml_standalone::ImageFiles),
+        &options,
+    );
+    to_js_value(&result)
+}
+
 fn document(
     xml: &str,
     kind: Option<DocumentKind>,
     options_js: &JsValue,
 ) -> Result<JsValue, JsValue> {
     let options = parse_scoped_options(options_js, OptionScope::Document)?;
+    // `imsc` and `imscProfile` apply to a timed text document only, as the
+    // CLI's `--imsc` and `--imsc-profile` do.
+    let kind_of = kind.or_else(|| imferno_core::package::detect_document(xml));
+    if kind_of != Some(DocumentKind::TimedText)
+        && (options.imsc.is_some() || options.imsc_profile.is_some())
+    {
+        return Err(JsValue::from_str(&format!(
+            "options imsc and imscProfile apply to a timed text document, but this document is {}",
+            kind_of.map_or_else(
+                || "no IMF document imferno knows".to_string(),
+                DocumentKind::a_title
+            )
+        )));
+    }
     to_js_value(&validate_document_named(None, xml, kind, &options))
 }
 

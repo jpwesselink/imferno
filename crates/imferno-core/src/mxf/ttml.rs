@@ -1166,8 +1166,16 @@ pub fn check_timed_text_document_with_images(
 /// ([`TimedTextDocument::timing`]) and its intermediate synchronic
 /// documents.
 pub struct TimedTextDocument<'a> {
-    regxml: &'a str,
+    /// The header metadata of the Track File that carries the document;
+    /// `None` for a document validated on its own
+    /// ([`TimedTextDocument::read_standalone`]): the rules that compare it
+    /// with the Timed Text Descriptor and its Ancillary Resources do not
+    /// run.
+    regxml: Option<&'a str>,
     spec_ed: St2067_2Edition,
+    /// The IMSC profile the document is checked against: the one the
+    /// descriptor names, or the one given for a document on its own.
+    profile: Option<ttml_imsc::Profile>,
     /// The document; `None` when it is not UTF-8.
     utf8: Option<&'a str>,
     /// The document read (a byte order mark stripped), with the IMSC
@@ -1185,16 +1193,42 @@ impl<'a> TimedTextDocument<'a> {
     /// Read `doc`, the essence element of the Track File whose header
     /// metadata is `regxml`.
     pub fn read(doc: &'a [u8], regxml: &'a str, spec_ed: St2067_2Edition) -> Self {
+        Self::read_with_profile(
+            doc,
+            Some(regxml),
+            spec_ed,
+            ttml_imsc::profile(regxml, spec_ed),
+        )
+    }
+
+    /// Read `doc`, a timed text document on its own (no Track File carries
+    /// it), as the document of a Track File of `spec_ed` whose descriptor
+    /// names `profile`: the same checks run, except those that need the
+    /// descriptor or the Ancillary Resources.
+    pub(crate) fn read_standalone(
+        doc: &'a [u8],
+        spec_ed: St2067_2Edition,
+        profile: Option<ttml_imsc::Profile>,
+    ) -> Self {
+        Self::read_with_profile(doc, None, spec_ed, profile)
+    }
+
+    fn read_with_profile(
+        doc: &'a [u8],
+        regxml: Option<&'a str>,
+        spec_ed: St2067_2Edition,
+        profile: Option<ttml_imsc::Profile>,
+    ) -> Self {
         let utf8 = std::str::from_utf8(doc).ok();
         let read = utf8.map(|t| {
             let text = t.strip_prefix('\u{feff}').unwrap_or(t);
-            let scan = imsc1::edition_for(spec_ed)
-                .map(|ed| ttml_imsc::Scan::new(ed, ttml_imsc::profile(regxml, spec_ed)));
+            let scan = imsc1::edition_for(spec_ed).map(|ed| ttml_imsc::Scan::new(ed, profile));
             read_document(text, spec_ed, scan)
         });
         TimedTextDocument {
             regxml,
             spec_ed,
+            profile,
             utf8,
             read,
             parsed: OnceCell::new(),
@@ -1235,12 +1269,13 @@ impl<'a> TimedTextDocument<'a> {
         let TimedTextDocument {
             regxml,
             spec_ed,
+            profile,
             utf8,
             read,
             parsed,
         } = self;
         let mut issues = Vec::new();
-        let timed_text = crate::mxf::timed_text::is_timed_text(regxml);
+        let timed_text = regxml.is_none_or(crate::mxf::timed_text::is_timed_text);
         let on_file = |issue: ValidationIssue| {
             issue.with_location(Location::new().with_file(path.to_path_buf()))
         };
@@ -1326,8 +1361,7 @@ impl<'a> TimedTextDocument<'a> {
             BTreeSet::new()
         };
         // Only the Image Profile gives images sizes to check.
-        let sized = imsc_size(spec_ed).is_some()
-            && ttml_imsc::profile(regxml, spec_ed) == Some(ttml_imsc::Profile::Image);
+        let sized = imsc_size(spec_ed).is_some() && profile == Some(ttml_imsc::Profile::Image);
         // The timed body, for the intermediate synchronic documents. A
         // document read well-formed holds no byte order mark past the one
         // stripped, so its timing model is the one of [`Self::timing`].
@@ -1344,7 +1378,7 @@ impl<'a> TimedTextDocument<'a> {
         };
         let found = if timed_text {
             let (found, sizes) =
-                document_issues(text, d, &tree, regxml, path, spec_ed, image_sizes);
+                document_issues(text, d, &tree, regxml, profile, path, spec_ed, image_sizes);
             issues = found;
             sizes
         } else {
@@ -1390,11 +1424,13 @@ fn image_size_checks(text: &str, found: Vec<ttml_imsc::ImageSize>) -> Vec<ImageS
 /// The document rules of [`check_timed_text_document_with_images`] on a
 /// document read well-formed, and the sizes the images it shows should
 /// have (from the IMSC checks).
+#[allow(clippy::too_many_arguments)]
 fn document_issues(
     text: &str,
     mut d: Document,
     tree: &dyn Fn() -> Result<ttml_timing::Tree, ttml_timing::NotEvaluated>,
-    regxml: &str,
+    regxml: Option<&str>,
+    profile: Option<ttml_imsc::Profile>,
     path: &Path,
     spec_ed: St2067_2Edition,
     image_sizes: &HashMap<String, (u32, u32)>,
@@ -1436,7 +1472,11 @@ fn document_issues(
     }
 
     // §5.4.3: TimedTextResourceID.
-    let resource_id = extract_field(regxml, "ResourceID").map(|v| bare_uuid(&v));
+    // The descriptor's values; none for a document on its own, so the
+    // rules that compare the document with them do not run.
+    let resource_id = regxml
+        .and_then(|r| extract_field(r, "ResourceID"))
+        .map(|v| bare_uuid(&v));
     if st2067_2::TimedTextResourceIdMissing.in_edition(spec_ed) && d.resource_ids.len() != 1 {
         issues.push(on_file(
             ValidationIssue::from_rule(
@@ -1501,7 +1541,8 @@ fn document_issues(
     }
 
     // §5.4.3: a single language is named by the root xml:lang.
-    let tags: Vec<String> = extract_field(regxml, "RFC5646LanguageTagList")
+    let tags: Vec<String> = regxml
+        .and_then(|r| extract_field(r, "RFC5646LanguageTagList"))
         .map(|v| {
             v.split(|c: char| c == ',' || c.is_whitespace())
                 .filter(|t| !t.is_empty())
@@ -1681,9 +1722,9 @@ fn document_issues(
         }
     }
     // 2013 cites SMPTE-TT, not IMSC.
-    let image_profile =
-        imsc.is_some() && ttml_imsc::profile(regxml, spec_ed) == Some(ttml_imsc::Profile::Image);
-    if image_profile && d.text_elements > 0 {
+    // At the descriptor, so only for a document a Track File carries.
+    let image_profile = imsc.is_some() && profile == Some(ttml_imsc::Profile::Image);
+    if let Some(regxml) = regxml.filter(|_| image_profile && d.text_elements > 0) {
         // At the descriptor, which says so.
         issues.push(
             ValidationIssue::from_rule(
@@ -1722,7 +1763,10 @@ fn document_issues(
     }
 
     // §5.4.5 / §5.4.6: referenced images and fonts are carried as Ancillary
-    // Resources with Type 5 ids.
+    // Resources with Type 5 ids; a document on its own has none to check.
+    let Some(regxml) = regxml else {
+        return (issues, sizes);
+    };
     let resources = ancillary_resources(regxml);
     // §5.4.6: font/otf is a 2020 addition.
     let font_types: &[&str] = if spec_ed == St2067_2Edition::V2020 {
@@ -2076,10 +2120,32 @@ pub fn check_ancillary_resource_formats(
     path: &Path,
     spec_ed: St2067_2Edition,
 ) -> Vec<ValidationIssue> {
-    let mut issues = Vec::new();
     if !crate::mxf::timed_text::is_timed_text(regxml) {
-        return issues;
+        return Vec::new();
     }
+    resource_formats(
+        ancillary_resource_streams(regxml),
+        streams,
+        read,
+        images,
+        path,
+        spec_ed,
+    )
+}
+
+/// [`check_ancillary_resource_formats`] on the resources given as the
+/// Ancillary Resources of a Track File would be: AncillaryResourceID (bare
+/// UUID), MIME type and EssenceStreamID of each. A timed text document
+/// validated on its own gives the image files it references this way.
+pub(crate) fn resource_formats(
+    resources: Vec<(String, Option<String>, Option<u32>)>,
+    streams: &[(u32, u64, u64)],
+    read: &mut dyn FnMut(usize, usize) -> Option<Vec<u8>>,
+    images: Option<&DocumentImages>,
+    path: &Path,
+    spec_ed: St2067_2Edition,
+) -> Vec<ValidationIssue> {
+    let mut issues = Vec::new();
     let png = st2067_2::TimedTextImageNotPng.in_edition(spec_ed);
     let otf = st2067_2::TimedTextFontNotOpenType.in_edition(spec_ed);
     let srgb = st2067_2::TimedTextImageNotSrgb.in_edition(spec_ed);
@@ -2117,7 +2183,7 @@ pub fn check_ancillary_resource_formats(
     let mut not_srgb: Vec<String> = Vec::new();
     // The partition of the first resource of each kind that is not.
     let (mut png_at, mut otf_at, mut srgb_at) = (None, None, None);
-    for (id, mime, sid) in ancillary_resource_streams(regxml) {
+    for (id, mime, sid) in resources {
         let imsc_image = referenced(&id);
         let expected = sizes.get(id.as_str());
         let Some(want) = bytes_to_read(
@@ -2490,6 +2556,37 @@ pub fn referenced_images(
     let found = d.imsc.map(|s| s.finish_images()).unwrap_or_default();
     let sizes = image_size_checks(text, found);
     Some(DocumentImages { ids, sizes })
+}
+
+/// The image URIs `text` references, as the document of a Track File of
+/// `spec_ed` is read for them (smpte:backgroundImage, and in 2020 the src of
+/// an image element; neither a fragment nor a data: URL); `None` when it is
+/// not well-formed XML.
+pub(crate) fn image_uris(text: &str, spec_ed: St2067_2Edition) -> Option<BTreeSet<String>> {
+    read_document(text, spec_ed, None).ok().map(|d| d.images)
+}
+
+/// The AncillaryResourceID a Track File gives the image `uri` (ST 2067-2
+/// §5.4.5: the Type 5 UUID of the URI), as a bare UUID.
+pub(crate) fn image_resource_id(uri: &str) -> String {
+    type5(&NAMESPACE_URL, uri)
+}
+
+/// The width and height the IHDR chunk of a PNG file gives, from its first
+/// 24 bytes or more.
+pub(crate) fn png_dimensions(head: &[u8]) -> Option<(u32, u32)> {
+    png_size(head)
+}
+
+/// Why `text` is not well-formed XML, read with no IMSC edition: where,
+/// what, and whether it is only a limit of the reader. `None` when it is.
+pub(crate) fn not_well_formed(text: &str) -> Option<(String, String, bool)> {
+    // The edition only decides which image URIs and font names are kept,
+    // and nothing of them is used here.
+    match read_document(text, St2067_2Edition::V2020, None) {
+        Ok(_) => None,
+        Err(why) => Some((why.place(text), why.what.clone(), why.limit)),
+    }
 }
 
 /// The IMSC edition in which the images a document references are

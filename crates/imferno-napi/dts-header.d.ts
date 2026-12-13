@@ -4,6 +4,7 @@
 import type {
   Imferno,
   RuleInfo,
+  TimedTextOptions,
   ValidateOptions,
   ValidationReport,
   ValidationResult,
@@ -68,8 +69,8 @@ export type PackageInput = Record<string, string> | PathInput | UriInput;
 /** What `validateDocument` validates: the XML text of one document, or `{ path }` of its file. */
 export type DocumentInput = string | PathInput;
 
-/** Options for one document (`validateDocument` and the typed document functions): no `with`, which only a package has. */
-export type DocumentValidateOptions = Omit<ValidateOptions, "with">;
+/** Options for one document (`validateDocument` and the typed document functions): no `with`, which only a package has; for a timed text document also its IMSC version and profile (`imsc`, `imscProfile`), which any other document rejects. */
+export type DocumentValidateOptions = Omit<ValidateOptions, "with"> & TimedTextOptions;
 
 /**
  * Parse and validate an IMF package. Parse failures are findings in

@@ -967,6 +967,8 @@ const codes = {
     IabFramesNotChecked: "IMFERNO/IabFramesNotChecked",
     TimedTextTimingNotChecked: "IMFERNO/TimedTextTimingNotChecked",
     TimedTextDocumentNotChecked: "IMFERNO/TimedTextDocumentNotChecked",
+    TimedTextImageNotRead: "IMFERNO/TimedTextImageNotRead",
+    TimedTextImageMissing: "IMFERNO/TimedTextImageMissing",
     EssenceContainersDetected: "IMFERNO/EssenceContainersDetected",
     IoError: "IMFERNO/IoError",
     UnreferencedAsset: "IMFERNO/UnreferencedAsset",

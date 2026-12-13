@@ -37,7 +37,8 @@ mod volumes;
 
 pub use self::document::{
     detect_document, validate_assetmap, validate_cpl, validate_document, validate_document_named,
-    validate_opl, validate_pkl, validate_scm, validate_volindex, DocumentKind, ValidatedDocument,
+    validate_opl, validate_pkl, validate_scm, validate_timed_text, validate_volindex, DocumentKind,
+    ValidatedDocument,
 };
 pub use self::report::{format_json_report, format_validation_result, FormatOptions, ReportFormat};
 pub use crate::assetmap::{Asset, AssetMap, PackingList, PklAsset, VolumeIndex};
@@ -68,6 +69,12 @@ pub struct ValidationResult {
     /// (`IMFERNO:Package/PackageChecksNotRun`). Absent for a package.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub document: Option<ValidatedDocument>,
+    /// For a timed text document validated on its own
+    /// ([`validate_timed_text`]): the IMSC version and profile it was
+    /// checked against and where each comes from, the images read, and a
+    /// bounded summary of its regions and timeline. Absent otherwise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub timed_text: Option<crate::mxf::ttml_standalone::TimedTextInfo>,
 }
 
 impl ValidationResult {
@@ -118,6 +125,7 @@ impl ValidationResult {
             validation: validation.apply_rules(&options.rules),
             rule_warnings: options.rules.validate(),
             document: None,
+            timed_text: None,
         }
     }
 }
@@ -150,6 +158,7 @@ pub fn validate_package(
                 validation,
                 rule_warnings: options.rules.validate(),
                 document: None,
+                timed_text: None,
             }
         }
         Err(e) => ValidationResult::load_failure(e.to_string(), options),
@@ -176,6 +185,7 @@ pub async fn validate_package_parallel(
                 validation,
                 rule_warnings: options.rules.validate(),
                 document: None,
+                timed_text: None,
             }
         }
         Err(e) => ValidationResult::load_failure(e.to_string(), options),
@@ -8518,6 +8528,15 @@ pub struct ValidationOptions {
     /// none, and a Track File not in this package is reported as not checked
     /// (`IMFERNO:Package/SupplementalTrackFilesNotValidated`).
     pub dependencies: Vec<std::sync::Arc<Imferno>>,
+    /// The IMSC version a timed text document validated on its own is
+    /// checked against ([`validate_timed_text`]). `None`: the one the
+    /// document signals; when it signals none, only its well-formedness is
+    /// checked.
+    pub imsc: Option<crate::mxf::ttml_standalone::ImscVersion>,
+    /// The IMSC profile of such a document. `None`: the one the document
+    /// signals; when it signals none, the checks that depend on it do not
+    /// run.
+    pub imsc_profile: Option<crate::mxf::ttml_standalone::ImscProfile>,
 }
 
 /// Per-file hash verification status.

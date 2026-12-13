@@ -45,6 +45,7 @@ assert<Equals<ReturnType<typeof api.validateCpl>, Promise<ValidationResult>>>();
 assert<Equals<ReturnType<typeof api.validateVolIndex>, Promise<ValidationResult>>>();
 assert<Equals<ReturnType<typeof api.validateOpl>, Promise<ValidationResult>>>();
 assert<Equals<ReturnType<typeof api.validateScm>, Promise<ValidationResult>>>();
+assert<Equals<ReturnType<typeof api.validateTimedText>, Promise<ValidationResult>>>();
 assert<Equals<ReturnType<typeof api.parsePackage>, Promise<Imferno>>>();
 assert<Equals<ReturnType<typeof api.formatReport>, Promise<string>>>();
 assert<Equals<Parameters<typeof api.formatReport>, [report: ValidationResult]>>();

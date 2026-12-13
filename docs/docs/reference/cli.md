@@ -46,7 +46,9 @@ imferno validate s3://my-bucket/path/to/imp/
 
 | Option | Description |
 |--------|-------------|
-| `--as <TYPE>` | What the path is: `package`, `assetmap`, `pkl`, `cpl`, `volindex`, `opl` or `scm`. Default: a directory is a package, a file is the document its root element names. A file is validated as the type given, also when its root element is another: a `DocumentTypeMismatch` error says what it is (see [One document](#one-document)) |
+| `--as <TYPE>` | What the path is: `package`, `assetmap`, `pkl`, `cpl`, `volindex`, `opl`, `scm` or `ttml`. Default: a directory is a package, a file is the document its root element names. A file is validated as the type given, also when its root element is another: a `DocumentTypeMismatch` error says what it is (see [One document](#one-document)) |
+| `--imsc <VERSION>` | For a timed text document: the IMSC version to check it against, `1.0` or `1.1`. Default: the one the document signals (see [A timed text document](#a-timed-text-document)) |
+| `--imsc-profile <PROFILE>` | For a timed text document: the IMSC profile, `text` or `image`. Default: the one the document signals |
 | `--with <PATH>` | A package this one depends on (repeatable), such as the original package of a supplemental package. Track files its CPLs use are looked up in this package first, then in each `--with` package in the order given: the first package whose Packing List lists the track file is used; see [Supplemental packages](../guide/packages.md#supplemental-packages). A package that cannot be read exits 2 |
 | `--skip-hashes` | Skip SHA-1/SHA-256 hash verification (hashes are verified by default). Presence and size are still checked |
 | `--hash-concurrency <N>` | Number of files to hash in parallel (default: 8) |
@@ -103,6 +105,9 @@ imferno validate s3://my-bucket/path/to/imp/
 # One document on its own
 imferno validate ./my-imp/CPL_def.xml
 imferno validate ./my-imp/PKL_abc.xml --as pkl
+
+# A timed text document on its own
+imferno validate ./subtitles.ttml --imsc 1.1 --imsc-profile text
 ```
 
 ### One document
@@ -147,11 +152,55 @@ package; `--format json` adds `"document": { "kind": "cpl", "name":
 
 These exit 2, with a message on stderr and nothing validated:
 
-- without `--as`, a file whose root element is none of the six (the message says to use `--as`, or to validate the package directory);
+- without `--as`, a file whose root element is none of the seven (the message says to use `--as`, or to validate the package directory);
 - a file that is no XML document, is not UTF-8 (UTF-16 with or without a byte order mark included), or is larger than 64 MiB;
 - `--as assetmap` (or another document type) on a directory, and `--as package` on a file;
 - a URI that names a file, and `--as` with a document type on a URI;
-- `--with` with a document.
+- `--with` with a document;
+- `--imsc` or `--imsc-profile` with a package, or with a document that is no timed text document.
+
+### A timed text document
+
+A file whose root element is `tt` in the TTML namespace (or any file with
+`--as ttml`) is a timed text document. It gets the checks the document of a
+Timed Text Track File gets, with the same rule codes, under the ST 2067-2
+edition that cites its IMSC version: IMSC 1.0 (2016, TTML1 Second Edition
+validity) or IMSC 1.1 (2020, TTML2 validity).
+
+The version and profile are `--imsc` and `--imsc-profile`. Without them they are
+read from the document's own signalling, with the designators of each
+version: `ttp:contentProfiles` (IMSC 1.1), `ttp:profile` on `tt`, a
+`ttp:profile` element or `ebuttm:conformsToStandard`. A 1.1 designator
+anywhere makes it 1.1, and so does any IMSC designator in
+`ttp:contentProfiles`, a 1.0 one included, since that attribute is TTML2.
+IMSC 1.0 designators alone make it 1.0; an IMSC 1.1 document may carry them
+too, and `--imsc 1.1` checks it as IMSC 1.1. Under IMSC 1.1, when no 1.1
+designator names the profile, a 1.0 one does: the IMSC 1.1 Text and Image
+Profiles include those of IMSC 1.0. When the version is not known only
+well-formedness is checked; when the profile is not known the checks that
+depend on it do not run. An `IMFERNO:Mxf/TimedTextDocumentNotChecked` info
+notice says which.
+
+The images it references (`smpte:backgroundImage`, `image@src`) are read as
+paths relative to the document's folder, and checked as the Ancillary
+Resources of a Track File are (PNG, square pixels, size). A relative path
+with no file there is an `IMFERNO:Mxf/TimedTextImageMissing` warning. An
+absolute path, a URI with a scheme, or a path that leaves the folder
+(through `..` or a symbolic link) is not read: an
+`IMFERNO:Mxf/TimedTextImageNotRead` info notice names each.
+
+The ST 2067-2 rules that compare the document with its Track File (the
+Timed Text Descriptor, the Ancillary Resources, the Track File itself) do
+not run: the `IMFERNO:Package/PackageChecksNotRun` notice lists them, and
+`is_fully_validated` is `false`. The summary shows the version and profile
+and where each comes from, and the number of regions and intermediate
+synchronic documents; `--format json` adds `timed_text` with the same and
+a bounded summary of the regions and timeline.
+
+```bash
+imferno validate ./subtitles.ttml                  # version and profile from the document
+imferno validate ./subtitles.ttml --imsc 1.0 --imsc-profile image
+```
 
 ### JSON field names
 

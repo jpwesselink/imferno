@@ -41,6 +41,9 @@ const COMMON: &[&str] = &[
     "with",
 ];
 const DISK: &[&str] = &["skipDiskChecks", "skipHashes"];
+/// The IMSC version and profile of a timed text document validated on its
+/// own: one document only.
+const TIMED_TEXT: &[&str] = &["imsc", "imscProfile"];
 
 impl OptionScope {
     /// Whether the disk keys are taken.
@@ -52,6 +55,7 @@ impl OptionScope {
         (COMMON.contains(&key) && !(self == OptionScope::Document && key == "with"))
             || (self.disk() && DISK.contains(&key))
             || (self == OptionScope::Uri && key == "credentials")
+            || (self == OptionScope::Document && TIMED_TEXT.contains(&key))
     }
 
     fn keys(self) -> Vec<&'static str> {
@@ -64,6 +68,9 @@ impl OptionScope {
         }
         if self == OptionScope::Uri {
             keys.push("credentials");
+        }
+        if self == OptionScope::Document {
+            keys.extend_from_slice(TIMED_TEXT);
         }
         keys
     }
@@ -91,8 +98,9 @@ pub fn parse_binding_options(
     // `null` on a known key is "not set", also when this entry point does
     // not take the key; any other value must be in scope.
     for (key, value) in obj {
-        // The URI scope takes every known key.
-        let known = value.is_null() && OptionScope::Uri.accepts(key);
+        // The URI scope takes every known key but those of one document.
+        let known = value.is_null()
+            && (OptionScope::Uri.accepts(key) || OptionScope::Document.accepts(key));
         if !known && !scope.accepts(key) {
             return Err(format!(
                 "unknown option `{key}` (expected one of: {})",
@@ -159,6 +167,14 @@ pub fn parse_binding_options(
         xml_only: !scope.disk(),
         skip_hashes: boolean("skipHashes")?,
         dependencies: dependencies(get("with"))?,
+        imsc: string("imsc")?
+            .map(str::parse::<crate::mxf::ttml_standalone::ImscVersion>)
+            .transpose()
+            .map_err(|e| format!("option `imsc`: {e}"))?,
+        imsc_profile: string("imscProfile")?
+            .map(str::parse::<crate::mxf::ttml_standalone::ImscProfile>)
+            .transpose()
+            .map_err(|e| format!("option `imscProfile`: {e}"))?,
     })
 }
 

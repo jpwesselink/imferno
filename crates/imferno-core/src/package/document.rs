@@ -28,7 +28,7 @@ use std::path::PathBuf;
 
 /// The kinds of IMF document that can be validated on their own, named as
 /// the CLI's `--as` takes them (`assetmap`, `pkl`, `cpl`, `volindex`,
-/// `opl`, `scm`).
+/// `opl`, `scm`, `ttml`).
 #[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum DocumentKind {
@@ -50,20 +50,27 @@ pub enum DocumentKind {
     /// Sidecar Composition Map (ST 2067-9), root element `SidecarCompositionMap`.
     #[serde(rename = "scm")]
     Scm,
+    /// Timed text document (TTML, IMSC), root element `tt` in the TTML
+    /// namespace: the document of a Timed Text Track File, validated on
+    /// its own ([`validate_timed_text`]).
+    #[serde(rename = "ttml")]
+    TimedText,
 }
 
 impl DocumentKind {
     /// Every kind.
-    pub const ALL: [DocumentKind; 6] = [
+    pub const ALL: [DocumentKind; 7] = [
         DocumentKind::AssetMap,
         DocumentKind::Pkl,
         DocumentKind::Cpl,
         DocumentKind::VolIndex,
         DocumentKind::Opl,
         DocumentKind::Scm,
+        DocumentKind::TimedText,
     ];
 
-    /// The short name (`assetmap`, `pkl`, `cpl`, `volindex`, `opl`, `scm`).
+    /// The short name (`assetmap`, `pkl`, `cpl`, `volindex`, `opl`, `scm`,
+    /// `ttml`).
     pub fn name(self) -> &'static str {
         match self {
             DocumentKind::AssetMap => "assetmap",
@@ -72,6 +79,7 @@ impl DocumentKind {
             DocumentKind::VolIndex => "volindex",
             DocumentKind::Opl => "opl",
             DocumentKind::Scm => "scm",
+            DocumentKind::TimedText => "ttml",
         }
     }
 
@@ -91,6 +99,7 @@ impl DocumentKind {
             DocumentKind::VolIndex => "VolumeIndex",
             DocumentKind::Opl => "OutputProfileList",
             DocumentKind::Scm => "SidecarCompositionMap",
+            DocumentKind::TimedText => "tt",
         }
     }
 
@@ -103,6 +112,7 @@ impl DocumentKind {
             DocumentKind::VolIndex => "Volume Index",
             DocumentKind::Opl => "Output Profile List",
             DocumentKind::Scm => "Sidecar Composition Map",
+            DocumentKind::TimedText => "Timed Text Document",
         }
     }
 
@@ -124,9 +134,12 @@ impl DocumentKind {
             DocumentKind::VolIndex => "VOLINDEX.xml",
             DocumentKind::Opl => "OPL.xml",
             DocumentKind::Scm => "SCM.xml",
+            DocumentKind::TimedText => "subtitles.ttml",
         }
     }
 
+    /// The kind of a root element's local name; `tt` only when it is in
+    /// the TTML namespace (checked by [`detect_document`]).
     fn from_root_element(root: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|k| k.root_element() == root)
     }
@@ -169,7 +182,14 @@ pub struct ValidatedDocument {
 /// and its own rules report the namespace. `None` when the root element is
 /// none of those, or `xml` has no root element.
 pub fn detect_document(xml: &str) -> Option<DocumentKind> {
-    crate::assetmap::root_element_name(xml).and_then(|r| DocumentKind::from_root_element(&r))
+    match crate::assetmap::root_element_name(xml)
+        .and_then(|r| DocumentKind::from_root_element(&r))?
+    {
+        // A timed text document: `tt` in the TTML namespace only.
+        DocumentKind::TimedText => crate::mxf::ttml_standalone::is_timed_text_document(xml)
+            .then_some(DocumentKind::TimedText),
+        kind => Some(kind),
+    }
 }
 
 /// Validate one IMF document on its own, its kind told by its root element
@@ -252,8 +272,8 @@ pub fn validate_document_named(
                 ),
                 format!(
                     "{}. imferno validates an Asset Map, Packing List, Composition Playlist, \
-                     Volume Index, Output Profile List or Sidecar Composition Map (root element \
-                     {}).",
+                     Volume Index, Output Profile List, Sidecar Composition Map or timed text \
+                     document (root element {}).",
                     capitalise(&what()),
                     DocumentKind::ALL.map(|k| k.root_element()).join(", ")
                 ),
@@ -268,6 +288,9 @@ pub fn validate_document_named(
     let name = name
         .map(str::to_string)
         .unwrap_or_else(|| kind.default_file_name().to_string());
+    if kind == DocumentKind::TimedText {
+        return timed_text_result(&name, xml, mismatch, None, options);
+    }
     match Imferno::from_document(kind, &name, xml) {
         Ok((package, loaded)) => {
             let validation = package.document_report(kind, &loaded, &name, xml, mismatch, options);
@@ -276,6 +299,7 @@ pub fn validate_document_named(
                 validation,
                 rule_warnings: options.rules.validate(),
                 document: Some(ValidatedDocument { kind, name }),
+                timed_text: None,
             }
         }
         Err(e) => {
@@ -296,6 +320,87 @@ pub fn validate_document_named(
             result.document = Some(ValidatedDocument { kind, name });
             result
         }
+    }
+}
+
+/// Validate a timed text (TTML) document on its own, not in a Timed Text
+/// Track File: the checks its Track File would give it under the ST
+/// 2067-2 edition that cites its IMSC version, with the same rule codes,
+/// except those that need the Track File
+/// ([`crate::mxf::ttml_standalone`]). The IMSC version and profile are
+/// `options.imsc` and `options.imsc_profile`, else what the document
+/// signals. `images` reads the images it references by their paths
+/// relative to its folder; `None`: they are not checked, and the report
+/// says so. `name` is its file name as the findings name it. A document
+/// whose root element is not `tt` in the TTML namespace is still
+/// validated, with a `DocumentTypeMismatch` finding.
+pub fn validate_timed_text(
+    name: Option<&str>,
+    xml: &str,
+    images: Option<&mut dyn crate::mxf::ttml_standalone::ImageFiles>,
+    options: &ValidationOptions,
+) -> ValidationResult {
+    let kind = DocumentKind::TimedText;
+    let shown = name.unwrap_or(kind.default_file_name());
+    let mismatch = (detect_document(xml) != Some(kind)).then(|| {
+        let what = match detect_document(xml) {
+            Some(d) => format!("It is {}", d.a_title()),
+            None => match crate::assetmap::root_element_name(xml) {
+                Some(root) => format!("Its root element is {root}"),
+                None => "It is not an XML document".to_string(),
+            },
+        };
+        ValidationIssue::from_rule(
+            &imferno::DocumentTypeMismatch,
+            ImfernoEdition::Current,
+            format!("'{shown}' is not {}.", kind.a_title()),
+        )
+        .with_detail(format!(
+            "{what}; a timed text document has tt in the TTML namespace. It was validated as \
+             a timed text document, as asked."
+        ))
+        .with_suggestion("Check that the file is the timed text document you meant to validate.")
+        .with_file(shown)
+    });
+    timed_text_result(shown, xml, mismatch, images, options)
+}
+
+/// The result of a timed text document on its own.
+fn timed_text_result(
+    name: &str,
+    xml: &str,
+    mismatch: Option<ValidationIssue>,
+    images: Option<&mut dyn crate::mxf::ttml_standalone::ImageFiles>,
+    options: &ValidationOptions,
+) -> ValidationResult {
+    use crate::mxf::ttml_standalone::{check, Standalone};
+    let (issues, info) = check(
+        xml,
+        name,
+        Standalone {
+            imsc: options.imsc,
+            profile: options.imsc_profile,
+            images,
+        },
+    );
+    let mut report = ValidationReport::new(ValidationProfile::SMPTE);
+    for issue in mismatch.into_iter().chain(issues) {
+        report.add(issue);
+    }
+    let report = report.apply_rules(&options.rules);
+    ValidationResult {
+        package: Imferno::empty(),
+        validation: if options.aggregate_repeats {
+            report.aggregate()
+        } else {
+            report
+        },
+        rule_warnings: options.rules.validate(),
+        document: Some(ValidatedDocument {
+            kind: DocumentKind::TimedText,
+            name: name.to_string(),
+        }),
+        timed_text: Some(info),
     }
 }
 
@@ -361,6 +466,7 @@ fn not_validated(
         validation: validation.apply_rules(&options.rules),
         rule_warnings: options.rules.validate(),
         document: None,
+        timed_text: None,
     }
 }
 
@@ -386,6 +492,8 @@ fn package_checks_not_run_notice(kind: DocumentKind, name: &str) -> ValidationIs
             "its CPLs and sidecar assets (whether they are in the package and listed in its \
              Packing List)"
         }
+        // Its own notice ([`crate::mxf::ttml_standalone`]).
+        DocumentKind::TimedText => "the Timed Text Track File that carries it",
     };
     ValidationIssue::from_rule(
         &imferno::PackageChecksNotRun,
@@ -733,7 +841,9 @@ impl Imferno {
                     DocumentKind::Cpl => crate::cpl::parse_cpl(xml).ok().map(|c| c.id),
                     DocumentKind::Opl => crate::assetmap::parse_opl(xml).ok().map(|o| o.id),
                     DocumentKind::Scm => crate::scm::parse_scm(xml).ok().map(|s| s.id),
-                    DocumentKind::AssetMap | DocumentKind::VolIndex => None,
+                    DocumentKind::AssetMap | DocumentKind::VolIndex | DocumentKind::TimedText => {
+                        None
+                    }
                 };
                 let id = id.unwrap_or_else(|| {
                     let id = crate::assetmap::ImfUuid::parse(&format!("urn:uuid:{LOADER_ID}"))
@@ -923,7 +1033,8 @@ impl Imferno {
                     report.add(issue);
                 }
             }
-            DocumentKind::VolIndex => {}
+            // Validated apart ([`timed_text_result`]).
+            DocumentKind::VolIndex | DocumentKind::TimedText => {}
         }
 
         let report = self.enrich_locations(report);
@@ -1212,7 +1323,9 @@ mod tests {
                 DocumentKind::Cpl => [0, 1, 0, 0],
                 DocumentKind::Opl => [0, 0, 1, 0],
                 DocumentKind::Scm => [0, 0, 0, 1],
-                DocumentKind::AssetMap | DocumentKind::VolIndex => [0, 0, 0, 0],
+                DocumentKind::AssetMap | DocumentKind::VolIndex | DocumentKind::TimedText => {
+                    [0, 0, 0, 0]
+                }
             };
             assert_eq!(counts, expected, "{path}");
             // The loader's Asset Map is not shown: only an Asset Map

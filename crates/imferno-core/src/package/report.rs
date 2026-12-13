@@ -167,6 +167,11 @@ fn format_text(result: &ValidationResult, color: bool) -> String {
             doc.kind.title(),
             doc.name
         );
+        if let Some(tt) = &result.timed_text {
+            for line in timed_text_header(tt) {
+                let _ = writeln!(out, "      {}", c_dim(&line, color));
+            }
+        }
     } else {
         let _ = writeln!(
             out,
@@ -272,6 +277,48 @@ fn format_text(result: &ValidationResult, color: bool) -> String {
     out
 }
 
+/// The lines that say what a timed text document on its own was checked
+/// against, and what it holds.
+fn timed_text_header(tt: &crate::mxf::ttml_standalone::TimedTextInfo) -> Vec<String> {
+    use crate::mxf::ttml_standalone::Determined;
+    let from = |d: Determined, detail: &str| match d {
+        Determined::Option => "given".to_string(),
+        Determined::Document => format!("from the document: {detail}"),
+        Determined::Unknown => format!("not determined: {detail}"),
+    };
+    let mut lines = vec![
+        format!(
+            "IMSC {} ({})",
+            tt.imsc.as_deref().unwrap_or("version unknown"),
+            from(tt.imsc_from, &tt.imsc_detail)
+        ),
+        format!(
+            "{} ({})",
+            match tt.profile.as_deref() {
+                Some("text") => "Text Profile",
+                Some("image") => "Image Profile",
+                _ => "profile unknown",
+            },
+            from(tt.profile_from, &tt.profile_detail)
+        ),
+    ];
+    if let Some(s) = &tt.summary {
+        let isds = if s.timeline_not_evaluated.is_some() {
+            "timeline not worked out".to_string()
+        } else {
+            format!("{} intermediate synchronic document(s)", s.isds_total)
+        };
+        lines.push(format!("{} region(s), {isds}", s.regions_total));
+    }
+    if tt.images_referenced > 0 {
+        lines.push(match tt.images_read {
+            Some(n) => format!("{} image(s) referenced, {n} read", tt.images_referenced),
+            None => format!("{} image(s) referenced, not checked", tt.images_referenced),
+        });
+    }
+    lines
+}
+
 fn format_markdown(result: &ValidationResult) -> String {
     use std::fmt::Write;
     let mut out = String::new();
@@ -286,6 +333,12 @@ fn format_markdown(result: &ValidationResult) -> String {
             doc.kind.title(),
             doc.name.replace('`', "'")
         );
+        if let Some(tt) = &result.timed_text {
+            for line in timed_text_header(tt) {
+                let _ = writeln!(out, "- {line}");
+            }
+            let _ = writeln!(out);
+        }
     } else {
         let _ = writeln!(out, "# IMF Package Validation Report\n");
         let _ = writeln!(

@@ -232,9 +232,9 @@ export type Spec =
  */
 export type RuleSeverity = "off" | "info" | "warn" | "error" | "critical";
 /**
- * The kinds of IMF document that can be validated on their own, named as the CLI's `--as` takes them (`assetmap`, `pkl`, `cpl`, `volindex`, `opl`, `scm`).
+ * The kinds of IMF document that can be validated on their own, named as the CLI's `--as` takes them (`assetmap`, `pkl`, `cpl`, `volindex`, `opl`, `scm`, `ttml`).
  */
-export type DocumentKind = "assetmap" | "pkl" | "cpl" | "volindex" | "opl" | "scm";
+export type DocumentKind = "assetmap" | "pkl" | "cpl" | "volindex" | "opl" | "scm" | "ttml";
 export type RuleValidationReason =
   | {
       kind: "unknown_source";
@@ -247,6 +247,10 @@ export type RuleValidationReason =
       hint: string;
       kind: "unsupported_pattern";
     };
+/**
+ * Where the IMSC version or profile a document is checked against comes from.
+ */
+export type Determined = "option" | "document" | "unknown";
 /**
  * Which authority produced a validation finding.
  *
@@ -1596,6 +1600,10 @@ export interface ValidationResult {
    * Keys of the `rules` option that select no rule (typos, unknown editions); they were ignored. Absent when every key matched.
    */
   ruleWarnings?: RuleValidationWarning[];
+  /**
+   * For a timed text document validated on its own (`validate_timed_text`): the IMSC version and profile it was checked against and where each comes from, the images read, and a bounded summary of its regions and timeline. Absent otherwise.
+   */
+  timedText?: TimedTextInfo | null;
   validation: ValidationReport;
 }
 /**
@@ -1619,6 +1627,119 @@ export interface RuleValidationWarning {
    */
   key: string;
   reason: RuleValidationReason;
+}
+/**
+ * What a timed text document validated on its own was checked against, and a small picture of it (see `crate::package::ValidationResult`).
+ */
+export interface TimedTextInfo {
+  /**
+   * How many of them were read; `None` when none was looked for: no image files were given (in memory, without them), or the IMSC version is not known.
+   */
+  imagesRead?: number | null;
+  /**
+   * How many distinct images the document references.
+   */
+  imagesReferenced: number;
+  /**
+   * The IMSC version: `1.0` or `1.1`; `None` when not known.
+   */
+  imsc?: string | null;
+  /**
+   * How it was found, or why it is not known.
+   */
+  imscDetail: string;
+  imscFrom: Determined;
+  /**
+   * The profile: `text` or `image`; `None` when not known.
+   */
+  profile?: string | null;
+  /**
+   * How it was found, or why it is not known.
+   */
+  profileDetail: string;
+  profileFrom: Determined;
+  /**
+   * The regions and timeline of the document (`crate::mxf::ttml_model::summary`); `None` when it is not well-formed XML.
+   */
+  summary?: Summary | null;
+  /**
+   * The TTML edition of the validity checks, when the version is known.
+   */
+  ttml?: string | null;
+}
+/**
+ * A small picture of a timed text document, for a report or a viewer.
+ */
+export interface Summary {
+  /**
+   * The IMSC edition the ST 2067-2 edition cites (for a document on its own: the one it is checked against): `1.0` or `1.1`.
+   */
+  edition?: string | null;
+  /**
+   * The intermediate synchronic documents that present something, in time order, at most `MAX_SUMMARY_ISDS`; empty when they are not worked out (no IMSC edition applies, the document has more than `crate::mxf::ttml_style::MAX_REGIONS` regions, or the timing of the document is not evaluated).
+   */
+  isds: IsdSummary[];
+  /**
+   * How many there are.
+   */
+  isdsTotal: number;
+  /**
+   * The IMSC profile the Timed Text Descriptor names (for a document on its own: the one it is checked against): `text` or `image`.
+   */
+  profile?: string | null;
+  /**
+   * The regions of head/layout, at most `MAX_SUMMARY_REGIONS`.
+   */
+  regions: RegionSummary[];
+  /**
+   * How many regions there are.
+   */
+  regionsTotal: number;
+  /**
+   * Why the timeline is not given, when it is not.
+   */
+  timelineNotEvaluated?: string | null;
+}
+/**
+ * An intermediate synchronic document of a `Summary`.
+ */
+export interface IsdSummary {
+  /**
+   * Seconds of document time.
+   */
+  begin: number;
+  /**
+   * `None` when it lasts.
+   */
+  end?: number | null;
+  /**
+   * The ids of the regions it presents (`default` for the default region, the index for a region without xml:id).
+   */
+  regions: string[];
+  /**
+   * Its text, white space collapsed, at most `MAX_EXCERPT_CHARS` characters.
+   */
+  text: string;
+}
+/**
+ * A region of a `Summary`.
+ */
+export interface RegionSummary {
+  /**
+   * Its xml:id.
+   */
+  id?: string | null;
+  /**
+   * x, y, width and height, in pixels when tts:extent of tt gives the size of the root container, else in percent of it; `None` when not known.
+   *
+   * @minItems 4
+   * @maxItems 4
+   */
+  rect?: [number, number, number, number] | null;
+  /**
+   * `px` or `%`, the unit of `rect`.
+   */
+  unit?: string | null;
 }
 /**
  * Comprehensive validation report
@@ -1829,4 +1950,12 @@ export interface ValidateOptions {
    * reported. Default: none.
    */
   with?: Array<Record<string, string>>;
+}
+
+/** The IMSC version and profile of a timed text document validated on its own (`validateTimedText`, `validateDocument`). */
+export interface TimedTextOptions {
+  /** The IMSC version to check it against. Default: the one its profile signalling names; when it names none, only its well-formedness is checked. */
+  imsc?: "1.0" | "1.1";
+  /** The IMSC profile to check it against. Default: the one its profile signalling names; when it names none, the checks that depend on it do not run. */
+  imscProfile?: "text" | "image";
 }

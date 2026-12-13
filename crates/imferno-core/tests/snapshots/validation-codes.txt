@@ -2321,6 +2321,8 @@ IMFERNO/CodestreamNotChecked | - | IMFERNO:Mxf/CodestreamNotChecked | Info | may
 IMFERNO/IabFramesNotChecked | - | IMFERNO:Mxf/IabFramesNotChecked | Info | may | unverified
 IMFERNO/TimedTextTimingNotChecked | - | IMFERNO:Mxf/TimedTextTimingNotChecked | Info | may | unverified
 IMFERNO/TimedTextDocumentNotChecked | - | IMFERNO:Mxf/TimedTextDocumentNotChecked | Info | may | unverified
+IMFERNO/TimedTextImageNotRead | - | IMFERNO:Mxf/TimedTextImageNotRead | Info | may | unverified
+IMFERNO/TimedTextImageMissing | - | IMFERNO:Mxf/TimedTextImageMissing | Warning | should | unverified
 IMFERNO/EssenceContainersDetected | - | IMFERNO:Mxf/EssenceContainersDetected | Info | may | unverified
 IMFERNO/IoError | - | IMFERNO:General/IoError | Error | shall | unverified
 IMFERNO/UnreferencedAsset | - | IMFERNO:Package/UnreferencedAsset | Info | may | unverified

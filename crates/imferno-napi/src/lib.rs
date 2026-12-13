@@ -329,21 +329,51 @@ pub fn validate_scm_js(
     document(input, Some(DocumentKind::Scm), options.as_ref())
 }
 
+/// Validate a timed text (TTML, IMSC) document on its own, not in a Timed
+/// Text Track File: it gets the checks a Track File's document gets under
+/// the ST 2067-2 edition that cites its IMSC version, with the same rule
+/// codes, except those that need the Track File (a `PackageChecksNotRun`
+/// notice lists them). Given `{ path }`, the images it references are read
+/// from its folder (never outside it); given its text, they are not
+/// checked, and the result says so.
+///
+/// @param input - The document's text, or `{ path }` of its file
+/// @param options - Optional validation options, as for `validateDocument`, and `imsc` (`"1.0"` or `"1.1"`) and `imscProfile` (`"text"` or `"image"`); without them the document's own profile signalling is read
+/// @returns `{ package, validation, document, timedText }`.
+/// @throws Where `validateDocument` throws.
+#[napi(
+    js_name = "validateTimedText",
+    ts_args_type = "input: DocumentInput, options?: DocumentValidateOptions | undefined | null",
+    ts_return_type = "ValidationResult"
+)]
+pub fn validate_timed_text_js(
+    input: serde_json::Value,
+    options: Option<serde_json::Value>,
+) -> napi::Result<serde_json::Value> {
+    document(input, Some(DocumentKind::TimedText), options.as_ref())
+}
+
 /// Validate the document `input` (XML text or `{ path }`) as `kind`
-/// (`None`: told by its root element).
+/// (`None`: told by its root element). A timed text document read from a
+/// path has its images read from its folder.
 fn document(
     input: serde_json::Value,
     kind: Option<DocumentKind>,
     options: Option<&serde_json::Value>,
 ) -> napi::Result<serde_json::Value> {
     let options = options_for(options, OptionScope::Document)?;
-    let (name, xml) = match input {
-        serde_json::Value::String(xml) => (None, xml),
+    let (name, xml, folder) = match input {
+        serde_json::Value::String(xml) => (None, xml, None),
         serde_json::Value::Object(obj) if obj.len() == 1 && obj.contains_key("path") => {
             let path = obj["path"].as_str().ok_or_else(|| {
                 napi::Error::from_reason("input.path must be a string".to_string())
             })?;
-            (Some(file_name(path)), read_document(path)?)
+            let folder = std::path::Path::new(path)
+                .parent()
+                .filter(|p| !p.as_os_str().is_empty())
+                .unwrap_or(std::path::Path::new("."))
+                .to_path_buf();
+            (Some(file_name(path)), read_document(path)?, Some(folder))
         }
         _ => {
             return Err(napi::Error::from_reason(
@@ -351,11 +381,45 @@ fn document(
             ))
         }
     };
+    let kind_of = kind.or_else(|| imferno_core::package::detect_document(&xml));
+    timed_text_options_apply(kind_of, &options).map_err(napi::Error::from_reason)?;
+    if kind_of == Some(DocumentKind::TimedText) {
+        let mut images = folder.map(imferno_core::mxf::ttml_standalone::DirImages::new);
+        return to_json(&imferno_core::package::validate_timed_text(
+            name.as_deref(),
+            &xml,
+            images
+                .as_mut()
+                .map(|i| i as &mut dyn imferno_core::mxf::ttml_standalone::ImageFiles),
+            &options,
+        ));
+    }
     to_json(&validate_document_named(
         name.as_deref(),
         &xml,
         kind,
         &options,
+    ))
+}
+
+/// `imsc` and `imscProfile` apply to a timed text document only, as the
+/// CLI's `--imsc` and `--imsc-profile` do: an error for a document of
+/// another type (`kind`, given or told from its root element), or of none.
+fn timed_text_options_apply(
+    kind: Option<DocumentKind>,
+    options: &ValidationOptions,
+) -> Result<(), String> {
+    if kind == Some(DocumentKind::TimedText)
+        || (options.imsc.is_none() && options.imsc_profile.is_none())
+    {
+        return Ok(());
+    }
+    Err(format!(
+        "options imsc and imscProfile apply to a timed text document, but this document is {}",
+        kind.map_or_else(
+            || "no IMF document imferno knows".to_string(),
+            DocumentKind::a_title
+        )
     ))
 }
 

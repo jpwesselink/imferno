@@ -2,6 +2,7 @@
 
 use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
+use imferno_core::mxf::ttml_standalone::{ImscProfile, ImscVersion};
 use imferno_core::package::{
     format_validation_result, DocumentKind, FormatOptions, ImfError, Imferno, ReportFormat,
     RulesConfig, ValidationOptions, ValidationResult,
@@ -149,8 +150,9 @@ enum Commands {
     /// Validate an IMF package, or one IMF document on its own
     Validate {
         /// Path to the IMF package directory, or to one XML document
-        /// (Asset Map, Packing List, CPL, Volume Index, OPL or Sidecar
-        /// Composition Map), whose type is told from its root element
+        /// (Asset Map, Packing List, CPL, Volume Index, OPL, Sidecar
+        /// Composition Map or timed text document), whose type is told from
+        /// its root element
         #[arg(value_name = "PATH")]
         path: PathBuf,
 
@@ -161,6 +163,19 @@ enum Commands {
         /// says what it is
         #[arg(long = "as", value_enum, value_name = "TYPE")]
         as_type: Option<ValidateAs>,
+
+        /// For a timed text document: the IMSC version to check it against.
+        /// Default: the one its profile signalling names (ttp:contentProfiles,
+        /// ttp:profile, ebuttm:conformsToStandard); when it names none, only
+        /// its well-formedness is checked
+        #[arg(long, value_enum, value_name = "VERSION")]
+        imsc: Option<ImscArg>,
+
+        /// For a timed text document: the IMSC profile to check it against.
+        /// Default: the one its profile signalling names; when it names
+        /// none, the checks that depend on the profile do not run
+        #[arg(long, value_enum, value_name = "PROFILE")]
+        imsc_profile: Option<ProfileArg>,
 
         /// A package this one depends on (repeatable): for a supplemental
         /// package, the original package holding Track Files its CPLs use.
@@ -270,6 +285,42 @@ enum ValidateAs {
     Opl,
     /// A Sidecar Composition Map
     Scm,
+    /// A timed text document (TTML, IMSC), on its own
+    Ttml,
+}
+
+/// The `--imsc` values.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, clap::ValueEnum)]
+enum ImscArg {
+    #[value(name = "1.0")]
+    V1_0,
+    #[value(name = "1.1")]
+    V1_1,
+}
+
+impl From<ImscArg> for ImscVersion {
+    fn from(v: ImscArg) -> Self {
+        match v {
+            ImscArg::V1_0 => ImscVersion::V1_0,
+            ImscArg::V1_1 => ImscVersion::V1_1,
+        }
+    }
+}
+
+/// The `--imsc-profile` values.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, clap::ValueEnum)]
+enum ProfileArg {
+    Text,
+    Image,
+}
+
+impl From<ProfileArg> for ImscProfile {
+    fn from(p: ProfileArg) -> Self {
+        match p {
+            ProfileArg::Text => ImscProfile::Text,
+            ProfileArg::Image => ImscProfile::Image,
+        }
+    }
 }
 
 impl ValidateAs {
@@ -283,6 +334,7 @@ impl ValidateAs {
             ValidateAs::Volindex => Some(DocumentKind::VolIndex),
             ValidateAs::Opl => Some(DocumentKind::Opl),
             ValidateAs::Scm => Some(DocumentKind::Scm),
+            ValidateAs::Ttml => Some(DocumentKind::TimedText),
         }
     }
 }
@@ -350,6 +402,8 @@ async fn run(cli: Cli) -> std::result::Result<ExitCode, Failure> {
         Commands::Validate {
             path,
             as_type,
+            imsc,
+            imsc_profile,
             with,
             skip_hashes,
             hash_concurrency,
@@ -364,9 +418,11 @@ async fn run(cli: Cli) -> std::result::Result<ExitCode, Failure> {
             rules_config,
             rules,
         } => {
+            options_check_timed_text(as_type, imsc, imsc_profile)?;
             cmd_validate(
                 &path,
                 as_type,
+                (imsc.map(Into::into), imsc_profile.map(Into::into)),
                 &with,
                 !skip_hashes,
                 hash_concurrency,
@@ -390,6 +446,25 @@ async fn run(cli: Cli) -> std::result::Result<ExitCode, Failure> {
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
+
+/// `--imsc` and `--imsc-profile` apply to one timed text document: not with
+/// `--as` naming another type.
+fn options_check_timed_text(
+    as_type: Option<ValidateAs>,
+    imsc: Option<ImscArg>,
+    imsc_profile: Option<ProfileArg>,
+) -> std::result::Result<(), Failure> {
+    match as_type {
+        Some(t) if t != ValidateAs::Ttml && (imsc.is_some() || imsc_profile.is_some()) => {
+            Err(anyhow::anyhow!(
+                "--imsc and --imsc-profile apply to a timed text document (--as ttml), not to --as {}",
+                t.document().map_or("package", DocumentKind::name)
+            )
+            .into())
+        }
+        _ => Ok(()),
+    }
+}
 
 fn parse_rule_severity(s: &str) -> Result<imferno_core::diagnostics::rules::RuleSeverity> {
     use imferno_core::diagnostics::rules::RuleSeverity;
@@ -487,6 +562,7 @@ fn make_options(
 async fn cmd_validate(
     path: &std::path::Path,
     as_type: Option<ValidateAs>,
+    timed_text: (Option<ImscVersion>, Option<ImscProfile>),
     with: &[PathBuf],
     verify_hashes: bool,
     hash_concurrency: usize,
@@ -516,6 +592,7 @@ async fn cmd_validate(
         !verify_hashes,
         rules,
     );
+    (options.imsc, options.imsc_profile) = timed_text;
     // A file is one document; a directory (or a URI) a package.
     let input = path.to_string_lossy();
     if input.contains("://") {
@@ -554,7 +631,15 @@ async fn cmd_validate(
             )
             .into());
         }
-        (Some(ValidateAs::Package), false) | (None, false) => {}
+        (Some(ValidateAs::Package), false) | (None, false) => {
+            if options.imsc.is_some() || options.imsc_profile.is_some() {
+                return Err(anyhow::anyhow!(
+                    "--imsc and --imsc-profile apply to one timed text document, not to a package \
+                     (a package's timed text is checked as its Track Files' editions say)"
+                )
+                .into());
+            }
+        }
         (Some(kind), false) => {
             return Err(anyhow::anyhow!(
                 "--as {} needs one XML document, but {} is not a file (validate a package \
@@ -827,6 +912,7 @@ async fn cmd_validate(
             validation,
             rule_warnings: options.rules.validate(),
             document: None,
+            timed_text: None,
         };
 
         // Stop progress ticker
@@ -991,20 +1077,34 @@ fn cmd_validate_document(
             };
             return Err(anyhow::anyhow!(
                 "cannot tell which IMF document {} is: {what}. Give its type with --as \
-                 assetmap|pkl|cpl|volindex|opl|scm, or validate the package directory",
+                 assetmap|pkl|cpl|volindex|opl|scm|ttml, or validate the package directory",
                 path.display(),
             )
             .into());
         }
     };
-    let result =
-        imferno_core::package::validate_document_named(Some(&name), &xml, Some(kind), options);
-    let color = use_color() && !matches!(format, OutputFormat::Json | OutputFormat::Sarif);
-    // The SARIF root: the folder of the document.
+    // The SARIF root, and where a timed text document's images are: the
+    // folder of the document.
     let folder = path
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
         .unwrap_or(std::path::Path::new("."));
+    if kind != DocumentKind::TimedText && (options.imsc.is_some() || options.imsc_profile.is_some())
+    {
+        return Err(anyhow::anyhow!(
+            "--imsc and --imsc-profile apply to a timed text document, but {} is {}",
+            path.display(),
+            kind.a_title()
+        )
+        .into());
+    }
+    let result = if kind == DocumentKind::TimedText {
+        let mut images = imferno_core::mxf::ttml_standalone::DirImages::new(folder);
+        imferno_core::package::validate_timed_text(Some(&name), &xml, Some(&mut images), options)
+    } else {
+        imferno_core::package::validate_document_named(Some(&name), &xml, Some(kind), options)
+    };
+    let color = use_color() && !matches!(format, OutputFormat::Json | OutputFormat::Sarif);
     print_result(&result, format, color, folder)?;
     Ok(exit_status(&result, policy))
 }

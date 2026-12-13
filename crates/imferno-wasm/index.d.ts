@@ -12,6 +12,7 @@ import type {
     MxfOutline,
     RuleInfo,
     RulesConfig,
+    TimedTextOptions,
     ValidateOptions,
     ValidationReport,
     ValidationResult,
@@ -52,7 +53,7 @@ export interface PackageFileReads {
 }
 
 /** Options for one document (`validateDocument` and the typed document functions): no `with`, which only a package has. */
-export type DocumentValidateOptions = Omit<ValidateOptions, 'with'>;
+export type DocumentValidateOptions = Omit<ValidateOptions, 'with'> & TimedTextOptions;
 
 /** The result of `validatePackage` given the package files. */
 export type PackageFilesResult = ValidationResult & {
@@ -125,6 +126,30 @@ export function validateVolIndex(xml: string, options?: DocumentValidateOptions 
 export function validateOpl(xml: string, options?: DocumentValidateOptions | null): Promise<ValidationResult>;
 /** `validateDocument` for a Sidecar Composition Map; a document with another root element is validated as one too (a `DocumentTypeMismatch` finding says what it is). */
 export function validateScm(xml: string, options?: DocumentValidateOptions | null): Promise<ValidationResult>;
+
+/**
+ * Validate a timed text (TTML, IMSC) document on its own, not in a Timed
+ * Text Track File: it gets the checks a Track File's document gets under
+ * the ST 2067-2 edition that cites its IMSC version, with the same rule
+ * codes, except those that need the Track File (a `PackageChecksNotRun`
+ * notice lists them). `validateDocument` validates one too, without its
+ * images.
+ * @param xml The document's text
+ * @param images The images it references, by path relative to the
+ *   document (`{ "img/1.png": bytes }`); `null` when not given: they are
+ *   then not checked, and the result says so. An image referenced but not
+ *   given is a `TimedTextImageMissing` warning; one by a path that leaves
+ *   the document's folder (or no relative path) a `TimedTextImageNotRead`
+ *   notice.
+ * @param options As for `validateDocument`, and `imsc` and `imscProfile`;
+ *   without them the document's own profile signalling is read
+ * @returns `{ package, validation, document, timedText }`.
+ */
+export function validateTimedText(
+    xml: string,
+    images?: Record<string, Uint8Array> | null,
+    options?: DocumentValidateOptions | null,
+): Promise<ValidationResult>;
 
 /**
  * Parse an IMF package without validating it.

@@ -4,6 +4,7 @@
 import type {
   Imferno,
   RuleInfo,
+  TimedTextOptions,
   ValidateOptions,
   ValidationReport,
   ValidationResult,
@@ -68,8 +69,8 @@ export type PackageInput = Record<string, string> | PathInput | UriInput;
 /** What `validateDocument` validates: the XML text of one document, or `{ path }` of its file. */
 export type DocumentInput = string | PathInput;
 
-/** Options for one document (`validateDocument` and the typed document functions): no `with`, which only a package has. */
-export type DocumentValidateOptions = Omit<ValidateOptions, "with">;
+/** Options for one document (`validateDocument` and the typed document functions): no `with`, which only a package has; for a timed text document also its IMSC version and profile (`imsc`, `imscProfile`), which any other document rejects. */
+export type DocumentValidateOptions = Omit<ValidateOptions, "with"> & TimedTextOptions;
 
 /**
  * Parse and validate an IMF package. Parse failures are findings in
@@ -238,6 +239,22 @@ export declare function validatePkl(input: DocumentInput, options?: DocumentVali
  * @throws Where `validateDocument` throws.
  */
 export declare function validateScm(input: DocumentInput, options?: DocumentValidateOptions | undefined | null): ValidationResult
+
+/**
+ * Validate a timed text (TTML, IMSC) document on its own, not in a Timed
+ * Text Track File: it gets the checks a Track File's document gets under
+ * the ST 2067-2 edition that cites its IMSC version, with the same rule
+ * codes, except those that need the Track File (a `PackageChecksNotRun`
+ * notice lists them). Given `{ path }`, the images it references are read
+ * from its folder (never outside it); given its text, they are not
+ * checked, and the result says so.
+ *
+ * @param input - The document's text, or `{ path }` of its file
+ * @param options - Optional validation options, as for `validateDocument`, and `imsc` (`"1.0"` or `"1.1"`) and `imscProfile` (`"text"` or `"image"`); without them the document's own profile signalling is read
+ * @returns `{ package, validation, document, timedText }`.
+ * @throws Where `validateDocument` throws.
+ */
+export declare function validateTimedText(input: DocumentInput, options?: DocumentValidateOptions | undefined | null): ValidationResult
 
 /**
  * `validateDocument` for a Volume Index:

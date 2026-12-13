@@ -473,31 +473,78 @@ fn pkg_or_pkl_issue(
 pub type PackageEdition = crate::validation::EditionChoice<St2067_2Edition>;
 
 /// The name of the package folder `root` when it is longer than 100
-/// characters, for ST 429-9:2014 A.4. A folder on disk (on Unix) counts
-/// when it is not the root of a mounted file system (its device differs
-/// from its parent's). Package files given by name (a folder dropped in
+/// characters, for ST 429-9:2014 A.4. A folder on disk is resolved first
+/// (symbolic links, junctions, `..`), and its real name counts when it is
+/// not the root of a file system: not the root of its path (a Unix `/`, a
+/// Windows drive or share root) and not where a file system is mounted
+/// ([`is_mount_point`]). Package files given by name (a folder dropped in
 /// the browser) count by the name of their folder as given: there is no
 /// file system to ask. `None` for XML documents alone.
 fn long_asset_map_folder_name(root: &Path) -> Option<String> {
     if root.as_os_str().is_empty() {
         return None;
     }
-    let long = |name: &str| (name.chars().count() > 100).then(|| name.to_string());
-    #[cfg(unix)]
+    #[cfg(any(unix, windows))]
     if let Ok(dir) = root.canonicalize() {
-        use std::os::unix::fs::MetadataExt;
-        let name = long(dir.file_name()?.to_str()?)?;
-        let parent = dir.parent()?;
-        let (own, up) = (
-            std::fs::metadata(&dir).ok()?,
-            std::fs::metadata(parent).ok()?,
-        );
-        return (own.dev() == up.dev()).then_some(name);
+        let name = long_folder_name(&dir)?;
+        return (!is_mount_point(&dir)?).then_some(name);
     }
     if crate::storage::package_files::is_active() && root.parent().is_some() {
-        return long(root.file_name()?.to_str()?);
+        return long_folder_name(root);
     }
     None
+}
+
+/// The last component of `dir` when it is a name longer than 100
+/// characters (Unicode scalar values; a name that is not valid Unicode
+/// counts each invalid sequence as one character). `None` for the root of
+/// a path (`/`, `C:\`, `\\server\share\`), which has no folder name.
+fn long_folder_name(dir: &Path) -> Option<String> {
+    let name = dir.file_name()?.to_string_lossy();
+    (name.chars().count() > 100).then(|| name.into_owned())
+}
+
+/// Whether the folder `dir` (canonical) is where a file system is
+/// mounted: on Unix, it is on another device than its parent folder.
+/// `None` when that cannot be told.
+#[cfg(unix)]
+fn is_mount_point(dir: &Path) -> Option<bool> {
+    use std::os::unix::fs::MetadataExt;
+    let (own, up) = (
+        std::fs::metadata(dir).ok()?,
+        std::fs::metadata(dir.parent()?).ok()?,
+    );
+    Some(own.dev() != up.dev())
+}
+
+/// Whether the folder `dir` (canonical) is where a file system is
+/// mounted: on Windows, it lies on another volume than its parent folder
+/// (`GetVolumePathNameW` names a different volume mount point for the
+/// two), as a folder a volume is mounted in does. `None` when that cannot
+/// be told.
+#[cfg(windows)]
+fn is_mount_point(dir: &Path) -> Option<bool> {
+    Some(volume_path(dir)? != volume_path(dir.parent()?)?)
+}
+
+/// The mount point of the volume that holds `path` (`C:\`, or the folder
+/// a volume is mounted in), as `GetVolumePathNameW` gives it.
+#[cfg(windows)]
+fn volume_path(path: &Path) -> Option<Vec<u16>> {
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::Storage::FileSystem::GetVolumePathNameW;
+    let wide: Vec<u16> = path.as_os_str().encode_wide().chain([0]).collect();
+    // The volume path is a prefix of the path, plus a trailing backslash.
+    let mut buf = vec![0u16; wide.len() + 2];
+    let len = u32::try_from(buf.len()).ok()?;
+    // SAFETY: `wide` is NUL-terminated and `buf` holds `len` u16 units.
+    let ok = unsafe { GetVolumePathNameW(wide.as_ptr(), buf.as_mut_ptr(), len) };
+    if ok == 0 {
+        return None;
+    }
+    let end = buf.iter().position(|&c| c == 0)?;
+    buf.truncate(end);
+    Some(buf)
 }
 
 /// The ST 2067-2 delivery rules of ST 429-9:2014 (Annex A Basic Map Profile
@@ -10702,6 +10749,58 @@ mod tests {
     }
 
     // ── sanitize_asset_path tests ─────────────────────────────────────────
+
+    /// ST 429-9 A.4: the name of a folder counts in Unicode scalar values;
+    /// the root of a path has no folder name. Runs on every platform.
+    #[test]
+    fn a_long_folder_name_is_its_last_component() {
+        let long = "é".repeat(101);
+        let dir = std::env::temp_dir().join(&long);
+        assert_eq!(long_folder_name(&dir), Some(long));
+        assert_eq!(
+            long_folder_name(&std::env::temp_dir().join("é".repeat(100))),
+            None
+        );
+        for root in ["/", "C:\\", "\\\\server\\share\\"] {
+            assert_eq!(long_folder_name(Path::new(root)), None, "{root}");
+        }
+    }
+
+    /// A folder name that is not valid Unicode is counted, not skipped:
+    /// each invalid byte sequence counts as one character.
+    #[cfg(unix)]
+    #[test]
+    fn a_long_non_unicode_folder_name_is_counted() {
+        use std::os::unix::ffi::OsStrExt;
+        let mut bytes = vec![b'p'; 100];
+        bytes.push(0xFF);
+        let dir = std::env::temp_dir().join(std::ffi::OsStr::from_bytes(&bytes));
+        let name = long_folder_name(&dir).unwrap();
+        assert_eq!(name.chars().count(), 101);
+        assert!(name.ends_with('\u{FFFD}'));
+        bytes.truncate(99);
+        bytes.push(0xFF);
+        let dir = std::env::temp_dir().join(std::ffi::OsStr::from_bytes(&bytes));
+        assert_eq!(long_folder_name(&dir), None);
+    }
+
+    /// A folder on disk with a long name, not where a file system is
+    /// mounted, is reported on every platform; the root of the file system
+    /// the temporary folder is on is not.
+    #[test]
+    fn a_long_package_folder_on_disk_is_reported() {
+        let outer = tempfile::TempDir::new().unwrap();
+        let dir = outer.path().join("p".repeat(101));
+        std::fs::create_dir(&dir).unwrap();
+        assert_eq!(long_asset_map_folder_name(&dir), Some("p".repeat(101)));
+        assert_eq!(is_mount_point(&dir.canonicalize().unwrap()), Some(false));
+        let short = outer.path().join("p".repeat(100));
+        std::fs::create_dir(&short).unwrap();
+        assert_eq!(long_asset_map_folder_name(&short), None);
+        let canonical = outer.path().canonicalize().unwrap();
+        let fs_root = canonical.ancestors().last().unwrap();
+        assert_eq!(long_asset_map_folder_name(fs_root), None);
+    }
 
     #[test]
     fn sanitize_simple_relative_path() {

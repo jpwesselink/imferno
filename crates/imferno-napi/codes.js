@@ -482,6 +482,7 @@ const codes = {
     SignatureDigestMismatch: "ST2067-9/SignatureDigestMismatch",
     SignatureValueInvalid: "ST2067-9/SignatureValueInvalid",
     SignerNotSigningCertificate: "ST2067-9/SignerNotSigningCertificate",
+    SignerX509Data: "ST2067-9/SignerX509Data",
     MalformedXml: "ST2067-9/MalformedXml",
     SidecarAssetReferencedByVirtualTrack: "ST2067-9/SidecarAssetReferencedByVirtualTrack",
     DuplicateAssetId: "ST2067-9/DuplicateAssetId",

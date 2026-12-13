@@ -130,11 +130,24 @@ pub static SignerNotSigningCertificate: Rule<E> = Rule {
     ],
 };
 
+/// With X.509 certificates, the Signer of the Sidecar Composition Map does
+/// not hold one X509Data with one X509IssuerSerial (§7.2.4).
+pub static SignerX509Data: Rule<E> = Rule {
+    name: "SignerX509Data",
+    category: Category::Structure,
+    description: "X.509 certificates are used, but the Signer of the Sidecar Composition Map does not hold exactly one X509Data element with exactly one X509IssuerSerial element (§7.2.4).",
+    example: Some("<Signer><ds:X509Data>…</ds:X509Data><ds:X509Data>…</ds:X509Data></Signer>"),
+    editions: &[
+        checked(E::V2018, "7.2.4", Shall).interpret("X.509 certificates are taken to be used when the Signer or the KeyInfo of the Signature holds an X509Data element.", None),
+    ],
+};
+
 /// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[
     &SignatureDigestMismatch,
     &SignatureValueInvalid,
     &SignerNotSigningCertificate,
+    &SignerX509Data,
     &MalformedXml,
     &SidecarAssetReferencedByVirtualTrack,
     &DuplicateAssetId,

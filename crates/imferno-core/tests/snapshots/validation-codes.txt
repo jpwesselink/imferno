@@ -1127,6 +1127,7 @@ ST2067-5/EssenceDescriptorMissing | 2020 | ST2067-5:2020:5.3/EssenceDescriptorMi
 ST2067-9/SignatureDigestMismatch | 2018 | ST2067-9:2018:7.2.5/SignatureDigestMismatch | Error | shall | verified
 ST2067-9/SignatureValueInvalid | 2018 | ST2067-9:2018:7.2.5/SignatureValueInvalid | Error | shall | verified
 ST2067-9/SignerNotSigningCertificate | 2018 | ST2067-9:2018:7.2.4/SignerNotSigningCertificate | Error | shall | verified
+ST2067-9/SignerX509Data | 2018 | ST2067-9:2018:7.2.4/SignerX509Data | Error | shall | verified
 ST2067-9/MalformedXml | 2018 | ST2067-9:2018:6.1/MalformedXml | Critical | shall | verified
 ST2067-9/SidecarAssetReferencedByVirtualTrack | 2018 | ST2067-9:2018:5/SidecarAssetReferencedByVirtualTrack | Error | shall | verified
 ST2067-9/DuplicateAssetId | 2018 | ST2067-9:2018:7.2.3/DuplicateAssetId | Error | shall | verified

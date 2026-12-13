@@ -4,7 +4,7 @@
 //! verification imferno runs on CPLs, Packing Lists and SCMs alike.
 
 use super::ReqStrength::{Shall, ShallNot, Should, ShouldNot};
-use super::{c, na, nm, nm_part, part, x, Entry, Uncounted};
+use super::{c, na, nm, nm_part, x, Entry, Uncounted};
 use super::{DEF, FREE_TEXT, MEANING, READERS};
 
 pub(crate) static ENTRIES: &[Entry] = &[
@@ -26,7 +26,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     x(&["7.2.3"], Shall, "SidecarAssetList holds SidecarAsset elements"),
     c(&["7.2.3"], Shall, "The Ids of the SidecarAssets are unique within the list", &["DuplicateAssetId"]),
     c(&["7.2.4"], Shall, "With a Signer there is a Signature", &["SignerWithoutSignature"]),
-    part(&["7.2.4"], Shall, "With X.509 certificates, the Signer holds one X509Data with one X509IssuerSerial that names the signing certificate", "that the Signer names the certificate whose key verifies the signature is checked; that it holds exactly one X509Data with one X509IssuerSerial is not", &["SignerNotSigningCertificate"]),
+    c(&["7.2.4"], Shall, "With X.509 certificates, the Signer holds one X509Data with one X509IssuerSerial that names the signing certificate", &["SignerX509Data", "SignerNotSigningCertificate"]),
     c(&["7.2.5"], Shall, "With a Signature there is a Signer", &["SignatureWithoutSigner"]),
     c(&["7.2.5"], Shall, "The signature is enveloped and covers the whole SCM", &["SignatureDigestMismatch", "SignatureValueInvalid"]),
     // 7.3 SidecarAssetType

@@ -9936,6 +9936,19 @@
       "title": "Signature without signer"
     },
     {
+      "base": "presets/app2e2020-scm-signed-scm",
+      "description": "The App #2E 2020 \"app2e2020-scm-signed-scm\" package with one change: the X509IssuerSerial of the X509Data of the Signer in the Sidecar Composition Map is duplicated. This breaks ST 2067-9:2018 §7.2.4 (signer x 509 data), reported as an error.",
+      "expected": {
+        "code": "ST2067-9:2018:7.2.4/SignerX509Data",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-9-2018/signer-x509-data",
+      "rule": "X.509 certificates are used, but the Signer of the Sidecar Composition Map does not hold exactly one X509Data element with exactly one X509IssuerSerial element (§7.2.4).",
+      "standard": "ST 2067-9:2018",
+      "title": "Signer X509 data"
+    },
+    {
       "base": "presets/app2e2020-signed-cpl",
       "description": "The App #2E 2020 \"app2e2020-signed-cpl\" package with one change: the signer certificate of the chain that signs the CPL has the version number 1. This breaks ST 430-2:2017 §5.2 (certificate not version 3), reported as an error.",
       "expected": {

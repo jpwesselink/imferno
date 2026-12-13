@@ -425,6 +425,8 @@ export declare const codes: {
     readonly SignerX509Data: "ST2067-3/SignerX509Data";
     readonly TimecodeRateMismatch: "ST2067-3/TimecodeRateMismatch";
     readonly TimecodeStartAddressOutOfRange: "ST2067-3/TimecodeStartAddressOutOfRange";
+    readonly TimecodeStartAddressDropped: "ST2067-3/TimecodeStartAddressDropped";
+    readonly TimecodeStartAddressDroppedPair: "ST2067-3/TimecodeStartAddressDroppedPair";
     readonly KeyIdMissing: "ST2067-3/KeyIdMissing";
     readonly CompositionEditRateZero: "ST2067-3/CompositionEditRateZero";
     readonly ResourceEditRateZero: "ST2067-3/ResourceEditRateZero";

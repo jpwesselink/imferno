@@ -1021,6 +1021,12 @@ ST2067-3/TimecodeRateMismatch | 2020 | ST2067-3:2020:6.2.1.2/TimecodeRateMismatc
 ST2067-3/TimecodeStartAddressOutOfRange | 2013 | ST2067-3:2013:8/TimecodeStartAddressOutOfRange | Error | shall | verified
 ST2067-3/TimecodeStartAddressOutOfRange | 2016 | ST2067-3:2016:8/TimecodeStartAddressOutOfRange | Error | shall | verified
 ST2067-3/TimecodeStartAddressOutOfRange | 2020 | ST2067-3:2020:8/TimecodeStartAddressOutOfRange | Error | shall | verified
+ST2067-3/TimecodeStartAddressDropped | 2013 | absent
+ST2067-3/TimecodeStartAddressDropped | 2016 | absent
+ST2067-3/TimecodeStartAddressDropped | 2020 | ST2067-3:2020:8/TimecodeStartAddressDropped | Error | shall | verified
+ST2067-3/TimecodeStartAddressDroppedPair | 2013 | absent
+ST2067-3/TimecodeStartAddressDroppedPair | 2016 | absent
+ST2067-3/TimecodeStartAddressDroppedPair | 2020 | ST2067-3:2020:8/TimecodeStartAddressDroppedPair | Warning | shall | verified
 ST2067-3/KeyIdMissing | 2013 | ST2067-3:2013:6.12.3/KeyIdMissing | Error | shall | verified
 ST2067-3/KeyIdMissing | 2016 | ST2067-3:2016:6.12.3/KeyIdMissing | Error | shall | verified
 ST2067-3/KeyIdMissing | 2020 | ST2067-3:2020:6.12.3/KeyIdMissing | Error | shall | verified

@@ -1801,6 +1801,18 @@ pub fn starts_with_encrypted_triplet<R: Read + Seek>(r: &mut R) -> bool {
         .is_some_and(|(_, keys)| keys.iter().any(|(_, k)| is_encrypted_triplet_key(k)))
 }
 
+/// Where the first essence partition of the Track File `r` reads whose
+/// first item is an encrypted triplet (ST 429-6) has its essence start.
+/// Only the first item of each essence partition is read, never the
+/// essence item by item, so this is cheap on large or remote files.
+pub fn first_item_encrypted_triplet_at<R: Read + Seek>(r: &mut R) -> Option<u64> {
+    first_essence_keys(r).and_then(|(_, keys)| {
+        keys.into_iter()
+            .find(|(_, k)| is_encrypted_triplet_key(k))
+            .map(|(at, _)| at)
+    })
+}
+
 /// The resource of a Generic Stream partition (ST 410): where its value
 /// starts in the file and how long it is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -6983,6 +6995,34 @@ mod tests {
             part(0x03, 1, 0, vec![], triplet(40, 48, 3, 20)),
             part(0x04, 0, 0, vec![], vec![]),
         ]))));
+    }
+
+    #[test]
+    fn only_the_first_item_of_each_essence_partition_is_read_for_a_triplet() {
+        // The first item of the second essence partition is a triplet.
+        let bytes = file(&[
+            part(0x02, 0, 0, vec![], vec![]),
+            part(0x03, 1, 0, vec![], elements(0x05, 2, 8)),
+            part(0x03, 1, 0, vec![], triplet(40, 48, 3, 20)),
+            part(0x04, 0, 0, vec![], vec![]),
+        ]);
+        let at = first_item_encrypted_triplet_at(&mut Cursor::new(&bytes));
+        let keys = first_essence_keys(&mut Cursor::new(&bytes)).unwrap().1;
+        assert_eq!(at, Some(keys[1].0));
+        // A triplet after an unencrypted item of the same partition is not
+        // looked for: the essence is not read item by item.
+        let mut later = elements(0x05, 2, 8);
+        later.extend(triplet(40, 48, 3, 20));
+        let bytes = file(&[
+            part(0x02, 0, 0, vec![], vec![]),
+            part(0x03, 1, 0, vec![], later),
+            part(0x04, 0, 0, vec![], vec![]),
+        ]);
+        assert_eq!(
+            first_item_encrypted_triplet_at(&mut Cursor::new(&bytes)),
+            None
+        );
+        assert!(first_encrypted_triplets(&mut Cursor::new(&bytes)).is_some_and(|t| !t.is_empty()));
     }
 
     #[test]

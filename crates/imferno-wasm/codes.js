@@ -425,6 +425,8 @@ export const codes = {
     SignerX509Data: "ST2067-3/SignerX509Data",
     TimecodeRateMismatch: "ST2067-3/TimecodeRateMismatch",
     TimecodeStartAddressOutOfRange: "ST2067-3/TimecodeStartAddressOutOfRange",
+    TimecodeStartAddressDropped: "ST2067-3/TimecodeStartAddressDropped",
+    TimecodeStartAddressDroppedPair: "ST2067-3/TimecodeStartAddressDroppedPair",
     KeyIdMissing: "ST2067-3/KeyIdMissing",
     CompositionEditRateZero: "ST2067-3/CompositionEditRateZero",
     ResourceEditRateZero: "ST2067-3/ResourceEditRateZero",

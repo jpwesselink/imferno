@@ -6,12 +6,12 @@
 <script src="/imferno/beta/version-switcher.js" defer><link rel="alternate" type="text/markdown" href="/imferno/beta/guide/index.md"><link rel="describedby" href="/imferno/beta/llms.txt">
   <script>{;const saved = localStorage.getItem('rspress-theme-appearance');const preferDark = window.matchMedia('(prefers-color-scheme: dark)').matches;const defaultTheme = 'auto';const theme = saved === 'light' || saved === 'dark' || saved === 'auto' ? saved : defaultTheme;const isDark = theme === 'auto' ? preferDark : theme === 'dark';document.documentElement.classList.toggle('dark', isDark);document.documentElement.classList.toggle('rp-dark', isDark);document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';}</script>
 <link href="/imferno/beta/static/css/styles.3bf2378b43.css" rel="stylesheet">
-<link rel="preload" href="/imferno/beta/static/js/async/route-f507d3f43b22.46273aed01.js" as="script">
+<link rel="preload" href="/imferno/beta/static/js/async/route-f507d3f43b22.d36c2d0e1b.js" as="script">
 <script defer src="/imferno/beta/static/js/styles.2e73e24aad.js"></script>
 <script defer src="/imferno/beta/static/js/lib-react.0783d5eefa.js"></script>
 <script defer src="/imferno/beta/static/js/lib-router.1ff47ac47a.js"></script>
 <script defer src="/imferno/beta/static/js/w.f9bc705a15.js"></script>
-<script defer src="/imferno/beta/static/js/index.81072685f5.js"></script>
+<script defer src="/imferno/beta/static/js/index.ed18129fab.js"></script>
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="generator" content="Rspress v2.2.0">
 <link rel="sitemap" type="application/xml" href="/imferno/beta/sitemap.xml">
@@ -55,7 +55,7 @@
 <p>Exports structured JSON reports with full type definitions</p>
 </li>
 <li>
-<p>Available as a native CLI, Rust crate, and WebAssembly module</p>
+<p>Available as a Rust crate, a CLI, a Node.js module and a WebAssembly module; <code>@imferno/schema</code> describes the JSON they emit</p>
 </li>
 </ul>
 <h2 class="rp-toc-include" id="ecosystem"><a href="#ecosystem" class="rp-header-anchor rp-link" aria-hidden="true" tabindex="-1">#</a>Ecosystem</h2>
@@ -82,13 +82,14 @@ bundlers, sandboxed serverless platforms.</p>
 <span class="line"><span>                     │   (parser +      │   (parses XML, validates,</span></span>
 <span class="line"><span>                     │    validators)   │    storage trait)</span></span>
 <span class="line"><span>                     └────────┬─────────┘</span></span>
-<span class="line"><span>                              │ same code, three doors</span></span>
+<span class="line"><span>                              │ used directly from Rust, or through:</span></span>
 <span class="line"><span>            ┌─────────────────┼─────────────────┐</span></span>
 <span class="line"><span>            ▼                 ▼                 ▼</span></span>
 <span class="line"><span>       imferno CLI       @imferno/node      @imferno/wasm</span></span>
 <span class="line"><span>       (cargo install     (NAPI bindings,    (WASM bindings,</span></span>
 <span class="line"><span>        or npm install     in-process JS)     browser/edge)</span></span>
 <span class="line"><span>        for binaries)</span></span></code></pre></div><div class="rp-code-button-group"><button class="rp-code-button-group__button rp-code-wrap-button" title="Toggle code wrap" aria-label="Toggle code wrap"><svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" class="rp-code-button-group__icon rp-code-button-group__icon--wrapped"><path fill="currentColor" d="M21 5H3v2h18zM3 19h7v-2H3zm0-6h15c1 0 2 .43 2 2s-1 2-2 2h-2v-2l-4 3 4 3v-2h2c2.95 0 4-1.27 4-4 0-2.72-1-4-4-4H3z"></path></svg><svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" class="rp-code-button-group__icon rp-code-button-group__icon--wrap"><path fill="currentColor" d="M16 7H3V5h13zM3 19h13v-2H3zm19-7-4-3v2H3v2h15v2z"></path></svg></button><button class="rp-code-button-group__button rp-code-copy-button" title="Copy code"><svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" class="rp-code-button-group__icon rp-code-copy-button__icon rp-code-copy-button__icon--copy"><path fill="currentColor" d="M20 8v12H8V8zm0-2H8a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2"></path><path fill="currentColor" d="M4 16H2V4a2 2 0 0 1 2-2h12v2H4Z"></path></svg><svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" class="rp-code-button-group__icon rp-code-copy-button__icon rp-code-copy-button__icon--success"><path fill="currentColor" d="m9.55 18-5.7-5.7 1.425-1.425L9.55 15.15l9.175-9.175L20.15 7.4z"></path></svg></button></div></div></div>
+<p>Rust code calls <code>imferno-core</code> itself; the other three are built from it.</p>
 <p><code>@imferno/schema</code> describes the JSON these all emit, so consumers can
 validate <code>imferno</code>&#x27;s output without depending on any of them.</p>
 <h2 class="rp-toc-include" id="standards-coverage"><a href="#standards-coverage" class="rp-header-anchor rp-link" aria-hidden="true" tabindex="-1">#</a>Standards coverage</h2>

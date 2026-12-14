@@ -29,18 +29,20 @@ const result = validatePackage({ path: impPath }, {
   },
 });
 
-console.log("Compliant:", result.validation.isCompliant);
-console.log("Errors:", result.validation.errors.length);
-console.log("Warnings:", result.validation.warnings.length);
+const { validation } = result;
+console.log("Compliant:", validation.isCompliant);
+console.log("Fully validated:", validation.isFullyValidated);
+console.log("Warnings:", validation.warnings.length);
 
-for (const issue of result.validation.errors) {
-  console.log(`  ${issue.code}: ${issue.message}`);
+// Critical findings first, then errors
+for (const issue of [...validation.critical, ...validation.errors]) {
+  console.log(`  ${issue.severity} ${issue.code}: ${issue.message}`);
 }
 
 // Access the full parsed package
 console.log("CPLs:", Object.keys(result.package.compositionPlaylists).length);
 
-process.exit(result.validation.isCompliant ? 0 : 1);
+process.exit(validation.isFullyValidated && validation.isCompliant ? 0 : 1);
 ```
 
 ### What's happening
@@ -53,7 +55,7 @@ process.exit(result.validation.isCompliant ? 0 : 1);
 
 4. **`result.package`** is the full parsed `Imferno` struct with composition playlists, packing lists, asset map, and all essence descriptors.
 
-5. The process exits with code 1 if the package is non-compliant, making it easy to use in CI pipelines.
+5. The process exits with code 1 unless the package is both fully validated and compliant. `isCompliant` covers only what was checked: a package whose MXF files were not read can be compliant and still not fully validated.
 
 :::tip\[Run the example locally]
 The full working example is in the repository at [`examples/node/`](https://github.com/jpwesselink/imferno/tree/main/examples/node):

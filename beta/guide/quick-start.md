@@ -70,20 +70,30 @@ if result.validation.is_compliant {
 }
 ```
 
-Then, for a package in S3: the URI-aware entry point accepts `file://`,
-bare paths, and (with `--features aws-s3`) `s3://bucket/prefix/`. Only the
-XML is read, so the result is not fully validated:
+For a package in S3, read its XML with `read` and a `Storage`, then validate
+it the same way. `StorageUri` accepts `file://` URIs, bare paths and, with the
+`aws-s3` feature, `s3://bucket/prefix/`. Only the XML is read from S3, not the
+MXF Track Files, so the result is not fully validated (`is_fully_validated`
+is `false`):
+
+```toml
+[dependencies]
+imferno-core = { version = "3", features = ["aws-s3"] }
+```
 
 ```rust
-use imferno_core::package::{read, Imferno};
-use imferno_core::storage::{fs::FsStorage, StorageUri};
+use imferno_core::package::{read, validate_package, ValidationOptions};
+use imferno_core::storage::{s3::S3Storage, StorageUri};
 
 let uri = StorageUri::parse("s3://my-bucket/path/to/imp/")?;
-// let storage = FsStorage::new();
-// or with the aws-s3 feature:
-let storage = imferno_core::storage::s3::S3Storage::from_default()?;
+let storage = S3Storage::from_default()?; // FsStorage::new() for a local path
 let files = read(&uri, &storage)?;
-let package = Imferno::parse(files)?;
+let result = validate_package(files, &ValidationOptions::default());
+
+let validation = &result.validation;
+for issue in validation.critical.iter().chain(&validation.errors) {
+    eprintln!("[{}] {} — {}", issue.severity, issue.code, issue.message);
+}
 ```
 
 See the [Rust API Reference](/imferno/beta/reference/rust.md) for the full API surface.

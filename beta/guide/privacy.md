@@ -14,7 +14,7 @@ Rule profiles you save in the playground are kept in your browser's local storag
 
 ## Analytics
 
-The pages contain no analytics, no cookies and no tracking scripts: nothing in your browser sends data about your visit.
+The pages contain no analytics, no cookies and no tracking scripts. Your browser still makes ordinary requests for the pages, so GitHub Pages, like any web host, receives the usual request data (see below).
 
 At the moment the site keeps no visitor statistics either. If that changes, it will be counted on the server side only (which country a request comes from and when), and this page will say so first.
 

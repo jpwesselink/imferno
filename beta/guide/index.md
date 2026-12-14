@@ -30,7 +30,7 @@ IMF and DCP (Digital Cinema Package) are separate SMPTE families: DCP is for dis
   [Standards](/imferno/beta/reference/standards.md) shows, per standard and edition, how many of its requirements imferno checks, which it does not check yet, and which no software can check from the files; each standard links to its own page, with its requirement list where there is one.
 - Inspects track composition, language tags and Applications
 - Exports structured JSON reports with full type definitions
-- Available as a native CLI, Rust crate, and WebAssembly module
+- Available as a Rust crate, a CLI, a Node.js module and a WebAssembly module; `@imferno/schema` describes the JSON they emit
 
 ## Ecosystem
 
@@ -81,7 +81,7 @@ bundlers, sandboxed serverless platforms.
                      │   (parser +      │   (parses XML, validates,
                      │    validators)   │    storage trait)
                      └────────┬─────────┘
-                              │ same code, three doors
+                              │ used directly from Rust, or through:
             ┌─────────────────┼─────────────────┐
             ▼                 ▼                 ▼
        imferno CLI       @imferno/node      @imferno/wasm
@@ -89,6 +89,8 @@ bundlers, sandboxed serverless platforms.
         or npm install     in-process JS)     browser/edge)
         for binaries)
 ```
+
+Rust code calls `imferno-core` itself; the other three are built from it.
 
 `@imferno/schema` describes the JSON these all emit, so consumers can
 validate `imferno`'s output without depending on any of them.

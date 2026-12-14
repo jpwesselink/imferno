@@ -1,0 +1,159 @@
+.eco {
+  --eco-bg: var(--rp-c-bg-soft);
+  --eco-border: var(--rp-c-divider-light);
+  --eco-text: var(--rp-c-text-1);
+  --eco-muted: var(--rp-c-text-2);
+  --eco-accent: #f97316;
+  margin: 1.5rem 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.eco-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.9rem 1rem;
+  background: var(--eco-bg);
+  border: 1px solid var(--eco-border);
+  border-radius: 10px;
+  color: var(--eco-text);
+  text-decoration: none;
+  transition: border-color 0.15s;
+  min-width: 0;
+}
+
+.eco-box:hover,
+.eco-box:focus-visible {
+  border-color: var(--eco-accent);
+  text-decoration: none;
+}
+
+.eco-core {
+  align-self: center;
+  width: min(100%, 22rem);
+  border-color: var(--eco-accent);
+  border-width: 1.5px;
+}
+
+.eco-kind {
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--eco-muted);
+}
+
+.eco-name {
+  font-family: var(--rp-font-family-mono, ui-monospace, monospace);
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--eco-text);
+}
+
+.eco-core .eco-name {
+  color: var(--eco-accent);
+  font-size: 1.05rem;
+}
+
+.eco-what {
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--eco-muted);
+}
+
+.eco-install {
+  margin-top: auto;
+  padding-top: 0.35rem;
+  font-size: 0.78rem;
+  background: none;
+  color: var(--eco-text);
+  overflow-wrap: anywhere;
+}
+
+.eco-stem {
+  position: relative;
+  height: 26px;
+}
+
+.eco-stem::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  border-left: 1.5px solid var(--eco-border);
+}
+
+.eco-stem span {
+  position: absolute;
+  left: calc(50% + 10px);
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 0.72rem;
+  color: var(--eco-muted);
+  white-space: nowrap;
+}
+
+/* Column centres sit at 1/6, 1/2 and 5/6 of the row: 100, 300, 500 of 600. */
+.eco-links {
+  display: block;
+  width: 100%;
+  height: 24px;
+}
+
+.eco-links path {
+  fill: none;
+  stroke: var(--eco-border);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.eco-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.eco-schema {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  margin-top: 1rem;
+  padding: 0.7rem 1rem;
+  border: 1px dashed var(--eco-border);
+  border-radius: 10px;
+}
+
+/* Narrow screens: stack the boxes, with one line down the left. */
+@media (max-width: 640px) {
+  .eco-links {
+    display: none;
+  }
+
+  .eco-stem {
+    height: 0.6rem;
+  }
+
+  .eco-stem::before {
+    left: 1rem;
+  }
+
+  .eco-stem span {
+    display: none;
+  }
+
+  .eco-core {
+    align-self: stretch;
+    width: auto;
+  }
+
+  .eco-row {
+    grid-template-columns: 1fr;
+    gap: 0.6rem;
+    padding-left: 1rem;
+    border-left: 1.5px solid var(--eco-border);
+    margin-left: 1rem;
+  }
+}

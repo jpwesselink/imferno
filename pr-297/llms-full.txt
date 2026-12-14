@@ -879,13 +879,45 @@ bundlers, sandboxed serverless platforms.
 
 ### How they relate
 
-[Rust crate · the engineimferno-coreParses, validates and reports. Rust code calls it directly.`cargo add imferno-core`](/imferno/pr-297/reference/rust)
+Rust crate · the engine
+
+[imferno-core](/imferno/pr-297/reference/rust)
+
+Parses, validates and reports. Rust code calls it directly.
+
+`cargo add imferno-core`
 
 built from the same code
 
-[CLIimfernoPrebuilt binaries for Linux, macOS and Windows.`npx imferno validate ./pkg`](/imferno/pr-297/reference/cli)[Node.js@imferno/nodeNative bindings (NAPI), in-process, with filesystem and S3.`npm install @imferno/node`](/imferno/pr-297/reference/node)[WebAssembly@imferno/wasmBrowser, edge and bundlers. You pass the files in.`npm install @imferno/wasm`](/imferno/pr-297/reference/wasm)
+CLI
 
-@imferno/schemaJSON Schema for the reports all of them emit, so you can check imferno's output without depending on any of them.
+[imferno](/imferno/pr-297/reference/cli)
+
+Prebuilt binaries for Linux, macOS and Windows.
+
+`npx imferno validate ./pkg`
+
+Node.js
+
+[@imferno/node](/imferno/pr-297/reference/node)
+
+Native bindings (NAPI), in-process, with filesystem and S3.
+
+`npm install @imferno/node`
+
+WebAssembly
+
+[@imferno/wasm](/imferno/pr-297/reference/wasm)
+
+Browser, edge and bundlers. You pass the files in.
+
+`npm install @imferno/wasm`
+
+@imferno/schema
+
+JSON Schema for the reports all of them emit, so you can check imferno's output without depending on any of them.
+
+
 
 ## Standards coverage
 

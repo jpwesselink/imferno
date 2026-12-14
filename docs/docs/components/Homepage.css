@@ -110,12 +110,15 @@ html:not(.rp-dark) .homepage {
 /* ── Card grids ── */
 .homepage .card-grid { display: grid; gap: 0.5rem; }
 .homepage .card-grid.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.homepage .card-grid.five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .homepage .card-grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (max-width: 960px) {
-  .homepage .card-grid.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .homepage .card-grid.four,
+  .homepage .card-grid.five { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 600px) {
   .homepage .card-grid.four,
+  .homepage .card-grid.five,
   .homepage .card-grid.two { grid-template-columns: minmax(0, 1fr); }
 }
 

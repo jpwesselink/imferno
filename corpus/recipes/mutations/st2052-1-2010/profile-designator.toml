@@ -1,4 +1,4 @@
-format = 8
+format = 9
 name = "profile-designator"
 case = "mutations/st2052-1-2010/profile-designator"
 seed = 1

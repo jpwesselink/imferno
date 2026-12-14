@@ -1,4 +1,4 @@
-format = 8
+format = 9
 name = "monoscopic-resource-in-stereoscopic-composition"
 case = "mutations/st2067-2-2020/monoscopic-resource-in-stereoscopic-composition"
 seed = 33

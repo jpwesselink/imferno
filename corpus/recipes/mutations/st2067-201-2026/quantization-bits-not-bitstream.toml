@@ -1,4 +1,4 @@
-format = 8
+format = 9
 name = "quantization-bits-not-bitstream"
 case = "mutations/st2067-201-2026/quantization-bits-not-bitstream"
 seed = 16

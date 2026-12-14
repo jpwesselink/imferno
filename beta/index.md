@@ -13,7 +13,7 @@ Parse AssetMaps, PKLs, and CPLs per SMPTE ST 2067-2, ST 2067-3, and Application 
 
 ](/imferno/beta/reference/standards)[### Flexible strictness
 
-Over 650 validation rules across the SMPTE IMF standards, per edition. Tune each rule individually: set any code to `off`, `info`, `warn`, `error`, or `critical` to match your workflow.
+Each rule can be set to `off`, `info`, `warn`, `error` or `critical`, for one edition or for all of them.
 
 ](/imferno/beta/guide/config)[### Rust, Node.js & WASM
 
@@ -31,7 +31,7 @@ Checked against public sample packages, and against packages imferno builds with
 
 `cargo install imferno``imferno validate ./my-package`](/imferno/beta/reference/rust)[📦Node.jsNative bindings for server-side pipelines and automation.
 
-`npm install @imferno/node`](/imferno/beta/reference/node)[🌐WASMESM module powered by WebAssembly. Use it in any browser or bundler.
+`npm install @imferno/node`](/imferno/beta/reference/node)[🌐WASMESM module powered by WebAssembly, for the browser or a bundler. No filesystem access: you pass the package files in.
 
 `npm install @imferno/wasm`](/imferno/beta/reference/wasm)
 
@@ -53,7 +53,7 @@ Built in your browser from a recipe: valid packages, and packages with one fault
 
 ## Check your own package
 
-Checks the package in your browser; nothing is uploaded. Of each MXF file it reads only the parts the checks need (partitions, header metadata, index tables, Random Index Pack, JPEG 2000 frame headers), at most 64 MiB in 10 000 reads. Checks past that, and the essence scans of a file over 64 MiB, are left to the [command line tool](/imferno/beta/reference/cli); the report says when.
+Checks the package in your browser; nothing is uploaded. Of each MXF file it reads only the parts the checks need (partitions, header metadata, index tables, Random Index Pack, JPEG 2000 frame headers), at most 64 MiB per file, in at most 10 000 reads. For an MXF file larger than 64 MiB the item-by-item essence scans are left out. These are read limits of the browser, not a limit on file size: checks past them are left to the [command line tool](/imferno/beta/reference/cli); the report says when.
 
 Choose package folderor drop the folder here
 
@@ -65,9 +65,9 @@ Needs ASSETMAP.xml, the Packing List and the CPLs, with their original names; fo
 
 ## Standards coverage
 
-Requirements covered per standard and edition. The [standards pages](/imferno/beta/reference/standards) list what is and is not checked.
+Requirements covered per standard and edition. The [standards pages](/imferno/beta/reference/standards) list what is and is not checked. These numbers say how much of a standard imferno checks; they do not certify that a package complies with it.
 
-Per edition: shall and should requirements covered, of those that can be checked from the files. Partly means some of a requirement is checked; those are not counted as covered. A line starting with + is a standard that edition makes apply, with its own score; the edition counts it as one requirement.
+Per edition: shall and should requirements covered, of those that can be checked from the files. Partly means some of a requirement is checked; those are not counted as covered. A line starting with + is a standard that edition makes apply, with its own score; in the edition's own score, each requirement that makes it apply counts as one.
 
 -  Covered
 -  Partly covered
@@ -80,7 +80,7 @@ Per edition: shall and should requirements covered, of those that can be checked
 | --- | --- | --- | --- | --- | --- |
 | IMF (ST 2067) |
 | [ST 2067-2](/imferno/beta/reference/requirements/st2067-2) | Core Constraints | [2013](/imferno/beta/reference/requirements/st2067-2#2013) | 69 + 12 partly / 87+ ST 2067-5:2013 42 / 64+ ST 377-4:2012 2 / 24+ ST 429-5:2009 11 / 42+ ST 2052-1:2010 5 / 15+ ST 436-1:2013 18 / 44 | 1 + 1 partly / 2 | 19 |
-| [2016](/imferno/beta/reference/requirements/st2067-2#2016) | 94 + 14 partly / 114+ ST 2067-5:2013 42 / 64+ ST 377-4:2012 2 / 24+ ST 429-5:2009 11 / 42+ IMSC1:1.0 27 / 86+ IMSC1:1.0 27 / 86+ ST 436-1:2013 18 / 44+ ST 429-8:2007 24 / 24 | 4 + 1 partly / 5 | 21 |
+| [2016](/imferno/beta/reference/requirements/st2067-2#2016) | 94 + 14 partly / 114+ ST 2067-5:2013 42 / 64+ ST 377-4:2012 2 / 24+ ST 429-5:2009 11 / 42+ IMSC1:1.0 27 / 86+ ST 436-1:2013 18 / 44+ ST 429-8:2007 24 / 24 | 4 + 1 partly / 5 | 21 |
 | [2020](/imferno/beta/reference/requirements/st2067-2#2020) | 93 + 15 partly / 112+ ST 2067-5:2020 45 / 68+ ST 377-4:2012 2 / 24+ ST 429-5:2017 9 / 33+ IMSC1:1.1 17 / 117+ ST 436-1:2013 18 / 44+ ST 429-8:2007 24 / 24 | 5 + 1 partly / 6 | 20 |
 | [ST 2067-3](/imferno/beta/reference/requirements/st2067-3) | Composition Playlist | [2013](/imferno/beta/reference/requirements/st2067-3#2013) | 38 + 7 partly / 49 | 0 / 1 | 21 |
 | [2016](/imferno/beta/reference/requirements/st2067-3#2016) | 40 + 7 partly / 50 | 0 / 1 | 21 |

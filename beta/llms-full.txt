@@ -397,13 +397,17 @@ imferno validates with sensible defaults, but every rule can be tuned via a rule
 
 ## Available severities
 
-| Severity | Meaning |
+A severity in a rules config sets the severity of every finding the key
+selects. What each severity means for a delivery is described under
+[Validation](/imferno/beta/guide/validation.md).
+
+| Severity | What happens to the finding |
 | - | - |
-| `off` | Rule is disabled entirely |
-| `info` | Informational — logged but does not affect compliance |
-| `warn` | Spec deviation that may still work in practice |
-| `error` | Spec non-conformance |
-| `critical` | Package cannot be used |
+| `off` | Not reported. It moves to the report's `suppressed` list and does not count toward the verdict. |
+| `info` | Reported as `info`. It does not affect the verdict. |
+| `warn` | Reported as `warning`. It does not affect the verdict: the package can still be compliant and playable. |
+| `error` | Reported as `error`. The package is not compliant. |
+| `critical` | Reported as `critical`. The package is not compliant and not playable. |
 
 ## Rules config
 
@@ -745,7 +749,7 @@ const result = validatePackage({ path: impPath }, {
     // Promote checksum mismatches to critical
     [codes.ST2067_2.ChecksumMismatch]: "critical",
     // Suppress unreferenced asset warnings
-    [codes.Imferno.UnreferencedAsset]: "off",
+    [codes.IMFERNO.UnreferencedAsset]: "off",
   },
 });
 
@@ -831,9 +835,9 @@ IMF and DCP (Digital Cinema Package) are separate SMPTE families: DCP is for dis
 
 ## Ecosystem
 
-The parsing engine is written once, in Rust (`imferno-core`), and exposed
-through every runtime that actually ships in production media stacks. Pick
-the package that matches _where your code runs_, not how it's distributed.
+The engine is written once, in Rust (`imferno-core`), and the same engine
+runs as a command-line tool, a Rust library, a Node.js module and a
+WebAssembly module. Pick the package that matches where your code runs.
 
 ### Rust
 
@@ -852,7 +856,7 @@ NAPI gives you native speed without a child-process boundary.
 
 | Package | When to reach for it |
 | - | - |
-| [`imferno`](https://www.npmjs.com/package/imferno) (npm) | Drop-in CLI: `npm install -g imferno` ships prebuilt binaries for Linux/macOS/Windows on x64 + arm64. Perfect for CI and shell scripts that don't want a Rust toolchain. |
+| [`imferno`](https://www.npmjs.com/package/imferno) (npm) | The CLI with prebuilt binaries for Linux, macOS and Windows on x64 and arm64. `npx imferno validate ./my-package` runs it without an install step; `npm install -g imferno` installs it. For CI and shell scripts without a Rust toolchain. |
 | [`@imferno/node`](https://www.npmjs.com/package/@imferno/node) | Native NAPI bindings - call `validatePackage` (a directory, a URI or XML in memory) or `validateDocument` (one document) from JS/TS in-process. Filesystem access, hash verification, S3 input (with the `aws-s3` build). The fastest way to validate from a Node server. |
 
 ### Browser / WebAssembly
@@ -862,7 +866,7 @@ bundlers, sandboxed serverless platforms.
 
 | Package | When to reach for it |
 | - | - |
-| [`@imferno/wasm`](https://www.npmjs.com/package/@imferno/wasm) | Pure-WASM build of the same engine. Pass XML strings in, get a validation report out. No filesystem access (it's a sandboxed runtime), so callers fetch the manifest XMLs themselves and hand them to `validatePackage({})`, or one document to `validateDocument(xml)`. |
+| [`@imferno/wasm`](https://www.npmjs.com/package/@imferno/wasm) | WebAssembly build of the same engine. It has no filesystem access: callers fetch the XML files themselves and hand them to `validatePackage(xml)`, or one document to `validateDocument(xml)`. To check the MXF Track Files too, they also pass each file of the package for random access (`{ size, read(offset, length) }`). The playground on this site does that with the package folder you pick in the browser. |
 
 ### Schemas (runtime-agnostic)
 
@@ -896,36 +900,10 @@ The standards imferno checks, the editions it knows and what it does not check a
 
 ## Why Rust?
 
-Four reasons Rust fits this particular problem.
-
-**Type safety.** IMF entities — CPL, AssetMap, PKL, sidecar maps — translate
-cleanly into Rust structs and enums. The compiler catches mismatches at
-build time: when a new spec year adds a field, every consumer site that
-needs to handle it stops compiling until you do. Renaming, refactoring, and
-extending the parser are operations the type system makes safe instead of
-operations a code review has to catch.
-
-**Easy bindings to other languages.** Rust's FFI story is unusually good.
-[napi-rs](https://napi.rs) wraps Rust functions as native Node.js modules
-with a single `#[napi]` attribute — that's how
-[`@imferno/node`](https://www.npmjs.com/package/@imferno/node) exists. The
-same pattern applies elsewhere: PyO3 for Python, jni-rs for Java/Kotlin,
-csbindgen for C#, UniFFI for Swift/Kotlin. When a user asks for "imferno in
-language X", the answer is a binding crate, not a rewrite.
-
-**Easy WASM.** `wasm32-unknown-unknown` is a first-class `rustc` target.
-[`wasm-bindgen`](https://wasm-bindgen.github.io/wasm-bindgen/) handles the JS
-interop. The same engine ships to browsers, Cloudflare Workers, Vercel
-Edge, Deno Deploy — anywhere a sandboxed JS runtime exists — distributed
-as [`@imferno/wasm`](https://www.npmjs.com/package/@imferno/wasm).
-
-**Cross-compiled binaries for every platform people actually use.**
-`cargo build --target …` (with [`cross`](https://github.com/cross-rs/cross)
-for the awkward triples) produces native binaries from a single CI matrix:
-Linux x64 / arm64, macOS x64 / arm64 (Intel + Apple Silicon), Windows x64
-/ arm64. No per-platform build farms, no Docker-in-Docker tricks, no
-cross-toolchain hand-rolling. The CLI ships as a single static binary on
-every one of them.
+The same Rust code is built as the CLI for Linux, macOS and Windows, as a
+native Node.js module with [napi-rs](https://napi.rs), and as WebAssembly
+with [`wasm-bindgen`](https://wasm-bindgen.github.io/wasm-bindgen/), so every
+runtime runs the same checks.
 
 
 
@@ -993,7 +971,7 @@ Each sequence contains **resources** — references to ranges within MXF track f
 
 A title can have multiple CPLs sharing the same essence. A supplemental package (a _version file_) adds a new version, say a Dutch dub, without repeating the video: its CPL points to the video track file of the original package (the _original version_) by its UUID. ST 2067-2 allows this: an IMP need not contain complete compositions. The 2013 edition defines it as a Partial IMP (§7.6) and says that a Packing List may reference assets which are referenced by other Packing Lists (§7.1). The 2016 edition defines a Partial IMP in §7.2.3; the 2020 edition has no Partial IMP definition. Both say in their informative overview (§7.1, Overview (Informative)) that an IMP can contain any combination of assets and that an asset can be present in several IMPs.
 
-Validated on its own, such a package is not wrong, but imferno cannot check what depends on the track files it does not contain. Each one is reported as `ST2067-2/TrackFileNotInPackage` (info), and each CPL that uses them gets one `IMFERNO:Package/SupplementalTrackFilesNotValidated` notice naming them: the report is then not fully validated (`isFullyValidated: false` in JavaScript, `is_fully_validated` in the CLI's JSON; exit 4 with `--require-full-validation`).
+When such a package is validated on its own, the track files it does not contain are not an error by themselves, but imferno cannot check what depends on them. The full composition can only be checked when the packages it depends on are given (`--with`). Each one is reported as `ST2067-2/TrackFileNotInPackage` (info), and each CPL that uses them gets one `IMFERNO:Package/SupplementalTrackFilesNotValidated` notice naming them: the report is then not fully validated (`isFullyValidated: false` in JavaScript, `is_fully_validated` in the CLI's JSON; exit 4 with `--require-full-validation`).
 
 Validate it together with the original package to check them:
 
@@ -1067,7 +1045,15 @@ url: /imferno/beta/guide/quick-start.md
 
 > For AI agents: the complete documentation index is available at /imferno/beta/llms.txt, the full documentation bundle is available at /imferno/beta/llms-full.txt.
 
-# Getting Started
+# Quick Start
+
+The shortest way to validate a package needs no install step, only Node.js:
+
+```bash
+npx imferno validate ./my-package
+```
+
+npx fetches the `imferno` CLI with the prebuilt binary for your platform and runs it. The other routes follow.
 
 ### CLI
 
@@ -1129,8 +1115,9 @@ if result.validation.is_compliant {
 }
 ```
 
-For cloud-stored packages, use the URI-aware entry point — accepts `file://`,
-bare paths, and (with `--features aws-s3`) `s3://bucket/prefix/`:
+Then, for a package in S3: the URI-aware entry point accepts `file://`,
+bare paths, and (with `--features aws-s3`) `s3://bucket/prefix/`. Only the
+XML is read, so the result is not fully validated:
 
 ```rust
 use imferno_core::package::{read, Imferno};
@@ -1154,26 +1141,29 @@ npm install @imferno/wasm
 
 ESM module powered by WebAssembly. Use it in any browser or bundler. All WASM functions are **async**.
 
+`@imferno/wasm` has no filesystem access: you fetch the package's XML files and pass their text in. Given only the XML, the MXF Track Files are not checked and the result is not fully validated. To check them too, pass each file as `{ size, read(offset, length) }`; see [With the package files](/imferno/beta/reference/wasm.md#with-the-package-files). The playground on this site works that way: the browser gives it access to the package folder you pick.
+
 ```javascript
 import { validatePackage, formatReport } from '@imferno/wasm';
 
-const result = await validatePackage({
-    'VOLINDEX.xml': volindexXml,
-    'ASSETMAP.xml': assetmapXml,
-    'PKL_abc.xml':  pklXml,
-    'CPL_def.xml':  cplXml,
-});
+const base = 'https://example.com/packages/my-imp/';
+const names = ['ASSETMAP.xml', 'VOLINDEX.xml', 'PKL_abc.xml', 'CPL_def.xml'];
 
-// Full parsed package
-console.log(result.package.compositionPlaylists);
+const xml = {};
+for (const name of names) {
+    xml[name] = await (await fetch(base + name)).text();
+}
+
+const result = await validatePackage(xml);
 
 // Pretty-print the validation report
-console.log(formatReport(result));
+console.log(await formatReport(result));
 
-// Check programmatically
-if (!result.validation.isCompliant) {
-    for (const err of result.validation.errors) {
-        console.error(err.code, err.message);
+// Check programmatically: critical findings first, then errors
+const { validation } = result;
+if (!validation.isCompliant) {
+    for (const issue of [...validation.critical, ...validation.errors]) {
+        console.error(issue.severity, issue.code, issue.message);
     }
 }
 ```
@@ -1203,12 +1193,24 @@ console.log(result.package.compositionPlaylists);
 // Pretty-print the validation report
 console.log(formatReport(result));
 
-// Check programmatically
-if (!result.validation.isCompliant) {
-    for (const err of result.validation.errors) {
-        console.error(err.code, err.message);
+// Check programmatically: critical findings first, then errors
+const { validation } = result;
+if (!validation.isCompliant) {
+    for (const issue of [...validation.critical, ...validation.errors]) {
+        console.error(issue.severity, issue.code, issue.message);
     }
 }
+```
+
+`validatePackage({ path })` hashes every file and blocks the event loop until it is done. In a server, use `validatePackageAsync`, which takes the same arguments and returns a Promise:
+
+```javascript
+import { validatePackageAsync } from '@imferno/node';
+
+const { validation } = await validatePackageAsync({ path: './my-imp' });
+
+// Accept a delivery only when it is fully validated and compliant
+const ok = validation.isFullyValidated && validation.isCompliant;
 ```
 
 #### Validate from strings
@@ -1585,6 +1587,8 @@ The verdict answers three questions:
 - **Playable?** Yes when there are no critical findings. A package can be playable and still not compliant.
 - **Fully validated?** No when part of the package could not be checked, so the other two answers cover only what was checked. The summary then reads `valid, not fully validated`.
 
+To accept a delivery, do not go by "compliant" alone: a package whose MXF files were not read can be compliant and not fully validated. Require both, as the [example below](#gate-a-delivery) does.
+
 Each finding has a severity:
 
 | Severity | What it means for a delivery | What to do |
@@ -1655,7 +1659,7 @@ Given one volume alone, imferno says once that the package spans more volumes th
 
 ## What is not checked
 
-- **The browser playground reads parts of the MXF files.** Given the package folder with its MXF files, it checks asset presence and size and the MXF header metadata, partitions, index tables and Random Index Pack, reading only those parts of each file (at most 64 MiB of a file). The scans of the essence item by item are left out for an MXF file over 64 MiB, and the report says so with an `IMFERNO:Mxf/EssenceChecksNotRun` notice. Hashes are verified only with "Verify hashes", which reads every file whole. Given XML files without an Asset Map, or a bundled sample, only the XML is checked and the report is not fully validated (`IMFERNO:Package/DiskChecksNotRun`).
+- **The browser playground reads parts of the MXF files.** Given the package folder with its MXF files, it checks asset presence and size and the MXF header metadata, partitions, index tables and Random Index Pack, reading only those parts of each file: at most 64 MiB per file, in at most 10 000 reads. For an MXF file larger than 64 MiB the item-by-item essence scans are left out, and the report says so with an `IMFERNO:Mxf/EssenceChecksNotRun` notice. These are read limits of the browser, not a limit on the size of MXF files: the command line tool reads every file in full. Hashes are verified only with "Verify hashes", which reads every file whole. Given XML files without an Asset Map, or a bundled sample, only the XML is checked and the report is not fully validated (`IMFERNO:Package/DiskChecksNotRun`).
 - **Without the package files the validation is partial.** Presence, size, hash and MXF header checks need the package files. When they do not run, the report carries an `IMFERNO:Package/DiskChecksNotRun` info notice that says why, and `isFullyValidated` is `false`. This happens for:
 
   - S3 input (`s3://`): only the XML is fetched, the MXF files are not downloaded.
@@ -1718,6 +1722,36 @@ let result = validate_package(read_dir("/path/to/your.imp")?, &ValidationOptions
 println!("{}", result.validation.summary());
 ```
 
+### Gate a delivery
+
+Fail when the package was not fully validated, then when it is not compliant. With the CLI:
+
+```sh
+imferno validate /path/to/your.imp --require-full-validation
+# exit 0: compliant and fully validated
+# exit 1: critical findings or errors
+# exit 4: no errors, but part of the package was not checked
+```
+
+Exit 2 and 3 are for a wrong invocation and an output that could not be written; see [Exit codes](/imferno/beta/reference/cli.md#exit-codes).
+
+With `@imferno/node`:
+
+```javascript
+import { validatePackageAsync } from '@imferno/node';
+
+const { validation } = await validatePackageAsync({ path: './my-imp' });
+
+if (!validation.isFullyValidated) {
+  // A finding in the report says which part was not checked.
+  throw new Error('package not fully validated');
+}
+if (!validation.isCompliant) {
+  const problems = [...validation.critical, ...validation.errors];
+  throw new Error(problems.map((i) => `${i.code}: ${i.message}`).join('\n'));
+}
+```
+
 ## Rule codes
 
 Every finding names the rule it comes from, such as `ST2067-2/FileNotFound`; the list of all rules is under [All rule codes](/imferno/beta/reference/codes.md).
@@ -1743,7 +1777,7 @@ Parse AssetMaps, PKLs, and CPLs per SMPTE ST 2067-2, ST 2067-3, and Application 
 
 ](/imferno/beta/reference/standards)[### Flexible strictness
 
-Over 650 validation rules across the SMPTE IMF standards, per edition. Tune each rule individually: set any code to `off`, `info`, `warn`, `error`, or `critical` to match your workflow.
+Each rule can be set to `off`, `info`, `warn`, `error` or `critical`, for one edition or for all of them.
 
 ](/imferno/beta/guide/config)[### Rust, Node.js & WASM
 
@@ -1761,7 +1795,7 @@ Checked against public sample packages, and against packages imferno builds with
 
 `cargo install imferno``imferno validate ./my-package`](/imferno/beta/reference/rust)[📦Node.jsNative bindings for server-side pipelines and automation.
 
-`npm install @imferno/node`](/imferno/beta/reference/node)[🌐WASMESM module powered by WebAssembly. Use it in any browser or bundler.
+`npm install @imferno/node`](/imferno/beta/reference/node)[🌐WASMESM module powered by WebAssembly, for the browser or a bundler. No filesystem access: you pass the package files in.
 
 `npm install @imferno/wasm`](/imferno/beta/reference/wasm)
 
@@ -1783,7 +1817,7 @@ Built in your browser from a recipe: valid packages, and packages with one fault
 
 ## Check your own package
 
-Checks the package in your browser; nothing is uploaded. Of each MXF file it reads only the parts the checks need (partitions, header metadata, index tables, Random Index Pack, JPEG 2000 frame headers), at most 64 MiB in 10 000 reads. Checks past that, and the essence scans of a file over 64 MiB, are left to the [command line tool](/imferno/beta/reference/cli); the report says when.
+Checks the package in your browser; nothing is uploaded. Of each MXF file it reads only the parts the checks need (partitions, header metadata, index tables, Random Index Pack, JPEG 2000 frame headers), at most 64 MiB per file, in at most 10 000 reads. For an MXF file larger than 64 MiB the item-by-item essence scans are left out. These are read limits of the browser, not a limit on file size: checks past them are left to the [command line tool](/imferno/beta/reference/cli); the report says when.
 
 Choose package folderor drop the folder here
 
@@ -1795,9 +1829,9 @@ Needs ASSETMAP.xml, the Packing List and the CPLs, with their original names; fo
 
 ## Standards coverage
 
-Requirements covered per standard and edition. The [standards pages](/imferno/beta/reference/standards) list what is and is not checked.
+Requirements covered per standard and edition. The [standards pages](/imferno/beta/reference/standards) list what is and is not checked. These numbers say how much of a standard imferno checks; they do not certify that a package complies with it.
 
-Per edition: shall and should requirements covered, of those that can be checked from the files. Partly means some of a requirement is checked; those are not counted as covered. A line starting with + is a standard that edition makes apply, with its own score; the edition counts it as one requirement.
+Per edition: shall and should requirements covered, of those that can be checked from the files. Partly means some of a requirement is checked; those are not counted as covered. A line starting with + is a standard that edition makes apply, with its own score; in the edition's own score, each requirement that makes it apply counts as one.
 
 -  Covered
 -  Partly covered
@@ -1810,7 +1844,7 @@ Per edition: shall and should requirements covered, of those that can be checked
 | --- | --- | --- | --- | --- | --- |
 | IMF (ST 2067) |
 | [ST 2067-2](/imferno/beta/reference/requirements/st2067-2) | Core Constraints | [2013](/imferno/beta/reference/requirements/st2067-2#2013) | 69 + 12 partly / 87+ ST 2067-5:2013 42 / 64+ ST 377-4:2012 2 / 24+ ST 429-5:2009 11 / 42+ ST 2052-1:2010 5 / 15+ ST 436-1:2013 18 / 44 | 1 + 1 partly / 2 | 19 |
-| [2016](/imferno/beta/reference/requirements/st2067-2#2016) | 94 + 14 partly / 114+ ST 2067-5:2013 42 / 64+ ST 377-4:2012 2 / 24+ ST 429-5:2009 11 / 42+ IMSC1:1.0 27 / 86+ IMSC1:1.0 27 / 86+ ST 436-1:2013 18 / 44+ ST 429-8:2007 24 / 24 | 4 + 1 partly / 5 | 21 |
+| [2016](/imferno/beta/reference/requirements/st2067-2#2016) | 94 + 14 partly / 114+ ST 2067-5:2013 42 / 64+ ST 377-4:2012 2 / 24+ ST 429-5:2009 11 / 42+ IMSC1:1.0 27 / 86+ ST 436-1:2013 18 / 44+ ST 429-8:2007 24 / 24 | 4 + 1 partly / 5 | 21 |
 | [2020](/imferno/beta/reference/requirements/st2067-2#2020) | 93 + 15 partly / 112+ ST 2067-5:2020 45 / 68+ ST 377-4:2012 2 / 24+ ST 429-5:2017 9 / 33+ IMSC1:1.1 17 / 117+ ST 436-1:2013 18 / 44+ ST 429-8:2007 24 / 24 | 5 + 1 partly / 6 | 20 |
 | [ST 2067-3](/imferno/beta/reference/requirements/st2067-3) | Composition Playlist | [2013](/imferno/beta/reference/requirements/st2067-3#2013) | 38 + 7 partly / 49 | 0 / 1 | 21 |
 | [2016](/imferno/beta/reference/requirements/st2067-3#2016) | 40 + 7 partly / 50 | 0 / 1 | 21 |
@@ -2182,6 +2216,19 @@ The exit code is the same in every output format (`summary`, `markdown`,
 | `2` | Invalid invocation: invalid arguments, an unknown or malformed `--rule`, an unreadable or invalid `--rules-config` file, a `--with` package that cannot be read or parsed; for one document, a file that is no UTF-8 XML document, or without `--as` of no type imferno knows, `--as` that does not fit the path, a URI, or `--with` (see [One document](#one-document)); for `imferno cpl`, a `--uuid` that names no CPL in the package |
 | `3` | The output could not be written (for example stdout is on a full disk), or the report could not be serialised |
 | `4` | Validation incomplete, only with `--require-full-validation`: no errors or critical issues, but the package was not fully validated (`is_fully_validated` is false, for example an ST 2067-203 S-ADM Extension Sequence imferno does not validate, the package files were not read (S3 input, `--skip-disk-checks`), or one document was validated on its own (`PackageChecksNotRun`); turning the notice `off` does not change this). Also given when the package, or one of its documents, could not be parsed and the rules turned that finding (`ParseError`, `PklParseError`) below error: the report says `is_fully_validated: false`. Errors and critical issues take precedence (`1`); `--exit-zero` forces `0` |
+
+In CI, gate a delivery on full validation and keep the report:
+
+```bash
+status=0
+imferno validate ./my-imp --require-full-validation --format sarif > imferno.sarif || status=$?
+case $status in
+  0) echo "compliant and fully validated" ;;
+  1) echo "not compliant: critical findings or errors"; exit 1 ;;
+  4) echo "no errors, but part of the package was not checked"; exit 1 ;;
+  *) echo "imferno could not run (invalid arguments or output error)"; exit 1 ;;
+esac
+```
 
 A reader that stops early is not an output error: in
 `imferno validate ./my-imp -f json | head -1`, once `head` closes the pipe
@@ -4512,16 +4559,43 @@ const result2 = validatePackage({ uri: 's3://my-bucket/path/to/imp/' });
 // Full parsed package
 console.log(result.package.compositionPlaylists);
 
-// Validation results
-if (!result.validation.isCompliant) {
-  for (const err of result.validation.errors) {
-    console.error(err.code, err.message);
+// Validation results: critical findings first, then errors. Both make
+// isCompliant false; warnings and info do not.
+const { validation } = result;
+if (!validation.isCompliant) {
+  for (const issue of [...validation.critical, ...validation.errors]) {
+    console.error(issue.severity, issue.code, issue.message);
   }
 }
 
 // Pretty-print the validation report
 console.log(formatReport(result));
 ```
+
+### Deciding on a delivery
+
+`isCompliant` covers only what was checked. A package whose MXF files were
+not read (S3 input, XML in memory, `skipDiskChecks`) can be compliant and
+still not fully validated. To accept a delivery, check both, and
+`isFullyValidated` first:
+
+```javascript
+import { validatePackageAsync } from '@imferno/node';
+
+const { validation } = await validatePackageAsync({ path: './my-imp' });
+
+if (!validation.isFullyValidated) {
+  // A finding in the report says which part was not checked.
+  throw new Error('package not fully validated');
+}
+if (!validation.isCompliant) {
+  const problems = [...validation.critical, ...validation.errors];
+  throw new Error(problems.map((i) => `${i.code}: ${i.message}`).join('\n'));
+}
+```
+
+This is what the CLI's `--require-full-validation` does with its exit codes;
+see [Exit codes](/imferno/beta/reference/cli.md#exit-codes).
 
 From string content (no filesystem access):
 
@@ -6527,7 +6601,7 @@ url: /imferno/beta/reference/requirements/st2067-2.md
 Interoperable Master Format — Core Constraints.
 
 - [2013](#2013): 69 of 87 checkable covered · 17 not machine-checkable (+ ST 2067-5:2013 via §5.1.1: 42 of 64) (+ ST 377-4:2012 via §5.3.6.1: 2 of 24) (+ ST 429-5:2009 via §5.4.2: 11 of 42) (+ ST 2052-1:2010 via §5.4.2: 5 of 15) (+ ST 436-1:2013 via §5.5: 18 of 44)
-- [2016](#2016): 94 of 114 checkable covered · 18 not machine-checkable (+ ST 2067-5:2013 via §5.1.1: 42 of 64) (+ ST 377-4:2012 via §5.3.6.1: 2 of 24) (+ ST 429-5:2009 via §5.4.2: 11 of 42) (+ IMSC1:1.0 via §5.4.2: 27 of 86) (+ IMSC1:1.0 via §5.4.2: 27 of 86) (+ ST 436-1:2013 via §5.5: 18 of 44) (+ ST 429-8:2007 via §K: 24 of 24)
+- [2016](#2016): 94 of 114 checkable covered · 18 not machine-checkable (+ ST 2067-5:2013 via §5.1.1: 42 of 64) (+ ST 377-4:2012 via §5.3.6.1: 2 of 24) (+ ST 429-5:2009 via §5.4.2: 11 of 42) (+ IMSC1:1.0 via §5.4.2: 27 of 86) (+ ST 436-1:2013 via §5.5: 18 of 44) (+ ST 429-8:2007 via §K: 24 of 24)
 - [2020](#2020): 93 of 112 checkable covered · 18 not machine-checkable (+ ST 2067-5:2020 via §5.1.1: 45 of 68) (+ ST 377-4:2012 via §5.3.6.1: 2 of 24) (+ ST 429-5:2017 via §5.4.2: 9 of 33) (+ IMSC1:1.1 via §5.4.2: 17 of 117) (+ ST 436-1:2013 via §5.5: 18 of 44) (+ ST 429-8:2007 via §J: 24 of 24)
 
 
@@ -23899,7 +23973,7 @@ as covered. n/m\* counts those no software can check from the files.
 | --- | --- | --- | --- | --- |
 | IMF (ST 2067) |
 | [ST 2067-2 Core Constraints](/imferno/beta/reference/requirements/st2067-2) | [2013](/imferno/beta/reference/requirements/st2067-2#2013) | 69 + 12 partly / 87+ ST 2067-5:2013 42 / 64+ ST 377-4:2012 2 / 24+ ST 429-5:2009 11 / 42+ ST 2052-1:2010 5 / 15+ ST 436-1:2013 18 / 44 | 1 + 1 partly / 2 | 19 |
-| [2016](/imferno/beta/reference/requirements/st2067-2#2016) | 94 + 14 partly / 114+ ST 2067-5:2013 42 / 64+ ST 377-4:2012 2 / 24+ ST 429-5:2009 11 / 42+ IMSC1:1.0 27 / 86+ IMSC1:1.0 27 / 86+ ST 436-1:2013 18 / 44+ ST 429-8:2007 24 / 24 | 4 + 1 partly / 5 | 21 |
+| [2016](/imferno/beta/reference/requirements/st2067-2#2016) | 94 + 14 partly / 114+ ST 2067-5:2013 42 / 64+ ST 377-4:2012 2 / 24+ ST 429-5:2009 11 / 42+ IMSC1:1.0 27 / 86+ ST 436-1:2013 18 / 44+ ST 429-8:2007 24 / 24 | 4 + 1 partly / 5 | 21 |
 | [2020](/imferno/beta/reference/requirements/st2067-2#2020) | 93 + 15 partly / 112+ ST 2067-5:2020 45 / 68+ ST 377-4:2012 2 / 24+ ST 429-5:2017 9 / 33+ IMSC1:1.1 17 / 117+ ST 436-1:2013 18 / 44+ ST 429-8:2007 24 / 24 | 5 + 1 partly / 6 | 20 |
 | [ST 2067-3 Composition Playlist](/imferno/beta/reference/requirements/st2067-3) | [2013](/imferno/beta/reference/requirements/st2067-3#2013) | 38 + 7 partly / 49 | 0 / 1 | 21 |
 | [2016](/imferno/beta/reference/requirements/st2067-3#2016) | 40 + 7 partly / 50 | 0 / 1 | 21 |
@@ -24158,19 +24232,6 @@ cargo test -p xtask         # fails if a test names a rule that does not
                             # exist, or a rule without a test is not listed
 ```
 
-## Test corpus
-
-Tests run against a vendored IMF corpus covering: Application #2,
-Application #2E (2020 and 2023 namespaces), Application #5 (ACES), IAB,
-ISXD, JPEG 2000 High Throughput, timed text, OPL, SCM and the MERIDIAN
-sample.
-
-The ST 2067-203 (S-ADM) and ST 2067-204 (ADM) Track File rules are also
-run against the Fraunhofer SMPTE working-group test corpus (10 MXF files,
-CC BY-NC-ND 4.0, not vendored). Fetch it with
-`scripts/fetch-fraunhofer-corpus.sh` and run the checks with
-`cargo run --example fraunhofer_corpus_check -- test-data/Fraunhofer-SMPTE-ST2067-203-204`.
-
 
 
 ---
@@ -24188,6 +24249,14 @@ npm install @imferno/wasm
 ```
 
 ESM module powered by WebAssembly. Use it in any browser or bundler. All functions are **async**.
+
+`@imferno/wasm` has no filesystem access. You read the package's XML files
+yourself (from a server, a file input, storage) and pass their text in.
+Given only the XML, it checks the XML. To check the MXF Track Files too, also
+pass each file of the package as `{ size, read(offset, length) }`, a file
+it can read by random access (see [With the package files](#with-the-package-files)).
+The playground on this site does that: you pick or drop the package folder,
+the browser gives the page access to its files, and a worker passes them in.
 
 ***
 
@@ -24210,15 +24279,36 @@ const result = await validatePackage({
 // Full parsed package
 console.log(result.package.compositionPlaylists);
 
-// Validation results
-if (!result.validation.isCompliant) {
-  for (const err of result.validation.errors) {
-    console.error(err.code, err.message);
+// Validation results: critical findings first, then errors. Both make
+// isCompliant false; warnings and info do not.
+const { validation } = result;
+if (!validation.isCompliant) {
+  for (const issue of [...validation.critical, ...validation.errors]) {
+    console.error(issue.severity, issue.code, issue.message);
   }
 }
 
 // Pretty-print the validation report
 console.log(await formatReport(result));
+```
+
+### Deciding on a delivery
+
+`isCompliant` covers only what was checked. Given XML only, the MXF Track
+Files are not read, so `isFullyValidated` is `false` even for a compliant
+package. To accept a delivery, check both, and `isFullyValidated` first:
+
+```typescript
+const { validation } = result;
+
+if (!validation.isFullyValidated) {
+  // A finding in the report says which part was not checked.
+  throw new Error('package not fully validated');
+}
+if (!validation.isCompliant) {
+  const problems = [...validation.critical, ...validation.errors];
+  throw new Error(problems.map((i) => `${i.code}: ${i.message}`).join('\n'));
+}
 ```
 
 Without `files`, only the XML is checked: the MXF Track Files are not read,
@@ -24233,7 +24323,7 @@ validates a package folder. `read` is synchronous and returns a
 `Uint8Array`; in a browser worker, `FileReaderSync` over `file.slice()`.
 Asset presence and size and the MXF checks run, reading only the
 partitions, header metadata, index tables and Random Index Pack of each MXF
-file (at most 64 MiB of a file); the hashes too, unless `skipHashes`. The
+file (at most 64 MiB per file, in at most 10 000 reads; for an MXF file larger than 64 MiB the item-by-item essence scans are left out); the hashes too, unless `skipHashes`. The
 result then also has `reads` (what was read of each file), `mxf` (the
 outline of each MXF Track File the checks read) and `mxfErrors`. File names
 are paths relative to one folder (`MyPackage/ASSETMAP.xml`), the same in
@@ -24244,10 +24334,55 @@ build) rejects `files`.
 const result = await validatePackage(xml, files, { skipHashes: true });
 ```
 
+In a browser, `read` must be synchronous, so run it in a module worker,
+where `FileReaderSync` is available. The page lets the user pick the
+package folder and hands the `File` objects to the worker:
+
+```typescript
+// page
+const input = document.querySelector<HTMLInputElement>('input[type=file][webkitdirectory]')!;
+const worker = new Worker(new URL('./validate-worker.ts', import.meta.url), { type: 'module' });
+
+input.addEventListener('change', async () => {
+  const picked = [...input.files!];
+  // Keys are paths below the picked folder: "MyPackage/ASSETMAP.xml"
+  const files = Object.fromEntries(picked.map((f) => [f.webkitRelativePath, f]));
+  const xml = Object.fromEntries(
+    await Promise.all(
+      picked
+        .filter((f) => f.name.toLowerCase().endsWith('.xml'))
+        .map(async (f) => [f.webkitRelativePath, await f.text()]),
+    ),
+  );
+  worker.postMessage({ xml, files });
+});
+worker.onmessage = (e) => console.log(e.data.validation);
+```
+
+```typescript
+// validate-worker.ts
+import { validatePackage, type PackageFile } from '@imferno/wasm';
+
+self.onmessage = async (e: MessageEvent<{ xml: Record<string, string>; files: Record<string, File> }>) => {
+  const reader = new FileReaderSync();
+  const files: Record<string, PackageFile> = {};
+  for (const [path, file] of Object.entries(e.data.files)) {
+    files[path] = {
+      size: file.size,
+      read: (offset, length) =>
+        new Uint8Array(reader.readAsArrayBuffer(file.slice(offset, offset + length))),
+    };
+  }
+  self.postMessage(await validatePackage(e.data.xml, files, { skipHashes: true }));
+};
+```
+
+Without `skipHashes`, every file is read whole to verify its hash.
+
 ### Options
 
 ```typescript
-const result = await validatePackage(files, null, {
+const result = await validatePackage(xml, null, {
   coreSpec: 'v2020',
   app2eSpec: 'v2023',
   rules: {
@@ -24364,7 +24499,7 @@ Pretty-print a `ValidationResult` as a human-readable string. Same output as `im
 ```typescript
 import { validatePackage, formatReport } from '@imferno/wasm';
 
-const result = await validatePackage(files);
+const result = await validatePackage(xml);
 console.log(await formatReport(result));
 ```
 

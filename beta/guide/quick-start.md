@@ -1,6 +1,14 @@
 > For AI agents: the complete documentation index is available at /imferno/beta/llms.txt, the full documentation bundle is available at /imferno/beta/llms-full.txt.
 
-# Getting Started
+# Quick Start
+
+The shortest way to validate a package needs no install step, only Node.js:
+
+```bash
+npx imferno validate ./my-package
+```
+
+npx fetches the `imferno` CLI with the prebuilt binary for your platform and runs it. The other routes follow.
 
 ### CLI
 
@@ -62,8 +70,9 @@ if result.validation.is_compliant {
 }
 ```
 
-For cloud-stored packages, use the URI-aware entry point — accepts `file://`,
-bare paths, and (with `--features aws-s3`) `s3://bucket/prefix/`:
+Then, for a package in S3: the URI-aware entry point accepts `file://`,
+bare paths, and (with `--features aws-s3`) `s3://bucket/prefix/`. Only the
+XML is read, so the result is not fully validated:
 
 ```rust
 use imferno_core::package::{read, Imferno};
@@ -87,26 +96,29 @@ npm install @imferno/wasm
 
 ESM module powered by WebAssembly. Use it in any browser or bundler. All WASM functions are **async**.
 
+`@imferno/wasm` has no filesystem access: you fetch the package's XML files and pass their text in. Given only the XML, the MXF Track Files are not checked and the result is not fully validated. To check them too, pass each file as `{ size, read(offset, length) }`; see [With the package files](/imferno/beta/reference/wasm.md#with-the-package-files). The playground on this site works that way: the browser gives it access to the package folder you pick.
+
 ```javascript
 import { validatePackage, formatReport } from '@imferno/wasm';
 
-const result = await validatePackage({
-    'VOLINDEX.xml': volindexXml,
-    'ASSETMAP.xml': assetmapXml,
-    'PKL_abc.xml':  pklXml,
-    'CPL_def.xml':  cplXml,
-});
+const base = 'https://example.com/packages/my-imp/';
+const names = ['ASSETMAP.xml', 'VOLINDEX.xml', 'PKL_abc.xml', 'CPL_def.xml'];
 
-// Full parsed package
-console.log(result.package.compositionPlaylists);
+const xml = {};
+for (const name of names) {
+    xml[name] = await (await fetch(base + name)).text();
+}
+
+const result = await validatePackage(xml);
 
 // Pretty-print the validation report
-console.log(formatReport(result));
+console.log(await formatReport(result));
 
-// Check programmatically
-if (!result.validation.isCompliant) {
-    for (const err of result.validation.errors) {
-        console.error(err.code, err.message);
+// Check programmatically: critical findings first, then errors
+const { validation } = result;
+if (!validation.isCompliant) {
+    for (const issue of [...validation.critical, ...validation.errors]) {
+        console.error(issue.severity, issue.code, issue.message);
     }
 }
 ```
@@ -136,12 +148,24 @@ console.log(result.package.compositionPlaylists);
 // Pretty-print the validation report
 console.log(formatReport(result));
 
-// Check programmatically
-if (!result.validation.isCompliant) {
-    for (const err of result.validation.errors) {
-        console.error(err.code, err.message);
+// Check programmatically: critical findings first, then errors
+const { validation } = result;
+if (!validation.isCompliant) {
+    for (const issue of [...validation.critical, ...validation.errors]) {
+        console.error(issue.severity, issue.code, issue.message);
     }
 }
+```
+
+`validatePackage({ path })` hashes every file and blocks the event loop until it is done. In a server, use `validatePackageAsync`, which takes the same arguments and returns a Promise:
+
+```javascript
+import { validatePackageAsync } from '@imferno/node';
+
+const { validation } = await validatePackageAsync({ path: './my-imp' });
+
+// Accept a delivery only when it is fully validated and compliant
+const ok = validation.isFullyValidated && validation.isCompliant;
 ```
 
 #### Validate from strings

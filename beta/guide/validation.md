@@ -12,6 +12,8 @@ The verdict answers three questions:
 - **Playable?** Yes when there are no critical findings. A package can be playable and still not compliant.
 - **Fully validated?** No when part of the package could not be checked, so the other two answers cover only what was checked. The summary then reads `valid, not fully validated`.
 
+To accept a delivery, do not go by "compliant" alone: a package whose MXF files were not read can be compliant and not fully validated. Require both, as the [example below](#gate-a-delivery) does.
+
 Each finding has a severity:
 
 | Severity | What it means for a delivery | What to do |
@@ -82,7 +84,7 @@ Given one volume alone, imferno says once that the package spans more volumes th
 
 ## What is not checked
 
-- **The browser playground reads parts of the MXF files.** Given the package folder with its MXF files, it checks asset presence and size and the MXF header metadata, partitions, index tables and Random Index Pack, reading only those parts of each file (at most 64 MiB of a file). The scans of the essence item by item are left out for an MXF file over 64 MiB, and the report says so with an `IMFERNO:Mxf/EssenceChecksNotRun` notice. Hashes are verified only with "Verify hashes", which reads every file whole. Given XML files without an Asset Map, or a bundled sample, only the XML is checked and the report is not fully validated (`IMFERNO:Package/DiskChecksNotRun`).
+- **The browser playground reads parts of the MXF files.** Given the package folder with its MXF files, it checks asset presence and size and the MXF header metadata, partitions, index tables and Random Index Pack, reading only those parts of each file: at most 64 MiB per file, in at most 10 000 reads. For an MXF file larger than 64 MiB the item-by-item essence scans are left out, and the report says so with an `IMFERNO:Mxf/EssenceChecksNotRun` notice. These are read limits of the browser, not a limit on the size of MXF files: the command line tool reads every file in full. Hashes are verified only with "Verify hashes", which reads every file whole. Given XML files without an Asset Map, or a bundled sample, only the XML is checked and the report is not fully validated (`IMFERNO:Package/DiskChecksNotRun`).
 - **Without the package files the validation is partial.** Presence, size, hash and MXF header checks need the package files. When they do not run, the report carries an `IMFERNO:Package/DiskChecksNotRun` info notice that says why, and `isFullyValidated` is `false`. This happens for:
 
   - S3 input (`s3://`): only the XML is fetched, the MXF files are not downloaded.
@@ -143,6 +145,36 @@ use imferno_core::package::{validate_package, read_dir, ValidationOptions};
 
 let result = validate_package(read_dir("/path/to/your.imp")?, &ValidationOptions::default());
 println!("{}", result.validation.summary());
+```
+
+### Gate a delivery
+
+Fail when the package was not fully validated, then when it is not compliant. With the CLI:
+
+```sh
+imferno validate /path/to/your.imp --require-full-validation
+# exit 0: compliant and fully validated
+# exit 1: critical findings or errors
+# exit 4: no errors, but part of the package was not checked
+```
+
+Exit 2 and 3 are for a wrong invocation and an output that could not be written; see [Exit codes](/imferno/beta/reference/cli.md#exit-codes).
+
+With `@imferno/node`:
+
+```javascript
+import { validatePackageAsync } from '@imferno/node';
+
+const { validation } = await validatePackageAsync({ path: './my-imp' });
+
+if (!validation.isFullyValidated) {
+  // A finding in the report says which part was not checked.
+  throw new Error('package not fully validated');
+}
+if (!validation.isCompliant) {
+  const problems = [...validation.critical, ...validation.errors];
+  throw new Error(problems.map((i) => `${i.code}: ${i.message}`).join('\n'));
+}
 ```
 
 ## Rule codes

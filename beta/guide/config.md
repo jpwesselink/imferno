@@ -6,13 +6,17 @@ imferno validates with sensible defaults, but every rule can be tuned via a rule
 
 ## Available severities
 
-| Severity | Meaning |
+A severity in a rules config sets the severity of every finding the key
+selects. What each severity means for a delivery is described under
+[Validation](/imferno/beta/guide/validation.md).
+
+| Severity | What happens to the finding |
 | - | - |
-| `off` | Rule is disabled entirely |
-| `info` | Informational — logged but does not affect compliance |
-| `warn` | Spec deviation that may still work in practice |
-| `error` | Spec non-conformance |
-| `critical` | Package cannot be used |
+| `off` | Not reported. It moves to the report's `suppressed` list and does not count toward the verdict. |
+| `info` | Reported as `info`. It does not affect the verdict. |
+| `warn` | Reported as `warning`. It does not affect the verdict: the package can still be compliant and playable. |
+| `error` | Reported as `error`. The package is not compliant. |
+| `critical` | Reported as `critical`. The package is not compliant and not playable. |
 
 ## Rules config
 

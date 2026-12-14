@@ -32,16 +32,43 @@ const result2 = validatePackage({ uri: 's3://my-bucket/path/to/imp/' });
 // Full parsed package
 console.log(result.package.compositionPlaylists);
 
-// Validation results
-if (!result.validation.isCompliant) {
-  for (const err of result.validation.errors) {
-    console.error(err.code, err.message);
+// Validation results: critical findings first, then errors. Both make
+// isCompliant false; warnings and info do not.
+const { validation } = result;
+if (!validation.isCompliant) {
+  for (const issue of [...validation.critical, ...validation.errors]) {
+    console.error(issue.severity, issue.code, issue.message);
   }
 }
 
 // Pretty-print the validation report
 console.log(formatReport(result));
 ```
+
+### Deciding on a delivery
+
+`isCompliant` covers only what was checked. A package whose MXF files were
+not read (S3 input, XML in memory, `skipDiskChecks`) can be compliant and
+still not fully validated. To accept a delivery, check both, and
+`isFullyValidated` first:
+
+```javascript
+import { validatePackageAsync } from '@imferno/node';
+
+const { validation } = await validatePackageAsync({ path: './my-imp' });
+
+if (!validation.isFullyValidated) {
+  // A finding in the report says which part was not checked.
+  throw new Error('package not fully validated');
+}
+if (!validation.isCompliant) {
+  const problems = [...validation.critical, ...validation.errors];
+  throw new Error(problems.map((i) => `${i.code}: ${i.message}`).join('\n'));
+}
+```
+
+This is what the CLI's `--require-full-validation` does with its exit codes;
+see [Exit codes](/imferno/beta/reference/cli.md#exit-codes).
 
 From string content (no filesystem access):
 

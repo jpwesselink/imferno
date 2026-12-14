@@ -20,7 +20,7 @@ as covered. n/m\* counts those no software can check from the files.
 | --- | --- | --- | --- | --- |
 | IMF (ST 2067) |
 | [ST 2067-2 Core Constraints](/imferno/beta/reference/requirements/st2067-2) | [2013](/imferno/beta/reference/requirements/st2067-2#2013) | 69 + 12 partly / 87+ ST 2067-5:2013 42 / 64+ ST 377-4:2012 2 / 24+ ST 429-5:2009 11 / 42+ ST 2052-1:2010 5 / 15+ ST 436-1:2013 18 / 44 | 1 + 1 partly / 2 | 19 |
-| [2016](/imferno/beta/reference/requirements/st2067-2#2016) | 94 + 14 partly / 114+ ST 2067-5:2013 42 / 64+ ST 377-4:2012 2 / 24+ ST 429-5:2009 11 / 42+ IMSC1:1.0 27 / 86+ IMSC1:1.0 27 / 86+ ST 436-1:2013 18 / 44+ ST 429-8:2007 24 / 24 | 4 + 1 partly / 5 | 21 |
+| [2016](/imferno/beta/reference/requirements/st2067-2#2016) | 94 + 14 partly / 114+ ST 2067-5:2013 42 / 64+ ST 377-4:2012 2 / 24+ ST 429-5:2009 11 / 42+ IMSC1:1.0 27 / 86+ ST 436-1:2013 18 / 44+ ST 429-8:2007 24 / 24 | 4 + 1 partly / 5 | 21 |
 | [2020](/imferno/beta/reference/requirements/st2067-2#2020) | 93 + 15 partly / 112+ ST 2067-5:2020 45 / 68+ ST 377-4:2012 2 / 24+ ST 429-5:2017 9 / 33+ IMSC1:1.1 17 / 117+ ST 436-1:2013 18 / 44+ ST 429-8:2007 24 / 24 | 5 + 1 partly / 6 | 20 |
 | [ST 2067-3 Composition Playlist](/imferno/beta/reference/requirements/st2067-3) | [2013](/imferno/beta/reference/requirements/st2067-3#2013) | 38 + 7 partly / 49 | 0 / 1 | 21 |
 | [2016](/imferno/beta/reference/requirements/st2067-3#2016) | 40 + 7 partly / 50 | 0 / 1 | 21 |
@@ -278,16 +278,3 @@ cargo test                  # runs the tests the matrix names
 cargo test -p xtask         # fails if a test names a rule that does not
                             # exist, or a rule without a test is not listed
 ```
-
-## Test corpus
-
-Tests run against a vendored IMF corpus covering: Application #2,
-Application #2E (2020 and 2023 namespaces), Application #5 (ACES), IAB,
-ISXD, JPEG 2000 High Throughput, timed text, OPL, SCM and the MERIDIAN
-sample.
-
-The ST 2067-203 (S-ADM) and ST 2067-204 (ADM) Track File rules are also
-run against the Fraunhofer SMPTE working-group test corpus (10 MXF files,
-CC BY-NC-ND 4.0, not vendored). Fetch it with
-`scripts/fetch-fraunhofer-corpus.sh` and run the checks with
-`cargo run --example fraunhofer_corpus_check -- test-data/Fraunhofer-SMPTE-ST2067-203-204`.

@@ -1,5 +1,5 @@
 ---
-title: Getting Started
+title: Quick Start
 description: Parse and validate your first IMF package.
 ---
 

@@ -99,33 +99,7 @@ The standards imferno checks, the editions it knows and what it does not check a
 
 ## Why Rust?
 
-Four reasons Rust fits this particular problem.
-
-**Type safety.** IMF entities — CPL, AssetMap, PKL, sidecar maps — translate
-cleanly into Rust structs and enums. The compiler catches mismatches at
-build time: when a new spec year adds a field, every consumer site that
-needs to handle it stops compiling until you do. Renaming, refactoring, and
-extending the parser are operations the type system makes safe instead of
-operations a code review has to catch.
-
-**Easy bindings to other languages.** Rust's FFI story is unusually good.
-[napi-rs](https://napi.rs) wraps Rust functions as native Node.js modules
-with a single `#[napi]` attribute — that's how
-[`@imferno/node`](https://www.npmjs.com/package/@imferno/node) exists. The
-same pattern applies elsewhere: PyO3 for Python, jni-rs for Java/Kotlin,
-csbindgen for C#, UniFFI for Swift/Kotlin. When a user asks for "imferno in
-language X", the answer is a binding crate, not a rewrite.
-
-**Easy WASM.** `wasm32-unknown-unknown` is a first-class `rustc` target.
-[`wasm-bindgen`](https://wasm-bindgen.github.io/wasm-bindgen/) handles the JS
-interop. The same engine ships to browsers, Cloudflare Workers, Vercel
-Edge, Deno Deploy — anywhere a sandboxed JS runtime exists — distributed
-as [`@imferno/wasm`](https://www.npmjs.com/package/@imferno/wasm).
-
-**Cross-compiled binaries for every platform people actually use.**
-`cargo build --target …` (with [`cross`](https://github.com/cross-rs/cross)
-for the awkward triples) produces native binaries from a single CI matrix:
-Linux x64 / arm64, macOS x64 / arm64 (Intel + Apple Silicon), Windows x64
-/ arm64. No per-platform build farms, no Docker-in-Docker tricks, no
-cross-toolchain hand-rolling. The CLI ships as a single static binary on
-every one of them.
+The same Rust code is built as the CLI for Linux, macOS and Windows, as a
+native Node.js module with [napi-rs](https://napi.rs), and as WebAssembly
+with [`wasm-bindgen`](https://wasm-bindgen.github.io/wasm-bindgen/), so every
+runtime runs the same checks.

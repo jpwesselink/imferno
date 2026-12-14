@@ -55,7 +55,7 @@ export default function Homepage() {
           </a>
           <a className="feat-card" href={`${base}guide/config`}>
             <h3>Flexible strictness</h3>
-            <p>Over 650 validation rules across the SMPTE IMF standards, per edition. Tune each rule individually: set any code to <code className="icode">off</code>, <code className="icode">info</code>, <code className="icode">warn</code>, <code className="icode">error</code>, or <code className="icode">critical</code> to match your workflow.</p>
+            <p>Each rule can be set to <code className="icode">off</code>, <code className="icode">info</code>, <code className="icode">warn</code>, <code className="icode">error</code> or <code className="icode">critical</code>, for one edition or for all of them.</p>
           </a>
           <a className="feat-card" href={`${base}guide/quick-start`}>
             <h3>Rust, Node.js &amp; WASM</h3>

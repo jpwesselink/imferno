@@ -8,9 +8,9 @@ const impPath = resolve(__dirname, "../../test-data/HT/IMP");
 const report = validatePackage({ path: impPath }, {
   rules: {
     // Promote checksum mismatches to critical
-    [codes.ST2067_2_2020.ChecksumMismatch]: "critical",
+    [codes.ST2067_2.ChecksumMismatch]: "critical",
     // Suppress unreferenced asset warnings
-    [codes.Imferno.UnreferencedAsset]: "off",
+    [codes.IMFERNO.UnreferencedAsset]: "off",
   },
 });
 

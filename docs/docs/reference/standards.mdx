@@ -151,16 +151,3 @@ cargo test                  # runs the tests the matrix names
 cargo test -p xtask         # fails if a test names a rule that does not
                             # exist, or a rule without a test is not listed
 ```
-
-## Test corpus
-
-Tests run against a vendored IMF corpus covering: Application #2,
-Application #2E (2020 and 2023 namespaces), Application #5 (ACES), IAB,
-ISXD, JPEG 2000 High Throughput, timed text, OPL, SCM and the MERIDIAN
-sample.
-
-The ST 2067-203 (S-ADM) and ST 2067-204 (ADM) Track File rules are also
-run against the Fraunhofer SMPTE working-group test corpus (10 MXF files,
-CC BY-NC-ND 4.0, not vendored). Fetch it with
-`scripts/fetch-fraunhofer-corpus.sh` and run the checks with
-`cargo run --example fraunhofer_corpus_check -- test-data/Fraunhofer-SMPTE-ST2067-203-204`.

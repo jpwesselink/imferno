@@ -113,6 +113,10 @@
     {
       "label": "#294 docs/review-consistency",
       "path": "/pr-294/"
+    },
+    {
+      "label": "#295 docs/positioning",
+      "path": "/pr-295/"
     }
   ],
   "latest": "/v3.0.1/"

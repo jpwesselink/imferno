@@ -31,7 +31,7 @@ Checked against public sample packages, and against packages imferno builds with
 
 `cargo install imferno``imferno validate ./my-package`](/imferno/pr-292/reference/rust)[📦Node.jsNative bindings for server-side pipelines and automation.
 
-`npm install @imferno/node`](/imferno/pr-292/reference/node)[🌐WASMESM module powered by WebAssembly. Use it in any browser or bundler.
+`npm install @imferno/node`](/imferno/pr-292/reference/node)[🌐WASMESM module powered by WebAssembly, for the browser or a bundler. No filesystem access: you pass the package files in.
 
 `npm install @imferno/wasm`](/imferno/pr-292/reference/wasm)
 
@@ -65,9 +65,9 @@ Needs ASSETMAP.xml, the Packing List and the CPLs, with their original names; fo
 
 ## Standards coverage
 
-Requirements covered per standard and edition. The [standards pages](/imferno/pr-292/reference/standards) list what is and is not checked.
+Requirements covered per standard and edition. The [standards pages](/imferno/pr-292/reference/standards) list what is and is not checked. These numbers say how much of a standard imferno checks; they do not certify that a package complies with it.
 
-Per edition: shall and should requirements covered, of those that can be checked from the files. Partly means some of a requirement is checked; those are not counted as covered. A line starting with + is a standard that edition makes apply, with its own score; the edition counts it as one requirement.
+Per edition: shall and should requirements covered, of those that can be checked from the files. Partly means some of a requirement is checked; those are not counted as covered. A line starting with + is a standard that edition makes apply, with its own score; in the edition's own score, each requirement that makes it apply counts as one.
 
 -  Covered
 -  Partly covered
@@ -80,7 +80,7 @@ Per edition: shall and should requirements covered, of those that can be checked
 | --- | --- | --- | --- | --- | --- |
 | IMF (ST 2067) |
 | [ST 2067-2](/imferno/pr-292/reference/requirements/st2067-2) | Core Constraints | [2013](/imferno/pr-292/reference/requirements/st2067-2#2013) | 69 + 12 partly / 87+ ST 2067-5:2013 42 / 64+ ST 377-4:2012 2 / 24+ ST 429-5:2009 11 / 42+ ST 2052-1:2010 5 / 15+ ST 436-1:2013 18 / 44 | 1 + 1 partly / 2 | 19 |
-| [2016](/imferno/pr-292/reference/requirements/st2067-2#2016) | 94 + 14 partly / 114+ ST 2067-5:2013 42 / 64+ ST 377-4:2012 2 / 24+ ST 429-5:2009 11 / 42+ IMSC1:1.0 27 / 86+ IMSC1:1.0 27 / 86+ ST 436-1:2013 18 / 44+ ST 429-8:2007 24 / 24 | 4 + 1 partly / 5 | 21 |
+| [2016](/imferno/pr-292/reference/requirements/st2067-2#2016) | 94 + 14 partly / 114+ ST 2067-5:2013 42 / 64+ ST 377-4:2012 2 / 24+ ST 429-5:2009 11 / 42+ IMSC1:1.0 27 / 86+ ST 436-1:2013 18 / 44+ ST 429-8:2007 24 / 24 | 4 + 1 partly / 5 | 21 |
 | [2020](/imferno/pr-292/reference/requirements/st2067-2#2020) | 93 + 15 partly / 112+ ST 2067-5:2020 45 / 68+ ST 377-4:2012 2 / 24+ ST 429-5:2017 9 / 33+ IMSC1:1.1 17 / 117+ ST 436-1:2013 18 / 44+ ST 429-8:2007 24 / 24 | 5 + 1 partly / 6 | 20 |
 | [ST 2067-3](/imferno/pr-292/reference/requirements/st2067-3) | Composition Playlist | [2013](/imferno/pr-292/reference/requirements/st2067-3#2013) | 38 + 7 partly / 49 | 0 / 1 | 21 |
 | [2016](/imferno/pr-292/reference/requirements/st2067-3#2016) | 40 + 7 partly / 50 | 0 / 1 | 21 |

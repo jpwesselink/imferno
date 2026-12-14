@@ -10,6 +10,14 @@ npm install @imferno/wasm
 
 ESM module powered by WebAssembly. Use it in any browser or bundler. All functions are **async**.
 
+`@imferno/wasm` has no filesystem access. You read the package's XML files
+yourself (from a server, a file input, storage) and pass their text in.
+Given only the XML, it checks the XML. To check the MXF Track Files too, also
+pass each file of the package as `{ size, read(offset, length) }`, a file
+it can read by random access (see [With the package files](#with-the-package-files)).
+The playground on this site does that: you pick or drop the package folder,
+the browser gives the page access to its files, and a worker passes them in.
+
 ***
 
 ## `validatePackage`
@@ -31,15 +39,36 @@ const result = await validatePackage({
 // Full parsed package
 console.log(result.package.compositionPlaylists);
 
-// Validation results
-if (!result.validation.isCompliant) {
-  for (const err of result.validation.errors) {
-    console.error(err.code, err.message);
+// Validation results: critical findings first, then errors. Both make
+// isCompliant false; warnings and info do not.
+const { validation } = result;
+if (!validation.isCompliant) {
+  for (const issue of [...validation.critical, ...validation.errors]) {
+    console.error(issue.severity, issue.code, issue.message);
   }
 }
 
 // Pretty-print the validation report
 console.log(await formatReport(result));
+```
+
+### Deciding on a delivery
+
+`isCompliant` covers only what was checked. Given XML only, the MXF Track
+Files are not read, so `isFullyValidated` is `false` even for a compliant
+package. To accept a delivery, check both, and `isFullyValidated` first:
+
+```typescript
+const { validation } = result;
+
+if (!validation.isFullyValidated) {
+  // A finding in the report says which part was not checked.
+  throw new Error('package not fully validated');
+}
+if (!validation.isCompliant) {
+  const problems = [...validation.critical, ...validation.errors];
+  throw new Error(problems.map((i) => `${i.code}: ${i.message}`).join('\n'));
+}
 ```
 
 Without `files`, only the XML is checked: the MXF Track Files are not read,
@@ -65,10 +94,55 @@ build) rejects `files`.
 const result = await validatePackage(xml, files, { skipHashes: true });
 ```
 
+In a browser, `read` must be synchronous, so run it in a module worker,
+where `FileReaderSync` is available. The page lets the user pick the
+package folder and hands the `File` objects to the worker:
+
+```typescript
+// page
+const input = document.querySelector<HTMLInputElement>('input[type=file][webkitdirectory]')!;
+const worker = new Worker(new URL('./validate-worker.ts', import.meta.url), { type: 'module' });
+
+input.addEventListener('change', async () => {
+  const picked = [...input.files!];
+  // Keys are paths below the picked folder: "MyPackage/ASSETMAP.xml"
+  const files = Object.fromEntries(picked.map((f) => [f.webkitRelativePath, f]));
+  const xml = Object.fromEntries(
+    await Promise.all(
+      picked
+        .filter((f) => f.name.toLowerCase().endsWith('.xml'))
+        .map(async (f) => [f.webkitRelativePath, await f.text()]),
+    ),
+  );
+  worker.postMessage({ xml, files });
+});
+worker.onmessage = (e) => console.log(e.data.validation);
+```
+
+```typescript
+// validate-worker.ts
+import { validatePackage, type PackageFile } from '@imferno/wasm';
+
+self.onmessage = async (e: MessageEvent<{ xml: Record<string, string>; files: Record<string, File> }>) => {
+  const reader = new FileReaderSync();
+  const files: Record<string, PackageFile> = {};
+  for (const [path, file] of Object.entries(e.data.files)) {
+    files[path] = {
+      size: file.size,
+      read: (offset, length) =>
+        new Uint8Array(reader.readAsArrayBuffer(file.slice(offset, offset + length))),
+    };
+  }
+  self.postMessage(await validatePackage(e.data.xml, files, { skipHashes: true }));
+};
+```
+
+Without `skipHashes`, every file is read whole to verify its hash.
+
 ### Options
 
 ```typescript
-const result = await validatePackage(files, null, {
+const result = await validatePackage(xml, null, {
   coreSpec: 'v2020',
   app2eSpec: 'v2023',
   rules: {
@@ -185,7 +259,7 @@ Pretty-print a `ValidationResult` as a human-readable string. Same output as `im
 ```typescript
 import { validatePackage, formatReport } from '@imferno/wasm';
 
-const result = await validatePackage(files);
+const result = await validatePackage(xml);
 console.log(await formatReport(result));
 ```
 

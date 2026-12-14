@@ -290,6 +290,19 @@ The exit code is the same in every output format (`summary`, `markdown`,
 | `3` | The output could not be written (for example stdout is on a full disk), or the report could not be serialised |
 | `4` | Validation incomplete, only with `--require-full-validation`: no errors or critical issues, but the package was not fully validated (`is_fully_validated` is false, for example an ST 2067-203 S-ADM Extension Sequence imferno does not validate, the package files were not read (S3 input, `--skip-disk-checks`), or one document was validated on its own (`PackageChecksNotRun`); turning the notice `off` does not change this). Also given when the package, or one of its documents, could not be parsed and the rules turned that finding (`ParseError`, `PklParseError`) below error: the report says `is_fully_validated: false`. Errors and critical issues take precedence (`1`); `--exit-zero` forces `0` |
 
+In CI, gate a delivery on full validation and keep the report:
+
+```bash
+status=0
+imferno validate ./my-imp --require-full-validation --format sarif > imferno.sarif || status=$?
+case $status in
+  0) echo "compliant and fully validated" ;;
+  1) echo "not compliant: critical findings or errors"; exit 1 ;;
+  4) echo "no errors, but part of the package was not checked"; exit 1 ;;
+  *) echo "imferno could not run (invalid arguments or output error)"; exit 1 ;;
+esac
+```
+
 A reader that stops early is not an output error: in
 `imferno validate ./my-imp -f json | head -1`, once `head` closes the pipe
 imferno stops writing and exits quietly (nothing on stderr) with the code

@@ -6,12 +6,12 @@
 <script src="/imferno/pr-292/version-switcher.js" defer><link rel="alternate" type="text/markdown" href="/imferno/pr-292/guide/index.md"><link rel="describedby" href="/imferno/pr-292/llms.txt">
   <script>{;const saved = localStorage.getItem('rspress-theme-appearance');const preferDark = window.matchMedia('(prefers-color-scheme: dark)').matches;const defaultTheme = 'auto';const theme = saved === 'light' || saved === 'dark' || saved === 'auto' ? saved : defaultTheme;const isDark = theme === 'auto' ? preferDark : theme === 'dark';document.documentElement.classList.toggle('dark', isDark);document.documentElement.classList.toggle('rp-dark', isDark);document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';}</script>
 <link href="/imferno/pr-292/static/css/styles.3bf2378b43.css" rel="stylesheet">
-<link rel="preload" href="/imferno/pr-292/static/js/async/route-f507d3f43b22.7300e36121.js" as="script">
+<link rel="preload" href="/imferno/pr-292/static/js/async/route-f507d3f43b22.46273aed01.js" as="script">
 <script defer src="/imferno/pr-292/static/js/styles.2e73e24aad.js"></script>
 <script defer src="/imferno/pr-292/static/js/lib-react.0783d5eefa.js"></script>
 <script defer src="/imferno/pr-292/static/js/lib-router.1ff47ac47a.js"></script>
 <script defer src="/imferno/pr-292/static/js/w.f9bc705a15.js"></script>
-<script defer src="/imferno/pr-292/static/js/index.2a95c5b9e2.js"></script>
+<script defer src="/imferno/pr-292/static/js/index.b1178afead.js"></script>
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="generator" content="Rspress v2.2.0">
 <link rel="sitemap" type="application/xml" href="/imferno/pr-292/sitemap.xml">
@@ -59,9 +59,9 @@
 </li>
 </ul>
 <h2 class="rp-toc-include" id="ecosystem"><a href="#ecosystem" class="rp-header-anchor rp-link" aria-hidden="true" tabindex="-1">#</a>Ecosystem</h2>
-<p>The parsing engine is written once, in Rust (<code>imferno-core</code>), and exposed
-through every runtime that actually ships in production media stacks. Pick
-the package that matches <em>where your code runs</em>, not how it&#x27;s distributed.</p>
+<p>The engine is written once, in Rust (<code>imferno-core</code>), and the same engine
+runs as a command-line tool, a Rust library, a Node.js module and a
+WebAssembly module. Pick the package that matches where your code runs.</p>
 <h3 class="rp-toc-include" id="rust"><a href="#rust" class="rp-header-anchor rp-link" aria-hidden="true" tabindex="-1">#</a>Rust</h3>
 <p>The source of truth. Use these directly when your application is itself in
 Rust, or when you want to embed validation in another native tool.</p>
@@ -69,11 +69,11 @@ Rust, or when you want to embed validation in another native tool.</p>
 <h3 class="rp-toc-include" id="nodejs"><a href="#nodejs" class="rp-header-anchor rp-link" aria-hidden="true" tabindex="-1">#</a>Node.js</h3>
 <p>For server-side validation pipelines, ingest gates, CI hooks, and CLI use.
 NAPI gives you native speed without a child-process boundary.</p>
-<div class="rp-table-scroll-container rp-scrollbar"><table><thead><tr><th>Package</th><th>When to reach for it</th></tr></thead><tbody><tr><td><a href="https://www.npmjs.com/package/imferno" target="_blank" rel="noopener noreferrer" class="rp-link"><code>imferno</code></a> (npm)</td><td>Drop-in CLI: <code>npm install -g imferno</code> ships prebuilt binaries for Linux/macOS/Windows on x64 + arm64. Perfect for CI and shell scripts that don&#x27;t want a Rust toolchain.</td></tr><tr><td><a href="https://www.npmjs.com/package/@imferno/node" target="_blank" rel="noopener noreferrer" class="rp-link"><code>@imferno/node</code></a></td><td>Native NAPI bindings - call <code>validatePackage</code> (a directory, a URI or XML in memory) or <code>validateDocument</code> (one document) from JS/TS in-process. Filesystem access, hash verification, S3 input (with the <code>aws-s3</code> build). The fastest way to validate from a Node server.</td></tr></tbody></table></div>
+<div class="rp-table-scroll-container rp-scrollbar"><table><thead><tr><th>Package</th><th>When to reach for it</th></tr></thead><tbody><tr><td><a href="https://www.npmjs.com/package/imferno" target="_blank" rel="noopener noreferrer" class="rp-link"><code>imferno</code></a> (npm)</td><td>The CLI with prebuilt binaries for Linux, macOS and Windows on x64 and arm64. <code>npx imferno validate ./my-package</code> runs it without an install step; <code>npm install -g imferno</code> installs it. For CI and shell scripts without a Rust toolchain.</td></tr><tr><td><a href="https://www.npmjs.com/package/@imferno/node" target="_blank" rel="noopener noreferrer" class="rp-link"><code>@imferno/node</code></a></td><td>Native NAPI bindings - call <code>validatePackage</code> (a directory, a URI or XML in memory) or <code>validateDocument</code> (one document) from JS/TS in-process. Filesystem access, hash verification, S3 input (with the <code>aws-s3</code> build). The fastest way to validate from a Node server.</td></tr></tbody></table></div>
 <h3 class="rp-toc-include" id="browser--webassembly"><a href="#browser--webassembly" class="rp-header-anchor rp-link" aria-hidden="true" tabindex="-1">#</a>Browser / WebAssembly</h3>
 <p>Anywhere JS runs and you can&#x27;t load a native binary — browsers, edge runtimes,
 bundlers, sandboxed serverless platforms.</p>
-<div class="rp-table-scroll-container rp-scrollbar"><table><thead><tr><th>Package</th><th>When to reach for it</th></tr></thead><tbody><tr><td><a href="https://www.npmjs.com/package/@imferno/wasm" target="_blank" rel="noopener noreferrer" class="rp-link"><code>@imferno/wasm</code></a></td><td>Pure-WASM build of the same engine. Pass XML strings in, get a validation report out. No filesystem access (it&#x27;s a sandboxed runtime), so callers fetch the manifest XMLs themselves and hand them to <code>validatePackage({})</code>, or one document to <code>validateDocument(xml)</code>.</td></tr></tbody></table></div>
+<div class="rp-table-scroll-container rp-scrollbar"><table><thead><tr><th>Package</th><th>When to reach for it</th></tr></thead><tbody><tr><td><a href="https://www.npmjs.com/package/@imferno/wasm" target="_blank" rel="noopener noreferrer" class="rp-link"><code>@imferno/wasm</code></a></td><td>WebAssembly build of the same engine. It has no filesystem access: callers fetch the XML files themselves and hand them to <code>validatePackage(xml)</code>, or one document to <code>validateDocument(xml)</code>. To check the MXF Track Files too, they also pass each file of the package for random access (<code>{ size, read(offset, length) }</code>). The playground on this site does that with the package folder you pick in the browser.</td></tr></tbody></table></div>
 <h3 class="rp-toc-include" id="schemas-runtime-agnostic"><a href="#schemas-runtime-agnostic" class="rp-header-anchor rp-link" aria-hidden="true" tabindex="-1">#</a>Schemas (runtime-agnostic)</h3>
 <div class="rp-table-scroll-container rp-scrollbar"><table><thead><tr><th>Package</th><th>When to reach for it</th></tr></thead><tbody><tr><td><a href="https://www.npmjs.com/package/@imferno/schema" target="_blank" rel="noopener noreferrer" class="rp-link"><code>@imferno/schema</code></a></td><td>JSON Schema definitions for every type the engine emits — <code>ValidationReport</code>, <code>Imferno</code>, CPL, AssetMap, PKL, etc. Use to type-check imferno&#x27;s output in any language with a JSON Schema validator.</td></tr></tbody></table></div>
 <h3 class="rp-toc-include" id="how-they-relate"><a href="#how-they-relate" class="rp-header-anchor rp-link" aria-hidden="true" tabindex="-1">#</a>How they relate</h3>

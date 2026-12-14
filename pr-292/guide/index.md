@@ -34,9 +34,9 @@ IMF and DCP (Digital Cinema Package) are separate SMPTE families: DCP is for dis
 
 ## Ecosystem
 
-The parsing engine is written once, in Rust (`imferno-core`), and exposed
-through every runtime that actually ships in production media stacks. Pick
-the package that matches _where your code runs_, not how it's distributed.
+The engine is written once, in Rust (`imferno-core`), and the same engine
+runs as a command-line tool, a Rust library, a Node.js module and a
+WebAssembly module. Pick the package that matches where your code runs.
 
 ### Rust
 
@@ -55,7 +55,7 @@ NAPI gives you native speed without a child-process boundary.
 
 | Package | When to reach for it |
 | - | - |
-| [`imferno`](https://www.npmjs.com/package/imferno) (npm) | Drop-in CLI: `npm install -g imferno` ships prebuilt binaries for Linux/macOS/Windows on x64 + arm64. Perfect for CI and shell scripts that don't want a Rust toolchain. |
+| [`imferno`](https://www.npmjs.com/package/imferno) (npm) | The CLI with prebuilt binaries for Linux, macOS and Windows on x64 and arm64. `npx imferno validate ./my-package` runs it without an install step; `npm install -g imferno` installs it. For CI and shell scripts without a Rust toolchain. |
 | [`@imferno/node`](https://www.npmjs.com/package/@imferno/node) | Native NAPI bindings - call `validatePackage` (a directory, a URI or XML in memory) or `validateDocument` (one document) from JS/TS in-process. Filesystem access, hash verification, S3 input (with the `aws-s3` build). The fastest way to validate from a Node server. |
 
 ### Browser / WebAssembly
@@ -65,7 +65,7 @@ bundlers, sandboxed serverless platforms.
 
 | Package | When to reach for it |
 | - | - |
-| [`@imferno/wasm`](https://www.npmjs.com/package/@imferno/wasm) | Pure-WASM build of the same engine. Pass XML strings in, get a validation report out. No filesystem access (it's a sandboxed runtime), so callers fetch the manifest XMLs themselves and hand them to `validatePackage({})`, or one document to `validateDocument(xml)`. |
+| [`@imferno/wasm`](https://www.npmjs.com/package/@imferno/wasm) | WebAssembly build of the same engine. It has no filesystem access: callers fetch the XML files themselves and hand them to `validatePackage(xml)`, or one document to `validateDocument(xml)`. To check the MXF Track Files too, they also pass each file of the package for random access (`{ size, read(offset, length) }`). The playground on this site does that with the package folder you pick in the browser. |
 
 ### Schemas (runtime-agnostic)
 

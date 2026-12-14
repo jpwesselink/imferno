@@ -53,7 +53,7 @@ Built in your browser from a recipe: valid packages, and packages with one fault
 
 ## Check your own package
 
-Checks the package in your browser; nothing is uploaded. Of each MXF file it reads only the parts the checks need (partitions, header metadata, index tables, Random Index Pack, JPEG 2000 frame headers), at most 64 MiB in 10 000 reads. Checks past that, and the essence scans of a file over 64 MiB, are left to the [command line tool](/imferno/pr-292/reference/cli); the report says when.
+Checks the package in your browser; nothing is uploaded. Of each MXF file it reads only the parts the checks need (partitions, header metadata, index tables, Random Index Pack, JPEG 2000 frame headers), at most 64 MiB per file, in at most 10 000 reads. For an MXF file larger than 64 MiB the item-by-item essence scans are left out. These are read limits of the browser, not a limit on file size: checks past them are left to the [command line tool](/imferno/pr-292/reference/cli); the report says when.
 
 Choose package folderor drop the folder here
 

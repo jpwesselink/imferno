@@ -6,12 +6,12 @@
 <script src="/imferno/pr-292/version-switcher.js" defer><link rel="alternate" type="text/markdown" href="/imferno/pr-292/reference/wasm.md"><link rel="describedby" href="/imferno/pr-292/llms.txt">
   <script>{;const saved = localStorage.getItem('rspress-theme-appearance');const preferDark = window.matchMedia('(prefers-color-scheme: dark)').matches;const defaultTheme = 'auto';const theme = saved === 'light' || saved === 'dark' || saved === 'auto' ? saved : defaultTheme;const isDark = theme === 'auto' ? preferDark : theme === 'dark';document.documentElement.classList.toggle('dark', isDark);document.documentElement.classList.toggle('rp-dark', isDark);document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';}</script>
 <link href="/imferno/pr-292/static/css/styles.3bf2378b43.css" rel="stylesheet">
-<link rel="preload" href="/imferno/pr-292/static/js/async/route-a8123da3e1d1.e0ba08f537.js" as="script">
+<link rel="preload" href="/imferno/pr-292/static/js/async/route-a8123da3e1d1.c441750191.js" as="script">
 <script defer src="/imferno/pr-292/static/js/styles.2e73e24aad.js"></script>
 <script defer src="/imferno/pr-292/static/js/lib-react.0783d5eefa.js"></script>
 <script defer src="/imferno/pr-292/static/js/lib-router.1ff47ac47a.js"></script>
 <script defer src="/imferno/pr-292/static/js/w.f9bc705a15.js"></script>
-<script defer src="/imferno/pr-292/static/js/index.b1178afead.js"></script>
+<script defer src="/imferno/pr-292/static/js/index.0f44a4e19c.js"></script>
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="generator" content="Rspress v2.2.0">
 <link rel="sitemap" type="application/xml" href="/imferno/pr-292/sitemap.xml">
@@ -82,7 +82,7 @@ validates a package folder. <code>read</code> is synchronous and returns a
 <code>Uint8Array</code>; in a browser worker, <code>FileReaderSync</code> over <code>file.slice()</code>.
 Asset presence and size and the MXF checks run, reading only the
 partitions, header metadata, index tables and Random Index Pack of each MXF
-file (at most 64 MiB of a file); the hashes too, unless <code>skipHashes</code>. The
+file (at most 64 MiB per file, in at most 10 000 reads; for an MXF file larger than 64 MiB the item-by-item essence scans are left out); the hashes too, unless <code>skipHashes</code>. The
 result then also has <code>reads</code> (what was read of each file), <code>mxf</code> (the
 outline of each MXF Track File the checks read) and <code>mxfErrors</code>. File names
 are paths relative to one folder (<code>MyPackage/ASSETMAP.xml</code>), the same in

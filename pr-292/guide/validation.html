@@ -6,12 +6,12 @@
 <script src="/imferno/pr-292/version-switcher.js" defer><link rel="alternate" type="text/markdown" href="/imferno/pr-292/guide/validation.md"><link rel="describedby" href="/imferno/pr-292/llms.txt">
   <script>{;const saved = localStorage.getItem('rspress-theme-appearance');const preferDark = window.matchMedia('(prefers-color-scheme: dark)').matches;const defaultTheme = 'auto';const theme = saved === 'light' || saved === 'dark' || saved === 'auto' ? saved : defaultTheme;const isDark = theme === 'auto' ? preferDark : theme === 'dark';document.documentElement.classList.toggle('dark', isDark);document.documentElement.classList.toggle('rp-dark', isDark);document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';}</script>
 <link href="/imferno/pr-292/static/css/styles.3bf2378b43.css" rel="stylesheet">
-<link rel="preload" href="/imferno/pr-292/static/js/async/route-085c624368b3.2fcb9ac015.js" as="script">
+<link rel="preload" href="/imferno/pr-292/static/js/async/route-085c624368b3.6910b2e930.js" as="script">
 <script defer src="/imferno/pr-292/static/js/styles.2e73e24aad.js"></script>
 <script defer src="/imferno/pr-292/static/js/lib-react.0783d5eefa.js"></script>
 <script defer src="/imferno/pr-292/static/js/lib-router.1ff47ac47a.js"></script>
 <script defer src="/imferno/pr-292/static/js/w.f9bc705a15.js"></script>
-<script defer src="/imferno/pr-292/static/js/index.b1178afead.js"></script>
+<script defer src="/imferno/pr-292/static/js/index.0f44a4e19c.js"></script>
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="generator" content="Rspress v2.2.0">
 <link rel="sitemap" type="application/xml" href="/imferno/pr-292/sitemap.xml">
@@ -68,7 +68,7 @@
 <h2 class="rp-toc-include" id="what-is-not-checked"><a href="#what-is-not-checked" class="rp-header-anchor rp-link" aria-hidden="true" tabindex="-1">#</a>What is not checked</h2>
 <ul>
 <li>
-<p><strong>The browser playground reads parts of the MXF files.</strong> Given the package folder with its MXF files, it checks asset presence and size and the MXF header metadata, partitions, index tables and Random Index Pack, reading only those parts of each file (at most 64 MiB of a file). The scans of the essence item by item are left out for an MXF file over 64 MiB, and the report says so with an <code>IMFERNO:Mxf/EssenceChecksNotRun</code> notice. Hashes are verified only with &quot;Verify hashes&quot;, which reads every file whole. Given XML files without an Asset Map, or a bundled sample, only the XML is checked and the report is not fully validated (<code>IMFERNO:Package/DiskChecksNotRun</code>).</p>
+<p><strong>The browser playground reads parts of the MXF files.</strong> Given the package folder with its MXF files, it checks asset presence and size and the MXF header metadata, partitions, index tables and Random Index Pack, reading only those parts of each file: at most 64 MiB per file, in at most 10 000 reads. For an MXF file larger than 64 MiB the item-by-item essence scans are left out, and the report says so with an <code>IMFERNO:Mxf/EssenceChecksNotRun</code> notice. These are read limits of the browser, not a limit on the size of MXF files: the command line tool reads every file in full. Hashes are verified only with &quot;Verify hashes&quot;, which reads every file whole. Given XML files without an Asset Map, or a bundled sample, only the XML is checked and the report is not fully validated (<code>IMFERNO:Package/DiskChecksNotRun</code>).</p>
 </li>
 <li>
 <p><strong>Without the package files the validation is partial.</strong> Presence, size, hash and MXF header checks need the package files. When they do not run, the report carries an <code>IMFERNO:Package/DiskChecksNotRun</code> info notice that says why, and <code>isFullyValidated</code> is <code>false</code>. This happens for:</p>

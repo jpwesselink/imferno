@@ -83,7 +83,7 @@ validates a package folder. `read` is synchronous and returns a
 `Uint8Array`; in a browser worker, `FileReaderSync` over `file.slice()`.
 Asset presence and size and the MXF checks run, reading only the
 partitions, header metadata, index tables and Random Index Pack of each MXF
-file (at most 64 MiB of a file); the hashes too, unless `skipHashes`. The
+file (at most 64 MiB per file, in at most 10 000 reads; for an MXF file larger than 64 MiB the item-by-item essence scans are left out); the hashes too, unless `skipHashes`. The
 result then also has `reads` (what was read of each file), `mxf` (the
 outline of each MXF Track File the checks read) and `mxfErrors`. File names
 are paths relative to one folder (`MyPackage/ASSETMAP.xml`), the same in

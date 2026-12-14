@@ -3,6 +3,8 @@ title: Introduction
 description: What imferno is, what IMF is, and why this exists.
 ---
 
+import { Ecosystem } from '../components/Ecosystem';
+
 **imferno** is a Rust library for working with IMF (Interoperable Master Format) packages. It parses, validates and inspects IMPs (IMF packages).
 
 ## What is IMF?
@@ -76,25 +78,7 @@ bundlers, sandboxed serverless platforms.
 
 ### How they relate
 
-```
-                     ┌──────────────────┐
-                     │   imferno-core   │   Rust crate — engine
-                     │   (parser +      │   (parses XML, validates,
-                     │    validators)   │    storage trait)
-                     └────────┬─────────┘
-                              │ used directly from Rust, or through:
-            ┌─────────────────┼─────────────────┐
-            ▼                 ▼                 ▼
-       imferno CLI       @imferno/node      @imferno/wasm
-       (cargo install     (NAPI bindings,    (WASM bindings,
-        or npm install     in-process JS)     browser/edge)
-        for binaries)
-```
-
-Rust code calls `imferno-core` itself; the other three are built from it.
-
-`@imferno/schema` describes the JSON these all emit, so consumers can
-validate `imferno`'s output without depending on any of them.
+<Ecosystem />
 
 ## Standards coverage
 

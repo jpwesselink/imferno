@@ -11,7 +11,7 @@
 - [Configuration](/imferno/beta/guide/config.md): Configure validation rules, severity overrides, and spec selection.
 - [Examples](/imferno/beta/guide/examples.md): Working examples showing how to use imferno in your projects.
 - [Introduction](/imferno/beta/guide/index.md): What imferno is, what IMF is, and why this exists.
-- [IMF Packages](/imferno/beta/guide/packages.md): Understanding the structure of an IMP directory.
+- [IMF Packages](/imferno/beta/guide/packages.md): How an IMP is laid out on a volume.
 - [Privacy](/imferno/beta/guide/privacy.md): What this site and the playground do and don't collect.
 - [Quick Start](/imferno/beta/guide/quick-start.md): Parse and validate your first IMF package.
 - [Security](/imferno/beta/guide/security.md): How imferno contains an untrusted package, and the risk that remains.

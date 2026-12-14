@@ -2,11 +2,12 @@
 
 # IMF Packages
 
-An IMF Package (IMP) is a directory. Everything in it is described by the ASSETMAP.
+An IMF Package (IMP) is a Packing List and the assets it lists. It is delivered on a volume, usually a folder. The ASSETMAP and VOLINDEX describe the volume, and a volume can hold more than one IMP.
 
 ```
 my-title.imp/
 ├── ASSETMAP.xml
+├── VOLINDEX.xml
 ├── PKL_<uuid>.xml
 ├── CPL_<uuid>.xml        # one or more
 └── <uuid>.mxf            # track files (video, audio, subs, etc.)
@@ -14,7 +15,7 @@ my-title.imp/
 
 ## ASSETMAP
 
-The entry point, defined by ST 429-9. Lists every asset in the package with its UUID and relative path. imferno reads this first to build the file index.
+The entry point, defined by ST 429-9. Lists every asset on the volume with its UUID and relative path. imferno reads this first to build the file index.
 
 ```xml
 <AssetMap xmlns="http://www.smpte-ra.org/schemas/429-9/2007/AM">

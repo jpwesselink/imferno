@@ -35,10 +35,15 @@ const HASH_CONCURRENCY: usize = 8;
 // Version
 // =============================================================================
 
-/// Returns the imferno library version string.
+/// The version of this package. The publish workflow passes the npm version
+/// in `IMFERNO_VERSION` at build time, because it differs from the crate
+/// version (beta builds, for one). A local build reports the crate version.
 #[napi(js_name = "getVersion")]
 pub fn get_version() -> String {
-    env!("CARGO_PKG_VERSION").to_string()
+    option_env!("IMFERNO_VERSION")
+        .filter(|v| !v.is_empty())
+        .unwrap_or(env!("CARGO_PKG_VERSION"))
+        .to_string()
 }
 
 // =============================================================================

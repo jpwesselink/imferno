@@ -103,6 +103,10 @@ jobs:
         env:
           USE_CROSS: ${{ matrix.use-cross }}
           TARGET: ${{ matrix.target }}
+          # getVersion() reports this instead of the crate version. cross runs
+          # the build in a container, so pass the variable through to it.
+          IMFERNO_VERSION: ${{ needs.resolve-version.outputs.version }}
+          CROSS_BUILD_ENV_PASSTHROUGH: IMFERNO_VERSION
         run: |
           # Prebuilt @imferno/node binaries include the aws-s3 feature so
           # validatePackage({ uri }) accepts s3:// URIs out of the box.

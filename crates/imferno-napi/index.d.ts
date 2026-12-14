@@ -118,7 +118,11 @@ export interface SarifLog {
  */
 export declare function formatReport(report: ValidationResult): string
 
-/** Returns the imferno library version string. */
+/**
+ * The version of this package. The publish workflow passes the npm version
+ * in `IMFERNO_VERSION` at build time, because it differs from the crate
+ * version (beta builds, for one). A local build reports the crate version.
+ */
 export declare function getVersion(): string
 
 /**

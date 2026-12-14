@@ -79,6 +79,9 @@ jobs:
 
       - name: Build WASM package
         working-directory: crates/imferno-wasm
+        env:
+          # getVersion() reports this instead of the crate version.
+          IMFERNO_VERSION: ${{ needs.resolve-version.outputs.version }}
         run: |
           chmod +x build.sh
           ./build.sh

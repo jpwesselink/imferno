@@ -1,4 +1,4 @@
-format = 8
+format = 9
 name = "image-scale-structure"
 case = "mutations/st2067-101-2014/image-scale-structure"
 seed = 12

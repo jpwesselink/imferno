@@ -1,4 +1,4 @@
-format = 8
+format = 9
 name = "non-header-first-partition"
 case = "mutations/st377-1-2011/non-header-first-partition"
 seed = 5

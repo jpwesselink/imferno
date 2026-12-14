@@ -1,4 +1,4 @@
-format = 8
+format = 9
 name = "line-height-normal"
 case = "mutations/imsc1-1-0/line-height-normal"
 seed = 2

@@ -1,4 +1,4 @@
-format = 8
+format = 9
 name = "region-extent"
 case = "mutations/imsc1-1-1/region-extent"
 seed = 5

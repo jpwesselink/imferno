@@ -1,4 +1,4 @@
-format = 8
+format = 9
 name = "stereoscopic-track-file-in-monoscopic-resource"
 case = "mutations/st2067-2-2020/stereoscopic-track-file-in-monoscopic-resource"
 seed = 5

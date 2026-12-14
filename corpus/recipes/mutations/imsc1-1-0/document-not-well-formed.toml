@@ -1,4 +1,4 @@
-format = 8
+format = 9
 name = "document-not-well-formed"
 case = "mutations/imsc1-1-0/document-not-well-formed"
 seed = 2

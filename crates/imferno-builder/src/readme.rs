@@ -646,10 +646,6 @@ pub fn readme(r: &Recipe, case: &Case) -> String {
         ));
     }
     t.push_str(&format!("- Rebuild: `cargo xtask build-case {name}`\n\n"));
-    t.push_str(
-        "This file is listed in the Packing List and the Asset Map as an asset of type \
-         text/markdown.\n\n",
-    );
     t.push_str("## Source and license\n\n");
     match r.case.as_deref().filter(|c| *c == name.as_str()) {
         Some(path) => t.push_str(&format!(

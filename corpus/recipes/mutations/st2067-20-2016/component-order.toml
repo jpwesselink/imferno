@@ -1,4 +1,4 @@
-format = 8
+format = 9
 name = "component-order"
 case = "mutations/st2067-20-2016/component-order"
 seed = 2

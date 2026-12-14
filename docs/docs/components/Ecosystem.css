@@ -22,12 +22,33 @@
   text-decoration: none;
   transition: border-color 0.15s;
   min-width: 0;
+  position: relative;
+}
+
+.eco p {
+  margin: 0;
 }
 
 .eco-box:hover,
-.eco-box:focus-visible {
+.eco-box:focus-within {
   border-color: var(--eco-accent);
+}
+
+/* The package name is the link; stretch it over the whole box. */
+.eco-name a {
+  color: inherit;
   text-decoration: none;
+}
+
+.eco-name a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.eco-name a:focus-visible {
+  outline: none;
 }
 
 .eco-core {
@@ -63,10 +84,12 @@
 }
 
 .eco-install {
-  margin-top: auto;
+  margin-top: auto !important;
   padding-top: 0.35rem;
+}
+
+.eco-install code {
   font-size: 0.78rem;
-  background: none;
   color: var(--eco-text);
   overflow-wrap: anywhere;
 }

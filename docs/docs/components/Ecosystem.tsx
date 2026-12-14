@@ -3,7 +3,8 @@ import './Ecosystem.css';
 
 // How the packages relate: one Rust engine, three ways to run it, and one
 // schema for what they all emit. Boxes are HTML so the text stays readable
-// at any width; the connector is an SVG that stretches with the row.
+// at any width, and only the package name is a link, so the page's Markdown
+// copy reads as separate lines. The link's ::after covers the whole box.
 
 interface Target {
   name: string;
@@ -40,14 +41,18 @@ const targets: Target[] = [
 export function Ecosystem() {
   return (
     <figure className="eco" aria-label="How the imferno packages relate">
-      <a className="eco-box eco-core" href={`${base}reference/rust`}>
-        <span className="eco-kind">Rust crate · the engine</span>
-        <span className="eco-name">imferno-core</span>
-        <span className="eco-what">
+      <div className="eco-box eco-core">
+        <p className="eco-kind">Rust crate · the engine</p>
+        <p className="eco-name">
+          <a href={`${base}reference/rust`}>imferno-core</a>
+        </p>
+        <p className="eco-what">
           Parses, validates and reports. Rust code calls it directly.
-        </span>
-        <code className="eco-install">cargo add imferno-core</code>
-      </a>
+        </p>
+        <p className="eco-install">
+          <code>cargo add imferno-core</code>
+        </p>
+      </div>
 
       <div className="eco-stem" aria-hidden="true">
         <span>built from the same code</span>
@@ -63,21 +68,25 @@ export function Ecosystem() {
 
       <div className="eco-row">
         {targets.map((t) => (
-          <a key={t.name} className="eco-box" href={`${base}${t.href}`}>
-            <span className="eco-kind">{t.kind}</span>
-            <span className="eco-name">{t.name}</span>
-            <span className="eco-what">{t.what}</span>
-            <code className="eco-install">{t.install}</code>
-          </a>
+          <div key={t.name} className="eco-box">
+            <p className="eco-kind">{t.kind}</p>
+            <p className="eco-name">
+              <a href={`${base}${t.href}`}>{t.name}</a>
+            </p>
+            <p className="eco-what">{t.what}</p>
+            <p className="eco-install">
+              <code>{t.install}</code>
+            </p>
+          </div>
         ))}
       </div>
 
       <div className="eco-schema">
-        <span className="eco-name">@imferno/schema</span>
-        <span className="eco-what">
+        <p className="eco-name">@imferno/schema</p>
+        <p className="eco-what">
           JSON Schema for the reports all of them emit, so you can check
           imferno&apos;s output without depending on any of them.
-        </span>
+        </p>
       </div>
     </figure>
   );

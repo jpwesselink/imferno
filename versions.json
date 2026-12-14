@@ -109,6 +109,10 @@
     {
       "label": "#289 chore/third-party-notices",
       "path": "/pr-289/"
+    },
+    {
+      "label": "#292 docs/cleanup",
+      "path": "/pr-292/"
     }
   ],
   "latest": "/v3.0.1/"

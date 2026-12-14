@@ -14,21 +14,26 @@ const report = validatePackage({ path: impPath }, {
   },
 });
 
-console.log("Compliant:", report.validation.isCompliant);
-console.log("Errors:", report.validation.errors.length);
-console.log("Warnings:", report.validation.warnings.length);
-console.log("Info:", report.validation.info.length);
+const { validation } = report;
+console.log("Compliant:", validation.isCompliant);
+console.log("Fully validated:", validation.isFullyValidated);
+console.log("Critical:", validation.critical.length);
+console.log("Errors:", validation.errors.length);
+console.log("Warnings:", validation.warnings.length);
+console.log("Info:", validation.info.length);
 
-if (report.validation.errors.length > 0) {
-  console.log("\nErrors:");
-  for (const issue of report.validation.errors) {
-    console.log(`  ${issue.code}: ${issue.message}`);
+// Critical findings first, then errors
+const problems = [...validation.critical, ...validation.errors];
+if (problems.length > 0) {
+  console.log("\nCritical findings and errors:");
+  for (const issue of problems) {
+    console.log(`  ${issue.severity} ${issue.code}: ${issue.message}`);
   }
 }
 
-if (report.validation.warnings.length > 0) {
+if (validation.warnings.length > 0) {
   console.log("\nWarnings:");
-  for (const issue of report.validation.warnings) {
+  for (const issue of validation.warnings) {
     console.log(`  ${issue.code}: ${issue.message}`);
   }
 }
@@ -36,4 +41,5 @@ if (report.validation.warnings.length > 0) {
 console.log("\nFormatted report:");
 console.log(formatReport(report));
 
-process.exit(report.validation.isCompliant ? 0 : 1);
+// Compliant covers only what was checked, so require both.
+process.exit(validation.isFullyValidated && validation.isCompliant ? 0 : 1);

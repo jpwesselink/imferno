@@ -109,6 +109,10 @@
     {
       "label": "#289 chore/third-party-notices",
       "path": "/pr-289/"
+    },
+    {
+      "label": "#294 docs/review-consistency",
+      "path": "/pr-294/"
     }
   ],
   "latest": "/v3.0.1/"

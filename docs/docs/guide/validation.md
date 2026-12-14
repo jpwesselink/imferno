@@ -15,6 +15,8 @@ The verdict answers three questions:
 - **Playable?** Yes when there are no critical findings. A package can be playable and still not compliant.
 - **Fully validated?** No when part of the package could not be checked, so the other two answers cover only what was checked. The summary then reads `valid, not fully validated`.
 
+To accept a delivery, do not go by "compliant" alone: a package whose MXF files were not read can be compliant and not fully validated. Require both, as the [example below](#gate-a-delivery) does.
+
 Each finding has a severity:
 
 | Severity | What it means for a delivery | What to do |
@@ -145,6 +147,36 @@ use imferno_core::package::{validate_package, read_dir, ValidationOptions};
 
 let result = validate_package(read_dir("/path/to/your.imp")?, &ValidationOptions::default());
 println!("{}", result.validation.summary());
+```
+
+### Gate a delivery
+
+Fail when the package was not fully validated, then when it is not compliant. With the CLI:
+
+```sh
+imferno validate /path/to/your.imp --require-full-validation
+# exit 0: compliant and fully validated
+# exit 1: critical findings or errors
+# exit 4: no errors, but part of the package was not checked
+```
+
+Exit 2 and 3 are for a wrong invocation and an output that could not be written; see [Exit codes](/reference/cli#exit-codes).
+
+With `@imferno/node`:
+
+```javascript
+import { validatePackageAsync } from '@imferno/node';
+
+const { validation } = await validatePackageAsync({ path: './my-imp' });
+
+if (!validation.isFullyValidated) {
+  // A finding in the report says which part was not checked.
+  throw new Error('package not fully validated');
+}
+if (!validation.isCompliant) {
+  const problems = [...validation.critical, ...validation.errors];
+  throw new Error(problems.map((i) => `${i.code}: ${i.message}`).join('\n'));
+}
 ```
 
 ## Rule codes

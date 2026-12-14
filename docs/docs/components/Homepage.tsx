@@ -95,7 +95,7 @@ export default function Homepage() {
           </a>
           <a className="get-started-card" href={`${base}reference/wasm`}>
             <div className="gs-header"><span className="gs-icon">🌐</span><span className="gs-label">WASM</span></div>
-            <p className="gs-desc">ESM module powered by WebAssembly. Use it in any browser or bundler.</p>
+            <p className="gs-desc">ESM module powered by WebAssembly, for the browser or a bundler. No filesystem access: you pass the package files in.</p>
             <div className="codeblock">
               <code>npm install @imferno/wasm</code>
             </div>
@@ -114,12 +114,14 @@ export default function Homepage() {
         <p className="section-subtitle">
           Requirements covered per standard and edition. The{' '}
           <a href={`${base}reference/standards`}>standards pages</a> list what is and is not checked.
+          These numbers say how much of a standard imferno checks; they do not certify that a
+          package complies with it.
         </p>
         <p className="std-legend">
           Per edition: shall and should requirements covered, of those that can be checked from
           the files. Partly means some of a requirement is checked; those are not counted as
           covered. A line starting with + is a standard that edition makes apply, with its own
-          score; the edition counts it as one requirement.
+          score; in the edition's own score, each requirement that makes it apply counts as one.
         </p>
         <CoverageLegend />
         <p className="std-legend cov-footnote">

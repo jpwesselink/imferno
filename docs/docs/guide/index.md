@@ -7,12 +7,13 @@ description: What imferno is, what IMF is, and why this exists.
 
 ## What is IMF?
 
-IMF (Interoperable Master Format) is a family of SMPTE standards, ST 2067, for the interchange of finished audiovisual masters. An IMP (Interoperable Master Package) is a directory containing:
+IMF (Interoperable Master Format) is a family of SMPTE standards, ST 2067, for the interchange of finished audiovisual masters. An IMP (Interoperable Master Package) is a Packing List and the assets it lists. It is delivered on a volume, usually a folder, which can hold more than one IMP:
 
-- **ASSETMAP.xml** — the Asset Map (ST 429-9): every asset's UUID and path
-- **PKL** (Packing List) — the hash, size and type of every asset
-- **CPL** (Composition Playlist) — timeline describing how track files compose a finished piece
-- **MXF track files** — the actual essence: video, audio, subtitles
+- **ASSETMAP.xml** and **VOLINDEX.xml** (ST 429-9): the volume's index. The Asset Map gives every asset's UUID and path.
+- **PKL** (Packing List): the hash, size and type of every asset in the IMP.
+- **CPL** (Composition Playlist, ST 2067-3): the timeline of one version, saying which parts of which track files play when.
+- **MXF track files**: the essence. Picture, audio and timed text (IMSC), and also immersive audio (IAB) and data (ISXD). The Application, such as ST 2067-21 (Application #2E), sets which codecs and parameters are allowed.
+- Optional: an **OPL** (Output Profile List, ST 2067-100), which describes how to make an output from a CPL, and **sidecar assets** listed in a Sidecar Composition Map (ST 2067-9).
 
 IMF and DCP (Digital Cinema Package) are separate SMPTE families: DCP is for distribution to cinemas, IMF for the interchange of masters. IMF reuses some D-Cinema standards, such as the ST 429-9 Asset Map. One IMF package can carry several versions of a title (languages, territories, edits) as separate CPLs that share track files, and a supplemental package can add a version without repeating the essence.
 

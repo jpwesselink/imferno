@@ -109,6 +109,10 @@
     {
       "label": "#289 chore/third-party-notices",
       "path": "/pr-289/"
+    },
+    {
+      "label": "#296 docs/imf-intro",
+      "path": "/pr-296/"
     }
   ],
   "latest": "/v3.0.1/"

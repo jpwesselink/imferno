@@ -109,10 +109,6 @@
     {
       "label": "#289 chore/third-party-notices",
       "path": "/pr-289/"
-    },
-    {
-      "label": "#298 fix/get-version-npm",
-      "path": "/pr-298/"
     }
   ],
   "latest": "/v3.0.1/"

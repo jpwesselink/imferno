@@ -113,6 +113,10 @@
     {
       "label": "#297 docs/ecosystem-diagram",
       "path": "/pr-297/"
+    },
+    {
+      "label": "#298 fix/get-version-npm",
+      "path": "/pr-298/"
     }
   ],
   "latest": "/v3.0.1/"

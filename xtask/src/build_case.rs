@@ -631,6 +631,7 @@ fn usage() {
         "usage: cargo xtask build-case <case name | preset | path/to/case.toml> [--seed N] [--out DIR] [--validate]
        cargo xtask build-case --all [--out DIR] [--validate]
        cargo xtask build-case --list [--format json]
+       cargo xtask build-case --check [--out DIR]
        cargo xtask build-case --write-recipes
        cargo xtask build-case --fuzz-seeds [--out DIR]
 
@@ -644,7 +645,9 @@ every case; building one case replaces <out>/<case name>/. build-case only
 does either in test-data/generated or in a folder it made (it marks one
 with a .imferno-generated file); an empty or missing folder is fine. It
 never writes into /, your home folder or a folder with a .git.
-Fuzz seeds go to <out>/<target>/ (default out: fuzz/corpus)."
+Fuzz seeds go to <out>/<target>/ (default out: fuzz/corpus).
+--check compares the packages already in <out> with corpus/recipes/bytes.tsv
+and lists those built by an older builder; it writes nothing."
     );
 }
 
@@ -656,11 +659,13 @@ pub fn run(args: impl Iterator<Item = String>) {
     let mut fuzz = false;
     let mut json = false;
     let mut format = false;
+    let mut check = false;
     let mut args = args.peekable();
     while let Some(a) = args.next() {
         match a.as_str() {
             "--all" => all = true,
             "--list" => list = true,
+            "--check" => check = true,
             "--format" => match {
                 format = true;
                 args.next()
@@ -711,6 +716,15 @@ pub fn run(args: impl Iterator<Item = String>) {
             println!("{text}");
         } else {
             print!("{}", list_text(list_width()));
+        }
+        return;
+    }
+    if check {
+        let out = out.unwrap_or_else(default_out);
+        let report = check_built(&recipes_dir(), &out);
+        print!("{}", report.text(&out));
+        if !report.stale.is_empty() {
+            std::process::exit(1);
         }
         return;
     }
@@ -1039,7 +1053,6 @@ pub fn bytes_tsv(rows: &[(String, String, String)]) -> String {
 }
 
 /// The builder format and the rows of a `bytes.tsv`.
-#[cfg(test)]
 pub fn parse_bytes_tsv(
     text: &str,
 ) -> (
@@ -1059,6 +1072,89 @@ pub fn parse_bytes_tsv(
         }
     }
     (format, rows)
+}
+
+/// What `--check` found: cases whose package on disk matches `bytes.tsv`,
+/// cases whose package differs (built by an older builder, or edited), and
+/// cases with no package on disk.
+#[derive(Debug, Default)]
+pub struct CheckReport {
+    pub current: Vec<String>,
+    pub stale: Vec<String>,
+    pub missing: Vec<String>,
+}
+
+impl CheckReport {
+    pub fn text(&self, out: &Path) -> String {
+        let mut t = format!(
+            "{} up to date, {} out of date, {} not built, in {}\n",
+            self.current.len(),
+            self.stale.len(),
+            self.missing.len(),
+            out.display()
+        );
+        if !self.stale.is_empty() {
+            t.push_str("\nOut of date (built by an older builder, or changed since):\n");
+            for name in &self.stale {
+                t.push_str(&format!("  {name}\n"));
+            }
+            t.push_str("\nRebuild them with: cargo xtask build-case --all\n");
+        }
+        t
+    }
+}
+
+/// Every file under `dir`, named by its path relative to `dir` with `/`
+/// between parts, as the builder names them. Hidden files (such as
+/// `.DS_Store`) are skipped; the builder writes none.
+fn files_on_disk(dir: &Path) -> std::io::Result<Vec<PackageFile>> {
+    fn walk(root: &Path, dir: &Path, files: &mut Vec<PackageFile>) -> std::io::Result<()> {
+        for entry in std::fs::read_dir(dir)? {
+            let entry = entry?;
+            let path = entry.path();
+            if entry.file_name().to_string_lossy().starts_with('.') {
+                continue;
+            }
+            if entry.file_type()?.is_dir() {
+                walk(root, &path, files)?;
+            } else {
+                let rel = path.strip_prefix(root).expect("under root");
+                let name: Vec<String> = rel
+                    .components()
+                    .map(|c| c.as_os_str().to_string_lossy().into_owned())
+                    .collect();
+                files.push((name.join("/"), std::fs::read(&path)?));
+            }
+        }
+        Ok(())
+    }
+    let mut files = Vec::new();
+    walk(dir, dir, &mut files)?;
+    Ok(files)
+}
+
+/// Compare each package under `out` with the tree SHA-256 that `bytes.tsv`
+/// under `recipes` records for its case.
+pub fn check_built(recipes: &Path, out: &Path) -> CheckReport {
+    let path = bytes_path(recipes);
+    let text =
+        std::fs::read_to_string(&path).unwrap_or_else(|e| fail(format!("{}: {e}", path.display())));
+    let (_, rows) = parse_bytes_tsv(&text);
+    let mut report = CheckReport::default();
+    for (name, (_, tree)) in rows {
+        let dir = out.join(&name);
+        if !dir.is_dir() {
+            report.missing.push(name);
+            continue;
+        }
+        let files = files_on_disk(&dir).unwrap_or_else(|e| fail(format!("{}: {e}", dir.display())));
+        if tree_sha256(&files) == tree {
+            report.current.push(name);
+        } else {
+            report.stale.push(name);
+        }
+    }
+    report
 }
 
 /// Write `bytes.tsv` under `dir` for every committed recipe there.
@@ -1481,6 +1577,57 @@ mod tests {
             a,
             tree_sha256(&[("a".into(), b"2".to_vec()), ("b".into(), b"1".to_vec())])
         );
+    }
+
+    /// `--check` sees a package that matches `bytes.tsv`, one that differs
+    /// (here: one byte changed, as an older builder would leave it), one in
+    /// a volume folder, and one that was never built.
+    #[test]
+    fn check_finds_out_of_date_packages() {
+        let recipes = tempfile::tempdir().unwrap();
+        let out = tempfile::tempdir().unwrap();
+        let write = |name: &str, files: &[(&str, &[u8])]| -> String {
+            let mut owned = Vec::new();
+            for (f, bytes) in files {
+                let path = out.path().join(name).join(f);
+                std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+                std::fs::write(&path, bytes).unwrap();
+                owned.push((f.to_string(), bytes.to_vec()));
+            }
+            tree_sha256(&owned)
+        };
+        let good = write("presets/good", &[("CPL.xml", b"cpl"), ("PKL.xml", b"pkl")]);
+        let old = write("presets/old", &[("CPL.xml", b"cpl")]);
+        std::fs::write(
+            out.path().join("presets/old/CPL.xml"),
+            b"cpl from an older builder",
+        )
+        .unwrap();
+        let vol = write(
+            "volumes/two",
+            &[("vol1/ASSETMAP.xml", b"a"), ("vol2/ASSETMAP.xml", b"b")],
+        );
+        // Finder litter is not part of a package.
+        std::fs::write(out.path().join("presets/good/.DS_Store"), b"x").unwrap();
+        let rows = vec![
+            ("presets/good".to_string(), "h".to_string(), good),
+            ("presets/old".to_string(), "h".to_string(), old),
+            (
+                "presets/unbuilt".to_string(),
+                "h".to_string(),
+                "0".repeat(64),
+            ),
+            ("volumes/two".to_string(), "h".to_string(), vol),
+        ];
+        std::fs::write(bytes_path(recipes.path()), bytes_tsv(&rows)).unwrap();
+
+        let report = check_built(recipes.path(), out.path());
+        assert_eq!(report.current, ["presets/good", "volumes/two"]);
+        assert_eq!(report.stale, ["presets/old"]);
+        assert_eq!(report.missing, ["presets/unbuilt"]);
+        assert!(report
+            .text(out.path())
+            .contains("cargo xtask build-case --all"));
     }
 
     /// `--write-recipes` gives exactly the committed files.

@@ -16,7 +16,9 @@ export function formatReport(report: any): string;
 export function formatRulesConfig(rules: any): string;
 
 /**
- * Get library version
+ * The version of this package. The publish workflow passes the npm version
+ * in `IMFERNO_VERSION` at build time, because it differs from the crate
+ * version (beta builds, for one). A local build reports the crate version.
  */
 export function getVersion(): string;
 

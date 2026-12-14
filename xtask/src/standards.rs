@@ -866,14 +866,19 @@ struct Brought {
     counts: Counts,
 }
 
+/// One line per standard: two requirements can make the same edition
+/// apply (ST 2067-2:2016 §5.4.2 cites IMSC 1.0 for the document and for
+/// the namespace designator), and its score is the same for both.
 fn incorporated(spec: Spec, edition: &str) -> Vec<Brought> {
+    let mut seen = std::collections::BTreeSet::new();
     reqs(spec, edition)
         .iter()
         .filter(|r| r.strength.is_shall())
         .filter_map(|r| {
             let inc = r.inc?;
-            Some(Brought {
-                doc: inc.label(),
+            let doc = inc.label();
+            seen.insert(doc.clone()).then(|| Brought {
+                doc,
                 clause: r.clause,
                 counts: brought_counts(&inc),
             })
@@ -1471,6 +1476,32 @@ mod tests {
         for r in table() {
             let not_checked = r["status"] == "Not checked";
             assert_eq!(r["block"] == NOT_CHECKED_BLOCK, not_checked, "{}", r["doc"]);
+        }
+    }
+
+    /// A standard an edition makes apply is listed once under it, also
+    /// when two of its requirements cite it.
+    #[test]
+    fn incorporated_standards_are_listed_once() {
+        for r in table() {
+            for e in r["coverage"].as_array().into_iter().flatten() {
+                let docs: Vec<&str> = e["incorporated"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|i| i["doc"].as_str().unwrap())
+                    .collect();
+                let mut unique = docs.clone();
+                unique.sort_unstable();
+                unique.dedup();
+                assert_eq!(
+                    docs.len(),
+                    unique.len(),
+                    "{} {}: {docs:?}",
+                    r["doc"],
+                    e["edition"]
+                );
+            }
         }
     }
 

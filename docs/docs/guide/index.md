@@ -34,9 +34,9 @@ IMF and DCP (Digital Cinema Package) are separate SMPTE families: DCP is for dis
 
 ## Ecosystem
 
-The parsing engine is written once, in Rust (`imferno-core`), and exposed
-through every runtime that actually ships in production media stacks. Pick
-the package that matches *where your code runs*, not how it's distributed.
+The engine is written once, in Rust (`imferno-core`), and the same engine
+runs as a command-line tool, a Rust library, a Node.js module and a
+WebAssembly module. Pick the package that matches where your code runs.
 
 ### Rust
 
@@ -55,7 +55,7 @@ NAPI gives you native speed without a child-process boundary.
 
 | Package | When to reach for it |
 |---|---|
-| [`imferno`](https://www.npmjs.com/package/imferno) (npm) | Drop-in CLI: `npm install -g imferno` ships prebuilt binaries for Linux/macOS/Windows on x64 + arm64. Perfect for CI and shell scripts that don't want a Rust toolchain. |
+| [`imferno`](https://www.npmjs.com/package/imferno) (npm) | The CLI with prebuilt binaries for Linux, macOS and Windows on x64 and arm64. `npx imferno validate ./my-package` runs it without an install step; `npm install -g imferno` installs it. For CI and shell scripts without a Rust toolchain. |
 | [`@imferno/node`](https://www.npmjs.com/package/@imferno/node) | Native NAPI bindings - call `validatePackage` (a directory, a URI or XML in memory) or `validateDocument` (one document) from JS/TS in-process. Filesystem access, hash verification, S3 input (with the `aws-s3` build). The fastest way to validate from a Node server. |
 
 ### Browser / WebAssembly
@@ -65,7 +65,7 @@ bundlers, sandboxed serverless platforms.
 
 | Package | When to reach for it |
 |---|---|
-| [`@imferno/wasm`](https://www.npmjs.com/package/@imferno/wasm) | Pure-WASM build of the same engine. Pass XML strings in, get a validation report out. No filesystem access (it's a sandboxed runtime), so callers fetch the manifest XMLs themselves and hand them to `validatePackage({})`, or one document to `validateDocument(xml)`. |
+| [`@imferno/wasm`](https://www.npmjs.com/package/@imferno/wasm) | WebAssembly build of the same engine. It has no filesystem access: callers fetch the XML files themselves and hand them to `validatePackage(xml)`, or one document to `validateDocument(xml)`. To check the MXF Track Files too, they also pass each file of the package for random access (`{ size, read(offset, length) }`). The playground on this site does that with the package folder you pick in the browser. |
 
 ### Schemas (runtime-agnostic)
 
@@ -99,33 +99,7 @@ The standards imferno checks, the editions it knows and what it does not check a
 
 ## Why Rust?
 
-Four reasons Rust fits this particular problem.
-
-**Type safety.** IMF entities — CPL, AssetMap, PKL, sidecar maps — translate
-cleanly into Rust structs and enums. The compiler catches mismatches at
-build time: when a new spec year adds a field, every consumer site that
-needs to handle it stops compiling until you do. Renaming, refactoring, and
-extending the parser are operations the type system makes safe instead of
-operations a code review has to catch.
-
-**Easy bindings to other languages.** Rust's FFI story is unusually good.
-[napi-rs](https://napi.rs) wraps Rust functions as native Node.js modules
-with a single `#[napi]` attribute — that's how
-[`@imferno/node`](https://www.npmjs.com/package/@imferno/node) exists. The
-same pattern applies elsewhere: PyO3 for Python, jni-rs for Java/Kotlin,
-csbindgen for C#, UniFFI for Swift/Kotlin. When a user asks for "imferno in
-language X", the answer is a binding crate, not a rewrite.
-
-**Easy WASM.** `wasm32-unknown-unknown` is a first-class `rustc` target.
-[`wasm-bindgen`](https://wasm-bindgen.github.io/wasm-bindgen/) handles the JS
-interop. The same engine ships to browsers, Cloudflare Workers, Vercel
-Edge, Deno Deploy — anywhere a sandboxed JS runtime exists — distributed
-as [`@imferno/wasm`](https://www.npmjs.com/package/@imferno/wasm).
-
-**Cross-compiled binaries for every platform people actually use.**
-`cargo build --target …` (with [`cross`](https://github.com/cross-rs/cross)
-for the awkward triples) produces native binaries from a single CI matrix:
-Linux x64 / arm64, macOS x64 / arm64 (Intel + Apple Silicon), Windows x64
-/ arm64. No per-platform build farms, no Docker-in-Docker tricks, no
-cross-toolchain hand-rolling. The CLI ships as a single static binary on
-every one of them.
+The same Rust code is built as the CLI for Linux, macOS and Windows, as a
+native Node.js module with [napi-rs](https://napi.rs), and as WebAssembly
+with [`wasm-bindgen`](https://wasm-bindgen.github.io/wasm-bindgen/), so every
+runtime runs the same checks.

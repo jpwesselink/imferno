@@ -26,7 +26,7 @@ const result = validatePackage({ path: impPath }, {
     // Promote checksum mismatches to critical
     [codes.ST2067_2.ChecksumMismatch]: "critical",
     // Suppress unreferenced asset warnings
-    [codes.Imferno.UnreferencedAsset]: "off",
+    [codes.IMFERNO.UnreferencedAsset]: "off",
   },
 });
 

@@ -1797,23 +1797,27 @@ for Rust and JavaScript.
 
 Parse, validate, and inspect IMF packages with native Node.js bindings and a WebAssembly target for the browser.
 
-[### IMF core + applications
+[### Broad standards coverage
 
-Parse AssetMaps, PKLs, and CPLs per SMPTE ST 2067-2, ST 2067-3, and Application profiles including ST 2067-21 and ST 2067-201 (through the 2026 IAB revision).
+Checks Asset Maps, Packing Lists, CPLs and MXF Track Files against SMPTE ST 2067 and the standards it cites, edition by edition. The table below shows what is checked.
 
-](/imferno/beta/reference/standards)[### Flexible strictness
+](/imferno/beta/reference/standards)[### Built for integration
 
-Each rule can be set to `off`, `info`, `warn`, `error` or `critical`, for one edition or for all of them.
+One Rust engine, used as a Rust crate, a command-line tool, a Node.js module or a WebAssembly module.
 
-](/imferno/beta/guide/config)[### Rust, Node.js & WASM
+](/imferno/beta/guide/quick-start)[### Instantly accessible
 
-Use the native Rust library or CLI directly, `@imferno/node` bindings for server-side pipelines, or the WebAssembly build for the browser.
+`npx imferno validate ./my-package` runs it without installing anything.
 
-](/imferno/beta/guide/quick-start)[### Tested on real packages
+](/imferno/beta/reference/cli)[### Verifiable correctness
 
-Checked against public sample packages, and against packages imferno builds with one known fault each.
+Each rule names the edition and clause it checks. Tests build packages with one known fault each and confirm the rule reports it, and the same recipe always gives the same package.
 
-](/imferno/beta/guide/testing)
+](/imferno/beta/guide/testing)[### Privacy by design
+
+Validation runs on your own machine. In the browser, the package is read locally and nothing is uploaded.
+
+](/imferno/beta/guide/privacy)
 
 [$npxNo global install needed. Run the latest version directly.
 

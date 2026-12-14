@@ -48,22 +48,26 @@ export default function Homepage() {
 
       {/* Feature cards */}
       <section className="section">
-        <div className="card-grid four">
+        <div className="card-grid five">
           <a className="feat-card" href={`${base}reference/standards`}>
-            <h3>IMF core + applications</h3>
-            <p>Parse AssetMaps, PKLs, and CPLs per SMPTE ST 2067-2, ST 2067-3, and Application profiles including ST 2067-21 and ST 2067-201 (through the 2026 IAB revision).</p>
-          </a>
-          <a className="feat-card" href={`${base}guide/config`}>
-            <h3>Flexible strictness</h3>
-            <p>Each rule can be set to <code className="icode">off</code>, <code className="icode">info</code>, <code className="icode">warn</code>, <code className="icode">error</code> or <code className="icode">critical</code>, for one edition or for all of them.</p>
+            <h3>Broad standards coverage</h3>
+            <p>Checks Asset Maps, Packing Lists, CPLs and MXF Track Files against SMPTE ST 2067 and the standards it cites, edition by edition. The table below shows what is checked.</p>
           </a>
           <a className="feat-card" href={`${base}guide/quick-start`}>
-            <h3>Rust, Node.js &amp; WASM</h3>
-            <p>Use the native Rust library or CLI directly, <code className="icode">@imferno/node</code> bindings for server-side pipelines, or the WebAssembly build for the browser.</p>
+            <h3>Built for integration</h3>
+            <p>One Rust engine, used as a Rust crate, a command-line tool, a Node.js module or a WebAssembly module.</p>
+          </a>
+          <a className="feat-card" href={`${base}reference/cli`}>
+            <h3>Instantly accessible</h3>
+            <p><code className="icode">npx imferno validate ./my-package</code> runs it without installing anything.</p>
           </a>
           <a className="feat-card" href={`${base}guide/testing`}>
-            <h3>Tested on real packages</h3>
-            <p>Checked against public sample packages, and against packages imferno builds with one known fault each.</p>
+            <h3>Verifiable correctness</h3>
+            <p>Each rule names the edition and clause it checks. Tests build packages with one known fault each and confirm the rule reports it, and the same recipe always gives the same package.</p>
+          </a>
+          <a className="feat-card" href={`${base}guide/privacy`}>
+            <h3>Privacy by design</h3>
+            <p>Validation runs on your own machine. In the browser, the package is read locally and nothing is uploaded.</p>
           </a>
         </div>
       </section>

@@ -23,7 +23,12 @@ by the recipe hash in its README and CPL Annotation.
 cargo xtask build-case <case name>      # one package; the last part of the name is enough when unique
 cargo xtask build-case --all            # every package
 cargo xtask build-case --list           # list the cases
+cargo xtask build-case --check          # which packages on disk an older builder made
 ```
+
+Packages on disk are not rebuilt when the builder changes. One built by an
+older builder can give findings the current one would not, so run `--check`
+(or rebuild with `--all`) before you trust a package in `test-data/generated`.
 
 Packages are written to `test-data/generated/<case name>/`. Each has a
 `README.md`, listed in its Packing List, that says what the package is, what

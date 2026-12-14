@@ -76,25 +76,45 @@ bundlers, sandboxed serverless platforms.
 
 ### How they relate
 
-```
-                     ┌──────────────────┐
-                     │   imferno-core   │   Rust crate — engine
-                     │   (parser +      │   (parses XML, validates,
-                     │    validators)   │    storage trait)
-                     └────────┬─────────┘
-                              │ used directly from Rust, or through:
-            ┌─────────────────┼─────────────────┐
-            ▼                 ▼                 ▼
-       imferno CLI       @imferno/node      @imferno/wasm
-       (cargo install     (NAPI bindings,    (WASM bindings,
-        or npm install     in-process JS)     browser/edge)
-        for binaries)
-```
+Rust crate · the engine
 
-Rust code calls `imferno-core` itself; the other three are built from it.
+[imferno-core](/imferno/pr-298/reference/rust)
 
-`@imferno/schema` describes the JSON these all emit, so consumers can
-validate `imferno`'s output without depending on any of them.
+Parses, validates and reports. Rust code calls it directly.
+
+`cargo add imferno-core`
+
+built from the same code
+
+CLI
+
+[imferno](/imferno/pr-298/reference/cli)
+
+Prebuilt binaries for Linux, macOS and Windows.
+
+`npx imferno validate ./pkg`
+
+Node.js
+
+[@imferno/node](/imferno/pr-298/reference/node)
+
+Native bindings (NAPI), in-process, with filesystem and S3.
+
+`npm install @imferno/node`
+
+WebAssembly
+
+[@imferno/wasm](/imferno/pr-298/reference/wasm)
+
+Browser, edge and bundlers. You pass the files in.
+
+`npm install @imferno/wasm`
+
+@imferno/schema
+
+JSON Schema for the reports all of them emit, so you can check imferno's output without depending on any of them.
+
+
 
 ## Standards coverage
 

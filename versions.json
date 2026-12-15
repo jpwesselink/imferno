@@ -109,10 +109,6 @@
     {
       "label": "#289 chore/third-party-notices",
       "path": "/pr-289/"
-    },
-    {
-      "label": "#300 chore/regxmllib-0.2.0",
-      "path": "/pr-300/"
     }
   ],
   "latest": "/v3.0.1/"

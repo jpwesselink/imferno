@@ -1077,6 +1077,7 @@ fn track_change(role: &str, field: &str, value: &str) -> Said {
                 v.trim_start_matches("urn:smpte:ul:")
             ),
             "remove_set" => format!("the {v} set is removed"),
+            "copy_set" => format!("a copy of {} is added, with its own InstanceID", set_words(v)),
             "timed_text_resource" => {
                 let (what, rest) = v.split_once(' ').unwrap_or((v, ""));
                 let (name, ty) = match rest.split_once(" as ") {

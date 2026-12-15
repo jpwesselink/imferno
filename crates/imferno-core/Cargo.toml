@@ -71,14 +71,14 @@ serde-sarif = "0.8"
 # MXF essence-header parsing: pure-Rust port of the SMPTE-reference
 # regxmllib. Drives the MXF checks under `crate::mxf`, natively and in the
 # browser (which reads the parts of each MXF file the checks need).
-smpte-mxf = { version = "0.2" }
-smpte-klv = { version = "0.2" }
-smpte-types = { version = "0.2" }
+smpte-mxf = { version = "0.2.1" }
+smpte-klv = { version = "0.2.1" }
+smpte-types = { version = "0.2.1" }
 # Full MXF header metadata parsing (Preface, MaterialPackage,
 # AudioChannelLabelSubDescriptor, ...) converted to RegXML so the audio
 # MCA / IMSC profile / IAB params rules apply against typed metadata.
-regxml = { version = "0.2" }
-regxml-dict = { version = "0.2" }
+regxml = { version = "0.2.1" }
+regxml-dict = { version = "0.2.1" }
 
 # Opening package files with O_NONBLOCK, so a FIFO in a package cannot
 # block the validator (see `storage::fs::open_regular_file`).

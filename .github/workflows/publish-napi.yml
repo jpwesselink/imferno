@@ -192,15 +192,23 @@ jobs:
         working-directory: ${{ env.NAPI_DIR }}
         shell: bash
         run: |
+          set -euo pipefail
           for dir in npm/*/; do
-            if [ -f "$dir/imferno-node.*.node" ] 2>/dev/null || ls "$dir"/*.node 1>/dev/null 2>&1; then
-              echo "Publishing $dir..."
-              cd "$dir"
-              npm publish --access public --tag ${{ needs.resolve-version.outputs.npm-tag }} || echo "Warning: failed to publish $dir"
-              cd ../..
-            else
-              echo "Skipping $dir (no .node binary)"
+            # The meta-package lists every platform package, so a missing
+            # binary or a failed publish has to stop the release.
+            if ! ls "$dir"/*.node >/dev/null 2>&1; then
+              echo "::error::$dir has no .node binary"
+              exit 1
             fi
+            name=$(node -p "require('./${dir}package.json').name")
+            version=$(node -p "require('./${dir}package.json').version")
+            # A re-run after a partial publish skips what is already there.
+            if npm view "$name@$version" version >/dev/null 2>&1; then
+              echo "$name@$version is already on npm"
+              continue
+            fi
+            echo "Publishing $name@$version..."
+            (cd "$dir" && npm publish --access public --tag ${{ needs.resolve-version.outputs.npm-tag }})
           done
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

@@ -113,6 +113,10 @@
     {
       "label": "#302 ci/publish-napi-fail-loud",
       "path": "/pr-302/"
+    },
+    {
+      "label": "#304 test/source-clip-copy",
+      "path": "/pr-304/"
     }
   ],
   "latest": "/v3.0.1/"

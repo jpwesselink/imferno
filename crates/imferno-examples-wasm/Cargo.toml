@@ -20,9 +20,6 @@ js-sys = { workspace = true }
 serde_json = { workspace = true }
 # A dependency of the registers' hash maps; `js` makes it build for wasm32.
 getrandom = { workspace = true }
-# smpte-types turns on uuid's `v4`; uuid >= 1.29 then needs a source of
-# randomness on wasm32. Nothing here makes random UUIDs.
-uuid = { workspace = true, features = ["js"] }
 
 [package.metadata.wasm-pack.profile.release]
 wasm-opt = false

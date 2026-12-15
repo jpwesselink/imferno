@@ -25,9 +25,6 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 serde-wasm-bindgen = "0.6"
 getrandom = { workspace = true }
-# smpte-types turns on uuid's `v4`; uuid >= 1.29 then needs a source of
-# randomness on wasm32. Nothing here makes random UUIDs.
-uuid = { workspace = true, features = ["js"] }
 
 [package.metadata.wasm-pack.profile.release]
 wasm-opt = false

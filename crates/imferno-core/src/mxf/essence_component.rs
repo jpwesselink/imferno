@@ -33,7 +33,7 @@ use crate::catalogue::st2067_5::{self, St2067_5Edition};
 use crate::catalogue::st377_1::{self, St377_1Edition};
 use crate::diagnostics::rule::Rule;
 use crate::diagnostics::{Location, ValidationIssue};
-use crate::mxf::bounds::{batch_fits, check_footer_seek, is_primer_key, primer_fits};
+use crate::mxf::bounds::{check_footer_seek, is_primer_key};
 use crate::mxf::partitions::Wrapping;
 
 /// Longest element text kept; the values read here are ULs, UMIDs and
@@ -1142,9 +1142,6 @@ fn raw_instance_uid(
 /// parsed.
 fn header_sets<R: Read + Seek>(r: &mut R) -> Option<HeaderSets> {
     let t = next_triplet(r).ok()??;
-    if !batch_fits(&t.value) {
-        return None;
-    }
     let pp = PartitionPack::from_triplet(&t).ok()??;
     if pp.header_byte_count == 0 {
         return None;
@@ -1159,11 +1156,6 @@ fn header_sets<R: Read + Seek>(r: &mut R) -> Option<HeaderSets> {
         let t = next_triplet(r).ok()??;
         if is_fill_item(&t) {
             continue;
-        }
-        // The primer reserves room for the item count it claims: a count
-        // its value cannot hold is refused before it is parsed.
-        if auid_bytes(&t.key).is_some_and(|k| is_primer_key(&k)) && !primer_fits(&t.value) {
-            return None;
         }
         primer = PrimerPack::from_triplet(&t).ok()?;
         if primer.is_some() {
@@ -2235,9 +2227,6 @@ pub struct ReportedElsewhere {
 fn primer_first<R: Read + Seek>(r: &mut R) -> Option<bool> {
     let mut klv = KlvStream::new(&mut *r).with_max_value_len(MAX_SET_LEN);
     let t = klv.read_triplet().ok()??;
-    if !batch_fits(&t.value) {
-        return None;
-    }
     let pp = PartitionPack::from_triplet(&t).ok()??;
     if pp.header_byte_count == 0 {
         return None;

@@ -835,14 +835,6 @@ fn read_partition_pack_at<R: Read + Seek>(
         .read_triplet()
         .map_err(MxfError::from)?
         .ok_or(MxfError::Truncated("expected partition pack triplet"))?;
-    // `PartitionPack::from_triplet` reserves room for the declared number of
-    // essence container ULs before reading them: reject a count the value
-    // cannot hold, so a corrupt count does not allocate gigabytes.
-    if !crate::mxf::bounds::batch_fits(&triplet.value) {
-        return Err(MxfError::Truncated(
-            "essence container batch is longer than the partition pack",
-        ));
-    }
     PartitionPack::from_triplet(&triplet)
 }
 
@@ -1747,6 +1739,31 @@ mod tests {
         assert!(issues
             .iter()
             .any(|i| i.code.contains("EssenceContainersDetected")));
+    }
+
+    /// A header partition pack whose batch claims four billion essence
+    /// container labels: smpte-mxf refuses the count before allocating,
+    /// and the report says the pack could not be parsed.
+    #[test]
+    fn batch_count_larger_than_the_pack_is_a_finding() {
+        let mut value = synthetic_header_partition(&OP1A_UL_BYTES, 1024);
+        let batch_at = value.len() - 24;
+        value.truncate(batch_at);
+        value.extend_from_slice(&u32::MAX.to_be_bytes());
+        value.extend_from_slice(&16u32.to_be_bytes());
+        value.extend_from_slice(&OP1A_UL_BYTES);
+        let mut buf = Vec::new();
+        let mut key = Vec::new();
+        write_partition_key(&mut key, 0x02, 0x04); // header, closed+complete
+        write_klv(&mut buf, &key, &value);
+        let tmp = dump_to_temp(&buf);
+        let issues = validate_mxf_essence(tmp.path(), St2067_2Edition::V2016);
+        assert!(
+            issues
+                .iter()
+                .any(|i| i.code.contains("PartitionPackParseFailed")),
+            "{issues:#?}",
+        );
     }
 
     /// A virtual file: `head` at offset 0, `tail` at `tail_at`, zeros

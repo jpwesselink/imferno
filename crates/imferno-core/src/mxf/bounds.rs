@@ -68,7 +68,8 @@ fn batch_fits_in(head: &[u8], value_len: u64) -> bool {
 }
 
 /// [`batch_fits_in`] on a whole partition pack value.
-pub(crate) fn batch_fits(value: &[u8]) -> bool {
+#[cfg(test)]
+fn batch_fits(value: &[u8]) -> bool {
     batch_fits_in(value, value.len() as u64)
 }
 
@@ -79,7 +80,8 @@ fn primer_fits_in(head: &[u8], value_len: u64) -> bool {
 }
 
 /// [`primer_fits_in`] on a whole primer pack value.
-pub(crate) fn primer_fits(value: &[u8]) -> bool {
+#[cfg(test)]
+fn primer_fits(value: &[u8]) -> bool {
     primer_fits_in(value, value.len() as u64)
 }
 

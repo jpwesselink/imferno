@@ -109,6 +109,10 @@
     {
       "label": "#289 chore/third-party-notices",
       "path": "/pr-289/"
+    },
+    {
+      "label": "#302 ci/publish-napi-fail-loud",
+      "path": "/pr-302/"
     }
   ],
   "latest": "/v3.0.1/"

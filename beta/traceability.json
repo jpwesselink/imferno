@@ -7,7 +7,7 @@
     "rulesNegativeOnly": 0,
     "rulesWithTests": 900,
     "rulesWithoutTests": 49,
-    "testFunctions": 2343
+    "testFunctions": 2344
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -61192,6 +61192,7 @@
       "summary": "Partition packs are KLV defined-length packs as ST 336 defines them",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/essence.rs:batch_count_larger_than_the_pack_is_a_finding",
         "crates/imferno-core/src/mxf/essence.rs:huge_batch_count_is_rejected_unallocated",
         "crates/imferno-core/src/mxf/essence.rs:partition_pack_length_past_eof_is_rejected_unread",
         "crates/imferno-core/src/package/mod.rs:drop_added_drops_only_the_findings_added_since_the_mark"
@@ -74272,6 +74273,7 @@
       "summary": "Partition packs are KLV defined-length packs as ST 336 defines them",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/essence.rs:batch_count_larger_than_the_pack_is_a_finding",
         "crates/imferno-core/src/mxf/essence.rs:huge_batch_count_is_rejected_unallocated",
         "crates/imferno-core/src/mxf/essence.rs:partition_pack_length_past_eof_is_rejected_unread",
         "crates/imferno-core/src/package/mod.rs:drop_added_drops_only_the_findings_added_since_the_mark"
@@ -87580,6 +87582,7 @@
       "summary": "Partition packs are KLV defined-length packs as ST 336 defines them",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/essence.rs:batch_count_larger_than_the_pack_is_a_finding",
         "crates/imferno-core/src/mxf/essence.rs:huge_batch_count_is_rejected_unallocated",
         "crates/imferno-core/src/mxf/essence.rs:partition_pack_length_past_eof_is_rejected_unread",
         "crates/imferno-core/src/package/mod.rs:drop_added_drops_only_the_findings_added_since_the_mark"
@@ -109524,6 +109527,7 @@
         "crates/imferno-core/src/mxf/essence.rs:oversized_valid_header_partition_pack_still_parses"
       ],
       "tests": [
+        "crates/imferno-core/src/mxf/essence.rs:batch_count_larger_than_the_pack_is_a_finding",
         "crates/imferno-core/src/mxf/essence.rs:huge_batch_count_is_rejected_unallocated",
         "crates/imferno-core/src/mxf/essence.rs:partition_pack_length_past_eof_is_rejected_unread",
         "crates/imferno-core/src/package/mod.rs:drop_added_drops_only_the_findings_added_since_the_mark"

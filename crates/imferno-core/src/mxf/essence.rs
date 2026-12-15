@@ -17,12 +17,12 @@
 use std::io::{Read, Seek};
 use std::path::Path;
 
-use smpte_klv::KlvStream;
+use smpte_klv::{KlvStream, MemoryTriplet};
 use smpte_mxf::{
     is_partition_pack_key, seek_header_partition, MxfError, PartitionKind, PartitionPack,
-    PartitionStatus,
+    PartitionStatus, RandomIndexPack,
 };
-use smpte_types::Ul;
+use smpte_types::{Auid, Ul};
 
 use crate::catalogue::imferno::{self, ImfernoEdition};
 use crate::catalogue::st2067_2::{self, St2067_2Edition};
@@ -842,9 +842,9 @@ fn read_partition_pack_at<R: Read + Seek>(
 /// version 01h, structure kind 01h, pack kind 11h, version 01h, reserved
 /// 00h. Byte 8 (registry version) is not compared.
 ///
-/// smpte-mxf 0.1.1's own RIP key drops the structure-kind byte, so its
-/// `RandomIndexPack::from_triplet` rejects real RIPs; the pack is parsed
-/// here instead.
+/// Checked before the value is read, so a trailing length that points at
+/// junk never makes the lookup read a large value; the pack itself is
+/// parsed by `smpte_mxf::RandomIndexPack`.
 const RIP_KEY: [u8; 16] = [
     0x06, 0x0e, 0x2b, 0x34, 0x02, 0x05, 0x01, 0x01, 0x0d, 0x01, 0x02, 0x01, 0x01, 0x11, 0x01, 0x00,
 ];
@@ -933,14 +933,11 @@ fn rip_last_partition_offset<R: Read + Seek>(reader: &mut R) -> Option<u64> {
         Some((len, len_size)) if len <= MAX_RIP_VALUE_LEN && 16 + len_size + len == rip_len => len,
         _ => return None,
     };
-    // §12.2: (BodySID u32, ByteOffset u64) pairs, then the u32 overall length.
-    if value_len < 4 + 12 || (value_len - 4) % 12 != 0 {
-        return None;
-    }
     let mut value = vec![0u8; usize::try_from(value_len).ok()?];
     reader.read_exact(&mut value).ok()?;
-    let last_entry = &value[value.len() - 4 - 12..value.len() - 4];
-    Some(u64::from_be_bytes(last_entry[4..12].try_into().ok()?))
+    let triplet = MemoryTriplet::new(Auid::from_bytes(key), value);
+    let rip = RandomIndexPack::from_triplet(&triplet).ok()??;
+    rip.entries.last().map(|entry| entry.byte_offset)
 }
 
 /// Walk KLV items from the header partition to find the footer partition

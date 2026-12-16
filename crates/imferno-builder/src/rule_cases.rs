@@ -537,7 +537,20 @@ pub struct RuleMutation {
 /// A system item timecode the File Package has no track for (ST 2067-5
 /// §5.2.3, SystemItemTimecodeNotInFilePackage) needs a system item, which
 /// the same clause recommends against (SystemItemPresent).
+///
+/// A set two Strong References name (ST 377-1 §4.1,
+/// StrongReferenceTargetShared) stops the RegXML conversion, which would
+/// otherwise write the set once per reference: imferno says it skipped the
+/// descriptor checks (RegXmlConversionFailed) and the ID check
+/// (TrackFileIdentityNotValidated) of that file.
 pub const COMPANIONS: &[(&str, &[&str])] = &[
+    (
+        "ST377-1:2011:4.1/StrongReferenceTargetShared",
+        &[
+            "IMFERNO:Mxf/RegXmlConversionFailed",
+            "IMFERNO:Mxf/TrackFileIdentityNotValidated",
+        ],
+    ),
     (
         "ST2067-5:2020:5.2.3/SystemItemTimecodeNotInFilePackage",
         &["ST2067-5:2020:5.2.3/SystemItemPresent"],
@@ -1315,6 +1328,15 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
         &[(
             "trackfile/picture/item/descriptor/Locators",
             "hex:0000000100000010a1a2a3a4a5a6a7a8a9aaabacadaeafb0",
+        )],
+    ),
+    // The Content Storage lists its one Essence Container Data set twice.
+    m(
+        "ST377-1:2011:4.1/StrongReferenceTargetShared",
+        E,
+        &[(
+            "trackfile/picture/item/ContentStorage/EssenceDataObjects",
+            "refs:EssenceData#0,EssenceData#0",
         )],
     ),
     m(

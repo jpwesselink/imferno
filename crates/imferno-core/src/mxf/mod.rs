@@ -19,9 +19,6 @@ pub mod ancillary;
 /// whitelist, channel-label count match, SoundfieldGroupLabel
 /// singleton.
 pub mod audio_mca;
-/// Checks that a Track File's partition packs, primer packs and header
-/// metadata fit the file before `smpte-mxf` and `regxml` parse them.
-pub mod bounds;
 /// ST 2067-2 §6.3.1 to §6.3.3 and §6.8 on the Track Files that the
 /// MainImageSequence, MainAudioSequence and timed text Resources of a
 /// Composition reference.
@@ -39,6 +36,8 @@ pub mod essence_component;
 /// ST 377-1 Annex F.2 and A.2: the File Descriptor's Essence Container and
 /// the Preface batch of every Track File, against RegXML.
 pub mod essence_container_items;
+#[cfg(test)]
+mod hostile_input;
 /// ST 2067-201 rules on the IA frame headers of the Immersive Audio
 /// Bitstream (§5.6, §5.9), read without decoding the audio.
 pub mod iab_bitstream;

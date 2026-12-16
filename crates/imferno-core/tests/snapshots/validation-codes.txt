@@ -67,6 +67,9 @@ ST377-1/SourcePackageDescriptorMissing | 2019 | ST377-1:2019:9.5.4/SourcePackage
 ST377-1/StrongReferenceTargetMissing | 2011 | ST377-1:2011:4.1/StrongReferenceTargetMissing | Error | shall | verified
 ST377-1/StrongReferenceTargetMissing | 2011-Am1-Am2 | ST377-1:2011-Am1-Am2:4.1/StrongReferenceTargetMissing | Error | shall | verified
 ST377-1/StrongReferenceTargetMissing | 2019 | ST377-1:2019:4.1/StrongReferenceTargetMissing | Error | shall | verified
+ST377-1/StrongReferenceTargetShared | 2011 | ST377-1:2011:4.1/StrongReferenceTargetShared | Error | shall | verified
+ST377-1/StrongReferenceTargetShared | 2011-Am1-Am2 | ST377-1:2011-Am1-Am2:4.1/StrongReferenceTargetShared | Error | shall | verified
+ST377-1/StrongReferenceTargetShared | 2019 | ST377-1:2019:4.1/StrongReferenceTargetShared | Error | shall | verified
 ST377-1/ThisPartitionOffset | 2011 | ST377-1:2011:7.1/ThisPartitionOffset | Error | shall | verified
 ST377-1/ThisPartitionOffset | 2011-Am1-Am2 | ST377-1:2011-Am1-Am2:7.1/ThisPartitionOffset | Error | shall | verified
 ST377-1/ThisPartitionOffset | 2019 | ST377-1:2019:7.1/ThisPartitionOffset | Error | shall | verified

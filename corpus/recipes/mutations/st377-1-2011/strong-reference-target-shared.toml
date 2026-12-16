@@ -1,0 +1,26 @@
+format = 9
+name = "strong-reference-target-shared"
+case = "mutations/st377-1-2011/strong-reference-target-shared"
+seed = 5
+description = "The App #2E 2020 base package with one change: in the picture Track File, the EssenceDataObjects of the ContentStorage is set to a list of EssenceData 1 and EssenceData 1. This breaks ST 377-1:2011 §4.1 (strong reference target shared), reported as an error."
+expect = "ST377-1:2011:4.1/StrongReferenceTargetShared Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/item/ContentStorage/EssenceDataObjects"
+value = "refs:EssenceData#0,EssenceData#0"

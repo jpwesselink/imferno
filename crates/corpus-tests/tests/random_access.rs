@@ -337,15 +337,19 @@ fn a_file_past_its_read_limits_gives_only_the_notice() {
         bytes: 64 * 1024 * 1024,
         reads: 6,
     };
+    // By code and place: a file read within its limits but only in part
+    // (the first frame) words the same finding for what it read.
     let severe = |r: &ValidationReport| -> Vec<String> {
         let mut v: Vec<String> = r
             .critical
             .iter()
             .chain(&r.errors)
             .map(|i| {
-                serde_json::to_value(i)
-                    .expect("issue serialises")
-                    .to_string()
+                format!(
+                    "{} {}",
+                    i.code,
+                    serde_json::to_value(&i.location).expect("location serialises")
+                )
             })
             .collect();
         v.sort();

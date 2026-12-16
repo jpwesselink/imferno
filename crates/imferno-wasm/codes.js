@@ -25,6 +25,7 @@ export const codes = {
     TrackSequenceMissing: "ST377-1/TrackSequenceMissing",
     SourcePackageDescriptorMissing: "ST377-1/SourcePackageDescriptorMissing",
     StrongReferenceTargetMissing: "ST377-1/StrongReferenceTargetMissing",
+    StrongReferenceTargetShared: "ST377-1/StrongReferenceTargetShared",
     ThisPartitionOffset: "ST377-1/ThisPartitionOffset",
     HeaderPreviousPartitionNotZero: "ST377-1/HeaderPreviousPartitionNotZero",
     IndexEditRateNotTrackEditRate: "ST377-1/IndexEditRateNotTrackEditRate",

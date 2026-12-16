@@ -190,3 +190,9 @@ ST2067-2:2013:6.3.3/TimedTextActiveWithoutEnd
 ST2067-2:2013:6.3.3/TimedTextNonMediaDurationShort
 ST2067-2:2020:D/SparseTimedTextNotSingleResource
 ST2067-2:2020:C/StereoEyeNotMonoscopic
+#
+# The Content Storage lists one set twice. The finding names the Content
+# Storage at its byte offset, but the outline the test takes the places
+# from is built from the RegXML, which refuses a set two Strong References
+# name.
+ST377-1:2011:4.1/StrongReferenceTargetShared

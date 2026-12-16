@@ -33,7 +33,6 @@ use crate::catalogue::st2067_5::{self, St2067_5Edition};
 use crate::catalogue::st377_1::{self, St377_1Edition};
 use crate::diagnostics::rule::Rule;
 use crate::diagnostics::{Location, ValidationIssue};
-use crate::mxf::bounds::{check_footer_seek, is_primer_key};
 use crate::mxf::partitions::Wrapping;
 
 /// Longest element text kept; the values read here are ULs, UMIDs and
@@ -1234,9 +1233,6 @@ fn header_sets<R: Read + Seek>(r: &mut R) -> Option<HeaderSets> {
 /// read.
 pub fn raw_sets<R: Read + Seek>(r: &mut R) -> Option<RawSets> {
     let dict = crate::mxf::metadata::dictionaries()?;
-    // Finding the footer parses the header partition pack and may read the
-    // Random Index Pack: check them first.
-    check_footer_seek(r).ok()?;
     let footer = smpte_mxf::seek_footer_partition(r)
         .ok()
         .and_then(|_| local_sets(r));
@@ -2221,6 +2217,20 @@ pub struct ReportedElsewhere {
     pub essence_track_not_sound: bool,
 }
 
+/// Primer pack key (ST 377-1 Table 13), byte 7 (the version) not compared,
+/// as `smpte-mxf` does.
+const PRIMER_KEY: [u8; 16] = [
+    0x06, 0x0e, 0x2b, 0x34, 0x02, 0x05, 0x01, 0x01, 0x0d, 0x01, 0x02, 0x01, 0x01, 0x05, 0x01, 0x00,
+];
+
+/// Whether `key` is a primer pack key, compared as `smpte-mxf` does.
+fn is_primer_key(key: &[u8; 16]) -> bool {
+    key.iter()
+        .zip(&PRIMER_KEY)
+        .enumerate()
+        .all(|(i, (a, b))| i == 7 || a == b)
+}
+
 /// Whether the header metadata of the partition `r` is at starts with the
 /// Primer Pack, after at most one KLV Fill item (ST 377-1 §9.1). `None`
 /// when the partition has no header metadata or cannot be read.
@@ -2293,9 +2303,7 @@ pub fn check_header_sets_with<R: Read + Seek>(
                 .ok()
                 .and_then(|_| smpte_mxf::seek_header_partition(r).ok())
         } else {
-            check_footer_seek(r)
-                .ok()
-                .and_then(|_| smpte_mxf::seek_footer_partition(r).ok())
+            smpte_mxf::seek_footer_partition(r).ok()
         };
         let Some(at) = at else { continue };
         if r.seek(SeekFrom::Start(at)).is_err() {
@@ -2436,6 +2444,29 @@ pub fn check_header_sets_with<R: Read + Seek>(
     let dangling: Vec<&StrongRef> = strong
         .iter()
         .filter(|r| targets_known && !instances.contains(&r.target))
+        .collect();
+    // §4.1: a Strong Reference is one-to-one. Each copy of the header
+    // metadata on its own: the footer's repeats the header's.
+    let mut seen: std::collections::HashMap<(&str, [u8; 16]), &StrongRef> =
+        std::collections::HashMap::new();
+    let shared: Vec<(&StrongRef, &StrongRef)> = strong
+        .iter()
+        .filter_map(|r| match seen.entry((r.partition, r.target)) {
+            // A set written twice with one InstanceUID repeats its
+            // references too: one object, not two owners.
+            std::collections::hash_map::Entry::Occupied(first)
+                if first.get().set.0 != r.set.0
+                    && first.get().set.1.is_some()
+                    && first.get().set.1 == r.set.1 =>
+            {
+                None
+            }
+            std::collections::hash_map::Entry::Occupied(first) => Some((*first.get(), r)),
+            std::collections::hash_map::Entry::Vacant(v) => {
+                v.insert(r);
+                None
+            }
+        })
         .collect();
     let mut issues = Vec::new();
     // `set`: the header metadata set the finding is about (see
@@ -2626,6 +2657,28 @@ pub fn check_header_sets_with<R: Read + Seek>(
             .chain((n > 5).then(|| format!("and {} more", n - 5)))
             .collect(),
     );
+    let n = shared.len();
+    add(
+        shared.first().map_or("Preface", |(_, r)| r.class.as_str()),
+        &st377_1::StrongReferenceTargetShared,
+        "A set in the header metadata of this MXF file is the target of more than one strong reference.",
+        shared
+            .iter()
+            .take(5)
+            .map(|(a, b)| {
+                format!(
+                    "{} partition: {} {} and {} {} both reference {}",
+                    a.partition,
+                    a.class,
+                    a.property,
+                    b.class,
+                    b.property,
+                    uuid::Uuid::from_bytes(a.target)
+                )
+            })
+            .chain((n > 5).then(|| format!("and {} more", n - 5)))
+            .collect(),
+    );
     issues
 }
 
@@ -2639,6 +2692,9 @@ struct StrongRef {
     property: String,
     /// The InstanceUID it names.
     target: [u8; 16],
+    /// The set that holds it: its place in the header metadata, and its
+    /// InstanceUID.
+    set: (usize, Option<[u8; 16]>),
 }
 
 /// The InstanceUID of a set.
@@ -2671,7 +2727,7 @@ fn strong_refs(
     type Props<'d> = std::collections::HashMap<[u8; 16], &'d regxml_dict::PropertyDefinition>;
     let mut by_class: std::collections::HashMap<String, Props> = std::collections::HashMap::new();
     let mut out = Vec::new();
-    for set in sets {
+    for (at, set) in sets.iter().enumerate() {
         let Some(class) = auid_bytes(&set.key).and_then(|k| class_of(dict, &k)) else {
             continue;
         };
@@ -2735,6 +2791,7 @@ fn strong_refs(
                 class: class.symbol.clone(),
                 property: p.symbol.clone(),
                 target,
+                set: (at, instance_uid(set)),
             }));
         }
     }
@@ -4228,6 +4285,34 @@ mod tests {
         }
     }
 
+    /// ST 377-1 §4.1: a Strong Reference is one-to-one.
+    #[test]
+    fn a_set_has_one_strong_reference() {
+        for (ed, code) in [
+            (
+                St377_1Edition::V2011,
+                "ST377-1:2011:4.1/StrongReferenceTargetShared",
+            ),
+            (
+                St377_1Edition::V2019,
+                "ST377-1:2019:4.1/StrongReferenceTargetShared",
+            ),
+        ] {
+            // A second Track that names the same Sequence.
+            let mut sets = root_sets();
+            let mut track = sets[2].clone();
+            track.1[0].1 = vec![5; 16];
+            sets.push(track);
+            assert_eq!(set_codes(header_partition(0, true, &sets), ed), [code]);
+            // The Track written twice with its InstanceUID: one object.
+            let mut sets = root_sets();
+            sets.push(sets[2].clone());
+            assert!(!set_codes(header_partition(0, true, &sets), ed)
+                .iter()
+                .any(|c| *c == code));
+        }
+    }
+
     /// ST 377-1 §9.5.4: a Source Package carries its Descriptor item. Both
     /// editions.
     #[test]
@@ -5663,8 +5748,17 @@ mod tests {
             St377_1Edition::V2019,
         );
         let codes: Vec<&str> = issues.iter().map(|i| i.code.as_str()).collect();
-        assert_eq!(codes, ["ST377-1:2019:9.5.7/SourceClipTrackUnresolved"]);
-        assert!(issues[0].detail.as_deref().unwrap_or("").len() < 1000);
+        // Each repeated reference names its target a second time (§4.1).
+        assert_eq!(
+            codes,
+            [
+                "ST377-1:2019:9.5.7/SourceClipTrackUnresolved",
+                "ST377-1:2019:4.1/StrongReferenceTargetShared"
+            ]
+        );
+        for i in &issues {
+            assert!(i.detail.as_deref().unwrap_or("").len() < 1000);
+        }
 
         // 300 Material Packages share one track: its Source Clip is read
         // once, and the details of a rule are capped.
@@ -5711,7 +5805,8 @@ mod tests {
     }
 
     /// ST 377-1 Annex B.7: a track its package lists twice is one track,
-    /// not two tracks with one Track ID.
+    /// not two tracks with one Track ID. Listing it twice breaks §4.1 (a
+    /// Strong Reference is one-to-one), and only that.
     #[test]
     fn a_track_listed_twice_is_one_track() {
         let sets = edited(0x51, |items| {
@@ -5719,7 +5814,10 @@ mod tests {
             items.push((0x4403, batch(&[0x30, 0x30])));
         });
         let f = header_partition(0, true, &sets);
-        assert!(set_codes(f, St377_1Edition::V2019).is_empty());
+        assert_eq!(
+            set_codes(f, St377_1Edition::V2019),
+            ["ST377-1:2019:4.1/StrongReferenceTargetShared"]
+        );
     }
 
     /// A set with a local tag the Primer Pack does not list cannot be

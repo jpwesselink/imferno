@@ -143,6 +143,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     nc(&["4.1", "4.1", "4.1"], Shall, "In a Generalized Operational Pattern every top-level Source Package is a File Package", "not checked: whether the Source Packages the Material Package references are File Packages (by their descriptor) is not checked"),
     na(&["4.1", "4.1", "4.1"], Shall, "A weak reference is either global or in-file", DEF),
     part(&["4.1", "4.1", "4.1"], Shall, "The target of every strong reference is in the same file", "checked on the header metadata of the header partition and of the footer partition; header metadata repeated in body partitions is not read, and sets of classes the registers do not know are not read for their references", &["StrongReferenceTargetMissing"]),
+    part(&["4.1", "4.1", "4.1"], Shall, "A strong reference is one-to-one: no set is the target of two", "checked on the header metadata of the header partition and of the footer partition, each copy on its own; header metadata repeated in body partitions is not read, and sets of classes the registers do not know are not read for their references", &["StrongReferenceTargetShared"]),
     nc(&["4.1", "4.1", "4.1"], Shall, "Strong references are typed", P1_TYPED),
     nc(&["4.1", "4.1", "4.1"], Shall, "In-file weak references are typed", P1_TYPED),
     nc(&["4.1", "4.1", "4.1"], Shall, "The target of every in-file weak reference is in the same file", "not checked: no rule resolves in-file weak references (Data Definition, Codec and similar) against the sets of the file"),

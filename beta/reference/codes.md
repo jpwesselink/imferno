@@ -418,7 +418,7 @@ severity is the default of that edition.
 | [`ST429-9:2014:A.4/AssetMapFolderNameTooLong`](/imferno/beta/reference/requirements/st429-9#ST429-9:2014:A.4/AssetMapFolderNameTooLong) | error |  |
 | [`ST429-9:2014:11/AssetListEmpty`](/imferno/beta/reference/requirements/st429-9#ST429-9:2014:11/AssetListEmpty) | critical |  |
 | [`ST429-9:2014:8/VolindexMissing`](/imferno/beta/reference/requirements/st429-9#ST429-9:2014:8/VolindexMissing) | info |  |
-| [`ST429-9:2014:8/MalformedXml`](/imferno/beta/reference/requirements/st429-9#ST429-9:2014:8/MalformedXml) | warning |  |
+| [`ST429-9:2014:8/MalformedXml`](/imferno/beta/reference/requirements/st429-9#ST429-9:2014:8/MalformedXml) | info |  |
 | [`ST429-9:2014:A.2/PathNotRelative`](/imferno/beta/reference/requirements/st429-9#ST429-9:2014:A.2/PathNotRelative) | error |  |
 | [`ST429-9:2014:A.2/PathCharacters`](/imferno/beta/reference/requirements/st429-9#ST429-9:2014:A.2/PathCharacters) | error |  |
 | [`ST429-9:2014:A.2/PathTooLong`](/imferno/beta/reference/requirements/st429-9#ST429-9:2014:A.2/PathTooLong) | error |  |

@@ -279,7 +279,7 @@ Where a standard is unclear, or two clauses contradict each other, the rule
 records an interpretation: what imferno does and why. It is shown as
 "Interpretation" under the rule in the Rules section of the standard's page,
 for example [ST 2067-2](/imferno/beta/reference/requirements/st2067-2.md#rules).
-1376 rule codes carry one. 0 clauses known or suspected to be
+1377 rule codes carry one. 0 clauses known or suspected to be
 wrong are marked `†` until they are corrected.
 
 ## Reproduce

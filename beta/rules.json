@@ -2174,7 +2174,7 @@
             {
               "category": "Structure",
               "code": "ST429-9:2014:8/MalformedXml",
-              "defaultSeverity": "warn",
+              "defaultSeverity": "info",
               "description": "The VOLINDEX.xml document is not well-formed XML."
             },
             {
@@ -6813,7 +6813,7 @@
               "category": "Encoding",
               "code": "ST2067-20:2013:6.1.2/J2KRequired",
               "defaultSeverity": "error",
-              "description": "Picture Essence Coding is not JPEG 2000; Image Track Files shall conform to SMPTE ST 422 (JPEG 2000 in MXF). A label of the JPEG 2000 picture coding node (04010202.0301xxxx) is JPEG 2000 and not reported here, whatever profile it names: the profile table (clause 5.1.4.1; ST 2067-21:2016 clause 5.3) is not checked, because its profiles are those of ISO/IEC 15444-1:2004/Amd 3 (for ST 2067-21:2016, Amd 7), which imferno does not have."
+              "description": "Picture Essence Coding is not JPEG 2000; Image Track Files shall conform to SMPTE ST 422 (JPEG 2000 in MXF). A label of the JPEG 2000 picture coding node (04010202.0301xxxx) is JPEG 2000 and not reported here, whatever profile it names, except the HT-J2K label (04010202.03010801): HT-J2K is ISO/IEC 15444-15, which neither edition cites, so it is reported. The rest of the node is not reported because the profile table (clause 5.1.4.1; ST 2067-21:2016 clause 5.3) is not checked: its profiles are those of ISO/IEC 15444-1:2004/Amd 3 (for ST 2067-21:2016, Amd 7), which imferno does not have."
             },
             {
               "category": "Encoding",
@@ -7190,7 +7190,7 @@
               "category": "Encoding",
               "code": "ST2067-20:2016:6.1.2/J2KRequired",
               "defaultSeverity": "error",
-              "description": "Picture Essence Coding is not JPEG 2000; Image Track Files shall conform to SMPTE ST 422 (JPEG 2000 in MXF). A label of the JPEG 2000 picture coding node (04010202.0301xxxx) is JPEG 2000 and not reported here, whatever profile it names: the profile table (clause 5.1.4.1; ST 2067-21:2016 clause 5.3) is not checked, because its profiles are those of ISO/IEC 15444-1:2004/Amd 3 (for ST 2067-21:2016, Amd 7), which imferno does not have."
+              "description": "Picture Essence Coding is not JPEG 2000; Image Track Files shall conform to SMPTE ST 422 (JPEG 2000 in MXF). A label of the JPEG 2000 picture coding node (04010202.0301xxxx) is JPEG 2000 and not reported here, whatever profile it names, except the HT-J2K label (04010202.03010801): HT-J2K is ISO/IEC 15444-15, which neither edition cites, so it is reported. The rest of the node is not reported because the profile table (clause 5.1.4.1; ST 2067-21:2016 clause 5.3) is not checked: its profiles are those of ISO/IEC 15444-1:2004/Amd 3 (for ST 2067-21:2016, Amd 7), which imferno does not have."
             },
             {
               "category": "Encoding",

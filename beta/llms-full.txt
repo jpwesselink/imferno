@@ -1599,7 +1599,7 @@ Where a standard is unclear, or two clauses contradict each other, the rule
 records an interpretation: what imferno does and why. It is shown as
 "Interpretation" under the rule in the Rules section of the standard's page,
 for example [ST 2067-2](/imferno/beta/reference/requirements/st2067-2.md#rules).
-1376 rule codes carry one. 0 clauses known or suspected to be
+1377 rule codes carry one. 0 clauses known or suspected to be
 wrong are marked `†` until they are corrected.
 
 ## Reproduce
@@ -2732,7 +2732,7 @@ severity is the default of that edition.
 | [`ST429-9:2014:A.4/AssetMapFolderNameTooLong`](/imferno/beta/reference/requirements/st429-9#ST429-9:2014:A.4/AssetMapFolderNameTooLong) | error |  |
 | [`ST429-9:2014:11/AssetListEmpty`](/imferno/beta/reference/requirements/st429-9#ST429-9:2014:11/AssetListEmpty) | critical |  |
 | [`ST429-9:2014:8/VolindexMissing`](/imferno/beta/reference/requirements/st429-9#ST429-9:2014:8/VolindexMissing) | info |  |
-| [`ST429-9:2014:8/MalformedXml`](/imferno/beta/reference/requirements/st429-9#ST429-9:2014:8/MalformedXml) | warning |  |
+| [`ST429-9:2014:8/MalformedXml`](/imferno/beta/reference/requirements/st429-9#ST429-9:2014:8/MalformedXml) | info |  |
 | [`ST429-9:2014:A.2/PathNotRelative`](/imferno/beta/reference/requirements/st429-9#ST429-9:2014:A.2/PathNotRelative) | error |  |
 | [`ST429-9:2014:A.2/PathCharacters`](/imferno/beta/reference/requirements/st429-9#ST429-9:2014:A.2/PathCharacters) | error |  |
 | [`ST429-9:2014:A.2/PathTooLong`](/imferno/beta/reference/requirements/st429-9#ST429-9:2014:A.2/PathTooLong) | error |  |
@@ -22257,7 +22257,7 @@ Test packages: 18 of 24 rules have a test package (counted per edition).
 | `ST429-9:2014:A.4/AssetMapFolderNameTooLong` ✓ | error | Interpretation: |  | [`mutations/st429-9-2014/asset-map-folder-name-too-long-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st429-9-2014/asset-map-folder-name-too-long-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.toml) |
 | `ST429-9:2014:11/AssetListEmpty` ✓ | critical | Interpretation: |  | — |
 | `ST429-9:2014:8/VolindexMissing` ✓ | info | Interpretation: |  | [`mutations/st429-9-2014/volindex-missing`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st429-9-2014/volindex-missing.toml) |
-| `ST429-9:2014:8/MalformedXml` ✓ | warning |  |  | [`mutations/st429-9-2014/malformed-xml`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st429-9-2014/malformed-xml.toml) |
+| `ST429-9:2014:8/MalformedXml` ✓ | info | Interpretation: |  | [`mutations/st429-9-2014/malformed-xml`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st429-9-2014/malformed-xml.toml) |
 | `ST429-9:2014:A.2/PathNotRelative` ✓ | error |  |  | — |
 | `ST429-9:2014:A.2/PathCharacters` ✓ | error |  |  | [`mutations/st429-9-2014/path-characters`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st429-9-2014/path-characters.toml) |
 | `ST429-9:2014:A.2/PathTooLong` ✓ | error | Interpretation: |  | [`mutations/st429-9-2014/path-too-long`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st429-9-2014/path-too-long.toml) |
@@ -24268,7 +24268,7 @@ give the number of tests per requirement and list the tests once per rule.
 
 What is measured, and what is not:
 
-- **Tests** are the test functions of the workspace (2345 found). The
+- **Tests** are the test functions of the workspace (2346 found). The
   scan in `xtask/src/test_scan.rs` reads their source; it does not run
   them. A test refers to a rule by its id or code in a string, by its
   name in a string passed to an assertion or filter call, by a path to

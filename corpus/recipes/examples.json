@@ -1470,6 +1470,23 @@
     },
     {
       "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the EssenceDataObjects of the ContentStorage is set to a list of EssenceData 1 and EssenceData 1. This breaks ST 377-1:2011 §4.1 (strong reference target shared), reported as an error.",
+      "expected": {
+        "also": [
+          "IMFERNO:Mxf/RegXmlConversionFailed",
+          "IMFERNO:Mxf/TrackFileIdentityNotValidated"
+        ],
+        "code": "ST377-1:2011:4.1/StrongReferenceTargetShared",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/strong-reference-target-shared",
+      "rule": "Strong References indicate a one-to-one relationship (§4.1, Strong Reference; Table 2): the referencing set owns the set it references, so no set is the target of two Strong References.",
+      "standard": "ST 377-1:2011",
+      "title": "Strong reference target shared"
+    },
+    {
+      "base": "presets/app2e2020-base",
       "description": "The App #2E 2020 base package with one change: in the picture Track File, the HeaderByteCount of the header partition's partition pack is set to 0. This breaks ST 377-1:2011 §6.1.1 (missing header metadata), reported as an error.",
       "expected": {
         "code": "ST377-1:2011:6.1.1/MissingHeaderMetadata",

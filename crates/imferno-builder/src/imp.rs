@@ -259,6 +259,14 @@ pub fn essence_descriptor_regxml(mxf: &[u8]) -> String {
 /// [`essence_descriptor_regxml`], or `None` when the header metadata
 /// cannot be read or has no EssenceDescription (a KLV edit broke it).
 pub fn try_essence_descriptor_regxml(mxf: &[u8]) -> Option<String> {
+    // The whole Preface: the converter's descriptor-only mode does not find
+    // every descriptor class (DCTimedTextDescriptor). A Preface the
+    // converter refuses (a set two Strong References name) falls back to
+    // that mode, which reads only the descriptor.
+    from_preface(mxf).or_else(|| descriptor_only(mxf))
+}
+
+fn convert(mxf: &[u8], root_mode: regxml::RootMode) -> Option<String> {
     let mut out = Vec::new();
     regxml::MxfFragmentBuilder::from_reader(
         &mut Cursor::new(mxf),
@@ -266,14 +274,16 @@ pub fn try_essence_descriptor_regxml(mxf: &[u8]) -> Option<String> {
         dictionaries(),
         regxml::MxfFragmentOptions {
             partition: regxml::PartitionTarget::Header,
-            // The whole Preface: the converter's descriptor-only mode does
-            // not find every descriptor class (DCTimedTextDescriptor).
-            root_mode: regxml::RootMode::Preface,
+            root_mode,
             ..Default::default()
         },
     )
     .ok()?;
-    let xml = String::from_utf8(out).ok()?;
+    String::from_utf8(out).ok()
+}
+
+fn from_preface(mxf: &[u8]) -> Option<String> {
+    let xml = convert(mxf, regxml::RootMode::Preface)?;
     // The content of the top-level File Package's EssenceDescription item;
     // every element of the converter's output declares its own prefixes.
     let open = xml
@@ -285,6 +295,15 @@ pub fn try_essence_descriptor_regxml(mxf: &[u8]) -> Option<String> {
     // A reference to a set the file does not have is written as the
     // UUID text, not as the descriptor's element.
     Some(xml[start..end].trim().to_string()).filter(|d| d.starts_with('<'))
+}
+
+fn descriptor_only(mxf: &[u8]) -> Option<String> {
+    let xml = convert(mxf, regxml::RootMode::EssenceDescriptor)?;
+    let body = match xml.trim_start().strip_prefix("<?xml") {
+        Some(rest) => &rest[rest.find("?>")? + 2..],
+        None => xml.as_str(),
+    };
+    Some(body.trim().to_string()).filter(|d| d.starts_with('<'))
 }
 
 impl Imp {

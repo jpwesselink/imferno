@@ -136,6 +136,21 @@ pub static StrongReferenceTargetMissing: Rule<E> = Rule {
     ],
 };
 
+/// A set is the target of more than one Strong Reference (§4.1).
+pub static StrongReferenceTargetShared: Rule<E> = Rule {
+    name: "StrongReferenceTargetShared",
+    category: Category::Container,
+    description: "Strong References indicate a one-to-one relationship (§4.1, Strong Reference; Table 2): the referencing set owns the set it references, so no set is the target of two Strong References.",
+    example: Some("A Sequence whose StructuralComponents batch lists the same Source Clip twice."),
+    editions: &[
+        checked(E::V2011, "4.1", Shall).interpret(STRONG_REF_SHARED, None),
+        checked(E::V2011Am1Am2, "4.1", Shall).interpret(STRONG_REF_SHARED, None),
+        checked(E::V2019, "4.1", Shall).interpret(STRONG_REF_SHARED, None),
+    ],
+};
+
+const STRONG_REF_SHARED: &str = "§4.1 defines a Strong Reference as a one-to-one relationship in which the referencing object owns the referenced, and Table 2 lists it as One-to-One; §6.8 (informative) notes that every set is strongly referenced from the Preface. Checked on the header metadata of the header partition and of the footer partition, each copy on its own (the footer's copy repeats the header's): two Strong References in one copy, in one set or in two, that name the same InstanceUID. Read from the same Strong References as StrongReferenceTargetMissing: sets of classes the registers do not know are not read for their references. A file that breaks this is not converted to RegXML (the conversion would write the shared set once per reference).";
+
 const STRONG_REF: &str = "Checked on the header metadata of the header partition and, when it has one, of the footer partition: every property of a set whose class the registers know, typed as a Strong Reference or as a set or array of Strong References, names an InstanceUID that a set of the header metadata (of either partition) has. Sets the registers do not know (dark metadata, which §6.7 notes a decoder may not read) are not read for references, but count as targets. The InstanceUIDs of the targets are read from the raw items of every set with 2-byte local tags and lengths (local tag 3C.0A, or the tag the Primer Pack gives the InstanceUID), so a set whose local tags the Primer Pack does not list still counts. Not checked when the header metadata cannot be read, or when a set cannot be read for its InstanceUID (a set of another local set form, a set whose items run past its length before the InstanceUID, more sets than imferno reads).";
 
 /// File Descriptor: the Essence Container item (ContainerFormat) shall be present (Annex F.2, Req).
@@ -1061,6 +1076,7 @@ pub static ALL: &[&dyn AnyRule] = &[
     &TrackSequenceMissing,
     &SourcePackageDescriptorMissing,
     &StrongReferenceTargetMissing,
+    &StrongReferenceTargetShared,
     &ThisPartitionOffset,
     &HeaderPreviousPartitionNotZero,
     &IndexEditRateNotTrackEditRate,

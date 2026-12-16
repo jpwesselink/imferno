@@ -2190,7 +2190,7 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     m("ST377-1:2011:9.1/PrimerPackNotFirst", E, &[("trackfile/picture/klv/move-after", "primer after Identification"), ("trackfile/picture/klv/move-after", "Preface after primer")]),
     m("ST377-1:2011:6.2.4/HeaderPartitionOpen", W, &[("trackfile/picture/header_status", "open-complete"), ("trackfile/picture/footer_header_metadata", "false")]),
     m("ST2067-5:2020:5.3/MaterialPackageDurationMismatch", E, &[("trackfile/picture/item/SourceClip#0/ComponentLength", "i64:2"), ("trackfile/picture/item/Sequence#0/ComponentLength", "i64:2")]),
-    m("ST2067-5:2020:5.3/MaterialPackageSourceClipNotSingle", E, &[("trackfile/picture/item/Sequence#0/ComponentObjects", "refs:SourceClip#0,SourceClip#0"), ("trackfile/picture/item/Sequence#0/ComponentLength", "i64:6")]),
+    m("ST2067-5:2020:5.3/MaterialPackageSourceClipNotSingle", E, &[("trackfile/picture/copy_set", "SourceClip#0"), ("trackfile/picture/item/Sequence#0/ComponentObjects", "refs:SourceClip#0,SourceClip#1"), ("trackfile/picture/item/Sequence#0/ComponentLength", "i64:6")]),
     m("ST2067-5:2020:5.3/DurationNotAccurate", E, &[("trackfile/picture/item/SourceClip/ComponentLength", "i64:2"), ("trackfile/picture/item/Sequence/ComponentLength", "i64:2")]),
     m("ST2067-5:2020:5.3/DurationUnknown", E, &[("trackfile/picture/item/SourceClip#1/ComponentLength", "i64:-1"), ("trackfile/picture/item/Sequence#1/ComponentLength", "i64:-1")]),
     m("ST2067-5:2020:5.3/EssenceContainerDataNotSingle", E, &[("trackfile/picture/item/ContentStorage/EssenceDataObjects", "refs:")]),

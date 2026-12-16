@@ -1534,6 +1534,10 @@ enum Change {
     /// Every set of class `.0` left out of the header metadata (of the
     /// header and the footer partition alike).
     RemoveSet(String),
+    /// A copy of the `.1`-th set of class `.0` with its own InstanceID,
+    /// right after it in the header metadata (so it is set `.1 + 1` of
+    /// its class). Nothing references the copy.
+    CopySet(String, usize),
     /// The File Descriptor's set key becomes that of class `.0`.
     DescriptorClass(String),
     /// The Flags byte of every Index Entry.
@@ -2116,6 +2120,15 @@ fn parse_mutation(m: &MutationSpec, r: &Recipe) -> Result<Mutation, RecipeError>
                 )));
             }
             Change::RemoveSet(class.to_string())
+        }
+        "copy_set" => {
+            let (class, k) = v.trim().split_once('#').ok_or_else(|| bad("<Set>#<k>"))?;
+            if !register().has_group(class) {
+                return Err(bad(&format!(
+                    "{class} is not a set of the SMPTE Groups register"
+                )));
+            }
+            Change::CopySet(class.to_string(), k.parse().map_err(|_| bad("<Set>#<k>"))?)
         }
         "timed_text_resource" => {
             Change::TimedTextResource(crate::track_file::TimedTextResource::parse(v).ok_or_else(
@@ -2974,6 +2987,23 @@ fn apply(tf: &mut TrackFile, change: Change) -> Result<(), RecipeError> {
                 )));
             }
             model.header_metadata.retain(|s| s.key != key);
+        }
+        Change::CopySet(class, k) => {
+            let key = reg.set_key(&class);
+            let at = model
+                .header_metadata
+                .iter()
+                .enumerate()
+                .filter(|(_, s)| s.key == key)
+                .nth(k)
+                .map(|(i, _)| i)
+                .ok_or_else(|| {
+                    invalid(format!("copy_set: the Track File has no {class} set #{k}"))
+                })?;
+            let mut set = model.header_metadata[at].clone();
+            let id = crate::derived_uuid(tf.seed, &format!("{}/copy/{class}/{k}", tf.id));
+            set.set(reg.element("InstanceID"), val::uuid(id));
+            model.header_metadata.insert(at + 1, set);
         }
         Change::DescriptorClass(class) => {
             let dkey = reg.set_key(descriptor_symbol(model));

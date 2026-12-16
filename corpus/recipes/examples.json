@@ -3968,7 +3968,7 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with these changes: in the picture Track File, the ComponentObjects and ComponentLength of Sequence 1 are set to a list of SourceClip 1 and SourceClip 1 and 6. This breaks ST 2067-5:2020 §5.3 (material package source clip not single), reported as an error.",
+      "description": "The App #2E 2020 base package with these changes: in the picture Track File, a copy of SourceClip 1 is added, with its own InstanceID; the ComponentObjects and ComponentLength of Sequence 1 are set to a list of SourceClip 1 and SourceClip 2 and 6. This breaks ST 2067-5:2020 §5.3 (material package source clip not single), reported as an error.",
       "expected": {
         "code": "ST2067-5:2020:5.3/MaterialPackageSourceClipNotSingle",
         "severity": "Error"

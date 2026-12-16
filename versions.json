@@ -121,6 +121,10 @@
     {
       "label": "#307 feat/outline-without-regxml",
       "path": "/pr-307/"
+    },
+    {
+      "label": "#308 fix/timing-message-length",
+      "path": "/pr-308/"
     }
   ],
   "latest": "/v3.0.1/"

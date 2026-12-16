@@ -7,8 +7,9 @@
 //! turns that name into the byte offset of the set's key, found by its
 //! InstanceUID in the partition the RegXML conversion read the header
 //! metadata from (the footer partition, or the header partition when the
-//! footer one has none). A set that cannot be found gives the start of
-//! that header metadata.
+//! footer one has none). Header metadata the conversion refused is read for
+//! its sets as written. A set that cannot be found gives the start of that
+//! header metadata.
 //!
 //! Rules on partitions, index table segments, essence items and the Random
 //! Index Pack know their offset and set it themselves.
@@ -68,17 +69,25 @@ impl Places {
             return out;
         }
         out.header_metadata = Some(source.end);
-        if let Some(xml) = regxml {
-            out.sets = by_class(sets_of(xml));
-            out.located = super::outline::locate_sets(
-                r,
-                source.end,
-                source
-                    .end
-                    .saturating_add(source.header_byte_count)
-                    .min(file_size),
-            );
-        }
+        out.sets = match regxml {
+            Some(xml) => by_class(sets_of(xml)),
+            // Header metadata the conversion refused: its sets as written.
+            None => by_class(
+                super::essence_component::raw_nodes(r, source.at)
+                    .unwrap_or_default()
+                    .into_iter()
+                    .map(|n| (n.class, super::outline::uuid_text(&n.instance)))
+                    .collect(),
+            ),
+        };
+        out.located = super::outline::locate_sets(
+            r,
+            source.end,
+            source
+                .end
+                .saturating_add(source.header_byte_count)
+                .min(file_size),
+        );
         out
     }
 

@@ -14,9 +14,3 @@ ST2067-3:2020:7.2/SegmentDuration
 # The Asset Map entry of the Packing List gets another Id; the finding is
 # about an Id the Asset Map lacks and names the AssetList where it belongs.
 ST429-9:2014:6.3/PklIdNotInAssetMap
-#
-# The Content Storage lists one set twice; the finding names the Content
-# Storage at its byte offset, but the test finds the places of a Track File
-# from its outline, which is built from the RegXML, and the RegXML
-# conversion refuses a set two Strong References name.
-ST377-1:2011:4.1/StrongReferenceTargetShared

@@ -100,6 +100,10 @@ function headerMetadataNode(o: MxfOutline, id: string, range: Range | null): Out
         children: [],
     };
     if (o.headerMetadata) node.children.push(setNode(o.headerMetadata, `${id}.set`));
+    // Read, but not converted to RegXML: the sets without their items.
+    if (o.headerMetadataState === 'read' && o.headerMetadataError) {
+        node.detail = `sets only, not converted to RegXML: ${o.headerMetadataError}`;
+    }
     return node;
 }
 

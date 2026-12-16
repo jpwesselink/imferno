@@ -121,10 +121,6 @@
     {
       "label": "#308 fix/timing-message-length",
       "path": "/pr-308/"
-    },
-    {
-      "label": "#311 fix/track-file-not-in-package-place",
-      "path": "/pr-311/"
     }
   ],
   "latest": "/v3.0.1/"

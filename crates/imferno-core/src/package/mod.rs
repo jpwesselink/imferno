@@ -25,7 +25,7 @@ use crate::catalogue::st429_8::{self, St429_8Edition};
 use crate::catalogue::st429_9::{self, St429_9Edition};
 use crate::cpl::EditRate;
 use crate::diagnostics::Rule;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use thiserror::Error;
 
@@ -3448,17 +3448,21 @@ impl Imferno {
 
     /// `IMFERNO:Package/PinNotApplied`, once per package, for each pin of
     /// `selection` that could not be applied (a caller problem, not a CPL's).
+    /// Returns the text of each notice, so the same notice from an injected
+    /// CPL validator is not reported again.
     fn pin_notices(
         selection: &crate::validation::ValidatorSelection,
         report: &mut ValidationReport,
-    ) {
+    ) -> HashSet<String> {
+        let mut seen = HashSet::new();
         for m in selection.pins_not_applied() {
-            report.add(ValidationIssue::from_notice(
-                &imferno::PinNotApplied,
-                ImfernoEdition::Current,
-                &m,
-            ));
+            let issue =
+                ValidationIssue::from_notice(&imferno::PinNotApplied, ImfernoEdition::Current, &m);
+            if seen.insert(issue.full_text()) {
+                report.add(issue);
+            }
         }
+        seen
     }
 
     /// The edition-dependent notices of a package: the assumed edition, and
@@ -4848,7 +4852,7 @@ impl Imferno {
         let delivery = spec_ed != St2067_2Edition::V2013;
         let mut report = ValidationReport::new(ValidationProfile::SMPTE);
         self.edition_notices(&edition, &mut report);
-        Self::pin_notices(selection, &mut report);
+        let mut pins_reported = Self::pin_notices(selection, &mut report);
 
         // VOLINDEX diagnostics (ST 429-9) — emitted first
         for issue in &self.volindex_issues {
@@ -5035,10 +5039,11 @@ impl Imferno {
             self.validate_cpl_asset_references_accumulating(cpl, &mut report, spec_ed, deps);
 
             // Optional external CPL-level validation injection. A pin that
-            // could not be applied is reported once for the package
-            // (pin_notices), not once per CPL.
+            // could not be applied is reported once for the package, not
+            // once per CPL: the validator's own selection may hold pins
+            // that `selection` does not, so its notices are kept, each once.
             for issue in cpl_validator(cpl) {
-                if issue.is(&imferno::PinNotApplied) {
+                if issue.is(&imferno::PinNotApplied) && !pins_reported.insert(issue.full_text()) {
                     continue;
                 }
                 report.add(issue);
@@ -9123,6 +9128,46 @@ mod tests {
             injected_report.critical.len()
         );
         assert_eq!(default_report.info.len(), injected_report.info.len());
+    }
+
+    /// An injected CPL validator may have a selection of its own: a pin of
+    /// it that could not be applied is reported, once for the package
+    /// however many CPLs there are, and once even when the package's own
+    /// selection has the same pin.
+    #[test]
+    fn pin_not_applied_from_an_injected_validator_is_reported_once() {
+        use crate::validation::{
+            validate_cpl_with_registry, ConfigurableValidatorRegistry, ValidatorSelection,
+        };
+
+        let package = Imferno::parse(read_dir(test_data("MERIDIAN_161006")).unwrap())
+            .expect("Failed to parse package");
+        let pinned = ValidatorSelection {
+            core_namespace_uri: Some("urn:example".into()),
+            ..Default::default()
+        };
+        let registry = ConfigurableValidatorRegistry::new(pinned.clone());
+        let validator = |cpl: &CompositionPlaylist| {
+            let mut issues = validate_cpl_with_registry(cpl, &registry);
+            // As if the validator ran over two CPLs.
+            issues.extend(validate_cpl_with_registry(cpl, &registry));
+            issues
+        };
+        let count = |r: &ValidationReport| {
+            r.critical
+                .iter()
+                .chain(&r.errors)
+                .chain(&r.warnings)
+                .chain(&r.info)
+                .filter(|i| i.is(&imferno::PinNotApplied))
+                .count()
+        };
+
+        let injected = package.validate_package_structure_with_cpl_validator(validator, true);
+        assert_eq!(count(&injected), 1, "{:#?}", injected.info);
+
+        let both = package.validate_package_structure_for(validator, true, &pinned);
+        assert_eq!(count(&both), 1, "{:#?}", both.info);
     }
 
     #[test]

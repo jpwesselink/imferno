@@ -121,6 +121,10 @@
     {
       "label": "#308 fix/timing-message-length",
       "path": "/pr-308/"
+    },
+    {
+      "label": "#310 fix/unlisted-case-variant",
+      "path": "/pr-310/"
     }
   ],
   "latest": "/v3.0.1/"

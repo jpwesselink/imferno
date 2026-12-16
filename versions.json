@@ -121,10 +121,6 @@
     {
       "label": "#308 fix/timing-message-length",
       "path": "/pr-308/"
-    },
-    {
-      "label": "#318 fix/injected-pin-not-applied",
-      "path": "/pr-318/"
     }
   ],
   "latest": "/v3.0.1/"

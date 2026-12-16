@@ -113,6 +113,10 @@
     {
       "label": "#302 ci/publish-napi-fail-loud",
       "path": "/pr-302/"
+    },
+    {
+      "label": "#306 chore/commit-cargo-lock",
+      "path": "/pr-306/"
     }
   ],
   "latest": "/v3.0.1/"

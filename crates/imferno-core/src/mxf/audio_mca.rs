@@ -1818,6 +1818,33 @@ impl McaLabel {
     }
 }
 
+/// The tag that `xml[colon..]` (a `:LocalName` match) is the name of: the
+/// byte offset of its `<` and whether it is a close tag. `None` when the
+/// match is not in a tag name, e.g. in a text value (which holds no `<`:
+/// RegXML escapes it). Only the namespace prefix before the colon is
+/// walked back over, so the work per match is the length of that prefix,
+/// and a prefix ends at the previous match's colon: linear in total.
+fn tag_of(xml: &str, colon: usize) -> Option<(usize, bool)> {
+    let bytes = xml.as_bytes();
+    let mut at = colon;
+    while at > 0 {
+        let b = bytes[at - 1];
+        if b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.') || b >= 0x80 {
+            at -= 1;
+        } else {
+            break;
+        }
+    }
+    if at == colon || at == 0 {
+        return None;
+    }
+    match bytes[at - 1] {
+        b'<' => Some((at - 1, false)),
+        b'/' if at >= 2 && bytes[at - 2] == b'<' => Some((at - 2, true)),
+        _ => None,
+    }
+}
+
 /// Every MCA label sub-descriptor set in `xml`, in document order, each
 /// with its own items. Rules read items per set, never across the
 /// document: ST 377-1 fixes no order for a SubDescriptors array, and
@@ -1841,12 +1868,9 @@ pub(crate) fn mca_labels(xml: &str) -> Vec<McaLabel> {
             if !matches!(next, Some(b'>' | b' ' | b'/' | b'\t' | b'\n' | b'\r')) {
                 continue;
             }
-            let Some(tag_start) = xml[..abs].rfind('<') else {
+            let Some((tag_start, false)) = tag_of(xml, abs) else {
                 continue;
             };
-            if xml[tag_start..].starts_with("</") {
-                continue;
-            }
             let Some(open_end) = xml[abs..].find('>').map(|r| abs + r) else {
                 break;
             };
@@ -1859,11 +1883,9 @@ pub(crate) fn mca_labels(xml: &str) -> Vec<McaLabel> {
                 let mut end = None;
                 while let Some(r) = xml[search..].find(&close) {
                     let at = search + r;
-                    if let Some(lt) = xml[..at].rfind('<') {
-                        if xml[lt..].starts_with("</") {
-                            end = Some(lt);
-                            break;
-                        }
+                    if let Some((lt, true)) = tag_of(xml, at) {
+                        end = Some(lt);
+                        break;
                     }
                     search = at + close.len();
                 }
@@ -1941,14 +1963,17 @@ pub(crate) fn extract_all_fields(xml: &str, local_name: &str) -> Vec<String> {
             cursor = abs + probe.len();
             continue;
         }
-        // Walk back to the nearest `<` and decide open vs close.
-        let Some(tag_start) = xml[..abs].rfind('<') else {
-            break;
-        };
-        let is_close = xml[tag_start..].starts_with("</");
-        if is_close {
-            cursor = abs + close_form.len();
-            continue;
+        // Open, close, or not a tag at all (a name in a text value).
+        match tag_of(xml, abs) {
+            Some((_, false)) => {}
+            Some((_, true)) => {
+                cursor = abs + close_form.len();
+                continue;
+            }
+            None => {
+                cursor = abs + probe.len();
+                continue;
+            }
         }
         // Open tag — body starts after this tag's `>` (which may be
         // far past the local name if attributes are present).
@@ -1957,18 +1982,21 @@ pub(crate) fn extract_all_fields(xml: &str, local_name: &str) -> Vec<String> {
         };
         let body_start = abs + open_end_rel + 1;
         // Find the next close form `…:LocalName>` after the body.
-        let Some(close_rel) = xml[body_start..].find(&close_form) else {
-            break;
-        };
-        let close_abs = body_start + close_rel;
-        // Confirm it's actually a closing tag (preceded by `</`).
-        let Some(close_tag_start) = xml[..close_abs].rfind('<') else {
-            break;
-        };
-        if !xml[close_tag_start..].starts_with("</") {
-            cursor = close_abs + close_form.len();
-            continue;
+        // The first close tag after the body; a `:LocalName>` in a text
+        // value is skipped.
+        let mut search = body_start;
+        let mut close = None;
+        while let Some(r) = xml[search..].find(&close_form) {
+            let at = search + r;
+            if let Some((lt, true)) = tag_of(xml, at) {
+                close = Some((at, lt));
+                break;
+            }
+            search = at + close_form.len();
         }
+        let Some((close_abs, close_tag_start)) = close else {
+            break;
+        };
         // Body ends where the close tag STARTS (the `<` of `</…>`),
         // not where the `:LocalName>` substring lives mid-close-tag.
         let body = xml[body_start..close_tag_start].trim();
@@ -2012,10 +2040,8 @@ pub(crate) fn count_elements(xml: &str, local_name: &str) -> usize {
             next_char,
             Some(b'>') | Some(b' ') | Some(b'/') | Some(b'\t') | Some(b'\n')
         ) {
-            if let Some(prefix_start) = xml[..abs].rfind('<') {
-                if !xml[prefix_start..].starts_with("</") {
-                    count += 1;
-                }
+            if let Some((_, false)) = tag_of(xml, abs) {
+                count += 1;
             }
         }
         search_from = abs + open_token.len();
@@ -2064,6 +2090,47 @@ fn is_acceptable_audio_rate(rate_text: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A RegXML document with one real AudioChannelLabelSubDescriptor and
+    /// a string value that repeats `<prefix>:<Name> ` `n` times. A value
+    /// holds no `<` (it is escaped), so none of those are elements.
+    fn hostile_value(n: usize) -> String {
+        let fake = "a:AudioChannelLabelSubDescriptor a:MCATagSymbol a:MCATagSymbol> ".repeat(n);
+        format!(
+            "<r0:Preface><r0:Name>{fake}</r0:Name>\
+             <r0:AudioChannelLabelSubDescriptor><r0:MCATagSymbol>chL</r0:MCATagSymbol>\
+             </r0:AudioChannelLabelSubDescriptor></r0:Preface>"
+        )
+    }
+
+    /// Tag names inside a text value are not elements.
+    #[test]
+    fn names_in_a_text_value_are_not_elements() {
+        let xml = hostile_value(3);
+        let labels = mca_labels(&xml);
+        assert_eq!(labels.len(), 1);
+        assert_eq!(labels[0].field("MCATagSymbol").as_deref(), Some("chL"));
+        assert_eq!(count_elements(&xml, "AudioChannelLabelSubDescriptor"), 1);
+        assert_eq!(
+            extract_all_fields(&xml, "MCATagSymbol"),
+            vec!["chL".to_string()]
+        );
+    }
+
+    /// The text scans take time linear in the document, also when a value
+    /// repeats a tag name many times.
+    #[test]
+    fn text_scans_are_linear() {
+        use crate::test_timing::assert_linear;
+        const N: usize = 4_000;
+        assert_linear("mca_labels", N, hostile_value, |x| mca_labels(x).len());
+        assert_linear("count_elements", N, hostile_value, |x| {
+            count_elements(x, "AudioChannelLabelSubDescriptor")
+        });
+        assert_linear("extract_all_fields", N, hostile_value, |x| {
+            extract_all_fields(x, "MCATagSymbol").len()
+        });
+    }
 
     /// The checks under ST 377-4:2012.
     fn check_audio_mca(

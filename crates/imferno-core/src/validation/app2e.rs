@@ -1196,8 +1196,10 @@ impl App2E {
     /// not list) is J2KProfileNotAllowed from 2020 on, whose tables list
     /// the profiles. It is JPEG 2000, so not J2KRequired: in ST 2067-21:2016
     /// and ST 2067-20, whose profile tables are not checked (they need
-    /// ISO/IEC 15444-1:2004/Amd 7 and Amd 3), nothing is reported. Any
-    /// other label is J2KRequired.
+    /// ISO/IEC 15444-1:2004/Amd 7 and Amd 3), nothing is reported. The
+    /// HT-J2K label is the exception there: those editions cite SMPTE ST
+    /// 422 and ISO/IEC 15444-1 only, not ISO/IEC 15444-15, so it is
+    /// J2KRequired. Any other label is J2KRequired.
     fn report_not_a_listed_codec(
         &self,
         codec: &crate::cpl::VideoCodec,
@@ -1205,7 +1207,8 @@ impl App2E {
         issues: &mut Vec<ValidationIssue>,
     ) {
         if let crate::cpl::VideoCodec::Unknown(ul) = codec {
-            if profile::is_j2k_label(ul) {
+            let ht = matches!(profile::from_label(ul), Some(profile::LabelCoding::Ht));
+            if profile::is_j2k_label(ul) && !(ht && self.j2k_table().is_none()) {
                 let Some(table) = self.j2k_table() else {
                     return;
                 };
@@ -1232,16 +1235,29 @@ impl App2E {
                 return;
             }
         }
-        issues.extend(
-            self.issue(
-                &st2067_21::J2KRequired,
-                format!("The image is coded as {codec}; it must be JPEG 2000."),
+        let ht = matches!(codec, crate::cpl::VideoCodec::Unknown(ul)
+            if matches!(profile::from_label(ul), Some(profile::LabelCoding::Ht)));
+        let (summary, detail) = if ht {
+            (
+                "The image is coded as HT-J2K, which this edition does not allow; it must be \
+                 JPEG 2000 as SMPTE ST 422 maps it."
+                    .to_string(),
+                format!(
+                    "Picture Essence Coding {codec} is HT-J2K (ISO/IEC 15444-15), which this \
+                     edition does not cite: its JPEG 2000 is that of SMPTE ST 422 and \
+                     ISO/IEC 15444-1"
+                ),
             )
-            .with_detail(format!(
-                "PictureCompression shall be JPEG 2000 for App2E, found: {}",
-                codec
-            ))
-            .with_location(loc.clone()),
+        } else {
+            (
+                format!("The image is coded as {codec}; it must be JPEG 2000."),
+                format!("PictureCompression shall be JPEG 2000 for App2E, found: {codec}"),
+            )
+        };
+        issues.extend(
+            self.issue(&st2067_21::J2KRequired, summary)
+                .with_detail(detail)
+                .with_location(loc.clone()),
         );
     }
 

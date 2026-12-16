@@ -7,7 +7,7 @@
     "rulesNegativeOnly": 0,
     "rulesWithTests": 902,
     "rulesWithoutTests": 49,
-    "testFunctions": 2349
+    "testFunctions": 2350
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -109506,6 +109506,7 @@
       "id": "IMFERNO/PinNotApplied",
       "negativeTests": [],
       "tests": [
+        "crates/imferno-core/src/package/mod.rs:pin_not_applied_from_an_injected_validator_is_reported_once",
         "crates/imferno-core/src/validation/mod.rs:a_core_uri_in_application_identification_uris_is_reported",
         "crates/imferno-core/src/validation/mod.rs:pin_not_applied_is_reported_for_a_non_imf_cpl",
         "crates/imferno-core/tests/package_edition.rs:a_core_namespace_uri_that_is_not_applied_is_reported",

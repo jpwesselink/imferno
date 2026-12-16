@@ -25,7 +25,6 @@ test-data/Fraunhofer-SMPTE-ST2067-203-204/
 # Rust
 /target
 **/*.rs.bk
-Cargo.lock
 
 # WASM build output
 crates/imferno-wasm/pkg/

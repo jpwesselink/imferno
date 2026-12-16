@@ -1306,7 +1306,7 @@ export interface MxfOutline {
   fileSize: number;
   headerMetadata?: MxfMetadataSet | null;
   /**
-   * Why the header metadata could not be read, when it could not.
+   * Why the header metadata could not be converted to RegXML, when it could not. The tree then has only its sets and their Strong References, without their items.
    */
   headerMetadataError?: string | null;
   /**

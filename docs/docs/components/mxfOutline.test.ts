@@ -197,6 +197,13 @@ test('what could not be read says why', () => {
     );
 });
 
+test('header metadata not converted to RegXML says it shows only the sets', () => {
+    const rows = outlineTree({ ...outline, headerMetadataError: 'a set two Strong References name' });
+    const footer = rows.find((r) => r.label === 'Footer partition')!;
+    const hm = footer.children.find((c) => c.label === 'Header metadata')!;
+    assert.equal(hm.detail, 'sets only, not converted to RegXML: a set two Strong References name');
+});
+
 test('header metadata read from a partition not listed says where it came from', () => {
     const rows = outlineTree({
         ...outline,

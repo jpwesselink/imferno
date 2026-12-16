@@ -306,7 +306,9 @@ pub struct MxfOutline {
     /// Offset of the partition the header metadata was read from.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub header_metadata_partition: Option<u64>,
-    /// Why the header metadata could not be read, when it could not.
+    /// Why the header metadata could not be converted to RegXML, when it
+    /// could not. The tree then has only its sets and their Strong
+    /// References, without their items.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub header_metadata_error: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -538,6 +540,10 @@ pub(super) fn locate_sets<R: Read + Seek>(
     out
 }
 
+pub(super) fn uuid_text(b: &[u8]) -> String {
+    uuid_urn(b)
+}
+
 fn uuid_urn(b: &[u8]) -> String {
     let h: String = b.iter().map(|x| format!("{x:02x}")).collect();
     format!(
@@ -740,6 +746,58 @@ fn metadata_tree(regxml: &str, located: &HashMap<String, (u64, u64)>) -> Option<
         }
     }
     root
+}
+
+/// The header metadata tree from its raw sets (Preface root), for header
+/// metadata the RegXML conversion refuses: each set once, under the first
+/// set that references it, without its items. `None` without a Preface.
+fn raw_tree(
+    nodes: &[super::essence_component::RawNode],
+    located: &HashMap<String, (u64, u64)>,
+) -> Option<MetadataSet> {
+    let by_uid: HashMap<[u8; 16], usize> = nodes
+        .iter()
+        .enumerate()
+        .rev()
+        .map(|(i, n)| (n.instance, i))
+        .collect();
+    let root = nodes.iter().position(|n| n.class == "Preface")?;
+    let mut seen = std::collections::HashSet::from([nodes[root].instance]);
+    let mut sets = 1usize;
+    fn build(
+        i: usize,
+        nodes: &[super::essence_component::RawNode],
+        by_uid: &HashMap<[u8; 16], usize>,
+        located: &HashMap<String, (u64, u64)>,
+        seen: &mut std::collections::HashSet<[u8; 16]>,
+        sets: &mut usize,
+    ) -> MetadataSet {
+        let n = &nodes[i];
+        let place = located.get(&uuid_urn(&n.instance));
+        let mut set = MetadataSet {
+            class: n.class.clone(),
+            offset: place.map(|p| p.0),
+            length: place.map(|p| p.1),
+            fields: Vec::new(),
+            children: Vec::new(),
+            omitted: None,
+        };
+        for t in &n.targets {
+            let Some(&k) = by_uid.get(t) else { continue };
+            if !seen.insert(*t) {
+                continue;
+            }
+            if *sets >= MAX_SETS || set.children.len() >= MAX_CHILDREN {
+                set.omitted = Some(set.omitted.unwrap_or(0) + 1);
+                continue;
+            }
+            *sets += 1;
+            let child = build(k, nodes, by_uid, located, seen, sets);
+            set.children.push(child);
+        }
+        set
+    }
+    Some(build(root, nodes, &by_uid, located, &mut seen, &mut sets))
 }
 
 /// What the Track File carries, from its File Descriptor (or, without one,
@@ -1076,7 +1134,23 @@ pub(crate) fn build<R: Read + Seek>(
             out.header_metadata_partition = Some(source.at);
         }
         Some(Err(e)) => {
-            out.header_metadata_state = Presence::Absent;
+            // The sets and their Strong References, without their items.
+            let located = locate_sets(
+                r,
+                source.end,
+                source
+                    .end
+                    .saturating_add(source.header_byte_count)
+                    .min(file_size),
+            );
+            out.header_metadata = super::essence_component::raw_nodes(r, source.at)
+                .and_then(|nodes| raw_tree(&nodes, &located));
+            out.header_metadata_state = if out.header_metadata.is_some() {
+                out.header_metadata_partition = Some(source.at);
+                Presence::Read
+            } else {
+                Presence::Absent
+            };
             out.header_metadata_error = Some(e.clone());
         }
         None => {}

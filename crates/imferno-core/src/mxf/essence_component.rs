@@ -2697,6 +2697,44 @@ struct StrongRef {
     set: (usize, Option<[u8; 16]>),
 }
 
+/// A set of the header metadata, for the outline of a Track File whose
+/// header metadata the RegXML conversion refuses.
+pub(super) struct RawNode {
+    /// The class, by its register symbol (its key when the registers do
+    /// not know it).
+    pub class: String,
+    pub instance: [u8; 16],
+    /// The InstanceUIDs it references strongly, in order.
+    pub targets: Vec<[u8; 16]>,
+}
+
+/// The sets of the header metadata of the partition at `at` that have an
+/// InstanceUID, with their Strong References. `None` when they cannot be
+/// read.
+pub(super) fn raw_nodes<R: Read + Seek>(r: &mut R, at: u64) -> Option<Vec<RawNode>> {
+    let dict = crate::mxf::metadata::dictionaries()?;
+    r.seek(SeekFrom::Start(at)).ok()?;
+    let sets = local_sets(r)?;
+    let mut targets: std::collections::HashMap<usize, Vec<[u8; 16]>> =
+        std::collections::HashMap::new();
+    for r in strong_refs(dict, &sets, "header") {
+        targets.entry(r.set.0).or_default().push(r.target);
+    }
+    Some(
+        sets.iter()
+            .enumerate()
+            .filter_map(|(i, set)| {
+                let key = auid_bytes(&set.key)?;
+                Some(RawNode {
+                    class: class_of(dict, &key).map_or_else(|| ul_text(&key), |c| c.symbol.clone()),
+                    instance: instance_uid(set)?,
+                    targets: targets.remove(&i).unwrap_or_default(),
+                })
+            })
+            .collect(),
+    )
+}
+
 /// The InstanceUID of a set.
 fn instance_uid(set: &LocalSet) -> Option<[u8; 16]> {
     set.items
@@ -4283,6 +4321,45 @@ mod tests {
             f[n - 6..n - 4].copy_from_slice(&40u16.to_be_bytes());
             assert!(set_codes(f, ed).is_empty());
         }
+    }
+
+    /// The outline of header metadata the RegXML conversion refuses: its
+    /// sets from the raw bytes, each once, at their offsets.
+    #[test]
+    fn a_refused_conversion_still_outlines_the_sets() {
+        // A second Track that names the same Sequence.
+        let mut sets = root_sets();
+        let mut track = sets[2].clone();
+        track.1[0].1 = vec![5; 16];
+        sets.push(track);
+        // The Preface lists both Tracks (as its Identifications: any
+        // property of a strong reference type is followed).
+        sets[0].1.push((0x3b06, batch(&[3, 5])));
+        let f = header_partition(0, true, &sets);
+        let o = crate::mxf::outline::build(
+            &mut std::io::Cursor::new(&f),
+            Some(Err("refused".to_string())),
+            None,
+            false,
+        );
+        assert_eq!(o.header_metadata_state, crate::mxf::outline::Presence::Read);
+        assert_eq!(o.header_metadata_error.as_deref(), Some("refused"));
+        let root = o.header_metadata.expect("a tree");
+        assert_eq!(root.class, "Preface");
+        assert!(root.offset.is_some());
+        let classes = |s: &crate::mxf::outline::MetadataSet| {
+            s.children
+                .iter()
+                .map(|c| c.class.clone())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            classes(&root),
+            ["ContentStorage", "TimelineTrack", "TimelineTrack"]
+        );
+        // The Sequence under the first Track only.
+        assert_eq!(classes(&root.children[1]), ["Sequence"]);
+        assert!(root.children[2].children.is_empty());
     }
 
     /// ST 377-1 §4.1: a Strong Reference is one-to-one.

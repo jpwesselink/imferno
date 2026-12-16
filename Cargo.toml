@@ -54,6 +54,15 @@ pretty_assertions = "1.4"
 # Benchmarking
 criterion = { version = "0.8", features = ["html_reports"] }
 
+# Debug builds (dev and test) keep file and line numbers for panics and
+# backtraces, not full debug info: the target folder grew past 70 GB.
+# Dependencies get none.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
 [profile.release]
 opt-level    = "z"   # optimise for size
 lto          = "fat" # cross-crate dead-code elimination

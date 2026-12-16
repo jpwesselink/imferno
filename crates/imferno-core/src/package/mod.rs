@@ -8068,7 +8068,12 @@ impl Imferno {
                         report.extend(
                             pkg_issue(&st2067_2::TrackFileNotInPackage, spec_ed, message).map(
                                 |i| {
-                                    let at = Location::new().with_cpl(cpl_id).with_segment(seg_idx);
+                                    // The Sequence too: resource numbers start
+                                    // again in each Sequence.
+                                    let at = Location::new()
+                                        .with_cpl(cpl_id)
+                                        .with_segment(seg_idx)
+                                        .with_sequence(seq.id().to_string());
                                     i.with_detail(format!("TrackFileId {track_file_id}"))
                                         .with_location(match eye {
                                             Some(eye) => at.with_resource_id(eye.to_string()),
@@ -9906,6 +9911,17 @@ mod tests {
         assert_eq!(info.len(), 1, "{:#?}", report.info);
         assert!(info[0].full_text().contains("not in this package"));
         assert!(info[0].full_text().contains(&outside.to_string()));
+        // At its Sequence and Resource, not only its Segment.
+        assert!(
+            info[0].location.sequence_id.is_some(),
+            "{:#?}",
+            info[0].location
+        );
+        assert!(
+            info[0].location.resource_id.is_some(),
+            "{:#?}",
+            info[0].location
+        );
     }
 
     /// A track file listed in a PKL of this package but missing from the

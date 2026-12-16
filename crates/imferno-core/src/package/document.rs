@@ -1051,7 +1051,7 @@ impl Imferno {
             },
             &mut report,
         );
-        Self::pin_notices(&selection, &mut report);
+        let _ = Self::pin_notices(&selection, &mut report);
         st429_9_edition_notice(kind, &edition, &mut report);
         if let Some(issue) = mismatch {
             report.add(issue);

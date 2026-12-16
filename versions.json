@@ -121,10 +121,6 @@
     {
       "label": "#308 fix/timing-message-length",
       "path": "/pr-308/"
-    },
-    {
-      "label": "#309 fix/exact-eu-and-duplicate-findings",
-      "path": "/pr-309/"
     }
   ],
   "latest": "/v3.0.1/"

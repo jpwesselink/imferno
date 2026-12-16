@@ -121,10 +121,6 @@
     {
       "label": "#308 fix/timing-message-length",
       "path": "/pr-308/"
-    },
-    {
-      "label": "#312 chore/dev-profile-less-debuginfo",
-      "path": "/pr-312/"
     }
   ],
   "latest": "/v3.0.1/"

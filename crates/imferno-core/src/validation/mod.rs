@@ -3197,6 +3197,60 @@ fn validate_audio_mca_labels(
     }
 }
 
+/// A count of edit units, exact: "96", "96.5" (a fraction with a finite
+/// decimal form, every decimal written), or "100 1000/1001" (a whole
+/// part and a fraction in lowest terms when the decimals do not end).
+fn fmt_eu((num, den): (i128, i128)) -> String {
+    fn gcd(a: i128, b: i128) -> i128 {
+        if b == 0 {
+            a.abs()
+        } else {
+            gcd(b, a % b)
+        }
+    }
+    if den == 0 {
+        return "?".to_string();
+    }
+    let g = gcd(num, den).max(1);
+    let (num, den) = if den < 0 {
+        (-num / g, -den / g)
+    } else {
+        (num / g, den / g)
+    };
+    let sign = if num < 0 { "-" } else { "" };
+    let (whole, rest) = (num.abs() / den, num.abs() % den);
+    if rest == 0 {
+        return format!("{sign}{whole}");
+    }
+    // A finite decimal when the denominator has no prime factor but 2
+    // and 5: scale the fraction to a power of ten.
+    let (mut d, mut twos, mut fives) = (den, 0u32, 0u32);
+    while d % 2 == 0 {
+        d /= 2;
+        twos += 1;
+    }
+    while d % 5 == 0 {
+        d /= 5;
+        fives += 1;
+    }
+    if d == 1 {
+        let places = twos.max(fives);
+        if let Some(scaled) = 10i128
+            .checked_pow(places)
+            .and_then(|p| rest.checked_mul(p / den))
+        {
+            return format!("{sign}{whole}.{scaled:0width$}", width = places as usize)
+                .trim_end_matches('0')
+                .to_string();
+        }
+    }
+    if whole == 0 {
+        format!("{sign}{rest}/{den}")
+    } else {
+        format!("{sign}{whole} {rest}/{den}")
+    }
+}
+
 /// Validate timeline duration consistency within each segment.
 ///
 /// Per ST 2067-3 §7.2, within a single segment all Sequences (markers included)
@@ -3251,16 +3305,6 @@ fn validate_segment_track_durations(
             den /= g;
         }
         Some((num, den))
-    }
-
-    /// "96", or "96.5" for a fraction (at most 3 decimals).
-    fn fmt_eu((num, den): (i128, i128)) -> String {
-        if num % den == 0 {
-            (num / den).to_string()
-        } else {
-            let s = format!("{:.3}", num as f64 / den as f64);
-            s.trim_end_matches('0').trim_end_matches('.').to_string()
-        }
     }
 
     /// Compute the total effective duration of a sequence in real seconds (f64).
@@ -6123,6 +6167,22 @@ mod tests {
             issues[0].full_text().contains("delta -3.5 EU"),
             "{issues:#?}"
         );
+    }
+
+    /// Edit unit counts are shown exactly: never rounded to a whole number
+    /// or to 3 decimals.
+    #[test]
+    fn edit_unit_counts_are_exact() {
+        assert_eq!(fmt_eu((96, 1)), "96");
+        assert_eq!(fmt_eu((193, 2)), "96.5");
+        assert_eq!(fmt_eu((-7, 2)), "-3.5");
+        // 100.9996: not "101".
+        assert_eq!(fmt_eu((252_499, 2_500)), "100.9996");
+        assert_eq!(fmt_eu((1, 3200)), "0.0003125");
+        // A fraction whose decimals do not end.
+        assert_eq!(fmt_eu((101_100, 1001)), "100 1000/1001");
+        assert_eq!(fmt_eu((-1000, 1001)), "-1000/1001");
+        assert_eq!(fmt_eu((4, -2)), "-2");
     }
 
     // ── §7.4 Segment Duration ──────────────────────────────────────────────

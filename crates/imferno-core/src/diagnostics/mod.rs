@@ -793,6 +793,8 @@ impl ValidationReport {
     ///    segment, sequence, resource);
     /// 4. the rule's display code, then the message and the detail.
     ///
+    /// A finding identical to the one before it in every field is dropped.
+    ///
     /// The sort is stable: findings equal in all of these keep the order
     /// they were found in. `validate_with_file_results` (behind
     /// [`crate::package::Imferno::validate`], `validate_parallel` and the
@@ -824,6 +826,12 @@ impl ValidationReport {
             &mut self.suppressed,
         ] {
             bucket.sort_by(|a, b| key(a).cmp(&key(b)));
+            // The same finding twice (one file that two assets name, read
+            // twice) is reported once: identical findings sort next to
+            // each other.
+            bucket.dedup_by(|a, b| {
+                key(a) == key(b) && serde_json::to_value(&*a).ok() == serde_json::to_value(&*b).ok()
+            });
         }
     }
 
@@ -1451,6 +1459,44 @@ mod tests {
         .unwrap();
         ValidationIssue::from_rule(rule, edition, "test")
             .with_location(Location::new().with_cpl(uuid))
+    }
+
+    /// One file named by two assets is read twice: its findings are
+    /// reported once. Findings that differ in any field stay.
+    #[test]
+    fn sort_findings_drops_identical_findings() {
+        let at = |file: &str, detail: &str| {
+            let mut l = Location::new();
+            l.file = Some(PathBuf::from(file));
+            ValidationIssue::from_rule(&st2067_2::FileNotFound, St2067_2Edition::V2020, "x")
+                .with_detail(detail.to_string())
+                .with_location(l)
+        };
+        let mut report = ValidationReport::new(ValidationProfile::SMPTE);
+        for issue in [
+            at("a.mxf", "one"),
+            at("b.mxf", "one"),
+            at("a.mxf", "one"),
+            at("a.mxf", "two"),
+        ] {
+            report.add(issue);
+        }
+        report.sort_findings();
+        let left: Vec<_> = report
+            .errors
+            .iter()
+            .map(|i| {
+                (
+                    i.location.file.as_ref().unwrap().display().to_string(),
+                    i.detail.clone().unwrap(),
+                )
+            })
+            .collect();
+        let p = |f: &str, d: &str| (f.to_string(), d.to_string());
+        assert_eq!(
+            left,
+            [p("a.mxf", "one"), p("a.mxf", "two"), p("b.mxf", "one")]
+        );
     }
 
     #[test]

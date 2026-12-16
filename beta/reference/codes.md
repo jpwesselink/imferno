@@ -98,6 +98,9 @@ severity is the default of that edition.
 | [`ST377-1:2011:4.1/StrongReferenceTargetMissing`](/imferno/beta/reference/requirements/st377-1#ST377-1:2011:4.1/StrongReferenceTargetMissing) | error |  |
 | [`ST377-1:2011-Am1-Am2:4.1/StrongReferenceTargetMissing`](/imferno/beta/reference/requirements/st377-1#ST377-1:2011-Am1-Am2:4.1/StrongReferenceTargetMissing) | error |  |
 | [`ST377-1:2019:4.1/StrongReferenceTargetMissing`](/imferno/beta/reference/requirements/st377-1#ST377-1:2019:4.1/StrongReferenceTargetMissing) | error |  |
+| [`ST377-1:2011:4.1/StrongReferenceTargetShared`](/imferno/beta/reference/requirements/st377-1#ST377-1:2011:4.1/StrongReferenceTargetShared) | error |  |
+| [`ST377-1:2011-Am1-Am2:4.1/StrongReferenceTargetShared`](/imferno/beta/reference/requirements/st377-1#ST377-1:2011-Am1-Am2:4.1/StrongReferenceTargetShared) | error |  |
+| [`ST377-1:2019:4.1/StrongReferenceTargetShared`](/imferno/beta/reference/requirements/st377-1#ST377-1:2019:4.1/StrongReferenceTargetShared) | error |  |
 | [`ST377-1:2011:7.1/ThisPartitionOffset`](/imferno/beta/reference/requirements/st377-1#ST377-1:2011:7.1/ThisPartitionOffset) | error |  |
 | [`ST377-1:2011-Am1-Am2:7.1/ThisPartitionOffset`](/imferno/beta/reference/requirements/st377-1#ST377-1:2011-Am1-Am2:7.1/ThisPartitionOffset) | error |  |
 | [`ST377-1:2019:7.1/ThisPartitionOffset`](/imferno/beta/reference/requirements/st377-1#ST377-1:2019:7.1/ThisPartitionOffset) | error |  |

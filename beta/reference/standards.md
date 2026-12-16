@@ -60,9 +60,9 @@ as covered. n/m\* counts those no software can check from the files.
 | [2017](/imferno/beta/reference/requirements/st430-2#2017) | 26 / 29 | — | 10 |
 | [ST 433 XML Data Types](/imferno/beta/reference/requirements/st433) | 2008, 2008-Am1 | Partial |
 | MXF and essence |
-| [ST 377-1 MXF File Format](/imferno/beta/reference/requirements/st377-1) | [2011](/imferno/beta/reference/requirements/st377-1#2011) | 10 + 198 partly / 500 | 0 + 17 partly / 38 | 42 |
-| [2011-Am1-Am2](/imferno/beta/reference/requirements/st377-1#2011-Am1-Am2) | 10 + 196 partly / 513 | 0 + 17 partly / 41 | 44 |
-| [2019](/imferno/beta/reference/requirements/st377-1#2019) | 10 + 196 partly / 513 | 0 + 17 partly / 41 | 44 |
+| [ST 377-1 MXF File Format](/imferno/beta/reference/requirements/st377-1) | [2011](/imferno/beta/reference/requirements/st377-1#2011) | 10 + 199 partly / 501 | 0 + 17 partly / 38 | 42 |
+| [2011-Am1-Am2](/imferno/beta/reference/requirements/st377-1#2011-Am1-Am2) | 10 + 197 partly / 514 | 0 + 17 partly / 41 | 44 |
+| [2019](/imferno/beta/reference/requirements/st377-1#2019) | 10 + 197 partly / 514 | 0 + 17 partly / 41 | 44 |
 | [ST 378 Operational Pattern 1a](/imferno/beta/reference/requirements/st378) | 2004 | Partial |
 | [ST 379-2 Constrained Generic Container](/imferno/beta/reference/requirements/st379-2) | 2010 | Partial |
 | [ST 377-4 MXF Audio Labeling](/imferno/beta/reference/requirements/st377-4) | [2012](/imferno/beta/reference/requirements/st377-4#2012) | 2 + 12 partly / 24 | 0 + 1 partly / 2 | 18 |
@@ -222,9 +222,9 @@ How requirements are counted:
 | [ST 430-2](/imferno/beta/reference/requirements/st430-2) | 2017 | 36 | 26 | 0 | 3 | 7 | 26 of 29 | 0 of 0 |
 | [W3C IMSC1](/imferno/beta/reference/requirements/w3c-imsc1) | 1.0 | 86 | 27 | 0 | 59 | 0 | 27 of 86 | 2 of 13 |
 | [W3C IMSC1](/imferno/beta/reference/requirements/w3c-imsc1) | 1.1 | 117 | 17 | 0 | 100 | 0 | 17 of 117 | 0 of 8 |
-| [ST 377-1](/imferno/beta/reference/requirements/st377-1) | 2011 | 533 | 10 | 0 | 490 | 33 | 10 of 500 | 0 of 38 |
-| [ST 377-1](/imferno/beta/reference/requirements/st377-1) | 2011-Am1-Am2 | 548 | 10 | 0 | 503 | 35 | 10 of 513 | 0 of 41 |
-| [ST 377-1](/imferno/beta/reference/requirements/st377-1) | 2019 | 548 | 10 | 0 | 503 | 35 | 10 of 513 | 0 of 41 |
+| [ST 377-1](/imferno/beta/reference/requirements/st377-1) | 2011 | 534 | 10 | 0 | 491 | 33 | 10 of 501 | 0 of 38 |
+| [ST 377-1](/imferno/beta/reference/requirements/st377-1) | 2011-Am1-Am2 | 549 | 10 | 0 | 504 | 35 | 10 of 514 | 0 of 41 |
+| [ST 377-1](/imferno/beta/reference/requirements/st377-1) | 2019 | 549 | 10 | 0 | 504 | 35 | 10 of 514 | 0 of 41 |
 | [ST 429-5](/imferno/beta/reference/requirements/st429-5) | 2009 | 42 | 11 | 0 | 31 | 0 | 11 of 42 | 0 of 0 |
 | [ST 429-5](/imferno/beta/reference/requirements/st429-5) | 2017 | 45 | 9 | 0 | 36 | 0 | 9 of 45 | 0 of 1 |
 | [ST 436-1](/imferno/beta/reference/requirements/st436-1) | 2013 | 58 | 18 | 0 | 26 | 14 | 18 of 44 | 0 of 4 |
@@ -244,7 +244,7 @@ give the number of tests per requirement and list the tests once per rule.
 
 What is measured, and what is not:
 
-- **Tests** are the test functions of the workspace (2344 found). The
+- **Tests** are the test functions of the workspace (2341 found). The
   scan in `xtask/src/test_scan.rs` reads their source; it does not run
   them. A test refers to a rule by its id or code in a string, by its
   name in a string passed to an assertion or filter call, by a path to
@@ -259,7 +259,7 @@ What is measured, and what is not:
 - **Helpers.** A reference inside a helper function counts for the tests
   that call that helper, and takes the sense of the call: a helper
   called inside `assert!(!..)` gives a negative test.
-- **Rules** are the checks in the rule catalogue: 949 in all. 900
+- **Rules** are the checks in the rule catalogue: 950 in all. 901
   have at least one positive test. The other 49 are listed in
   `xtask/known-untested.txt`, which may only shrink. A rule whose tests
   are all negative counts as untested (0 such rules now).

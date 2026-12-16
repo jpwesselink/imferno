@@ -125,6 +125,10 @@
     {
       "label": "#316 docs/quick-start-trim",
       "path": "/pr-316/"
+    },
+    {
+      "label": "#317 fix/forced-narrative-2020-only",
+      "path": "/pr-317/"
     }
   ],
   "latest": "/v3.0.1/"

@@ -1718,6 +1718,26 @@ fn unparseable_cpl_issues(
     issues
 }
 
+/// The names in the package folder that the Asset Map does not list.
+///
+/// A name the Asset Map lists exactly is listed. A name that differs from a
+/// listed one only in case is the file the Asset Map means, on a file
+/// system that ignores case, and `ST429-9/PathCase` reports the difference;
+/// but when the folder also holds the listed name exactly (a file system
+/// that keeps case), the other is a file of its own, and unlisted.
+fn unlisted_names(names: &[String], known: &std::collections::HashSet<String>) -> Vec<String> {
+    names
+        .iter()
+        .filter(|n| !known.contains(*n))
+        .filter(|n| {
+            !known
+                .iter()
+                .any(|k| k.eq_ignore_ascii_case(n) && !names.contains(k))
+        })
+        .cloned()
+        .collect()
+}
+
 impl Imferno {
     /// Create an empty Imferno (used when parse fails but we still need a struct).
     fn empty() -> Self {
@@ -3600,6 +3620,7 @@ impl Imferno {
             }
         };
 
+        let mut names = Vec::new();
         for entry in entries {
             let path = match entry {
                 Ok(e) => e,
@@ -3619,14 +3640,11 @@ impl Imferno {
             if path.is_dir() {
                 continue;
             }
-            let filename = match path.file_name() {
-                Some(n) => n.to_string_lossy().into_owned(),
-                None => continue,
-            };
-            // Case-insensitive match against known files
-            if known.iter().any(|k| k.eq_ignore_ascii_case(&filename)) {
-                continue;
+            if let Some(n) = path.file_name() {
+                names.push(n.to_string_lossy().into_owned());
             }
+        }
+        for filename in unlisted_names(&names, &known) {
             let message = format!(
                 "'{}' is in the package folder but not in the Asset Map.",
                 crate::diagnostics::short_name(&filename)
@@ -11245,6 +11263,27 @@ mod tests {
                 .chain(&report.warnings)
                 .any(|i| i.code == code),
             "UnlistedEssence is Info only"
+        );
+    }
+
+    /// A name that differs from a listed one only in case is the listed
+    /// file on a file system that ignores case (PathCase reports it), but a
+    /// file of its own when the folder also holds the listed name.
+    #[test]
+    fn a_case_variant_next_to_the_listed_file_is_unlisted() {
+        let known: std::collections::HashSet<String> =
+            ["Video.mxf".to_string(), "ASSETMAP.xml".to_string()].into();
+        let names = |n: &[&str]| n.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        // Only the case variant: the listed file, read ignoring case.
+        assert!(unlisted_names(&names(&["video.mxf", "ASSETMAP.xml"]), &known).is_empty());
+        // Both: the variant is another file.
+        assert_eq!(
+            unlisted_names(&names(&["Video.mxf", "video.mxf", "ASSETMAP.xml"]), &known),
+            ["video.mxf"]
+        );
+        assert_eq!(
+            unlisted_names(&names(&["extra.mxf"]), &known),
+            ["extra.mxf"]
         );
     }
 

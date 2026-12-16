@@ -10771,9 +10771,9 @@ mod tests {
     }
 
     /// ST 429-9:2014 §8 (VolumeIndex deprecated): malformed VOLINDEX.xml
-    /// emits MalformedXml (Warning severity).
+    /// emits MalformedXml as Info, not as a warning or error.
     #[test]
-    fn volindex_malformed_emits_warning() {
+    fn volindex_malformed_emits_info() {
         let mut files = HashMap::new();
         files.insert("ASSETMAP.xml".to_string(), MINIMAL_ASSETMAP.to_string());
         files.insert(
@@ -10785,16 +10785,24 @@ mod tests {
         let report = pkg.validate(&ValidationOptions::default());
 
         assert!(
-            report
-                .warnings
-                .iter()
-                .any(|i| i.code.contains("MalformedXml")),
-            "expected MalformedXml warning, got: {:?}",
-            report.warnings,
+            report.info.iter().any(|i| i.code.contains("MalformedXml")),
+            "expected MalformedXml info, got: {:?}",
+            report.info,
         );
+        let louder: Vec<_> = report
+            .errors
+            .iter()
+            .chain(report.warnings.iter())
+            .filter(|i| {
+                i.location
+                    .file
+                    .as_ref()
+                    .is_some_and(|f| f.ends_with("VOLINDEX.xml"))
+            })
+            .collect();
+        assert!(louder.is_empty(), "{louder:#?}");
     }
 
-    /// ST 429-9:2014 §8: valid VOLINDEX.xml produces no VOLINDEX diagnostic.
     #[test]
     fn volindex_valid_no_issue() {
         let mut files = HashMap::new();

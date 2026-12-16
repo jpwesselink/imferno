@@ -48,7 +48,9 @@ pub static MalformedXml: Rule<E> = Rule {
     category: Category::Structure,
     description: "The VOLINDEX.xml document is not well-formed XML.",
     example: Some("<VolumeIndex>1<!-- truncated --> — VOLINDEX.xml ends mid-element."),
-    editions: &[checked(E::V2014, "8", Deprecated)],
+    editions: &[
+        checked(E::V2014, "8", Deprecated).severity(Severity::Info).reason("§8 states the VolumeIndex structure is not used, so a broken VOLINDEX.xml affects nothing a reader of this edition needs; the Info only notes that a reader of the earlier editions could not read it.").interpret("imferno reads nothing from VOLINDEX.xml under the 2014 edition, so a broken file is reported but never counts against the package.", None),
+    ],
 };
 
 /// Asset Map Path is not a relative-path reference without query or fragment (Basic Map Profile v2).

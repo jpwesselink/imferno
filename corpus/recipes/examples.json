@@ -3027,10 +3027,10 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with one change: the Volume Index (VOLINDEX.xml) ends after its first 126 bytes. This goes against ST 429-9:2014 §8 (malformed XML); imferno reports it as a warning.",
+      "description": "The App #2E 2020 base package with one change: the Volume Index (VOLINDEX.xml) ends after its first 126 bytes. This goes against ST 429-9:2014 §8 (malformed XML); imferno reports it as a notice.",
       "expected": {
         "code": "ST429-9:2014:8/MalformedXml",
-        "severity": "Warning"
+        "severity": "Info"
       },
       "kind": "mutation",
       "name": "mutations/st429-9-2014/malformed-xml",

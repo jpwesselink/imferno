@@ -2,7 +2,7 @@
 
 # Introduction
 
-**imferno** is a Rust library for working with IMF (Interoperable Master Format) packages. It parses, validates and inspects IMPs (IMF packages).
+**imferno** is a Rust library that parses, validates and inspects IMF packages.
 
 ## What is IMF?
 

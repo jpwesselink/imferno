@@ -458,6 +458,23 @@ pub static ContentMaturityRatingAgencyDuplicate: Rule<E> = Rule {
     ],
 };
 
+/// A ContentMaturityRating's Agency is empty.
+pub static ContentMaturityRatingAgencyEmpty: Rule<E> = Rule {
+    name: "ContentMaturityRatingAgencyEmpty",
+    category: Category::Metadata,
+    description: "A ContentMaturityRating has an empty Agency, which identifies no agency.",
+    example: Some(
+        "<ContentMaturityRating><Agency></Agency><Rating>R</Rating></ContentMaturityRating>",
+    ),
+    editions: &[
+        checked(E::V2013, "6.6.1", Shall).interpret(AGENCY_EMPTY_READ, None),
+        checked(E::V2016, "6.6.1", Shall).interpret(AGENCY_EMPTY_READ, None),
+        checked(E::V2020, "6.6.1", Shall).interpret(AGENCY_EMPTY_READ, None),
+    ],
+};
+
+const AGENCY_EMPTY_READ: &str = "\"The Agency element shall uniquely identify the agency issuing the rating\": an empty value (after xs:anyURI whitespace collapsing), which the schema type allows, identifies no agency. Whether a non-empty value identifies the agency is not checked: assignment and registration of Agency values are beyond the scope of the standard.";
+
 /// Locale Region is not a region subtag.
 pub static LocaleRegionInvalid: Rule<E> = Rule {
     name: "LocaleRegionInvalid",
@@ -779,6 +796,7 @@ pub static ALL: &[&dyn AnyRule] = &[
     &CplMediaType,
     &UniqueSequenceId,
     &ContentMaturityRatingAgencyDuplicate,
+    &ContentMaturityRatingAgencyEmpty,
     &LocaleRegionInvalid,
     &SignerWithoutSignature,
     &SignatureWithoutSigner,

@@ -433,6 +433,7 @@ export declare const codes: {
     readonly CplMediaType: "ST2067-3/CplMediaType";
     readonly UniqueSequenceId: "ST2067-3/UniqueSequenceId";
     readonly ContentMaturityRatingAgencyDuplicate: "ST2067-3/ContentMaturityRatingAgencyDuplicate";
+    readonly ContentMaturityRatingAgencyEmpty: "ST2067-3/ContentMaturityRatingAgencyEmpty";
     readonly LocaleRegionInvalid: "ST2067-3/LocaleRegionInvalid";
     readonly SignerWithoutSignature: "ST2067-3/SignerWithoutSignature";
     readonly SignatureWithoutSigner: "ST2067-3/SignatureWithoutSigner";

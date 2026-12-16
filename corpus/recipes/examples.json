@@ -2556,6 +2556,19 @@
     },
     {
       "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: the ExtensionProperties of the CPL gets a LocaleList element with Rating \"R\" before it. This breaks ST 2067-3:2020 §6.6.1 (content maturity rating agency empty), reported as an error.",
+      "expected": {
+        "code": "ST2067-3:2020:6.6.1/ContentMaturityRatingAgencyEmpty",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-3-2020/content-maturity-rating-agency-empty",
+      "rule": "A ContentMaturityRating has an empty Agency, which identifies no agency.",
+      "standard": "ST 2067-3:2020",
+      "title": "Content maturity rating agency empty"
+    },
+    {
+      "base": "presets/app2e2020-base",
       "description": "The App #2E 2020 base package with one change: the EssenceDescriptorList of the CPL gets a CompositionTimecode element with TimecodeDropFrame \"false\", TimecodeRate \"25\" and TimecodeStartAddress \"00:00:00:00\" after it. This goes against ST 2067-3:2020 §6.2.1.2 (timecode rate mismatch); imferno reports it as a warning.",
       "expected": {
         "code": "ST2067-3:2020:6.2.1.2/TimecodeRateMismatch",

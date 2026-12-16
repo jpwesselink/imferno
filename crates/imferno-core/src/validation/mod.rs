@@ -1748,16 +1748,37 @@ fn report_extension_sequences_not_validated(
         };
         let kind = extension_kind_label(namespace, name, count);
         let sequences = if count == 1 { "Sequence" } else { "Sequences" };
+        // A ForcedNarrativeSequence outside the 2020 namespace: ST 2067-2
+        // declares the element from 2020 on only, so it is not Forced
+        // Narrative (cpl::is_modelled_forced_narrative).
+        let (summary, why) = if name == "ForcedNarrativeSequence" {
+            (
+                "Skipped a ForcedNarrativeSequence in this CPL: only ST 2067-2:2020 has this \
+                 element, and this one is in another namespace."
+                    .to_string(),
+                format!(
+                    " ForcedNarrativeSequence is in Table 14 of ST 2067-2:2020 only, in the \
+                     namespace {}; the earlier editions declare no such element, so it was not \
+                     read as Forced Narrative.",
+                    crate::cpl::ST2067_2_2020_NS
+                ),
+            )
+        } else {
+            (
+                format!("Skipped the {kind} in this CPL: imferno cannot check this kind yet."),
+                String::new(),
+            )
+        };
         issues.push(
             ValidationIssue::from_rule(
                 &imferno::ExtensionSequenceNotValidated,
                 ImfernoEdition::Current,
-                format!("Skipped the {kind} in this CPL: imferno cannot check this kind yet."),
+                summary,
             )
             .with_detail(format!(
                 "{count} {name} {sequences} ({ns}): their references to EssenceDescriptors and \
                  Track Files are counted, but their essence, their Track Files and the rules of \
-                 the specification that defines them were not checked."
+                 the specification that defines them were not checked.{why}"
             ))
             .with_location(
                 Location::new()

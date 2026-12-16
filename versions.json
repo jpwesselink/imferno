@@ -117,6 +117,10 @@
     {
       "label": "#306 chore/commit-cargo-lock",
       "path": "/pr-306/"
+    },
+    {
+      "label": "#307 feat/outline-without-regxml",
+      "path": "/pr-307/"
     }
   ],
   "latest": "/v3.0.1/"

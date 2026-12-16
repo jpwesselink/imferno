@@ -83,7 +83,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     part(&["6.5.3", "6.5.3", "6.5.3"], Shall, "Each Region is a valid RFC 5646 region subtag", "the subtag's form is checked; whether it is registered needs the IANA Language Subtag Registry, which imferno does not carry", &["LocaleRegionInvalid"]),
     nm(&["6.5.4", "6.5.4", "6.5.4"], Shall, "Each ContentMaturityRating is a rating for the Locale", MEANING),
     c(&["6.5.4", "6.5.4", "6.5.4"], Shall, "At most one ContentMaturityRating per Agency", &["ContentMaturityRatingAgencyDuplicate"]),
-    nm(&["6.6.1", "6.6.1", "6.6.1"], Shall, "Agency identifies the rating agency", MEANING),
+    nm_part(&["6.6.1", "6.6.1", "6.6.1"], Shall, "Agency identifies the rating agency", "that the Agency is not empty is checked; whether a value identifies the agency is a matter of meaning", &["ContentMaturityRatingAgencyEmpty"]),
     nm(&["6.6.2", "6.6.2", "6.6.2"], Shall, "Rating is a human-readable rating for display", FREE_TEXT),
     na(&["6.6.2", "6.6.2", "6.6.2"], Should, "Each agency has a set of permitted Rating values", "a recommendation on rating agencies, not on the files"),
     nm(&["6.6.2.1", "6.6.2.1", "6.6.2.1"], Shall, "Audience is a human-readable target audience", FREE_TEXT),

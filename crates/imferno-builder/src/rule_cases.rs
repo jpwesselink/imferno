@@ -1920,6 +1920,14 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
         )],
     ),
     m(
+        "ST2067-3:2020:6.6.1/ContentMaturityRatingAgencyEmpty",
+        E,
+        &[(
+            "cpl/0/ExtensionProperties",
+            "insert-before:<LocaleList><Locale><ContentMaturityRatingList><ContentMaturityRating><Agency></Agency><Rating>R</Rating></ContentMaturityRating></ContentMaturityRatingList></Locale></LocaleList>",
+        )],
+    ),
+    m(
         "ST2067-3:2020:6.2.1.2/TimecodeRateMismatch",
         W,
         &[(

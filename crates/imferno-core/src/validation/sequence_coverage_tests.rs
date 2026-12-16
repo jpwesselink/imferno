@@ -621,6 +621,55 @@ fn one_notice_per_extension_sequence_kind() {
         .any(|i| i.full_text().contains("CommentarySequence")));
 }
 
+/// A ForcedNarrativeSequence in the 2016 namespace is not Forced Narrative
+/// (ST 2067-2 Table 14 has it from 2020 on): the notice says so. In the
+/// 2020 namespace it is modelled and gets no notice.
+#[test]
+fn forced_narrative_outside_2020_is_reported_as_not_validated() {
+    let in_2016 = cpl_xml(
+        &[500, 501],
+        &[format!(
+            "{}{}",
+            image(24),
+            seq(
+                "cc:ForcedNarrativeSequence",
+                12,
+                102,
+                &[tf(22, 24, 501, 601)]
+            )
+        )],
+    );
+    let issues = validate(&in_2016);
+    let found = not_validated(&issues);
+    assert_eq!(found.len(), 1, "{issues:#?}");
+    for s in [
+        "ForcedNarrativeSequence",
+        "ST 2067-2:2020",
+        "http://www.smpte-ra.org/ns/2067-2/2020",
+    ] {
+        assert!(
+            found[0].full_text().contains(s),
+            "{s}: {}",
+            found[0].full_text()
+        );
+    }
+
+    let in_2020 =
+        cpl_xml(
+            &[500, 501],
+            &[format!(
+            "{}{}",
+            image(24),
+            seq("n:ForcedNarrativeSequence", 12, 102, &[tf(22, 24, 501, 601)]).replacen(
+                "<n:ForcedNarrativeSequence>",
+                "<n:ForcedNarrativeSequence xmlns:n=\"http://www.smpte-ra.org/ns/2067-2/2020\">",
+                1
+            )
+        )],
+        );
+    assert!(not_validated(&validate(&in_2020)).is_empty());
+}
+
 /// Control: a CPL with only modelled Sequences gets no notice.
 #[test]
 fn modelled_sequences_get_no_not_validated_notice() {

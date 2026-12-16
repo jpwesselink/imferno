@@ -433,6 +433,7 @@ const codes = {
     CplMediaType: "ST2067-3/CplMediaType",
     UniqueSequenceId: "ST2067-3/UniqueSequenceId",
     ContentMaturityRatingAgencyDuplicate: "ST2067-3/ContentMaturityRatingAgencyDuplicate",
+    ContentMaturityRatingAgencyEmpty: "ST2067-3/ContentMaturityRatingAgencyEmpty",
     LocaleRegionInvalid: "ST2067-3/LocaleRegionInvalid",
     SignerWithoutSignature: "ST2067-3/SignerWithoutSignature",
     SignatureWithoutSigner: "ST2067-3/SignatureWithoutSigner",

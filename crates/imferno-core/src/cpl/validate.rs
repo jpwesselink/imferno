@@ -842,6 +842,30 @@ fn validate_content_maturity_agencies(
                 .split_whitespace()
                 .collect::<Vec<_>>()
                 .join(" ");
+            let at = || {
+                Location::cpl_element(
+                    cpl.id,
+                    format!(
+                        "LocaleList/Locale[{}]/ContentMaturityRatingList/ContentMaturityRating[{}]/Agency",
+                        i + 1,
+                        k + 1
+                    ),
+                )
+            };
+            if agency.is_empty() {
+                issues.push(
+                    ValidationIssue::from_rule(
+                        &st2067_3::ContentMaturityRatingAgencyEmpty,
+                        spec_ed,
+                        format!(
+                            "A ContentMaturityRating of locale {} names no agency: its Agency is empty.",
+                            i + 1
+                        ),
+                    )
+                    .with_location(at()),
+                );
+                continue;
+            }
             if !seen.insert(agency.clone()) {
                 issues.push(
                     ValidationIssue::from_rule(
@@ -2623,6 +2647,46 @@ mod tests {
                 "{ed:?}"
             );
         }
+    }
+
+    /// §6.6.1: "The Agency element shall uniquely identify the agency
+    /// issuing the rating." An empty Agency (also after xs:anyURI
+    /// whitespace collapsing) identifies none. Two empty Agencies are that
+    /// cause twice, not also a duplicate.
+    #[test]
+    fn an_empty_agency_is_flagged() {
+        let head = locale(&format!(
+            "<ContentMaturityRatingList>{}{}</ContentMaturityRatingList>",
+            rating("", "R"),
+            rating("  ", "PG-13")
+        ));
+        let cpl = xml_cpl("2016", &head, "", "");
+        for ed in ALL_EDITIONS {
+            assert_eq!(
+                codes_for(&cpl, ed, "ContentMaturityRatingAgencyEmpty").len(),
+                2,
+                "{ed:?}"
+            );
+            assert!(
+                codes_for(&cpl, ed, "ContentMaturityRatingAgencyDuplicate").is_empty(),
+                "{ed:?}"
+            );
+        }
+        let named = xml_cpl(
+            "2016",
+            &locale(&format!(
+                "<ContentMaturityRatingList>{}</ContentMaturityRatingList>",
+                rating("http://www.mpaa.org/2003-ratings", "R")
+            )),
+            "",
+            "",
+        );
+        assert!(codes_for(
+            &named,
+            St2067_3Edition::V2020,
+            "ContentMaturityRatingAgencyEmpty"
+        )
+        .is_empty());
     }
 
     #[test]

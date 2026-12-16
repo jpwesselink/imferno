@@ -3487,6 +3487,18 @@ impl OpenSequence {
     }
 }
 
+/// The ST 2067-2:2020 namespace, the only one whose Table 14 declares
+/// ForcedNarrativeSequence.
+pub(crate) const ST2067_2_2020_NS: &str = "http://www.smpte-ra.org/ns/2067-2/2020";
+
+/// Whether a ForcedNarrativeSequence in namespace `ns` is Forced Narrative:
+/// ST 2067-2 declares the element in its 2020 namespace only (Table 14;
+/// the 2013 and 2016 tables have no ForcedNarrativeSequence). In any other
+/// namespace it is an Extension Sequence.
+fn is_modelled_forced_narrative(ns: Option<&str>) -> bool {
+    ns == Some(ST2067_2_2020_NS)
+}
+
 /// The Extension Sequences of each Segment, in document order: every child
 /// of `SegmentList/Segment/SequenceList` whose local name is not modelled.
 ///
@@ -3504,13 +3516,16 @@ fn extension_sequences_from_xml(xml: &str) -> (Vec<SegmentExtensions>, Option<St
     use quick_xml::events::Event;
 
     /// Whether `path` ends in a direct child of
-    /// `SegmentList/Segment/SequenceList` that the model does not name.
-    fn is_extension(path: &[String]) -> bool {
+    /// `SegmentList/Segment/SequenceList` that the model does not name, or
+    /// a ForcedNarrativeSequence outside the ST 2067-2:2020 namespace
+    /// ([`is_modelled_forced_narrative`]).
+    fn is_extension(path: &[String], ns: Option<&str>) -> bool {
         path.len() == 5
             && path[1] == "SegmentList"
             && path[2] == "Segment"
             && path[3] == "SequenceList"
-            && !MODELLED_SEQUENCE_NAMES.contains(&path[4].as_str())
+            && (!MODELLED_SEQUENCE_NAMES.contains(&path[4].as_str())
+                || (path[4] == "ForcedNarrativeSequence" && !is_modelled_forced_narrative(ns)))
     }
 
     let mut reader = quick_xml::NsReader::from_str(xml);
@@ -3555,7 +3570,7 @@ fn extension_sequences_from_xml(xml: &str) -> (Vec<SegmentExtensions>, Option<St
                             o.end(depth, true);
                         }
                     }
-                    None if is_extension(&path) => {
+                    None if is_extension(&path, ns.as_deref()) => {
                         let o = OpenSequence {
                             depth,
                             from,
@@ -4160,6 +4175,18 @@ pub fn parse_cpl_with_options(
     // references resolve (ST 2067-3 §6.1.10.1, §6.9.3).
     let (per_segment, scan_error) = extension_sequences_from_xml(xml_content);
     for (segment, (ext, unreadable)) in cpl.segment_list.segments.iter_mut().zip(per_segment) {
+        // A ForcedNarrativeSequence outside the 2020 namespace is an
+        // Extension Sequence (`is_modelled_forced_narrative`), not one of
+        // the model's: the deserialiser matched it by local name.
+        let not_forced_narrative: BTreeSet<ImfUuid> = ext
+            .iter()
+            .filter(|e| e.name == "ForcedNarrativeSequence")
+            .map(|e| e.id)
+            .collect();
+        segment
+            .sequence_list
+            .forced_narrative_sequences
+            .retain(|s| !not_forced_narrative.contains(&s.id));
         segment.sequence_list.extension_sequences = ext;
         segment.sequence_list.unreadable_extension_sequences = unreadable;
     }
@@ -5184,6 +5211,50 @@ mod tests {
         assert_eq!(sl.main_audio_sequences.len(), 2);
         assert_eq!(sl.subtitles_sequences.len(), 1);
         assert_eq!(sl.main_image_sequences.len(), 1);
+    }
+
+    /// ForcedNarrativeSequence is in ST 2067-2 Table 14 from 2020 on only:
+    /// in the 2013 or 2016 namespace it is an element no schema declares,
+    /// so an Extension Sequence, not Forced Narrative. In the 2020
+    /// namespace it is Forced Narrative.
+    #[test]
+    fn forced_narrative_is_modelled_in_the_2020_namespace_only() {
+        let fn_cpl = |core_ns: &str| {
+            let seq = "<cc:ForcedNarrativeSequence>\
+                <Id>urn:uuid:00000000-0000-0000-0000-000000000003</Id>\
+                <TrackId>urn:uuid:00000000-0000-0000-0001-000000000003</TrackId>\
+                <ResourceList><Resource xsi:type=\"TrackFileResourceType\">\
+                <Id>urn:uuid:00000000-0000-0000-0002-000000000003</Id>\
+                <IntrinsicDuration>24</IntrinsicDuration>\
+                <TrackFileId>urn:uuid:00000000-0000-0000-0003-000000000003</TrackFileId>\
+                </Resource></ResourceList></cc:ForcedNarrativeSequence>";
+            minimal_cpl_with_ns("http://www.smpte-ra.org/schemas/2067-3/2016")
+                .replace(
+                    "<CompositionPlaylist xmlns=",
+                    &format!(
+                        "<CompositionPlaylist xmlns:cc=\"{core_ns}\" \
+                         xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns="
+                    ),
+                )
+                .replace(
+                    "<SequenceList></SequenceList>",
+                    &format!("<SequenceList>{seq}</SequenceList>"),
+                )
+        };
+        for ns in [
+            "http://www.smpte-ra.org/schemas/2067-2/2013",
+            "http://www.smpte-ra.org/schemas/2067-2/2016",
+        ] {
+            let cpl = parse_cpl(&fn_cpl(ns)).expect("parse");
+            let sl = &cpl.segment_list.segments[0].sequence_list;
+            assert!(sl.forced_narrative_sequences.is_empty(), "{ns}");
+            assert_eq!(sl.extension_sequences.len(), 1, "{ns}");
+            assert_eq!(sl.extension_sequences[0].name, "ForcedNarrativeSequence");
+        }
+        let cpl = parse_cpl(&fn_cpl("http://www.smpte-ra.org/ns/2067-2/2020")).expect("parse");
+        let sl = &cpl.segment_list.segments[0].sequence_list;
+        assert_eq!(sl.forced_narrative_sequences.len(), 1);
+        assert!(sl.extension_sequences.is_empty());
     }
 
     /// SMPTE ST 2067-3:2013 namespace (original).

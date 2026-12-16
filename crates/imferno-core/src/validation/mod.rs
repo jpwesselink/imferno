@@ -11712,6 +11712,31 @@ mod tests {
         }
     }
 
+    /// The HT-J2K label (04010202.03010801, ISO/IEC 15444-15) is not the
+    /// JPEG 2000 of ST 2067-20:2013/2016 and ST 2067-21:2014/2016: they
+    /// cite SMPTE ST 422 and ISO/IEC 15444-1 only. J2KRequired.
+    #[test]
+    fn ht_label_is_not_jpeg2000_before_2020() {
+        let ht = "urn:smpte:ul:060e2b34.0401010d.04010202.03010801";
+        for (validator, uri) in [
+            (
+                &App2_2013 as &dyn ConstraintsValidator,
+                "http://www.smpte-ra.org/schemas/2067-20/2013",
+            ),
+            (&App2_2016, "http://www.smpte-ra.org/schemas/2067-20/2016"),
+            (&App2E2014, "http://www.smpte-ra.org/schemas/2067-21/2014"),
+            (&App2E2016, "http://www.smpte-ra.org/schemas/2067-21/2016"),
+        ] {
+            let mut cpl = with_app_id_uri(cdci_frame(1920, 1080, false, (24, 1), C3, 10, 2), uri);
+            cdci_mut(&mut cpl).picture_compression = Some(VideoCodec::Unknown(ht.into()));
+            let codes = codes_of(validator.validate_cpl(&cpl));
+            assert!(
+                codes.iter().any(|c| c.ends_with("/J2KRequired")),
+                "{uri}: {codes:?}"
+            );
+        }
+    }
+
     /// ST 2067-21:2016 §6.1.1–6.1.3 (p8–9): COLOR.5 and COLOR.7 use the
     /// BT.2020 NCL coding equations; COLOR.6 uses P3D65 primaries with the
     /// ST 2084 transfer characteristic. §6.3 Table 7 (p10): COLOR.5/7 at

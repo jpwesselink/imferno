@@ -286,10 +286,9 @@ fn timing_not_checked(
         ValidationIssue::from_rule(
             &crate::catalogue::imferno::TimedTextTimingNotChecked,
             crate::catalogue::imferno::ImfernoEdition::Current,
-            format!(
-                "Skipped the timing checks of the timed text document in '{name}': the \
-                 document's timing could not be evaluated."
-            ),
+            // The file is in the detail; the location is the Resource.
+            "Skipped the timing checks of a timed text document: its timing could not be \
+             evaluated.",
         )
         .with_detail(format!(
             "The timing of the document in MXF {name}, which {} Resource {} plays, was not \

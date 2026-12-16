@@ -1091,7 +1091,7 @@ The shortest way to validate a package needs no install step, only Node.js:
 npx imferno validate ./my-package
 ```
 
-npx fetches the `imferno` CLI with the prebuilt binary for your platform and runs it. The other routes follow.
+npx fetches the `imferno` CLI with the prebuilt binary for your platform and runs it.
 
 ### CLI
 

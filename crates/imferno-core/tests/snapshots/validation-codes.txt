@@ -359,7 +359,7 @@ ST429-8/TypeNotMime | 2007 | ST429-8:2007:6.5/TypeNotMime | Error | shall | veri
 ST429-9/AssetMapFolderNameTooLong | 2014 | ST429-9:2014:A.4/AssetMapFolderNameTooLong | Error | shall | verified
 ST429-9/AssetListEmpty | 2014 | ST429-9:2014:11/AssetListEmpty | Critical | shall | verified
 ST429-9/VolindexMissing | 2014 | ST429-9:2014:8/VolindexMissing | Info | deprecated | verified
-ST429-9/MalformedXml | 2014 | ST429-9:2014:8/MalformedXml | Warning | deprecated | verified
+ST429-9/MalformedXml | 2014 | ST429-9:2014:8/MalformedXml | Info | deprecated | verified
 ST429-9/PathNotRelative | 2014 | ST429-9:2014:A.2/PathNotRelative | Error | shall | verified
 ST429-9/PathCharacters | 2014 | ST429-9:2014:A.2/PathCharacters | Error | shall | verified
 ST429-9/PathTooLong | 2014 | ST429-9:2014:A.2/PathTooLong | Error | shall | verified

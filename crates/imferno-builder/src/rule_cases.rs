@@ -2097,7 +2097,7 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     m("ST429-9:2014:A.3/AssetMapNotUtf8", E, &[("assetmap/?xml", "attr:encoding=ISO-8859-1")]),
     m("ST429-9:2014:8/VolindexMissing", I, &[("package/volindex", "omit")]),
     // VOLINDEX.xml cut before the end tag of its VolumeIndex element.
-    m("ST429-9:2014:8/MalformedXml", W, &[("package/volindex", "truncate:126")]),
+    m("ST429-9:2014:8/MalformedXml", I, &[("package/volindex", "truncate:126")]),
     m("ST429-9:2014:A.4/AssetMapFileName", E, &[("package/rename", "ASSETMAP.xml -> assetmap.xml")]),
     m("ST429-9:2014:A.4/AssetMapFolderNameTooLong", E, &[("package/folder_name", LONG_FOLDER_NAME)]).named(LONG_FOLDER_NAME),
     // The picture Track File in a folder, which holds a copy of the Asset Map.

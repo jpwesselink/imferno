@@ -113,6 +113,10 @@
     {
       "label": "#302 ci/publish-napi-fail-loud",
       "path": "/pr-302/"
+    },
+    {
+      "label": "#305 fix/regxmllib-0.2.2",
+      "path": "/pr-305/"
     }
   ],
   "latest": "/v3.0.1/"

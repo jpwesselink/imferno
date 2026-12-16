@@ -331,22 +331,26 @@ fn hex(b: &[u8]) -> String {
 const DM_ELEMENTS: [&str; 3] = ["DescriptiveMarker", "DMSegment", "CryptographicFramework"];
 
 /// Whether `xml` holds an element with local name `name` (any prefix,
-/// self-closing or not).
+/// self-closing or not). Only the prefix before a match is walked back
+/// over, so a value that repeats `name` many times is still read in
+/// linear time.
 fn has_element(xml: &str, name: &str) -> bool {
+    let bytes = xml.as_bytes();
+    let name_char =
+        |b: u8| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.') || b >= 0x80;
     xml.match_indices(name).any(|(at, _)| {
         let after = xml[at + name.len()..].chars().next();
-        let before = &xml[..at];
-        let Some(open) = before.rfind('<') else {
+        if !matches!(after, Some('>' | '/' | ' ' | '\t' | '\n' | '\r')) {
             return false;
-        };
-        let prefix = &before[open + 1..];
-        matches!(after, Some('>' | '/' | ' ' | '\t' | '\n' | '\r'))
-            && !prefix.starts_with('/')
-            && (prefix.is_empty()
-                || (prefix.ends_with(':')
-                    && prefix[..prefix.len() - 1]
-                        .chars()
-                        .all(|c| c.is_alphanumeric() || c == '_' || c == '-' || c == '.')))
+        }
+        let mut i = at;
+        if i > 0 && bytes[i - 1] == b':' {
+            i -= 1;
+            while i > 0 && name_char(bytes[i - 1]) {
+                i -= 1;
+            }
+        }
+        i > 0 && bytes[i - 1] == b'<'
     })
 }
 
@@ -1141,6 +1145,24 @@ mod tests {
             "DescriptiveMarker"
         ));
         assert!(!has_element("</r1:DMSegment>", "DMSegment"));
+        // A name in a text value is not an element.
+        assert!(!has_element(
+            "<r1:Name>a DMSegment b</r1:Name>",
+            "DMSegment"
+        ));
+        assert!(!has_element("<r1:XDMSegment/>", "DMSegment"));
+    }
+
+    /// A value that repeats a DM element name is read in linear time.
+    #[test]
+    fn has_element_is_linear() {
+        use crate::test_timing::assert_linear;
+        assert_linear(
+            "has_element",
+            20_000,
+            |n| format!("<r1:Name>{}</r1:Name>", "x DMSegment ".repeat(n)),
+            |x| has_element(x, "DMSegment"),
+        );
     }
 
     #[test]

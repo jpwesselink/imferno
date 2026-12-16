@@ -121,10 +121,6 @@
     {
       "label": "#308 fix/timing-message-length",
       "path": "/pr-308/"
-    },
-    {
-      "label": "#315 docs/intro-once",
-      "path": "/pr-315/"
     }
   ],
   "latest": "/v3.0.1/"

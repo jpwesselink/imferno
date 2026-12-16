@@ -1059,6 +1059,9 @@ severity is the default of that edition.
 | [`ST2067-3:2013:6.5.4/ContentMaturityRatingAgencyDuplicate`](/imferno/beta/reference/requirements/st2067-3#ST2067-3:2013:6.5.4/ContentMaturityRatingAgencyDuplicate) | error |  |
 | [`ST2067-3:2016:6.5.4/ContentMaturityRatingAgencyDuplicate`](/imferno/beta/reference/requirements/st2067-3#ST2067-3:2016:6.5.4/ContentMaturityRatingAgencyDuplicate) | error |  |
 | [`ST2067-3:2020:6.5.4/ContentMaturityRatingAgencyDuplicate`](/imferno/beta/reference/requirements/st2067-3#ST2067-3:2020:6.5.4/ContentMaturityRatingAgencyDuplicate) | error |  |
+| [`ST2067-3:2013:6.6.1/ContentMaturityRatingAgencyEmpty`](/imferno/beta/reference/requirements/st2067-3#ST2067-3:2013:6.6.1/ContentMaturityRatingAgencyEmpty) | error |  |
+| [`ST2067-3:2016:6.6.1/ContentMaturityRatingAgencyEmpty`](/imferno/beta/reference/requirements/st2067-3#ST2067-3:2016:6.6.1/ContentMaturityRatingAgencyEmpty) | error |  |
+| [`ST2067-3:2020:6.6.1/ContentMaturityRatingAgencyEmpty`](/imferno/beta/reference/requirements/st2067-3#ST2067-3:2020:6.6.1/ContentMaturityRatingAgencyEmpty) | error |  |
 | [`ST2067-3:2013:6.5.3/LocaleRegionInvalid`](/imferno/beta/reference/requirements/st2067-3#ST2067-3:2013:6.5.3/LocaleRegionInvalid) | error |  |
 | [`ST2067-3:2016:6.5.3/LocaleRegionInvalid`](/imferno/beta/reference/requirements/st2067-3#ST2067-3:2016:6.5.3/LocaleRegionInvalid) | error |  |
 | [`ST2067-3:2020:6.5.3/LocaleRegionInvalid`](/imferno/beta/reference/requirements/st2067-3#ST2067-3:2020:6.5.3/LocaleRegionInvalid) | error |  |

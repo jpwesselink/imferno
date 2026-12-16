@@ -3,11 +3,11 @@
     "checkedRequirements": 1303,
     "checkedRequirementsEditionExplicit": 621,
     "checkedRequirementsWithTests": 1169,
-    "rules": 950,
+    "rules": 951,
     "rulesNegativeOnly": 0,
-    "rulesWithTests": 901,
+    "rulesWithTests": 902,
     "rulesWithoutTests": 49,
-    "testFunctions": 2346
+    "testFunctions": 2349
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -9980,14 +9980,20 @@
       "clause": "6.6.1",
       "document": "https://pub.smpte.org/doc/st2067-3/20130221-pub/",
       "edition": "2013",
+      "editionExplicit": false,
       "n": 1,
-      "reason": "says what a value means or describes; software cannot check that",
-      "rules": [],
+      "reason": "that the Agency is not empty is checked; whether a value identifies the agency is a matter of meaning",
+      "rules": [
+        "ST2067-3:2013:6.6.1/ContentMaturityRatingAgencyEmpty"
+      ],
       "spec": "ST 2067-3",
       "status": "Not machine-checkable",
       "strength": "shall",
       "summary": "Agency identifies the rating agency",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/cpl/validate.rs:an_empty_agency_is_flagged"
+      ]
     },
     {
       "clause": "6.6.2",
@@ -12019,14 +12025,20 @@
       "clause": "6.6.1",
       "document": "https://pub.smpte.org/doc/st2067-3/20160518-pub/",
       "edition": "2016",
+      "editionExplicit": false,
       "n": 1,
-      "reason": "says what a value means or describes; software cannot check that",
-      "rules": [],
+      "reason": "that the Agency is not empty is checked; whether a value identifies the agency is a matter of meaning",
+      "rules": [
+        "ST2067-3:2016:6.6.1/ContentMaturityRatingAgencyEmpty"
+      ],
       "spec": "ST 2067-3",
       "status": "Not machine-checkable",
       "strength": "shall",
       "summary": "Agency identifies the rating agency",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/cpl/validate.rs:an_empty_agency_is_flagged"
+      ]
     },
     {
       "clause": "6.6.2",
@@ -14091,14 +14103,20 @@
       "clause": "6.6.1",
       "document": "https://pub.smpte.org/doc/st2067-3/20200407-pub/",
       "edition": "2020",
+      "editionExplicit": false,
       "n": 1,
-      "reason": "says what a value means or describes; software cannot check that",
-      "rules": [],
+      "reason": "that the Agency is not empty is checked; whether a value identifies the agency is a matter of meaning",
+      "rules": [
+        "ST2067-3:2020:6.6.1/ContentMaturityRatingAgencyEmpty"
+      ],
       "spec": "ST 2067-3",
       "status": "Not machine-checkable",
       "strength": "shall",
       "summary": "Agency identifies the rating agency",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/cpl/validate.rs:an_empty_agency_is_flagged"
+      ]
     },
     {
       "clause": "6.6.2",
@@ -105374,10 +105392,20 @@
     {
       "id": "ST2067-3/ContentMaturityRatingAgencyDuplicate",
       "negativeTests": [
+        "crates/imferno-core/src/cpl/validate.rs:an_empty_agency_is_flagged",
         "crates/imferno-core/src/cpl/validate.rs:ratings_from_different_agencies_or_locales_are_not_flagged"
       ],
       "tests": [
         "crates/imferno-core/src/cpl/validate.rs:two_ratings_from_one_agency_in_a_locale_are_flagged"
+      ]
+    },
+    {
+      "id": "ST2067-3/ContentMaturityRatingAgencyEmpty",
+      "negativeTests": [
+        "crates/imferno-core/src/cpl/validate.rs:an_empty_agency_is_flagged"
+      ],
+      "tests": [
+        "crates/imferno-core/src/cpl/validate.rs:an_empty_agency_is_flagged"
       ]
     },
     {
@@ -109310,6 +109338,7 @@
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:derived_sequence_with_foreign_track_id_is_sequence_type",
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:extension_sequence_with_malformed_resource_id_is_reported_not_dropped",
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:extension_sequence_without_intrinsic_duration_is_reported_not_dropped",
+        "crates/imferno-core/src/validation/sequence_coverage_tests.rs:forced_narrative_outside_2020_is_reported_as_not_validated",
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:hyphenated_prefixes_are_resolved_by_namespace",
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:intrinsic_duration_beyond_u64_is_sequence_type",
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:missing_or_malformed_sequence_type_content_is_reported",

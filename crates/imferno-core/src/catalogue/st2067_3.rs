@@ -26,9 +26,9 @@ pub static ContentKindUnknown: Rule<E> = Rule {
     description: "ContentKind uses an unrecognized value under the SMPTE scope.",
     example: Some("<ContentKind>Banana</ContentKind>  <!-- default scope: Table 3 values only -->"),
     editions: &[
-        checked(E::V2013, "6.1.8", Shall).interpret("'match' read as exact, case-sensitive comparison against the Table 3/4 tokens (the text does not define case-insensitive matching). At least one other validator does not check ContentKind values at all.", None),
-        checked(E::V2016, "6.1.8", Shall).interpret("'match' read as exact, case-sensitive comparison against the Table 3/4 tokens (the text does not define case-insensitive matching). At least one other validator does not check ContentKind values at all.", None),
-        checked(E::V2020, "6.1.8", Shall).interpret("'match' read as exact, case-sensitive comparison against the Table 3/4 tokens (the text does not define case-insensitive matching). At least one other validator does not check ContentKind values at all.", None),
+        checked(E::V2013, "6.1.8", Shall).interpret("'match' read as exact, case-sensitive comparison against the Table 3/4 tokens (the text does not define case-insensitive matching). ContentKindType extends xs:string, so whitespace around the value is part of it. At least one other validator does not check ContentKind values at all.", None),
+        checked(E::V2016, "6.1.8", Shall).interpret("'match' read as exact, case-sensitive comparison against the Table 3/4 tokens (the text does not define case-insensitive matching). ContentKindType extends xs:string, so whitespace around the value is part of it. At least one other validator does not check ContentKind values at all.", None),
+        checked(E::V2020, "6.1.8", Shall).interpret("'match' read as exact, case-sensitive comparison against the Table 3/4 tokens (the text does not define case-insensitive matching). ContentKindType extends xs:string, so whitespace around the value is part of it. At least one other validator does not check ContentKind values at all.", None),
     ],
 };
 
@@ -156,9 +156,9 @@ pub static MarkerLabelUnknown: Rule<E> = Rule {
     description: "Marker label is not a recognized SMPTE standard value.",
     example: Some("<Marker><Label>NotARealMarker</Label></Marker>"),
     editions: &[
-        checked(E::V2013, "6.14.2", Shall).interpret("Labels under the default scope must be in Table 19; other scopes are out of scope.", None),
-        checked(E::V2016, "6.14.1.2", Shall).interpret("The scope attribute shall determine the permissible values; under a standard-marker scope those are the Table 21 values. 'May be used' grants use of the listed values; it does not widen the permissible set (JP, strictest reading).", None),
-        checked(E::V2020, "6.14.1.2", Shall).interpret("The scope attribute shall determine the permissible values; under a standard-marker scope (2013, 2016, or the 2020 scope with FFEI/FFER/FFUN/LFEI/LFER/LFUN) those are the Table 21 values. 'May be used' grants use of the listed values; it does not widen the permissible set (JP, strictest reading).", None),
+        checked(E::V2013, "6.14.2", Shall).interpret("Labels under the default scope must be in Table 19; other scopes are out of scope. Label is an xs:string, so whitespace around the value is part of it: \" FFOC \" is not FFOC.", None),
+        checked(E::V2016, "6.14.1.2", Shall).interpret("The scope attribute shall determine the permissible values; under a standard-marker scope those are the Table 21 values. 'May be used' grants use of the listed values; it does not widen the permissible set (JP, strictest reading). Label is an xs:string, so whitespace around the value is part of it: \" FFOC \" is not FFOC.", None),
+        checked(E::V2020, "6.14.1.2", Shall).interpret("The scope attribute shall determine the permissible values; under a standard-marker scope (2013, 2016, or the 2020 scope with FFEI/FFER/FFUN/LFEI/LFER/LFUN) those are the Table 21 values. 'May be used' grants use of the listed values; it does not widen the permissible set (JP, strictest reading). Label is an xs:string, so whitespace around the value is part of it: \" FFOC \" is not FFOC.", None),
     ],
 };
 

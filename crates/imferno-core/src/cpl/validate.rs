@@ -465,12 +465,7 @@ fn validate_content_kind_vocabulary(
 
     if !allowed.contains(&value.as_str()) {
         use crate::diagnostics::Edition;
-        // "Test" for "test": the comparison is case-sensitive.
-        let folded = allowed
-            .iter()
-            .find(|a| a.eq_ignore_ascii_case(value.trim()))
-            .map(|a| format!(" (values are case-sensitive: use {a:?})"))
-            .unwrap_or_default();
+        let folded = near_miss(allowed, &value);
         let default_scope = if scope == CONTENT_KIND_DEFAULT_SCOPE {
             " (the default)"
         } else {
@@ -1587,6 +1582,20 @@ const STANDARD_MARKER_LABELS_2016: &[&str] = &["FFDC", "LFDC"];
 /// Table 21. This scope exists only in the 2020 edition.
 const STANDARD_MARKER_LABELS_2020: &[&str] = &["FFEI", "FFER", "FFUN", "LFEI", "LFER", "LFUN"];
 
+/// What to write instead of `value`, when it differs from an allowed value
+/// only in surrounding whitespace or in case: both are part of an
+/// `xs:string` value, so " feature" and "Feature" are not "feature".
+fn near_miss(allowed: &[&str], value: &str) -> String {
+    if let Some(a) = allowed.iter().find(|a| **a == value.trim()) {
+        return format!(" (whitespace around the value counts: use {a:?})");
+    }
+    allowed
+        .iter()
+        .find(|a| a.eq_ignore_ascii_case(value.trim()))
+        .map(|a| format!(" (values are case-sensitive: use {a:?})"))
+        .unwrap_or_default()
+}
+
 /// ST 2067-3:2013 §6.14.2 / 2016 and 2020 §6.14.1.2: labels under the SMPTE
 /// standard-marker scopes of the applied edition are checked against its
 /// Table 19 / Table 21. Other scopes are outside the specification: the 2016
@@ -1625,11 +1634,12 @@ fn validate_marker_labels(
                     };
                     let label = marker.label.label.to_string();
                     if !allowed.contains(&label.as_str()) {
+                        let hint = near_miss(allowed, &label);
                         issues.push(
                             ValidationIssue::from_rule(
                                 &st2067_3::MarkerLabelUnknown,
                                 spec_ed,
-                                format!("Marker label '{label}' is not a {which} label."),
+                                format!("Marker label {label:?} is not a {which} label{hint}."),
                             )
                             .with_detail(format!("Allowed: {}", allowed.join(", ")))
                             .with_location(
@@ -2172,6 +2182,37 @@ mod tests {
 
     const NS_2013: &str = "http://www.smpte-ra.org/schemas/2067-3/2013";
     const NS_2016: &str = "http://www.smpte-ra.org/schemas/2067-3/2016";
+
+    /// Label is an xs:string: " FFOC " is not the Table 19 value FFOC.
+    #[test]
+    fn marker_label_with_surrounding_whitespace_is_not_standard() {
+        let cpl = cpl_with_marker(NS_2013, None, " FFOC ");
+        assert_ne!(
+            cpl.segment_list.segments[0].sequence_list.marker_sequences[0]
+                .resource_list
+                .resources[0]
+                .markers[0]
+                .label,
+            crate::cpl::MarkerLabel::Ffoc
+        );
+        let issues = validate_cpl(&cpl);
+        let unknown: Vec<_> = issues
+            .iter()
+            .filter(|i| i.code.ends_with("/MarkerLabelUnknown"))
+            .collect();
+        assert_eq!(unknown.len(), 1, "{issues:#?}");
+        assert!(
+            unknown[0].message.contains(r#"" FFOC ""#)
+                && unknown[0]
+                    .message
+                    .contains("whitespace around the value counts"),
+            "{}",
+            unknown[0].message
+        );
+        assert!(!has_marker_label_unknown(&cpl_with_marker(
+            NS_2013, None, "FFOC"
+        )));
+    }
     const SCOPE_2013: &str = "http://www.smpte-ra.org/schemas/2067-3/2013#standard-markers";
     const SCOPE_2016: &str = "http://www.smpte-ra.org/schemas/2067-3/2016#standard-markers";
 
@@ -2442,6 +2483,25 @@ mod tests {
         assert!(
             has_content_kind_unknown(&cpl),
             "'Documentary' is not a Table 4 value"
+        );
+    }
+
+    /// ContentKindType extends xs:string: whitespace around the value is part
+    /// of it, so " feature " is not "feature", and the finding says so
+    /// rather than calling it a case difference.
+    #[test]
+    fn content_kind_with_surrounding_whitespace_is_not_a_table_3_value() {
+        let cpl = cpl_with_content_kind(CplNamespace::Smpte2067_3_2016, None, " feature ");
+        let issues = validate_cpl(&cpl);
+        let ck: Vec<_> = issues
+            .iter()
+            .filter(|i| i.code.ends_with("/ContentKindUnknown"))
+            .collect();
+        assert_eq!(ck.len(), 1, "{issues:#?}");
+        assert!(
+            ck[0].message.contains("whitespace around the value counts"),
+            "{}",
+            ck[0].message
         );
     }
 

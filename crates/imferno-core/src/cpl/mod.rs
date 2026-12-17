@@ -713,11 +713,7 @@ pub(crate) mod de_helpers {
             return Option::deserialize(d);
         }
         let s = String::deserialize(d)?;
-        Ok(if s.trim().is_empty() {
-            None
-        } else {
-            Some(McaTagSymbol::parse(s.trim()))
-        })
+        Ok((!s.is_empty()).then(|| McaTagSymbol::parse(&s)))
     }
 
     pub fn de_optional_language_tag<'de, D: Deserializer<'de>>(

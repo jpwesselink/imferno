@@ -2844,9 +2844,9 @@ checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 
 [[package]]
 name = "regxml"
-version = "0.2.2"
+version = "0.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "942fc3c915e72fc21f19ae217102a3fc949702ff5978836d97a46f55173192d4"
+checksum = "c956ef47ae642388aab08567e6a2d8674707245cbfb37624005b674b6387a338"
 dependencies = [
  "encoding_rs",
  "half",
@@ -2860,9 +2860,9 @@ dependencies = [
 
 [[package]]
 name = "regxml-dict"
-version = "0.2.2"
+version = "0.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d30ea42256caac2b1a43b231486c2ac7df702f1082aa7b7bdfb41ec7d5c7c982"
+checksum = "b72720303062c41a4ca19a5de797b56f749866e34441dd6e106256222bdb6848"
 dependencies = [
  "quick-xml",
  "roxmltree",
@@ -3316,9 +3316,9 @@ checksum = "3244542535d5de959d90ec55d1b5ff0fd2bb7b1310223907d5f11932847f7b59"
 
 [[package]]
 name = "smpte-klv"
-version = "0.2.2"
+version = "0.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "68023329646c275270a03a582bdbd363332d4f7781a977203352b4f283e29bad"
+checksum = "3baf812516edfd4658d3af9c7061ad4f411773912cc774accd5ab12741c32741"
 dependencies = [
  "smpte-types",
  "thiserror 2.0.21",
@@ -3326,9 +3326,9 @@ dependencies = [
 
 [[package]]
 name = "smpte-mxf"
-version = "0.2.2"
+version = "0.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c22bd011c4df6046e8bc8c788bac3ff921adb9a5e0f4607aaa123d35fc1ffcd4"
+checksum = "491f9df61e66a703f85387701e5b2f9190e543e90bf0701b680281257a58d554"
 dependencies = [
  "smpte-klv",
  "smpte-types",
@@ -3337,9 +3337,9 @@ dependencies = [
 
 [[package]]
 name = "smpte-types"
-version = "0.2.2"
+version = "0.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d2a6f82dc446a462556c5d159d571017d61e702c0b6188e6c6802f37976ed957"
+checksum = "cd81ac37e2074335992b04346f7707e1c784bc56aaff32388ff98c23679d1a30"
 dependencies = [
  "half",
  "thiserror 2.0.21",

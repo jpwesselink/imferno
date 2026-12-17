@@ -179,12 +179,28 @@ function channelsFromDescriptor(ed: any): number | null {
     return ch != null ? Number(ch) : null;
 }
 
+// The MCATagSymbol as written in the descriptor. The JSON carries the Rust
+// variant name ("Sg51") for a known symbol and { Other: "..." } otherwise.
+const MCA_TAG_SYMBOLS: Record<string, string> = {
+    Sg51: 'sg51', Sg71: 'sg71', SgSds: 'sgSDS', Sg61: 'sg61', SgM: 'sgM',
+    SgSt: 'sgST', SgDm: 'sgDM', SgDns: 'sgDNS', Sg30: 'sg30', Sg40: 'sg40',
+    Sg50: 'sg50', Sg60: 'sg60', Sg70: 'sg70', SgLtRt: 'sgLtRt', Sg51Ex: 'sg51EX',
+    SgHa: 'sgHA', SgVa: 'sgVA', Iab: 'IAB',
+};
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function mcaTagSymbol(sym: any): string | null {
+    if (typeof sym === 'string') return MCA_TAG_SYMBOLS[sym] ?? sym;
+    if (sym && typeof sym.Other === 'string') return sym.Other;
+    return null;
+}
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function soundfieldFromDescriptor(ed: any): string | null {
     const sf = ed?.wavePCMDescriptor?.subDescriptors?.soundfieldGroupLabelSubDescriptor;
-    const label = sf?.mcaTagSymbol ?? sf?.mcaTagName;
+    const label = mcaTagSymbol(sf?.mcaTagSymbol) ?? sf?.mcaTagName;
     if (label) return String(label);
-    if (ed?.iabEssenceDescriptor) return 'Atmos';
+    if (ed?.iabEssenceDescriptor) return 'IAB';
     return null;
 }
 

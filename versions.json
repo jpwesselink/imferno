@@ -121,6 +121,10 @@
     {
       "label": "#308 fix/timing-message-length",
       "path": "/pr-308/"
+    },
+    {
+      "label": "#320 fix/raw-string-values",
+      "path": "/pr-320/"
     }
   ],
   "latest": "/v3.0.1/"

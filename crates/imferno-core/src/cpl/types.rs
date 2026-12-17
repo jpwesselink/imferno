@@ -837,8 +837,10 @@ pub enum McaTagSymbol {
 }
 
 impl McaTagSymbol {
+    /// The MCATagSymbol text as written: a UTF16String, so surrounding
+    /// whitespace is part of the value and " sgST" is not a stereo group.
     pub fn parse(s: &str) -> Self {
-        match s.trim() {
+        match s {
             "sg51" | "Sg51" | "51" => Self::Sg51,
             "sg71" | "Sg71" | "71" => Self::Sg71,
             "sg71DS" | "Sg71Ds" => Self::Sg71Ds,
@@ -912,8 +914,10 @@ pub enum MarkerLabel {
 }
 
 impl MarkerLabel {
+    /// The Label text as written: the element is an `xs:string`, so
+    /// surrounding whitespace is part of the value and " FFOC " is not FFOC.
     pub fn parse(s: &str) -> Self {
-        match s.trim() {
+        match s {
             "FFOC" => Self::Ffoc,
             "LFOC" => Self::Lfoc,
             "FFAC" => Self::Ffac,
@@ -1319,6 +1323,14 @@ mod tests {
     #[test]
     fn marker_label_parse() {
         assert_eq!(MarkerLabel::parse("FFOC"), MarkerLabel::Ffoc);
+        assert_eq!(
+            MarkerLabel::parse(" FFOC"),
+            MarkerLabel::Other(" FFOC".to_string())
+        );
+        assert_eq!(
+            McaTagSymbol::parse("sgST "),
+            McaTagSymbol::Other("sgST ".to_string())
+        );
         assert_eq!(MarkerLabel::parse("LFOC"), MarkerLabel::Lfoc);
         assert_eq!(
             MarkerLabel::parse("CUSTOM"),

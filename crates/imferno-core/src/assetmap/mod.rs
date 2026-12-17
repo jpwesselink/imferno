@@ -1348,25 +1348,71 @@ pub fn parse_opl(xml_content: &str) -> Result<OutputProfileList, AssetMapParseEr
 /// empty/self-closing one. Returns `Err` only on genuinely
 /// unrecoverable XML errors during the walk — callers (see
 /// `parse_opl`) treat that as "no macros" rather than propagating.
+///
+/// Text is kept as written: `Annotation` is an `xs:string` and `Name` a
+/// pattern-restricted string, so surrounding whitespace is part of the
+/// value. Only a child with element children of its own is flattened, to
+/// the joined text of its descendants without the indentation between them.
 fn parse_opl_macros(xml_content: &str) -> Result<Vec<OplMacro>, quick_xml::Error> {
     use quick_xml::events::Event;
     use quick_xml::reader::Reader;
 
+    /// A direct child of a `<Macro>` whose text is being collected.
+    struct Child {
+        name: String,
+        /// Elements open inside the child, the child itself included.
+        depth: u32,
+        /// Whether the child has element children.
+        nested: bool,
+        /// Text pieces; one per run between tags.
+        pieces: Vec<String>,
+    }
+
+    impl Child {
+        fn push(&mut self, text: &str) {
+            match self.pieces.last_mut() {
+                Some(last) => last.push_str(text),
+                None => self.pieces.push(text.to_string()),
+            }
+        }
+        fn split(&mut self) {
+            self.pieces.push(String::new());
+        }
+        fn value(self) -> (String, String) {
+            let text = if self.nested {
+                self.pieces.iter().map(|p| p.trim()).collect()
+            } else {
+                self.pieces.concat()
+            };
+            (self.name, text)
+        }
+    }
+
     let mut reader = Reader::from_str(xml_content);
-    reader.config_mut().trim_text(true);
 
     let mut macros: Vec<OplMacro> = Vec::new();
     let mut buf = Vec::new();
     let mut in_macro_list = 0u32;
     let mut current: Option<OplMacroBuilder> = None;
-    // Tracks the local name of the element currently accumulating text;
-    // `None` means we're not inside a leaf element with text content.
-    let mut text_target: Option<String> = None;
+    let mut child: Option<Child> = None;
+
+    let finish = |builder: &mut OplMacroBuilder, (name, text): (String, String)| match name.as_str()
+    {
+        "Name" => builder.name.push_str(&text),
+        "Annotation" => builder.annotation = Some(text),
+        _ => builder.extra_fields.push((name, text)),
+    };
 
     loop {
         match reader.read_event_into(&mut buf) {
             Ok(Event::Start(e)) => {
                 let local = local_name(e.name().as_ref());
+                if let Some(c) = child.as_mut() {
+                    c.depth += 1;
+                    c.nested = true;
+                    c.split();
+                    continue;
+                }
                 if local == "MacroList" {
                     in_macro_list += 1;
                     continue;
@@ -1393,17 +1439,27 @@ fn parse_opl_macros(xml_content: &str) -> Result<Vec<OplMacro>, quick_xml::Error
                         annotation: None,
                         extra_fields: Vec::new(),
                     });
-                    text_target = None;
                 } else if current.is_some() {
-                    // Direct child of a Macro — start accumulating text
-                    // for it. Nested children get folded into the
-                    // outermost name's text via the `text_target`.
-                    if text_target.is_none() {
-                        text_target = Some(local);
-                    }
+                    child = Some(Child {
+                        name: local,
+                        depth: 1,
+                        nested: false,
+                        pieces: Vec::new(),
+                    });
                 }
             }
             Ok(Event::End(e)) => {
+                if let Some(c) = child.as_mut() {
+                    c.depth -= 1;
+                    if c.depth > 0 {
+                        c.split();
+                        continue;
+                    }
+                    if let (Some(c), Some(builder)) = (child.take(), current.as_mut()) {
+                        finish(builder, c.value());
+                    }
+                    continue;
+                }
                 let local = local_name(e.name().as_ref());
                 if local == "MacroList" {
                     in_macro_list = in_macro_list.saturating_sub(1);
@@ -1418,47 +1474,34 @@ fn parse_opl_macros(xml_content: &str) -> Result<Vec<OplMacro>, quick_xml::Error
                             extra_fields: builder.extra_fields,
                         });
                     }
-                    text_target = None;
-                } else if let Some(target) = &text_target {
-                    if target == &local {
-                        text_target = None;
-                    }
                 }
             }
             Ok(Event::Empty(e)) => {
-                // Self-closing element: still record its presence with empty text.
-                if let (true, Some(builder)) = (in_macro_list > 0, current.as_mut()) {
+                if let Some(c) = child.as_mut() {
+                    c.nested = true;
+                    c.split();
+                } else if let (true, Some(builder)) = (in_macro_list > 0, current.as_mut()) {
+                    // Self-closing child: present, with empty text.
                     let local = local_name(e.name().as_ref());
-                    match local.as_str() {
-                        "Name" => {} // empty Name is structurally invalid; skip
-                        "Annotation" => builder.annotation = Some(String::new()),
-                        _ => builder.extra_fields.push((local, String::new())),
+                    if local != "Name" {
+                        finish(builder, (local, String::new()));
                     }
                 }
             }
             Ok(Event::Text(t)) => {
-                if let (Some(builder), Some(target)) = (current.as_mut(), text_target.as_ref()) {
-                    let text = quick_xml::escape::unescape(&t)
-                        .map(|u| u.into_owned())
-                        .unwrap_or_default();
-                    match target.as_str() {
-                        "Name" => builder.name.push_str(&text),
-                        "Annotation" => {
-                            builder.annotation =
-                                Some(builder.annotation.take().map(|a| a + &text).unwrap_or(text))
-                        }
-                        other => {
-                            // Append to an existing entry for the same
-                            // element if it already exists; otherwise create.
-                            if let Some(entry) =
-                                builder.extra_fields.iter_mut().rfind(|(n, _)| n == other)
-                            {
-                                entry.1.push_str(&text);
-                            } else {
-                                builder.extra_fields.push((other.to_string(), text));
-                            }
-                        }
-                    }
+                if let Some(c) = child.as_mut() {
+                    c.push(&quick_xml::escape::unescape(&t).unwrap_or_default());
+                }
+            }
+            Ok(Event::CData(t)) => {
+                if let Some(c) = child.as_mut() {
+                    c.push(&t.xml10_content());
+                }
+            }
+            Ok(Event::GeneralRef(r)) => {
+                if let Some(c) = child.as_mut() {
+                    let entity = format!("&{};", r.xml10_content());
+                    c.push(&quick_xml::escape::unescape(&entity).unwrap_or_default());
                 }
             }
             Ok(Event::Eof) => break,
@@ -2255,6 +2298,45 @@ mod tests {
                 .any(|(k, v)| k == "Preset" && v == "urn:smpte:opl:preset:hd1080p"),
             "expected Preset URI in extra_fields, got {:?}",
             m.extra_fields
+        );
+    }
+
+    /// Macro text is kept as written (Annotation is an xs:string), entity
+    /// references included; a child with element children is flattened
+    /// without the indentation between them.
+    #[test]
+    fn opl_macro_text_is_kept_as_written() {
+        let xml = r#"<?xml version="1.0" encoding="UTF-8"?>
+<OutputProfileList xmlns="http://www.smpte-ra.org/schemas/2067-100/2014"
+    xmlns:opl="http://www.smpte-ra.org/schemas/2067-100/2014"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+    <Id>urn:uuid:8cf83c32-4949-4f00-b081-01e12b18932f</Id>
+    <IssueDate>2016-06-14T19:22:37Z</IssueDate>
+    <CompositionPlaylistId>urn:uuid:0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca85</CompositionPlaylistId>
+    <MacroList>
+        <Macro xsi:type="opl:PresetMacroType">
+            <Name>HD1080p</Name>
+            <Annotation>  Fish &amp; chips  </Annotation>
+            <Preset>urn:smpte:opl:preset:hd1080p</Preset>
+            <Output>
+                <Handle>a</Handle>
+                <Handle>b</Handle>
+            </Output>
+        </Macro>
+    </MacroList>
+</OutputProfileList>"#;
+        let m = &parse_opl(xml).unwrap().macros[0];
+        assert_eq!(m.name, "HD1080p");
+        assert_eq!(m.annotation.as_deref(), Some("  Fish & chips  "));
+        assert_eq!(
+            m.extra_fields,
+            vec![
+                (
+                    "Preset".to_string(),
+                    "urn:smpte:opl:preset:hd1080p".to_string()
+                ),
+                ("Output".to_string(), "ab".to_string()),
+            ]
         );
     }
 

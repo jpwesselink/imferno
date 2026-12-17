@@ -7,7 +7,7 @@
     "rulesNegativeOnly": 0,
     "rulesWithTests": 902,
     "rulesWithoutTests": 49,
-    "testFunctions": 2356
+    "testFunctions": 2357
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -109330,6 +109330,7 @@
         "crates/corpus-tests/tests/built_packages.rs:plugin_presets_validate_without_errors",
         "crates/corpus-tests/tests/extension_sequences.rs:sadm_notice_switched_off_is_still_not_fully_validated",
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:modelled_sequences_get_no_not_validated_notice",
+        "crates/imferno-core/src/validation/sequence_coverage_tests.rs:table_14_timed_text_sequences_are_modelled",
         "crates/imferno/tests/cli_settings.rs:require_full_validation_is_not_defeated_by_switching_the_notice_off"
       ],
       "tests": [

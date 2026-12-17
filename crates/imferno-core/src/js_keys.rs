@@ -54,6 +54,12 @@ const JS_NAMES: &[(&str, &str)] = &[
         "HearingImpairedCaptionsSequence",
         "hearingImpairedCaptionsSequences",
     ),
+    (
+        "VisuallyImpairedTextSequence",
+        "visuallyImpairedTextSequences",
+    ),
+    ("CommentarySequence", "commentarySequences"),
+    ("KaraokeSequence", "karaokeSequences"),
     ("ForcedNarrativeSequence", "forcedNarrativeSequences"),
     ("IABSequence", "iabSequences"),
     ("ISXDSequence", "isxdSequences"),

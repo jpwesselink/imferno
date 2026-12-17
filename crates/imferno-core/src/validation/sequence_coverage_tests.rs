@@ -123,7 +123,7 @@ fn sadm_signal_sequence_references_its_essence_descriptor() {
     );
 }
 
-/// A ST 2067-2 Sequence kind imferno does not model (CommentarySequence)
+/// A ST 2067-2 Sequence kind imferno does not model (AncillaryDataSequence)
 /// still references its EssenceDescriptor.
 #[test]
 fn unmodelled_sequence_kind_references_its_essence_descriptor() {
@@ -132,7 +132,7 @@ fn unmodelled_sequence_kind_references_its_essence_descriptor() {
         &[format!(
             "{}{}",
             image(24),
-            seq("cc:CommentarySequence", 11, 101, &[tf(21, 24, 501, 601)])
+            seq("cc:AncillaryDataSequence", 11, 101, &[tf(21, 24, 501, 601)])
         )],
     );
     let issues = validate(&xml);
@@ -523,7 +523,7 @@ fn extension_sequences_are_kept_per_segment() {
                 "{}{}<x:Note>not a sequence</x:Note>{}",
                 seq("x:FirstSequence", 11, 101, &[tf(21, 24, 501, 601)]),
                 image(24),
-                seq("cc:CommentarySequence", 12, 102, &[tf(22, 24, 501, 601)])
+                seq("cc:AncillaryDataSequence", 12, 102, &[tf(22, 24, 501, 601)])
             ),
             seq("cc:MainImageSequence", 13, 100, &[tf(23, 24, 500, 600)]),
         ],
@@ -541,7 +541,7 @@ fn extension_sequences_are_kept_per_segment() {
         [
             ("FirstSequence", Some("urn:example:extension")),
             (
-                "CommentarySequence",
+                "AncillaryDataSequence",
                 Some("http://www.smpte-ra.org/schemas/2067-2/2016")
             ),
         ]
@@ -600,13 +600,13 @@ fn one_notice_per_extension_sequence_kind() {
                 "{}{}{}",
                 image(24),
                 seq("x:VendorSequence", 11, 101, &[tf(21, 24, 501, 601)]),
-                seq("cc:CommentarySequence", 12, 102, &[tf(22, 24, 501, 601)])
+                seq("cc:AncillaryDataSequence", 12, 102, &[tf(22, 24, 501, 601)])
             ),
             format!(
                 "{}{}{}",
                 seq("cc:MainImageSequence", 13, 100, &[tf(23, 24, 500, 600)]),
                 seq("x:VendorSequence", 14, 101, &[tf(24, 24, 501, 601)]),
-                seq("cc:CommentarySequence", 15, 102, &[tf(25, 24, 501, 601)])
+                seq("cc:AncillaryDataSequence", 15, 102, &[tf(25, 24, 501, 601)])
             ),
         ],
     );
@@ -618,7 +618,55 @@ fn one_notice_per_extension_sequence_kind() {
         .any(|i| i.full_text().contains("VendorSequence")));
     assert!(found
         .iter()
-        .any(|i| i.full_text().contains("CommentarySequence")));
+        .any(|i| i.full_text().contains("AncillaryDataSequence")));
+}
+
+/// ST 2067-2 Table 14 (2013, 2016 and 2020): VisuallyImpairedText,
+/// Commentary and Karaoke Sequences are modelled like Subtitles, so they
+/// get no "not validated" notice and the ST 2067-3 Sequence checks apply
+/// (here §7.2: a Commentary track shorter than the Segment).
+#[test]
+fn table_14_timed_text_sequences_are_modelled() {
+    for (tag, field) in [
+        ("cc:VisuallyImpairedTextSequence", 0),
+        ("cc:CommentarySequence", 1),
+        ("cc:KaraokeSequence", 2),
+    ] {
+        let xml = cpl_xml(
+            &[500, 501],
+            &[format!(
+                "{}{}",
+                image(24),
+                seq(tag, 11, 101, &[tf(21, 24, 501, 601)])
+            )],
+        );
+        let cpl = parse_cpl(&xml).expect("CPL parses");
+        let sl = &cpl.segment_list.segments[0].sequence_list;
+        let counts = [
+            sl.visually_impaired_text_sequences.len(),
+            sl.commentary_sequences.len(),
+            sl.karaoke_sequences.len(),
+        ];
+        let mut want = [0, 0, 0];
+        want[field] = 1;
+        assert_eq!(counts, want, "{tag}");
+        assert!(sl.extension_sequences.is_empty(), "{tag}");
+        assert!(not_validated(&validate_cpl(&cpl)).is_empty(), "{tag}");
+    }
+    let short = cpl_xml(
+        &[500, 501],
+        &[format!(
+            "{}{}",
+            image(24),
+            seq("cc:CommentarySequence", 11, 101, &[tf(21, 12, 501, 601)])
+        )],
+    );
+    let issues = validate(&short);
+    assert_eq!(
+        with_rule(&issues, "SegmentDuration").len(),
+        1,
+        "{issues:#?}"
+    );
 }
 
 /// A ForcedNarrativeSequence in the 2016 namespace is not Forced Narrative
@@ -1105,7 +1153,7 @@ fn recovered_track_file_reference_does_not_require_essence_descriptor_list() {
     }
 }
 
-/// A known Extension Sequence (ST 2067-2 CommentarySequence) whose schema is
+/// A known Extension Sequence (ST 2067-2 AncillaryDataSequence) whose schema is
 /// vendored: the XSD pass already reports its missing IntrinsicDuration, so
 /// it is not reported a second time as ExtensionSequenceNotSequenceType
 /// (one report per cause). A vendor one, which no schema covers, is.
@@ -1113,7 +1161,7 @@ fn recovered_track_file_reference_does_not_require_essence_descriptor_list() {
 fn sequence_type_violation_reported_by_the_xsd_pass_is_not_reported_twice() {
     let res = tf(21, 24, 501, 601).replacen("<IntrinsicDuration>24</IntrinsicDuration>", "", 1);
     let known = validate_with_ext(&seq(
-        "cc:CommentarySequence",
+        "cc:AncillaryDataSequence",
         11,
         101,
         std::slice::from_ref(&res),
@@ -1202,7 +1250,12 @@ fn extension_sequence_nested_beyond_the_reader_limit_is_reported() {
 #[test]
 fn xsd_error_columns_are_bytes_on_multibyte_lines() {
     let res = tf(21, 24, 501, 601).replacen("<IntrinsicDuration>24</IntrinsicDuration>", "", 1);
-    let known = seq("cc:CommentarySequence", 11, 101, std::slice::from_ref(&res));
+    let known = seq(
+        "cc:AncillaryDataSequence",
+        11,
+        101,
+        std::slice::from_ref(&res),
+    );
     let vendor = format!(
         "<x:VendorSequence><Id>{}</Id><ResourceList>{}</ResourceList></x:VendorSequence>",
         u(12),

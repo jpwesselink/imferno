@@ -1054,25 +1054,32 @@ export interface Segment {
 }
 export interface SequenceList {
   /**
-   * Sequences whose element imferno does not model (ST 2067-3 §6.9.3 Extension Sequences, e.g. ST 2067-203 `MGASADMSignalSequence` or ST 2067-2 `CommentarySequence`), in document order. Filled by `parse_cpl` from the source XML so their EssenceDescriptor and Track File references resolve; no other rules are applied to them.
+   * ST 2067-2 Table 14 (all editions).
+   */
+  commentarySequence?: CommentarySequence[];
+  /**
+   * Sequences whose element imferno does not model (ST 2067-3 §6.9.3 Extension Sequences, e.g. ST 2067-203 `MGASADMSignalSequence` or ST 2067-2 `AncillaryDataSequence`), in document order. Filled by `parse_cpl` from the source XML so their EssenceDescriptor and Track File references resolve; no other rules are applied to them.
    */
   extensionSequences?: ExtensionSequence[];
   forcedNarrativeSequences?: ForcedNarrativeSequence[];
   hearingImpairedCaptionsSequences?: HearingImpairedCaptionsSequence[];
   iabSequences?: IABSequence[];
   isxdSequences?: ISXDSequence[];
+  /**
+   * ST 2067-2 Table 14 (all editions).
+   */
+  karaokeSequence?: KaraokeSequence[];
   mainAudioSequences?: MainAudioSequence[];
   mainImageSequences?: MainImageSequence[];
   markerSequences?: MarkerSequence[];
   subtitlesSequences?: SubtitlesSequence[];
+  /**
+   * ST 2067-2 Table 14 (all editions).
+   */
+  visuallyImpairedTextSequence?: VisuallyImpairedTextSequence[];
 }
-/**
- * A Sequence of a kind imferno does not model (ST 2067-3 §6.9.3 Extension Sequence). Every Sequence derives from SequenceType, so its Id, TrackId and Resources are kept; the element is named by `name` (local name) and `namespace` (namespace URI; null when the element has no namespace).
- */
-export interface ExtensionSequence {
+export interface CommentarySequence {
   id: ImfUuid;
-  name?: string;
-  namespace?: string | null;
   resourceList: ResourceList;
   trackId: ImfUuid;
 }
@@ -1116,6 +1123,16 @@ export interface MarkerInfo {
   label: MarkerLabelElement;
   offset: number;
 }
+/**
+ * A Sequence of a kind imferno does not model (ST 2067-3 §6.9.3 Extension Sequence). Every Sequence derives from SequenceType, so its Id, TrackId and Resources are kept; the element is named by `name` (local name) and `namespace` (namespace URI; null when the element has no namespace).
+ */
+export interface ExtensionSequence {
+  id: ImfUuid;
+  name?: string;
+  namespace?: string | null;
+  resourceList: ResourceList;
+  trackId: ImfUuid;
+}
 export interface ForcedNarrativeSequence {
   id: ImfUuid;
   resourceList: ResourceList;
@@ -1136,6 +1153,11 @@ export interface ISXDSequence {
   resourceList: ResourceList;
   trackId: ImfUuid;
 }
+export interface KaraokeSequence {
+  id: ImfUuid;
+  resourceList: ResourceList;
+  trackId: ImfUuid;
+}
 export interface MainAudioSequence {
   id: ImfUuid;
   resourceList: ResourceList;
@@ -1152,6 +1174,11 @@ export interface MarkerSequence {
   trackId: ImfUuid;
 }
 export interface SubtitlesSequence {
+  id: ImfUuid;
+  resourceList: ResourceList;
+  trackId: ImfUuid;
+}
+export interface VisuallyImpairedTextSequence {
   id: ImfUuid;
   resourceList: ResourceList;
   trackId: ImfUuid;

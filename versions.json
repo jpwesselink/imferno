@@ -121,6 +121,10 @@
     {
       "label": "#308 fix/timing-message-length",
       "path": "/pr-308/"
+    },
+    {
+      "label": "#322 fix/playground-mca-symbol",
+      "path": "/pr-322/"
     }
   ],
   "latest": "/v3.0.1/"

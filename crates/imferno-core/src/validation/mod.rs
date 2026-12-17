@@ -173,7 +173,7 @@ fn run_validators(
 
 /// What an `ExtensionSequenceNotValidated` message calls `count` Extension
 /// Sequences of one kind: `S-ADM audio (ST 2067-203)` for the kinds with a
-/// plain name, else the element name (`CommentarySequence Sequence`).
+/// plain name, else the element name (`AncillaryDataSequence Sequence`).
 fn extension_kind_label(namespace: Option<&str>, name: &str, count: usize) -> String {
     let plain = [
         (
@@ -2577,7 +2577,8 @@ fn validate_virtual_track_edit_rates(
             check_sequence(seq, "MainAudioSequence", issues, &mut track_edit_rates);
         }
         // Timed Text virtual tracks (Subtitles, HearingImpairedCaptions,
-        // ForcedNarrative) are not checked: ST 2067-2:2020 §6.3.3 lets their
+        // VisuallyImpairedText, Commentary, Karaoke, ForcedNarrative) are
+        // not checked: ST 2067-2:2020 §6.3.3 lets their
         // Resource edit rate be any value, and 2013/2016 §6.3.3 set no
         // edit-rate constraint on these tracks.
         for seq in &sl.iab_sequences {
@@ -3394,6 +3395,15 @@ fn validate_segment_track_durations(
         for seq in &sl.hearing_impaired_captions_sequences {
             push(&mut track_durations, "HICaptions", seq);
         }
+        for seq in &sl.visually_impaired_text_sequences {
+            push(&mut track_durations, "VisuallyImpairedText", seq);
+        }
+        for seq in &sl.commentary_sequences {
+            push(&mut track_durations, "Commentary", seq);
+        }
+        for seq in &sl.karaoke_sequences {
+            push(&mut track_durations, "Karaoke", seq);
+        }
         for seq in &sl.forced_narrative_sequences {
             push(&mut track_durations, "ForcedNarrative", seq);
         }
@@ -3947,6 +3957,9 @@ mod tests {
             main_audio_sequences: vec![],
             subtitles_sequences: vec![],
             hearing_impaired_captions_sequences: vec![],
+            visually_impaired_text_sequences: vec![],
+            commentary_sequences: vec![],
+            karaoke_sequences: vec![],
             forced_narrative_sequences: vec![],
             iab_sequences: vec![],
             isxd_sequences: vec![],
@@ -7220,6 +7233,9 @@ mod tests {
                 main_audio_sequences: vec![],
                 subtitles_sequences: vec![],
                 hearing_impaired_captions_sequences: vec![],
+                visually_impaired_text_sequences: vec![],
+                commentary_sequences: vec![],
+                karaoke_sequences: vec![],
                 forced_narrative_sequences: vec![],
                 marker_sequences: vec![],
                 iab_sequences: vec![],
@@ -7269,6 +7285,9 @@ mod tests {
                 main_audio_sequences: vec![],
                 subtitles_sequences: vec![],
                 hearing_impaired_captions_sequences: vec![],
+                visually_impaired_text_sequences: vec![],
+                commentary_sequences: vec![],
+                karaoke_sequences: vec![],
                 forced_narrative_sequences: vec![],
                 marker_sequences: vec![],
                 iab_sequences: vec![],
@@ -7327,6 +7346,9 @@ mod tests {
                 main_audio_sequences: vec![],
                 subtitles_sequences: vec![],
                 hearing_impaired_captions_sequences: vec![],
+                visually_impaired_text_sequences: vec![],
+                commentary_sequences: vec![],
+                karaoke_sequences: vec![],
                 forced_narrative_sequences: vec![],
                 marker_sequences: vec![],
                 iab_sequences: vec![],
@@ -7464,6 +7486,9 @@ mod tests {
                 main_audio_sequences: vec![],
                 subtitles_sequences: vec![],
                 hearing_impaired_captions_sequences: vec![],
+                visually_impaired_text_sequences: vec![],
+                commentary_sequences: vec![],
+                karaoke_sequences: vec![],
                 forced_narrative_sequences: vec![],
                 marker_sequences: vec![],
                 iab_sequences: vec![],

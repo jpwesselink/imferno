@@ -2929,6 +2929,18 @@ pub struct SequenceList {
     #[serde(rename = "HearingImpairedCaptionsSequence", default)]
     pub hearing_impaired_captions_sequences: Vec<HearingImpairedCaptionsSequence>,
 
+    /// ST 2067-2 Table 14 (all editions).
+    #[serde(rename = "VisuallyImpairedTextSequence", default)]
+    pub visually_impaired_text_sequences: Vec<VisuallyImpairedTextSequence>,
+
+    /// ST 2067-2 Table 14 (all editions).
+    #[serde(rename = "CommentarySequence", default)]
+    pub commentary_sequences: Vec<CommentarySequence>,
+
+    /// ST 2067-2 Table 14 (all editions).
+    #[serde(rename = "KaraokeSequence", default)]
+    pub karaoke_sequences: Vec<KaraokeSequence>,
+
     #[serde(rename = "ForcedNarrativeSequence", default)]
     pub forced_narrative_sequences: Vec<ForcedNarrativeSequence>,
 
@@ -2940,7 +2952,7 @@ pub struct SequenceList {
 
     /// Sequences whose element imferno does not model (ST 2067-3 §6.9.3
     /// Extension Sequences, e.g. ST 2067-203 `MGASADMSignalSequence` or
-    /// ST 2067-2 `CommentarySequence`), in document order. Filled by
+    /// ST 2067-2 `AncillaryDataSequence`), in document order. Filled by
     /// [`parse_cpl`] from the source XML so their EssenceDescriptor and
     /// Track File references resolve; no other rules are applied to them.
     #[serde(rename = "ExtensionSequence", default)]
@@ -2973,6 +2985,15 @@ impl SequenceList {
         }
         for s in &self.hearing_impaired_captions_sequences {
             v.push((s, "HearingImpairedCaptionsSequence"));
+        }
+        for s in &self.visually_impaired_text_sequences {
+            v.push((s, "VisuallyImpairedTextSequence"));
+        }
+        for s in &self.commentary_sequences {
+            v.push((s, "CommentarySequence"));
+        }
+        for s in &self.karaoke_sequences {
+            v.push((s, "KaraokeSequence"));
         }
         for s in &self.forced_narrative_sequences {
             v.push((s, "ForcedNarrativeSequence"));
@@ -3070,6 +3091,15 @@ impl SequenceList {
         for s in &self.hearing_impaired_captions_sequences {
             v.push(s);
         }
+        for s in &self.visually_impaired_text_sequences {
+            v.push(s);
+        }
+        for s in &self.commentary_sequences {
+            v.push(s);
+        }
+        for s in &self.karaoke_sequences {
+            v.push(s);
+        }
         for s in &self.forced_narrative_sequences {
             v.push(s);
         }
@@ -3096,6 +3126,15 @@ impl SequenceList {
         }
         for s in &self.hearing_impaired_captions_sequences {
             v.push((s, "HearingImpairedCaptions"));
+        }
+        for s in &self.visually_impaired_text_sequences {
+            v.push((s, "VisuallyImpairedText"));
+        }
+        for s in &self.commentary_sequences {
+            v.push((s, "Commentary"));
+        }
+        for s in &self.karaoke_sequences {
+            v.push((s, "Karaoke"));
         }
         for s in &self.forced_narrative_sequences {
             v.push((s, "ForcedNarrative"));
@@ -3154,6 +3193,9 @@ define_sequence_type!(MainImageSequence);
 define_sequence_type!(MainAudioSequence);
 define_sequence_type!(SubtitlesSequence);
 define_sequence_type!(HearingImpairedCaptionsSequence);
+define_sequence_type!(VisuallyImpairedTextSequence);
+define_sequence_type!(CommentarySequence);
+define_sequence_type!(KaraokeSequence);
 define_sequence_type!(ForcedNarrativeSequence);
 define_sequence_type!(IABSequence);
 define_sequence_type!(ISXDSequence);
@@ -3238,6 +3280,9 @@ pub(crate) const MODELLED_SEQUENCE_NAMES: &[&str] = &[
     "SubtitlesSequence",
     "MainSubtitleSequence",
     "HearingImpairedCaptionsSequence",
+    "VisuallyImpairedTextSequence",
+    "CommentarySequence",
+    "KaraokeSequence",
     "ForcedNarrativeSequence",
     "IABSequence",
     "ISXDSequence",
@@ -4224,6 +4269,9 @@ fn validate_basic_schema_constraints(cpl: &CompositionPlaylist) -> Result<(), Cp
                 .hearing_impaired_captions_sequences
                 .len()
             + segment.sequence_list.forced_narrative_sequences.len()
+            + segment.sequence_list.visually_impaired_text_sequences.len()
+            + segment.sequence_list.commentary_sequences.len()
+            + segment.sequence_list.karaoke_sequences.len()
             + segment.sequence_list.iab_sequences.len()
             + segment.sequence_list.isxd_sequences.len()
             + segment.sequence_list.extension_sequences.len();
@@ -4288,6 +4336,9 @@ fn collect_unknown_xml_tokens(xml: &str) -> Result<BTreeSet<String>, String> {
         "SubtitlesSequence",
         "MainSubtitleSequence",
         "HearingImpairedCaptionsSequence",
+        "VisuallyImpairedTextSequence",
+        "CommentarySequence",
+        "KaraokeSequence",
         "ForcedNarrativeSequence",
         "IABSequence",
         "ISXDSequence",
@@ -4722,6 +4773,30 @@ fn extract_tracks_from_cpl(cpl: &CompositionPlaylist, _raw_xml: &str) -> Vec<Tra
                 tracks.push(track);
             }
         }
+        for seq in &seq_list.visually_impaired_text_sequences {
+            if let Some(track) =
+                extract_timed_text_track(seq.track_id, "vi", &seq.resource_list, &descriptors)
+            {
+                tracks.push(track);
+            }
+        }
+        for seq in &seq_list.commentary_sequences {
+            if let Some(track) = extract_timed_text_track(
+                seq.track_id,
+                "commentary",
+                &seq.resource_list,
+                &descriptors,
+            ) {
+                tracks.push(track);
+            }
+        }
+        for seq in &seq_list.karaoke_sequences {
+            if let Some(track) =
+                extract_timed_text_track(seq.track_id, "karaoke", &seq.resource_list, &descriptors)
+            {
+                tracks.push(track);
+            }
+        }
     }
 
     tracks
@@ -4901,6 +4976,9 @@ mod tests {
                 track_id: uuid(),
                 resource_list: rl(),
             }],
+            visually_impaired_text_sequences: vec![],
+            commentary_sequences: vec![],
+            karaoke_sequences: vec![],
             forced_narrative_sequences: vec![ForcedNarrativeSequence {
                 id: uuid(),
                 track_id: uuid(),
@@ -4951,6 +5029,9 @@ mod tests {
             main_audio_sequences: vec![],
             subtitles_sequences: vec![],
             hearing_impaired_captions_sequences: vec![],
+            visually_impaired_text_sequences: vec![],
+            commentary_sequences: vec![],
+            karaoke_sequences: vec![],
             forced_narrative_sequences: vec![],
             iab_sequences: vec![],
             isxd_sequences: vec![],

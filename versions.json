@@ -121,6 +121,10 @@
     {
       "label": "#308 fix/timing-message-length",
       "path": "/pr-308/"
+    },
+    {
+      "label": "#325 chore/regxml-0.2.3",
+      "path": "/pr-325/"
     }
   ],
   "latest": "/v3.0.1/"

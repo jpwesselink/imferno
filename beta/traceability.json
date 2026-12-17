@@ -3,11 +3,11 @@
     "checkedRequirements": 1303,
     "checkedRequirementsEditionExplicit": 621,
     "checkedRequirementsWithTests": 1169,
-    "rules": 951,
+    "rules": 952,
     "rulesNegativeOnly": 0,
-    "rulesWithTests": 902,
+    "rulesWithTests": 903,
     "rulesWithoutTests": 49,
-    "testFunctions": 2357
+    "testFunctions": 2358
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -19981,9 +19981,10 @@
       "edition": "2013",
       "editionExplicit": true,
       "n": 1,
-      "reason": "a JPEG 2000 label that names no profile or level is reported; whether the label matches the codestream's Rsiz is not checked: ISO/IEC 15444-1:2004/Amd 3, which this edition cites, is in the spec texts as ITU-T T.800 (11/2015), and checking it would take mapping each Broadcast Contribution label to the profile and Mainlevel the Rsiz gives (Table A.10), as PictureEssenceCodingRsiz of ST 2067-21 does from 2020 on",
+      "reason": "a JPEG 2000 label that names no profile or level is reported, and so is a JPEG 2000 Part 1 label over an HT-J2K codestream (Rsiz bit 14); whether a profile label matches the codestream's Rsiz otherwise is not checked: ISO/IEC 15444-1:2004/Amd 3, which this edition cites, is in the spec texts as ITU-T T.800 (11/2015), and checking it would take mapping each Broadcast Contribution label to the profile and Mainlevel the Rsiz gives (Table A.10), as PictureEssenceCodingRsiz of ST 2067-21 does from 2020 on",
       "rules": [
-        "ST2067-20:2013:6.1.2.1.8/PictureEssenceCoding"
+        "ST2067-20:2013:6.1.2.1.8/PictureEssenceCoding",
+        "ST2067-20:2013:6.1.2.1.8/PictureEssenceCodingRsiz"
       ],
       "spec": "ST 2067-20",
       "status": "Not covered",
@@ -19991,7 +19992,8 @@
       "summary": "Picture Essence Coding reflects the JPEG 2000 profile and level used",
       "testedInEdition": true,
       "tests": [
-        "crates/corpus-tests/tests/app2.rs:app2e_2014_non_jpeg2000_coding"
+        "crates/corpus-tests/tests/app2.rs:app2e_2014_non_jpeg2000_coding",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:a_part_1_label_over_an_ht_codestream_is_reported_before_2020"
       ]
     },
     {
@@ -21379,16 +21381,19 @@
       "edition": "2016",
       "editionExplicit": false,
       "n": 1,
-      "reason": "a JPEG 2000 label that names no profile or level is reported; whether the label matches the codestream's Rsiz is not checked: ISO/IEC 15444-1:2004/Amd 3, which this edition cites, is in the spec texts as ITU-T T.800 (11/2015), and checking it would take mapping each Broadcast Contribution label to the profile and Mainlevel the Rsiz gives (Table A.10), as PictureEssenceCodingRsiz of ST 2067-21 does from 2020 on",
+      "reason": "a JPEG 2000 label that names no profile or level is reported, and so is a JPEG 2000 Part 1 label over an HT-J2K codestream (Rsiz bit 14); whether a profile label matches the codestream's Rsiz otherwise is not checked: ISO/IEC 15444-1:2004/Amd 3, which this edition cites, is in the spec texts as ITU-T T.800 (11/2015), and checking it would take mapping each Broadcast Contribution label to the profile and Mainlevel the Rsiz gives (Table A.10), as PictureEssenceCodingRsiz of ST 2067-21 does from 2020 on",
       "rules": [
-        "ST2067-20:2016:6.1.2.1.8/PictureEssenceCoding"
+        "ST2067-20:2016:6.1.2.1.8/PictureEssenceCoding",
+        "ST2067-20:2016:6.1.2.1.8/PictureEssenceCodingRsiz"
       ],
       "spec": "ST 2067-20",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Picture Essence Coding reflects the JPEG 2000 profile and level used",
       "testedInEdition": false,
-      "tests": []
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:a_part_1_label_over_an_ht_codestream_is_reported_before_2020"
+      ]
     },
     {
       "clause": "6.1.2.1.9",
@@ -22242,9 +22247,10 @@
       "edition": "2016",
       "editionExplicit": false,
       "n": 1,
-      "reason": "a JPEG 2000 label that names no profile or level is reported; whether the label matches the codestream's Rsiz is not checked: ISO/IEC 15444-1:2004/Amd 7, which this edition cites, is in the spec texts as ITU-T T.800 (11/2015), which folds in its Amendment 7; checking it would take applying PictureEssenceCodingRsiz, which reads the Rsiz by Table A.10 of that text from 2020 on, to this edition too",
+      "reason": "a JPEG 2000 label that names no profile or level is reported, and so is a JPEG 2000 Part 1 label over an HT-J2K codestream (Rsiz bit 14); whether a profile label matches the codestream's Rsiz otherwise is not checked: ISO/IEC 15444-1:2004/Amd 7, which this edition cites, is in the spec texts as ITU-T T.800 (11/2015), which folds in its Amendment 7; checking it would take applying PictureEssenceCodingRsiz, which reads the Rsiz by Table A.10 of that text from 2020 on, to this edition too",
       "rules": [
-        "ST2067-21:2016:6.1.4/PictureEssenceCoding"
+        "ST2067-21:2016:6.1.4/PictureEssenceCoding",
+        "ST2067-21:2016:6.1.4/PictureEssenceCodingRsiz"
       ],
       "spec": "ST 2067-21",
       "status": "Not covered",
@@ -22254,7 +22260,8 @@
       "tests": [
         "crates/imferno-core/src/validation/app2e.rs:ht_node_label_is_not_the_ht_label",
         "crates/imferno-core/src/validation/app2e.rs:jpeg2000_node_label_names_no_profile_or_level",
-        "crates/imferno-core/src/validation/app2e.rs:jpeg2000_node_label_names_no_profile_or_level_in_2016"
+        "crates/imferno-core/src/validation/app2e.rs:jpeg2000_node_label_names_no_profile_or_level_in_2016",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:a_part_1_label_over_an_ht_codestream_is_reported_before_2020"
       ]
     },
     {
@@ -70631,6 +70638,7 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_node_label_is_not_the_ht_label",
         "crates/imferno-core/src/validation/app2e.rs:jpeg2000_node_label_names_no_profile_or_level",
         "crates/imferno-core/src/validation/app2e.rs:jpeg2000_node_label_names_no_profile_or_level_in_2016",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:a_part_1_label_over_an_ht_codestream_is_reported_before_2020",
         "crates/imferno-core/src/validation/app2e/codestream.rs:rsiz_bit_14_is_ht_j2k_with_pcap15",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_picture_essence_coding_names_the_codestream_profile",
         "crates/imferno-core/src/validation/mod.rs:descriptor_items_are_reported_under_their_rule"
@@ -83924,6 +83932,7 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_node_label_is_not_the_ht_label",
         "crates/imferno-core/src/validation/app2e.rs:jpeg2000_node_label_names_no_profile_or_level",
         "crates/imferno-core/src/validation/app2e.rs:jpeg2000_node_label_names_no_profile_or_level_in_2016",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:a_part_1_label_over_an_ht_codestream_is_reported_before_2020",
         "crates/imferno-core/src/validation/app2e/codestream.rs:rsiz_bit_14_is_ht_j2k_with_pcap15",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_picture_essence_coding_names_the_codestream_profile",
         "crates/imferno-core/src/validation/mod.rs:descriptor_items_are_reported_under_their_rule"
@@ -97327,6 +97336,7 @@
         "crates/imferno-core/src/validation/app2e.rs:ht_node_label_is_not_the_ht_label",
         "crates/imferno-core/src/validation/app2e.rs:jpeg2000_node_label_names_no_profile_or_level",
         "crates/imferno-core/src/validation/app2e.rs:jpeg2000_node_label_names_no_profile_or_level_in_2016",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:a_part_1_label_over_an_ht_codestream_is_reported_before_2020",
         "crates/imferno-core/src/validation/app2e/codestream.rs:rsiz_bit_14_is_ht_j2k_with_pcap15",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_picture_essence_coding_names_the_codestream_profile",
         "crates/imferno-core/src/validation/mod.rs:descriptor_items_are_reported_under_their_rule"
@@ -106109,6 +106119,13 @@
       ]
     },
     {
+      "id": "ST2067-20/PictureEssenceCodingRsiz",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:a_part_1_label_over_an_ht_codestream_is_reported_before_2020"
+      ]
+    },
+    {
       "id": "ST2067-20/FrameLayout",
       "negativeTests": [],
       "tests": []
@@ -107278,6 +107295,7 @@
       "id": "ST2067-21/PictureEssenceCodingRsiz",
       "negativeTests": [],
       "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:a_part_1_label_over_an_ht_codestream_is_reported_before_2020",
         "crates/imferno-core/src/validation/app2e/codestream.rs:rsiz_bit_14_is_ht_j2k_with_pcap15",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_picture_essence_coding_names_the_codestream_profile"
       ]

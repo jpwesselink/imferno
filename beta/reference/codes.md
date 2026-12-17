@@ -1247,6 +1247,8 @@ severity is the default of that edition.
 | [`ST2067-20:2016:6.1.2/J2KRequired`](/imferno/beta/reference/requirements/st2067-20#ST2067-20:2016:6.1.2/J2KRequired) | error |  |
 | [`ST2067-20:2013:6.1.2.1.8/PictureEssenceCoding`](/imferno/beta/reference/requirements/st2067-20#ST2067-20:2013:6.1.2.1.8/PictureEssenceCoding) | error |  |
 | [`ST2067-20:2016:6.1.2.1.8/PictureEssenceCoding`](/imferno/beta/reference/requirements/st2067-20#ST2067-20:2016:6.1.2.1.8/PictureEssenceCoding) | error |  |
+| [`ST2067-20:2013:6.1.2.1.8/PictureEssenceCodingRsiz`](/imferno/beta/reference/requirements/st2067-20#ST2067-20:2013:6.1.2.1.8/PictureEssenceCodingRsiz) | error |  |
+| [`ST2067-20:2016:6.1.2.1.8/PictureEssenceCodingRsiz`](/imferno/beta/reference/requirements/st2067-20#ST2067-20:2016:6.1.2.1.8/PictureEssenceCodingRsiz) | error |  |
 | [`ST2067-20:2013:6.1.2.1.4/FrameLayout`](/imferno/beta/reference/requirements/st2067-20#ST2067-20:2013:6.1.2.1.4/FrameLayout) | error |  |
 | [`ST2067-20:2016:6.1.2.1.4/FrameLayout`](/imferno/beta/reference/requirements/st2067-20#ST2067-20:2016:6.1.2.1.4/FrameLayout) | error |  |
 | [`ST2067-20:2013:6.1.2.1.1/StoredF2Offset`](/imferno/beta/reference/requirements/st2067-20#ST2067-20:2013:6.1.2.1.1/StoredF2Offset) | error |  |
@@ -1650,6 +1652,7 @@ severity is the default of that edition.
 | [`ST2067-21:2020:5.2.2.4/InterlacedLinesOdd`](/imferno/beta/reference/requirements/st2067-21#ST2067-21:2020:5.2.2.4/InterlacedLinesOdd) | error |  |
 | [`ST2067-21:2023:5.2.2.4/InterlacedLinesOdd`](/imferno/beta/reference/requirements/st2067-21#ST2067-21:2023:5.2.2.4/InterlacedLinesOdd) | error |  |
 | [`ST2067-21:2026:6.2.3.4/InterlacedLinesOdd`](/imferno/beta/reference/requirements/st2067-21#ST2067-21:2026:6.2.3.4/InterlacedLinesOdd) | error |  |
+| [`ST2067-21:2016:6.1.4/PictureEssenceCodingRsiz`](/imferno/beta/reference/requirements/st2067-21#ST2067-21:2016:6.1.4/PictureEssenceCodingRsiz) | error |  |
 | [`ST2067-21:2020:6.2.5/PictureEssenceCodingRsiz`](/imferno/beta/reference/requirements/st2067-21#ST2067-21:2020:6.2.5/PictureEssenceCodingRsiz) | error |  |
 | [`ST2067-21:2023:6.2.5/PictureEssenceCodingRsiz`](/imferno/beta/reference/requirements/st2067-21#ST2067-21:2023:6.2.5/PictureEssenceCodingRsiz) | error |  |
 | [`ST2067-21:2026:7.2.5/PictureEssenceCodingRsiz`](/imferno/beta/reference/requirements/st2067-21#ST2067-21:2026:7.2.5/PictureEssenceCodingRsiz) | error |  |

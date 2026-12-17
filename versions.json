@@ -121,10 +121,6 @@
     {
       "label": "#308 fix/timing-message-length",
       "path": "/pr-308/"
-    },
-    {
-      "label": "#323 feat/model-table-14-sequences",
-      "path": "/pr-323/"
     }
   ],
   "latest": "/v3.0.1/"

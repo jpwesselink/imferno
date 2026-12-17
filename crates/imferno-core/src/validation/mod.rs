@@ -3045,18 +3045,6 @@ fn validate_timed_text_extended(
 // Audio MCA label validation
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Expected channel count for known soundfield groups.
-fn expected_channel_count(tag: &crate::cpl::McaTagSymbol) -> Option<u32> {
-    use crate::cpl::McaTagSymbol;
-    match tag {
-        McaTagSymbol::SgMono => Some(1),
-        McaTagSymbol::SgSt => Some(2),
-        McaTagSymbol::Sg51 => Some(6),
-        McaTagSymbol::Sg71 | McaTagSymbol::Sg71Ds => Some(8),
-        _ => None, // IAB, Other, channel labels — no fixed count
-    }
-}
-
 /// Validate audio MCA (Multi-Channel Audio) labels in essence descriptors.
 ///
 /// Checks per ST 377-4 / ST 2067-2:
@@ -3199,7 +3187,7 @@ fn validate_audio_mca_labels(
         // Channel count vs soundfield group. ST 2067-2 §5.3.6.6: not all
         // channels of the soundfield group need be present in the track
         // file, so only a ChannelCount above the group size is flagged.
-        if let Some(expected) = expected_channel_count(tag) {
+        if let Some(expected) = tag.channel_count() {
             if channel_count > expected {
                 issues.push(
                     ValidationIssue::from_rule(

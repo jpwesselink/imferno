@@ -512,13 +512,17 @@ fn validate_iab_descriptors(
                     ValidationIssue::from_rule(
                         &st2067_201::MCATagSymbolInvalid,
                         spec_ed,
-                        format!("The IAB soundfield MCATagSymbol is {sym:?}, not \"IAB\"."),
+                        format!(
+                            "The IAB soundfield MCATagSymbol is {:?}, not \"IAB\".",
+                            sym.symbol()
+                        ),
                     )
                     .with_detail(format!(
                         "IABEssenceDescriptor {}: IABSoundfieldLabelSubDescriptor \
-                             MCATagSymbol shall be \"IAB\", got \"{sym:?}\" \
+                             MCATagSymbol shall be \"IAB\", got {:?} \
                              (ST 2067-201 §5.10.4)",
                         ed.id,
+                        sym.symbol(),
                     ))
                     .with_location(sub_loc.clone()),
                 );

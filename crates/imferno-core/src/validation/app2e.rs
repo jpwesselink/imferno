@@ -885,6 +885,7 @@ fn specified_otherwise(rule: &Rule<App2EEdition>, edition: App2EEdition) -> bool
     edition == App2EEdition::V2016
         && [
             st2067_21::PictureEssenceCoding.name,
+            st2067_21::PictureEssenceCodingRsiz.name,
             st2067_21::ComponentRefValues.name,
         ]
         .contains(&rule.name)

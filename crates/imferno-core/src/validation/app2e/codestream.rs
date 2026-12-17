@@ -1042,8 +1042,9 @@ impl App2E {
 
         self.check_stored_size(e, cs, &mut issues);
         self.check_sampling(e, cs, loc, &mut issues);
-        if let Some(table) = self.j2k_table() {
-            self.check_profile(e, cs, table, loc, &mut issues);
+        match self.j2k_table() {
+            Some(table) => self.check_profile(e, cs, table, loc, &mut issues),
+            None => self.check_ht_under_part1_label(e, cs, loc, &mut issues),
         }
         if cs.siz.rsiz & 0x4000 != 0 && self.edition.allows_ht() && !self.applies_st2067_20() {
             self.check_ht_codestream(cs, loc, &mut issues);
@@ -1598,6 +1599,50 @@ impl App2E {
                 .with_location(Location::mxf_set(e.path.clone(), d.name.clone())),
             );
         }
+    }
+
+    /// Before 2020 the edition's JPEG 2000 profiles (ISO/IEC 15444-1 Amd 3,
+    /// Amd 7) are not compared with the codestream, but one case needs no
+    /// profile table: a codestream with Rsiz bit 14 set is HT-J2K (ISO/IEC
+    /// 15444-15, which no edition before ST 2067-21:2020 cites), so a JPEG
+    /// 2000 Part 1 label over it does not reflect the coding used (ST
+    /// 2067-20:2013 and 2016 §6.1.2.1.8, ST 2067-21:2016 §6.1.4). The HT-J2K
+    /// label itself is reported as J2KRequired. Reported at the codestream,
+    /// whose coding the label does not reflect.
+    fn check_ht_under_part1_label(
+        &self,
+        e: &ImageEssence,
+        cs: &Codestream,
+        loc: &Location,
+        issues: &mut Vec<ValidationIssue>,
+    ) {
+        let rsiz = cs.siz.rsiz;
+        if rsiz & 0x4000 == 0 {
+            return;
+        }
+        let Some(d) = e.descriptor.as_ref() else {
+            return;
+        };
+        let Some(label) = d.value("PictureCompression") else {
+            return;
+        };
+        if !profile::is_j2k_label(label)
+            || matches!(profile::from_label(label), Some(LabelCoding::Ht))
+        {
+            return;
+        }
+        issues.extend(
+            self.issue(
+                &st2067_21::PictureEssenceCodingRsiz,
+                "The image coding label names JPEG 2000, but the codestream is HT-J2K.",
+            )
+            .with_detail(format!(
+                "Picture Essence Coding {label} is a JPEG 2000 (ISO/IEC 15444-1) label; the \
+                 codestream's Rsiz is {rsiz:04X}h, with bit 14 set: HT-J2K (ISO/IEC 15444-15), \
+                 which this edition does not cite."
+            ))
+            .with_location(loc.clone()),
+        );
     }
 
     /// The components sampling rate of the codestream `cs` against the
@@ -2729,6 +2774,71 @@ mod tests {
                 "ST2067-21:2026:6.5.2/CodestreamProfileConstraints"
             ]
         );
+    }
+
+    /// Before 2020 the profile tables are not compared, but an HT-J2K
+    /// codestream (Rsiz bit 14) under a JPEG 2000 Part 1 label is reported:
+    /// the label does not reflect the coding used (ST 2067-20:2013 and 2016
+    /// §6.1.2.1.8, ST 2067-21:2016 §6.1.4; ST 2067-21:2014 has no such
+    /// clause, its CPLs get the ST 2067-20:2013 rule).
+    #[test]
+    fn a_part_1_label_over_an_ht_codestream_is_reported_before_2020() {
+        use crate::validation::App2Edition;
+        let ht_cs = ht(2, 2, 3, IRV_11, &[tlm()]);
+        let run = |checker: App2E, label: &str, c: &[u8]| -> Vec<String> {
+            let e = ImageEssence::single(
+                "picture.mxf".into(),
+                Some(labelled(label, "FullFrame")),
+                None,
+                None,
+                Frame::parse(c),
+            );
+            checker
+                .check_codestream(&e)
+                .into_iter()
+                .map(|i| i.code)
+                .filter(|c| c.ends_with("/PictureEssenceCodingRsiz"))
+                .collect()
+        };
+        // Broadcast Contribution Single Tile Level 3.
+        let bcst = "03010113";
+        assert_eq!(
+            run(App2E::new(App2EEdition::V2016), bcst, &ht_cs),
+            ["ST2067-21:2016:6.1.4/PictureEssenceCodingRsiz"]
+        );
+        assert!(run(App2E::new(App2EEdition::V2014), bcst, &ht_cs).is_empty());
+        for (ed, standalone, want) in [
+            (
+                App2Edition::V2013,
+                true,
+                Some("ST2067-20:2013:6.1.2.1.8/PictureEssenceCodingRsiz"),
+            ),
+            (
+                App2Edition::V2016,
+                true,
+                Some("ST2067-20:2016:6.1.2.1.8/PictureEssenceCodingRsiz"),
+            ),
+            // App #2E 2014 on ST 2067-20:2013.
+            (
+                App2Edition::V2013,
+                false,
+                Some("ST2067-20:2013:6.1.2.1.8/PictureEssenceCodingRsiz"),
+            ),
+            // App #2E 2016: ST 2067-21:2016 §6.1.4 reports it.
+            (App2Edition::V2016, false, None),
+        ] {
+            let found = run(App2E::applying_st2067_20(ed, standalone), bcst, &ht_cs);
+            assert_eq!(
+                found,
+                want.into_iter().collect::<Vec<_>>(),
+                "{ed:?} {standalone}"
+            );
+        }
+        // Not for a Part 1 codestream, nor for the HT-J2K label
+        // (J2KRequired reports that).
+        let p1 = part1(M6S3, 1920, 1080, &[]);
+        assert!(run(App2E::new(App2EEdition::V2016), bcst, &p1).is_empty());
+        assert!(run(App2E::new(App2EEdition::V2016), "03010801", &ht_cs).is_empty());
     }
 
     #[test]

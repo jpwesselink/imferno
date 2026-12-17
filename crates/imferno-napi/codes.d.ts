@@ -523,6 +523,7 @@ export declare const codes: {
     readonly ColorPrimaries: "ST2067-20/ColorPrimaries";
     readonly J2KRequired: "ST2067-20/J2KRequired";
     readonly PictureEssenceCoding: "ST2067-20/PictureEssenceCoding";
+    readonly PictureEssenceCodingRsiz: "ST2067-20/PictureEssenceCodingRsiz";
     readonly FrameLayout: "ST2067-20/FrameLayout";
     readonly StoredF2Offset: "ST2067-20/StoredF2Offset";
     readonly SampledWidth: "ST2067-20/SampledWidth";

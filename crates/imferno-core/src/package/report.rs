@@ -728,7 +728,6 @@ fn audio_info_from_descriptor(ed: &EssenceDescriptor) -> Option<AudioInfo> {
     let d = ed.wave_pcm_descriptor.as_ref()?;
     let channel_count = d.channel_count.unwrap_or(0);
 
-    use crate::cpl::types::McaTagSymbol;
     let mca = d
         .sub_descriptors
         .as_ref()
@@ -736,14 +735,8 @@ fn audio_info_from_descriptor(ed: &EssenceDescriptor) -> Option<AudioInfo> {
         .and_then(|s| s.mca_tag_symbol.as_ref());
 
     let format = match mca {
-        Some(McaTagSymbol::Sg51) => "5.1 Surround".into(),
-        Some(McaTagSymbol::Sg71) => "7.1 Surround".into(),
-        Some(McaTagSymbol::Sg71Ds) => "7.1 Dolby Surround".into(),
-        Some(McaTagSymbol::SgSt) => "Stereo".into(),
-        Some(McaTagSymbol::SgMono) => "Mono".into(),
-        Some(McaTagSymbol::Iab) => "IAB (Dolby Atmos)".into(),
-        Some(McaTagSymbol::Other(s)) => s.clone(),
-        _ => match channel_count {
+        Some(symbol) => symbol.to_string(),
+        None => match channel_count {
             1 => "Mono".into(),
             2 => "Stereo".into(),
             6 => "5.1".into(),

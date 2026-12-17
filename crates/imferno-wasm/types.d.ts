@@ -99,28 +99,28 @@ export type TransferCharacteristic =
  */
 export type LanguageTag = string;
 /**
- * MCA (Multi-Channel Audio) tag symbol per SMPTE ST 377-4.
+ * The MCATagSymbol of a soundfield group label (SMPTE ST 377-4 §6.3.3).
  *
- * Used in `<MCATagSymbol>` in `SoundfieldGroupLabelSubDescriptor` and `AudioChannelLabelSubDescriptor`.
+ * ST 2067-2 §5.3.6.6 (Table 8) sets it to the ST 2067-8 symbol prepended with "sg"; ST 2067-8 §6 takes in the soundfield groups of ST 428-12. An IAB soundfield label carries "IAB" (ST 2067-201 §5.10.4). The symbol is matched as written: ST 428-12 §5.4 has implementations encode it exactly, so "SG51" or " sg51" is `McaTagSymbol::Other`.
  */
 export type McaTagSymbol =
-  | (
-      | "Left"
-      | "Right"
-      | "Center"
-      | "Lfe"
-      | "LeftSurround"
-      | "RightSurround"
-      | "LeftSideSurround"
-      | "RightSideSurround"
-      | "LeftRearSurround"
-      | "RightRearSurround"
-    )
   | "Sg51"
   | "Sg71"
-  | "Sg71Ds"
+  | "SgSds"
+  | "Sg61"
+  | "SgM"
   | "SgSt"
-  | "SgMono"
+  | "SgDm"
+  | "SgDns"
+  | "Sg30"
+  | "Sg40"
+  | "Sg50"
+  | "Sg60"
+  | "Sg70"
+  | "SgLtRt"
+  | "Sg51Ex"
+  | "SgHa"
+  | "SgVa"
   | "Iab"
   | {
       Other: string;

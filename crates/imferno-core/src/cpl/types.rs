@@ -800,89 +800,153 @@ impl std::fmt::Display for CodingEquations {
 
 // ─── McaTagSymbol ─────────────────────────────────────────────────────────────
 
-/// MCA (Multi-Channel Audio) tag symbol per SMPTE ST 377-4.
+/// The MCATagSymbol of a soundfield group label (SMPTE ST 377-4 §6.3.3).
 ///
-/// Used in `<MCATagSymbol>` in `SoundfieldGroupLabelSubDescriptor` and
-/// `AudioChannelLabelSubDescriptor`.
+/// ST 2067-2 §5.3.6.6 (Table 8) sets it to the ST 2067-8 symbol prepended
+/// with "sg"; ST 2067-8 §6 takes in the soundfield groups of ST 428-12. An
+/// IAB soundfield label carries "IAB" (ST 2067-201 §5.10.4). The symbol is
+/// matched as written: ST 428-12 §5.4 has implementations encode it exactly,
+/// so "SG51" or " sg51" is [`McaTagSymbol::Other`].
 #[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "typescript", derive(TS))]
 pub enum McaTagSymbol {
-    // ── Soundfield group labels ──────────────────────────────────────────────
-    /// 5.1 Surround
+    // ── ST 428-12 Table 3 ────────────────────────────────────────────────────
+    /// "sg51": 5.1 (L, C, R, Ls, Rs, LFE)
     Sg51,
-    /// 7.1 Surround
+    /// "sg71": 7.1DS (L, C, R, Lss, Rss, Lrs, Rrs, LFE)
     Sg71,
-    /// 7.1 DS (Dolby Surround)
-    Sg71Ds,
-    /// Stereo / Lt-Rt matrixed
+    /// "sgSDS": 7.1SDS (L, Lc, C, Rc, R, Ls, Rs, LFE)
+    SgSds,
+    /// "sg61": 6.1 (L, R, C, Lss, Rss, Cs, LFE)
+    Sg61,
+    /// "sgM": 1.0 Monaural (C)
+    SgM,
+    // ── ST 2067-8 Table 3 ────────────────────────────────────────────────────
+    /// "sgST": Standard Stereo (L, R)
     SgSt,
-    /// Mono
-    SgMono,
-    /// IAB (Immersive Audio Bitstream / Dolby Atmos)
+    /// "sgDM": Dual Mono (M1, M2)
+    SgDm,
+    /// "sgDNS": Discrete Numbered Sources (any number of channels)
+    SgDns,
+    /// "sg30": 3.0 (L, C, R)
+    Sg30,
+    /// "sg40": 4.0 (L, C, R, S)
+    Sg40,
+    /// "sg50": 5.0 (L, C, R, Ls, Rs)
+    Sg50,
+    /// "sg60": 6.0 (L, C, R, Ls, Rs, Cs)
+    Sg60,
+    /// "sg70": 7.0 DS (L, C, R, Lss, Rss, Rls, Rrs)
+    Sg70,
+    /// "sgLtRt": Lt-Rt (Lt, Rt)
+    SgLtRt,
+    /// "sg51EX": 5.1EX (L, C, R, Lst, Rst, LFE)
+    Sg51Ex,
+    /// "sgHA": Hearing Accessibility
+    SgHa,
+    /// "sgVA": Visual Accessibility
+    SgVa,
+    // ── ST 2067-201 ──────────────────────────────────────────────────────────
+    /// "IAB": Immersive Audio Bitstream
     Iab,
-    // ── Audio channel labels ─────────────────────────────────────────────────
-    Left,
-    Right,
-    Center,
-    Lfe,
-    LeftSurround,
-    RightSurround,
-    LeftSideSurround,
-    RightSideSurround,
-    LeftRearSurround,
-    RightRearSurround,
-    /// Unrecognised; the original string is preserved.
+    /// Any other symbol, as written.
     Other(String),
 }
 
 impl McaTagSymbol {
-    /// The MCATagSymbol text as written: a UTF16String, so surrounding
-    /// whitespace is part of the value and " sgST" is not a stereo group.
+    /// The symbol exactly as written (an MCATagSymbol is a UTF16String).
     pub fn parse(s: &str) -> Self {
         match s {
-            "sg51" | "Sg51" | "51" => Self::Sg51,
-            "sg71" | "Sg71" | "71" => Self::Sg71,
-            "sg71DS" | "Sg71Ds" => Self::Sg71Ds,
-            "sgST" | "sgSt" | "SgSt" => Self::SgSt,
-            "sgMono" | "SgMono" => Self::SgMono,
-            "IAB" | "iab" => Self::Iab,
-            "L" => Self::Left,
-            "R" => Self::Right,
-            "C" => Self::Center,
-            "LFE" | "LFE1" => Self::Lfe,
-            "Ls" | "LS" => Self::LeftSurround,
-            "Rs" | "RS" => Self::RightSurround,
-            "Lss" | "LSS" => Self::LeftSideSurround,
-            "Rss" | "RSS" => Self::RightSideSurround,
-            "Lrs" | "LRS" => Self::LeftRearSurround,
-            "Rrs" | "RRS" => Self::RightRearSurround,
+            "sg51" => Self::Sg51,
+            "sg71" => Self::Sg71,
+            "sgSDS" => Self::SgSds,
+            "sg61" => Self::Sg61,
+            "sgM" => Self::SgM,
+            "sgST" => Self::SgSt,
+            "sgDM" => Self::SgDm,
+            "sgDNS" => Self::SgDns,
+            "sg30" => Self::Sg30,
+            "sg40" => Self::Sg40,
+            "sg50" => Self::Sg50,
+            "sg60" => Self::Sg60,
+            "sg70" => Self::Sg70,
+            "sgLtRt" => Self::SgLtRt,
+            "sg51EX" => Self::Sg51Ex,
+            "sgHA" => Self::SgHa,
+            "sgVA" => Self::SgVa,
+            "IAB" => Self::Iab,
             other => Self::Other(other.to_string()),
         }
     }
+
+    /// The symbol as it is written in the descriptor.
+    pub fn symbol(&self) -> &str {
+        match self {
+            Self::Sg51 => "sg51",
+            Self::Sg71 => "sg71",
+            Self::SgSds => "sgSDS",
+            Self::Sg61 => "sg61",
+            Self::SgM => "sgM",
+            Self::SgSt => "sgST",
+            Self::SgDm => "sgDM",
+            Self::SgDns => "sgDNS",
+            Self::Sg30 => "sg30",
+            Self::Sg40 => "sg40",
+            Self::Sg50 => "sg50",
+            Self::Sg60 => "sg60",
+            Self::Sg70 => "sg70",
+            Self::SgLtRt => "sgLtRt",
+            Self::Sg51Ex => "sg51EX",
+            Self::SgHa => "sgHA",
+            Self::SgVa => "sgVA",
+            Self::Iab => "IAB",
+            Self::Other(s) => s,
+        }
+    }
+
+    /// The number of audio channels of the soundfield group, from the
+    /// Audio Channels column of its table; `None` where the group has no
+    /// fixed set (DNS, HA, VA, IAB, or an unknown symbol).
+    pub fn channel_count(&self) -> Option<u32> {
+        Some(match self {
+            Self::SgM => 1,
+            Self::SgSt | Self::SgDm | Self::SgLtRt => 2,
+            Self::Sg30 => 3,
+            Self::Sg40 => 4,
+            Self::Sg50 => 5,
+            Self::Sg51 | Self::Sg60 | Self::Sg51Ex => 6,
+            Self::Sg61 | Self::Sg70 => 7,
+            Self::Sg71 | Self::SgSds => 8,
+            Self::SgDns | Self::SgHa | Self::SgVa | Self::Iab | Self::Other(_) => return None,
+        })
+    }
 }
 
+/// The Name of the soundfield group in its table; an unknown symbol as written.
 impl std::fmt::Display for McaTagSymbol {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Sg51 => write!(f, "5.1"),
-            Self::Sg71 => write!(f, "7.1"),
-            Self::Sg71Ds => write!(f, "7.1 DS"),
-            Self::SgSt => write!(f, "Stereo"),
-            Self::SgMono => write!(f, "Mono"),
-            Self::Iab => write!(f, "IAB"),
-            Self::Left => write!(f, "L"),
-            Self::Right => write!(f, "R"),
-            Self::Center => write!(f, "C"),
-            Self::Lfe => write!(f, "LFE"),
-            Self::LeftSurround => write!(f, "Ls"),
-            Self::RightSurround => write!(f, "Rs"),
-            Self::LeftSideSurround => write!(f, "Lss"),
-            Self::RightSideSurround => write!(f, "Rss"),
-            Self::LeftRearSurround => write!(f, "Lrs"),
-            Self::RightRearSurround => write!(f, "Rrs"),
-            Self::Other(s) => write!(f, "{}", s),
-        }
+        f.write_str(match self {
+            Self::Sg51 => "5.1",
+            Self::Sg71 => "7.1DS",
+            Self::SgSds => "7.1SDS",
+            Self::Sg61 => "6.1",
+            Self::SgM => "Monaural",
+            Self::SgSt => "Standard Stereo",
+            Self::SgDm => "Dual Mono",
+            Self::SgDns => "Discrete Numbered Sources",
+            Self::Sg30 => "3.0",
+            Self::Sg40 => "4.0",
+            Self::Sg50 => "5.0",
+            Self::Sg60 => "6.0",
+            Self::Sg70 => "7.0 DS",
+            Self::SgLtRt => "Lt-Rt",
+            Self::Sg51Ex => "5.1EX",
+            Self::SgHa => "Hearing Accessibility",
+            Self::SgVa => "Visual Accessibility",
+            Self::Iab => "IAB",
+            Self::Other(s) => s,
+        })
     }
 }
 
@@ -1308,10 +1372,27 @@ mod tests {
 
     #[test]
     fn mca_tag_symbol_parse() {
-        assert_eq!(McaTagSymbol::parse("L"), McaTagSymbol::Left);
-        assert_eq!(McaTagSymbol::parse("R"), McaTagSymbol::Right);
         assert_eq!(McaTagSymbol::parse("IAB"), McaTagSymbol::Iab);
         assert_eq!(McaTagSymbol::parse("sg51"), McaTagSymbol::Sg51);
+        assert_eq!(McaTagSymbol::parse("sgSDS"), McaTagSymbol::SgSds);
+        assert_eq!(McaTagSymbol::parse("sgLtRt").channel_count(), Some(2));
+        // Exact: no folded spellings, no channel symbols.
+        for other in ["iab", "Sg51", "51", "sg71DS", "sgMono", "SGST", "chL", "L"] {
+            assert_eq!(
+                McaTagSymbol::parse(other),
+                McaTagSymbol::Other(other.to_string()),
+                "{other}"
+            );
+        }
+        // Every named symbol round-trips through symbol().
+        for s in [
+            "sg51", "sg71", "sgSDS", "sg61", "sgM", "sgST", "sgDM", "sgDNS", "sg30", "sg40",
+            "sg50", "sg60", "sg70", "sgLtRt", "sg51EX", "sgHA", "sgVA", "IAB",
+        ] {
+            let t = McaTagSymbol::parse(s);
+            assert!(!matches!(t, McaTagSymbol::Other(_)), "{s}");
+            assert_eq!(t.symbol(), s);
+        }
         assert_eq!(
             McaTagSymbol::parse("custom"),
             McaTagSymbol::Other("custom".to_string())

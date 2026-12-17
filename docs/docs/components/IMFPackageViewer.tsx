@@ -15,8 +15,8 @@ const I = {
 };
 
 
-const seqTypeLabel = (t: string) => ({MainImageSequence:"Video",MainAudioSequence:"Audio",SubtitlesSequence:"Subtitles",HearingImpairedCaptionsSequence:"HI Captions",ForcedNarrativeSequence:"Forced Narrative",IABSequence:"IAB Audio"} as any)[t]||t;
-const seqTypeSortOrder: Record<string, number> = {MainImageSequence:0,MainAudioSequence:1,IABSequence:2,SubtitlesSequence:3,ForcedNarrativeSequence:4,HearingImpairedCaptionsSequence:5};
+const seqTypeLabel = (t: string) => ({MainImageSequence:"Video",MainAudioSequence:"Audio",SubtitlesSequence:"Subtitles",HearingImpairedCaptionsSequence:"HI Captions",VisuallyImpairedTextSequence:"VI Text",CommentarySequence:"Commentary",KaraokeSequence:"Karaoke",ForcedNarrativeSequence:"Forced Narrative",IABSequence:"IAB Audio"} as any)[t]||t;
+const seqTypeSortOrder: Record<string, number> = {MainImageSequence:0,MainAudioSequence:1,IABSequence:2,SubtitlesSequence:3,ForcedNarrativeSequence:4,HearingImpairedCaptionsSequence:5,VisuallyImpairedTextSequence:6,CommentarySequence:7,KaraokeSequence:8};
 const seqTypeColor = (type: string) => ({MainImageSequence:{fill:"#3b82f6",fillBg:"rgba(59,130,246,0.12)"},MainAudioSequence:{fill:"#a855f7",fillBg:"rgba(168,85,247,0.1)"},SubtitlesSequence:{fill:"#22c55e",fillBg:"rgba(34,197,94,0.1)"},ForcedNarrativeSequence:{fill:"#f97316",fillBg:"rgba(249,115,22,0.1)"},HearingImpairedCaptionsSequence:{fill:"#eab308",fillBg:"rgba(234,179,8,0.1)"},IABSequence:{fill:"#ec4899",fillBg:"rgba(236,72,153,0.1)"}} as any)[type]||{fill:"#94a3b8",fillBg:"rgba(148,163,184,0.1)"};
 const audioTypeLabel = (t: string) => ({DOLBY_ATMOS:"Dolby Atmos",DOLBY_DIGITAL_PLUS:"DD+",DOLBY_DIGITAL:"DD",STEREO:"Stereo"} as any)[t]||t;
 const contentKindLabel = (t: string) => ({PRM:"Primary",VI:"Visually Impaired",HI:"Hearing Impaired",CM:"Commentary"} as any)[t]||t;

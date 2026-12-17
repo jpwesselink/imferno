@@ -1056,7 +1056,7 @@ export interface SequenceList {
   /**
    * ST 2067-2 Table 14 (all editions).
    */
-  commentarySequence?: CommentarySequence[];
+  commentarySequences?: CommentarySequence[];
   /**
    * Sequences whose element imferno does not model (ST 2067-3 §6.9.3 Extension Sequences, e.g. ST 2067-203 `MGASADMSignalSequence` or ST 2067-2 `AncillaryDataSequence`), in document order. Filled by `parse_cpl` from the source XML so their EssenceDescriptor and Track File references resolve; no other rules are applied to them.
    */
@@ -1068,7 +1068,7 @@ export interface SequenceList {
   /**
    * ST 2067-2 Table 14 (all editions).
    */
-  karaokeSequence?: KaraokeSequence[];
+  karaokeSequences?: KaraokeSequence[];
   mainAudioSequences?: MainAudioSequence[];
   mainImageSequences?: MainImageSequence[];
   markerSequences?: MarkerSequence[];
@@ -1076,7 +1076,7 @@ export interface SequenceList {
   /**
    * ST 2067-2 Table 14 (all editions).
    */
-  visuallyImpairedTextSequence?: VisuallyImpairedTextSequence[];
+  visuallyImpairedTextSequences?: VisuallyImpairedTextSequence[];
 }
 export interface CommentarySequence {
   id: ImfUuid;

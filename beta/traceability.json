@@ -7,7 +7,7 @@
     "rulesNegativeOnly": 0,
     "rulesWithTests": 902,
     "rulesWithoutTests": 49,
-    "testFunctions": 2353
+    "testFunctions": 2356
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -9405,6 +9405,7 @@
         "crates/imferno-core/src/cpl/validate.rs:content_kind_requires_exact_table_3_token",
         "crates/imferno-core/src/cpl/validate.rs:content_kind_values_not_in_table_3_are_flagged",
         "crates/imferno-core/src/cpl/validate.rs:content_kind_with_surrounding_whitespace_is_flagged",
+        "crates/imferno-core/src/cpl/validate.rs:content_kind_with_surrounding_whitespace_is_not_a_table_3_value",
         "crates/imferno-core/src/package/mod.rs:test_validate_package_structure_with_cpl_validator_injects_issues",
         "crates/imferno-core/src/validation/mod.rs:core_flags_unknown_content_kind_under_smpte_scope",
         "crates/imferno-core/tests/messages.rs:content_kind_detail_carries_the_scope_and_the_allowed_values",
@@ -10821,6 +10822,7 @@
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/cpl/validate.rs:marker_label_unknown_2016_scope_emits_warning",
+        "crates/imferno-core/src/cpl/validate.rs:marker_label_with_surrounding_whitespace_is_not_standard",
         "crates/imferno-core/src/cpl/validate.rs:marker_labels_2016_scope_accepts_ffdc_lfdc",
         "crates/imferno-core/src/cpl/validate.rs:marker_labels_2020_scope_checked_under_2020_only",
         "crates/imferno-core/src/cpl/validate.rs:marker_labels_not_in_spec_table_are_flagged",
@@ -11450,6 +11452,7 @@
         "crates/imferno-core/src/cpl/validate.rs:content_kind_requires_exact_table_3_token",
         "crates/imferno-core/src/cpl/validate.rs:content_kind_values_not_in_table_3_are_flagged",
         "crates/imferno-core/src/cpl/validate.rs:content_kind_with_surrounding_whitespace_is_flagged",
+        "crates/imferno-core/src/cpl/validate.rs:content_kind_with_surrounding_whitespace_is_not_a_table_3_value",
         "crates/imferno-core/src/package/mod.rs:test_validate_package_structure_with_cpl_validator_injects_issues",
         "crates/imferno-core/src/validation/mod.rs:core_flags_unknown_content_kind_under_smpte_scope",
         "crates/imferno-core/tests/messages.rs:content_kind_detail_carries_the_scope_and_the_allowed_values",
@@ -12898,6 +12901,7 @@
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/cpl/validate.rs:marker_label_unknown_2016_scope_emits_warning",
+        "crates/imferno-core/src/cpl/validate.rs:marker_label_with_surrounding_whitespace_is_not_standard",
         "crates/imferno-core/src/cpl/validate.rs:marker_labels_2016_scope_accepts_ffdc_lfdc",
         "crates/imferno-core/src/cpl/validate.rs:marker_labels_2020_scope_checked_under_2020_only",
         "crates/imferno-core/src/cpl/validate.rs:marker_labels_not_in_spec_table_are_flagged",
@@ -13528,6 +13532,7 @@
         "crates/imferno-core/src/cpl/validate.rs:content_kind_requires_exact_table_3_token",
         "crates/imferno-core/src/cpl/validate.rs:content_kind_values_not_in_table_3_are_flagged",
         "crates/imferno-core/src/cpl/validate.rs:content_kind_with_surrounding_whitespace_is_flagged",
+        "crates/imferno-core/src/cpl/validate.rs:content_kind_with_surrounding_whitespace_is_not_a_table_3_value",
         "crates/imferno-core/src/package/mod.rs:test_validate_package_structure_with_cpl_validator_injects_issues",
         "crates/imferno-core/src/validation/mod.rs:core_flags_unknown_content_kind_under_smpte_scope",
         "crates/imferno-core/tests/messages.rs:content_kind_detail_carries_the_scope_and_the_allowed_values",
@@ -15021,6 +15026,7 @@
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/cpl/validate.rs:marker_label_unknown_2016_scope_emits_warning",
+        "crates/imferno-core/src/cpl/validate.rs:marker_label_with_surrounding_whitespace_is_not_standard",
         "crates/imferno-core/src/cpl/validate.rs:marker_labels_2016_scope_accepts_ffdc_lfdc",
         "crates/imferno-core/src/cpl/validate.rs:marker_labels_2020_scope_checked_under_2020_only",
         "crates/imferno-core/src/cpl/validate.rs:marker_labels_not_in_spec_table_are_flagged",
@@ -105074,6 +105080,7 @@
         "crates/imferno-core/src/cpl/validate.rs:content_kind_requires_exact_table_3_token",
         "crates/imferno-core/src/cpl/validate.rs:content_kind_values_not_in_table_3_are_flagged",
         "crates/imferno-core/src/cpl/validate.rs:content_kind_with_surrounding_whitespace_is_flagged",
+        "crates/imferno-core/src/cpl/validate.rs:content_kind_with_surrounding_whitespace_is_not_a_table_3_value",
         "crates/imferno-core/src/package/mod.rs:test_validate_package_structure_with_cpl_validator_injects_issues",
         "crates/imferno-core/src/validation/mod.rs:core_flags_unknown_content_kind_under_smpte_scope",
         "crates/imferno-core/tests/messages.rs:content_kind_detail_carries_the_scope_and_the_allowed_values",
@@ -105161,6 +105168,7 @@
     {
       "id": "ST2067-3/MarkerLabelUnknown",
       "negativeTests": [
+        "crates/imferno-core/src/cpl/validate.rs:marker_label_with_surrounding_whitespace_is_not_standard",
         "crates/imferno-core/src/cpl/validate.rs:marker_labels_2016_scope_not_checked_on_2013_cpl",
         "crates/imferno-core/src/cpl/validate.rs:marker_labels_from_spec_table_are_accepted",
         "crates/imferno-core/src/validation/mod.rs:core_accepts_custom_marker_label_under_custom_scope",
@@ -105168,6 +105176,7 @@
       ],
       "tests": [
         "crates/imferno-core/src/cpl/validate.rs:marker_label_unknown_2016_scope_emits_warning",
+        "crates/imferno-core/src/cpl/validate.rs:marker_label_with_surrounding_whitespace_is_not_standard",
         "crates/imferno-core/src/cpl/validate.rs:marker_labels_2016_scope_accepts_ffdc_lfdc",
         "crates/imferno-core/src/cpl/validate.rs:marker_labels_2020_scope_checked_under_2020_only",
         "crates/imferno-core/src/cpl/validate.rs:marker_labels_not_in_spec_table_are_flagged",

@@ -2589,6 +2589,11 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     on(APP2_2016, "ST2067-20:2016:6.1.2.1.7/ColorPrimaries", E, &[("trackfile/picture/item/descriptor/ColorPrimaries", "hex:060e2b34040101060401010103050000")]),
     on(APP2_2016, "ST2067-20:2016:6.1.2.1.6/CodingEquations", E, &[("trackfile/picture/item/descriptor/CodingEquations", "hex:060e2b34040101010401010102010000")]),
     on(APP2_2016, "ST2067-20:2016:6.1.2.1.8/PictureEssenceCoding", E, &[("trackfile/picture/item/descriptor/PictureCompression", "hex:060e2b34040101070401020203010100")]),
+    // A JPEG 2000 Part 1 label over an HT-J2K codestream: Rsiz bit 14 in
+    // the codestream and in the sub-descriptor (else
+    // CodestreamSubDescriptorMismatch fires).
+    on(APP2_2013, "ST2067-20:2013:6.1.2.1.8/PictureEssenceCodingRsiz", E, &[("trackfile/picture/codestream/patch/SIZ", "patch:0:4000"), ("trackfile/picture/item/JPEG2000SubDescriptor/Rsiz", "hex:4000")]),
+    on(APP2_2016, "ST2067-20:2016:6.1.2.1.8/PictureEssenceCodingRsiz", E, &[("trackfile/picture/codestream/patch/SIZ", "patch:0:4000"), ("trackfile/picture/item/JPEG2000SubDescriptor/Rsiz", "hex:4000")]),
     on(APP2_2016, "ST2067-20:2016:6.1.2/J2KRequired", E, &[("trackfile/picture/item/descriptor/PictureCompression", "hex:060e2b34040101010401020101020000")]),
     on(APP2_2016, "ST2067-20:2016:6.1.2.3.1/ComponentDepth", E, &[("trackfile/picture/item/descriptor/ComponentDepth", "remove")]),
     on(APP2_2016, "ST2067-20:2016:6.1.2.3.2/HorizontalSubsampling", E, &[("trackfile/picture/item/descriptor/HorizontalSubsampling", "u32:4")]),

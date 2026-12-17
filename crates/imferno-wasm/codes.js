@@ -523,6 +523,7 @@ export const codes = {
     ColorPrimaries: "ST2067-20/ColorPrimaries",
     J2KRequired: "ST2067-20/J2KRequired",
     PictureEssenceCoding: "ST2067-20/PictureEssenceCoding",
+    PictureEssenceCodingRsiz: "ST2067-20/PictureEssenceCodingRsiz",
     FrameLayout: "ST2067-20/FrameLayout",
     StoredF2Offset: "ST2067-20/StoredF2Offset",
     SampledWidth: "ST2067-20/SampledWidth",

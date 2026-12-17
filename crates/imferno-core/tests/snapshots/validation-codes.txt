@@ -1180,6 +1180,8 @@ ST2067-20/J2KRequired | 2013 | ST2067-20:2013:6.1.2/J2KRequired | Error | shall 
 ST2067-20/J2KRequired | 2016 | ST2067-20:2016:6.1.2/J2KRequired | Error | shall | verified
 ST2067-20/PictureEssenceCoding | 2013 | ST2067-20:2013:6.1.2.1.8/PictureEssenceCoding | Error | shall | verified
 ST2067-20/PictureEssenceCoding | 2016 | ST2067-20:2016:6.1.2.1.8/PictureEssenceCoding | Error | shall | verified
+ST2067-20/PictureEssenceCodingRsiz | 2013 | ST2067-20:2013:6.1.2.1.8/PictureEssenceCodingRsiz | Error | shall | verified
+ST2067-20/PictureEssenceCodingRsiz | 2016 | ST2067-20:2016:6.1.2.1.8/PictureEssenceCodingRsiz | Error | shall | verified
 ST2067-20/FrameLayout | 2013 | ST2067-20:2013:6.1.2.1.4/FrameLayout | Error | shall | verified
 ST2067-20/FrameLayout | 2016 | ST2067-20:2016:6.1.2.1.4/FrameLayout | Error | shall | verified
 ST2067-20/StoredF2Offset | 2013 | ST2067-20:2013:6.1.2.1.1/StoredF2Offset | Error | shall | verified
@@ -1771,7 +1773,7 @@ ST2067-21/InterlacedLinesOdd | 2020 | ST2067-21:2020:5.2.2.4/InterlacedLinesOdd 
 ST2067-21/InterlacedLinesOdd | 2023 | ST2067-21:2023:5.2.2.4/InterlacedLinesOdd | Error | shall | verified
 ST2067-21/InterlacedLinesOdd | 2026 | ST2067-21:2026:6.2.3.4/InterlacedLinesOdd | Error | shall | verified
 ST2067-21/PictureEssenceCodingRsiz | 2014 | absent
-ST2067-21/PictureEssenceCodingRsiz | 2016 | absent
+ST2067-21/PictureEssenceCodingRsiz | 2016 | ST2067-21:2016:6.1.4/PictureEssenceCodingRsiz | Error | shall | verified
 ST2067-21/PictureEssenceCodingRsiz | 2020 | ST2067-21:2020:6.2.5/PictureEssenceCodingRsiz | Error | shall | verified
 ST2067-21/PictureEssenceCodingRsiz | 2023 | ST2067-21:2023:6.2.5/PictureEssenceCodingRsiz | Error | shall | verified
 ST2067-21/PictureEssenceCodingRsiz | 2026 | ST2067-21:2026:7.2.5/PictureEssenceCodingRsiz | Error | shall | verified

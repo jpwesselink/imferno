@@ -1,0 +1,30 @@
+format = 9
+name = "picture-essence-coding-rsiz"
+case = "mutations/st2067-20-2016/picture-essence-coding-rsiz"
+seed = 2
+description = "The App #2 2016 base package with these changes: in the picture Track File, bytes 1 to 2 of the body of the SIZ marker segment of each JPEG 2000 codestream are set to 40 00; the Rsiz of the JPEG2000SubDescriptor is set to the bytes 4000. This breaks ST 2067-20:2016 §6.1.2.1.8 (picture essence coding rsiz), reported as an error."
+expect = "ST2067-20:2016:6.1.2.1.8/PictureEssenceCodingRsiz Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2016"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/codestream/patch/SIZ"
+value = "patch:0:4000"
+
+[[mutation]]
+target = "trackfile/picture/item/JPEG2000SubDescriptor/Rsiz"
+value = "hex:4000"

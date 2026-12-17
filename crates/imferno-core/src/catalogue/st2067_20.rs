@@ -687,6 +687,18 @@ pub static RgbaDescriptorSubsampled: Rule<E> = Rule {
     ],
 };
 
+/// A JPEG 2000 Part 1 label over an HT-J2K codestream.
+pub static PictureEssenceCodingRsiz: Rule<E> = Rule {
+    name: "PictureEssenceCodingRsiz",
+    category: Category::Encoding,
+    description: "The Picture Essence Coding of the Track File's image descriptor is a JPEG 2000 Part 1 label, but the codestream is HT-J2K (Rsiz bit 14 set, ISO/IEC 15444-15), so the label does not reflect the coding used.",
+    example: Some("<PictureCompression>urn:smpte:ul:060e2b34.0401010d.04010202.03010113</PictureCompression>  <!-- the codestream's Rsiz is 4000h -->"),
+    editions: &[
+        checked(E::V2013, "6.1.2.1.8", Shall).interpret(every_frame!("Only the case that needs no profile table: a codestream whose Rsiz has bit 14 set is HT-J2K (ISO/IEC 15444-15, which this edition does not cite), so a JPEG 2000 Part 1 label (04010202.0301xxxx other than the HT-J2K label 04010202.03010801) over it does not reflect the coding used. Whether a Broadcast Contribution or IMF profile label names the profile and level the Rsiz gives is not compared: the profiles are those of ISO/IEC 15444-1:2004/Amd 3. The HT-J2K label itself is J2KRequired. The label of the Track File header's descriptor is compared; the finding points at the codestream."), None),
+        checked(E::V2016, "6.1.2.1.8", Shall).interpret(every_frame!("Only the case that needs no profile table: a codestream whose Rsiz has bit 14 set is HT-J2K (ISO/IEC 15444-15, which this edition does not cite), so a JPEG 2000 Part 1 label (04010202.0301xxxx other than the HT-J2K label 04010202.03010801) over it does not reflect the coding used. Whether a Broadcast Contribution or IMF profile label names the profile and level the Rsiz gives is not compared: the profiles are those of ISO/IEC 15444-1:2004/Amd 3. The HT-J2K label itself is J2KRequired. The label of the Track File header's descriptor is compared; the finding points at the codestream. Not reported for App #2E 2016 CPLs: ST 2067-21:2016 §6.1.4 has the same rule and reports it."), None),
+    ],
+};
+
 /// The rules the App #2E check code reports, by name (see
 /// [`crate::validation::App2E`]): a check that reports the ST 2067-21 rule
 /// `name` reports this rule when ST 2067-20 is applied.
@@ -694,6 +706,7 @@ static SHARED: &[&Rule<E>] = &[
     &StoredSize,
     &J2KRequired,
     &PictureEssenceCoding,
+    &PictureEssenceCodingRsiz,
     &FrameLayout,
     &StoredF2Offset,
     &SampledWidth,
@@ -765,6 +778,7 @@ pub static ALL: &[&dyn AnyRule] = &[
     &ColorPrimaries,
     &J2KRequired,
     &PictureEssenceCoding,
+    &PictureEssenceCodingRsiz,
     &FrameLayout,
     &StoredF2Offset,
     &SampledWidth,

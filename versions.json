@@ -121,10 +121,6 @@
     {
       "label": "#308 fix/timing-message-length",
       "path": "/pr-308/"
-    },
-    {
-      "label": "#329 feat/app2e-2016-profiles",
-      "path": "/pr-329/"
     }
   ],
   "latest": "/v3.0.1/"

@@ -99,6 +99,13 @@ pub trait ConstraintsValidator {
     fn extension_coverage(&self, _cpl: &CompositionPlaylist) -> Option<ExtensionCoverage> {
         None
     }
+
+    /// The ST 2067-21 (App #2E) edition this validator checks, if it is an
+    /// App #2E validator. The ST 2067-21 schema findings of the CPL are
+    /// reported in that edition (see [`run_validators`]).
+    fn st2067_21_edition(&self) -> Option<App2EEdition> {
+        None
+    }
 }
 
 /// What a plug-in validator checks of an Extension Sequence kind, and what
@@ -149,6 +156,47 @@ fn run_validators(
             }
         }
         covered.extend(v.extension_coverage(cpl));
+    }
+    // The MaxCLL / MaxFALL schema findings were made against the vendored
+    // ST 2067-21:2016 schema; the 2020, 2023 and 2026 editions declare the
+    // same elements in the same namespace. They are reported in the App #2E
+    // edition(s) the CPL is validated against, when that edition has them.
+    let mut app2e: Vec<App2EEdition> = Vec::new();
+    for e in validators.iter().filter_map(|v| v.st2067_21_edition()) {
+        if !app2e.contains(&e) {
+            app2e.push(e);
+        }
+    }
+    if !app2e.is_empty() {
+        let mut out = Vec::with_capacity(all_issues.len());
+        for issue in all_issues {
+            let vendored = issue.spec == crate::diagnostics::rule::Spec::St2067_21
+                && issue.category == crate::diagnostics::Category::Schema
+                && issue.edition == "2016";
+            let moved: Vec<ValidationIssue> = if vendored {
+                app2e
+                    .iter()
+                    .filter_map(|e| {
+                        crate::xsd::in_edition(&issue, crate::diagnostics::Edition::label(*e))
+                    })
+                    .collect()
+            } else {
+                Vec::new()
+            };
+            if moved.is_empty() {
+                out.push(issue);
+            } else {
+                for m in moved {
+                    let same = |i: &ValidationIssue| {
+                        i.code == m.code && i.detail == m.detail && i.location == m.location
+                    };
+                    if !out.iter().any(same) {
+                        out.push(m);
+                    }
+                }
+            }
+        }
+        all_issues = out;
     }
     for c in covered {
         let path = extension_kind_path(Some(c.namespace), c.name);
@@ -1513,7 +1561,7 @@ fn validate_core_structure(
     // XSD-overlap structural checks (ContentTitle, TotalRunningTime,
     // SegmentList, Segment-has-sequences, EditRate, IssueDate,
     // CompositionTimecode completeness and formats, LocaleList, ResourceList)
-    // are reported by the runtime XSD layer (XSD/*). They are ST 2067-3 schema
+    // are reported by the runtime XSD layer (the named schema rules). They are ST 2067-3 schema
     // constraints; their never-emitted ST 2067-2 rules were removed in C1.
     // ───────────────────────────────────────────────────────────────────────────
 
@@ -1667,7 +1715,7 @@ fn xsd_error_offsets(cpl: &CompositionPlaylist, issues: &[ValidationIssue]) -> V
     let mut offsets: Vec<usize> = issues
         .iter()
         .filter(|i| {
-            i.code.starts_with("XSD:")
+            i.source == crate::diagnostics::IssueSource::XsdLayer
                 && matches!(
                     i.severity,
                     crate::Severity::Error | crate::Severity::Critical

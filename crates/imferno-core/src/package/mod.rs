@@ -4872,8 +4872,21 @@ impl Imferno {
             if other_edition {
                 continue;
             }
-            if delivery || !is_delivery_rule(issue) {
-                report.add(issue.clone());
+            // A Packing List's schema findings were made against the
+            // vendored 2016 schema (Annex K); ST 2067-2:2020 prescribes the
+            // same one (Annex J), so they are reported in the package's
+            // edition when it has the rule.
+            let issue = if issue.spec == crate::diagnostics::rule::Spec::St2067_2
+                && issue.edition == "2016"
+                && issue.clause == "K"
+            {
+                crate::xsd::in_edition(issue, crate::diagnostics::Edition::label(spec_ed))
+                    .unwrap_or_else(|| issue.clone())
+            } else {
+                issue.clone()
+            };
+            if delivery || !is_delivery_rule(&issue) {
+                report.add(issue);
             }
         }
         // A CPL outside the ST 2067-3 namespaces that could not be read is

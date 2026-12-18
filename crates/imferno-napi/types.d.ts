@@ -257,7 +257,7 @@ export type Determined = "option" | "document" | "unknown";
  *
  * Encodes the "prose vs XSD" provenance distinction that SMPTE ST 2067-3 §5.1 calls out ("the prose document takes precedence on conflict"), so callers can filter, group, or apply per-source severity overrides without inspecting the code string.
  *
- * Derived from the rule's spec (`Spec::source`): `XSD` rules are `XsdLayer`, `IMFERNO` rules `EngineInternal`, SMPTE specs `ProseRule`.
+ * Derived from the rule's spec (`Spec::source`): `XSD` rules are `XsdLayer`, `IMFERNO` rules `EngineInternal`, SMPTE specs `ProseRule`; except that a rule of category `Category::Schema` (the named schema rules of a SMPTE spec, reported by the XSD validator) is `XsdLayer`.
  */
 export type IssueSource = "XsdLayer" | "ProseRule" | "EngineInternal";
 /**

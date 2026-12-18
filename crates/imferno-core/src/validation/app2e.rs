@@ -816,6 +816,10 @@ macro_rules! app2e_validator {
             fn validate_cpl(&self, cpl: &CompositionPlaylist) -> Vec<ValidationIssue> {
                 App2E::new($edition).validate(cpl)
             }
+
+            fn st2067_21_edition(&self) -> Option<App2EEdition> {
+                Some($edition)
+            }
         }
     };
 }

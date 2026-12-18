@@ -302,7 +302,7 @@ fn validate_cpl_xml_chains_xsd_then_semantic() {
 /// Unified-path verification: parse a raw CPL with a deliberate XSD
 /// violation, then call the regular `validate_cpl(&parsed)` semantic
 /// entry point. The XSD pre-pass in validate_core_structure should
-/// fire and emit XSD/* codes, proving callers don't need to use the
+/// fire and emit schema findings, proving callers don't need to use the
 /// raw-XML entry point separately.
 #[test]
 fn parse_then_validate_runs_xsd_prepass_via_source_xml() {
@@ -325,18 +325,13 @@ fn parse_then_validate_runs_xsd_prepass_via_source_xml() {
     let issues = validate_cpl(&cpl);
     let xsd_issues: Vec<_> = issues
         .iter()
-        .filter(|i| i.rule.0.starts_with("XSD/"))
+        .filter(|i| i.source == imferno_core::diagnostics::IssueSource::XsdLayer)
         .collect();
-    assert!(
-        !xsd_issues.is_empty(),
-        "validate_cpl should now emit XSD/* codes via the runtime-XSD pre-pass; got: {:#?}",
-        issues
-    );
     assert!(
         xsd_issues
             .iter()
-            .any(|i| i.rule.0.starts_with("XSD/TypeInvalid")),
-        "bad xs:dateTime should fire XSD/TypeInvalid: {xsd_issues:#?}"
+            .any(|i| i.rule.0 == "ST2067-3/CompositionPlaylistTypeValueInvalid"),
+        "bad xs:dateTime should fire the CPL's schema rule: {issues:#?}"
     );
 }
 
@@ -620,11 +615,11 @@ fn unknown_element_inside_a_core_constraints_sequence_is_reported() {
     let issues = xsd_issues_of(&xml);
     let line = xml.lines().position(|l| l.contains("<Bogus/>")).unwrap() + 1;
     assert!(
-        issues
-            .iter()
-            .any(|i| i.code == "XSD:CPL-2016:5.1/UnexpectedElement"
+        issues.iter().any(
+            |i| i.code == "ST2067-3:2016:5.1/TrackFileResourceTypeUnexpectedElement"
                 && i.full_text().contains("Bogus")
-                && i.full_text().contains(&format!("line {line}"))),
+                && i.full_text().contains(&format!("line {line}"))
+        ),
         "{issues:#?}"
     );
 }
@@ -651,10 +646,10 @@ fn core_constraints_sequences_of_both_2016_cpl_namespaces_are_checked() {
         let bad = doc.replacen("<TrackId>", "<Bogus/><TrackId>", 1);
         let issues = xsd_issues_of(&bad);
         assert!(
-            issues
-                .iter()
-                .any(|i| i.code == "XSD:CPL-2016:5.1/UnexpectedElement"
-                    && i.full_text().contains("Bogus")),
+            issues.iter().any(
+                |i| i.code == "ST2067-3:2016:5.1/SequenceTypeUnexpectedElement"
+                    && i.full_text().contains("Bogus")
+            ),
             "{ns}: {issues:#?}"
         );
     }
@@ -752,7 +747,7 @@ fn resource_element_order_inside_a_sequence_is_checked() {
     assert!(
         issues
             .iter()
-            .any(|i| i.code.starts_with("XSD:CPL-2016:5.1/")),
+            .any(|i| i.code == "ST2067-3:2016:5.1/TrackFileResourceTypeUnexpectedElement"),
         "{issues:#?}"
     );
 }
@@ -767,10 +762,10 @@ fn track_file_resource_without_source_encoding_fails_the_schema() {
     assert_ne!(xml, ht_cpl());
     let issues = xsd_issues_of(&xml);
     assert!(
-        issues
-            .iter()
-            .any(|i| i.code == "XSD:CPL-2016:5.1/ElementMissing"
-                && i.full_text().contains("SourceEncoding")),
+        issues.iter().any(
+            |i| i.code == "ST2067-3:2016:5.1/TrackFileResourceTypeElementMissing"
+                && i.full_text().contains("SourceEncoding")
+        ),
         "{issues:#?}"
     );
 }
@@ -790,10 +785,10 @@ fn core_constraints_sequences_of_2013_cpls_are_checked() {
     assert_ne!(bad, xml);
     let issues = xsd_issues_of(&bad);
     assert!(
-        issues
-            .iter()
-            .any(|i| i.code == "XSD:CPL-2013:5.1/UnexpectedElement"
-                && i.full_text().contains("Bogus")),
+        issues.iter().any(
+            |i| i.code == "ST2067-3:2013:5.1/SequenceTypeUnexpectedElement"
+                && i.full_text().contains("Bogus")
+        ),
         "{issues:#?}"
     );
 }
@@ -810,7 +805,7 @@ fn empty_application_identification_fails_the_core_constraints_schema() {
     assert!(
         issues
             .iter()
-            .any(|i| i.code.starts_with("XSD:CPL-2016:5.1/")),
+            .any(|i| i.code == "ST2067-2:2020:4.1/ApplicationIdentificationValueInvalid"),
         "{issues:#?}"
     );
 }
@@ -823,11 +818,44 @@ fn max_cll_above_unsigned_short_fails_the_app2e_schema() {
     assert!(
         issues
             .iter()
-            .any(|i| i.code == "XSD:CPL-2016:5.1/TypeInvalid" && i.full_text().contains("70000")),
+            .any(|i| i.code == "ST2067-21:2016:4.3/MaxCLLValueInvalid"
+                && i.full_text().contains("70000")),
         "{issues:#?}"
     );
     let ok = ht_cpl().replace(">0</n1:MaxCLL>", ">65535</n1:MaxCLL>");
     assert!(xsd_issues_of(&ok).is_empty(), "{:#?}", xsd_issues_of(&ok));
+}
+
+/// ST 2067-21:2016 §4.3, 2020 §4.4, 2023 §4.4 and 2026 §5.4 prescribe the
+/// same MaxCLL / MaxFALL declarations in the 2016 namespace: the schema
+/// finding is reported in the App #2E edition the CPL is validated
+/// against, with that edition's clause.
+#[test]
+fn max_cll_schema_finding_follows_the_app2e_edition() {
+    use imferno_core::catalogue::st2067_21::App2EEdition;
+    let bad = ht_cpl().replace(">0</n1:MaxCLL>", ">70000</n1:MaxCLL>");
+    let current = App2EEdition::V2023.application_identification_uri();
+    assert!(bad.contains(&format!(">{current}</ApplicationIdentification>")));
+    for (edition, code) in [
+        (App2EEdition::V2016, "ST2067-21:2016:4.3/MaxCLLValueInvalid"),
+        (App2EEdition::V2020, "ST2067-21:2020:4.4/MaxCLLValueInvalid"),
+        (App2EEdition::V2023, "ST2067-21:2023:4.4/MaxCLLValueInvalid"),
+        (App2EEdition::V2026, "ST2067-21:2026:5.4/MaxCLLValueInvalid"),
+    ] {
+        let xml = bad.replace(
+            &format!(">{current}</ApplicationIdentification>"),
+            &format!(
+                ">{}</ApplicationIdentification>",
+                edition.application_identification_uri()
+            ),
+        );
+        let found: Vec<_> = validate_cpl(&parse_cpl(&xml).unwrap())
+            .into_iter()
+            .filter(|i| i.rule.0 == "ST2067-21/MaxCLLValueInvalid")
+            .collect();
+        assert_eq!(found.len(), 1, "{edition:?}: {found:#?}");
+        assert_eq!(found[0].code, code, "{edition:?}");
+    }
 }
 
 /// W3C XML Schema 1.0 2nd ed. Part 2 §3.2.17: "Spaces are, in principle,
@@ -860,7 +888,7 @@ fn other_datatypes_stay_strict() {
     assert!(
         issues
             .iter()
-            .any(|i| i.code == "XSD:CPL-2016:5.1/TypeInvalid"),
+            .any(|i| i.code == "ST2067-3:2016:5.1/CompositionPlaylistTypeValueInvalid"),
         "{issues:#?}"
     );
 }
@@ -882,9 +910,12 @@ fn xsd_findings_carry_the_resolved_cpl_edition_and_clause() {
     let cpl_edition = "2020";
     let xsd = issues
         .iter()
-        .find(|i| i.code.starts_with("XSD:"))
+        .find(|i| i.source == imferno_core::diagnostics::IssueSource::XsdLayer)
         .expect("bad IssueDate is an XSD finding");
-    assert_eq!(xsd.edition, format!("CPL-{cpl_edition}"), "{xsd:#?}");
+    assert_eq!(xsd.edition, cpl_edition, "{xsd:#?}");
     assert_eq!(xsd.clause, "5.1");
-    assert_eq!(xsd.code, format!("XSD:CPL-{cpl_edition}:5.1/TypeInvalid"));
+    assert_eq!(
+        xsd.code,
+        format!("ST2067-3:{cpl_edition}:5.1/CompositionPlaylistTypeValueInvalid")
+    );
 }

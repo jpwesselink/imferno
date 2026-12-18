@@ -253,7 +253,9 @@ fn assert_not_imf(report: &ValidationReport) {
         codes(report)
     );
     assert!(
-        all(report).iter().all(|i| !i.code.starts_with("XSD")),
+        all(report)
+            .iter()
+            .all(|i| i.source != imferno_core::diagnostics::IssueSource::XsdLayer),
         "no ST 2067-3 schema pass on a non-IMF CPL: {:#?}",
         codes(report)
     );
@@ -294,11 +296,11 @@ fn cpl_with_malformed_id_fails_the_package() {
     );
     assert_unparseable_cpl_fails(&report);
     // The schema pass runs on the raw text and names the actual violation.
-    let pattern = with_code(&report, "PatternInvalid");
+    let pattern = with_code(&report, "CompositionPlaylistTypeValueInvalid");
     assert!(
         pattern
             .iter()
-            .any(|i| i.code.starts_with("XSD:CPL-2016:5.1/")),
+            .any(|i| i.code.starts_with("ST2067-3:2016:5.1/")),
         "{:#?}",
         codes(&report)
     );
@@ -316,7 +318,7 @@ fn cpl_with_negative_intrinsic_duration_fails_the_package() {
     assert!(
         errors(&all_issues(&report))
             .iter()
-            .any(|i| i.code.starts_with("XSD:CPL-2016:5.1/")),
+            .any(|i| i.code == "ST2067-3:2016:5.1/TrackFileResourceTypeValueInvalid"),
         "{:#?}",
         codes(&report)
     );

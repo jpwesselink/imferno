@@ -1,6 +1,14 @@
 //! Rule table: XML Schema layer.
 //!
 //! Generated from the pre-C0 per-edition code enums; edit by hand from now on.
+//!
+//! A schema error of a vendored schema is reported as a named rule of the
+//! standard that owns the schema ([`super::xsd_named`]). The generic
+//! `ElementMissing`, `UnexpectedElement`, `PatternInvalid`, `TypeInvalid`
+//! and `SchemaConstraintFailed` rules here are for what cannot be mapped to
+//! one: the xmldsig parts of a document, a caller's own schema (`Custom`),
+//! a message shape imferno does not know, and builds without the patched
+//! uppsala.
 
 #![allow(non_upper_case_globals)]
 

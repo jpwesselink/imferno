@@ -30,7 +30,12 @@ pub(crate) static ENTRIES: &[Entry] = &[
     inc(&["", "", "4.1", "4.1", "5.1"], Shall, "All provisions of ST 2067-2 apply", Spec::St2067_2, &["", "", "2020", "2020", "2020"], &[]),
     nc(&["", "", "4.2", "4.2", "5.2"], Shall, "Track Files conform to ST 379-1 (Generic Container)", GC),
     na(&["4.2", "4.2", "", "", ""], Shall, "Track Files use the shim parameter values of Table 1", SHIM),
-    x(&["", "4.3", "4.4", "4.4", "5.4"], Shall, "XML elements of this standard conform to its schema"),
+    // The named schema rules (catalogue/xsd_named.rs): 2016, 2020, 2023
+    // and 2026 declare the same elements in the same namespace.
+    x(&["", "4.3", "4.4", "4.4", "5.4"], Shall, "XML elements of this standard conform to its schema").checked_by(&[
+        "MaxCLLValueInvalid",
+        "MaxFALLValueInvalid",
+    ]),
     na(&["", "4.3", "4.4", "4.4", "5.4"], Shall, "The prose takes precedence over the schema", DEF),
     na(&["", "4.3", "4.4", "4.4", "5.4"], Shall, "The schema root element is as the standard gives it", SCHEMA_DOC),
     // Image essence: 2014 and 2016 list what implementations support.

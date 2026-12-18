@@ -100,7 +100,9 @@ impl fmt::Display for Category {
 /// without inspecting the code string.
 ///
 /// Derived from the rule's spec ([`Spec::source`]): `XSD` rules are
-/// `XsdLayer`, `IMFERNO` rules `EngineInternal`, SMPTE specs `ProseRule`.
+/// `XsdLayer`, `IMFERNO` rules `EngineInternal`, SMPTE specs `ProseRule`;
+/// except that a rule of category [`Category::Schema`] (the named schema
+/// rules of a SMPTE spec, reported by the XSD validator) is `XsdLayer`.
 #[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum IssueSource {
@@ -467,7 +469,13 @@ impl ValidationIssue {
         Self {
             severity: entry.default_severity,
             category: rule.category.clone(),
-            source: E::SPEC.source(),
+            // The named schema rules belong to a SMPTE spec but come from
+            // the XSD validator.
+            source: if rule.category == Category::Schema {
+                IssueSource::XsdLayer
+            } else {
+                E::SPEC.source()
+            },
             rule: rule.id(),
             spec: E::SPEC,
             edition: edition.label().to_string(),
@@ -526,6 +534,25 @@ impl ValidationIssue {
             out.push_str(part);
         }
         out
+    }
+
+    /// The same finding reported in another edition (a label of its spec):
+    /// that edition's clause, code, strength and default severity from the
+    /// rule table. `None` when the rule has no row for `edition`.
+    pub(crate) fn in_other_edition(&self, edition: &str) -> Option<Self> {
+        let rule = crate::catalogue::find(&self.rule.0)?;
+        let row = rule
+            .edition_rows()
+            .into_iter()
+            .find(|r| r.edition == edition)?;
+        let clause = row.clause?;
+        let mut out = self.clone();
+        out.code = rule::display_code(self.spec, edition, &clause, rule.name());
+        out.edition = edition.to_string();
+        out.clause = clause;
+        out.strength = row.strength;
+        out.severity = row.default_severity;
+        Some(out)
     }
 
     /// The rule's name (the part of [`Self::rule`] after the spec).

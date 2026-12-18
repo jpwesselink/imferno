@@ -211,6 +211,12 @@ fn derived(r: &dyn AnyRule) -> Option<(String, String)> {
             "Reported by the XML schema validator; one package per schema covers its codes.".into(),
         ));
     }
+    if *r.category() == Category::Schema {
+        return Some((
+            "schema".into(),
+            "A schema rule, reported by the XML schema validator; the documents of crates/imferno-core/tests/xsd_named_rules.rs, built from the schema, make it fire.".into(),
+        ));
+    }
     if spec == Spec::Imferno {
         return Some((
             "imferno-internal".into(),

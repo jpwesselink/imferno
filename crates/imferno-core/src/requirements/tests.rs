@@ -13,7 +13,7 @@ fn all_editions() -> impl Iterator<Item = (Spec, &'static str, Vec<Req>)> {
 /// IMF files is checked by the rules of the standards that cite them.
 const NO_RULES: &[Spec] = &[Spec::St2067_8];
 
-fn rules_of(spec: Spec) -> &'static [&'static dyn AnyRule] {
+fn rules_of(spec: Spec) -> Vec<&'static dyn AnyRule> {
     let rules = catalogue::tables()
         .into_iter()
         .find(|(s, _)| *s == spec)
@@ -31,7 +31,7 @@ fn rules_of(spec: Spec) -> &'static [&'static dyn AnyRule] {
                 NO_RULES.contains(&spec),
                 "{spec} is not in the rule catalogue"
             );
-            &[]
+            Vec::new()
         }
     }
 }
@@ -133,7 +133,7 @@ fn catalogue_rows_map_to_requirements() {
     for (spec, ed, reqs) in all_editions() {
         let (_, uncounted) = table(spec).unwrap();
         for rule in rules_of(spec) {
-            let Some(clause) = clause_in(*rule, ed) else {
+            let Some(clause) = clause_in(rule, ed) else {
                 continue;
             };
             if reqs.iter().any(|r| r.rules.contains(&rule.name())) {

@@ -28,10 +28,20 @@ const EXPECTED: &[(&str, &str)] = &[
     ),
 ];
 
+/// Validate the package in `dir`. Every schema error of every package the
+/// builder writes is a named rule of the schema's standard, never a
+/// generic `XSD/*` one (see `corpus_tests::generic_schema_findings`).
 fn validate_dir(dir: &Path) -> ValidationReport {
-    Imferno::parse(read_dir(dir).expect("read package"))
+    let report = Imferno::parse(read_dir(dir).expect("read package"))
         .expect("package parses")
-        .validate(&ValidationOptions::default())
+        .validate(&ValidationOptions::default());
+    let generic = corpus_tests::generic_schema_findings(all(&report));
+    assert!(
+        generic.is_empty(),
+        "{}: generic schema findings: {generic:#?}",
+        dir.display()
+    );
+    report
 }
 
 fn validate(imp: &Imp) -> ValidationReport {

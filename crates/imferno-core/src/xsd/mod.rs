@@ -22,14 +22,19 @@
 //!
 //! ## Diagnostic mapping
 //!
-//! uppsala returns `Vec<ValidationError>` with `{ message, line, column }`.
-//! `translate()` classifies each error into one of 5 constraint codes
+//! uppsala returns `Vec<ValidationError>` with `{ message, line, column }`
+//! (and, with the patched fork, the element in error and the type the
+//! error belongs to). `translate()` reports an error of a vendored schema
+//! as a named rule of the standard that owns the schema, one per type and
+//! kind of error (`ST2067-3/CompositionPlaylistTypeElementMissing`, see
+//! the `named` module and `catalogue::xsd_named`), with uppsala's message
+//! and the position as the detail. What cannot be mapped (the xmldsig
+//! parts, a caller's own schema, an unknown message shape, a build
+//! without the patched uppsala) is classified into one of 5 generic codes
 //! (`XSD/PatternInvalid`, `XSD/ElementMissing`, `XSD/TypeInvalid`,
-//! `XSD/UnexpectedElement`, `XSD/SchemaConstraintFailed`) and wraps
-//! it as a `ValidationIssue` carrying the original uppsala message
-//! as the diagnostic body. A sixth code, `XSD/NotValidated` (Info),
-//! marks documents whose namespace has no vendored schema — the
-//! pre-pass was skipped, not passed.
+//! `XSD/UnexpectedElement`, `XSD/SchemaConstraintFailed`). A sixth code,
+//! `XSD/NotValidated` (Info), marks documents whose namespace has no
+//! vendored schema — the pre-pass was skipped, not passed.
 //!
 //! ## dcml types
 //!
@@ -52,10 +57,13 @@ use std::collections::HashMap;
 use std::path::Path;
 
 mod compose;
+mod named;
 pub(crate) use compose::LineIndex;
+pub use named::in_edition;
 
 use crate::catalogue::imferno::{self, ImfernoEdition};
 use crate::catalogue::xsd::{self, XsdSchema};
+use crate::catalogue::xsd_named::XsdSource;
 use crate::diagnostics::{Location, Rule, ValidationIssue};
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -183,6 +191,7 @@ const CPL_2013_FOREIGN: &[compose::Foreign] = &[
         ns: "http://www.smpte-ra.org/schemas/2067-2/2013",
         xsd: IMF_CC_2013_XSD,
         merge: true,
+        source: Some(XsdSource::Cc2013),
     },
     APP2E_FOREIGN,
 ];
@@ -194,11 +203,13 @@ const CPL_2016_FOREIGN: &[compose::Foreign] = &[
         ns: "http://www.smpte-ra.org/schemas/2067-2/2016",
         xsd: IMF_CC_2016_XSD,
         merge: true,
+        source: Some(XsdSource::Cc2016),
     },
     compose::Foreign {
         ns: "http://www.smpte-ra.org/ns/2067-2/2020",
         xsd: IMF_CC_2020_XSD,
         merge: true,
+        source: Some(XsdSource::Cc2020),
     },
     APP2E_FOREIGN,
 ];
@@ -207,6 +218,7 @@ const APP2E_FOREIGN: compose::Foreign = compose::Foreign {
     ns: "http://www.smpte-ra.org/schemas/2067-21/2016",
     xsd: IMF_APP2E_XSD,
     merge: false,
+    source: Some(XsdSource::App2e2016),
 };
 
 /// Run the runtime-XSD validator against an Output Profile List XML.
@@ -414,9 +426,11 @@ fn validate_composed(
         &compose::known_namespaces(&prepared, foreign),
         &mut unchecked_types,
     );
+    let instance = named::Instance::new(&instance_doc, instance_xml);
+    let sources = named::source_of(schema);
     let mut issues: Vec<ValidationIssue> = errors
         .into_iter()
-        .map(|err| translate(err, cpl_id, schema))
+        .map(|err| translate_in(err, cpl_id, schema, sources.as_slice(), Some(&instance)))
         .collect();
     let (island_issues, island_unchecked) = compose::validate_islands(
         instance_xml,
@@ -929,6 +943,25 @@ pub fn translate(
     cpl_id: Option<crate::assetmap::ImfUuid>,
     schema: XsdSchema,
 ) -> ValidationIssue {
+    translate_in(
+        err,
+        cpl_id,
+        schema,
+        named::source_of(schema).as_slice(),
+        None,
+    )
+}
+
+/// [`translate`] for an error of a document validated against `schema`,
+/// whose types belong to the first of `sources` that declares them, in the
+/// document `instance` (which names the elements around the error).
+fn translate_in(
+    err: uppsala::ValidationError,
+    cpl_id: Option<crate::assetmap::ImfUuid>,
+    schema: XsdSchema,
+    sources: &[XsdSource],
+    instance: Option<&named::Instance>,
+) -> ValidationIssue {
     let kind = classify(&err.message);
     let mut loc = Location::new();
     if let Some(id) = cpl_id {
@@ -943,6 +976,17 @@ pub fn translate(
     }
     if let Some(line) = err.line {
         loc = loc.with_line(line, err.column);
+    }
+    // A named rule of the standard that owns the schema, when the error
+    // maps to one; its message names the elements, the detail keeps
+    // uppsala's text and the position.
+    if let Some(issue) = named::named_issue(&err, sources, document_kind(schema), instance) {
+        let detail = match (err.line, err.column) {
+            (Some(line), Some(col)) => format!("{} (at line {line}, column {col})", err.message),
+            (Some(line), None) => format!("{} (at line {line})", err.message),
+            _ => err.message,
+        };
+        return issue.with_detail(detail).with_location(loc);
     }
     // The line also goes into the message, the position into the detail.
     let (message, detail) = match (err.line, err.column) {
@@ -1282,8 +1326,8 @@ mod tests {
         // important property here is the pre-pass is invokable end-to-end.
         for i in &issues {
             assert!(
-                i.spec == crate::diagnostics::Spec::Xsd,
-                "expected XSD/* codes only, got {i:#?}"
+                i.source == crate::diagnostics::IssueSource::XsdLayer,
+                "expected schema findings only, got {i:#?}"
             );
         }
     }
@@ -1303,8 +1347,8 @@ mod tests {
         assert!(
             issues
                 .iter()
-                .any(|i| i.spec == crate::diagnostics::Spec::Xsd),
-            "expected at least one XSD diagnostic for missing Issuer: {issues:#?}"
+                .any(|i| i.rule.0 == "ST2067-100/OutputProfileListTypeElementMissing"),
+            "expected a missing element of the OPL: {issues:#?}"
         );
     }
 
@@ -1402,8 +1446,8 @@ mod tests {
         let issues = validate_pkl_xml(xml, &PklNamespace::Dci429_8);
         for i in &issues {
             assert!(
-                i.spec == crate::diagnostics::Spec::Xsd,
-                "expected XSD/* codes only, got {i:#?}"
+                i.source == crate::diagnostics::IssueSource::XsdLayer,
+                "expected schema findings only, got {i:#?}"
             );
         }
     }
@@ -1549,42 +1593,33 @@ mod tests {
                 "http://www.smpte-ra.org/schemas/2067-3/2013",
                 CplNamespace::Smpte2067_3_2013,
                 None,
-                "XSD:CPL-2013:5.1/PatternInvalid",
+                "ST2067-3:2013:5.1/CompositionPlaylistTypeValueInvalid",
             ),
             (
                 "http://www.smpte-ra.org/schemas/2067-3/2016",
                 CplNamespace::Smpte2067_3_2016,
                 None,
-                "XSD:CPL-2016:5.1/PatternInvalid",
+                "ST2067-3:2016:5.1/CompositionPlaylistTypeValueInvalid",
             ),
             (
                 "http://www.smpte-ra.org/schemas/2067-3/2016",
                 CplNamespace::Smpte2067_3_2016,
                 Some(St2067_3Edition::V2020),
-                "XSD:CPL-2020:5.1/PatternInvalid",
+                "ST2067-3:2020:5.1/CompositionPlaylistTypeValueInvalid",
             ),
         ] {
             let bad = validate_cpl_text_as(&cpl(ns, "24 0"), &namespace, None, edition);
             assert!(bad.iter().any(|i| i.code == code), "{code}: {bad:#?}");
             // Three numbers: not a RationalType either (length 2).
             let three = validate_cpl_text_as(&cpl(ns, "24 1 1"), &namespace, None, edition);
-            assert!(
-                three.iter().any(|i| i.code.starts_with("XSD:")),
-                "{three:#?}"
-            );
+            assert!(three.iter().any(|i| i.code == code), "{three:#?}");
             let good = validate_cpl_text_as(&cpl(ns, "24000 1001"), &namespace, None, edition);
-            assert!(
-                !good.iter().any(|i| i.code.ends_with("/PatternInvalid")),
-                "{good:#?}"
-            );
+            assert!(good.is_empty(), "{good:#?}");
             // A list type collapses its whitespace before the pattern
             // applies (XSD Part 2 §4.3.6).
             for rate in ["  24   1  ", "24\n1", "24\t 1"] {
                 let spaced = validate_cpl_text_as(&cpl(ns, rate), &namespace, None, edition);
-                assert!(
-                    !spaced.iter().any(|i| i.code.starts_with("XSD:")),
-                    "{rate:?}: {spaced:#?}"
-                );
+                assert!(spaced.is_empty(), "{rate:?}: {spaced:#?}");
             }
             let bad = validate_cpl_text_as(&cpl(ns, " 24\n 0 "), &namespace, None, edition);
             assert!(bad.iter().any(|i| i.code == code), "{code}: {bad:#?}");

@@ -1,7 +1,7 @@
 // Tables of the standards' pages and the Rule Codes page, from the data
 // `cargo xtask generate-docs` writes (components/standard-pages/*.json,
 // components/codes.json). The text around them is in the MDX pages and in
-// docs/templates/.
+// docs/content/templates/.
 import type { ReactNode } from 'react';
 import { base } from './base';
 import codes from './codes.json';

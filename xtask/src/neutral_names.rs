@@ -30,7 +30,7 @@ mod tests {
             "fuzz crash reproducers cut from a sample package, kept byte-exact",
         ),
         (
-            "docs/docs/public/samples/",
+            "docs/content/public/samples/",
             "sample manifests and their CC BY 4.0 / Apache-2.0 attribution, \
              which the licences require",
         ),
@@ -39,8 +39,8 @@ mod tests {
     /// Single lines that may contain the names: the playground's licence
     /// attribution for the sample packages (CC BY 4.0 requires it).
     const ALLOWED_LINES: &[(&str, &str)] = &[
-        ("docs/docs/components/ImfPlayground.tsx", "CC BY 4.0"),
-        ("docs/docs/components/ImfPlayground.tsx", "opencontent."),
+        ("docs/content/components/ImfPlayground.tsx", "CC BY 4.0"),
+        ("docs/content/components/ImfPlayground.tsx", "opencontent."),
     ];
 
     fn contains_name(text: &str) -> Option<&'static str> {

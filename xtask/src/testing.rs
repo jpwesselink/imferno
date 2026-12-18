@@ -1,6 +1,6 @@
 //! How imferno is tested: the numbers and tables of the guide page
-//! `docs/docs/guide/testing.mdx` (and the homepage) as
-//! `docs/docs/components/testing.json`, from the same data as the
+//! `docs/content/guide/testing.mdx` (and the homepage) as
+//! `docs/content/components/testing.json`, from the same data as the
 //! reference pages (the rule catalogue, the traceability matrix, the
 //! builder's recipes and hostile cases, the fuzz targets). The page's text
 //! is hand-written; every number on it comes from this data, which the docs
@@ -335,7 +335,7 @@ fn hostile_table(known: &BTreeSet<String>) -> Vec<serde_json::Value> {
 }
 
 /// The numbers and tables of the testing page (`guide/testing.mdx`), the
-/// homepage and the standards page, as `docs/docs/components/testing.json`.
+/// homepage and the standards page, as `docs/content/components/testing.json`.
 pub fn json(scan: &Scan, n: &Numbers) -> String {
     let packages = test_packages();
     let known = known_bugs(workspace_root());
@@ -468,7 +468,7 @@ mod tests {
     #[test]
     fn page_leaves_out_third_party_names() {
         let scan = Scan::default();
-        let page = std::fs::read_to_string(workspace_root().join("docs/docs/guide/testing.mdx"))
+        let page = std::fs::read_to_string(workspace_root().join("docs/content/guide/testing.mdx"))
             .expect("testing.mdx");
         let text = json(&scan, &numbers(&scan)) + &page;
         let lower = text.to_lowercase().replace(REPO_BLOB, "");

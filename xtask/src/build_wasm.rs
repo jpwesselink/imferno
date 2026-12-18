@@ -1,6 +1,6 @@
 //! Builds `crates/imferno-wasm` with wasm-pack and syncs the output into
-//! the docs site: `docs/docs/public/wasm/` (XML only, loaded by every page
-//! with the playground) and `docs/docs/public/wasm-mxf/` (with the MXF
+//! the docs site: `docs/content/public/wasm/` (XML only, loaded by every page
+//! with the playground) and `docs/content/public/wasm-mxf/` (with the MXF
 //! checks, loaded only by the worker that checks a package with its MXF
 //! files).
 
@@ -22,13 +22,13 @@ pub fn run() {
         (&["--no-default-features"][..], "wasm"),
         (&[][..], "wasm-mxf"),
     ] {
-        let docs_wasm = workspace_root.join("docs/docs/public").join(out);
+        let docs_wasm = workspace_root.join("docs/content/public").join(out);
         println!("building imferno-wasm {features:?} with wasm-pack…");
         wasm_pack(&wasm_crate, &[], features);
 
-        // ── 2. Sync pkg/ → docs/docs/public/<out>/ ─────────────────────────
-        println!("syncing pkg/ → docs/docs/public/{out}/…");
-        fs::create_dir_all(&docs_wasm).expect("create docs/public/wasm");
+        // ── 2. Sync pkg/ → docs/content/public/<out>/ ─────────────────────────
+        println!("syncing pkg/ → docs/content/public/{out}/…");
+        fs::create_dir_all(&docs_wasm).expect("create docs/content/public/wasm");
         let mut copied = 0usize;
         for entry in fs::read_dir(&pkg_dir).expect("read pkg dir") {
             let entry = entry.expect("read dir entry");
@@ -53,7 +53,7 @@ pub fn run() {
 
     // ── 3. The playground examples module, loaded on demand ─────────────────
     let examples_crate = workspace_root.join("crates/imferno-examples-wasm");
-    let docs_examples = workspace_root.join("docs/docs/public/wasm-examples");
+    let docs_examples = workspace_root.join("docs/content/public/wasm-examples");
     println!("building imferno-examples-wasm with wasm-pack…");
     wasm_pack(
         &examples_crate,

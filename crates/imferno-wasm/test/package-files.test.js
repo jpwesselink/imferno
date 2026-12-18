@@ -12,7 +12,7 @@ import { fileURLToPath } from 'url';
 import path from 'path';
 
 import wasmInit, * as wasm from '../imferno_wasm.js';
-import { selectPackage } from '../../../docs/docs/components/packageFiles.ts';
+import { selectPackage } from '../../../docs/content/components/packageFiles.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '../../..');

@@ -24,7 +24,7 @@ pub fn files() -> Vec<(PathBuf, String)> {
             eprintln!("    {u}");
         }
     }
-    let docs = Path::new("docs/docs");
+    let docs = Path::new("docs/content");
     let mut out: Vec<(PathBuf, String)> = Vec::new();
     for p in crate::standards::pages(&scan) {
         if let Some(mdx) = p.mdx {
@@ -73,7 +73,7 @@ pub fn files() -> Vec<(PathBuf, String)> {
 pub fn run() {
     let root = crate::build_case::workspace_root();
     for dir in ["reference/requirements", "components/standard-pages"] {
-        fs::create_dir_all(root.join("docs/docs").join(dir)).expect("create output directory");
+        fs::create_dir_all(root.join("docs/content").join(dir)).expect("create output directory");
     }
     for (path, text) in files() {
         let path = root.join(path);
@@ -82,7 +82,7 @@ pub fn run() {
     }
 }
 
-/// `docs/public/rules.json` for the playground's rule settings: one section
+/// `docs/content/public/rules.json` for the playground's rule settings: one section
 /// per spec, one group per edition, one entry per rule present in that
 /// edition (keyed by its display code, so overrides apply to exactly that
 /// edition).
@@ -190,7 +190,7 @@ mod tests {
     fn docs_file(path: &str) -> String {
         std::fs::read_to_string(
             crate::build_case::workspace_root()
-                .join("docs/docs")
+                .join("docs/content")
                 .join(path),
         )
         .unwrap_or_else(|e| panic!("{path}: {e}"))
@@ -283,7 +283,7 @@ mod tests {
     fn pages_use_only_generated_keys() {
         let files: BTreeMap<String, String> = files()
             .into_iter()
-            .map(|(p, text)| (p.to_string_lossy().replace("docs/docs/", ""), text))
+            .map(|(p, text)| (p.to_string_lossy().replace("docs/content/", ""), text))
             .collect();
         let import = regex::Regex::new(r#"import (\w+) from '([./]*)([\w/.-]+\.json)'"#).unwrap();
         let mut checked = 0;

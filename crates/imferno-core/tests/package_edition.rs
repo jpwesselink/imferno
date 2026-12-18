@@ -1120,7 +1120,7 @@ fn application_cpl_mismatch_does_not_change_the_cpl_edition() {
 
 fn sol_levante() -> Imferno {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../docs/docs/public/samples/sol-levante");
+        .join("../../docs/content/public/samples/sol-levante");
     Imferno::parse(read_dir(&dir).unwrap()).expect("package parses")
 }
 

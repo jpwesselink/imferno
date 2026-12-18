@@ -1,6 +1,6 @@
 //! The traceability matrix: per requirement of each edition, the chain
 //! spec → edition → clause → requirement → rules → tests, written as
-//! `docs/docs/public/traceability.json` and `.csv`.
+//! `docs/content/public/traceability.json` and `.csv`.
 //!
 //! The requirements come from [`imferno_core::requirements`], the rules
 //! from the catalogue, the tests from [`crate::test_scan`]. A rule counts

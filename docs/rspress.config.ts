@@ -8,7 +8,7 @@ const base = docsVersion ? `/imferno/${docsVersion}/` : "/imferno/";
 // One page per standard, in groups; written by `cargo xtask generate-docs`
 // (run by `npm run dev` and `npm run build`).
 const standardPages = JSON.parse(
-  fs.readFileSync(path.join(__dirname, "docs/components/standards-sidebar.json"), "utf8"),
+  fs.readFileSync(path.join(__dirname, "content/components/standards-sidebar.json"), "utf8"),
 );
 
 /** The text of a generated data file, for the search index: its strings
@@ -26,7 +26,7 @@ function dataText(file: string): string {
       Object.entries(v).forEach(([k, x]) => walk(x, k));
     }
   };
-  walk(JSON.parse(fs.readFileSync(path.join(__dirname, "docs/components", file), "utf8")));
+  walk(JSON.parse(fs.readFileSync(path.join(__dirname, "content/components", file), "utf8")));
   return out.join("\n");
 }
 
@@ -49,7 +49,7 @@ const generatedSearchText: RspressPlugin = {
 };
 
 export default defineConfig({
-  root: "docs",
+  root: "content",
   base,
   plugins: [generatedSearchText],
   markdown: {
@@ -71,7 +71,7 @@ export default defineConfig({
   },
   title: "imferno",
   description: "SMPTE ST-2067 Interoperable Master Format for Rust, Node.js, and WebAssembly",
-  globalStyles: path.join(__dirname, "docs/styles/index.css"),
+  globalStyles: path.join(__dirname, "content/styles/index.css"),
   head: [
     ['script', { src: `${base}version-switcher.js`, defer: '' }],
   ],

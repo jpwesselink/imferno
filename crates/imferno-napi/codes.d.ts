@@ -29,6 +29,8 @@ export declare const codes: {
     readonly InFileWeakReferenceTargetMissing: "ST377-1/InFileWeakReferenceTargetMissing";
     readonly InFileWeakReferenceTargetType: "ST377-1/InFileWeakReferenceTargetType";
     readonly SetNotReachedFromPreface: "ST377-1/SetNotReachedFromPreface";
+    readonly ItemLengthMismatch: "ST377-1/ItemLengthMismatch";
+    readonly ArrayLengthMismatch: "ST377-1/ArrayLengthMismatch";
     readonly ThisPartitionOffset: "ST377-1/ThisPartitionOffset";
     readonly HeaderPreviousPartitionNotZero: "ST377-1/HeaderPreviousPartitionNotZero";
     readonly IndexEditRateNotTrackEditRate: "ST377-1/IndexEditRateNotTrackEditRate";

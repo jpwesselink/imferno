@@ -2301,6 +2301,9 @@ pub fn check_header_sets_with<R: Read + Seek>(
     // §9.5.1: sets no Strong Reference from the Preface reaches: where
     // (class and InstanceID), and the finding's text.
     let mut unreached: Vec<(String, String)> = Vec::new();
+    // §4.3 and the Len column of the set tables: items whose length does
+    // not fit their type, with the partitions that have them.
+    let mut lengths: Vec<(crate::mxf::item_lengths::ItemLength, Vec<&'static str>)> = Vec::new();
     // Whether every set of every copy was read for its InstanceUID.
     let mut targets_known = true;
     // The packages of each copy (§9.5.5 and §9.5.7 against the essence
@@ -2448,6 +2451,13 @@ pub fn check_header_sets_with<R: Read + Seek>(
                 unreached.extend(unreached_sets(dict, &sets, &refs, which));
             }
             strong.extend(refs);
+            for f in crate::mxf::item_lengths::item_lengths(dict, &sets, ed) {
+                // The footer's copy repeats the header's: one finding.
+                match lengths.iter_mut().find(|(g, _)| *g == f) {
+                    Some((_, at)) => at.push(which),
+                    None => lengths.push((f, vec![which])),
+                }
+            }
         }
     }
     // §4.1 is not checked when a set of either copy was not read for its
@@ -2769,6 +2779,31 @@ pub fn check_header_sets_with<R: Read + Seek>(
             .chain((n > 5).then(|| format!("and {} more", n - 5)))
             .collect(),
     );
+    for (f, at) in &lengths {
+        use crate::mxf::item_lengths::Mismatch;
+        let rule = match f.mismatch {
+            Mismatch::Fixed { .. } => &st377_1::ItemLengthMismatch,
+            _ => &st377_1::ArrayLengthMismatch,
+        };
+        let uid = f.instance.map(uuid::Uuid::from_bytes);
+        let set = uid.map_or_else(
+            || f.class.clone(),
+            |u| format!("{}[InstanceID=urn:uuid:{u}]", f.class),
+        );
+        issues.push(
+            ValidationIssue::from_rule(rule, ed, crate::mxf::item_lengths::describe(f))
+                .with_detail(format!(
+                    "MXF file at {}: {} partition{}: the {} item of {}{}",
+                    path.display(),
+                    at.join(" and "),
+                    if at.len() > 1 { "s" } else { "" },
+                    f.item,
+                    f.class,
+                    uid.map_or_else(String::new, |u| format!(" {u}")),
+                ))
+                .with_location(Location::mxf_set(path, set)),
+        );
+    }
     issues
 }
 
@@ -2870,6 +2905,11 @@ pub(super) fn raw_nodes<R: Read + Seek>(r: &mut R, at: u64) -> Option<Vec<RawNod
             })
             .collect(),
     )
+}
+
+/// The InstanceUID of a set.
+pub(super) fn set_instance_uid(set: &LocalSet) -> Option<[u8; 16]> {
+    instance_uid(set)
 }
 
 /// The InstanceUID of a set.
@@ -4466,6 +4506,72 @@ mod tests {
                 !codes.iter().any(|c| c.ends_with(NOT_REACHED)),
                 "{ed:?}: {codes:?}"
             );
+        }
+    }
+
+    /// ST 377-1 §4.3 and the Len column: an item is as long as its type,
+    /// an Array or Batch as its header says. One finding per item, at its
+    /// set, the header and footer copies together.
+    #[test]
+    fn an_item_is_as_long_as_its_type() {
+        let issues = |sets: &[TestSet], ed| {
+            check_header_sets(
+                &mut std::io::Cursor::new(header_partition(0, true, sets)),
+                Path::new("a.mxf"),
+                ed,
+            )
+            .into_iter()
+            .filter(|i| i.code.contains("LengthMismatch"))
+            .collect::<Vec<_>>()
+        };
+        for ed in [
+            St377_1Edition::V2011,
+            St377_1Edition::V2011Am1Am2,
+            St377_1Edition::V2019,
+        ] {
+            let mut sets = tree_sets();
+            // Version (Version Type) 2 bytes, DM Schemes an empty batch of
+            // ULs, the Track ID 4 bytes: as their types ask.
+            sets[0].1.push((0x3b05, vec![1, 3]));
+            sets[0].1.push((0x3b0b, vec![0; 8]));
+            assert!(issues(&sets, ed).is_empty(), "{ed:?}");
+
+            let mut short = tree_sets();
+            short[0].1.push((0x3b05, vec![1]));
+            let found = issues(&short, ed);
+            assert_eq!(found.len(), 1, "{ed:?}: {found:?}");
+            assert!(found[0].code.ends_with(":4.4/ItemLengthMismatch"));
+            assert_eq!(
+                found[0].message,
+                "The FormatVersion item of a Preface set is 1 byte; its type VersionType needs 2 bytes."
+            );
+            assert_eq!(
+                found[0].location.path.as_deref(),
+                Some("Preface[InstanceID=urn:uuid:01010101-0101-0101-0101-010101010101]")
+            );
+
+            // A batch of ULs that says it holds one and holds none, one of
+            // elements of 8 bytes.
+            for batch in [
+                [0, 0, 0, 1, 0, 0, 0, 16].to_vec(),
+                [0, 0, 0, 1, 0, 0, 0, 8, 1, 2, 3, 4, 5, 6, 7, 8].to_vec(),
+            ] {
+                let mut sets = tree_sets();
+                sets[0].1.push((0x3b0b, batch));
+                let found = issues(&sets, ed);
+                assert_eq!(found.len(), 1, "{ed:?}: {found:?}");
+                assert!(found[0].code.ends_with(":4.3/ArrayLengthMismatch"));
+            }
+
+            // A Track ID of 2 bytes, in a set of a class Table 17 derives
+            // from (Generic Track).
+            let mut track = tree_sets();
+            track[3].1[1].1 = vec![0, 1];
+            let found = issues(&track, ed);
+            assert_eq!(found.len(), 1, "{ed:?}: {found:?}");
+            assert!(found[0]
+                .message
+                .starts_with("The TrackID item of a TimelineTrack set"));
         }
     }
 

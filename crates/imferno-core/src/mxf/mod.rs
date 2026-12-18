@@ -57,6 +57,8 @@ pub mod isxd;
 /// ST 2067-202 rules on the essence of an ISXD Track File (§5.3, §7.4,
 /// §8.1, §8.3).
 pub mod isxd_essence;
+/// ST 377-1: the length of each header metadata item against its type.
+pub(crate) mod item_lengths;
 /// The marker segments of a JPEG 2000 codestream (main header, tile-part
 /// headers), for the checks of the picture essence of Application #2 and
 /// #2E Image Track Files.

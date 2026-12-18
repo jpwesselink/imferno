@@ -162,7 +162,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     nc(&["4.2", "4.2", "4.2"], Shall, "An IDAU holding a UL has its upper and lower 8 bytes exchanged", P1_SWAP),
     nc(&["4.2", "4.2", "4.2"], Shall, "An IDAU holding a UL stores its top and bottom halves swapped (as the type table repeats)", P1_SWAP),
     nc(&["4.2", "4.2", "4.2"], ShallNot, "Negative Length values are kept for distinguished values, never a real length", "not checked: no rule reports a Length or Position item holding a negative value other than a distinguished one"),
-    nc(&["4.2", "4.2", "4.2"], Shall, "A Package ID is a 32-byte basic UMID", "not checked: the length of Package UID items is not checked"),
+    part(&["4.2", "4.2", "4.2"], Shall, "A Package ID is a 32-byte basic UMID", "the Package UID, Source Package ID and Linked Package UID items of the header metadata of the header and footer partitions are checked to be 32 bytes; that the 32 bytes are a basic UMID (its SMPTE label and length byte) is not checked", &["ItemLengthMismatch"]),
     // 4.2.1 Storage order of UL and UUID values
     nc(&["4.2.1", "4.2.1", "4.2.1"], Shall, "UL items hold only ULs, UUID items only UUIDs", "not checked: UL items are not checked to hold a UL (06.0E.2B.34 first), nor UUID items a UUID"),
     nc(&["4.2.1", "4.2.1", "4.2.1"], Shall, "Encoders store a UL in a UL, AUID or IDAU item in the order of Table 1", P1_SWAP),
@@ -1230,6 +1230,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
 
 /// Rules that check what an edition states without a "shall".
 pub(crate) static UNCOUNTED: &[Uncounted] = &[
+    Uncounted { rule: "ArrayLengthMismatch", why: "§4.3 defines an Array and a Batch as an 8-byte header (element count and element length) followed by the elements, and the Len column of the set tables gives them as 8+16n or 8+4n; no sentence states it with a shall, so no row names it" },
     Uncounted { rule: "TrackSequenceMissing", why: "Annex B.6 marks Sequence Req in its table, which §4.4 Table 3 defines as shall encode; no sentence of B.6 states it, so no row names it" },
     Uncounted { rule: "FileDescriptorEssenceContainerMissing", why: "Annex F.2 marks Essence Container Req in its table, which §4.4 Table 3 defines as shall encode; no sentence of F.2 states it, so no row names it" },
 ];

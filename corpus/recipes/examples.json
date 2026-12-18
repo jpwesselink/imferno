@@ -1519,6 +1519,32 @@
     },
     {
       "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the FormatVersion of the Preface is set to the bytes 01. This breaks ST 377-1:2011 §4.4 (item length mismatch), reported as an error.",
+      "expected": {
+        "code": "ST377-1:2011:4.4/ItemLengthMismatch",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/item-length-mismatch",
+      "rule": "An item of a header metadata set is not as long as its type: the Len column of the set tables (§4.4, \"the length of the value in bytes where known\") gives every item of a type of fixed size its length: 2 bytes for a UInt16, 8 for a Rational, 16 for a UL, 32 for a Package ID.",
+      "standard": "ST 377-1:2011",
+      "title": "Item length mismatch"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the DescriptiveSchemes of the Preface is set to the bytes 0000000100000010. This breaks ST 377-1:2011 §4.3 (array length mismatch), reported as an error.",
+      "expected": {
+        "code": "ST377-1:2011:4.3/ArrayLengthMismatch",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/array-length-mismatch",
+      "rule": "An Array or Batch is an 8-byte header (the number of elements and the length of each, UInt32) followed by the elements, of a fixed size (§4.3): an Array or Batch item whose header gives another element length than its type's, or whose elements do not fill its length.",
+      "standard": "ST 377-1:2011",
+      "title": "Array length mismatch"
+    },
+    {
+      "base": "presets/app2e2020-base",
       "description": "The App #2E 2020 base package with one change: in the picture Track File, a copy of Identification 1 is added, with its own InstanceID. This breaks ST 377-1:2011 §9.5.1 (set not reached from preface), reported as an error.",
       "expected": {
         "code": "ST377-1:2011:9.5.1/SetNotReachedFromPreface",
@@ -3491,7 +3517,7 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with one change: in the picture Track File, the PaletteLayout of the File Descriptor is set to the bytes 0000000000000000. This breaks ST 2067-21:2020 §6.3.1 (palette layout), reported as an error.",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the PaletteLayout of the File Descriptor is set to the bytes 00000000000000000000000000000000. This breaks ST 2067-21:2020 §6.3.1 (palette layout), reported as an error.",
       "expected": {
         "code": "ST2067-21:2020:6.3.1/PaletteLayout",
         "severity": "Error"
@@ -6787,7 +6813,7 @@
     },
     {
       "base": "presets/app2v2016-rgb",
-      "description": "The App #2 2016 \"app2v2016-rgb\" package with one change: in the picture Track File, the PaletteLayout of the File Descriptor is set to the bytes 0000000000000000. This breaks ST 2067-20:2016 §6.1.2.2.1 (palette layout), reported as an error.",
+      "description": "The App #2 2016 \"app2v2016-rgb\" package with one change: in the picture Track File, the PaletteLayout of the File Descriptor is set to the bytes 00000000000000000000000000000000. This breaks ST 2067-20:2016 §6.1.2.2.1 (palette layout), reported as an error.",
       "expected": {
         "code": "ST2067-20:2016:6.1.2.2.1/PaletteLayout",
         "severity": "Error"

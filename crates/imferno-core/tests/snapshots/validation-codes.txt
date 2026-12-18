@@ -79,6 +79,12 @@ ST377-1/InFileWeakReferenceTargetType | 2019 | ST377-1:2019:4.1/InFileWeakRefere
 ST377-1/SetNotReachedFromPreface | 2011 | ST377-1:2011:9.5.1/SetNotReachedFromPreface | Error | shall | verified
 ST377-1/SetNotReachedFromPreface | 2011-Am1-Am2 | ST377-1:2011-Am1-Am2:9.5.1/SetNotReachedFromPreface | Error | shall | verified
 ST377-1/SetNotReachedFromPreface | 2019 | ST377-1:2019:9.5.1/SetNotReachedFromPreface | Error | shall | verified
+ST377-1/ItemLengthMismatch | 2011 | ST377-1:2011:4.4/ItemLengthMismatch | Error | shall | verified
+ST377-1/ItemLengthMismatch | 2011-Am1-Am2 | ST377-1:2011-Am1-Am2:4.4/ItemLengthMismatch | Error | shall | verified
+ST377-1/ItemLengthMismatch | 2019 | ST377-1:2019:4.4/ItemLengthMismatch | Error | shall | verified
+ST377-1/ArrayLengthMismatch | 2011 | ST377-1:2011:4.3/ArrayLengthMismatch | Error | shall | verified
+ST377-1/ArrayLengthMismatch | 2011-Am1-Am2 | ST377-1:2011-Am1-Am2:4.3/ArrayLengthMismatch | Error | shall | verified
+ST377-1/ArrayLengthMismatch | 2019 | ST377-1:2019:4.3/ArrayLengthMismatch | Error | shall | verified
 ST377-1/ThisPartitionOffset | 2011 | ST377-1:2011:7.1/ThisPartitionOffset | Error | shall | verified
 ST377-1/ThisPartitionOffset | 2011-Am1-Am2 | ST377-1:2011-Am1-Am2:7.1/ThisPartitionOffset | Error | shall | verified
 ST377-1/ThisPartitionOffset | 2019 | ST377-1:2019:7.1/ThisPartitionOffset | Error | shall | verified

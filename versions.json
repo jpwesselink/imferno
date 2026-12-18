@@ -121,10 +121,6 @@
     {
       "label": "#308 fix/timing-message-length",
       "path": "/pr-308/"
-    },
-    {
-      "label": "#326 test/c10-round-trip",
-      "path": "/pr-326/"
     }
   ],
   "latest": "/v3.0.1/"

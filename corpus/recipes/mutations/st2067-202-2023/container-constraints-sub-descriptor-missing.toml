@@ -26,7 +26,7 @@ app = "app2e2020"
 track_files = ["picture", "audio", "timed-text", "isxd"]
 
 [[mutation]]
-target = "trackfile/isxd/klv/remove"
+target = "trackfile/isxd/remove_set"
 value = "ContainerConstraintsSubDescriptor"
 
 [[mutation]]

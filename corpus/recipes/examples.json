@@ -1487,6 +1487,51 @@
     },
     {
       "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the PrimaryPackage of the Preface is set to the bytes a1a2a3a4a5a6a7a8a9aaabacadaeafb0. This breaks ST 377-1:2011 §4.1 (in file weak reference target missing), reported as an error.",
+      "expected": {
+        "also": [
+          "ST2067-5:2020:5.1.1/PrimaryPackageNotFilePackage"
+        ],
+        "code": "ST377-1:2011:4.1/InFileWeakReferenceTargetMissing",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/in-file-weak-reference-target-missing",
+      "rule": "The targets of In-File Weak References shall be contained within the same file (§4.1, In-File Weak Reference): the Preface's Primary Package, an In-file WeakRef (Package), names an InstanceUID that no header metadata set of the file has.",
+      "standard": "ST 377-1:2011",
+      "title": "In file weak reference target missing"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the PrimaryPackage of the Preface is set to the value of the InstanceID of the ContentStorage. This breaks ST 377-1:2011 §4.1 (in file weak reference target type), reported as an error.",
+      "expected": {
+        "also": [
+          "ST2067-5:2020:5.1.1/PrimaryPackageNotFilePackage"
+        ],
+        "code": "ST377-1:2011:4.1/InFileWeakReferenceTargetType",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/in-file-weak-reference-target-type",
+      "rule": "In-File Weak References shall be typed (§4.1, In-File Weak Reference): the Preface's Primary Package is an In-file WeakRef (Package), so the set it names is a Package.",
+      "standard": "ST 377-1:2011",
+      "title": "In file weak reference target type"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, a copy of Identification 1 is added, with its own InstanceID. This breaks ST 377-1:2011 §9.5.1 (set not reached from preface), reported as an error.",
+      "expected": {
+        "code": "ST377-1:2011:9.5.1/SetNotReachedFromPreface",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/set-not-reached-from-preface",
+      "rule": "The Preface Set shall directly or indirectly strongly reference all other Header Metadata Sets (§9.5.1): a set is not reached from the Preface by any chain of Strong References.",
+      "standard": "ST 377-1:2011",
+      "title": "Set not reached from preface"
+    },
+    {
+      "base": "presets/app2e2020-base",
       "description": "The App #2E 2020 base package with one change: in the picture Track File, the HeaderByteCount of the header partition's partition pack is set to 0. This breaks ST 377-1:2011 §6.1.1 (missing header metadata), reported as an error.",
       "expected": {
         "code": "ST377-1:2011:6.1.1/MissingHeaderMetadata",
@@ -4037,7 +4082,7 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with one change: in the picture Track File, the EssenceDataObjects of the ContentStorage is set to an empty list. This breaks ST 2067-5:2020 §5.3 (essence container data not single), reported as an error.",
+      "description": "The App #2E 2020 base package with these changes: in the picture Track File, the EssenceDataObjects of the ContentStorage is set to an empty list; the EssenceData set is removed. This breaks ST 2067-5:2020 §5.3 (essence container data not single), reported as an error.",
       "expected": {
         "code": "ST2067-5:2020:5.3/EssenceContainerDataNotSingle",
         "severity": "Error"
@@ -6624,7 +6669,8 @@
       "description": "The App #2 2016 base package with one change: in the picture Track File, the SubDescriptors of the File Descriptor is set to an empty list. This goes against ST 2067-20:2016 §6.1.2.4.1 (jpeg 2000 sub descriptor); imferno reports it as a warning.",
       "expected": {
         "also": [
-          "ST2067-20:2016:6.1.2.4.1/Jpeg2000SubDescriptorMissing"
+          "ST2067-20:2016:6.1.2.4.1/Jpeg2000SubDescriptorMissing",
+          "ST377-1:2011:9.5.1/SetNotReachedFromPreface"
         ],
         "code": "ST2067-20:2016:6.1.2.4.1/Jpeg2000SubDescriptor",
         "severity": "Warning"
@@ -6955,7 +7001,8 @@
       "description": "The App #2E 2020 base package with one change: in the picture Track File, the SubDescriptors of the File Descriptor is set to an empty list. This goes against ST 2067-21:2020 §6.5.1 (jpeg 2000 sub descriptor); imferno reports it as a warning.",
       "expected": {
         "also": [
-          "ST2067-21:2020:6.5.1/Jpeg2000SubDescriptorMissing"
+          "ST2067-21:2020:6.5.1/Jpeg2000SubDescriptorMissing",
+          "ST377-1:2011:9.5.1/SetNotReachedFromPreface"
         ],
         "code": "ST2067-21:2020:6.5.1/Jpeg2000SubDescriptor",
         "severity": "Warning"

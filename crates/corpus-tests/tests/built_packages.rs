@@ -1132,6 +1132,9 @@ fn mxf_places(
     let head = head.split('#').next().unwrap_or(head);
     match head {
         "item" => nth_of(rest.split('/').next().unwrap_or("")),
+        // A copy of a set: somewhere in the header metadata (the outline
+        // holds the sets the Preface reaches, which a copy may not be).
+        "copy_set" => header_metadata,
         "klv" => {
             let (op, arg) = rest.split_once('/').unwrap_or((rest, ""));
             match op {

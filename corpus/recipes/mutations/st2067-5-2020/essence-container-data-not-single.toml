@@ -2,7 +2,7 @@ format = 9
 name = "essence-container-data-not-single"
 case = "mutations/st2067-5-2020/essence-container-data-not-single"
 seed = 5
-description = "The App #2E 2020 base package with one change: in the picture Track File, the EssenceDataObjects of the ContentStorage is set to an empty list. This breaks ST 2067-5:2020 §5.3 (essence container data not single), reported as an error."
+description = "The App #2E 2020 base package with these changes: in the picture Track File, the EssenceDataObjects of the ContentStorage is set to an empty list; the EssenceData set is removed. This breaks ST 2067-5:2020 §5.3 (essence container data not single), reported as an error."
 expect = "ST2067-5:2020:5.3/EssenceContainerDataNotSingle Error"
 
 [[track_file]]
@@ -24,3 +24,7 @@ track_files = ["picture", "audio", "timed-text"]
 [[mutation]]
 target = "trackfile/picture/item/ContentStorage/EssenceDataObjects"
 value = "refs:"
+
+[[mutation]]
+target = "trackfile/picture/remove_set"
+value = "EssenceData"

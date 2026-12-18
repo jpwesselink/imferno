@@ -145,8 +145,8 @@ pub(crate) static ENTRIES: &[Entry] = &[
     part(&["4.1", "4.1", "4.1"], Shall, "The target of every strong reference is in the same file", "checked on the header metadata of the header partition and of the footer partition; header metadata repeated in body partitions is not read, and sets of classes the registers do not know are not read for their references", &["StrongReferenceTargetMissing"]),
     part(&["4.1", "4.1", "4.1"], Shall, "A strong reference is one-to-one: no set is the target of two", "checked on the header metadata of the header partition and of the footer partition, each copy on its own; header metadata repeated in body partitions is not read, and sets of classes the registers do not know are not read for their references", &["StrongReferenceTargetShared"]),
     nc(&["4.1", "4.1", "4.1"], Shall, "Strong references are typed", P1_TYPED),
-    nc(&["4.1", "4.1", "4.1"], Shall, "In-file weak references are typed", P1_TYPED),
-    nc(&["4.1", "4.1", "4.1"], Shall, "The target of every in-file weak reference is in the same file", "not checked: no rule resolves in-file weak references (Data Definition, Codec and similar) against the sets of the file"),
+    part(&["4.1", "4.1", "4.1"], Shall, "In-file weak references are typed", "checked for the Preface's Primary Package, the one property ST 377-1 types as an In-file WeakRef (Package): the set it names is a Material or Source Package; in-file weak references of other specifications are not read", &["InFileWeakReferenceTargetType"]),
+    part(&["4.1", "4.1", "4.1"], Shall, "The target of every in-file weak reference is in the same file", "checked for the Preface's Primary Package, the one property ST 377-1 types as an In-file WeakRef, on the header and footer copies of the header metadata; in-file weak references of other specifications are not read", &["InFileWeakReferenceTargetMissing"]),
     nc(&["4.1", "4.1", "4.1"], Shall, "All in-file weak reference targets of one type are gathered by strong reference in one property of one object", "not checked: where the targets of weak references are held in the file is not checked"),
     nc(&["4.1", "4.1", "4.1"], Shall, "Global weak references are typed", P1_TYPED),
     nc(&["4.1", "4.1", "4.1"], Shall, "Firm references are typed", P1_TYPED),
@@ -481,7 +481,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     part(&["9.3.2", "9.3.2", "9.3.2"], Shall, "A Strong Reference names the InstanceUID of another set", "a Strong Reference that names no set of the header metadata is reported (header and footer copies); one that names its own set is not", &["StrongReferenceTargetMissing"]),
     nc(&["9.3.2", "9.3.2", "9.3.2"], Shall, "A global Weak Reference names a unique ID of a set, a UL or a UMID", "not checked: global Weak References are not resolved"),
     nc(&["9.3.2", "9.3.2", "9.3.2"], ShallNot, "A global Weak Reference does not name an InstanceUID", "not checked: global Weak References are not compared with the InstanceUIDs"),
-    nc(&["9.3.2", "9.3.2", "9.3.2"], Shall, "An in-file Weak Reference names the InstanceUID of an MXF set", "not checked: in-file Weak References are not resolved"),
+    part(&["9.3.2", "9.3.2", "9.3.2"], Shall, "An in-file Weak Reference names the InstanceUID of an MXF set", "checked for the Preface's Primary Package (header and footer copies): an InstanceUID no set of the header metadata has is reported; in-file weak references of other specifications are not read", &["InFileWeakReferenceTargetMissing"]),
     na(&["9.3.2", "9.3.2", "9.3.2"], Shall, "Applications that change MXF files keep all InstanceUID values", PROCESS),
     na(&["9.3.2", "9.3.2", "9.3.2"], Shall, "Logical models of descriptive metadata schemes follow the same reference principles", SPECS),
     na(&["9.3.2", "9.3.2", "9.3.2"], Should, "Logical models of application metadata schemes follow the same reference principles", SPECS),
@@ -503,7 +503,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     part(&["9.4.3", "9.4.3", "9.4.3"], Shall, "An Essence Container Data set's BodySID names the partitions holding its essence container", "compared with the BodySID of the partitions found that hold essence, both ways, when every set gives a BodySID and another IndexSID (ST 2067-5 EssenceContainerDataStreamIds) and the partitions carry one BodySID (ST 2067-5 InterleavedEssenceContainers)", &["EssenceContainerDataSidMismatch", "ST2067-5/EssenceContainerDataStreamIds"]),
     // 9.5.1 Preface
     part(&["9.5.1", "9.5.1", "9.5.1"], Shall, "The first set after the Primer Pack is the Preface", P2_HM_COPIES, &["PrefaceNotRoot"]),
-    part(&["9.5.1", "9.5.1", "9.5.1"], Shall, "The Preface strongly references every other set of the partition, directly or not", "a second Preface or Content Storage set is reported (header and footer copies); other sets no Strong Reference reaches are not looked for", &["PrefaceNotRoot", "ContentStorageNotSingle"]),
+    part(&["9.5.1", "9.5.1", "9.5.1"], Shall, "The Preface strongly references every other set of the partition, directly or not", "a second Preface or Content Storage set is reported, and a set with an InstanceUID that no chain of Strong References from the Preface reaches (header and footer copies, each on its own); a copy with a set of a class the registers do not know is not checked for unreached sets, since that set's references are not read", &["PrefaceNotRoot", "ContentStorageNotSingle", "SetNotReachedFromPreface"]),
     // 9.5.3 Material Package
     na(&["9.5.3", "9.5.3", "9.5.3"], Shall, "The Material Package is a subclass of Generic Package", DEF),
     na(&["9.5.3", "9.5.3", "9.5.3"], Shall, "The number of Material Packages is set by the operational pattern", SPECS),

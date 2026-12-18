@@ -1247,6 +1247,11 @@ pub fn raw_sets<R: Read + Seek>(r: &mut R) -> Option<RawSets> {
     Some(raw_sets_of(dict, &sets))
 }
 
+/// The Primary Package item of the Preface: 060e2b34.0101010x.06010104.01080000,
+/// an In-file Weak Reference to a Package (ST 377-1 Annex A.2).
+const PRIMARY_PACKAGE_ITEM: [u8; 16] = [
+    0x06, 0x0e, 0x2b, 0x34, 0x01, 0x01, 0x01, 0x00, 0x06, 0x01, 0x01, 0x04, 0x01, 0x08, 0x00, 0x00,
+];
 /// The Content Storage item of the Preface: 060e2b34.0101010x.06010104.02010000.
 const CONTENT_STORAGE_ITEM: [u8; 16] = [
     0x06, 0x0e, 0x2b, 0x34, 0x01, 0x01, 0x01, 0x00, 0x06, 0x01, 0x01, 0x04, 0x02, 0x01, 0x00, 0x00,
@@ -2288,6 +2293,14 @@ pub fn check_header_sets_with<R: Read + Seek>(
     // Reference is in the same file).
     let mut strong: Vec<StrongRef> = Vec::new();
     let mut instances: std::collections::HashSet<[u8; 16]> = std::collections::HashSet::new();
+    // §4.1 In-File Weak References: the Primary Package each copy's
+    // Preface names, and the key of every set by its InstanceUID.
+    let mut primary: Vec<(&'static str, [u8; 16])> = Vec::new();
+    let mut set_keys: std::collections::HashMap<[u8; 16], [u8; 16]> =
+        std::collections::HashMap::new();
+    // §9.5.1: sets no Strong Reference from the Preface reaches: where
+    // (class and InstanceID), and the finding's text.
+    let mut unreached: Vec<(String, String)> = Vec::new();
     // Whether every set of every copy was read for its InstanceUID.
     let mut targets_known = true;
     // The packages of each copy (§9.5.5 and §9.5.7 against the essence
@@ -2407,8 +2420,34 @@ pub fn check_header_sets_with<R: Read + Seek>(
         instances.extend(sets.iter().filter_map(instance_uid));
         instances.extend(uids);
         targets_known &= complete;
+        for s in &sets {
+            if let (Some(uid), Some(k)) = (instance_uid(s), auid_bytes(&s.key)) {
+                set_keys.entry(uid).or_insert(k);
+            }
+        }
+        if let Some(target) = sets
+            .iter()
+            .filter(|s| auid_bytes(&s.key).is_some_and(|k| is_structural(&k, 0x2f)))
+            .flat_map(|s| &s.items)
+            .find(|i| auid_bytes(&i.key).is_some_and(|k| unversioned(&k) == PRIMARY_PACKAGE_ITEM))
+            .and_then(|i| <[u8; 16]>::try_from(&i.value[..]).ok())
+        {
+            primary.push((which, target));
+        }
         if let Some(dict) = dict {
-            strong.extend(strong_refs(dict, &sets, which));
+            let refs = strong_refs(dict, &sets, which);
+            // Only when every set was read and its class is known: the
+            // references of a dark set are not read, so what it would
+            // reach is not known.
+            let all_known = sets
+                .iter()
+                .all(|s| auid_bytes(&s.key).is_some_and(|k| class_of(dict, &k).is_some()));
+            // A copy without its Content Storage reaches no package:
+            // ContentStorageMissing says so.
+            if complete && prefaces == 1 && storages >= 1 && referenced && all_known {
+                unreached.extend(unreached_sets(dict, &sets, &refs, which));
+            }
+            strong.extend(refs);
         }
     }
     // §4.1 is not checked when a set of either copy was not read for its
@@ -2466,6 +2505,33 @@ pub fn check_header_sets_with<R: Read + Seek>(
                 v.insert(r);
                 None
             }
+        })
+        .collect();
+    // §4.1: the target of an In-File Weak Reference is in the file, and is
+    // of the type the reference names (Primary Package: a Package).
+    let weak_missing: Vec<String> = primary
+        .iter()
+        .filter(|(_, t)| targets_known && !instances.contains(t))
+        .map(|(which, t)| {
+            format!(
+                "{which} partition: Preface PrimaryPackage names {}, which no set of the file has as its InstanceUID",
+                uuid::Uuid::from_bytes(*t)
+            )
+        })
+        .collect();
+    let weak_type: Vec<String> = primary
+        .iter()
+        .filter_map(|(which, t)| {
+            let k = set_keys.get(t)?;
+            (!is_structural(k, 0x36) && !is_structural(k, 0x37)).then(|| {
+                let class = dict
+                    .and_then(|d| class_of(d, k))
+                    .map_or_else(|| format!("set {}", ul_text(k)), |c| c.symbol.clone());
+                format!(
+                    "{which} partition: Preface PrimaryPackage names {}, a {class} set, not a Package",
+                    uuid::Uuid::from_bytes(*t)
+                )
+            })
         })
         .collect();
     let mut issues = Vec::new();
@@ -2637,6 +2703,30 @@ pub fn check_header_sets_with<R: Read + Seek>(
         "The Primer Pack of this MXF file maps a static local tag to another item than Annex H gives it.",
         primed.static_mismatch,
     );
+    add(
+        "Preface",
+        &st377_1::InFileWeakReferenceTargetMissing,
+        "The Primary Package of this MXF file names a set the file does not have.",
+        weak_missing,
+    );
+    add(
+        "Preface",
+        &st377_1::InFileWeakReferenceTargetType,
+        "The Primary Package of this MXF file names a set that is not a Package.",
+        weak_type,
+    );
+    let n = unreached.len();
+    add(
+        unreached.first().map_or("Preface", |(class, _)| class.as_str()),
+        &st377_1::SetNotReachedFromPreface,
+        "A set in the header metadata of this MXF file is not reached from the Preface by strong references.",
+        unreached
+            .iter()
+            .take(5)
+            .map(|(_, text)| text.clone())
+            .chain((n > 5).then(|| format!("and {} more", n - 5)))
+            .collect(),
+    );
     let n = dangling.len();
     add(
         dangling.first().map_or("Preface", |r| r.class.as_str()),
@@ -2680,6 +2770,53 @@ pub fn check_header_sets_with<R: Read + Seek>(
             .collect(),
     );
     issues
+}
+
+/// The sets of one copy of the header metadata that no chain of Strong
+/// References from its Preface reaches (§9.5.1), by class and InstanceUID.
+/// Sets without an InstanceUID are left out: nothing can reference them.
+fn unreached_sets(
+    dict: &MetaDictionary,
+    sets: &[LocalSet],
+    refs: &[StrongRef],
+    which: &str,
+) -> Vec<(String, String)> {
+    let Some(root) = sets
+        .iter()
+        .find(|s| auid_bytes(&s.key).is_some_and(|k| is_structural(&k, 0x2f)))
+        .and_then(instance_uid)
+    else {
+        return Vec::new();
+    };
+    let mut edges: std::collections::HashMap<[u8; 16], Vec<[u8; 16]>> =
+        std::collections::HashMap::new();
+    for r in refs {
+        if let Some(holder) = r.set.1 {
+            edges.entry(holder).or_default().push(r.target);
+        }
+    }
+    let mut reached = std::collections::HashSet::from([root]);
+    let mut todo = vec![root];
+    while let Some(uid) = todo.pop() {
+        for t in edges.get(&uid).into_iter().flatten() {
+            if reached.insert(*t) {
+                todo.push(*t);
+            }
+        }
+    }
+    sets.iter()
+        .filter_map(|s| {
+            let uid = instance_uid(s)?;
+            if reached.contains(&uid) {
+                return None;
+            }
+            let k = auid_bytes(&s.key)?;
+            let class = class_of(dict, &k).map_or_else(|| ul_text(&k), |c| c.symbol.clone());
+            let uid = uuid::Uuid::from_bytes(uid);
+            let text = format!("{which} partition: {class} {uid} is not reached from the Preface");
+            Some((format!("{class}[InstanceID=urn:uuid:{uid}]"), text))
+        })
+        .collect()
 }
 
 /// A Strong Reference of a header metadata set (ST 377-1 §4.1).
@@ -4243,11 +4380,123 @@ mod tests {
         f
     }
 
+    /// check_header_sets without SetNotReachedFromPreface (see `set_codes`).
+    fn loose_sets_checked<R: Read + Seek>(
+        r: &mut R,
+        path: &Path,
+        ed: St377_1Edition,
+    ) -> Vec<ValidationIssue> {
+        check_header_sets(r, path, ed)
+            .into_iter()
+            .filter(|i| !i.code.ends_with("/SetNotReachedFromPreface"))
+            .collect()
+    }
+
+    /// The codes of the findings, but SetNotReachedFromPreface: the test
+    /// fixtures leave sets out of the Preface's tree to stay small, and
+    /// that rule has tests of its own (`all_codes`).
     fn set_codes(f: Vec<u8>, ed: St377_1Edition) -> Vec<String> {
+        all_codes(f, ed)
+            .into_iter()
+            .filter(|c| !c.ends_with("/SetNotReachedFromPreface"))
+            .collect()
+    }
+
+    fn all_codes(f: Vec<u8>, ed: St377_1Edition) -> Vec<String> {
         check_header_sets(&mut std::io::Cursor::new(f), Path::new("a.mxf"), ed)
             .into_iter()
             .map(|i| i.code)
             .collect()
+    }
+
+    /// A Preface (1) whose Content Storage (2) lists a Source Package (5)
+    /// with a Timeline Track (3) and its Sequence (4): every set reached.
+    fn tree_sets() -> Vec<TestSet> {
+        vec![
+            (0x2f, vec![(0x3c0a, vec![1; 16]), (0x3b03, vec![2; 16])]),
+            (0x18, vec![(0x3c0a, vec![2; 16]), (0x1901, batch(&[5]))]),
+            (0x37, vec![(0x3c0a, vec![5; 16]), (0x4403, batch(&[3]))]),
+            (
+                0x3b,
+                vec![
+                    (0x3c0a, vec![3; 16]),
+                    (0x4801, vec![0, 0, 0, 1]),
+                    (0x4803, vec![4; 16]),
+                ],
+            ),
+            (0x0f, vec![(0x3c0a, vec![4; 16])]),
+        ]
+    }
+
+    const NOT_REACHED: &str = "9.5.1/SetNotReachedFromPreface";
+
+    /// ST 377-1 §9.5.1: every set is reached from the Preface.
+    #[test]
+    fn every_set_is_reached_from_the_preface() {
+        for ed in [
+            St377_1Edition::V2011,
+            St377_1Edition::V2011Am1Am2,
+            St377_1Edition::V2019,
+        ] {
+            let tree = tree_sets();
+            let codes = all_codes(header_partition(0, true, &tree), ed);
+            assert!(
+                !codes.iter().any(|c| c.ends_with(NOT_REACHED)),
+                "{ed:?}: {codes:?}"
+            );
+            // The Content Storage no longer lists the package: the package,
+            // its track and the track's Sequence are not reached.
+            let mut loose = tree_sets();
+            loose[1].1.pop();
+            let codes = all_codes(header_partition(0, true, &loose), ed);
+            assert_eq!(
+                codes.iter().filter(|c| c.ends_with(NOT_REACHED)).count(),
+                1,
+                "{ed:?}: {codes:?}"
+            );
+            // A set of a class the registers do not know: its references
+            // are not read, so the copy is not checked.
+            let mut dark = loose.clone();
+            dark.push((0xee, vec![(0x3c0a, vec![9; 16])]));
+            let codes = all_codes(header_partition(0, true, &dark), ed);
+            assert!(
+                !codes.iter().any(|c| c.ends_with(NOT_REACHED)),
+                "{ed:?}: {codes:?}"
+            );
+        }
+    }
+
+    /// ST 377-1 §4.1: the Preface's Primary Package, an In-file Weak
+    /// Reference to a Package, names a Package of the file.
+    #[test]
+    fn the_primary_package_names_a_package_of_the_file() {
+        let with_primary = |target: u8| {
+            let mut sets = tree_sets();
+            sets[0].1.push((0x3b08, vec![target; 16]));
+            sets
+        };
+        for (ed, missing, wrong_type) in [
+            (
+                St377_1Edition::V2011,
+                "ST377-1:2011:4.1/InFileWeakReferenceTargetMissing",
+                "ST377-1:2011:4.1/InFileWeakReferenceTargetType",
+            ),
+            (
+                St377_1Edition::V2019,
+                "ST377-1:2019:4.1/InFileWeakReferenceTargetMissing",
+                "ST377-1:2019:4.1/InFileWeakReferenceTargetType",
+            ),
+        ] {
+            let codes = |sets: &[TestSet]| -> Vec<String> {
+                all_codes(header_partition(0, true, sets), ed)
+                    .into_iter()
+                    .filter(|c| c.contains("InFileWeakReference"))
+                    .collect()
+            };
+            assert!(codes(&with_primary(5)).is_empty(), "{ed:?}");
+            assert_eq!(codes(&with_primary(8)), [missing], "{ed:?}");
+            assert_eq!(codes(&with_primary(3)), [wrong_type], "{ed:?}");
+        }
     }
 
     /// Preface (2Fh) with its Content Storage, the Content Storage (18h)
@@ -4602,7 +4851,7 @@ mod tests {
                 "ST377-1:2019:B.6/TrackSequenceMissing",
             ),
         ] {
-            let issues = check_header_sets(
+            let issues = loose_sets_checked(
                 &mut std::io::Cursor::new(header_partition(0, true, &sets)),
                 Path::new("a.mxf"),
                 ed,
@@ -5533,7 +5782,7 @@ mod tests {
                 "ST377-1:2019:B.6/TrackNumberNotZero",
             ],
         );
-        let issues = check_header_sets(
+        let issues = loose_sets_checked(
             &mut std::io::Cursor::new(p.file()),
             Path::new("a.mxf"),
             St377_1Edition::V2019,
@@ -5597,7 +5846,7 @@ mod tests {
             PICTURE_DEF,
             Some(([0; 32], 0)),
         );
-        let issues = check_header_sets(
+        let issues = loose_sets_checked(
             &mut std::io::Cursor::new(with_element(
                 p.file(),
                 "060e2b34.01020101.0d010301.16010501",
@@ -5819,7 +6068,7 @@ mod tests {
         let mp = packages.iter().find(|p| p.material).expect("material");
         assert_eq!(mp.tracks.len(), 2);
         assert_eq!(mp.tracks[1].clips.len(), 1);
-        let issues = check_header_sets(
+        let issues = loose_sets_checked(
             &mut std::io::Cursor::new(f),
             Path::new("a.mxf"),
             St377_1Edition::V2019,
@@ -5867,7 +6116,7 @@ mod tests {
             .map(|t| t.clips.len())
             .sum();
         assert_eq!(clips, 2);
-        let issues = check_header_sets(
+        let issues = loose_sets_checked(
             &mut std::io::Cursor::new(f),
             Path::new("a.mxf"),
             St377_1Edition::V2019,
@@ -6000,6 +6249,7 @@ mod tests {
         )
         .into_iter()
         .map(|i| i.code)
+        .filter(|c| !c.ends_with("/SetNotReachedFromPreface"))
         .collect()
     }
 
@@ -6146,7 +6396,7 @@ mod tests {
                 "ST377-1:2019:E.1/MaterialPackageTrackNumberNotZero",
             ],
         );
-        let issues = check_header_sets(
+        let issues = loose_sets_checked(
             &mut std::io::Cursor::new(p.file()),
             Path::new("a.mxf"),
             St377_1Edition::V2019,

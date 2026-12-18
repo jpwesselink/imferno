@@ -1,90 +1,98 @@
 # SMPTE XML schemas
 
-Vendored copies of the SMPTE XML Schema (XSD) documents that imferno
-validates against at run time (`src/xsd/`). Source: <https://smpte-ra.org/ns>.
+The XML Schema (XSD) documents imferno validates against at run time
+(`src/xsd/`), compiled in with `include_str!`. Each is the document element
+SMPTE publishes with its standard, byte for byte, unless the table says
+otherwise.
 
-## License
+## Where they come from
 
-Only some of these files carry a licence notice. The SMPTE BSD-3-Clause
-notice is in the header comment of `st2067-2a-2016.xsd`,
-`st2067-2a-2020.xsd`, `st2067-2b-2016.xsd`, `st2067-3a-2016.xsd`,
-`st2067-3a-2020.xsd` and `st2067-21a-2016.xsd`. These are checked in
-unmodified so the notice stays intact.
+pub.smpte.org publishes every SMPTE document. For a version of a standard,
+`https://pub.smpte.org/doc/<doc>/<yyyymmdd>-pub/` links a zip,
+`<doc>-<yyyymmdd>-pub.zip`, that holds the standard and, for most, a second
+zip with its document elements (the XSDs) and a readme. The table names the
+outer zip, the path inside it, and the SHA-256 of the vendored file.
 
-`imf-cpl.xsd`, `imf-core-constraints-20130620.xsd`,
-`st2067-100a-2014.xsd`, `st2067-9a-2018.xsd` and
-`SMPTE-429-8-PKL-2007.xsd` come from the same SMPTE publication source
-but have no notice in the file. `st429-9-2014.xsd` is transcribed from
-the text of ST 429-9:2014 §11. `xmldsig-core-schema.xsd` is the W3C
-schema under the W3C Software License (notice in the file).
-`dcml-types-stub.xsd` is imferno's own.
-
-The repository's `THIRD-PARTY-NOTICES` lists every third-party file that
-is compiled into or shipped with imferno, with its source and licence.
-
-## What's vendored
-
-| File | SMPTE doc | Namespace | sha256 |
+| File | Standard | Outer zip → inner path | SHA-256 |
 |---|---|---|---|
-| `imf-core-constraints-20130620.xsd` | ST 2067-2:2013 — IMF Core Constraints | `http://www.smpte-ra.org/schemas/2067-2/2013` | `5e87522b…` |
-| `st2067-2a-2016.xsd` | ST 2067-2:2016 — IMF Core Constraints | `http://www.smpte-ra.org/schemas/2067-2/2016` | `c3e9258c…` |
-| `st2067-2a-2020.xsd` | ST 2067-2:2020 — IMF Core Constraints | `http://www.smpte-ra.org/schemas/2067-2/2020` | `bd6fe6f2…` |
-| `imf-cpl.xsd` | ST 2067-3:2013 — CPL schema (legacy filename) | `http://www.smpte-ra.org/schemas/2067-3/2013` | `36c2aa65…` |
-| `st2067-3a-2016.xsd` | ST 2067-3:2016 — CPL schema | `http://www.smpte-ra.org/schemas/2067-3/2016` | `a6d7b422…` |
-| `st2067-3a-2020.xsd` | ST 2067-3:2020 — CPL schema | `http://www.smpte-ra.org/schemas/2067-3/2020` | `de304263…` |
-| `st2067-21a-2016.xsd` | ST 2067-21:2016 — IMF App #2E | `http://www.smpte-ra.org/schemas/2067-21/2016` | `acff3391…` |
-| `st2067-100a-2014.xsd` | ST 2067-100:2014 — IMF OPL | `http://www.smpte-ra.org/schemas/2067-100/2014` | `a35f3b05…` |
-| `SMPTE-429-8-PKL-2007.xsd` | ST 429-8:2007 — Packing List | `http://www.smpte-ra.org/schemas/429-8/2007/PKL` | `662e27b3…` |
-| `st2067-2b-2016.xsd` | ST 2067-2:2016 — IMF Packing List schema (also covers 2020) | `http://www.smpte-ra.org/schemas/2067-2/2016/PKL` | `ae572bab…` |
-| `st2067-9a-2018.xsd` | ST 2067-9:2018 — Sidecar Composition Map | `http://www.smpte-ra.org/ns/2067-9/2018` | `899b8c31…` |
-| `st429-9-2014.xsd` | ST 429-9:2014 §11 — Asset Map and Volume Index schema, transcribed from the standard's text | `http://www.smpte-ra.org/schemas/429-9/2007/AM` | `dd792ae8…` |
-| `xmldsig-core-schema.xsd` | W3C XML Signature Syntax and Processing (2nd ed.) schema, rev. 1.2, unmodified from <https://www.w3.org/TR/xmldsig-core/xmldsig-core-schema.xsd> (W3C Software License, notice in the file). Imported by every CPL/PKL/SCM/OPL schema. | `http://www.w3.org/2000/09/xmldsig#` | `d102ad3d…` |
+| `imf-core-constraints-20130620.xsd` | ST 2067-2:2013 Core Constraints | `st2067-2/20130829-pub/st2067-2-20130829-pub.zip` → `st2067-2-2013.zip` → `imf-core-constraints-20130620.xsd` | `5e87522b8ac7de5bb35917843ad0c90cb20e4b8ae611020f8f5c494dbccf1764` |
+| `st2067-2a-2016.xsd` | ST 2067-2:2016 Core Constraints | `st2067-2/20160518-pub/st2067-2-20160518-pub.zip` → `st2067-2-2016.zip` → `st2067-2a-2016.xsd` | `c3e9258ccd2302f0b43ce8b42c052c11bea967dc7fd6a49fc46e5ecda498f8b0` |
+| `st2067-2b-2016.xsd` | ST 2067-2:2016 Annex K Packing List | `st2067-2/20160518-pub/st2067-2-20160518-pub.zip` → `st2067-2-2016.zip` → `st2067-2b-2016.xsd` | `ae572babd740b1f0a71bf5314a9587cea424e3a69b4b620516c28575b62f6778` |
+| `st2067-2a-2020.xsd` | ST 2067-2:2020 Core Constraints | `st2067-2/20200407-pub/st2067-2-20200407-pub.zip` → `st2067-2-2020.zip` → `st2067-2a-2020.xsd` | `bd6fe6f245f5649b75e0562c522b498f7029b4c9561a4c751356813773242bf0` |
+| `st2067-2b-2020.xsd` | ST 2067-2:2020 Annex J Packing List | `st2067-2/20200407-pub/st2067-2-20200407-pub.zip` → `st2067-2-2020.zip` → `st2067-2b-2020.xsd` | `93ef55d21624f34171a1287a8be771a9e2c15b2f3ba7243c22803162f8d62711` |
+| `st2067-3a-2013.xsd` | ST 2067-3:2013 CPL | `st2067-3/20130221-pub/st2067-3-20130221-pub.zip` → `st2067-3-2013.zip` → `st2067-3a-2013.xsd` | `36c2aa65d1995df2b3cc2d1644bc74e908f2d5946d359fd204f40f779f56ceba` |
+| `st2067-3a-2016.xsd` | ST 2067-3:2016 CPL | `st2067-3/20160518-pub/st2067-3-20160518-pub.zip` → `st2067-3-2016.zip` → `st2067-3a-2016.xsd` | `a6d7b4221b025c02739936edd8e1bef39f609d1739ceb8632491aeb11274a719` |
+| `st2067-3a-2020.xsd` | ST 2067-3:2020 CPL | `st2067-3/20200407-pub/st2067-3-20200407-pub.zip` → `st2067-3-2020.zip` → `st2067-3a-2020.xsd` | `de30426317b1a843804102dc100ec24c90268af7e588dad2b04d04479dc3c129` |
+| `st2067-9a-2018.xsd` | ST 2067-9:2018 Sidecar Composition Map | `st2067-9/20180522-pub/st2067-9-20180522-pub.zip` → `st2067-9-2018.zip` → `st2067-9a-2018.xsd` | `899b8c311c4563288078f7b89b5b4f582c006206926a9c6ffff5a537e3be743d` |
+| `st2067-21a-2016.xsd` | ST 2067-21:2016 App #2E | `st2067-21/20160518-pub/st2067-21-20160518-pub.zip` → `st2067-21-2016.zip` → `st2067-21a-2016.xsd` | `acff33915ae66b16354b08ca8fa49ae63e757287af0f74fdf20320962c670c0b` |
+| `st2067-21a-2020.xsd` | ST 2067-21:2020 App #2E | `st2067-21/20200407-pub/st2067-21-20200407-pub.zip` → `st2067-21-2020.zip` → `st2067-21a-2020.xsd` | `c2d102054a980fc7f0966e1a48d2eceec50068759237dc58a2d96c59ddd21baf` |
+| `st2067-21a-2023.xsd` | ST 2067-21:2023 and 2026 App #2E | `st2067-21/20221124-pub/st2067-21-20221124-pub.zip` → `st2067-21a-2023.zip` → `st2067-21a-2023.xsd` | `c2d102054a980fc7f0966e1a48d2eceec50068759237dc58a2d96c59ddd21baf` |
+| `st2067-100a-2014.xsd` | ST 2067-100:2014 OPL | `st2067-100/20141212-pub/st2067-100-20141212-pub.zip` → `st2067-100-2014.zip` → `st2067-100a-2014.xsd` | `a35f3b057ca255757d2e1927c45c5c3b5c48837622bded5d5bbfec16f225d23b` |
+| `st2067-202a-2023.xsd` | ST 2067-202:2023 ISXD | `st2067-202/20221124-pub/st2067-202-20221124-pub.zip` → `st2067-202a-2023.xsd` (no inner zip) | `04cedb3aea148d16fee027a9470538cc565649c3b8942f02cffd6ccfecafc9d3` |
+| `st2067-203a-2023.xsd` | ST 2067-203:2023 MGA S-ADM | `st2067-203/20230927-pub/st2067-203-20230927-pub.zip` → `st2067-203a-2023.xsd` (no inner zip) | `fed8b9e6cf86b5476c3e69cb866432511ca580f30e2dd5e229cc90fc7e142324` |
+| `st2067-204a-2026-05.xsd` | ST 2067-204:2026-05 ADM Audio | `st2067-204/20260527-pub/st2067-204-20260527-pub.zip` → `st2067-204a-2026-05.xsd` (no inner zip) | `55e45b807bf448973e064465451573e96008333e4305806317e74033725dd0ad` |
+| `st433b-2008-am1-2011.xsd` | ST 433:2008 Amendment 1:2011, dcml types | `st433/20111205-am1-pub/st433-20111205-am1-pub.zip` → `st0433-Am1-2011.zip` → `st433b-2008-am1-2011.xsd` | `858b0f2e3d4677bf1a60448bc42df000cca33ce7af2345fe64814f265e471db3` |
+| `SMPTE-429-8-PKL-2007.xsd` | ST 429-8:2007 §7 Packing List | none: the publication holds only the standard (see below) | `662e27b3e5c5f961217be0e34882824b568975427d4bae1454e924ac9e8a5459` |
+| `st429-9-2014.xsd` | ST 429-9:2014 §11 Asset Map and Volume Index | none: transcribed from §11 of the standard (see below) | `dd792ae8a532d281ab2d0ccbe729dcda8057b8156f6a9c2f29ff372429886219` |
+| `xmldsig-core-schema.xsd` | W3C XML Signature, 2nd ed., rev. 1.2 | <https://www.w3.org/TR/xmldsig-core/xmldsig-core-schema.xsd> | `d102ad3df7664c307e0c2c776ba4a90513b1969974d8a940bae1a77f9f21e15d` |
 
-Verify with: `cd specs && shasum -a 256 -c CHECKSUMS` (the
-`CHECKSUMS` file is regenerated by `cargo xtask refresh-specs`; if
-hashes drift from this README, that's a SMPTE re-release worth
-diffing).
+Zip paths are relative to `https://pub.smpte.org/doc/`. `CHECKSUMS` holds the
+same hashes (`shasum -a 256 -c CHECKSUMS`). `.github/workflows/xsd-drift.yml`
+downloads the zips every week and compares (see
+`specs/comparisons/_tools/check_xsd_drift.py`).
 
-## Known gaps
+## Notes per file
 
-SMPTE-RA does not publish the following XSDs at
-`https://smpte-ra.org/sites/default/files/`. They are referenced as
-namespace imports by the schemas above but the XSD documents
-themselves are not directly fetchable from the public web index.
-Source: the SMPTE standard PDF or the IMFTool / regxmllib community
-mirrors.
+- **Byte-identical before.** Every file imferno vendored before was compared
+  with its official element: all were byte-identical. `imf-cpl.xsd` was
+  renamed `st2067-3a-2013.xsd`, its name in the ST 2067-3:2013 publication.
+- **dcml types.** The IMF schemas import
+  `http://www.smpte-ra.org/schemas/433/2008/dcmlTypes/` (trailing slash). The
+  element of ST 433:2008 itself (`dcmlTypes.xsd`) has the namespace without
+  the slash; Amendment 1:2011 corrects it, so its element is vendored. It
+  replaces `dcml-types-stub.xsd`, imferno's own three-type stub. imferno
+  inlines `UUIDType`, `UserTextType` and `RationalType` from it into each
+  schema it validates with; their declarations are the same as the stub's.
+- **ST 2067-2:2020 Annex J Packing List.** The 2020 element declares the same
+  as the 2016 one, in the same namespace, except that the `urn:uuid:` pattern
+  of `Id` is broken over two lines (a line break before the last group). An
+  XML processor reads that line break as a space, so no UUID matches the
+  pattern. imferno validates a Packing List against the 2016 element and
+  reports a finding in the package's edition; `tests/xsd_editions.rs` holds
+  the 2020 element, with that line break taken out, to the 2016 one.
+- **ST 2067-21 2020, 2023 and 2026.** Each edition publishes its own element.
+  `st2067-21a-2020.xsd` and `st2067-21a-2023.xsd` are the same bytes; they
+  differ from the 2016 element only in the edition named in the header
+  comment. The ST 2067-21:2026 publication (`20260723-pub`) carries
+  `elements/st2067-21a-2023.xsd` with CRLF line ends turned into LF, the same
+  text otherwise; the 2023 file stands for it. imferno validates MaxCLL and
+  MaxFALL against the 2016 element and reports a finding in the App #2E
+  edition of the CPL; `tests/xsd_editions.rs` holds the later elements to it.
+- **ST 2067-202, 203, 204.** These publications have no inner zip; the
+  element sits next to the standard in the outer zip. The ST 2067-204
+  publication also carries an example MXF file (`st2067-204b-2026-05.mxf`),
+  not vendored.
+- **ST 429-8:2007.** The publication (`st429-8/20070625-pub`) holds only the
+  standard. `SMPTE-429-8-PKL-2007.xsd` is the copy the SMPTE Registration
+  Authority serves for the ST 429-8 namespace, vendored unmodified on
+  2026-05-27 (commit 05c61ffbe). Its declarations are those of §7 of the
+  standard.
+- **ST 429-9:2014.** The publication (`st429-9/20141124-pub`) holds only the
+  standard. `st429-9-2014.xsd` is transcribed from the XML Schema printed in
+  §11; the one pattern the standard prints across two lines is joined.
 
-| Missing | Why we'd want it |
+## Not vendored
+
+| Standard | Why |
 |---|---|
-| ST 433:2008 — `dcmlTypes` | Imported by every CPL/PKL XSD (`xmlns:dcml`). Without it XSD validation cannot resolve `dcml:RationalType`, `dcml:UUIDType`, `dcml:UserTextType`. |
-| ~~ST 429-9:2014 — Volume Index~~ | Resolved: transcribed from §11 of the standard as `st429-9-2014.xsd`. |
-| ~~ST 2067-9:2018 — SCM~~ | `/schemas/2067-9` returns 404; `st2067-9a-2018.xsd` is vendored all the same. |
-| ST 2067-201:2019/2021 — IAB | `/schemas/2067-201` returns 404. |
-| ST 2067-202 — ISXD, ST 2067-203 — S-ADM | imferno does not validate against these schemas, so they are not vendored. |
-| ST 2067-21:2020/2023/2026 — newer App #2E editions | Only the 2016 edition is published under `/schemas/2067-21`. |
+| ST 2067-101:2014 / 2018, ST 2067-102:2014 / 2017 / 2022, ST 2067-103:2014 / 2021 (OPL macros) | Published as elements (`st2067-101a…f`, `st2067-102a`, `st2067-103b`). Not wired into the schema check yet: an OPL macro is a `Macro` of an `xsi:type` from another namespace, which needs a schema set of several namespaces; the macros are checked by the rules in `src/opl/`. Copies are in the private spec cache. |
+| ST 2067-201 (IAB) 2019, 2021, 2026 | No XSD element. The 2019 publication carries register XML files (`st2067-201a-elements.xml`, `-b-groups.xml`, `-c-labels.xml`); the 2021 and 2026 publications carry none. The IABSequence schema is printed in the standard (Table 5.1). |
+| ST 2067-21:2014 | The 2014 edition publishes no element (no MaxCLL / MaxFALL). |
+| ST 2067-3 `st2067-3b-*.xml`, ST 2067-9 `st2067-9b/c-2018.xml`, ST 2067-103 `st2067-103a-*.xml`, ST 433 `DeviceDescExample.xml` | Example documents, not schemas. |
 
-For runtime XSD validation to work end-to-end on a CPL we also need
-`dcmlTypes` from the imports. Two options to source it:
+## Licence
 
-1. Extract it from a downloaded copy of the ST 433:2008 PDF (the XSD
-   is published as a normative annex).
-2. Use the IMFTool repo's vendored copy
-   (`https://github.com/IMFTool/IMFTool/tree/master/src/xml-schemas/`)
-   under the same SMPTE BSD license.
-
-Until `dcmlTypes` is vendored, XSD validation can be configured to
-treat unknown imported namespaces as opaque (lax validation mode in
-libxml2).
-
-## Refresh
-
-```bash
-# Re-fetch from smpte-ra.org. If hashes change, that's a SMPTE
-# re-release — review the diff before committing.
-cargo xtask refresh-specs
-```
-
-(The `refresh-specs` task is TODO — when implemented it will pull
-the same set, re-hash, and update the table above. Until then,
-re-fetch manually with `curl` against the URLs reconstructable from
-the table.)
+SMPTE licenses the XML schemas of its engineering documents under the
+BSD 3-Clause License (the readme in each publication). Most files also carry
+the notice in their header. The repository's `THIRD-PARTY-NOTICES` gives the
+notice and lists every vendored file.

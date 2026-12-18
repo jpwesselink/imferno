@@ -26,10 +26,10 @@ type E = St2067_204Edition;
 pub static SequenceResourceNotTrackFile: Rule<E> = Rule {
     name: "SequenceResourceNotTrackFile",
     category: Category::Audio,
-    description: "Each ADMAudioSequence element shall contain one or more Resource elements of type TrackFileResourceType, each referencing an ADM Audio Track File (§6.3.2): a Resource has no TrackFileId or no SourceEncoding, both required by TrackFileResourceType.",
-    example: Some("<imfadm:ADMAudioSequence>…<Resource xsi:type=\"TrackFileResourceType\"><Id>…</Id><IntrinsicDuration>10</IntrinsicDuration><SourceEncoding>…</SourceEncoding></Resource>…  <!-- no TrackFileId -->"),
+    description: "Each ADMAudioSequence element shall contain one or more Resource elements of type TrackFileResourceType, each referencing an ADM Audio Track File (§6.3.2): a Resource is of another type of the CPL namespace.",
+    example: Some("<imfadm:ADMAudioSequence>…<Resource xsi:type=\"MarkerResourceType\">…"),
     editions: &[checked(E::V2026_05, "6.3.2", Shall).interpret(
-        "Checked on the presence of the two elements TrackFileResourceType adds (SourceEncoding and TrackFileId, ST 2067-3); the xsi:type value is not checked. A Sequence with no Resource at all is ST2067-3/ExtensionSequenceNotSequenceType. Whether the Track File is an ADM Audio Track File is TrackFileNotWAVEPCM and TrackFileChannelAssignment.",
+        "Read from the xsi:type of each Resource in the source XML: a type of the CPL namespace other than TrackFileResourceType is reported; a type of another namespace may derive from it and is not. A Resource declared TrackFileResourceType without its TrackFileId or SourceEncoding breaks the CPL schema (ST2067-3/TrackFileResourceTypeElementMissing). A Sequence with no Resource at all is ST2067-3/ExtensionSequenceNotSequenceType. Whether the Track File is an ADM Audio Track File is TrackFileNotWAVEPCM and TrackFileChannelAssignment.",
         None,
     )],
 };
@@ -68,18 +68,6 @@ pub static VirtualTrackParameterSetOrphaned: Rule<E> = Rule {
     description: "The TrackId of an ADMAudioVirtualTrackParameterSet shall be the TrackId of the ADM Audio Virtual Track it describes (§6.3.4.3): no ADMAudioSequence in the Composition has that TrackId.",
     example: Some("<imfadm:TrackId>urn:uuid:ec7a…</imfadm:TrackId> while the only ADMAudioSequence has TrackId urn:uuid:8a18…."),
     editions: &[checked(E::V2026_05, "6.3.4.3", Shall)],
-};
-
-/// An ADMAudioVirtualTrackParameterSet is not as defined in Table 6 / Table 7.
-pub static VirtualTrackParameterSetInvalid: Rule<E> = Rule {
-    name: "VirtualTrackParameterSetInvalid",
-    category: Category::Audio,
-    description: "An ADMAudioVirtualTrackParameterSet element shall be as defined in Table 5 (§6.3.4.1), and each ADMSoundfieldGroupSelector as defined in Table 6 (Subclause 6.3.5.1): Id, TrackId and ADMOperationalMode exactly once and in that order, Id, TrackId and ResourceId of type dcml:UUIDType, at least one ADMSoundfieldGroupLinkID (dcml:UUIDType) per ADMSoundfieldGroupSelector.",
-    example: Some("<imfadm:ADMAudioVirtualTrackParameterSet><imfadm:Id>urn:uuid:3479…</imfadm:Id><imfadm:ADMOperationalMode>…</imfadm:ADMOperationalMode></imfadm:ADMAudioVirtualTrackParameterSet>  <!-- no TrackId -->"),
-    editions: &[checked(E::V2026_05, "6.3.4.1", Shall).interpret(
-        "Checked on the children of CompositionPlaylist/ExtensionProperties in the http://www.smpte-ra.org/ns/2067-204/2022 namespace; elements of other namespaces inside them (the xs:any extension point, §6.3.4.6) are skipped. Checked here because imferno runs no XML Schema for this namespace. The first problem of each element is reported, and an element with a problem takes no part in the cross-reference rules.",
-        None,
-    )],
 };
 
 /// The ADMOperationalMode is in this document's namespace but names no Operational Mode it defines.
@@ -201,7 +189,6 @@ pub static ALL: &[&dyn AnyRule] = &[
     &VirtualTrackParameterSetDuplicate,
     &VirtualTrackParameterSetIdDuplicate,
     &VirtualTrackParameterSetOrphaned,
-    &VirtualTrackParameterSetInvalid,
     &OperationalModeUnknown,
     &OperationalModeNotRecognized,
     &SoundfieldGroupSelectorDuplicate,

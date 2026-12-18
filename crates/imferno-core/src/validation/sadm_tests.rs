@@ -228,7 +228,8 @@ fn parameter_set_without_track_id_is_invalid() {
     assert_eq!(
         codes(&issues),
         [
-            "ST2067-203:2023:6.3.4.1/VirtualTrackParameterSetInvalid",
+            "ST2067-203:2023:6.3.1/MGASADMVirtualTrackParameterSetElementMissing",
+            "ST2067-203:2023:6.3.1/MGASADMVirtualTrackParameterSetUnexpectedElement",
             "ST2067-203:2023:6.3.4.1/VirtualTrackParameterSetMissing",
         ],
         "{issues:#?}"
@@ -240,7 +241,8 @@ fn parameter_set_with_bare_uuid_is_invalid() {
     let bad = set("347920ac-14e3-4f53-9747-3e4443080724", TRACK_ID, MODE_A, "");
     let issues = validate(&with_sets(&bad));
     assert!(
-        codes(&issues).contains(&"ST2067-203:2023:6.3.4.1/VirtualTrackParameterSetInvalid".into()),
+        codes(&issues)
+            .contains(&"ST2067-203:2023:6.3.1/MGASADMVirtualTrackParameterSetValueInvalid".into()),
         "{issues:#?}"
     );
 }
@@ -384,7 +386,9 @@ fn selector_without_link_id_is_invalid() {
         &selector(RESOURCE_ID, &[]),
     )));
     assert!(
-        codes(&issues).contains(&"ST2067-203:2023:6.3.4.1/VirtualTrackParameterSetInvalid".into()),
+        codes(&issues).contains(
+            &"ST2067-203:2023:6.3.1/MGASADMSoundfieldGroupSelectorTypeElementMissing".into()
+        ),
         "{issues:#?}"
     );
 }
@@ -507,12 +511,26 @@ fn adm_parameter_set_does_not_satisfy_sadm() {
 
 // ── §6.3.2 Resources of type TrackFileResourceType ───────────────────────────
 
+/// The S-ADM Resource of the compliant CPL, declared as `ty` instead of
+/// TrackFileResourceType.
+fn sadm_resource_as(xml: &str, ty: &str) -> String {
+    let at = xml
+        .find("MGASADMSignalSequence")
+        .expect("an S-ADM sequence");
+    let (head, tail) = xml.split_at(at);
+    format!(
+        "{head}{}",
+        tail.replacen(
+            "xsi:type=\"TrackFileResourceType\"",
+            &format!("xsi:type=\"{ty}\""),
+            1
+        )
+    )
+}
+
 #[test]
-fn resource_without_track_file_id_is_reported() {
-    let issues = validate(&edit(
-        "<TrackFileId>urn:uuid:7f8c0ad3-1b06-4f6b-be23-cc7ae3fca304</TrackFileId>",
-        "",
-    ));
+fn resource_of_another_type_is_reported() {
+    let issues = validate(&sadm_resource_as(COMPLIANT, "MarkerResourceType"));
     assert!(
         codes(&issues).contains(&"ST2067-203:2023:6.3.2/SequenceResourceNotTrackFile".into()),
         "{issues:#?}"
@@ -520,14 +538,31 @@ fn resource_without_track_file_id_is_reported() {
 }
 
 #[test]
-fn adm_resource_without_source_encoding_is_reported() {
-    let issues = validate(&as_adm(&edit(
-        "<SourceEncoding>urn:uuid:27487f12-11ac-48a6-b415-8a4322456bc6</SourceEncoding>",
-        "",
-    )));
+fn adm_resource_of_another_type_is_reported() {
+    let issues = validate(&as_adm(&sadm_resource_as(COMPLIANT, "MarkerResourceType")));
     assert!(
         codes(&issues).contains(&"ST2067-204:2026-05:6.3.2/SequenceResourceNotTrackFile".into()),
         "{issues:#?}"
+    );
+}
+
+/// A Resource declared TrackFileResourceType without its TrackFileId breaks
+/// the CPL schema; §6.3.2 is not reported for it as well.
+#[test]
+fn resource_without_track_file_id_is_a_schema_error() {
+    let issues = validate(&edit(
+        "<TrackFileId>urn:uuid:7f8c0ad3-1b06-4f6b-be23-cc7ae3fca304</TrackFileId>",
+        "",
+    ));
+    let all: Vec<&str> = issues.iter().map(|i| i.code.as_str()).collect();
+    assert!(
+        all.contains(&"ST2067-3:2020:5.1/TrackFileResourceTypeElementMissing")
+            || all.contains(&"ST2067-3:2016:5.1/TrackFileResourceTypeElementMissing"),
+        "{all:#?}"
+    );
+    assert!(
+        !all.contains(&"ST2067-203:2023:6.3.2/SequenceResourceNotTrackFile"),
+        "{all:#?}"
     );
 }
 
@@ -540,7 +575,7 @@ fn bad_id_with_a_good_track_id_is_only_invalid() {
     let issues = validate(&with_sets(&bad));
     assert_eq!(
         codes(&issues),
-        ["ST2067-203:2023:6.3.4.1/VirtualTrackParameterSetInvalid"],
+        ["ST2067-203:2023:6.3.1/MGASADMVirtualTrackParameterSetValueInvalid"],
         "{issues:#?}"
     );
 }
@@ -556,7 +591,7 @@ fn bad_link_id_with_a_good_track_id_is_only_invalid() {
     let issues = validate(&with_sets(&bad));
     assert_eq!(
         codes(&issues),
-        ["ST2067-203:2023:6.3.4.1/VirtualTrackParameterSetInvalid"],
+        ["ST2067-203:2023:6.3.1/MGASADMSoundfieldGroupSelectorTypeValueInvalid"],
         "{issues:#?}"
     );
 }
@@ -568,8 +603,8 @@ fn invalid_second_set_for_a_virtual_track_is_a_duplicate() {
     assert_eq!(
         codes(&issues),
         [
+            "ST2067-203:2023:6.3.1/MGASADMVirtualTrackParameterSetValueInvalid",
             "ST2067-203:2023:6.3.4.1/VirtualTrackParameterSetDuplicate",
-            "ST2067-203:2023:6.3.4.1/VirtualTrackParameterSetInvalid",
         ],
         "{issues:#?}"
     );
@@ -701,7 +736,7 @@ fn adm_parameter_set_and_selector_rules_are_reported() {
             with_sets(&format!("{PARAMETER_SET}{}", set(id, TRACK_ID, MODE_A, ""))),
         ),
         (
-            "ST2067-204/VirtualTrackParameterSetInvalid",
+            "ST2067-204/ADMAudioVirtualTrackParameterSetValueInvalid",
             with_sets(&set(&id[9..], TRACK_ID, MODE_A, "")),
         ),
         (

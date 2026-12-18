@@ -74,7 +74,10 @@ use crate::diagnostics::{Location, Rule, ValidationIssue};
 // resolve them via the old workspace-relative `include_str!` paths.
 // ─────────────────────────────────────────────────────────────────────────────
 
-const IMF_CPL_2013_XSD: &str = include_str!("../../specs/imf-cpl.xsd");
+// Every file is the document element SMPTE publishes with its standard
+// (pub.smpte.org), unmodified; `specs/README.md` gives the source and
+// SHA-256 of each.
+const IMF_CPL_2013_XSD: &str = include_str!("../../specs/st2067-3a-2013.xsd");
 // st2067-3a-2020.xsd is identical to st2067-3a-2016.xsd apart from the header
 // text and keeps the 2016 namespace; a CPL resolved as ST 2067-3:2020 is
 // validated against (and labelled with) the 2020 file.
@@ -85,24 +88,41 @@ const IMF_CPL_2020_XSD: &str = include_str!("../../specs/st2067-3a-2020.xsd");
 const IMF_CC_2013_XSD: &str = include_str!("../../specs/imf-core-constraints-20130620.xsd");
 const IMF_CC_2016_XSD: &str = include_str!("../../specs/st2067-2a-2016.xsd");
 const IMF_CC_2020_XSD: &str = include_str!("../../specs/st2067-2a-2020.xsd");
-// ST 2067-21:2016 MaxCLL / MaxFALL; the 2020, 2023 and 2026 editions declare
-// the same elements in the same (2016) namespace.
+// ST 2067-21:2016 MaxCLL / MaxFALL. The elements of the 2020 edition
+// (st2067-21a-2020.xsd) and of the 2023 edition (st2067-21a-2023.xsd, also
+// the element of the 2026 edition) declare the same in the same (2016)
+// namespace; `tests/xsd_editions.rs` holds them to that. A finding is moved
+// to the App #2E edition the CPL is validated against
+// (`crate::xsd::in_edition`).
 const IMF_APP2E_XSD: &str = include_str!("../../specs/st2067-21a-2016.xsd");
+// Plug-in sequence schemas: ST 2067-202:2023 (ISXD), ST 2067-203:2023
+// (MGA S-ADM) and ST 2067-204:2026-05 (ADM). Each declares its virtual track
+// sequence as `cpl:SequenceType` of the 2016 CPL namespace.
+const ISXD_2023_XSD: &str = include_str!("../../specs/st2067-202a-2023.xsd");
+const SADM_2023_XSD: &str = include_str!("../../specs/st2067-203a-2023.xsd");
+const ADM_2026_XSD: &str = include_str!("../../specs/st2067-204a-2026-05.xsd");
 const IMF_OPL_2014_XSD: &str = include_str!("../../specs/st2067-100a-2014.xsd");
 const IMF_SCM_2018_XSD: &str = include_str!("../../specs/st2067-9a-2018.xsd");
+// ST 429-8:2007 publishes no document element; see specs/README.md for
+// where this file comes from.
 const DCI_PKL_2007_XSD: &str = include_str!("../../specs/SMPTE-429-8-PKL-2007.xsd");
-// ST 429-9:2014 §11, transcribed from the standard (SMPTE-RA publishes no
-// file). One schema declares both the AssetMap and the VolumeIndex root.
+// ST 429-9:2014 §11, transcribed from the standard (SMPTE publishes no
+// document element for it). One schema declares both the AssetMap and the
+// VolumeIndex root.
 const ASSETMAP_2014_XSD: &str = include_str!("../../specs/st429-9-2014.xsd");
-// st2067-2b-2020.xsd targets the same namespace as st2067-2b-2016.xsd
-// (the 2020 publication reuses the 2016 PKL schema body modulo header
-// text), so a single vendored copy covers both editions.
+// ST 2067-2:2016 Annex K. ST 2067-2:2020 Annex J publishes its own element
+// (st2067-2b-2020.xsd), which declares the same in the same namespace except
+// for a line break inside the UUID pattern of `Id` (a defect: no UUID
+// matches it). `tests/xsd_editions.rs` holds the two to that; a finding is
+// moved to the package's edition (`crate::xsd::in_edition`).
 const IMF_PKL_2016_XSD: &str = include_str!("../../specs/st2067-2b-2016.xsd");
-// The dcml stub is no longer baked into the binary — `dcml_specs_dir()`
-// was the only consumer and it's been removed in v3.0.0 in favour of
-// The dcml types are inlined into each primary schema at validation time
-// (`inline_dcml_types`) rather than loaded from `specs/dcml-types-stub.xsd`,
-// so the in-memory path needs no filesystem and works on wasm32.
+// ST 433:2008 Amendment 1:2011, the dcml types every IMF schema imports.
+// The amendment gives the namespace the IMF schemas import (with the
+// trailing slash); the 2008 element has it without. Its UUIDType,
+// UserTextType and RationalType are inlined into each primary schema at
+// validation time (`inline_dcml_types`), so the in-memory path needs no
+// filesystem and works on wasm32.
+const DCML_XSD: &str = include_str!("../../specs/st433b-2008-am1-2011.xsd");
 
 /// Run the runtime-XSD validator against a parsed `CompositionPlaylist`.
 ///
@@ -197,7 +217,8 @@ const CPL_2013_FOREIGN: &[compose::Foreign] = &[
 ];
 
 /// Lax-wildcard namespaces of a 2067-3:2016 CPL (ST 2067-2:2016 and :2020
-/// both build on it) with a vendored schema.
+/// both build on it) with a vendored schema: the Core Constraints, App #2E
+/// and the plug-in sequences of ST 2067-202, 203 and 204.
 const CPL_2016_FOREIGN: &[compose::Foreign] = &[
     compose::Foreign {
         ns: "http://www.smpte-ra.org/schemas/2067-2/2016",
@@ -212,6 +233,24 @@ const CPL_2016_FOREIGN: &[compose::Foreign] = &[
         source: Some(XsdSource::Cc2020),
     },
     APP2E_FOREIGN,
+    compose::Foreign {
+        ns: "http://www.smpte-ra.org/ns/2067-202/2022",
+        xsd: ISXD_2023_XSD,
+        merge: true,
+        source: Some(XsdSource::Isxd2023),
+    },
+    compose::Foreign {
+        ns: "http://www.smpte-ra.org/ns/2067-203/2022",
+        xsd: SADM_2023_XSD,
+        merge: true,
+        source: Some(XsdSource::Sadm2023),
+    },
+    compose::Foreign {
+        ns: "http://www.smpte-ra.org/ns/2067-204/2022",
+        xsd: ADM_2026_XSD,
+        merge: true,
+        source: Some(XsdSource::Adm2026),
+    },
 ];
 
 const APP2E_FOREIGN: compose::Foreign = compose::Foreign {
@@ -326,17 +365,16 @@ pub fn validate_against_composite_schema_str(
     cpl_id: Option<crate::assetmap::ImfUuid>,
 ) -> Vec<ValidationIssue> {
     let schema = XsdSchema::Custom;
-    let injected = inject_dcml_schema_location(&inline_dcml_types(primary_xsd));
-    let schema_doc = match uppsala::parse(&injected) {
+    let inlined = inline_dcml_types(primary_xsd);
+    let schema_doc = match uppsala::parse(&inlined) {
         Ok(d) => d,
         Err(e) => return vec![parse_failure_issue("xsd-schema", e, cpl_id, schema)],
     };
     // uppsala's `from_schema_with_base_path` interprets `base_path` as a
     // *file* path and takes its parent to resolve `schemaLocation` URIs.
     // Since uppsala 0.12 that file must exist (it is canonicalised), so
-    // point at the dcml stub, which lives in `specs_dir` and is the
-    // import we resolve anyway.
-    let virtual_base = specs_dir.join(DCML_STUB_FILE);
+    // point at a file that lives in `specs_dir`.
+    let virtual_base = specs_dir.join(DCML_FILE);
     let validator =
         match uppsala::XsdValidator::from_schema_with_base_path(&schema_doc, Some(&virtual_base)) {
             Ok(v) => v,
@@ -715,11 +753,9 @@ fn configure(validator: &mut uppsala::XsdValidator) {
 /// which uppsala (and every other XSD validator) silently skips —
 /// elements typed against `dcml:UUIDType` etc. then aren't validated.
 ///
-/// This entry point injects `schemaLocation` hints for the imports we
-/// have vendored stubs for (currently: the dcml types stub at
-/// `specs/dcml-types-stub.xsd`), then calls uppsala's
-/// `XsdValidator::from_schema_with_base_path` so the imports resolve
-/// against `specs_dir`.
+/// This entry point inlines the dcml types (see `inline_dcml_types`) and
+/// calls uppsala's `XsdValidator::from_schema_with_base_path` so imports
+/// with a `schemaLocation` resolve against `specs_dir`.
 ///
 /// `primary_xsd_path` is read from disk to set the schema's base for
 /// import resolution.
@@ -739,14 +775,14 @@ pub fn validate_against_composite_schema(
             return vec![parse_failure_issue("primary-xsd", e, cpl_id, schema)];
         }
     };
-    let injected = inject_dcml_schema_location(&inline_dcml_types(&primary_xsd));
-    let schema_doc = match uppsala::parse(&injected) {
+    let inlined = inline_dcml_types(&primary_xsd);
+    let schema_doc = match uppsala::parse(&inlined) {
         Ok(d) => d,
         Err(e) => return vec![parse_failure_issue("xsd-schema", e, cpl_id, schema)],
     };
     // See `validate_against_composite_schema_str` for why the base path
     // is a file inside `specs_dir` rather than the directory itself.
-    let virtual_base = specs_dir.join(DCML_STUB_FILE);
+    let virtual_base = specs_dir.join(DCML_FILE);
     let validator =
         match uppsala::XsdValidator::from_schema_with_base_path(&schema_doc, Some(&virtual_base)) {
             Ok(v) => v,
@@ -774,7 +810,7 @@ pub fn validate_against_composite_schema(
 /// doesn't need the parsed AST.
 ///
 /// `primary_xsd_path` should point at the CPL XSD that matches the
-/// instance's namespace (e.g. `specs/imf-cpl.xsd` for the 2013
+/// instance's namespace (e.g. `specs/st2067-3a-2013.xsd` for the 2013
 /// namespace). `specs_dir` is the base path used to resolve schema
 /// imports (typically the same `specs/` directory).
 pub fn validate_cpl_xml(
@@ -803,8 +839,37 @@ pub fn validate_cpl_xml(
     issues
 }
 
-/// File name of the vendored ST 433 dcml stub in `specs/`.
-const DCML_STUB_FILE: &str = "dcml-types-stub.xsd";
+/// File name of the vendored ST 433 dcml schema in `specs/`.
+const DCML_FILE: &str = "st433b-2008-am1-2011.xsd";
+
+/// The dcml types the IMF schemas use.
+const DCML_TYPES: [&str; 3] = ["UUIDType", "UserTextType", "RationalType"];
+
+/// The declarations of [`DCML_TYPES`] as they stand in the vendored ST 433
+/// schema, each renamed `ImfernoDcml<Type>`.
+fn dcml_definitions() -> &'static str {
+    static DEFINITIONS: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    DEFINITIONS.get_or_init(|| {
+        let doc = uppsala::parse(DCML_XSD).expect("the vendored dcml schema parses");
+        let root = doc.document_element().expect("the dcml schema has a root");
+        let mut out = String::from("\n");
+        for t in DCML_TYPES {
+            let decl = doc
+                .children_iter(root)
+                .find(|&n| doc.element(n).and_then(|e| e.get_attribute("name")) == Some(t))
+                .and_then(|n| doc.node_source(n))
+                .unwrap_or_else(|| panic!("the dcml schema declares {t}"));
+            out.push_str("  ");
+            out.push_str(&decl.replacen(
+                &format!("name=\"{t}\""),
+                &format!("name=\"ImfernoDcml{t}\""),
+                1,
+            ));
+            out.push('\n');
+        }
+        out
+    })
+}
 
 /// Inline the ST 433 dcml types into a primary schema so it validates
 /// without loading the dcml import from disk.
@@ -813,50 +878,25 @@ const DCML_STUB_FILE: &str = "dcml-types-stub.xsd";
 /// and reference `dcml:UUIDType`, `dcml:UserTextType` and
 /// `dcml:RationalType`. uppsala cannot resolve an import from memory, and
 /// since 0.12 an unresolved type reference is a hard "Type not found"
-/// error rather than lax validation. Reading the stub from disk is not an
-/// option on wasm32.
+/// error rather than lax validation. Reading the schema from disk is not
+/// an option on wasm32.
 ///
-/// This rewrites the schema text: the three types are appended as
-/// top-level definitions in the schema's own target namespace (bound to a
-/// private `imfdcml` prefix) and every `"dcml:<Type>"` reference is
-/// pointed at them. The definitions mirror `specs/dcml-types-stub.xsd`,
-/// so dcml-typed values are now checked against their facets (e.g. the
-/// `urn:uuid:` pattern) instead of skipped. Schemas without dcml
-/// references are returned unchanged.
+/// This rewrites the schema text: the three types, copied from the vendored
+/// ST 433 schema, are appended as top-level definitions in the schema's own
+/// target namespace (bound to a private `imfdcml` prefix) and every
+/// `"dcml:<Type>"` reference is pointed at them, so dcml-typed values are
+/// checked against their facets (e.g. the `urn:uuid:` pattern). Schemas
+/// without dcml references are returned unchanged.
 fn inline_dcml_types(xsd_src: &str) -> std::borrow::Cow<'_, str> {
     use std::borrow::Cow;
 
-    const TYPES: [&str; 3] = ["UUIDType", "UserTextType", "RationalType"];
-    const DEFINITIONS: &str = r#"
-  <xs:simpleType name="ImfernoDcmlUUIDType">
-    <xs:restriction base="xs:anyURI">
-      <xs:pattern value="urn:uuid:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"/>
-    </xs:restriction>
-  </xs:simpleType>
-  <xs:complexType name="ImfernoDcmlUserTextType">
-    <xs:simpleContent>
-      <xs:extension base="xs:string">
-        <xs:attribute name="language" type="xs:language" use="optional" default="en"/>
-      </xs:extension>
-    </xs:simpleContent>
-  </xs:complexType>
-  <xs:simpleType name="ImfernoDcmlRationalType">
-    <xs:restriction>
-      <xs:simpleType>
-        <xs:list itemType="xs:long"/>
-      </xs:simpleType>
-      <xs:length value="2"/>
-      <xs:pattern value="[-+]?[0-9]+ 0*[1-9][0-9]*"/>
-    </xs:restriction>
-  </xs:simpleType>
-"#;
-
-    if !TYPES
+    if !DCML_TYPES
         .iter()
         .any(|t| xsd_src.contains(&format!("\"dcml:{t}\"")))
     {
         return Cow::Borrowed(xsd_src);
     }
+    let definitions = dcml_definitions();
 
     // Locate the root <xs:schema ...> start tag and its targetNamespace.
     let Some(root_start) = xsd_src.find("<xs:schema") else {
@@ -880,56 +920,20 @@ fn inline_dcml_types(xsd_src: &str) -> std::borrow::Cow<'_, str> {
 
     // Root tag gets the private prefix; definitions go last because
     // xs:import must precede all other top-level declarations.
-    let mut out = String::with_capacity(xsd_src.len() + DEFINITIONS.len() + 64);
+    let mut out = String::with_capacity(xsd_src.len() + definitions.len() + 64);
     out.push_str(&xsd_src[..root_end]);
     out.push_str(&format!(" xmlns:imfdcml=\"{tns}\""));
     out.push_str(&xsd_src[root_end..close]);
-    out.push_str(DEFINITIONS);
+    out.push_str(definitions);
     out.push_str(&xsd_src[close..]);
 
-    for t in TYPES {
+    for t in DCML_TYPES {
         out = out.replace(
             &format!("\"dcml:{t}\""),
             &format!("\"imfdcml:ImfernoDcml{t}\""),
         );
     }
     Cow::Owned(out)
-}
-
-/// Inject `schemaLocation="dcml-types-stub.xsd"` into the `<xs:import>`
-/// for the ST 433 dcml namespace. Idempotent (no-op if a schemaLocation
-/// is already present).
-fn inject_dcml_schema_location(xsd_src: &str) -> String {
-    const DCML_NS: &str = "http://www.smpte-ra.org/schemas/433/2008/dcmlTypes/";
-
-    // Find the <xs:import …> element targeting the dcml namespace and
-    // append a schemaLocation attribute if one isn't already there.
-    // Handles both self-closing (/>) and open (>) tag terminators.
-    let needle = format!(r#"<xs:import namespace="{DCML_NS}""#);
-    let Some(start) = xsd_src.find(&needle) else {
-        return xsd_src.to_string();
-    };
-    let tail = &xsd_src[start + needle.len()..];
-    // Find the end of the start tag.
-    let Some(end_rel) = tail.find('>') else {
-        return xsd_src.to_string();
-    };
-    let tag_body = &tail[..end_rel]; // attributes between namespace="..." and >
-    if tag_body.contains("schemaLocation") {
-        return xsd_src.to_string(); // already has one
-    }
-    // Strip the trailing "/" if self-closing so we can reinsert it.
-    let (attr_body, terminator) = if tag_body.trim_end().ends_with('/') {
-        let trimmed = tag_body.trim_end();
-        (&trimmed[..trimmed.len() - 1], "/>")
-    } else {
-        (tag_body, ">")
-    };
-    let before_tag_end = &xsd_src[..start + needle.len()];
-    let after_tag = &tail[end_rel + 1..];
-    format!(
-        r#"{before_tag_end}{attr_body} schemaLocation="{DCML_STUB_FILE}"{terminator}{after_tag}"#
-    )
 }
 
 /// Map a single uppsala diagnostic to a catalogue `ValidationIssue`.
@@ -971,7 +975,25 @@ fn translate_in(
     // the location; the rule stays one of the catalogue's XSD rules. It is
     // only available with the patched uppsala fork (feature
     // `uppsala-patched`); upstream uppsala lacks the field.
-    if let Some(path) = element_path(&err) {
+    // With the document at hand, the whole path of the element at the
+    // error's position (an island's errors carry positions in the whole
+    // document), so the path names one element.
+    // A missing element is reported at its parent, with its own name: the
+    // path goes on to it.
+    let full = match (instance, err.line, err.column) {
+        (Some(i), Some(line), Some(column)) => {
+            i.path_at(line, column).map(|p| match element_path(&err) {
+                Some(name)
+                    if p.rsplit('/').next().map(|s| s.split('[').next()) != Some(Some(&name)) =>
+                {
+                    format!("{p}/{name}")
+                }
+                _ => p,
+            })
+        }
+        _ => None,
+    };
+    if let Some(path) = full.or_else(|| element_path(&err)) {
         loc = loc.with_path(path);
     }
     if let Some(line) = err.line {

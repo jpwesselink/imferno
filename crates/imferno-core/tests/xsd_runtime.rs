@@ -55,7 +55,7 @@ fn list_fixtures(dir: &Path, prefix: &str) -> Vec<PathBuf> {
 /// inlined dcml types (see `xsd::inline_dcml_types`).
 #[test]
 fn real_fixtures_validate_as_xsd_clean() {
-    let schema_xml = read_xsd("imf-cpl.xsd");
+    let schema_xml = read_xsd("st2067-3a-2013.xsd");
     let fixture_dir = repo_root().join("test-data/Application2Extended");
     let fixtures = list_fixtures(&fixture_dir, "CPL_");
     assert!(!fixtures.is_empty(), "no CPL fixtures found");
@@ -77,7 +77,7 @@ fn real_fixtures_validate_as_xsd_clean() {
 /// classification logic against the production path.
 #[test]
 fn synthetic_broken_cpls_fire_expected_codes() {
-    let schema_xml = read_xsd("imf-cpl.xsd");
+    let schema_xml = read_xsd("st2067-3a-2013.xsd");
 
     let missing_issue_date = r#"<CompositionPlaylist xmlns="http://www.smpte-ra.org/schemas/2067-3/2013">
         <Id>urn:uuid:00000000-0000-0000-0000-000000000001</Id>
@@ -151,7 +151,7 @@ fn synthetic_broken_cpls_fire_expected_codes() {
 /// gap noted in `specs/comparisons/imf-cpl.md` for real CPLs.
 #[test]
 fn composite_schema_validates_real_fixture_with_dcml_types_bound() {
-    let primary = specs_dir().join("imf-cpl.xsd");
+    let primary = specs_dir().join("st2067-3a-2013.xsd");
     let specs = specs_dir();
     let fixture = repo_root()
         .join("test-data/Application2Extended/CPL_0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca85.xml");
@@ -173,7 +173,7 @@ fn composite_schema_validates_real_fixture_with_dcml_types_bound() {
 /// of import-resolution state).
 #[test]
 fn composite_schema_still_catches_builtin_type_violations() {
-    let primary = specs_dir().join("imf-cpl.xsd");
+    let primary = specs_dir().join("st2067-3a-2013.xsd");
     let specs = specs_dir();
     let bad_date = r#"<CompositionPlaylist xmlns="http://www.smpte-ra.org/schemas/2067-3/2013">
         <Id>urn:uuid:00000000-0000-0000-0000-000000000001</Id>
@@ -198,7 +198,7 @@ fn composite_schema_still_catches_builtin_type_violations() {
 /// built-in types do.
 #[test]
 fn composite_schema_catches_dcml_typed_violations() {
-    let primary = specs_dir().join("imf-cpl.xsd");
+    let primary = specs_dir().join("st2067-3a-2013.xsd");
     let specs = specs_dir();
     let bad_uuid = r#"<CompositionPlaylist xmlns="http://www.smpte-ra.org/schemas/2067-3/2013">
         <Id>not-a-uuid</Id>
@@ -223,7 +223,7 @@ fn composite_schema_catches_dcml_typed_violations() {
 /// enforces dcml facets too, without touching the filesystem.
 #[test]
 fn in_memory_schema_catches_dcml_typed_violations() {
-    let schema_xml = read_xsd("imf-cpl.xsd");
+    let schema_xml = read_xsd("st2067-3a-2013.xsd");
     let bad_uuid = r#"<CompositionPlaylist xmlns="http://www.smpte-ra.org/schemas/2067-3/2013">
         <Id>not-a-uuid</Id>
         <IssueDate>2025-01-01T00:00:00Z</IssueDate>
@@ -248,7 +248,7 @@ fn in_memory_schema_catches_dcml_typed_violations() {
 /// issues (or only known prose-only ones).
 #[test]
 fn validate_cpl_xml_runs_both_layers_clean_fixture() {
-    let primary = specs_dir().join("imf-cpl.xsd");
+    let primary = specs_dir().join("st2067-3a-2013.xsd");
     let specs = specs_dir();
     let fixture = repo_root()
         .join("test-data/Application2Extended/CPL_0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca85.xml");
@@ -272,7 +272,7 @@ fn validate_cpl_xml_runs_both_layers_clean_fixture() {
 /// concatenated list — XSD findings first, semantic after.
 #[test]
 fn validate_cpl_xml_chains_xsd_then_semantic() {
-    let primary = specs_dir().join("imf-cpl.xsd");
+    let primary = specs_dir().join("st2067-3a-2013.xsd");
     let specs = specs_dir();
     let bad_xml = r#"<CompositionPlaylist xmlns="http://www.smpte-ra.org/schemas/2067-3/2013">
         <Id>urn:uuid:00000000-0000-0000-0000-000000000001</Id>
@@ -340,7 +340,7 @@ fn parse_then_validate_runs_xsd_prepass_via_source_xml() {
 /// violation without re-running validation.
 #[test]
 fn diagnostic_messages_include_position_when_available() {
-    let schema_xml = read_xsd("imf-cpl.xsd");
+    let schema_xml = read_xsd("st2067-3a-2013.xsd");
     let bad_date = r#"<CompositionPlaylist xmlns="http://www.smpte-ra.org/schemas/2067-3/2013">
         <Id>urn:uuid:00000000-0000-0000-0000-000000000001</Id>
         <IssueDate>not-a-date</IssueDate>
@@ -368,7 +368,7 @@ fn diagnostic_messages_include_position_when_available() {
 /// (the chrono -> jiff swap left this path untouched: it is uppsala's).
 #[test]
 fn issue_date_xs_datetime_forms_are_pinned() {
-    let schema_xml = read_xsd("imf-cpl.xsd");
+    let schema_xml = read_xsd("st2067-3a-2013.xsd");
     let cpl = |date: &str| {
         format!(
             r#"<CompositionPlaylist xmlns="http://www.smpte-ra.org/schemas/2067-3/2013">

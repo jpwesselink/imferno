@@ -764,6 +764,44 @@ fn validate_ancillary_resource_types(
     }
 }
 
+/// The Resources of the `ns` / `name` sequences of `cpl` whose `xsi:type`
+/// is a type of the CPL namespace other than TrackFileResourceType: the
+/// sequence's Id text, the Resource's position (from 1), its type and its
+/// location. A type of another namespace may derive from
+/// TrackFileResourceType and is not listed. Empty without the source XML or
+/// when it cannot be read.
+pub(super) fn resources_not_track_file(
+    cpl: &CompositionPlaylist,
+    ns: &str,
+    name: &str,
+) -> Vec<(String, usize, String, Location)> {
+    let Some(seqs) = cpl.source_xml.as_deref().and_then(raw_sequences) else {
+        return Vec::new();
+    };
+    let cpl_ns = cpl.namespace.to_string();
+    let mut out = Vec::new();
+    for seq in seqs
+        .iter()
+        .filter(|s| s.name == name && s.namespace.as_deref() == Some(ns))
+    {
+        for (idx, r) in seq.resources.iter().enumerate() {
+            let Some((type_ns, local)) = &r.xsi_type else {
+                continue;
+            };
+            if *type_ns == cpl_ns && local != "TrackFileResourceType" {
+                let seq_id = seq.fields.get("Id").map_or("", |v| v.trim()).to_string();
+                out.push((
+                    seq_id,
+                    idx + 1,
+                    local.clone(),
+                    resource_location(cpl, seq, r, idx),
+                ));
+            }
+        }
+    }
+    out
+}
+
 /// §6.3.3: the Resources of a timed text Virtual Track are of
 /// TrackFileResourceType. A type of the CPL namespace other than
 /// TrackFileResourceType is reported; a type of another namespace may

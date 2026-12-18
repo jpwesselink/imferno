@@ -229,6 +229,22 @@ const NAMED_RULES: &[&str] = &[
     "ST429-9/VolumeIndexTypeUnexpectedElement",
     "ST429-9/VolumeIndexTypeValueInvalid",
     "ST429-9/VolumeIndexTypeUnexpectedAttribute",
+    "ST2067-203/MGASADMVirtualTrackParameterSetElementMissing",
+    "ST2067-203/MGASADMVirtualTrackParameterSetUnexpectedElement",
+    "ST2067-203/MGASADMVirtualTrackParameterSetValueInvalid",
+    "ST2067-203/MGASADMVirtualTrackParameterSetUnexpectedAttribute",
+    "ST2067-203/MGASADMSoundfieldGroupSelectorTypeElementMissing",
+    "ST2067-203/MGASADMSoundfieldGroupSelectorTypeUnexpectedElement",
+    "ST2067-203/MGASADMSoundfieldGroupSelectorTypeValueInvalid",
+    "ST2067-203/MGASADMSoundfieldGroupSelectorTypeUnexpectedAttribute",
+    "ST2067-204/ADMAudioVirtualTrackParameterSetElementMissing",
+    "ST2067-204/ADMAudioVirtualTrackParameterSetUnexpectedElement",
+    "ST2067-204/ADMAudioVirtualTrackParameterSetValueInvalid",
+    "ST2067-204/ADMAudioVirtualTrackParameterSetUnexpectedAttribute",
+    "ST2067-204/ADMSoundfieldGroupSelectorTypeElementMissing",
+    "ST2067-204/ADMSoundfieldGroupSelectorTypeUnexpectedElement",
+    "ST2067-204/ADMSoundfieldGroupSelectorTypeValueInvalid",
+    "ST2067-204/ADMSoundfieldGroupSelectorTypeUnexpectedAttribute",
 ];
 // END GENERATED
 
@@ -553,12 +569,14 @@ fn validate(source: &Source, root: &str, xml: &str) -> Vec<ValidationIssue> {
             None,
             Some(St2067_3Edition::V2013),
         ),
-        "Cpl2016" | "Cc2016" | "App2e2016" => xsd::validate_cpl_text_as(
-            xml,
-            &CplNamespace::Smpte2067_3_2016,
-            None,
-            Some(St2067_3Edition::V2016),
-        ),
+        "Cpl2016" | "Cc2016" | "App2e2016" | "Isxd2023" | "Sadm2023" | "Adm2026" => {
+            xsd::validate_cpl_text_as(
+                xml,
+                &CplNamespace::Smpte2067_3_2016,
+                None,
+                Some(St2067_3Edition::V2016),
+            )
+        }
         "Cpl2020" | "Cc2020" => xsd::validate_cpl_text_as(
             xml,
             &CplNamespace::Smpte2067_3_2016,
@@ -578,8 +596,8 @@ fn validate(source: &Source, root: &str, xml: &str) -> Vec<ValidationIssue> {
 /// The CPL schema a source's elements sit in, for the island sources.
 fn host_file(source: &Source) -> Option<&'static str> {
     match source.id {
-        "Cc2013" => Some("imf-cpl.xsd"),
-        "Cc2016" | "App2e2016" => Some("st2067-3a-2016.xsd"),
+        "Cc2013" => Some("st2067-3a-2013.xsd"),
+        "Cc2016" | "App2e2016" | "Isxd2023" | "Sadm2023" | "Adm2026" => Some("st2067-3a-2016.xsd"),
         "Cc2020" => Some("st2067-3a-2020.xsd"),
         _ => None,
     }
@@ -608,7 +626,7 @@ fn fire_all() -> (BTreeSet<String>, BTreeSet<String>, Vec<String>) {
         let set = Set::load(&root_dir, source);
         let host_set = host_file(source).map(|f| Set {
             own: xsd_model::load(&root_dir, f),
-            imports: vec![xsd_model::load(&root_dir, "dcml-types-stub.xsd")],
+            imports: vec![xsd_model::load(&root_dir, "st433b-2008-am1-2011.xsd")],
         });
         let (host, island) = match &host_set {
             Some(h) => (h, Some(&set)),
@@ -666,7 +684,7 @@ fn fire_all() -> (BTreeSet<String>, BTreeSet<String>, Vec<String>) {
                             // schema: the finding in that edition (the
                             // package and App #2E paths are tested in
                             // xsd_package.rs and xsd_runtime.rs).
-                            for (label, clause) in source.also {
+                            for (label, clause, _) in source.also {
                                 let want = format!("{}:{label}:{clause}/{name}", source.spec);
                                 match xsd::in_edition(i, label) {
                                     Some(m) if m.code == want => {

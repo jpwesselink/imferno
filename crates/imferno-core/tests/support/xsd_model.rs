@@ -22,6 +22,9 @@ pub const XS: &str = "http://www.w3.org/2001/XMLSchema";
 pub const XMLDSIG: &str = "http://www.w3.org/2000/09/xmldsig#";
 pub const DCML: &str = "http://www.smpte-ra.org/schemas/433/2008/dcmlTypes/";
 
+/// The dcml types the IMF schemas use (imferno inlines these).
+pub const DCML_TYPES: [&str; 3] = ["UUIDType", "UserTextType", "RationalType"];
+
 /// The vendored schema directory, relative to the workspace root.
 pub const SPECS_DIR: &str = "crates/imferno-core/specs";
 
@@ -409,6 +412,14 @@ pub fn parse(text: &str) -> Schema {
         simple: BTreeMap::new(),
     };
     for (child, kind) in r.children(root) {
+        // Of the ST 433 schema only the types the IMF schemas use.
+        if schema.tns == DCML
+            && !r
+                .attr(child, "name")
+                .is_some_and(|n| DCML_TYPES.contains(&n.as_str()))
+        {
+            continue;
+        }
         match kind.as_str() {
             "import" => {}
             "element" => match r.element(child) {
@@ -468,10 +479,12 @@ pub struct Source {
     pub document: &'static str,
     /// What the schema is called in a rule description.
     pub schema: &'static str,
-    /// Later editions of the same standard that prescribe the same schema
-    /// (same namespace, same declarations), with the clause that does so
-    /// in each: `(edition label, clause)`. The rules get a row for each.
-    pub also: &'static [(&'static str, &'static str)],
+    /// Later editions of the same standard whose own schema element
+    /// declares the same as `file` (same namespace, same declarations), with
+    /// the clause that makes the document conform to it and the vendored
+    /// file of that element: `(edition label, clause, file)`. The rules get
+    /// a row for each; `tests/xsd_editions.rs` holds each file to `file`.
+    pub also: &'static [(&'static str, &'static str, &'static str)],
 }
 
 const ST2067_3: &str = "crate::catalogue::st2067_3::St2067_3Edition";
@@ -481,8 +494,8 @@ const ST2067_2: &str = "crate::catalogue::st2067_2::St2067_2Edition";
 pub const SOURCES: &[Source] = &[
     Source {
         id: "Cpl2013",
-        file: "imf-cpl.xsd",
-        imports: &["dcml-types-stub.xsd"],
+        file: "st2067-3a-2013.xsd",
+        imports: &["st433b-2008-am1-2011.xsd"],
         spec: "ST2067-3",
         edition_type: ST2067_3,
         edition: "V2013",
@@ -495,7 +508,7 @@ pub const SOURCES: &[Source] = &[
     Source {
         id: "Cpl2016",
         file: "st2067-3a-2016.xsd",
-        imports: &["dcml-types-stub.xsd"],
+        imports: &["st433b-2008-am1-2011.xsd"],
         spec: "ST2067-3",
         edition_type: ST2067_3,
         edition: "V2016",
@@ -508,7 +521,7 @@ pub const SOURCES: &[Source] = &[
     Source {
         id: "Cpl2020",
         file: "st2067-3a-2020.xsd",
-        imports: &["dcml-types-stub.xsd"],
+        imports: &["st433b-2008-am1-2011.xsd"],
         spec: "ST2067-3",
         edition_type: ST2067_3,
         edition: "V2020",
@@ -521,7 +534,7 @@ pub const SOURCES: &[Source] = &[
     Source {
         id: "Cc2013",
         file: "imf-core-constraints-20130620.xsd",
-        imports: &["imf-cpl.xsd", "dcml-types-stub.xsd"],
+        imports: &["st2067-3a-2013.xsd", "st433b-2008-am1-2011.xsd"],
         spec: "ST2067-2",
         edition_type: ST2067_2,
         edition: "V2013",
@@ -534,7 +547,7 @@ pub const SOURCES: &[Source] = &[
     Source {
         id: "Cc2016",
         file: "st2067-2a-2016.xsd",
-        imports: &["st2067-3a-2016.xsd", "dcml-types-stub.xsd"],
+        imports: &["st2067-3a-2016.xsd", "st433b-2008-am1-2011.xsd"],
         spec: "ST2067-2",
         edition_type: ST2067_2,
         edition: "V2016",
@@ -547,7 +560,7 @@ pub const SOURCES: &[Source] = &[
     Source {
         id: "Cc2020",
         file: "st2067-2a-2020.xsd",
-        imports: &["st2067-3a-2020.xsd", "dcml-types-stub.xsd"],
+        imports: &["st2067-3a-2020.xsd", "st433b-2008-am1-2011.xsd"],
         spec: "ST2067-2",
         edition_type: ST2067_2,
         edition: "V2020",
@@ -568,7 +581,13 @@ pub const SOURCES: &[Source] = &[
         clause: "4.3",
         schema: "the Application #2E schema",
         document: "CPL",
-        also: &[("2020", "4.4"), ("2023", "4.4"), ("2026", "5.4")],
+        // ST 2067-21:2026 publishes the 2023 element (st2067-21a-2023.xsd)
+        // as its own.
+        also: &[
+            ("2020", "4.4", "st2067-21a-2020.xsd"),
+            ("2023", "4.4", "st2067-21a-2023.xsd"),
+            ("2026", "5.4", "st2067-21a-2023.xsd"),
+        ],
     },
     Source {
         id: "Pkl2016",
@@ -581,7 +600,7 @@ pub const SOURCES: &[Source] = &[
         clause: "K",
         schema: "the Packing List schema",
         document: "Packing List",
-        also: &[("2020", "J")],
+        also: &[("2020", "J", "st2067-2b-2020.xsd")],
     },
     Source {
         id: "DciPkl2007",
@@ -599,7 +618,7 @@ pub const SOURCES: &[Source] = &[
     Source {
         id: "Scm2018",
         file: "st2067-9a-2018.xsd",
-        imports: &["dcml-types-stub.xsd"],
+        imports: &["st433b-2008-am1-2011.xsd"],
         spec: "ST2067-9",
         edition_type: "crate::catalogue::st2067_9::St2067_9Edition",
         edition: "V2018",
@@ -612,7 +631,7 @@ pub const SOURCES: &[Source] = &[
     Source {
         id: "Opl2014",
         file: "st2067-100a-2014.xsd",
-        imports: &["dcml-types-stub.xsd"],
+        imports: &["st433b-2008-am1-2011.xsd"],
         spec: "ST2067-100",
         edition_type: "crate::catalogue::st2067_100::St2067_100Edition",
         edition: "V2014",
@@ -633,6 +652,45 @@ pub const SOURCES: &[Source] = &[
         clause: "11",
         schema: "the Asset Map schema",
         document: "Asset Map",
+        also: &[],
+    },
+    Source {
+        id: "Isxd2023",
+        file: "st2067-202a-2023.xsd",
+        imports: &["st2067-3a-2016.xsd", "st433b-2008-am1-2011.xsd"],
+        spec: "ST2067-202",
+        edition_type: "crate::catalogue::st2067_202::St2067_202Edition",
+        edition: "V2023",
+        label: "2023",
+        clause: "6",
+        schema: "the ISXD schema",
+        document: "CPL",
+        also: &[],
+    },
+    Source {
+        id: "Sadm2023",
+        file: "st2067-203a-2023.xsd",
+        imports: &["st2067-3a-2016.xsd", "st433b-2008-am1-2011.xsd"],
+        spec: "ST2067-203",
+        edition_type: "crate::catalogue::st2067_203::St2067_203Edition",
+        edition: "V2023",
+        label: "2023",
+        clause: "6.3.1",
+        schema: "the MGA S-ADM schema",
+        document: "CPL",
+        also: &[],
+    },
+    Source {
+        id: "Adm2026",
+        file: "st2067-204a-2026-05.xsd",
+        imports: &["st2067-3a-2016.xsd", "st433b-2008-am1-2011.xsd"],
+        spec: "ST2067-204",
+        edition_type: "crate::catalogue::st2067_204::St2067_204Edition",
+        edition: "V2026_05",
+        label: "2026-05",
+        clause: "6.3.1",
+        schema: "the ADM Audio schema",
+        document: "CPL",
         also: &[],
     },
 ];

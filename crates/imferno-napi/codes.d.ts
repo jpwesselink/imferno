@@ -980,7 +980,6 @@ export declare const codes: {
     readonly VirtualTrackParameterSetDuplicate: "ST2067-203/VirtualTrackParameterSetDuplicate";
     readonly VirtualTrackParameterSetIdDuplicate: "ST2067-203/VirtualTrackParameterSetIdDuplicate";
     readonly VirtualTrackParameterSetOrphaned: "ST2067-203/VirtualTrackParameterSetOrphaned";
-    readonly VirtualTrackParameterSetInvalid: "ST2067-203/VirtualTrackParameterSetInvalid";
     readonly OperationalModeUnknown: "ST2067-203/OperationalModeUnknown";
     readonly OperationalModeNotRecognized: "ST2067-203/OperationalModeNotRecognized";
     readonly SoundfieldGroupSelectorDuplicate: "ST2067-203/SoundfieldGroupSelectorDuplicate";
@@ -1013,6 +1012,14 @@ export declare const codes: {
     readonly AudioSampleRateNotHomogeneous: "ST2067-203/AudioSampleRateNotHomogeneous";
     readonly SoundfieldGroupLinkIdNotInTrackFile: "ST2067-203/SoundfieldGroupLinkIdNotInTrackFile";
     readonly OperationalModeALabelItems: "ST2067-203/OperationalModeALabelItems";
+    readonly MGASADMVirtualTrackParameterSetElementMissing: "ST2067-203/MGASADMVirtualTrackParameterSetElementMissing";
+    readonly MGASADMVirtualTrackParameterSetUnexpectedElement: "ST2067-203/MGASADMVirtualTrackParameterSetUnexpectedElement";
+    readonly MGASADMVirtualTrackParameterSetValueInvalid: "ST2067-203/MGASADMVirtualTrackParameterSetValueInvalid";
+    readonly MGASADMVirtualTrackParameterSetUnexpectedAttribute: "ST2067-203/MGASADMVirtualTrackParameterSetUnexpectedAttribute";
+    readonly MGASADMSoundfieldGroupSelectorTypeElementMissing: "ST2067-203/MGASADMSoundfieldGroupSelectorTypeElementMissing";
+    readonly MGASADMSoundfieldGroupSelectorTypeUnexpectedElement: "ST2067-203/MGASADMSoundfieldGroupSelectorTypeUnexpectedElement";
+    readonly MGASADMSoundfieldGroupSelectorTypeValueInvalid: "ST2067-203/MGASADMSoundfieldGroupSelectorTypeValueInvalid";
+    readonly MGASADMSoundfieldGroupSelectorTypeUnexpectedAttribute: "ST2067-203/MGASADMSoundfieldGroupSelectorTypeUnexpectedAttribute";
   };
   readonly ST2067_204: {
     readonly SequenceResourceNotTrackFile: "ST2067-204/SequenceResourceNotTrackFile";
@@ -1020,7 +1027,6 @@ export declare const codes: {
     readonly VirtualTrackParameterSetDuplicate: "ST2067-204/VirtualTrackParameterSetDuplicate";
     readonly VirtualTrackParameterSetIdDuplicate: "ST2067-204/VirtualTrackParameterSetIdDuplicate";
     readonly VirtualTrackParameterSetOrphaned: "ST2067-204/VirtualTrackParameterSetOrphaned";
-    readonly VirtualTrackParameterSetInvalid: "ST2067-204/VirtualTrackParameterSetInvalid";
     readonly OperationalModeUnknown: "ST2067-204/OperationalModeUnknown";
     readonly OperationalModeNotRecognized: "ST2067-204/OperationalModeNotRecognized";
     readonly SoundfieldGroupSelectorDuplicate: "ST2067-204/SoundfieldGroupSelectorDuplicate";
@@ -1032,6 +1038,14 @@ export declare const codes: {
     readonly ForbiddenMCASubDescriptor: "ST2067-204/ForbiddenMCASubDescriptor";
     readonly ResourceEditRateNotTrackFile: "ST2067-204/ResourceEditRateNotTrackFile";
     readonly AudioSampleRateNotHomogeneous: "ST2067-204/AudioSampleRateNotHomogeneous";
+    readonly ADMAudioVirtualTrackParameterSetElementMissing: "ST2067-204/ADMAudioVirtualTrackParameterSetElementMissing";
+    readonly ADMAudioVirtualTrackParameterSetUnexpectedElement: "ST2067-204/ADMAudioVirtualTrackParameterSetUnexpectedElement";
+    readonly ADMAudioVirtualTrackParameterSetValueInvalid: "ST2067-204/ADMAudioVirtualTrackParameterSetValueInvalid";
+    readonly ADMAudioVirtualTrackParameterSetUnexpectedAttribute: "ST2067-204/ADMAudioVirtualTrackParameterSetUnexpectedAttribute";
+    readonly ADMSoundfieldGroupSelectorTypeElementMissing: "ST2067-204/ADMSoundfieldGroupSelectorTypeElementMissing";
+    readonly ADMSoundfieldGroupSelectorTypeUnexpectedElement: "ST2067-204/ADMSoundfieldGroupSelectorTypeUnexpectedElement";
+    readonly ADMSoundfieldGroupSelectorTypeValueInvalid: "ST2067-204/ADMSoundfieldGroupSelectorTypeValueInvalid";
+    readonly ADMSoundfieldGroupSelectorTypeUnexpectedAttribute: "ST2067-204/ADMSoundfieldGroupSelectorTypeUnexpectedAttribute";
   };
   readonly ST2067_100: {
     readonly DuplicateAlias: "ST2067-100/DuplicateAlias";

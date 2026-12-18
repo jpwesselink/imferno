@@ -2,7 +2,7 @@
 //! Plug-in).
 
 use super::ReqStrength::{Shall, ShallNot, Should};
-use super::{c, na, nc, nm, part, sum, Entry, Uncounted};
+use super::{c, na, nc, nm, part, sum, x, Entry, Uncounted};
 use super::{DEF, READERS, SPECS};
 
 /// The ST 2131 SubDescriptors.
@@ -40,7 +40,17 @@ pub(crate) static ENTRIES: &[Entry] = &[
     // 6 Composition
     na(&["6.1"], Shall, "A Composition has zero or more ADM Audio Virtual Tracks", ANY_NUMBER),
     na(&["6.3.1"], Shall, "The schema conforms to XML Schema Part 1", SCHEMA_DOC),
-    part(&["6.3.1"], Shall, "The XML elements of this standard conform to its schema", "the structure of ADMAudioVirtualTrackParameterSet and its selectors is checked; imferno runs no XML Schema for this namespace", &["VirtualTrackParameterSetInvalid"]),
+    // The named schema rules (catalogue/xsd_named.rs).
+    x(&["6.3.1"], Shall, "The XML elements of this standard conform to its schema").checked_by(&[
+        "ADMAudioVirtualTrackParameterSetElementMissing",
+        "ADMAudioVirtualTrackParameterSetUnexpectedElement",
+        "ADMAudioVirtualTrackParameterSetValueInvalid",
+        "ADMAudioVirtualTrackParameterSetUnexpectedAttribute",
+        "ADMSoundfieldGroupSelectorTypeElementMissing",
+        "ADMSoundfieldGroupSelectorTypeUnexpectedElement",
+        "ADMSoundfieldGroupSelectorTypeValueInvalid",
+        "ADMSoundfieldGroupSelectorTypeUnexpectedAttribute",
+    ]),
     na(&["6.3.1"], Shall, "The prose takes precedence over the schema", DEF),
     na(&["6.3.1"], Shall, "The schema root element is as Table 3 gives it", SCHEMA_DOC),
     na(&["6.3.2"], Shall, "An ADM Audio Virtual Track consists of ADMAudioSequence elements", DEF),
@@ -49,20 +59,20 @@ pub(crate) static ENTRIES: &[Entry] = &[
     c(&["6.3.2"], Shall, "A Resource's EditRate equals the Edit Rate of the Essence Track of its Track File", &["ResourceEditRateNotTrackFile"]),
     c(&["6.3.3"], Shall, "Audio sampling rate and EditRate stay constant within a Virtual Track", &["EditRateNotHomogeneous", "AudioSampleRateNotHomogeneous"]),
     c(&["6.3.4.1"], Shall, "ExtensionProperties has exactly one ADMAudioVirtualTrackParameterSet per Virtual Track", &["VirtualTrackParameterSetMissing", "VirtualTrackParameterSetDuplicate"]),
-    c(&["6.3.4.1"], Shall, "ADMAudioVirtualTrackParameterSet is as Table 5 defines it", &["VirtualTrackParameterSetInvalid"]),
+    c(&["6.3.4.1"], Shall, "ADMAudioVirtualTrackParameterSet is as Table 5 defines it", &["ADMAudioVirtualTrackParameterSetElementMissing", "ADMAudioVirtualTrackParameterSetUnexpectedElement", "ADMAudioVirtualTrackParameterSetValueInvalid", "ADMAudioVirtualTrackParameterSetUnexpectedAttribute"]),
     sum(&["6.3.4.1"], Shall, "Its element values are as 6.3.4.2 to 6.3.4.6 say", &["6.3.4.2", "6.3.4.3", "6.3.4.4", "6.3.4.5"]),
     na(&["6.3.4.2"], Shall, "Id identifies the parameter set", DEF),
     c(&["6.3.4.2"], ShallNot, "No two parameter sets have the same Id", &["VirtualTrackParameterSetIdDuplicate"]),
     c(&["6.3.4.3"], Shall, "TrackId is that of the Virtual Track described", &["VirtualTrackParameterSetOrphaned"]),
     c(&["6.3.4.4"], Shall, "ADMOperationalMode is the URI of the Operational Mode of the Virtual Track", &["OperationalModeUnknown"]),
-    c(&["6.3.4.5"], Shall, "ADMSoundfieldGroupSelector is of ADMSoundfieldGroupSelectorType", &["VirtualTrackParameterSetInvalid"]),
+    c(&["6.3.4.5"], Shall, "ADMSoundfieldGroupSelector is of ADMSoundfieldGroupSelectorType", &["ADMSoundfieldGroupSelectorTypeElementMissing", "ADMSoundfieldGroupSelectorTypeUnexpectedElement", "ADMSoundfieldGroupSelectorTypeValueInvalid", "ADMSoundfieldGroupSelectorTypeUnexpectedAttribute"]),
     c(&["6.3.4.5"], Shall, "Zero or one selector per Resource of the Virtual Track", &["SoundfieldGroupSelectorDuplicate"]),
     c(&["6.3.4.5"], Shall, "A selector names its Resource with ResourceId", &["SoundfieldGroupSelectorResourceIdOrphaned"]),
     nc(&["6.3.4.5"], Shall, "Each ADMSoundfieldGroupLinkID is the MCALinkID of a label in the Resource's Track File", ST2131),
     c(&["6.3.4.5"], ShallNot, "No label is referenced twice in one selector", &["SoundfieldGroupLinkIdDuplicate"]),
     na(&["6.3.4.5"], Shall, "Without a selector all soundfield groups of the Resource are selected", DEF),
     na(&["6.3.4.5"], Shall, "With a selector only the referenced soundfield groups are selected", DEF),
-    c(&["6.3.5.1"], Shall, "ADMSoundfieldGroupSelectorType is as Table 6 defines it", &["VirtualTrackParameterSetInvalid"]),
+    c(&["6.3.5.1"], Shall, "ADMSoundfieldGroupSelectorType is as Table 6 defines it", &["ADMSoundfieldGroupSelectorTypeElementMissing", "ADMSoundfieldGroupSelectorTypeUnexpectedElement", "ADMSoundfieldGroupSelectorTypeValueInvalid", "ADMSoundfieldGroupSelectorTypeUnexpectedAttribute"]),
     sum(&["6.3.5.1"], Shall, "Its element values are as 6.3.5.2 and 6.3.5.3 say", &["6.3.5.2", "6.3.5.3"]),
     c(&["6.3.5.2"], Shall, "ResourceId is the Id of the Resource selected from", &["SoundfieldGroupSelectorResourceIdOrphaned"]),
     nc(&["6.3.5.3"], Shall, "Each ADMSoundfieldGroupLinkID is the MCALinkID of a label in that Resource's Track File", ST2131),

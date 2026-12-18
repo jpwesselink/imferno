@@ -13,7 +13,7 @@ use crate::diagnostics::{Category, Severity, ValidationIssue};
 /// A vendored schema, as the owner of the types it declares.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum XsdSource {
-    /// `imf-cpl.xsd`: ST 2067-3:2013 §5.1.
+    /// `st2067-3a-2013.xsd`: ST 2067-3:2013 §5.1.
     Cpl2013,
     /// `st2067-3a-2016.xsd`: ST 2067-3:2016 §5.1.
     Cpl2016,
@@ -37,6 +37,12 @@ pub enum XsdSource {
     Opl2014,
     /// `st429-9-2014.xsd`: ST 429-9:2014 §11.
     Am2014,
+    /// `st2067-202a-2023.xsd`: ST 2067-202:2023 §6.
+    Isxd2023,
+    /// `st2067-203a-2023.xsd`: ST 2067-203:2023 §6.3.1.
+    Sadm2023,
+    /// `st2067-204a-2026-05.xsd`: ST 2067-204:2026-05 §6.3.1.
+    Adm2026,
 }
 
 /// The kinds of schema error a type has a rule for.
@@ -2693,6 +2699,218 @@ pub mod st429_9 {
     ];
 }
 
+/// Schema rules of ST 2067-203.
+pub mod st2067_203 {
+    use super::*;
+    use crate::catalogue::st2067_203::St2067_203Edition as E;
+
+    /// A MGASADMVirtualTrackParameterSet element lacks a child element the MGA S-ADM schema requires.
+    pub static MGASADMVirtualTrackParameterSetElementMissing: Rule<E> = Rule {
+        name: "MGASADMVirtualTrackParameterSetElementMissing",
+        category: Category::Schema,
+        description: "A MGASADMVirtualTrackParameterSet element lacks a child element the MGA S-ADM schema requires.",
+        example: Some("<MGASADMVirtualTrackParameterSet>…</MGASADMVirtualTrackParameterSet>  <!-- without <Id> -->"),
+        editions: &[
+            row(E::V2023, "6.3.1", Severity::Error),
+        ],
+    };
+
+    /// A MGASADMVirtualTrackParameterSet element has a child element the MGA S-ADM schema does not allow there.
+    pub static MGASADMVirtualTrackParameterSetUnexpectedElement: Rule<E> = Rule {
+        name: "MGASADMVirtualTrackParameterSetUnexpectedElement",
+        category: Category::Schema,
+        description: "A MGASADMVirtualTrackParameterSet element has a child element the MGA S-ADM schema does not allow there.",
+        example: Some("<MGASADMVirtualTrackParameterSet><Unexpected/>…</MGASADMVirtualTrackParameterSet>"),
+        editions: &[
+            row(E::V2023, "6.3.1", Severity::Error),
+        ],
+    };
+
+    /// A MGASADMVirtualTrackParameterSet element has a value (a child element) that is not of the type the MGA S-ADM schema gives it.
+    pub static MGASADMVirtualTrackParameterSetValueInvalid: Rule<E> = Rule {
+        name: "MGASADMVirtualTrackParameterSetValueInvalid",
+        category: Category::Schema,
+        description: "A MGASADMVirtualTrackParameterSet element has a value (a child element) that is not of the type the MGA S-ADM schema gives it.",
+        example: Some("<MGASADMVirtualTrackParameterSet>…<Id>?!</Id>…</MGASADMVirtualTrackParameterSet>"),
+        editions: &[
+            row(E::V2023, "6.3.1", Severity::Error),
+        ],
+    };
+
+    /// A MGASADMVirtualTrackParameterSet element has an attribute the MGA S-ADM schema does not declare.
+    pub static MGASADMVirtualTrackParameterSetUnexpectedAttribute: Rule<E> = Rule {
+        name: "MGASADMVirtualTrackParameterSetUnexpectedAttribute",
+        category: Category::Schema,
+        description: "A MGASADMVirtualTrackParameterSet element has an attribute the MGA S-ADM schema does not declare.",
+        example: Some("<MGASADMVirtualTrackParameterSet unexpected=\"1\">…</MGASADMVirtualTrackParameterSet>"),
+        editions: &[
+            row(E::V2023, "6.3.1", Severity::Error),
+        ],
+    };
+
+    /// A MGASADMSoundfieldGroupSelector element (MGASADMSoundfieldGroupSelectorType) lacks a child element the MGA S-ADM schema requires.
+    pub static MGASADMSoundfieldGroupSelectorTypeElementMissing: Rule<E> = Rule {
+        name: "MGASADMSoundfieldGroupSelectorTypeElementMissing",
+        category: Category::Schema,
+        description: "A MGASADMSoundfieldGroupSelector element (MGASADMSoundfieldGroupSelectorType) lacks a child element the MGA S-ADM schema requires.",
+        example: Some("<MGASADMSoundfieldGroupSelector>…</MGASADMSoundfieldGroupSelector>  <!-- without <ResourceId> -->"),
+        editions: &[
+            row(E::V2023, "6.3.1", Severity::Error),
+        ],
+    };
+
+    /// A MGASADMSoundfieldGroupSelector element (MGASADMSoundfieldGroupSelectorType) has a child element the MGA S-ADM schema does not allow there.
+    pub static MGASADMSoundfieldGroupSelectorTypeUnexpectedElement: Rule<E> = Rule {
+        name: "MGASADMSoundfieldGroupSelectorTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "A MGASADMSoundfieldGroupSelector element (MGASADMSoundfieldGroupSelectorType) has a child element the MGA S-ADM schema does not allow there.",
+        example: Some("<MGASADMSoundfieldGroupSelector><Unexpected/>…</MGASADMSoundfieldGroupSelector>"),
+        editions: &[
+            row(E::V2023, "6.3.1", Severity::Error),
+        ],
+    };
+
+    /// A MGASADMSoundfieldGroupSelector element (MGASADMSoundfieldGroupSelectorType) has a value (a child element) that is not of the type the MGA S-ADM schema gives it.
+    pub static MGASADMSoundfieldGroupSelectorTypeValueInvalid: Rule<E> = Rule {
+        name: "MGASADMSoundfieldGroupSelectorTypeValueInvalid",
+        category: Category::Schema,
+        description: "A MGASADMSoundfieldGroupSelector element (MGASADMSoundfieldGroupSelectorType) has a value (a child element) that is not of the type the MGA S-ADM schema gives it.",
+        example: Some("<MGASADMSoundfieldGroupSelector>…<ResourceId>?!</ResourceId>…</MGASADMSoundfieldGroupSelector>"),
+        editions: &[
+            row(E::V2023, "6.3.1", Severity::Error),
+        ],
+    };
+
+    /// A MGASADMSoundfieldGroupSelector element (MGASADMSoundfieldGroupSelectorType) has an attribute the MGA S-ADM schema does not declare.
+    pub static MGASADMSoundfieldGroupSelectorTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "MGASADMSoundfieldGroupSelectorTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "A MGASADMSoundfieldGroupSelector element (MGASADMSoundfieldGroupSelectorType) has an attribute the MGA S-ADM schema does not declare.",
+        example: Some("<MGASADMSoundfieldGroupSelector unexpected=\"1\">…</MGASADMSoundfieldGroupSelector>"),
+        editions: &[
+            row(E::V2023, "6.3.1", Severity::Error),
+        ],
+    };
+
+    /// Every schema rule of this spec.
+    pub static ALL: &[&dyn AnyRule] = &[
+        &MGASADMVirtualTrackParameterSetElementMissing,
+        &MGASADMVirtualTrackParameterSetUnexpectedElement,
+        &MGASADMVirtualTrackParameterSetValueInvalid,
+        &MGASADMVirtualTrackParameterSetUnexpectedAttribute,
+        &MGASADMSoundfieldGroupSelectorTypeElementMissing,
+        &MGASADMSoundfieldGroupSelectorTypeUnexpectedElement,
+        &MGASADMSoundfieldGroupSelectorTypeValueInvalid,
+        &MGASADMSoundfieldGroupSelectorTypeUnexpectedAttribute,
+    ];
+}
+
+/// Schema rules of ST 2067-204.
+pub mod st2067_204 {
+    use super::*;
+    use crate::catalogue::st2067_204::St2067_204Edition as E;
+
+    /// An ADMAudioVirtualTrackParameterSet element lacks a child element the ADM Audio schema requires.
+    pub static ADMAudioVirtualTrackParameterSetElementMissing: Rule<E> = Rule {
+        name: "ADMAudioVirtualTrackParameterSetElementMissing",
+        category: Category::Schema,
+        description: "An ADMAudioVirtualTrackParameterSet element lacks a child element the ADM Audio schema requires.",
+        example: Some("<ADMAudioVirtualTrackParameterSet>…</ADMAudioVirtualTrackParameterSet>  <!-- without <Id> -->"),
+        editions: &[
+            row(E::V2026_05, "6.3.1", Severity::Error),
+        ],
+    };
+
+    /// An ADMAudioVirtualTrackParameterSet element has a child element the ADM Audio schema does not allow there.
+    pub static ADMAudioVirtualTrackParameterSetUnexpectedElement: Rule<E> = Rule {
+        name: "ADMAudioVirtualTrackParameterSetUnexpectedElement",
+        category: Category::Schema,
+        description: "An ADMAudioVirtualTrackParameterSet element has a child element the ADM Audio schema does not allow there.",
+        example: Some("<ADMAudioVirtualTrackParameterSet><Unexpected/>…</ADMAudioVirtualTrackParameterSet>"),
+        editions: &[
+            row(E::V2026_05, "6.3.1", Severity::Error),
+        ],
+    };
+
+    /// An ADMAudioVirtualTrackParameterSet element has a value (a child element) that is not of the type the ADM Audio schema gives it.
+    pub static ADMAudioVirtualTrackParameterSetValueInvalid: Rule<E> = Rule {
+        name: "ADMAudioVirtualTrackParameterSetValueInvalid",
+        category: Category::Schema,
+        description: "An ADMAudioVirtualTrackParameterSet element has a value (a child element) that is not of the type the ADM Audio schema gives it.",
+        example: Some("<ADMAudioVirtualTrackParameterSet>…<Id>?!</Id>…</ADMAudioVirtualTrackParameterSet>"),
+        editions: &[
+            row(E::V2026_05, "6.3.1", Severity::Error),
+        ],
+    };
+
+    /// An ADMAudioVirtualTrackParameterSet element has an attribute the ADM Audio schema does not declare.
+    pub static ADMAudioVirtualTrackParameterSetUnexpectedAttribute: Rule<E> = Rule {
+        name: "ADMAudioVirtualTrackParameterSetUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An ADMAudioVirtualTrackParameterSet element has an attribute the ADM Audio schema does not declare.",
+        example: Some("<ADMAudioVirtualTrackParameterSet unexpected=\"1\">…</ADMAudioVirtualTrackParameterSet>"),
+        editions: &[
+            row(E::V2026_05, "6.3.1", Severity::Error),
+        ],
+    };
+
+    /// An ADMSoundfieldGroupSelector element (ADMSoundfieldGroupSelectorType) lacks a child element the ADM Audio schema requires.
+    pub static ADMSoundfieldGroupSelectorTypeElementMissing: Rule<E> = Rule {
+        name: "ADMSoundfieldGroupSelectorTypeElementMissing",
+        category: Category::Schema,
+        description: "An ADMSoundfieldGroupSelector element (ADMSoundfieldGroupSelectorType) lacks a child element the ADM Audio schema requires.",
+        example: Some("<ADMSoundfieldGroupSelector>…</ADMSoundfieldGroupSelector>  <!-- without <ResourceId> -->"),
+        editions: &[
+            row(E::V2026_05, "6.3.1", Severity::Error),
+        ],
+    };
+
+    /// An ADMSoundfieldGroupSelector element (ADMSoundfieldGroupSelectorType) has a child element the ADM Audio schema does not allow there.
+    pub static ADMSoundfieldGroupSelectorTypeUnexpectedElement: Rule<E> = Rule {
+        name: "ADMSoundfieldGroupSelectorTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An ADMSoundfieldGroupSelector element (ADMSoundfieldGroupSelectorType) has a child element the ADM Audio schema does not allow there.",
+        example: Some("<ADMSoundfieldGroupSelector><Unexpected/>…</ADMSoundfieldGroupSelector>"),
+        editions: &[
+            row(E::V2026_05, "6.3.1", Severity::Error),
+        ],
+    };
+
+    /// An ADMSoundfieldGroupSelector element (ADMSoundfieldGroupSelectorType) has a value (a child element) that is not of the type the ADM Audio schema gives it.
+    pub static ADMSoundfieldGroupSelectorTypeValueInvalid: Rule<E> = Rule {
+        name: "ADMSoundfieldGroupSelectorTypeValueInvalid",
+        category: Category::Schema,
+        description: "An ADMSoundfieldGroupSelector element (ADMSoundfieldGroupSelectorType) has a value (a child element) that is not of the type the ADM Audio schema gives it.",
+        example: Some("<ADMSoundfieldGroupSelector>…<ResourceId>?!</ResourceId>…</ADMSoundfieldGroupSelector>"),
+        editions: &[
+            row(E::V2026_05, "6.3.1", Severity::Error),
+        ],
+    };
+
+    /// An ADMSoundfieldGroupSelector element (ADMSoundfieldGroupSelectorType) has an attribute the ADM Audio schema does not declare.
+    pub static ADMSoundfieldGroupSelectorTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "ADMSoundfieldGroupSelectorTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An ADMSoundfieldGroupSelector element (ADMSoundfieldGroupSelectorType) has an attribute the ADM Audio schema does not declare.",
+        example: Some("<ADMSoundfieldGroupSelector unexpected=\"1\">…</ADMSoundfieldGroupSelector>"),
+        editions: &[
+            row(E::V2026_05, "6.3.1", Severity::Error),
+        ],
+    };
+
+    /// Every schema rule of this spec.
+    pub static ALL: &[&dyn AnyRule] = &[
+        &ADMAudioVirtualTrackParameterSetElementMissing,
+        &ADMAudioVirtualTrackParameterSetUnexpectedElement,
+        &ADMAudioVirtualTrackParameterSetValueInvalid,
+        &ADMAudioVirtualTrackParameterSetUnexpectedAttribute,
+        &ADMSoundfieldGroupSelectorTypeElementMissing,
+        &ADMSoundfieldGroupSelectorTypeUnexpectedElement,
+        &ADMSoundfieldGroupSelectorTypeValueInvalid,
+        &ADMSoundfieldGroupSelectorTypeUnexpectedAttribute,
+    ];
+}
+
 /// Every schema rule, per spec.
 pub fn tables() -> Vec<(crate::diagnostics::rule::Spec, &'static [&'static dyn AnyRule])> {
     use crate::diagnostics::rule::Spec;
@@ -2704,6 +2922,8 @@ pub fn tables() -> Vec<(crate::diagnostics::rule::Spec, &'static [&'static dyn A
         (Spec::St2067_9, st2067_9::ALL),
         (Spec::St2067_100, st2067_100::ALL),
         (Spec::St429_9, st429_9::ALL),
+        (Spec::St2067_203, st2067_203::ALL),
+        (Spec::St2067_204, st2067_204::ALL),
     ]
 }
 
@@ -4607,6 +4827,86 @@ pub(crate) fn issue(
         (S::Am2014, "VolumeIndexType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
             &st429_9::VolumeIndexTypeUnexpectedAttribute,
             crate::catalogue::st429_9::St429_9Edition::V2014,
+            message,
+        ),
+        (S::Sadm2023, "MGASADMVirtualTrackParameterSet", K::ElementMissing) => ValidationIssue::from_rule(
+            &st2067_203::MGASADMVirtualTrackParameterSetElementMissing,
+            crate::catalogue::st2067_203::St2067_203Edition::V2023,
+            message,
+        ),
+        (S::Sadm2023, "MGASADMVirtualTrackParameterSet", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_203::MGASADMVirtualTrackParameterSetUnexpectedElement,
+            crate::catalogue::st2067_203::St2067_203Edition::V2023,
+            message,
+        ),
+        (S::Sadm2023, "MGASADMVirtualTrackParameterSet", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_203::MGASADMVirtualTrackParameterSetValueInvalid,
+            crate::catalogue::st2067_203::St2067_203Edition::V2023,
+            message,
+        ),
+        (S::Sadm2023, "MGASADMVirtualTrackParameterSet", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_203::MGASADMVirtualTrackParameterSetUnexpectedAttribute,
+            crate::catalogue::st2067_203::St2067_203Edition::V2023,
+            message,
+        ),
+        (S::Sadm2023, "MGASADMSoundfieldGroupSelectorType", K::ElementMissing) => ValidationIssue::from_rule(
+            &st2067_203::MGASADMSoundfieldGroupSelectorTypeElementMissing,
+            crate::catalogue::st2067_203::St2067_203Edition::V2023,
+            message,
+        ),
+        (S::Sadm2023, "MGASADMSoundfieldGroupSelectorType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_203::MGASADMSoundfieldGroupSelectorTypeUnexpectedElement,
+            crate::catalogue::st2067_203::St2067_203Edition::V2023,
+            message,
+        ),
+        (S::Sadm2023, "MGASADMSoundfieldGroupSelectorType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_203::MGASADMSoundfieldGroupSelectorTypeValueInvalid,
+            crate::catalogue::st2067_203::St2067_203Edition::V2023,
+            message,
+        ),
+        (S::Sadm2023, "MGASADMSoundfieldGroupSelectorType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_203::MGASADMSoundfieldGroupSelectorTypeUnexpectedAttribute,
+            crate::catalogue::st2067_203::St2067_203Edition::V2023,
+            message,
+        ),
+        (S::Adm2026, "ADMAudioVirtualTrackParameterSet", K::ElementMissing) => ValidationIssue::from_rule(
+            &st2067_204::ADMAudioVirtualTrackParameterSetElementMissing,
+            crate::catalogue::st2067_204::St2067_204Edition::V2026_05,
+            message,
+        ),
+        (S::Adm2026, "ADMAudioVirtualTrackParameterSet", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_204::ADMAudioVirtualTrackParameterSetUnexpectedElement,
+            crate::catalogue::st2067_204::St2067_204Edition::V2026_05,
+            message,
+        ),
+        (S::Adm2026, "ADMAudioVirtualTrackParameterSet", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_204::ADMAudioVirtualTrackParameterSetValueInvalid,
+            crate::catalogue::st2067_204::St2067_204Edition::V2026_05,
+            message,
+        ),
+        (S::Adm2026, "ADMAudioVirtualTrackParameterSet", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_204::ADMAudioVirtualTrackParameterSetUnexpectedAttribute,
+            crate::catalogue::st2067_204::St2067_204Edition::V2026_05,
+            message,
+        ),
+        (S::Adm2026, "ADMSoundfieldGroupSelectorType", K::ElementMissing) => ValidationIssue::from_rule(
+            &st2067_204::ADMSoundfieldGroupSelectorTypeElementMissing,
+            crate::catalogue::st2067_204::St2067_204Edition::V2026_05,
+            message,
+        ),
+        (S::Adm2026, "ADMSoundfieldGroupSelectorType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_204::ADMSoundfieldGroupSelectorTypeUnexpectedElement,
+            crate::catalogue::st2067_204::St2067_204Edition::V2026_05,
+            message,
+        ),
+        (S::Adm2026, "ADMSoundfieldGroupSelectorType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_204::ADMSoundfieldGroupSelectorTypeValueInvalid,
+            crate::catalogue::st2067_204::St2067_204Edition::V2026_05,
+            message,
+        ),
+        (S::Adm2026, "ADMSoundfieldGroupSelectorType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_204::ADMSoundfieldGroupSelectorTypeUnexpectedAttribute,
+            crate::catalogue::st2067_204::St2067_204Edition::V2026_05,
             message,
         ),
         _ => return None,

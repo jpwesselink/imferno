@@ -1,30 +1,37 @@
 #!/usr/bin/env python3
-"""Check vendored XSDs in `specs/` against the live SMPTE-RA versions.
+"""Check vendored XSDs against the document elements SMPTE publishes.
 
 Usage:
     python3 specs/comparisons/_tools/check_xsd_drift.py
-        [--manifest specs/comparisons/_tools/manifest.json]
+        [--manifest specs/comparisons/_tools/manifest.json] [--strict]
 
 Behaviour:
-    For each XSD basename in the manifest, fetch the canonical copy
-    from `https://smpte-ra.org/sites/default/files/<basename>` and
-    compare its SHA-256 against the vendored file in `specs/`. Prints
-    a one-line status per file and a summary, exiting with a non-zero
-    status if any vendored XSD differs from the live version (drift).
+    Every vendored XSD is the document element SMPTE publishes with its
+    standard on pub.smpte.org. For each manifest entry with an `element`
+    (`zip`, `inner`, `member`), download
+    `https://pub.smpte.org/doc/<zip>`, open the inner zip `inner` in it
+    (or read from the outer zip when `inner` is null), read `member`, and
+    compare its SHA-256 with the vendored file in
+    `crates/imferno-core/specs/`. Prints a one-line status per file and a
+    summary, and exits non-zero if any vendored XSD differs (drift).
 
-    Manifest entries with `"location": "external"` are XSDs imferno does
-    not use, so they are not in the repository. They are read from
+    The zips are read in memory with `zipfile`; nothing in them is
+    extracted or executed.
+
+    Entries with `"element": null` have no published element (ST 429-8,
+    ST 429-9; see crates/imferno-core/specs/README.md) and are skipped.
+    Entries with `"location": "external"` are XSDs imferno does not use,
+    so they are not in the repository. They are read from
     `$IMFERNO_EXTERNAL_XSD_DIR` (default `~/projects/specs/smpte-xsd`).
     When that copy is missing the entry is reported and skipped, or
     counted as drift with `--strict`.
 
     Designed for periodic CI runs — not on every PR — so a slow or
-    flaky SMPTE-RA isn't gating the merge queue. Recommended cadence:
-    weekly + on-demand.
+    unavailable pub.smpte.org does not gate the merge queue.
 
 Exit codes:
-    0   every vendored XSD byte-matches the live copy
-    1   one or more vendored XSDs drifted (or any 4xx/5xx fetch)
+    0   every vendored XSD byte-matches its published element
+    1   one or more vendored XSDs differ (or, with --strict, a fetch failed)
     2   manifest missing / unreadable
 """
 
@@ -32,11 +39,13 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import io
 import json
 import os
 import sys
 import urllib.error
 import urllib.request
+import zipfile
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -46,30 +55,41 @@ EXTERNAL_XSD_DIR = Path(
     os.environ.get("IMFERNO_EXTERNAL_XSD_DIR")
     or Path.home() / "projects" / "specs" / "smpte-xsd"
 )
-LIVE_URL_TEMPLATE = "https://smpte-ra.org/sites/default/files/{basename}"
+PUB_BASE = "https://pub.smpte.org/doc/"
 
 
 def sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def sha256_file(path: Path) -> str:
-    h = hashlib.sha256()
-    with path.open("rb") as f:
-        for chunk in iter(lambda: f.read(65536), b""):
-            h.update(chunk)
-    return h.hexdigest()
-
-
-def fetch_live(basename: str) -> tuple[bytes | None, str | None]:
-    url = LIVE_URL_TEMPLATE.format(basename=basename)
+def fetch(url: str, cache: dict[str, bytes]) -> tuple[bytes | None, str | None]:
+    if url in cache:
+        return cache[url], None
     try:
-        with urllib.request.urlopen(url, timeout=20) as resp:
-            return resp.read(), None
+        with urllib.request.urlopen(url, timeout=60) as resp:
+            data = resp.read()
     except urllib.error.HTTPError as e:
         return None, f"HTTP {e.code} from {url}"
     except (urllib.error.URLError, TimeoutError) as e:
         return None, f"network error: {e}"
+    cache[url] = data
+    return data, None
+
+
+def published_element(element: dict, cache: dict[str, bytes]) -> tuple[bytes | None, str | None]:
+    url = PUB_BASE + element["zip"]
+    outer, err = fetch(url, cache)
+    if outer is None:
+        return None, err
+    try:
+        with zipfile.ZipFile(io.BytesIO(outer)) as z:
+            if element.get("inner"):
+                inner = z.read(element["inner"])
+                with zipfile.ZipFile(io.BytesIO(inner)) as zi:
+                    return zi.read(element["member"]), None
+            return z.read(element["member"]), None
+    except (KeyError, zipfile.BadZipFile) as e:
+        return None, f"{url}: {e}"
 
 
 def main() -> int:
@@ -82,7 +102,7 @@ def main() -> int:
     parser.add_argument(
         "--strict",
         action="store_true",
-        help="Treat missing live files as drift (default: skipped).",
+        help="Treat missing local copies and failed downloads as drift (default: skipped).",
     )
     args = parser.parse_args()
 
@@ -90,38 +110,34 @@ def main() -> int:
     if not manifest_path.is_file():
         print(f"manifest not found: {manifest_path}", file=sys.stderr)
         return 2
-
     try:
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     except json.JSONDecodeError as e:
         print(f"manifest JSON parse error: {e}", file=sys.stderr)
         return 2
 
-    drift = 0
-    skipped = 0
-    matches = 0
+    cache: dict[str, bytes] = {}
+    drift = skipped = matches = 0
     for basename, info in sorted(manifest.get("specs", {}).items()):
+        element = info.get("element")
+        if element is None:
+            print(f"[skip] {basename}: no published element in the manifest")
+            skipped += 1
+            continue
         if info.get("location") == "external":
             local = EXTERNAL_XSD_DIR / basename
-            if not local.is_file():
-                verdict = "drift" if args.strict else "skip"
-                print(
-                    f"[{verdict}] {basename}: not in the repository; expected a copy at "
-                    f"{local} (set IMFERNO_EXTERNAL_XSD_DIR to its folder)",
-                )
-                if args.strict:
-                    drift += 1
-                else:
-                    skipped += 1
-                continue
         else:
             local = SPECS_DIR / basename
-            if not local.is_file():
-                print(f"[skip] {basename}: not vendored locally")
+        if not local.is_file():
+            verdict = "drift" if args.strict else "skip"
+            print(f"[{verdict}] {basename}: no local copy at {local}")
+            if args.strict:
+                drift += 1
+            else:
                 skipped += 1
-                continue
-        live_bytes, err = fetch_live(basename)
-        if live_bytes is None:
+            continue
+        published, err = published_element(element, cache)
+        if published is None:
             verdict = "drift" if args.strict else "skip"
             print(f"[{verdict}] {basename}: {err}")
             if args.strict:
@@ -129,21 +145,19 @@ def main() -> int:
             else:
                 skipped += 1
             continue
-        local_hash = sha256_file(local)
-        live_hash = sha256_bytes(live_bytes)
-        if local_hash == live_hash:
+        local_hash = sha256_bytes(local.read_bytes())
+        published_hash = sha256_bytes(published)
+        if local_hash == published_hash:
             print(f"[ok]   {basename}")
             matches += 1
         else:
             print(
-                f"[drift] {basename}: local={local_hash[:12]} live={live_hash[:12]}"
+                f"[drift] {basename}: local={local_hash[:12]} published={published_hash[:12]} "
+                f"({element['zip']})"
             )
             drift += 1
 
-    print(
-        f"\nSummary: {matches} match, {drift} drift, {skipped} skip",
-        file=sys.stderr,
-    )
+    print(f"\nSummary: {matches} match, {drift} drift, {skipped} skip", file=sys.stderr)
     return 1 if drift else 0
 
 

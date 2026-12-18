@@ -2,7 +2,7 @@
 spec: ST 2067-3
 edition: 2013
 title: Composition Playlist
-xsd: specs/imf-cpl.xsd
+xsd: specs/st2067-3a-2013.xsd
 xsd_sha256: 36c2aa65d1995df2b3cc2d1644bc74e908f2d5946d359fd204f40f779f56ceba
 xsd_lines: 221
 namespace: http://www.smpte-ra.org/schemas/2067-3/2013

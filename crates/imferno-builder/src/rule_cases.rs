@@ -3086,14 +3086,16 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
         ("cpl/0/SourceDuration#3", "text:6"),
     ]),
     // ── ST 2067-203:2023 (MGA S-ADM) ──
-    // The last frame of the track played from a second Resource without a
-    // TrackFileId.
+    // The last frame of the track played from a second Resource that is a
+    // MarkerResourceType.
     on(APP2E_2020_SADM, "ST2067-203:2023:6.3.2/SequenceResourceNotTrackFile", E, &[
         ("cpl/0/Resource#3", "duplicate"),
         ("cpl/0/Id#16", "text:urn:uuid:6a0c3b1e-2f4d-4a8b-9c1e-0d2f3a4b5c6e"),
         ("cpl/0/SourceDuration#3", "text:2"),
         ("cpl/0/EntryPoint#4", "text:2"),
         ("cpl/0/SourceDuration#4", "text:1"),
+        ("cpl/0/Resource#4", "attr:xsi:type=MarkerResourceType"),
+        ("cpl/0/SourceEncoding#4", "remove"),
         ("cpl/0/TrackFileId#4", "remove"),
     ]),
     on(APP2E_2020_SADM, "ST2067-203:2023:6.3.4.1/VirtualTrackParameterSetMissing", E, &[("cpl/0/MGASADMVirtualTrackParameterSet", "remove")]),
@@ -3117,7 +3119,7 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
         ("cpl/0/Id#7", "text:urn:uuid:6a0c3b1e-2f4d-4a8b-9c1e-0d2f3a4b5c65"),
         ("cpl/0/TrackId#1", "text:urn:uuid:6a0c3b1e-2f4d-4a8b-9c1e-0d2f3a4b5c66"),
     ]),
-    on(APP2E_2020_SADM, "ST2067-203:2023:6.3.4.1/VirtualTrackParameterSetInvalid", E, &[("cpl/0/Id#6", "text:parameter-set-1")]),
+    on(APP2E_2020_SADM, "ST2067-203:2023:6.3.1/MGASADMVirtualTrackParameterSetValueInvalid", E, &[("cpl/0/Id#6", "text:parameter-set-1")]),
     on(APP2E_2020_SADM, "ST2067-203:2023:6.3.4.4/OperationalModeUnknown", E, &[("cpl/0/MGASADMOperationalMode", "text:http://www.smpte-ra.org/ns/2067-203/2022#Operational-Mode-B")]),
     on(APP2E_2020_SADM, "ST2067-203:2023:7.1/OperationalModeNotRecognized", W, &[("cpl/0/MGASADMOperationalMode", "text:urn:imferno:operational-mode-x")]),
     on(APP2E_2020_SADM, "ST2067-203:2023:6.3.4.5/SoundfieldGroupSelectorDuplicate", E, &[("cpl/0/MGASADMSoundfieldGroupSelector", "duplicate")]),
@@ -3198,14 +3200,16 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     on(APP2E_2020_SADM, "ST2067-203:2023:6.3.5.3/SoundfieldGroupLinkIdNotInTrackFile", E, &[("cpl/0/MGASoundfieldGroupLinkID", "text:urn:uuid:6a0c3b1e-2f4d-4a8b-9c1e-0d2f3a4b5c6b")]),
     on(APP2E_2020_SADM, "ST2067-203:2023:7.2.2/OperationalModeALabelItems", E, &[("trackfile/sadm/item/MGASoundfieldGroupLabelSubDescriptor/ADMAudioProgrammeID", "remove")]),
     // ── ST 2067-204:2026-05 (ADM audio) ──
-    // The last frame of the track played from a second Resource without a
-    // TrackFileId.
+    // The last frame of the track played from a second Resource that is a
+    // MarkerResourceType.
     on(APP2E_2026_ADM, "ST2067-204:2026-05:6.3.2/SequenceResourceNotTrackFile", E, &[
         ("cpl/0/Resource#3", "duplicate"),
         ("cpl/0/Id#16", "text:urn:uuid:7b1d4c2f-3a5e-4b9c-8d2f-1e3a4b5c6d79"),
         ("cpl/0/SourceDuration#3", "text:4000"),
         ("cpl/0/EntryPoint#4", "text:4000"),
         ("cpl/0/SourceDuration#4", "text:2000"),
+        ("cpl/0/Resource#4", "attr:xsi:type=MarkerResourceType"),
+        ("cpl/0/SourceEncoding#4", "remove"),
         ("cpl/0/TrackFileId#4", "remove"),
     ]),
     on(APP2E_2026_ADM, "ST2067-204:2026-05:6.3.4.1/VirtualTrackParameterSetMissing", E, &[("cpl/0/ADMAudioVirtualTrackParameterSet", "remove")]),
@@ -3226,7 +3230,7 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
         ("cpl/0/Id#7", "text:urn:uuid:7b1d4c2f-3a5e-4b9c-8d2f-1e3a4b5c6d75"),
         ("cpl/0/TrackId#1", "text:urn:uuid:7b1d4c2f-3a5e-4b9c-8d2f-1e3a4b5c6d76"),
     ]),
-    on(APP2E_2026_ADM, "ST2067-204:2026-05:6.3.4.1/VirtualTrackParameterSetInvalid", E, &[("cpl/0/Id#6", "text:parameter-set-1")]),
+    on(APP2E_2026_ADM, "ST2067-204:2026-05:6.3.1/ADMAudioVirtualTrackParameterSetValueInvalid", E, &[("cpl/0/Id#6", "text:parameter-set-1")]),
     on(APP2E_2026_ADM, "ST2067-204:2026-05:6.3.4.4/OperationalModeUnknown", E, &[("cpl/0/ADMOperationalMode", "text:http://www.smpte-ra.org/ns/2067-204/2022#Operational-Mode-B")]),
     on(APP2E_2026_ADM, "ST2067-204:2026-05:7.1/OperationalModeNotRecognized", W, &[("cpl/0/ADMOperationalMode", "text:urn:imferno:operational-mode-x")]),
     // A selector of an ADM soundfield group of the Resource (the label it

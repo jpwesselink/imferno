@@ -65,7 +65,7 @@ catch things one-pass missed.
 
 ```bash
 # Generate a single skeleton for one XSD
-python3 specs/comparisons/_tools/fetch.py imf-cpl.xsd
+python3 specs/comparisons/_tools/fetch.py st2067-3a-2013.xsd
 
 # Generate skeletons for all vendored XSDs
 python3 specs/comparisons/_tools/fetch.py --all

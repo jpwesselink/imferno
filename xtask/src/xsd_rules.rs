@@ -192,7 +192,7 @@ fn rules() -> Vec<GenRule> {
                     }
                 };
                 let editions = std::iter::once((source.label, source.clause))
-                    .chain(source.also.iter().copied());
+                    .chain(source.also.iter().map(|&(l, c, _)| (l, c)));
                 for (label, clause) in editions {
                     let prev = rule.rows.insert(label, (clause, source));
                     assert!(
@@ -291,11 +291,13 @@ pub fn catalogue_text() -> String {
                 match r.rows.get(label) {
                     Some((clause, _)) => writeln!(
                         out,
-                        "            row(E::V{label}, {}, Severity::Error),",
+                        "            row(E::V{}, {}, Severity::Error),",
+                        label.replace('-', "_"),
                         rust_str(clause)
                     )
                     .unwrap(),
-                    None => writeln!(out, "            absent(E::V{label}),").unwrap(),
+                    None => writeln!(out, "            absent(E::V{}),", label.replace('-', "_"))
+                        .unwrap(),
                 }
             }
             writeln!(out, "        ],").unwrap();

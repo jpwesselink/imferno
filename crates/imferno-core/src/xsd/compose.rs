@@ -31,13 +31,15 @@
 //! wildcard of the primary schema and belong to a namespace imferno has a
 //! schema for (a [`Foreign`]): the ST 2067-2 Core Constraints sequences
 //! (`cc:MainImageSequence`, ...) and `ApplicationIdentification` in a CPL's
-//! SequenceList / ExtensionProperties, and the ST 2067-21 `MaxCLL` /
-//! `MaxFALL`. A lax wildcard validates an element whose global declaration
+//! SequenceList / ExtensionProperties, the ST 2067-21 `MaxCLL` /
+//! `MaxFALL`, and the plug-in sequences and Virtual Track Parameter Sets of
+//! ST 2067-202, 203 and 204. A lax wildcard validates an element whose global declaration
 //! is known, so these are checked when that declaration exists and skipped
 //! when it does not, exactly as lax processing prescribes. The ST 2067-2
-//! declarations are typed with the CPL's own types (`cpl:SequenceType`);
-//! for those islands the 2067-2 declarations are merged into the CPL schema
-//! and the island's 2067-2 namespace is mapped onto the CPL namespace.
+//! and plug-in declarations are typed with the CPL's own types
+//! (`cpl:SequenceType`); for those islands the declarations are merged into
+//! the CPL schema and the island's namespace is mapped onto the CPL
+//! namespace.
 //!
 //! Islands are cut out as they are, with the in-scope namespace
 //! declarations added to their start tag. The island text records which of
@@ -939,7 +941,7 @@ mod tests {
     }
 
     #[test]
-    fn merged_core_constraints_do_not_collide_with_the_cpl_schema() {
+    fn merged_schemas_do_not_collide_with_the_cpl_schema() {
         for (cpl, cc) in [
             (
                 super::super::IMF_CPL_2013_XSD,
@@ -953,6 +955,10 @@ mod tests {
                 super::super::IMF_CPL_2016_XSD,
                 super::super::IMF_CC_2020_XSD,
             ),
+            (super::super::IMF_CPL_2016_XSD, super::super::ISXD_2023_XSD),
+            (super::super::IMF_CPL_2016_XSD, super::super::SADM_2023_XSD),
+            (super::super::IMF_CPL_2016_XSD, super::super::ADM_2026_XSD),
+            (super::super::IMF_CPL_2020_XSD, super::super::SADM_2023_XSD),
         ] {
             let cpl_names = global_names(cpl);
             for n in global_names(cc) {

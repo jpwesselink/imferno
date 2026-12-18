@@ -128,6 +128,42 @@ impl<'d, 'a> Instance<'d, 'a> {
             .copied()
     }
 
+    /// The path from the root to the element that starts at `line`,
+    /// `column` (`CompositionPlaylist/ExtensionProperties/X/Id`), with
+    /// `[n]` on a step whose element has earlier siblings of the same name.
+    pub(super) fn path_at(&self, line: usize, column: usize) -> Option<String> {
+        let node = self.element_at(line, column)?;
+        let mut steps = Vec::new();
+        for n in std::iter::once(node).chain(self.doc.ancestors(node)) {
+            let Some(e) = self.doc.element(n) else {
+                continue;
+            };
+            let name = e.name.local_name.as_ref();
+            let nth = 1 + self
+                .doc
+                .parent(n)
+                .map(|p| {
+                    self.doc
+                        .children_iter(p)
+                        .take_while(|&c| c != n)
+                        .filter(|&c| {
+                            self.doc
+                                .element(c)
+                                .is_some_and(|s| s.name.local_name.as_ref() == name)
+                        })
+                        .count()
+                })
+                .unwrap_or(0);
+            steps.push(if nth > 1 {
+                format!("{name}[{nth}]")
+            } else {
+                name.to_string()
+            });
+        }
+        steps.reverse();
+        Some(steps.join("/"))
+    }
+
     fn name(&self, node: NodeId) -> Option<String> {
         self.doc
             .element(node)
@@ -300,7 +336,10 @@ mod tests {
             "The CPL's CompositionPlaylist is missing the required element EditRate."
         );
         assert_eq!(issue.source, IssueSource::XsdLayer);
-        assert_eq!(issue.location.path.as_deref(), Some("EditRate"));
+        assert_eq!(
+            issue.location.path.as_deref(),
+            Some("CompositionPlaylist/EditRate")
+        );
         assert_eq!(issue.location.line, Some(2));
         let detail = issue.detail.unwrap();
         assert!(detail.contains("'EditRate'"), "{detail}");
@@ -317,7 +356,10 @@ mod tests {
             issue.message,
             "The CPL's SegmentList has an element Bogus the schema does not allow there."
         );
-        assert_eq!(issue.location.path.as_deref(), Some("Bogus"));
+        assert_eq!(
+            issue.location.path.as_deref(),
+            Some("CompositionPlaylist/SegmentList/Bogus")
+        );
     }
 
     /// A bad value of a simple-typed child is a rule of the parent's type.

@@ -11,35 +11,49 @@ licence of the file.
 
 Compiled into imferno-core (and every binary built from it) with
 include_str!, from crates/imferno-core/specs/. Used to validate CPL, PKL,
-OPL, SCM, Core Constraints, Asset Map and Volume Index documents.
-Source: the SMPTE standards and the SMPTE Registration Authority
-(https://smpte-ra.org, https://pub.smpte.org).
+OPL, SCM, Core Constraints, plug-in sequence, Asset Map and Volume Index
+documents.
 
-1a. Files that carry the SMPTE licence notice in their header
+1a. Document elements of SMPTE standards
 
-  st2067-2a-2016.xsd   SMPTE ST 2067-2:2016
-  st2067-2a-2020.xsd   SMPTE ST 2067-2:2020
-  st2067-2b-2016.xsd   SMPTE ST 2067-2:2016 (Packing List)
-  st2067-3a-2016.xsd   SMPTE ST 2067-3:2016
-  st2067-3a-2020.xsd   SMPTE ST 2067-3:2020
-  st2067-21a-2016.xsd  SMPTE ST 2067-21:2016
+Source: the publication of each standard at https://pub.smpte.org
+(<doc>-<date>-pub.zip; its inner zip holds the document elements and a
+readme). crates/imferno-core/specs/README.md gives the zip, the path in
+it and the SHA-256 of every file. All are included unmodified.
 
-They are included unmodified. The notice in each file reads:
+  st2067-2b-2016.xsd                   SMPTE ST 2067-2:2016 (Packing List)
+  st2067-2b-2020.xsd                   SMPTE ST 2067-2:2020 (Packing List)
+  st2067-2a-2016.xsd                   SMPTE ST 2067-2:2016
+  st2067-2a-2020.xsd                   SMPTE ST 2067-2:2020
+  imf-core-constraints-20130620.xsd    SMPTE ST 2067-2:2013
+  st2067-3a-2013.xsd                   SMPTE ST 2067-3:2013
+  st2067-3a-2016.xsd                   SMPTE ST 2067-3:2016
+  st2067-3a-2020.xsd                   SMPTE ST 2067-3:2020
+  st2067-9a-2018.xsd                   SMPTE ST 2067-9:2018
+  st2067-21a-2016.xsd                  SMPTE ST 2067-21:2016
+  st2067-21a-2020.xsd                  SMPTE ST 2067-21:2020
+  st2067-21a-2023.xsd                  SMPTE ST 2067-21:2023 (and 2026)
+  st2067-100a-2014.xsd                 SMPTE ST 2067-100:2014
+  st2067-202a-2023.xsd                 SMPTE ST 2067-202:2023
+  st2067-203a-2023.xsd                 SMPTE ST 2067-203:2023
+  st2067-204a-2026-05.xsd              SMPTE ST 2067-204:2026-05
+  st433b-2008-am1-2011.xsd             SMPTE ST 433:2008 Amendment 1:2011
 
-Copyright (c), Society of Motion Pictures and Television Engineers. All rights
-reserved.
+SMPTE licenses the XML schemas of its engineering documents under the
+BSD 3-Clause License. The readme in each publication reads:
+
+XML Schemas.  All XML schemas published by SMPTE and associated with
+SMPTE Engineering Documents are licensed under the BSD 3-Clause License:
+Copyright (c)  <as appropriate>, SMPTE All rights reserved.
 
 Redistribution and use in source and binary forms, with or without
 modification, are permitted provided that the following conditions are
 met:
-
 1. Redistributions of source code must retain the above copyright
 notice, this list of conditions and the following disclaimer.
-
 2. Redistributions in binary form must reproduce the above copyright
 notice, this list of conditions and the following disclaimer in the
 documentation and/or other materials provided with the distribution.
-
 3. Neither the name of the copyright holder nor the names of its
 contributors may be used to endorse or promote products derived from
 this software without specific prior written permission.
@@ -56,34 +70,28 @@ LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
 NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Each file also carries SMPTE's note that users are encouraged to retain
-that notice, to retrieve recent versions of the document and its
-defining engineering document, to highlight and explain any
-modification, and to report issues to the SMPTE Director of Standards.
+Developers who use or distribute modified versions of a schema are
+strongly encouraged to provide (in comments) a link to the original
+version and a description and explanation of changes made.
 
-1b. Files from the same SMPTE source with no notice in the file
+Most of these files also carry that notice in their header, with
+SMPTE's note that users are encouraged to retain it, to retrieve recent
+versions of the document and its defining engineering document, to
+highlight and explain any modification, and to report issues to SMPTE.
 
-  imf-cpl.xsd                         SMPTE ST 2067-3:2013
-  imf-core-constraints-20130620.xsd   SMPTE ST 2067-2:2013
-  st2067-100a-2014.xsd                SMPTE ST 2067-100:2014
-  st2067-9a-2018.xsd                  SMPTE ST 2067-9:2018
-  SMPTE-429-8-PKL-2007.xsd            SMPTE ST 429-8:2007
+1b. Schemas SMPTE publishes no document element for
 
-These come from the same SMPTE publication source as the files in 1a
-but contain no copyright or licence notice. They are included
-unmodified.
+  SMPTE-429-8-PKL-2007.xsd             SMPTE ST 429-8:2007, section 7
+  st429-9-2014.xsd                     SMPTE ST 429-9:2014, section 11
 
-1c. Schema transcribed from a standard
-
-  st429-9-2014.xsd                    SMPTE ST 429-9:2014, section 11
-
-SMPTE does not publish this schema as a file. It was transcribed from
-the XML Schema printed in section 11 ("XML Schema") of SMPTE ST
-429-9:2014; the one pattern the standard prints across two lines is
-joined. The standard's text is (c) SMPTE.
-
-(crates/imferno-core/specs/dcml-types-stub.xsd is imferno's own work
-and is covered by LICENSE.)
+The publications of ST 429-8:2007 and ST 429-9:2014 at pub.smpte.org
+hold only the standard, no document element. SMPTE-429-8-PKL-2007.xsd is
+the copy the SMPTE Registration Authority (https://smpte-ra.org) serves
+for the ST 429-8 namespace, included unmodified. st429-9-2014.xsd was
+transcribed from the XML Schema printed in section 11 of ST 429-9:2014;
+the one pattern the standard prints across two lines is joined. Both
+are SMPTE XML schemas, under the licence in 1a; the standards' text is
+(c) SMPTE.
 
 ========================================================================
 2. W3C XML Signature schema

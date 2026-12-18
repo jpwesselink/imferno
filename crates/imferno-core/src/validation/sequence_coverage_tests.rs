@@ -795,9 +795,12 @@ fn not_sequence_type(issues: &[ValidationIssue]) -> Vec<&ValidationIssue> {
 }
 
 /// An MGASADMSignalSequence whose Resource lacks IntrinsicDuration (required
-/// by BaseResourceType, ST 2067-3 §6.10) is not of SequenceType (§6.9.3): an
-/// Error naming it. It is not dropped: its references still count (no false
-/// DanglingEssenceDescriptor) and it is reported as not validated.
+/// by BaseResourceType, ST 2067-3 §6.10) breaks the CPL schema, which the
+/// XSD pass checks it against (ST 2067-203 declares it `cpl:SequenceType`):
+/// an Error at the Resource, and no second report of the same cause
+/// (ExtensionSequenceNotSequenceType). It is not dropped: its references
+/// still count (no false DanglingEssenceDescriptor) and it is reported as
+/// not validated.
 #[test]
 fn extension_sequence_without_intrinsic_duration_is_reported_not_dropped() {
     let xml = sadm_with("<IntrinsicDuration>10</IntrinsicDuration>", "");
@@ -815,10 +818,10 @@ fn extension_sequence_without_intrinsic_duration_is_reported_not_dropped() {
     assert_eq!(bad.track_file_ids[0].to_string(), SADM_TRACK_FILE);
 
     let issues = validate_cpl(&cpl);
-    let found = not_sequence_type(&issues);
+    assert!(not_sequence_type(&issues).is_empty(), "{issues:#?}");
+    let found = with_rule(&issues, "TrackFileResourceTypeElementMissing");
     assert_eq!(found.len(), 1, "{issues:#?}");
     assert_eq!(found[0].severity, crate::Severity::Error);
-    assert!(found[0].full_text().contains("MGASADMSignalSequence"));
     // The field name is camelCase in the WASM build.
     assert!(
         found[0]
@@ -837,7 +840,8 @@ fn extension_sequence_without_intrinsic_duration_is_reported_not_dropped() {
     assert!(notice[0].full_text().contains("MGASADMSignalSequence"));
 }
 
-/// A malformed Resource Id: same, and the references are still recovered.
+/// A malformed Resource Id: a schema error, and the references are still
+/// recovered.
 #[test]
 fn extension_sequence_with_malformed_resource_id_is_reported_not_dropped() {
     let xml = sadm_with(
@@ -845,7 +849,12 @@ fn extension_sequence_with_malformed_resource_id_is_reported_not_dropped() {
         "<Id>not-a-uuid</Id>",
     );
     let issues = validate(&xml);
-    assert_eq!(not_sequence_type(&issues).len(), 1, "{issues:#?}");
+    assert!(not_sequence_type(&issues).is_empty(), "{issues:#?}");
+    assert_eq!(
+        with_rule(&issues, "TrackFileResourceTypeValueInvalid").len(),
+        1,
+        "{issues:#?}"
+    );
     assert!(with_rule(&issues, "DanglingEssenceDescriptor").is_empty());
     assert_eq!(not_validated(&issues).len(), 1);
 }

@@ -170,7 +170,7 @@ fn sadm_cpl_keeps_the_extension_sequence() {
 }
 
 /// An MGASADMSignalSequence that cannot be read as SequenceType (its Resource
-/// lacks IntrinsicDuration) is an Error, but it is not dropped: its Track File
+/// lacks IntrinsicDuration) is a schema Error, but it is not dropped: its Track File
 /// is still referenced (no UnreferencedAsset), its descriptor is not dangling,
 /// and the package is not fully validated.
 #[test]
@@ -194,7 +194,7 @@ fn unreadable_sadm_sequence_keeps_its_references_at_package_level() {
         report
             .errors
             .iter()
-            .any(|i| i.code.ends_with("/ExtensionSequenceNotSequenceType")),
+            .any(|i| i.code.ends_with("/TrackFileResourceTypeElementMissing")),
         "{all:#?}"
     );
     assert!(

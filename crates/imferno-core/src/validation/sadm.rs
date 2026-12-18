@@ -271,7 +271,6 @@ struct Plugin<E: Edition + 'static> {
     duplicate: &'static Rule<E>,
     id_duplicate: &'static Rule<E>,
     orphaned: &'static Rule<E>,
-    invalid: &'static Rule<E>,
     mode_unknown: &'static Rule<E>,
     mode_not_recognized: &'static Rule<E>,
     selector_duplicate: &'static Rule<E>,
@@ -344,7 +343,6 @@ static SADM: Plugin<St2067_203Edition> = Plugin {
     duplicate: &st2067_203::VirtualTrackParameterSetDuplicate,
     id_duplicate: &st2067_203::VirtualTrackParameterSetIdDuplicate,
     orphaned: &st2067_203::VirtualTrackParameterSetOrphaned,
-    invalid: &st2067_203::VirtualTrackParameterSetInvalid,
     mode_unknown: &st2067_203::OperationalModeUnknown,
     mode_not_recognized: &st2067_203::OperationalModeNotRecognized,
     selector_duplicate: &st2067_203::SoundfieldGroupSelectorDuplicate,
@@ -373,7 +371,6 @@ static ADM: Plugin<St2067_204Edition> = Plugin {
     duplicate: &st2067_204::VirtualTrackParameterSetDuplicate,
     id_duplicate: &st2067_204::VirtualTrackParameterSetIdDuplicate,
     orphaned: &st2067_204::VirtualTrackParameterSetOrphaned,
-    invalid: &st2067_204::VirtualTrackParameterSetInvalid,
     mode_unknown: &st2067_204::OperationalModeUnknown,
     mode_not_recognized: &st2067_204::OperationalModeNotRecognized,
     selector_duplicate: &st2067_204::SoundfieldGroupSelectorDuplicate,
@@ -684,6 +681,31 @@ fn validate<E: Edition>(
     let names = &p.names;
     let loc = || Location::new().with_cpl(cpl.id);
 
+    // §6.3.2: Resources of type TrackFileResourceType. A Resource declared
+    // TrackFileResourceType without a TrackFileId or SourceEncoding breaks
+    // the CPL schema and is reported by the XSD pass.
+    for (seq_id, n, local, location) in
+        super::core_cpl::resources_not_track_file(cpl, names.ns, names.sequence)
+    {
+        issues.push(
+            ValidationIssue::from_rule(
+                p.resource_not_track_file,
+                ed,
+                format!(
+                    "An {} Resource does not reference a track file.",
+                    names.label
+                ),
+            )
+            .with_suggestion("Make each Resource a TrackFileResourceType.")
+            .with_detail(format!(
+                "{} {seq_id}: Resource {n} is a {local}; Resources of an {} shall be of type \
+                 TrackFileResourceType.",
+                names.sequence, names.sequence
+            ))
+            .with_location(location),
+        );
+    }
+
     // Virtual Tracks of this kind, by TrackId, in first-seen order.
     let mut tracks: Vec<(String, VirtualTrack)> = Vec::new();
     let mut index: HashMap<String, usize> = HashMap::new();
@@ -708,38 +730,6 @@ fn validate<E: Edition>(
             for r in &seq.resource_list.resources {
                 let rid = norm(&r.id.to_string());
                 track.resources.insert(rid.clone());
-                // §6.3.2: Resources of type TrackFileResourceType.
-                let missing: Vec<&str> = [
-                    ("TrackFileId", r.track_file_id.is_none()),
-                    ("SourceEncoding", r.source_encoding.is_none()),
-                ]
-                .into_iter()
-                .filter_map(|(n, absent)| absent.then_some(n))
-                .collect();
-                if !missing.is_empty() {
-                    issues.push(
-                        ValidationIssue::from_rule(
-                            p.resource_not_track_file,
-                            ed,
-                            format!(
-                                "An {} Resource has no {}.",
-                                names.label,
-                                missing.join(" and no ")
-                            ),
-                        )
-                        .with_suggestion("Give each Resource a TrackFileId and a SourceEncoding.")
-                        .with_detail(format!(
-                            "{} {}: Resource {} has no {}; Resources of an {} shall be of type \
-                             TrackFileResourceType.",
-                            names.sequence,
-                            seq.id,
-                            r.id,
-                            missing.join(" and no "),
-                            names.sequence
-                        ))
-                        .with_location(loc().with_resource_id(r.id.to_string())),
-                    );
-                }
                 if let Some(er) = r.edit_rate.or(cpl.edit_rate) {
                     if !track.edit_rates.iter().any(|(e, _)| e.same_rate(er)) {
                         track.edit_rates.push((er, r.id.to_string()));
@@ -852,23 +842,15 @@ fn validate<E: Edition>(
     };
     let selector_path = |i: usize, n: usize| format!("{}/{}[{}]", path(i), names.selector, n + 1);
 
-    // §6.3.4.1 Table 6 / §6.3.5.1 Table 7: structure. Only well-formed
-    // sets take part in the cross-reference checks.
-    let mut good: Vec<(usize, &ParameterSet)> = Vec::new();
-    for (i, set) in sets.iter().enumerate() {
-        match structure_problem(set, names) {
-            Some(problem) => issues.push(
-                ValidationIssue::from_rule(
-                    p.invalid,
-                    ed,
-                    format!("{} parameter set {} is malformed.", names.label, i + 1),
-                )
-                .with_detail(format!("{} {}: {problem}.", names.parameter_set, i + 1))
-                .with_location(loc().with_path(path(i))),
-            ),
-            None => good.push((i, set)),
-        }
-    }
+    // §6.3.4.1 Table 6 / §6.3.5.1 Table 7: the structure is the schema's
+    // (the XSD pass reports a set that breaks it, as the named schema rules
+    // of this spec). Only well-formed sets take part in the cross-reference
+    // checks.
+    let good: Vec<(usize, &ParameterSet)> = sets
+        .iter()
+        .enumerate()
+        .filter(|(_, set)| structure_problem(set, names).is_none())
+        .collect();
 
     // §6.3.4.2 unique Id.
     let mut ids: HashMap<String, usize> = HashMap::new();

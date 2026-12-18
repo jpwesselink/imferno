@@ -1,4 +1,4 @@
-format = 9
+format = 10
 name = "information-placement"
 case = "mutations/st2052-1-2010/information-placement"
 seed = 1

@@ -1,4 +1,4 @@
-format = 9
+format = 10
 name = "ttml-id-invalid"
 case = "mutations/imsc1-1-0/ttml-id-invalid"
 seed = 2

@@ -28,5 +28,5 @@ toml = "1"
 # The CPL EssenceDescriptor of a Track File is its File Descriptor in
 # RegXML (ST 2067-3 §6.1.10); written with the same converter imferno reads
 # Track Files with, from the SMPTE registers imferno embeds.
-regxml = { version = "0.2.3" }
-regxml-dict = { version = "0.2.3" }
+regxml = { version = "0.3.0" }
+regxml-dict = { version = "0.3.0" }

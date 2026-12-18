@@ -1,4 +1,4 @@
-format = 9
+format = 10
 name = "document-root-not-identical"
 case = "mutations/st2067-202-2023/document-root-not-identical"
 seed = 15

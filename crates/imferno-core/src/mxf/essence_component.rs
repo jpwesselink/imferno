@@ -3304,10 +3304,13 @@ fn check(
                 "The primary package of this MXF file is not its top-level file package.".into(),
                 format!(
                     "Preface PrimaryPackage is {}; the top-level file package is {fp}",
-                    if primary.is_empty() {
-                        "absent"
-                    } else {
-                        primary
+                    match facts.primary_package.as_deref() {
+                        None => "absent",
+                        // The RegXML leaves the value out when no package of
+                        // the file has the InstanceUID it names (ST 377-1
+                        // InFileWeakReferenceTargetMissing says which).
+                        Some(p) if p.trim().is_empty() => "a reference to no package of the file",
+                        Some(p) => p,
                     }
                 ),
             );

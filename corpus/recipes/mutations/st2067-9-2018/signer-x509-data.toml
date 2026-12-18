@@ -1,4 +1,4 @@
-format = 9
+format = 10
 name = "signer-x509-data"
 case = "mutations/st2067-9-2018/signer-x509-data"
 seed = 24

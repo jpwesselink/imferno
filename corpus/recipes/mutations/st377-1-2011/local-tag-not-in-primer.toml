@@ -1,4 +1,4 @@
-format = 9
+format = 10
 name = "local-tag-not-in-primer"
 case = "mutations/st377-1-2011/local-tag-not-in-primer"
 seed = 5

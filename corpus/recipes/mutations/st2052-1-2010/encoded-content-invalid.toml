@@ -1,4 +1,4 @@
-format = 9
+format = 10
 name = "encoded-content-invalid"
 case = "mutations/st2052-1-2010/encoded-content-invalid"
 seed = 1

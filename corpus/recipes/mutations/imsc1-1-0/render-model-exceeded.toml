@@ -1,4 +1,4 @@
-format = 9
+format = 10
 name = "render-model-exceeded"
 case = "mutations/imsc1-1-0/render-model-exceeded"
 seed = 2

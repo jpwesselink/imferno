@@ -121,10 +121,6 @@
     {
       "label": "#308 fix/timing-message-length",
       "path": "/pr-308/"
-    },
-    {
-      "label": "#327 feat/st377-1-references",
-      "path": "/pr-327/"
     }
   ],
   "latest": "/v3.0.1/"

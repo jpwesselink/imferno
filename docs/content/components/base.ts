@@ -1,5 +1,5 @@
 // Site base URL (set by Rspress from rspress.config.ts `base`), with a
-// trailing slash. Used to fetch files from `docs/public/` at runtime.
+// trailing slash. Used to fetch files from `docs/content/public/` at runtime.
 const rawBase: string =
     typeof import.meta !== 'undefined'
         ? // eslint-disable-next-line @typescript-eslint/no-explicit-any

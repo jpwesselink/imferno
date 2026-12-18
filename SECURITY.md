@@ -23,5 +23,5 @@ Only the latest release receives security fixes.
 
 ## Scope
 
-See [Security](https://github.com/jpwesselink/imferno/blob/main/docs/docs/guide/security.md)
+See [Security](https://github.com/jpwesselink/imferno/blob/main/docs/content/guide/security.md)
 for what imferno does to contain a package and the risk that remains.

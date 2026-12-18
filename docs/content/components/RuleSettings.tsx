@@ -64,7 +64,7 @@ export function SeverityControl({
     );
 }
 
-// ─── advanced: full catalogue from docs/public/rules.json ───────────────────
+// ─── advanced: full catalogue from docs/content/public/rules.json ───────────────────
 
 export interface CatalogueRule {
     code: string;
@@ -82,7 +82,7 @@ export interface CatalogueSection {
 }
 
 
-/** The rule catalogue (docs/public/rules.json), fetched once per page. */
+/** The rule catalogue (docs/content/public/rules.json), fetched once per page. */
 let cataloguePromise: Promise<CatalogueSection[]> | null = null;
 export function useCatalogue(): { sections: CatalogueSection[] | null; error: string | null } {
     const [sections, setSections] = useState<CatalogueSection[] | null>(null);

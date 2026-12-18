@@ -13,10 +13,10 @@ cargo test --workspace
 ```
 
 The documentation site lives in `docs/`. The text of its pages is MDX you
-edit directly: the standards page (`docs/docs/reference/standards.mdx`), the page
-of each standard (`docs/docs/templates/standard.mdx` and `edition.mdx`), the rule
-codes (`docs/docs/reference/codes.mdx`) and the testing guide
-(`docs/docs/guide/testing.mdx`). The tables and numbers in them come from data
+edit directly: the standards page (`docs/content/reference/standards.mdx`), the page
+of each standard (`docs/content/templates/standard.mdx` and `edition.mdx`), the rule
+codes (`docs/content/reference/codes.mdx`) and the testing guide
+(`docs/content/guide/testing.mdx`). The tables and numbers in them come from data
 that `cargo xtask generate-docs` writes from the rule catalogue, the
 requirement lists and the tests. That data is not committed; `npm run dev`
 and `npm run build` generate it first:

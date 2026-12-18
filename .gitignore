@@ -35,7 +35,7 @@ crates/imferno-wasm/imferno_wasm_bg.wasm.d.ts
 bindings/
 # Playground examples module (cargo xtask build-wasm)
 crates/imferno-examples-wasm/pkg/
-docs/docs/public/wasm-examples/
+docs/content/public/wasm-examples/
 
 # Native binaries in npm platform packages (placed by CI)
 crates/imferno/npm/imferno-*/imferno
@@ -76,13 +76,13 @@ test-data/generated/
 
 # Docs data written by `cargo xtask generate-docs` (the docs build and
 # `npm run dev` in docs/ run it first). The pages' text is hand-written MDX.
-docs/docs/components/standards.json
-docs/docs/components/standards-sidebar.json
-docs/docs/components/testing.json
-docs/docs/components/codes.json
-docs/docs/components/standard-pages/
-docs/docs/reference/requirements/*
-!docs/docs/reference/requirements/imferno-checks.mdx
-docs/docs/public/rules.json
-docs/docs/public/traceability.json
-docs/docs/public/traceability.csv
+docs/content/components/standards.json
+docs/content/components/standards-sidebar.json
+docs/content/components/testing.json
+docs/content/components/codes.json
+docs/content/components/standard-pages/
+docs/content/reference/requirements/*
+!docs/content/reference/requirements/imferno-checks.mdx
+docs/content/public/rules.json
+docs/content/public/traceability.json
+docs/content/public/traceability.csv

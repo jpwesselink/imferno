@@ -40,11 +40,11 @@ import { base } from './base';
 import { filesFromDataTransfer, filesFromList, selectPackageFiles, type PickedFile, type Selection } from './collectFiles';
 import { selectPackage, validatePackageInWorker, type FileProgress, type PackageRun, type PackageSelection } from './packageFiles';
 
-// ─── sample packages (docs/public/samples/<id>/) ─────────────────────────────
+// ─── sample packages (docs/content/public/samples/<id>/) ─────────────────────────────
 
 // `specs`: the standards and editions each document of the sample declares
 // (namespaces and ApplicationIdentification), checked against the files in
-// docs/docs/public/samples/<id>/.
+// docs/content/public/samples/<id>/.
 const SAMPLES: Array<{ id: string; label: string; year: string; tags: string[]; specs: string[] }> = [
     {
         id: 'sol-levante', label: 'Sol Levante', year: '2020',

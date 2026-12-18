@@ -3,11 +3,11 @@
     "checkedRequirements": 1304,
     "checkedRequirementsEditionExplicit": 621,
     "checkedRequirementsWithTests": 1170,
-    "rules": 1151,
+    "rules": 1153,
     "rulesNegativeOnly": 0,
-    "rulesWithTests": 1102,
+    "rulesWithTests": 1104,
     "rulesWithoutTests": 49,
-    "testFunctions": 2374
+    "testFunctions": 2382
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -59363,14 +59363,20 @@
       "clause": "4.2",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": false,
       "n": 11,
-      "reason": "not checked: the length of Package UID items is not checked",
-      "rules": [],
+      "reason": "the Package UID, Source Package ID and Linked Package UID items of the header metadata of the header and footer partitions are checked to be 32 bytes; that the 32 bytes are a basic UMID (its SMPTE label and length byte) is not checked",
+      "rules": [
+        "ST377-1:2011:4.4/ItemLengthMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "A Package ID is a 32-byte basic UMID",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:an_item_is_as_long_as_its_type"
+      ]
     },
     {
       "clause": "4.2.1",
@@ -72518,14 +72524,20 @@
       "clause": "4.2",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": false,
       "n": 11,
-      "reason": "not checked: the length of Package UID items is not checked",
-      "rules": [],
+      "reason": "the Package UID, Source Package ID and Linked Package UID items of the header metadata of the header and footer partitions are checked to be 32 bytes; that the 32 bytes are a basic UMID (its SMPTE label and length byte) is not checked",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:4.4/ItemLengthMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "A Package ID is a 32-byte basic UMID",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:an_item_is_as_long_as_its_type"
+      ]
     },
     {
       "clause": "4.2.1",
@@ -85836,14 +85848,20 @@
       "clause": "4.2",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": false,
       "n": 11,
-      "reason": "not checked: the length of Package UID items is not checked",
-      "rules": [],
+      "reason": "the Package UID, Source Package ID and Linked Package UID items of the header metadata of the header and footer partitions are checked to be 32 bytes; that the 32 bytes are a basic UMID (its SMPTE label and length byte) is not checked",
+      "rules": [
+        "ST377-1:2019:4.4/ItemLengthMismatch"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "A Package ID is a 32-byte basic UMID",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:an_item_is_as_long_as_its_type"
+      ]
     },
     {
       "clause": "4.2.1",
@@ -102739,6 +102757,20 @@
       ],
       "tests": [
         "crates/imferno-core/src/mxf/essence_component.rs:every_set_is_reached_from_the_preface"
+      ]
+    },
+    {
+      "id": "ST377-1/ItemLengthMismatch",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:an_item_is_as_long_as_its_type"
+      ]
+    },
+    {
+      "id": "ST377-1/ArrayLengthMismatch",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:an_item_is_as_long_as_its_type"
       ]
     },
     {

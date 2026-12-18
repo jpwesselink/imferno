@@ -168,6 +168,18 @@
             },
             {
               "category": "Container",
+              "code": "ST377-1:2011:4.4/ItemLengthMismatch",
+              "defaultSeverity": "error",
+              "description": "An item of a header metadata set is not as long as its type: the Len column of the set tables (§4.4, \"the length of the value in bytes where known\") gives every item of a type of fixed size its length: 2 bytes for a UInt16, 8 for a Rational, 16 for a UL, 32 for a Package ID."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:4.3/ArrayLengthMismatch",
+              "defaultSeverity": "error",
+              "description": "An Array or Batch is an 8-byte header (the number of elements and the length of each, UInt32) followed by the elements, of a fixed size (§4.3): an Array or Batch item whose header gives another element length than its type's, or whose elements do not fill its length."
+            },
+            {
+              "category": "Container",
               "code": "ST377-1:2011:7.1/ThisPartitionOffset",
               "defaultSeverity": "error",
               "description": "ThisPartition shall specify the byte offset of the start of the partition relative to the start of the Header Partition; in the Header Partition it shall be zero (§7.1)."
@@ -692,6 +704,18 @@
               "code": "ST377-1:2011-Am1-Am2:9.5.1/SetNotReachedFromPreface",
               "defaultSeverity": "error",
               "description": "The Preface Set shall directly or indirectly strongly reference all other Header Metadata Sets (§9.5.1): a set is not reached from the Preface by any chain of Strong References."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:4.4/ItemLengthMismatch",
+              "defaultSeverity": "error",
+              "description": "An item of a header metadata set is not as long as its type: the Len column of the set tables (§4.4, \"the length of the value in bytes where known\") gives every item of a type of fixed size its length: 2 bytes for a UInt16, 8 for a Rational, 16 for a UL, 32 for a Package ID."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:4.3/ArrayLengthMismatch",
+              "defaultSeverity": "error",
+              "description": "An Array or Batch is an 8-byte header (the number of elements and the length of each, UInt32) followed by the elements, of a fixed size (§4.3): an Array or Batch item whose header gives another element length than its type's, or whose elements do not fill its length."
             },
             {
               "category": "Container",
@@ -1225,6 +1249,18 @@
               "code": "ST377-1:2019:9.5.1/SetNotReachedFromPreface",
               "defaultSeverity": "error",
               "description": "The Preface Set shall directly or indirectly strongly reference all other Header Metadata Sets (§9.5.1): a set is not reached from the Preface by any chain of Strong References."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:4.4/ItemLengthMismatch",
+              "defaultSeverity": "error",
+              "description": "An item of a header metadata set is not as long as its type: the Len column of the set tables (§4.4, \"the length of the value in bytes where known\") gives every item of a type of fixed size its length: 2 bytes for a UInt16, 8 for a Rational, 16 for a UL, 32 for a Package ID."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:4.3/ArrayLengthMismatch",
+              "defaultSeverity": "error",
+              "description": "An Array or Batch is an 8-byte header (the number of elements and the length of each, UInt32) followed by the elements, of a fixed size (§4.3): an Array or Batch item whose header gives another element length than its type's, or whose elements do not fill its length."
             },
             {
               "category": "Container",

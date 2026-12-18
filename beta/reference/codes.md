@@ -110,6 +110,12 @@ severity is the default of that edition.
 | [`ST377-1:2011:9.5.1/SetNotReachedFromPreface`](/imferno/beta/reference/requirements/st377-1#ST377-1:2011:9.5.1/SetNotReachedFromPreface) | error |  |
 | [`ST377-1:2011-Am1-Am2:9.5.1/SetNotReachedFromPreface`](/imferno/beta/reference/requirements/st377-1#ST377-1:2011-Am1-Am2:9.5.1/SetNotReachedFromPreface) | error |  |
 | [`ST377-1:2019:9.5.1/SetNotReachedFromPreface`](/imferno/beta/reference/requirements/st377-1#ST377-1:2019:9.5.1/SetNotReachedFromPreface) | error |  |
+| [`ST377-1:2011:4.4/ItemLengthMismatch`](/imferno/beta/reference/requirements/st377-1#ST377-1:2011:4.4/ItemLengthMismatch) | error |  |
+| [`ST377-1:2011-Am1-Am2:4.4/ItemLengthMismatch`](/imferno/beta/reference/requirements/st377-1#ST377-1:2011-Am1-Am2:4.4/ItemLengthMismatch) | error |  |
+| [`ST377-1:2019:4.4/ItemLengthMismatch`](/imferno/beta/reference/requirements/st377-1#ST377-1:2019:4.4/ItemLengthMismatch) | error |  |
+| [`ST377-1:2011:4.3/ArrayLengthMismatch`](/imferno/beta/reference/requirements/st377-1#ST377-1:2011:4.3/ArrayLengthMismatch) | error |  |
+| [`ST377-1:2011-Am1-Am2:4.3/ArrayLengthMismatch`](/imferno/beta/reference/requirements/st377-1#ST377-1:2011-Am1-Am2:4.3/ArrayLengthMismatch) | error |  |
+| [`ST377-1:2019:4.3/ArrayLengthMismatch`](/imferno/beta/reference/requirements/st377-1#ST377-1:2019:4.3/ArrayLengthMismatch) | error |  |
 | [`ST377-1:2011:7.1/ThisPartitionOffset`](/imferno/beta/reference/requirements/st377-1#ST377-1:2011:7.1/ThisPartitionOffset) | error |  |
 | [`ST377-1:2011-Am1-Am2:7.1/ThisPartitionOffset`](/imferno/beta/reference/requirements/st377-1#ST377-1:2011-Am1-Am2:7.1/ThisPartitionOffset) | error |  |
 | [`ST377-1:2019:7.1/ThisPartitionOffset`](/imferno/beta/reference/requirements/st377-1#ST377-1:2019:7.1/ThisPartitionOffset) | error |  |

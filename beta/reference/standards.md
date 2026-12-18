@@ -60,9 +60,9 @@ as covered. n/m\* counts those no software can check from the files.
 | [2017](/imferno/beta/reference/requirements/st430-2#2017) | 26 / 29 | — | 10 |
 | [ST 433 XML Data Types](/imferno/beta/reference/requirements/st433) | 2008, 2008-Am1 | Partial |
 | MXF and essence |
-| [ST 377-1 MXF File Format](/imferno/beta/reference/requirements/st377-1) | [2011](/imferno/beta/reference/requirements/st377-1#2011) | 10 + 202 partly / 501 | 0 + 17 partly / 38 | 42 |
-| [2011-Am1-Am2](/imferno/beta/reference/requirements/st377-1#2011-Am1-Am2) | 10 + 200 partly / 514 | 0 + 17 partly / 41 | 44 |
-| [2019](/imferno/beta/reference/requirements/st377-1#2019) | 10 + 200 partly / 514 | 0 + 17 partly / 41 | 44 |
+| [ST 377-1 MXF File Format](/imferno/beta/reference/requirements/st377-1) | [2011](/imferno/beta/reference/requirements/st377-1#2011) | 10 + 203 partly / 501 | 0 + 17 partly / 38 | 42 |
+| [2011-Am1-Am2](/imferno/beta/reference/requirements/st377-1#2011-Am1-Am2) | 10 + 201 partly / 514 | 0 + 17 partly / 41 | 44 |
+| [2019](/imferno/beta/reference/requirements/st377-1#2019) | 10 + 201 partly / 514 | 0 + 17 partly / 41 | 44 |
 | [ST 378 Operational Pattern 1a](/imferno/beta/reference/requirements/st378) | 2004 | Partial |
 | [ST 379-2 Constrained Generic Container](/imferno/beta/reference/requirements/st379-2) | 2010 | Partial |
 | [ST 377-4 MXF Audio Labeling](/imferno/beta/reference/requirements/st377-4) | [2012](/imferno/beta/reference/requirements/st377-4#2012) | 2 + 12 partly / 24 | 0 + 1 partly / 2 | 18 |
@@ -244,7 +244,7 @@ give the number of tests per requirement and list the tests once per rule.
 
 What is measured, and what is not:
 
-- **Tests** are the test functions of the workspace (2374 found). The
+- **Tests** are the test functions of the workspace (2382 found). The
   scan in `xtask/src/test_scan.rs` reads their source; it does not run
   them. A test refers to a rule by its id or code in a string, by its
   name in a string passed to an assertion or filter call, by a path to
@@ -259,7 +259,7 @@ What is measured, and what is not:
 - **Helpers.** A reference inside a helper function counts for the tests
   that call that helper, and takes the sense of the call: a helper
   called inside `assert!(!..)` gives a negative test.
-- **Rules** are the checks in the rule catalogue: 1151 in all. 1102
+- **Rules** are the checks in the rule catalogue: 1153 in all. 1104
   have at least one positive test. The other 49 are listed in
   `xtask/known-untested.txt`, which may only shrink. A rule whose tests
   are all negative counts as untested (0 such rules now).

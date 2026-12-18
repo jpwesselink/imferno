@@ -3,11 +3,11 @@
     "checkedRequirements": 1304,
     "checkedRequirementsEditionExplicit": 621,
     "checkedRequirementsWithTests": 1170,
-    "rules": 955,
+    "rules": 1151,
     "rulesNegativeOnly": 0,
-    "rulesWithTests": 906,
+    "rulesWithTests": 1102,
     "rulesWithoutTests": 49,
-    "testFunctions": 2361
+    "testFunctions": 2374
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -22,13 +22,24 @@
       "clause": "4.1",
       "document": "https://pub.smpte.org/doc/st2067-2/20130829-pub/",
       "edition": "2013",
+      "editionExplicit": false,
       "n": 1,
-      "rules": [],
+      "rules": [
+        "ST2067-2:2013:4.1/StereoImageTrackFileResourceTypeElementMissing",
+        "ST2067-2:2013:4.1/StereoImageTrackFileResourceTypeUnexpectedElement",
+        "ST2067-2:2013:4.1/StereoImageTrackFileResourceTypeValueInvalid",
+        "ST2067-2:2013:4.1/StereoImageTrackFileResourceTypeUnexpectedAttribute",
+        "ST2067-2:2013:4.1/TimedTextResourceIDValueInvalid",
+        "ST2067-2:2013:4.1/ApplicationIdentificationValueInvalid"
+      ],
       "spec": "ST 2067-2",
       "status": "Covered (schema)",
       "strength": "shall",
       "summary": "XML elements of this standard conform to its schema",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
     },
     {
       "clause": "4.1",
@@ -2597,13 +2608,29 @@
       "clause": "4.1",
       "document": "https://pub.smpte.org/doc/st2067-2/20160518-pub/",
       "edition": "2016",
+      "editionExplicit": false,
       "n": 1,
-      "rules": [],
+      "rules": [
+        "ST2067-2:2016:4.1/StereoImageTrackFileResourceTypeElementMissing",
+        "ST2067-2:2016:4.1/StereoImageTrackFileResourceTypeUnexpectedElement",
+        "ST2067-2:2016:4.1/StereoImageTrackFileResourceTypeValueInvalid",
+        "ST2067-2:2016:4.1/StereoImageTrackFileResourceTypeUnexpectedAttribute",
+        "ST2067-2:2016:4.1/TimedTextResourceIDValueInvalid",
+        "ST2067-2:2016:4.1/ApplicationIdentificationValueInvalid",
+        "ST2067-2:2016:4.1/CDPSequenceElementMissing",
+        "ST2067-2:2016:4.1/CDPSequenceUnexpectedElement",
+        "ST2067-2:2016:4.1/CDPSequenceValueInvalid",
+        "ST2067-2:2016:4.1/CDPSequenceUnexpectedAttribute"
+      ],
       "spec": "ST 2067-2",
       "status": "Covered (schema)",
       "strength": "shall",
       "summary": "XML elements of this standard conform to its schema",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/xsd/named.rs:core_constraints_islands_go_to_the_owner_of_the_type",
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
     },
     {
       "clause": "4.1",
@@ -5565,7 +5592,17 @@
       "reason": "derived from the clauses or the standard it names: those of their requirements that are not checked cannot be checked by software",
       "rules": [
         "ST2067-2:2016:K/SizeMismatch",
-        "ST2067-2:2016:K/ChecksumMismatch"
+        "ST2067-2:2016:K/ChecksumMismatch",
+        "ST2067-2:2016:K/PackingListTypeElementMissing",
+        "ST2067-2:2016:K/PackingListTypeUnexpectedElement",
+        "ST2067-2:2016:K/PackingListTypeValueInvalid",
+        "ST2067-2:2016:K/PackingListTypeUnexpectedAttribute",
+        "ST2067-2:2016:K/AssetListElementMissing",
+        "ST2067-2:2016:K/AssetListUnexpectedElement",
+        "ST2067-2:2016:K/AssetListUnexpectedAttribute",
+        "ST2067-2:2016:K/UserTextUnexpectedElement",
+        "ST2067-2:2016:K/UserTextValueInvalid",
+        "ST2067-2:2016:K/UserTextUnexpectedAttribute"
       ],
       "spec": "ST 2067-2",
       "status": "Not machine-checkable",
@@ -5576,7 +5613,9 @@
         "crates/imferno-core/src/diagnostics/mod.rs:aggregate_collapses_repeat_codes_within_a_bucket",
         "crates/imferno-core/src/diagnostics/rules.rs:level3_name_in_any_spec",
         "crates/imferno-core/src/package/mod.rs:test_file_validation_error_to_issue_hash_mismatch",
-        "crates/imferno-core/src/package/mod.rs:test_file_validation_error_to_issue_size_mismatch"
+        "crates/imferno-core/src/package/mod.rs:test_file_validation_error_to_issue_size_mismatch",
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires",
+        "crates/imferno-core/tests/xsd_package.rs:pkl_schema_findings_follow_the_package_edition"
       ]
     },
     {
@@ -5602,13 +5641,22 @@
       "clause": "K",
       "document": "https://pub.smpte.org/doc/st2067-2/20160518-pub/",
       "edition": "2016",
+      "editionExplicit": false,
       "n": 3,
-      "rules": [],
+      "rules": [
+        "ST2067-2:2016:K/AssetTypeElementMissing",
+        "ST2067-2:2016:K/AssetTypeUnexpectedElement",
+        "ST2067-2:2016:K/AssetTypeValueInvalid",
+        "ST2067-2:2016:K/AssetTypeUnexpectedAttribute"
+      ],
       "spec": "ST 2067-2",
       "status": "Covered (schema)",
       "strength": "shall",
       "summary": "The Asset element follows the schema of the annex table",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
     },
     {
       "clause": "K",
@@ -5849,13 +5897,29 @@
       "clause": "4.1",
       "document": "https://pub.smpte.org/doc/st2067-2/20200407-pub/",
       "edition": "2020",
+      "editionExplicit": false,
       "n": 1,
-      "rules": [],
+      "rules": [
+        "ST2067-2:2020:4.1/StereoImageTrackFileResourceTypeElementMissing",
+        "ST2067-2:2020:4.1/StereoImageTrackFileResourceTypeUnexpectedElement",
+        "ST2067-2:2020:4.1/StereoImageTrackFileResourceTypeValueInvalid",
+        "ST2067-2:2020:4.1/StereoImageTrackFileResourceTypeUnexpectedAttribute",
+        "ST2067-2:2020:4.1/TimedTextResourceIDValueInvalid",
+        "ST2067-2:2020:4.1/ApplicationIdentificationValueInvalid",
+        "ST2067-2:2020:4.1/CDPSequenceElementMissing",
+        "ST2067-2:2020:4.1/CDPSequenceUnexpectedElement",
+        "ST2067-2:2020:4.1/CDPSequenceValueInvalid",
+        "ST2067-2:2020:4.1/CDPSequenceUnexpectedAttribute"
+      ],
       "spec": "ST 2067-2",
       "status": "Covered (schema)",
       "strength": "shall",
       "summary": "XML elements of this standard conform to its schema",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires",
+        "crates/imferno-core/tests/xsd_runtime.rs:empty_application_identification_fails_the_core_constraints_schema"
+      ]
     },
     {
       "clause": "4.1",
@@ -8834,7 +8898,17 @@
       "reason": "derived from the clauses or the standard it names: those of their requirements that are not checked cannot be checked by software",
       "rules": [
         "ST2067-2:2020:J/SizeMismatch",
-        "ST2067-2:2020:J/ChecksumMismatch"
+        "ST2067-2:2020:J/ChecksumMismatch",
+        "ST2067-2:2020:J/PackingListTypeElementMissing",
+        "ST2067-2:2020:J/PackingListTypeUnexpectedElement",
+        "ST2067-2:2020:J/PackingListTypeValueInvalid",
+        "ST2067-2:2020:J/PackingListTypeUnexpectedAttribute",
+        "ST2067-2:2020:J/AssetListElementMissing",
+        "ST2067-2:2020:J/AssetListUnexpectedElement",
+        "ST2067-2:2020:J/AssetListUnexpectedAttribute",
+        "ST2067-2:2020:J/UserTextUnexpectedElement",
+        "ST2067-2:2020:J/UserTextValueInvalid",
+        "ST2067-2:2020:J/UserTextUnexpectedAttribute"
       ],
       "spec": "ST 2067-2",
       "status": "Not machine-checkable",
@@ -8845,7 +8919,10 @@
         "crates/imferno-core/src/diagnostics/mod.rs:aggregate_collapses_repeat_codes_within_a_bucket",
         "crates/imferno-core/src/diagnostics/rules.rs:level3_name_in_any_spec",
         "crates/imferno-core/src/package/mod.rs:test_file_validation_error_to_issue_hash_mismatch",
-        "crates/imferno-core/src/package/mod.rs:test_file_validation_error_to_issue_size_mismatch"
+        "crates/imferno-core/src/package/mod.rs:test_file_validation_error_to_issue_size_mismatch",
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires",
+        "crates/imferno-core/tests/xsd_package.rs:pkl_schema_findings_follow_the_package_edition",
+        "crates/imferno-core/tests/xsd_package.rs:pkl_schema_violations_are_reported"
       ]
     },
     {
@@ -8871,13 +8948,23 @@
       "clause": "J",
       "document": "https://pub.smpte.org/doc/st2067-2/20200407-pub/",
       "edition": "2020",
+      "editionExplicit": false,
       "n": 3,
-      "rules": [],
+      "rules": [
+        "ST2067-2:2020:J/AssetTypeElementMissing",
+        "ST2067-2:2020:J/AssetTypeUnexpectedElement",
+        "ST2067-2:2020:J/AssetTypeValueInvalid",
+        "ST2067-2:2020:J/AssetTypeUnexpectedAttribute"
+      ],
       "spec": "ST 2067-2",
       "status": "Covered (schema)",
       "strength": "shall",
       "summary": "The Asset element follows the schema of the annex table",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires",
+        "crates/imferno-core/tests/xsd_package.rs:pkl_asset_without_hash_algorithm_is_element_missing"
+      ]
     },
     {
       "clause": "J",
@@ -9138,7 +9225,90 @@
         "ST2067-3:2013:6.10/ResourceListEmpty",
         "ST2067-3:2013:6.11/RepeatCount",
         "ST2067-3:2013:6.12/TrackFileId",
-        "ST2067-3:2013:6.12/SourceEncodingMissing"
+        "ST2067-3:2013:6.12/SourceEncodingMissing",
+        "ST2067-3:2013:5.1/CompositionPlaylistTypeElementMissing",
+        "ST2067-3:2013:5.1/CompositionPlaylistTypeUnexpectedElement",
+        "ST2067-3:2013:5.1/CompositionPlaylistTypeValueInvalid",
+        "ST2067-3:2013:5.1/CompositionPlaylistTypeUnexpectedAttribute",
+        "ST2067-3:2013:5.1/ContentVersionListElementMissing",
+        "ST2067-3:2013:5.1/ContentVersionListUnexpectedElement",
+        "ST2067-3:2013:5.1/ContentVersionListUnexpectedAttribute",
+        "ST2067-3:2013:5.1/EssenceDescriptorListElementMissing",
+        "ST2067-3:2013:5.1/EssenceDescriptorListUnexpectedElement",
+        "ST2067-3:2013:5.1/EssenceDescriptorListUnexpectedAttribute",
+        "ST2067-3:2013:5.1/LocaleListElementMissing",
+        "ST2067-3:2013:5.1/LocaleListUnexpectedElement",
+        "ST2067-3:2013:5.1/LocaleListUnexpectedAttribute",
+        "ST2067-3:2013:5.1/ExtensionPropertiesElementMissing",
+        "ST2067-3:2013:5.1/ExtensionPropertiesUnexpectedElement",
+        "ST2067-3:2013:5.1/ExtensionPropertiesUnexpectedAttribute",
+        "ST2067-3:2013:5.1/SegmentListElementMissing",
+        "ST2067-3:2013:5.1/SegmentListUnexpectedElement",
+        "ST2067-3:2013:5.1/SegmentListUnexpectedAttribute",
+        "ST2067-3:2013:5.1/CompositionTimecodeTypeElementMissing",
+        "ST2067-3:2013:5.1/CompositionTimecodeTypeUnexpectedElement",
+        "ST2067-3:2013:5.1/CompositionTimecodeTypeValueInvalid",
+        "ST2067-3:2013:5.1/CompositionTimecodeTypeUnexpectedAttribute",
+        "ST2067-3:2013:5.1/ContentKindTypeUnexpectedElement",
+        "ST2067-3:2013:5.1/ContentKindTypeUnexpectedAttribute",
+        "ST2067-3:2013:5.1/LocaleTypeUnexpectedElement",
+        "ST2067-3:2013:5.1/LocaleTypeUnexpectedAttribute",
+        "ST2067-3:2013:5.1/LanguageListElementMissing",
+        "ST2067-3:2013:5.1/LanguageListUnexpectedElement",
+        "ST2067-3:2013:5.1/LanguageListUnexpectedAttribute",
+        "ST2067-3:2013:5.1/RegionListElementMissing",
+        "ST2067-3:2013:5.1/RegionListUnexpectedElement",
+        "ST2067-3:2013:5.1/RegionListUnexpectedAttribute",
+        "ST2067-3:2013:5.1/ContentMaturityRatingListElementMissing",
+        "ST2067-3:2013:5.1/ContentMaturityRatingListUnexpectedElement",
+        "ST2067-3:2013:5.1/ContentMaturityRatingListUnexpectedAttribute",
+        "ST2067-3:2013:5.1/ContentMaturityRatingTypeElementMissing",
+        "ST2067-3:2013:5.1/ContentMaturityRatingTypeUnexpectedElement",
+        "ST2067-3:2013:5.1/ContentMaturityRatingTypeUnexpectedAttribute",
+        "ST2067-3:2013:5.1/AudienceUnexpectedElement",
+        "ST2067-3:2013:5.1/AudienceAttributeMissing",
+        "ST2067-3:2013:5.1/AudienceUnexpectedAttribute",
+        "ST2067-3:2013:5.1/EssenceDescriptorBaseTypeElementMissing",
+        "ST2067-3:2013:5.1/EssenceDescriptorBaseTypeUnexpectedElement",
+        "ST2067-3:2013:5.1/EssenceDescriptorBaseTypeValueInvalid",
+        "ST2067-3:2013:5.1/EssenceDescriptorBaseTypeUnexpectedAttribute",
+        "ST2067-3:2013:5.1/ContentVersionTypeElementMissing",
+        "ST2067-3:2013:5.1/ContentVersionTypeUnexpectedElement",
+        "ST2067-3:2013:5.1/ContentVersionTypeUnexpectedAttribute",
+        "ST2067-3:2013:5.1/SegmentTypeElementMissing",
+        "ST2067-3:2013:5.1/SegmentTypeUnexpectedElement",
+        "ST2067-3:2013:5.1/SegmentTypeValueInvalid",
+        "ST2067-3:2013:5.1/SegmentTypeUnexpectedAttribute",
+        "ST2067-3:2013:5.1/SequenceListUnexpectedElement",
+        "ST2067-3:2013:5.1/SequenceListUnexpectedAttribute",
+        "ST2067-3:2013:5.1/SequenceTypeElementMissing",
+        "ST2067-3:2013:5.1/SequenceTypeUnexpectedElement",
+        "ST2067-3:2013:5.1/SequenceTypeValueInvalid",
+        "ST2067-3:2013:5.1/SequenceTypeUnexpectedAttribute",
+        "ST2067-3:2013:5.1/ResourceListElementMissing",
+        "ST2067-3:2013:5.1/ResourceListUnexpectedElement",
+        "ST2067-3:2013:5.1/ResourceListUnexpectedAttribute",
+        "ST2067-3:2013:5.1/BaseResourceTypeElementMissing",
+        "ST2067-3:2013:5.1/BaseResourceTypeUnexpectedElement",
+        "ST2067-3:2013:5.1/BaseResourceTypeValueInvalid",
+        "ST2067-3:2013:5.1/BaseResourceTypeUnexpectedAttribute",
+        "ST2067-3:2013:5.1/TrackFileResourceTypeElementMissing",
+        "ST2067-3:2013:5.1/TrackFileResourceTypeUnexpectedElement",
+        "ST2067-3:2013:5.1/TrackFileResourceTypeValueInvalid",
+        "ST2067-3:2013:5.1/TrackFileResourceTypeUnexpectedAttribute",
+        "ST2067-3:2013:5.1/MarkerResourceTypeElementMissing",
+        "ST2067-3:2013:5.1/MarkerResourceTypeUnexpectedElement",
+        "ST2067-3:2013:5.1/MarkerResourceTypeValueInvalid",
+        "ST2067-3:2013:5.1/MarkerResourceTypeUnexpectedAttribute",
+        "ST2067-3:2013:5.1/MarkerTypeElementMissing",
+        "ST2067-3:2013:5.1/MarkerTypeUnexpectedElement",
+        "ST2067-3:2013:5.1/MarkerTypeValueInvalid",
+        "ST2067-3:2013:5.1/MarkerTypeUnexpectedAttribute",
+        "ST2067-3:2013:5.1/LabelUnexpectedElement",
+        "ST2067-3:2013:5.1/LabelUnexpectedAttribute",
+        "ST2067-3:2013:5.1/UserTextTypeUnexpectedElement",
+        "ST2067-3:2013:5.1/UserTextTypeValueInvalid",
+        "ST2067-3:2013:5.1/UserTextTypeUnexpectedAttribute"
       ],
       "spec": "ST 2067-3",
       "status": "Covered (schema)",
@@ -9146,12 +9316,19 @@
       "summary": "A CPL conforms to the schema of this standard",
       "testedInEdition": true,
       "tests": [
+        "crates/corpus-tests/tests/cpl_unparseable.rs:cpl_with_malformed_id_fails_the_package",
         "crates/imferno-core/src/validation/mod.rs:core_flags_empty_content_version_list",
         "crates/imferno-core/src/validation/mod.rs:core_flags_empty_essence_descriptor_list",
         "crates/imferno-core/src/validation/mod.rs:core_rejects_missing_source_encoding",
         "crates/imferno-core/src/validation/mod.rs:core_rejects_missing_track_file_id",
         "crates/imferno-core/src/validation/mod.rs:core_rejects_zero_repeat_count",
-        "crates/imferno-core/src/validation/mod.rs:empty_resource_list_is_flagged_in_2013_and_2016"
+        "crates/imferno-core/src/validation/mod.rs:empty_resource_list_is_flagged_in_2013_and_2016",
+        "crates/imferno-core/src/validation/sequence_coverage_tests.rs:sequence_type_violation_reported_by_the_xsd_pass_is_not_reported_twice",
+        "crates/imferno-core/src/validation/sequence_coverage_tests.rs:xsd_error_columns_are_bytes_on_multibyte_lines",
+        "crates/imferno-core/src/xsd/mod.rs:an_edit_rate_with_a_zero_denominator_breaks_the_schema",
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires",
+        "crates/imferno-core/tests/xsd_runtime.rs:core_constraints_sequences_of_2013_cpls_are_checked",
+        "crates/imferno-core/tests/xsd_runtime.rs:parse_then_validate_runs_xsd_prepass_via_source_xml"
       ]
     },
     {
@@ -11197,7 +11374,90 @@
         "ST2067-3:2016:6.10/ResourceListEmpty",
         "ST2067-3:2016:6.11/RepeatCount",
         "ST2067-3:2016:6.12/TrackFileId",
-        "ST2067-3:2016:6.12/SourceEncodingMissing"
+        "ST2067-3:2016:6.12/SourceEncodingMissing",
+        "ST2067-3:2016:5.1/CompositionPlaylistTypeElementMissing",
+        "ST2067-3:2016:5.1/CompositionPlaylistTypeUnexpectedElement",
+        "ST2067-3:2016:5.1/CompositionPlaylistTypeValueInvalid",
+        "ST2067-3:2016:5.1/CompositionPlaylistTypeUnexpectedAttribute",
+        "ST2067-3:2016:5.1/ContentVersionListElementMissing",
+        "ST2067-3:2016:5.1/ContentVersionListUnexpectedElement",
+        "ST2067-3:2016:5.1/ContentVersionListUnexpectedAttribute",
+        "ST2067-3:2016:5.1/EssenceDescriptorListElementMissing",
+        "ST2067-3:2016:5.1/EssenceDescriptorListUnexpectedElement",
+        "ST2067-3:2016:5.1/EssenceDescriptorListUnexpectedAttribute",
+        "ST2067-3:2016:5.1/LocaleListElementMissing",
+        "ST2067-3:2016:5.1/LocaleListUnexpectedElement",
+        "ST2067-3:2016:5.1/LocaleListUnexpectedAttribute",
+        "ST2067-3:2016:5.1/ExtensionPropertiesElementMissing",
+        "ST2067-3:2016:5.1/ExtensionPropertiesUnexpectedElement",
+        "ST2067-3:2016:5.1/ExtensionPropertiesUnexpectedAttribute",
+        "ST2067-3:2016:5.1/SegmentListElementMissing",
+        "ST2067-3:2016:5.1/SegmentListUnexpectedElement",
+        "ST2067-3:2016:5.1/SegmentListUnexpectedAttribute",
+        "ST2067-3:2016:5.1/CompositionTimecodeTypeElementMissing",
+        "ST2067-3:2016:5.1/CompositionTimecodeTypeUnexpectedElement",
+        "ST2067-3:2016:5.1/CompositionTimecodeTypeValueInvalid",
+        "ST2067-3:2016:5.1/CompositionTimecodeTypeUnexpectedAttribute",
+        "ST2067-3:2016:5.1/ContentKindTypeUnexpectedElement",
+        "ST2067-3:2016:5.1/ContentKindTypeUnexpectedAttribute",
+        "ST2067-3:2016:5.1/LocaleTypeUnexpectedElement",
+        "ST2067-3:2016:5.1/LocaleTypeUnexpectedAttribute",
+        "ST2067-3:2016:5.1/LanguageListElementMissing",
+        "ST2067-3:2016:5.1/LanguageListUnexpectedElement",
+        "ST2067-3:2016:5.1/LanguageListUnexpectedAttribute",
+        "ST2067-3:2016:5.1/RegionListElementMissing",
+        "ST2067-3:2016:5.1/RegionListUnexpectedElement",
+        "ST2067-3:2016:5.1/RegionListUnexpectedAttribute",
+        "ST2067-3:2016:5.1/ContentMaturityRatingListElementMissing",
+        "ST2067-3:2016:5.1/ContentMaturityRatingListUnexpectedElement",
+        "ST2067-3:2016:5.1/ContentMaturityRatingListUnexpectedAttribute",
+        "ST2067-3:2016:5.1/ContentMaturityRatingTypeElementMissing",
+        "ST2067-3:2016:5.1/ContentMaturityRatingTypeUnexpectedElement",
+        "ST2067-3:2016:5.1/ContentMaturityRatingTypeUnexpectedAttribute",
+        "ST2067-3:2016:5.1/AudienceUnexpectedElement",
+        "ST2067-3:2016:5.1/AudienceAttributeMissing",
+        "ST2067-3:2016:5.1/AudienceUnexpectedAttribute",
+        "ST2067-3:2016:5.1/EssenceDescriptorBaseTypeElementMissing",
+        "ST2067-3:2016:5.1/EssenceDescriptorBaseTypeUnexpectedElement",
+        "ST2067-3:2016:5.1/EssenceDescriptorBaseTypeValueInvalid",
+        "ST2067-3:2016:5.1/EssenceDescriptorBaseTypeUnexpectedAttribute",
+        "ST2067-3:2016:5.1/ContentVersionTypeElementMissing",
+        "ST2067-3:2016:5.1/ContentVersionTypeUnexpectedElement",
+        "ST2067-3:2016:5.1/ContentVersionTypeUnexpectedAttribute",
+        "ST2067-3:2016:5.1/SegmentTypeElementMissing",
+        "ST2067-3:2016:5.1/SegmentTypeUnexpectedElement",
+        "ST2067-3:2016:5.1/SegmentTypeValueInvalid",
+        "ST2067-3:2016:5.1/SegmentTypeUnexpectedAttribute",
+        "ST2067-3:2016:5.1/SequenceListUnexpectedElement",
+        "ST2067-3:2016:5.1/SequenceListUnexpectedAttribute",
+        "ST2067-3:2016:5.1/SequenceTypeElementMissing",
+        "ST2067-3:2016:5.1/SequenceTypeUnexpectedElement",
+        "ST2067-3:2016:5.1/SequenceTypeValueInvalid",
+        "ST2067-3:2016:5.1/SequenceTypeUnexpectedAttribute",
+        "ST2067-3:2016:5.1/ResourceListElementMissing",
+        "ST2067-3:2016:5.1/ResourceListUnexpectedElement",
+        "ST2067-3:2016:5.1/ResourceListUnexpectedAttribute",
+        "ST2067-3:2016:5.1/BaseResourceTypeElementMissing",
+        "ST2067-3:2016:5.1/BaseResourceTypeUnexpectedElement",
+        "ST2067-3:2016:5.1/BaseResourceTypeValueInvalid",
+        "ST2067-3:2016:5.1/BaseResourceTypeUnexpectedAttribute",
+        "ST2067-3:2016:5.1/TrackFileResourceTypeElementMissing",
+        "ST2067-3:2016:5.1/TrackFileResourceTypeUnexpectedElement",
+        "ST2067-3:2016:5.1/TrackFileResourceTypeValueInvalid",
+        "ST2067-3:2016:5.1/TrackFileResourceTypeUnexpectedAttribute",
+        "ST2067-3:2016:5.1/MarkerResourceTypeElementMissing",
+        "ST2067-3:2016:5.1/MarkerResourceTypeUnexpectedElement",
+        "ST2067-3:2016:5.1/MarkerResourceTypeValueInvalid",
+        "ST2067-3:2016:5.1/MarkerResourceTypeUnexpectedAttribute",
+        "ST2067-3:2016:5.1/MarkerTypeElementMissing",
+        "ST2067-3:2016:5.1/MarkerTypeUnexpectedElement",
+        "ST2067-3:2016:5.1/MarkerTypeValueInvalid",
+        "ST2067-3:2016:5.1/MarkerTypeUnexpectedAttribute",
+        "ST2067-3:2016:5.1/LabelUnexpectedElement",
+        "ST2067-3:2016:5.1/LabelUnexpectedAttribute",
+        "ST2067-3:2016:5.1/UserTextTypeUnexpectedElement",
+        "ST2067-3:2016:5.1/UserTextTypeValueInvalid",
+        "ST2067-3:2016:5.1/UserTextTypeUnexpectedAttribute"
       ],
       "spec": "ST 2067-3",
       "status": "Covered (schema)",
@@ -11205,12 +11465,29 @@
       "summary": "A CPL conforms to the schema of this standard",
       "testedInEdition": true,
       "tests": [
+        "crates/corpus-tests/tests/cpl_unparseable.rs:cpl_with_malformed_id_fails_the_package",
+        "crates/corpus-tests/tests/cpl_unparseable.rs:cpl_with_negative_intrinsic_duration_fails_the_package",
         "crates/imferno-core/src/validation/mod.rs:core_flags_empty_content_version_list",
         "crates/imferno-core/src/validation/mod.rs:core_flags_empty_essence_descriptor_list",
         "crates/imferno-core/src/validation/mod.rs:core_rejects_missing_source_encoding",
         "crates/imferno-core/src/validation/mod.rs:core_rejects_missing_track_file_id",
         "crates/imferno-core/src/validation/mod.rs:core_rejects_zero_repeat_count",
-        "crates/imferno-core/src/validation/mod.rs:empty_resource_list_is_flagged_in_2013_and_2016"
+        "crates/imferno-core/src/validation/mod.rs:empty_resource_list_is_flagged_in_2013_and_2016",
+        "crates/imferno-core/src/validation/sequence_coverage_tests.rs:sequence_type_violation_reported_by_the_xsd_pass_is_not_reported_twice",
+        "crates/imferno-core/src/validation/sequence_coverage_tests.rs:xsd_error_columns_are_bytes_on_multibyte_lines",
+        "crates/imferno-core/src/xsd/mod.rs:an_edit_rate_with_a_zero_denominator_breaks_the_schema",
+        "crates/imferno-core/src/xsd/named.rs:a_bad_value_is_a_rule_of_the_parent_type",
+        "crates/imferno-core/src/xsd/named.rs:a_missing_attribute_names_the_attribute",
+        "crates/imferno-core/src/xsd/named.rs:a_missing_element_is_a_rule_of_its_type",
+        "crates/imferno-core/src/xsd/named.rs:an_unexpected_element_in_an_anonymous_type",
+        "crates/imferno-core/src/xsd/named.rs:core_constraints_islands_go_to_the_owner_of_the_type",
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires",
+        "crates/imferno-core/tests/xsd_runtime.rs:core_constraints_sequences_of_both_2016_cpl_namespaces_are_checked",
+        "crates/imferno-core/tests/xsd_runtime.rs:other_datatypes_stay_strict",
+        "crates/imferno-core/tests/xsd_runtime.rs:parse_then_validate_runs_xsd_prepass_via_source_xml",
+        "crates/imferno-core/tests/xsd_runtime.rs:resource_element_order_inside_a_sequence_is_checked",
+        "crates/imferno-core/tests/xsd_runtime.rs:track_file_resource_without_source_encoding_fails_the_schema",
+        "crates/imferno-core/tests/xsd_runtime.rs:unknown_element_inside_a_core_constraints_sequence_is_reported"
       ]
     },
     {
@@ -13267,7 +13544,90 @@
         "ST2067-3:2020:6.10/ResourceListEmpty",
         "ST2067-3:2020:6.11/RepeatCount",
         "ST2067-3:2020:6.12/TrackFileId",
-        "ST2067-3:2020:6.12/SourceEncodingMissing"
+        "ST2067-3:2020:6.12/SourceEncodingMissing",
+        "ST2067-3:2020:5.1/CompositionPlaylistTypeElementMissing",
+        "ST2067-3:2020:5.1/CompositionPlaylistTypeUnexpectedElement",
+        "ST2067-3:2020:5.1/CompositionPlaylistTypeValueInvalid",
+        "ST2067-3:2020:5.1/CompositionPlaylistTypeUnexpectedAttribute",
+        "ST2067-3:2020:5.1/ContentVersionListElementMissing",
+        "ST2067-3:2020:5.1/ContentVersionListUnexpectedElement",
+        "ST2067-3:2020:5.1/ContentVersionListUnexpectedAttribute",
+        "ST2067-3:2020:5.1/EssenceDescriptorListElementMissing",
+        "ST2067-3:2020:5.1/EssenceDescriptorListUnexpectedElement",
+        "ST2067-3:2020:5.1/EssenceDescriptorListUnexpectedAttribute",
+        "ST2067-3:2020:5.1/LocaleListElementMissing",
+        "ST2067-3:2020:5.1/LocaleListUnexpectedElement",
+        "ST2067-3:2020:5.1/LocaleListUnexpectedAttribute",
+        "ST2067-3:2020:5.1/ExtensionPropertiesElementMissing",
+        "ST2067-3:2020:5.1/ExtensionPropertiesUnexpectedElement",
+        "ST2067-3:2020:5.1/ExtensionPropertiesUnexpectedAttribute",
+        "ST2067-3:2020:5.1/SegmentListElementMissing",
+        "ST2067-3:2020:5.1/SegmentListUnexpectedElement",
+        "ST2067-3:2020:5.1/SegmentListUnexpectedAttribute",
+        "ST2067-3:2020:5.1/CompositionTimecodeTypeElementMissing",
+        "ST2067-3:2020:5.1/CompositionTimecodeTypeUnexpectedElement",
+        "ST2067-3:2020:5.1/CompositionTimecodeTypeValueInvalid",
+        "ST2067-3:2020:5.1/CompositionTimecodeTypeUnexpectedAttribute",
+        "ST2067-3:2020:5.1/ContentKindTypeUnexpectedElement",
+        "ST2067-3:2020:5.1/ContentKindTypeUnexpectedAttribute",
+        "ST2067-3:2020:5.1/LocaleTypeUnexpectedElement",
+        "ST2067-3:2020:5.1/LocaleTypeUnexpectedAttribute",
+        "ST2067-3:2020:5.1/LanguageListElementMissing",
+        "ST2067-3:2020:5.1/LanguageListUnexpectedElement",
+        "ST2067-3:2020:5.1/LanguageListUnexpectedAttribute",
+        "ST2067-3:2020:5.1/RegionListElementMissing",
+        "ST2067-3:2020:5.1/RegionListUnexpectedElement",
+        "ST2067-3:2020:5.1/RegionListUnexpectedAttribute",
+        "ST2067-3:2020:5.1/ContentMaturityRatingListElementMissing",
+        "ST2067-3:2020:5.1/ContentMaturityRatingListUnexpectedElement",
+        "ST2067-3:2020:5.1/ContentMaturityRatingListUnexpectedAttribute",
+        "ST2067-3:2020:5.1/ContentMaturityRatingTypeElementMissing",
+        "ST2067-3:2020:5.1/ContentMaturityRatingTypeUnexpectedElement",
+        "ST2067-3:2020:5.1/ContentMaturityRatingTypeUnexpectedAttribute",
+        "ST2067-3:2020:5.1/AudienceUnexpectedElement",
+        "ST2067-3:2020:5.1/AudienceAttributeMissing",
+        "ST2067-3:2020:5.1/AudienceUnexpectedAttribute",
+        "ST2067-3:2020:5.1/EssenceDescriptorBaseTypeElementMissing",
+        "ST2067-3:2020:5.1/EssenceDescriptorBaseTypeUnexpectedElement",
+        "ST2067-3:2020:5.1/EssenceDescriptorBaseTypeValueInvalid",
+        "ST2067-3:2020:5.1/EssenceDescriptorBaseTypeUnexpectedAttribute",
+        "ST2067-3:2020:5.1/ContentVersionTypeElementMissing",
+        "ST2067-3:2020:5.1/ContentVersionTypeUnexpectedElement",
+        "ST2067-3:2020:5.1/ContentVersionTypeUnexpectedAttribute",
+        "ST2067-3:2020:5.1/SegmentTypeElementMissing",
+        "ST2067-3:2020:5.1/SegmentTypeUnexpectedElement",
+        "ST2067-3:2020:5.1/SegmentTypeValueInvalid",
+        "ST2067-3:2020:5.1/SegmentTypeUnexpectedAttribute",
+        "ST2067-3:2020:5.1/SequenceListUnexpectedElement",
+        "ST2067-3:2020:5.1/SequenceListUnexpectedAttribute",
+        "ST2067-3:2020:5.1/SequenceTypeElementMissing",
+        "ST2067-3:2020:5.1/SequenceTypeUnexpectedElement",
+        "ST2067-3:2020:5.1/SequenceTypeValueInvalid",
+        "ST2067-3:2020:5.1/SequenceTypeUnexpectedAttribute",
+        "ST2067-3:2020:5.1/ResourceListElementMissing",
+        "ST2067-3:2020:5.1/ResourceListUnexpectedElement",
+        "ST2067-3:2020:5.1/ResourceListUnexpectedAttribute",
+        "ST2067-3:2020:5.1/BaseResourceTypeElementMissing",
+        "ST2067-3:2020:5.1/BaseResourceTypeUnexpectedElement",
+        "ST2067-3:2020:5.1/BaseResourceTypeValueInvalid",
+        "ST2067-3:2020:5.1/BaseResourceTypeUnexpectedAttribute",
+        "ST2067-3:2020:5.1/TrackFileResourceTypeElementMissing",
+        "ST2067-3:2020:5.1/TrackFileResourceTypeUnexpectedElement",
+        "ST2067-3:2020:5.1/TrackFileResourceTypeValueInvalid",
+        "ST2067-3:2020:5.1/TrackFileResourceTypeUnexpectedAttribute",
+        "ST2067-3:2020:5.1/MarkerResourceTypeElementMissing",
+        "ST2067-3:2020:5.1/MarkerResourceTypeUnexpectedElement",
+        "ST2067-3:2020:5.1/MarkerResourceTypeValueInvalid",
+        "ST2067-3:2020:5.1/MarkerResourceTypeUnexpectedAttribute",
+        "ST2067-3:2020:5.1/MarkerTypeElementMissing",
+        "ST2067-3:2020:5.1/MarkerTypeUnexpectedElement",
+        "ST2067-3:2020:5.1/MarkerTypeValueInvalid",
+        "ST2067-3:2020:5.1/MarkerTypeUnexpectedAttribute",
+        "ST2067-3:2020:5.1/LabelUnexpectedElement",
+        "ST2067-3:2020:5.1/LabelUnexpectedAttribute",
+        "ST2067-3:2020:5.1/UserTextTypeUnexpectedElement",
+        "ST2067-3:2020:5.1/UserTextTypeValueInvalid",
+        "ST2067-3:2020:5.1/UserTextTypeUnexpectedAttribute"
       ],
       "spec": "ST 2067-3",
       "status": "Covered (schema)",
@@ -13275,11 +13635,17 @@
       "summary": "A CPL conforms to the schema of this standard",
       "testedInEdition": false,
       "tests": [
+        "crates/corpus-tests/tests/cpl_unparseable.rs:cpl_with_malformed_id_fails_the_package",
         "crates/imferno-core/src/validation/mod.rs:core_flags_empty_content_version_list",
         "crates/imferno-core/src/validation/mod.rs:core_flags_empty_essence_descriptor_list",
         "crates/imferno-core/src/validation/mod.rs:core_rejects_missing_source_encoding",
         "crates/imferno-core/src/validation/mod.rs:core_rejects_missing_track_file_id",
         "crates/imferno-core/src/validation/mod.rs:core_rejects_zero_repeat_count",
+        "crates/imferno-core/src/validation/sequence_coverage_tests.rs:sequence_type_violation_reported_by_the_xsd_pass_is_not_reported_twice",
+        "crates/imferno-core/src/validation/sequence_coverage_tests.rs:xsd_error_columns_are_bytes_on_multibyte_lines",
+        "crates/imferno-core/src/xsd/mod.rs:an_edit_rate_with_a_zero_denominator_breaks_the_schema",
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires",
+        "crates/imferno-core/tests/xsd_runtime.rs:parse_then_validate_runs_xsd_prepass_via_source_xml",
         "crates/imferno-core/tests/xsd_runtime.rs:stereo_eye_without_source_encoding_is_reported"
       ]
     },
@@ -18791,13 +19157,41 @@
       "clause": "6.2",
       "document": "https://pub.smpte.org/doc/st2067-9/20180522-pub/",
       "edition": "2018",
+      "editionExplicit": true,
       "n": 1,
-      "rules": [],
+      "rules": [
+        "ST2067-9:2018:6.2/SidecarCompositionMapTypeElementMissing",
+        "ST2067-9:2018:6.2/SidecarCompositionMapTypeUnexpectedElement",
+        "ST2067-9:2018:6.2/SidecarCompositionMapTypeValueInvalid",
+        "ST2067-9:2018:6.2/SidecarCompositionMapTypeUnexpectedAttribute",
+        "ST2067-9:2018:6.2/PropertiesElementMissing",
+        "ST2067-9:2018:6.2/PropertiesUnexpectedElement",
+        "ST2067-9:2018:6.2/PropertiesValueInvalid",
+        "ST2067-9:2018:6.2/PropertiesUnexpectedAttribute",
+        "ST2067-9:2018:6.2/SidecarAssetListElementMissing",
+        "ST2067-9:2018:6.2/SidecarAssetListUnexpectedElement",
+        "ST2067-9:2018:6.2/SidecarAssetListUnexpectedAttribute",
+        "ST2067-9:2018:6.2/SidecarAssetTypeElementMissing",
+        "ST2067-9:2018:6.2/SidecarAssetTypeUnexpectedElement",
+        "ST2067-9:2018:6.2/SidecarAssetTypeValueInvalid",
+        "ST2067-9:2018:6.2/SidecarAssetTypeUnexpectedAttribute",
+        "ST2067-9:2018:6.2/AssociatedCPLListElementMissing",
+        "ST2067-9:2018:6.2/AssociatedCPLListUnexpectedElement",
+        "ST2067-9:2018:6.2/AssociatedCPLListValueInvalid",
+        "ST2067-9:2018:6.2/AssociatedCPLListUnexpectedAttribute",
+        "ST2067-9:2018:6.2/UserTextTypeUnexpectedElement",
+        "ST2067-9:2018:6.2/UserTextTypeValueInvalid",
+        "ST2067-9:2018:6.2/UserTextTypeUnexpectedAttribute"
+      ],
       "spec": "ST 2067-9",
       "status": "Covered (schema)",
       "strength": "shall",
       "summary": "An SCM conforms to the schema of this standard",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires",
+        "crates/imferno-core/tests/xsd_package.rs:scm_schema_violations_are_reported"
+      ]
     },
     {
       "clause": "6.2",
@@ -22105,13 +22499,22 @@
       "clause": "4.3",
       "document": "https://pub.smpte.org/doc/st2067-21/20160518-pub/",
       "edition": "2016",
+      "editionExplicit": false,
       "n": 1,
-      "rules": [],
+      "rules": [
+        "ST2067-21:2016:4.3/MaxCLLValueInvalid",
+        "ST2067-21:2016:4.3/MaxFALLValueInvalid"
+      ],
       "spec": "ST 2067-21",
       "status": "Covered (schema)",
       "strength": "shall",
       "summary": "XML elements of this standard conform to its schema",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires",
+        "crates/imferno-core/tests/xsd_runtime.rs:max_cll_above_unsigned_short_fails_the_app2e_schema",
+        "crates/imferno-core/tests/xsd_runtime.rs:max_cll_schema_finding_follows_the_app2e_edition"
+      ]
     },
     {
       "clause": "4.3",
@@ -22666,13 +23069,21 @@
       "clause": "4.4",
       "document": "https://pub.smpte.org/doc/st2067-21/20200407-pub/",
       "edition": "2020",
+      "editionExplicit": false,
       "n": 1,
-      "rules": [],
+      "rules": [
+        "ST2067-21:2020:4.4/MaxCLLValueInvalid",
+        "ST2067-21:2020:4.4/MaxFALLValueInvalid"
+      ],
       "spec": "ST 2067-21",
       "status": "Covered (schema)",
       "strength": "shall",
       "summary": "XML elements of this standard conform to its schema",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires",
+        "crates/imferno-core/tests/xsd_runtime.rs:max_cll_schema_finding_follows_the_app2e_edition"
+      ]
     },
     {
       "clause": "4.4",
@@ -24435,13 +24846,21 @@
       "clause": "4.4",
       "document": "https://pub.smpte.org/doc/st2067-21/20221124-pub/",
       "edition": "2023",
+      "editionExplicit": false,
       "n": 1,
-      "rules": [],
+      "rules": [
+        "ST2067-21:2023:4.4/MaxCLLValueInvalid",
+        "ST2067-21:2023:4.4/MaxFALLValueInvalid"
+      ],
       "spec": "ST 2067-21",
       "status": "Covered (schema)",
       "strength": "shall",
       "summary": "XML elements of this standard conform to its schema",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires",
+        "crates/imferno-core/tests/xsd_runtime.rs:max_cll_schema_finding_follows_the_app2e_edition"
+      ]
     },
     {
       "clause": "4.4",
@@ -26719,13 +27138,21 @@
       "clause": "5.4",
       "document": "https://pub.smpte.org/doc/st2067-21/20260723-pub/",
       "edition": "2026",
+      "editionExplicit": false,
       "n": 1,
-      "rules": [],
+      "rules": [
+        "ST2067-21:2026:5.4/MaxCLLValueInvalid",
+        "ST2067-21:2026:5.4/MaxFALLValueInvalid"
+      ],
       "spec": "ST 2067-21",
       "status": "Covered (schema)",
       "strength": "shall",
       "summary": "XML elements of this standard conform to its schema",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires",
+        "crates/imferno-core/tests/xsd_runtime.rs:max_cll_schema_finding_follows_the_app2e_edition"
+      ]
     },
     {
       "clause": "5.4",
@@ -38290,10 +38717,32 @@
       "n": 1,
       "reason": "the schema check skips the macros whose types it has no schema for (those of ST 2067-101, ST 2067-103 and other specifications), so their Name is not checked, and it does not report a Macro without an xsi:type, an instance of the abstract MacroType",
       "rules": [
-        "XSD/ElementMissing",
-        "XSD/UnexpectedElement",
-        "XSD/PatternInvalid",
-        "XSD/TypeInvalid"
+        "ST2067-100:2014:4.2/OutputProfileListTypeElementMissing",
+        "ST2067-100:2014:4.2/OutputProfileListTypeUnexpectedElement",
+        "ST2067-100:2014:4.2/OutputProfileListTypeValueInvalid",
+        "ST2067-100:2014:4.2/OutputProfileListTypeUnexpectedAttribute",
+        "ST2067-100:2014:4.2/ExtensionPropertiesElementMissing",
+        "ST2067-100:2014:4.2/ExtensionPropertiesUnexpectedElement",
+        "ST2067-100:2014:4.2/ExtensionPropertiesUnexpectedAttribute",
+        "ST2067-100:2014:4.2/AliasListUnexpectedElement",
+        "ST2067-100:2014:4.2/AliasListUnexpectedAttribute",
+        "ST2067-100:2014:4.2/AliasUnexpectedElement",
+        "ST2067-100:2014:4.2/AliasAttributeMissing",
+        "ST2067-100:2014:4.2/AliasUnexpectedAttribute",
+        "ST2067-100:2014:4.2/MacroListElementMissing",
+        "ST2067-100:2014:4.2/MacroListUnexpectedElement",
+        "ST2067-100:2014:4.2/MacroListUnexpectedAttribute",
+        "ST2067-100:2014:4.2/MacroTypeElementMissing",
+        "ST2067-100:2014:4.2/MacroTypeUnexpectedElement",
+        "ST2067-100:2014:4.2/MacroTypeValueInvalid",
+        "ST2067-100:2014:4.2/MacroTypeUnexpectedAttribute",
+        "ST2067-100:2014:4.2/PresetMacroTypeElementMissing",
+        "ST2067-100:2014:4.2/PresetMacroTypeUnexpectedElement",
+        "ST2067-100:2014:4.2/PresetMacroTypeValueInvalid",
+        "ST2067-100:2014:4.2/PresetMacroTypeUnexpectedAttribute",
+        "ST2067-100:2014:4.2/UserTextTypeUnexpectedElement",
+        "ST2067-100:2014:4.2/UserTextTypeValueInvalid",
+        "ST2067-100:2014:4.2/UserTextTypeUnexpectedAttribute"
       ],
       "spec": "ST 2067-100",
       "status": "Not covered",
@@ -38301,44 +38750,9 @@
       "summary": "An OPL conforms to the schema of this standard",
       "testedInEdition": true,
       "tests": [
-        "crates/corpus-tests/tests/cpl_unparseable.rs:cpl_with_malformed_id_fails_the_package",
-        "crates/imferno-core/src/diagnostics/mod.rs:pseudo_specs_drop_empty_code_parts",
-        "crates/imferno-core/src/diagnostics/rules.rs:level6_source",
-        "crates/imferno-core/src/xsd/mod.rs:a_pattern_applies_after_white_space_normalization",
-        "crates/imferno-core/src/xsd/mod.rs:an_edit_rate_with_a_zero_denominator_breaks_the_schema",
-        "crates/imferno-core/src/xsd/mod.rs:classifier_pins_choice_mismatch_as_unexpected_element",
-        "crates/imferno-core/src/xsd/mod.rs:classifier_pins_element_missing_shape",
-        "crates/imferno-core/src/xsd/mod.rs:classifier_pins_pattern_invalid_shape_v1",
-        "crates/imferno-core/src/xsd/mod.rs:classifier_pins_pattern_invalid_shape_v2",
-        "crates/imferno-core/src/xsd/mod.rs:classifier_pins_type_invalid_shape",
-        "crates/imferno-core/src/xsd/mod.rs:classifier_pins_unexpected_element_shape",
-        "crates/imferno-core/src/xsd/mod.rs:invalid_type_classifies_as_type_invalid",
-        "crates/imferno-core/src/xsd/mod.rs:missing_required_classifies_as_element_missing",
-        "crates/imferno-core/src/xsd/mod.rs:negative_for_positive_classifies_as_type_invalid",
-        "crates/imferno-core/src/xsd/mod.rs:pattern_violation_classifies_as_pattern_invalid_end_to_end",
-        "crates/imferno-core/src/xsd/mod.rs:unknown_element_classifies_as_unexpected_element",
-        "crates/imferno-core/tests/xsd_package.rs:asset_map_schema_violations_are_reported",
-        "crates/imferno-core/tests/xsd_package.rs:opl_with_empty_macro_list_is_an_xsd_error",
-        "crates/imferno-core/tests/xsd_package.rs:pkl_2016_asset_without_hash_algorithm_is_element_missing",
-        "crates/imferno-core/tests/xsd_package.rs:pkl_schema_violations_are_reported",
-        "crates/imferno-core/tests/xsd_package.rs:scm_schema_violations_are_reported",
-        "crates/imferno-core/tests/xsd_package.rs:volume_index_schema_violations_are_reported",
-        "crates/imferno-core/tests/xsd_runtime.rs:composite_schema_catches_dcml_typed_violations",
-        "crates/imferno-core/tests/xsd_runtime.rs:composite_schema_still_catches_builtin_type_violations",
-        "crates/imferno-core/tests/xsd_runtime.rs:core_constraints_sequences_of_2013_cpls_are_checked",
-        "crates/imferno-core/tests/xsd_runtime.rs:core_constraints_sequences_of_both_2016_cpl_namespaces_are_checked",
-        "crates/imferno-core/tests/xsd_runtime.rs:diagnostic_messages_include_position_when_available",
-        "crates/imferno-core/tests/xsd_runtime.rs:in_memory_schema_catches_dcml_typed_violations",
-        "crates/imferno-core/tests/xsd_runtime.rs:max_cll_above_unsigned_short_fails_the_app2e_schema",
-        "crates/imferno-core/tests/xsd_runtime.rs:only_ds_signature_may_fill_the_signature_slot",
-        "crates/imferno-core/tests/xsd_runtime.rs:other_datatypes_stay_strict",
-        "crates/imferno-core/tests/xsd_runtime.rs:parse_then_validate_runs_xsd_prepass_via_source_xml",
-        "crates/imferno-core/tests/xsd_runtime.rs:signature_content_is_checked_against_the_xmldsig_schema",
-        "crates/imferno-core/tests/xsd_runtime.rs:signer_content_is_checked_as_key_info_type",
-        "crates/imferno-core/tests/xsd_runtime.rs:synthetic_broken_cpls_fire_expected_codes",
-        "crates/imferno-core/tests/xsd_runtime.rs:track_file_resource_without_source_encoding_fails_the_schema",
-        "crates/imferno-core/tests/xsd_runtime.rs:unknown_element_inside_a_core_constraints_sequence_is_reported",
-        "crates/imferno-core/tests/xsd_runtime.rs:validate_cpl_xml_chains_xsd_then_semantic"
+        "crates/imferno-core/src/xsd/mod.rs:validate_opl_xml_flags_missing_required_field",
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires",
+        "crates/imferno-core/tests/xsd_package.rs:opl_with_empty_macro_list_is_an_xsd_error"
       ]
     },
     {
@@ -38698,8 +39112,10 @@
       "n": 1,
       "reason": "checked on Preset Macros only: the schema check skips the macros of the other types and does not report a Macro without an xsi:type, an instance of the abstract MacroType",
       "rules": [
-        "XSD/ElementMissing",
-        "XSD/PatternInvalid"
+        "ST2067-100:2014:4.2/MacroTypeElementMissing",
+        "ST2067-100:2014:4.2/MacroTypeValueInvalid",
+        "ST2067-100:2014:4.2/PresetMacroTypeElementMissing",
+        "ST2067-100:2014:4.2/PresetMacroTypeValueInvalid"
       ],
       "spec": "ST 2067-100",
       "status": "Not covered",
@@ -38707,21 +39123,7 @@
       "summary": "MacroType is as Table 3 defines it",
       "testedInEdition": true,
       "tests": [
-        "crates/corpus-tests/tests/cpl_unparseable.rs:cpl_with_malformed_id_fails_the_package",
-        "crates/imferno-core/src/xsd/mod.rs:a_pattern_applies_after_white_space_normalization",
-        "crates/imferno-core/src/xsd/mod.rs:an_edit_rate_with_a_zero_denominator_breaks_the_schema",
-        "crates/imferno-core/src/xsd/mod.rs:classifier_pins_element_missing_shape",
-        "crates/imferno-core/src/xsd/mod.rs:classifier_pins_pattern_invalid_shape_v1",
-        "crates/imferno-core/src/xsd/mod.rs:classifier_pins_pattern_invalid_shape_v2",
-        "crates/imferno-core/src/xsd/mod.rs:missing_required_classifies_as_element_missing",
-        "crates/imferno-core/src/xsd/mod.rs:pattern_violation_classifies_as_pattern_invalid_end_to_end",
-        "crates/imferno-core/tests/xsd_package.rs:opl_with_empty_macro_list_is_an_xsd_error",
-        "crates/imferno-core/tests/xsd_package.rs:pkl_2016_asset_without_hash_algorithm_is_element_missing",
-        "crates/imferno-core/tests/xsd_runtime.rs:composite_schema_catches_dcml_typed_violations",
-        "crates/imferno-core/tests/xsd_runtime.rs:in_memory_schema_catches_dcml_typed_violations",
-        "crates/imferno-core/tests/xsd_runtime.rs:signature_content_is_checked_against_the_xmldsig_schema",
-        "crates/imferno-core/tests/xsd_runtime.rs:synthetic_broken_cpls_fire_expected_codes",
-        "crates/imferno-core/tests/xsd_runtime.rs:track_file_resource_without_source_encoding_fails_the_schema"
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
       ]
     },
     {
@@ -38763,7 +39165,8 @@
       "n": 1,
       "reason": "the Name pattern is checked on Preset Macros only: the schema check skips the macros of the other types",
       "rules": [
-        "XSD/PatternInvalid"
+        "ST2067-100:2014:4.2/MacroTypeValueInvalid",
+        "ST2067-100:2014:4.2/PresetMacroTypeValueInvalid"
       ],
       "spec": "ST 2067-100",
       "status": "Not covered",
@@ -38771,14 +39174,7 @@
       "summary": "MacroNameType is as Table 5 defines it",
       "testedInEdition": true,
       "tests": [
-        "crates/corpus-tests/tests/cpl_unparseable.rs:cpl_with_malformed_id_fails_the_package",
-        "crates/imferno-core/src/xsd/mod.rs:a_pattern_applies_after_white_space_normalization",
-        "crates/imferno-core/src/xsd/mod.rs:an_edit_rate_with_a_zero_denominator_breaks_the_schema",
-        "crates/imferno-core/src/xsd/mod.rs:classifier_pins_pattern_invalid_shape_v1",
-        "crates/imferno-core/src/xsd/mod.rs:classifier_pins_pattern_invalid_shape_v2",
-        "crates/imferno-core/src/xsd/mod.rs:pattern_violation_classifies_as_pattern_invalid_end_to_end",
-        "crates/imferno-core/tests/xsd_runtime.rs:composite_schema_catches_dcml_typed_violations",
-        "crates/imferno-core/tests/xsd_runtime.rs:in_memory_schema_catches_dcml_typed_violations"
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
       ]
     },
     {
@@ -103330,6 +103726,104 @@
       ]
     },
     {
+      "id": "ST429-8/PackingListTypeElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST429-8/PackingListTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST429-8/PackingListTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST429-8/PackingListTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST429-8/AssetListElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST429-8/AssetListUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST429-8/AssetListUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST429-8/AssetTypeElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST429-8/AssetTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST429-8/AssetTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST429-8/AssetTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST429-8/UserTextUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST429-8/UserTextValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST429-8/UserTextUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
       "id": "ST429-9/AssetMapFolderNameTooLong",
       "negativeTests": [
         "crates/imferno-core/src/package/loading_tests.rs:an_asset_map_folder_name_over_100_characters_is_reported"
@@ -103537,6 +104031,184 @@
       "tests": [
         "crates/imferno-core/src/package/loading_tests.rs:asset_map_not_in_utf8_is_reported",
         "crates/imferno-core/src/package/loading_tests.rs:documents_in_utf16_are_read_and_reported"
+      ]
+    },
+    {
+      "id": "ST429-9/UserTextUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST429-9/UserTextValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST429-9/UserTextUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST429-9/ChunkTypeElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST429-9/ChunkTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST429-9/ChunkTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST429-9/ChunkTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST429-9/AssetTypeElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST429-9/AssetTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST429-9/AssetTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST429-9/AssetTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST429-9/ChunkListElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST429-9/ChunkListUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST429-9/ChunkListUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST429-9/AssetMapTypeElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires",
+        "crates/imferno-core/tests/xsd_package.rs:asset_map_schema_violations_are_reported"
+      ]
+    },
+    {
+      "id": "ST429-9/AssetMapTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires",
+        "crates/imferno-core/tests/xsd_package.rs:asset_map_schema_violations_are_reported"
+      ]
+    },
+    {
+      "id": "ST429-9/AssetMapTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST429-9/AssetMapTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST429-9/AssetListElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST429-9/AssetListUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST429-9/AssetListUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST429-9/VolumeIndexTypeElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST429-9/VolumeIndexTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST429-9/VolumeIndexTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires",
+        "crates/imferno-core/tests/xsd_package.rs:volume_index_schema_violations_are_reported"
+      ]
+    },
+    {
+      "id": "ST429-9/VolumeIndexTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
       ]
     },
     {
@@ -105168,6 +105840,180 @@
       ]
     },
     {
+      "id": "ST2067-2/StereoImageTrackFileResourceTypeElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-2/StereoImageTrackFileResourceTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-2/StereoImageTrackFileResourceTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-2/StereoImageTrackFileResourceTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-2/TimedTextResourceIDValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-2/ApplicationIdentificationValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires",
+        "crates/imferno-core/tests/xsd_runtime.rs:empty_application_identification_fails_the_core_constraints_schema"
+      ]
+    },
+    {
+      "id": "ST2067-2/CDPSequenceElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/xsd/named.rs:core_constraints_islands_go_to_the_owner_of_the_type",
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-2/CDPSequenceUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-2/CDPSequenceValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-2/CDPSequenceUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-2/PackingListTypeElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires",
+        "crates/imferno-core/tests/xsd_package.rs:pkl_schema_findings_follow_the_package_edition",
+        "crates/imferno-core/tests/xsd_package.rs:pkl_schema_violations_are_reported"
+      ]
+    },
+    {
+      "id": "ST2067-2/PackingListTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires",
+        "crates/imferno-core/tests/xsd_package.rs:pkl_schema_violations_are_reported"
+      ]
+    },
+    {
+      "id": "ST2067-2/PackingListTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-2/PackingListTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-2/AssetListElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-2/AssetListUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-2/AssetListUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-2/AssetTypeElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires",
+        "crates/imferno-core/tests/xsd_package.rs:pkl_asset_without_hash_algorithm_is_element_missing"
+      ]
+    },
+    {
+      "id": "ST2067-2/AssetTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-2/AssetTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-2/AssetTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-2/UserTextUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-2/UserTextValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-2/UserTextUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
       "id": "ST2067-3/SignatureDigestMismatch",
       "negativeTests": [],
       "tests": [
@@ -105702,6 +106548,604 @@
       ]
     },
     {
+      "id": "ST2067-3/CompositionPlaylistTypeElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/xsd/named.rs:a_missing_element_is_a_rule_of_its_type",
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/CompositionPlaylistTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/CompositionPlaylistTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/corpus-tests/tests/cpl_unparseable.rs:cpl_with_malformed_id_fails_the_package",
+        "crates/imferno-core/src/xsd/mod.rs:an_edit_rate_with_a_zero_denominator_breaks_the_schema",
+        "crates/imferno-core/src/xsd/named.rs:a_bad_value_is_a_rule_of_the_parent_type",
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires",
+        "crates/imferno-core/tests/xsd_runtime.rs:other_datatypes_stay_strict",
+        "crates/imferno-core/tests/xsd_runtime.rs:parse_then_validate_runs_xsd_prepass_via_source_xml"
+      ]
+    },
+    {
+      "id": "ST2067-3/CompositionPlaylistTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/ContentVersionListElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/ContentVersionListUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/ContentVersionListUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/EssenceDescriptorListElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/EssenceDescriptorListUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/EssenceDescriptorListUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/LocaleListElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/LocaleListUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/LocaleListUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/ExtensionPropertiesElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/ExtensionPropertiesUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/ExtensionPropertiesUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/SegmentListElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/SegmentListUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/xsd/named.rs:an_unexpected_element_in_an_anonymous_type",
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/SegmentListUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/CompositionTimecodeTypeElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/CompositionTimecodeTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/CompositionTimecodeTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/CompositionTimecodeTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/ContentKindTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/ContentKindTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/LocaleTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/LocaleTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/LanguageListElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/LanguageListUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/LanguageListUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/RegionListElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/RegionListUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/RegionListUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/ContentMaturityRatingListElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/ContentMaturityRatingListUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/ContentMaturityRatingListUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/ContentMaturityRatingTypeElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/ContentMaturityRatingTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/ContentMaturityRatingTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/AudienceUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/AudienceAttributeMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/xsd/named.rs:a_missing_attribute_names_the_attribute",
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/AudienceUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/EssenceDescriptorBaseTypeElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/EssenceDescriptorBaseTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/EssenceDescriptorBaseTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/EssenceDescriptorBaseTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/ContentVersionTypeElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/ContentVersionTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/ContentVersionTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/SegmentTypeElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/SegmentTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/SegmentTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/SegmentTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/SequenceListUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/SequenceListUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/SequenceTypeElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/xsd/named.rs:core_constraints_islands_go_to_the_owner_of_the_type",
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/SequenceTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires",
+        "crates/imferno-core/tests/xsd_runtime.rs:core_constraints_sequences_of_2013_cpls_are_checked",
+        "crates/imferno-core/tests/xsd_runtime.rs:core_constraints_sequences_of_both_2016_cpl_namespaces_are_checked"
+      ]
+    },
+    {
+      "id": "ST2067-3/SequenceTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/SequenceTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/ResourceListElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/ResourceListUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/ResourceListUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/BaseResourceTypeElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/BaseResourceTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/BaseResourceTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/BaseResourceTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/TrackFileResourceTypeElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/validation/sequence_coverage_tests.rs:sequence_type_violation_reported_by_the_xsd_pass_is_not_reported_twice",
+        "crates/imferno-core/src/validation/sequence_coverage_tests.rs:xsd_error_columns_are_bytes_on_multibyte_lines",
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires",
+        "crates/imferno-core/tests/xsd_runtime.rs:track_file_resource_without_source_encoding_fails_the_schema"
+      ]
+    },
+    {
+      "id": "ST2067-3/TrackFileResourceTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires",
+        "crates/imferno-core/tests/xsd_runtime.rs:resource_element_order_inside_a_sequence_is_checked",
+        "crates/imferno-core/tests/xsd_runtime.rs:unknown_element_inside_a_core_constraints_sequence_is_reported"
+      ]
+    },
+    {
+      "id": "ST2067-3/TrackFileResourceTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/corpus-tests/tests/cpl_unparseable.rs:cpl_with_negative_intrinsic_duration_fails_the_package",
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/TrackFileResourceTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/MarkerResourceTypeElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/MarkerResourceTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/MarkerResourceTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/MarkerResourceTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/MarkerTypeElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/MarkerTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/MarkerTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/MarkerTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/LabelUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/LabelUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/UserTextTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/UserTextTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-3/UserTextTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
       "id": "ST2067-5/OperationalPatternQualifier",
       "negativeTests": [
         "crates/imferno-core/src/package/mod.rs:mxf_validation_accepts_op1a",
@@ -106179,6 +107623,161 @@
       "negativeTests": [],
       "tests": [
         "crates/corpus-tests/tests/scm.rs:scm_invalid_duplicate_cpl_id"
+      ]
+    },
+    {
+      "id": "ST2067-9/SidecarCompositionMapTypeElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-9/SidecarCompositionMapTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-9/SidecarCompositionMapTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-9/SidecarCompositionMapTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-9/PropertiesElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-9/PropertiesUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-9/PropertiesValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-9/PropertiesUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-9/SidecarAssetListElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-9/SidecarAssetListUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-9/SidecarAssetListUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-9/SidecarAssetTypeElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-9/SidecarAssetTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires",
+        "crates/imferno-core/tests/xsd_package.rs:scm_schema_violations_are_reported"
+      ]
+    },
+    {
+      "id": "ST2067-9/SidecarAssetTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-9/SidecarAssetTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-9/AssociatedCPLListElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-9/AssociatedCPLListUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-9/AssociatedCPLListValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-9/AssociatedCPLListUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-9/UserTextTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-9/UserTextTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-9/UserTextTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
       ]
     },
     {
@@ -107485,6 +109084,22 @@
       ]
     },
     {
+      "id": "ST2067-21/MaxCLLValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires",
+        "crates/imferno-core/tests/xsd_runtime.rs:max_cll_above_unsigned_short_fails_the_app2e_schema",
+        "crates/imferno-core/tests/xsd_runtime.rs:max_cll_schema_finding_follows_the_app2e_edition"
+      ]
+    },
+    {
+      "id": "ST2067-21/MaxFALLValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
       "id": "ST2067-50/ApplicationIdentification",
       "negativeTests": [],
       "tests": [
@@ -108763,6 +110378,190 @@
       ]
     },
     {
+      "id": "ST2067-100/OutputProfileListTypeElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/xsd/mod.rs:validate_opl_xml_flags_missing_required_field",
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-100/OutputProfileListTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-100/OutputProfileListTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-100/OutputProfileListTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-100/ExtensionPropertiesElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-100/ExtensionPropertiesUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-100/ExtensionPropertiesUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-100/AliasListUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-100/AliasListUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-100/AliasUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-100/AliasAttributeMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-100/AliasUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-100/MacroListElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires",
+        "crates/imferno-core/tests/xsd_package.rs:opl_with_empty_macro_list_is_an_xsd_error"
+      ]
+    },
+    {
+      "id": "ST2067-100/MacroListUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-100/MacroListUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-100/MacroTypeElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-100/MacroTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-100/MacroTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-100/MacroTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-100/PresetMacroTypeElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-100/PresetMacroTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-100/PresetMacroTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-100/PresetMacroTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-100/UserTextTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-100/UserTextTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-100/UserTextTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
       "id": "ST2067-101/PixelDecoderStructure",
       "negativeTests": [],
       "tests": [
@@ -109332,11 +111131,8 @@
       "tests": [
         "crates/imferno-core/src/xsd/mod.rs:classifier_pins_element_missing_shape",
         "crates/imferno-core/src/xsd/mod.rs:missing_required_classifies_as_element_missing",
-        "crates/imferno-core/tests/xsd_package.rs:opl_with_empty_macro_list_is_an_xsd_error",
-        "crates/imferno-core/tests/xsd_package.rs:pkl_2016_asset_without_hash_algorithm_is_element_missing",
         "crates/imferno-core/tests/xsd_runtime.rs:signature_content_is_checked_against_the_xmldsig_schema",
-        "crates/imferno-core/tests/xsd_runtime.rs:synthetic_broken_cpls_fire_expected_codes",
-        "crates/imferno-core/tests/xsd_runtime.rs:track_file_resource_without_source_encoding_fails_the_schema"
+        "crates/imferno-core/tests/xsd_runtime.rs:synthetic_broken_cpls_fire_expected_codes"
       ]
     },
     {
@@ -109346,26 +111142,16 @@
         "crates/imferno-core/src/xsd/mod.rs:classifier_pins_choice_mismatch_as_unexpected_element",
         "crates/imferno-core/src/xsd/mod.rs:classifier_pins_unexpected_element_shape",
         "crates/imferno-core/src/xsd/mod.rs:unknown_element_classifies_as_unexpected_element",
-        "crates/imferno-core/tests/xsd_package.rs:asset_map_schema_violations_are_reported",
-        "crates/imferno-core/tests/xsd_package.rs:pkl_schema_violations_are_reported",
-        "crates/imferno-core/tests/xsd_package.rs:scm_schema_violations_are_reported",
-        "crates/imferno-core/tests/xsd_runtime.rs:core_constraints_sequences_of_2013_cpls_are_checked",
-        "crates/imferno-core/tests/xsd_runtime.rs:core_constraints_sequences_of_both_2016_cpl_namespaces_are_checked",
         "crates/imferno-core/tests/xsd_runtime.rs:only_ds_signature_may_fill_the_signature_slot",
         "crates/imferno-core/tests/xsd_runtime.rs:signer_content_is_checked_as_key_info_type",
-        "crates/imferno-core/tests/xsd_runtime.rs:synthetic_broken_cpls_fire_expected_codes",
-        "crates/imferno-core/tests/xsd_runtime.rs:unknown_element_inside_a_core_constraints_sequence_is_reported"
+        "crates/imferno-core/tests/xsd_runtime.rs:synthetic_broken_cpls_fire_expected_codes"
       ]
     },
     {
       "id": "XSD/PatternInvalid",
-      "negativeTests": [
-        "crates/imferno-core/src/xsd/mod.rs:an_edit_rate_with_a_zero_denominator_breaks_the_schema"
-      ],
+      "negativeTests": [],
       "tests": [
-        "crates/corpus-tests/tests/cpl_unparseable.rs:cpl_with_malformed_id_fails_the_package",
         "crates/imferno-core/src/xsd/mod.rs:a_pattern_applies_after_white_space_normalization",
-        "crates/imferno-core/src/xsd/mod.rs:an_edit_rate_with_a_zero_denominator_breaks_the_schema",
         "crates/imferno-core/src/xsd/mod.rs:classifier_pins_pattern_invalid_shape_v1",
         "crates/imferno-core/src/xsd/mod.rs:classifier_pins_pattern_invalid_shape_v2",
         "crates/imferno-core/src/xsd/mod.rs:pattern_violation_classifies_as_pattern_invalid_end_to_end",
@@ -109385,14 +111171,11 @@
         "crates/imferno-core/src/xsd/mod.rs:classifier_pins_type_invalid_shape",
         "crates/imferno-core/src/xsd/mod.rs:invalid_type_classifies_as_type_invalid",
         "crates/imferno-core/src/xsd/mod.rs:negative_for_positive_classifies_as_type_invalid",
-        "crates/imferno-core/tests/xsd_package.rs:volume_index_schema_violations_are_reported",
+        "crates/imferno-core/src/xsd/named.rs:a_custom_schema_keeps_the_generic_rules",
         "crates/imferno-core/tests/xsd_runtime.rs:composite_schema_catches_dcml_typed_violations",
         "crates/imferno-core/tests/xsd_runtime.rs:composite_schema_still_catches_builtin_type_violations",
         "crates/imferno-core/tests/xsd_runtime.rs:diagnostic_messages_include_position_when_available",
         "crates/imferno-core/tests/xsd_runtime.rs:in_memory_schema_catches_dcml_typed_violations",
-        "crates/imferno-core/tests/xsd_runtime.rs:max_cll_above_unsigned_short_fails_the_app2e_schema",
-        "crates/imferno-core/tests/xsd_runtime.rs:other_datatypes_stay_strict",
-        "crates/imferno-core/tests/xsd_runtime.rs:parse_then_validate_runs_xsd_prepass_via_source_xml",
         "crates/imferno-core/tests/xsd_runtime.rs:synthetic_broken_cpls_fire_expected_codes",
         "crates/imferno-core/tests/xsd_runtime.rs:validate_cpl_xml_chains_xsd_then_semantic"
       ]

@@ -2196,6 +2196,90 @@
               "code": "ST429-8:2007:6.5/TypeNotMime",
               "defaultSeverity": "error",
               "description": "The Type of a Packing List asset is not a MIME type string (type/subtype with optional parameters, RFC 2045) (§6.5)."
+            },
+            {
+              "category": "Schema",
+              "code": "ST429-8:2007:7/PackingListTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "A PackingList element (PackingListType) lacks a child element the Packing List schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST429-8:2007:7/PackingListTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A PackingList element (PackingListType) has a child element the Packing List schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST429-8:2007:7/PackingListTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "A PackingList element (PackingListType) has a value (a child element) that is not of the type the Packing List schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST429-8:2007:7/PackingListTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A PackingList element (PackingListType) has an attribute the Packing List schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST429-8:2007:7/AssetListElementMissing",
+              "defaultSeverity": "error",
+              "description": "An AssetList element lacks a child element the Packing List schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST429-8:2007:7/AssetListUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An AssetList element has a child element the Packing List schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST429-8:2007:7/AssetListUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An AssetList element has an attribute the Packing List schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST429-8:2007:7/AssetTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "An Asset element (AssetType) lacks a child element the Packing List schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST429-8:2007:7/AssetTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An Asset element (AssetType) has a child element the Packing List schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST429-8:2007:7/AssetTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An Asset element (AssetType) has a value (a child element) that is not of the type the Packing List schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST429-8:2007:7/AssetTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An Asset element (AssetType) has an attribute the Packing List schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST429-8:2007:7/UserTextUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type UserText (AnnotationText, Creator, Issuer and others) has a child element the Packing List schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST429-8:2007:7/UserTextValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type UserText (AnnotationText, Creator, Issuer and others) has a value (its text or an attribute) that is not of the type the Packing List schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST429-8:2007:7/UserTextUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type UserText (AnnotationText, Creator, Issuer and others) has an attribute the Packing List schema does not declare."
             }
           ],
           "title": "2007"
@@ -2350,6 +2434,156 @@
               "code": "ST429-9:2014:A.3/AssetMapNotUtf8",
               "defaultSeverity": "error",
               "description": "The Asset Map is not encoded in UTF-8: its bytes are not UTF-8 text, or its XML declaration names another encoding (Annex A.3)."
+            },
+            {
+              "category": "Schema",
+              "code": "ST429-9:2014:11/UserTextUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An AnnotationText, Creator or Issuer element (UserText) has a child element the Asset Map schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST429-9:2014:11/UserTextValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An AnnotationText, Creator or Issuer element (UserText) has a value (its text or an attribute) that is not of the type the Asset Map schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST429-9:2014:11/UserTextUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An AnnotationText, Creator or Issuer element (UserText) has an attribute the Asset Map schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST429-9:2014:11/ChunkTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "A Chunk element (ChunkType) lacks a child element the Asset Map schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST429-9:2014:11/ChunkTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A Chunk element (ChunkType) has a child element the Asset Map schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST429-9:2014:11/ChunkTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "A Chunk element (ChunkType) has a value (a child element) that is not of the type the Asset Map schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST429-9:2014:11/ChunkTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A Chunk element (ChunkType) has an attribute the Asset Map schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST429-9:2014:11/AssetTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "An Asset element (AssetType) lacks a child element the Asset Map schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST429-9:2014:11/AssetTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An Asset element (AssetType) has a child element the Asset Map schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST429-9:2014:11/AssetTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An Asset element (AssetType) has a value (a child element) that is not of the type the Asset Map schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST429-9:2014:11/AssetTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An Asset element (AssetType) has an attribute the Asset Map schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST429-9:2014:11/ChunkListElementMissing",
+              "defaultSeverity": "error",
+              "description": "A ChunkList element lacks a child element the Asset Map schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST429-9:2014:11/ChunkListUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A ChunkList element has a child element the Asset Map schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST429-9:2014:11/ChunkListUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A ChunkList element has an attribute the Asset Map schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST429-9:2014:11/AssetMapTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "An AssetMap element (AssetMapType) lacks a child element the Asset Map schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST429-9:2014:11/AssetMapTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An AssetMap element (AssetMapType) has a child element the Asset Map schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST429-9:2014:11/AssetMapTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An AssetMap element (AssetMapType) has a value (a child element) that is not of the type the Asset Map schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST429-9:2014:11/AssetMapTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An AssetMap element (AssetMapType) has an attribute the Asset Map schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST429-9:2014:11/AssetListElementMissing",
+              "defaultSeverity": "error",
+              "description": "An AssetList element lacks a child element the Asset Map schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST429-9:2014:11/AssetListUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An AssetList element has a child element the Asset Map schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST429-9:2014:11/AssetListUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An AssetList element has an attribute the Asset Map schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST429-9:2014:11/VolumeIndexTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "A VolumeIndex element (VolumeIndexType) lacks a child element the Asset Map schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST429-9:2014:11/VolumeIndexTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A VolumeIndex element (VolumeIndexType) has a child element the Asset Map schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST429-9:2014:11/VolumeIndexTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "A VolumeIndex element (VolumeIndexType) has a value (a child element) that is not of the type the Asset Map schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST429-9:2014:11/VolumeIndexTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A VolumeIndex element (VolumeIndexType) has an attribute the Asset Map schema does not declare."
             }
           ],
           "title": "2014"
@@ -3491,6 +3725,42 @@
               "code": "ST2067-2:2013:5.4.2/TimedTextDocumentNotWellFormed",
               "defaultSeverity": "error",
               "description": "The Timed Text Resource shall contain a single SMPTE-TT document (2013 §5.4.2), which ST 2052-1 defines as XML: the timed text document cannot be read as XML, so no other check of the document could run."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2013:4.1/StereoImageTrackFileResourceTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "An element of type StereoImageTrackFileResourceType lacks a child element the Core Constraints schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2013:4.1/StereoImageTrackFileResourceTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type StereoImageTrackFileResourceType has a child element the Core Constraints schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2013:4.1/StereoImageTrackFileResourceTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type StereoImageTrackFileResourceType has a value (a child element) that is not of the type the Core Constraints schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2013:4.1/StereoImageTrackFileResourceTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type StereoImageTrackFileResourceType has an attribute the Core Constraints schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2013:4.1/TimedTextResourceIDValueInvalid",
+              "defaultSeverity": "error",
+              "description": "A TimedTextResourceID element has a value that is not of the type the Core Constraints schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2013:4.1/ApplicationIdentificationValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An ApplicationIdentification element has a value that is not of the type the Core Constraints schema gives it."
             }
           ],
           "title": "2013"
@@ -4360,6 +4630,150 @@
               "code": "ST2067-2:2016:5.4.2/TimedTextImscImageProfileText",
               "defaultSeverity": "error",
               "description": "The Timed Text Descriptor names an IMSC Image Profile, but the document holds p, span or br elements, which that profile prohibits (2016, 2020 §5.4.2)."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2016:4.1/StereoImageTrackFileResourceTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "An element of type StereoImageTrackFileResourceType lacks a child element the Core Constraints schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2016:4.1/StereoImageTrackFileResourceTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type StereoImageTrackFileResourceType has a child element the Core Constraints schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2016:4.1/StereoImageTrackFileResourceTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type StereoImageTrackFileResourceType has a value (a child element) that is not of the type the Core Constraints schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2016:4.1/StereoImageTrackFileResourceTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type StereoImageTrackFileResourceType has an attribute the Core Constraints schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2016:4.1/TimedTextResourceIDValueInvalid",
+              "defaultSeverity": "error",
+              "description": "A TimedTextResourceID element has a value that is not of the type the Core Constraints schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2016:4.1/ApplicationIdentificationValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An ApplicationIdentification element has a value that is not of the type the Core Constraints schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2016:4.1/CDPSequenceElementMissing",
+              "defaultSeverity": "error",
+              "description": "A CDPSequence element lacks a child element the Core Constraints schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2016:4.1/CDPSequenceUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A CDPSequence element has a child element the Core Constraints schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2016:4.1/CDPSequenceValueInvalid",
+              "defaultSeverity": "error",
+              "description": "A CDPSequence element has a value (a child element) that is not of the type the Core Constraints schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2016:4.1/CDPSequenceUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A CDPSequence element has an attribute the Core Constraints schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2016:K/PackingListTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "A PackingList element (PackingListType) lacks a child element the Packing List schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2016:K/PackingListTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A PackingList element (PackingListType) has a child element the Packing List schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2016:K/PackingListTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "A PackingList element (PackingListType) has a value (a child element) that is not of the type the Packing List schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2016:K/PackingListTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A PackingList element (PackingListType) has an attribute the Packing List schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2016:K/AssetListElementMissing",
+              "defaultSeverity": "error",
+              "description": "An AssetList element lacks a child element the Packing List schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2016:K/AssetListUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An AssetList element has a child element the Packing List schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2016:K/AssetListUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An AssetList element has an attribute the Packing List schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2016:K/AssetTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "An Asset element (AssetType) lacks a child element the Packing List schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2016:K/AssetTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An Asset element (AssetType) has a child element the Packing List schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2016:K/AssetTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An Asset element (AssetType) has a value (a child element) that is not of the type the Packing List schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2016:K/AssetTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An Asset element (AssetType) has an attribute the Packing List schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2016:K/UserTextUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type UserText (AnnotationText, Creator, Issuer and others) has a child element the Packing List schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2016:K/UserTextValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type UserText (AnnotationText, Creator, Issuer and others) has a value (its text or an attribute) that is not of the type the Packing List schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2016:K/UserTextUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type UserText (AnnotationText, Creator, Issuer and others) has an attribute the Packing List schema does not declare."
             }
           ],
           "title": "2016"
@@ -5235,6 +5649,150 @@
               "code": "ST2067-2:2020:5.4.2/TimedTextImscImageProfileText",
               "defaultSeverity": "error",
               "description": "The Timed Text Descriptor names an IMSC Image Profile, but the document holds p, span or br elements, which that profile prohibits (2016, 2020 §5.4.2)."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2020:4.1/StereoImageTrackFileResourceTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "An element of type StereoImageTrackFileResourceType lacks a child element the Core Constraints schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2020:4.1/StereoImageTrackFileResourceTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type StereoImageTrackFileResourceType has a child element the Core Constraints schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2020:4.1/StereoImageTrackFileResourceTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type StereoImageTrackFileResourceType has a value (a child element) that is not of the type the Core Constraints schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2020:4.1/StereoImageTrackFileResourceTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type StereoImageTrackFileResourceType has an attribute the Core Constraints schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2020:4.1/TimedTextResourceIDValueInvalid",
+              "defaultSeverity": "error",
+              "description": "A TimedTextResourceID element has a value that is not of the type the Core Constraints schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2020:4.1/ApplicationIdentificationValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An ApplicationIdentification element has a value that is not of the type the Core Constraints schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2020:4.1/CDPSequenceElementMissing",
+              "defaultSeverity": "error",
+              "description": "A CDPSequence element lacks a child element the Core Constraints schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2020:4.1/CDPSequenceUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A CDPSequence element has a child element the Core Constraints schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2020:4.1/CDPSequenceValueInvalid",
+              "defaultSeverity": "error",
+              "description": "A CDPSequence element has a value (a child element) that is not of the type the Core Constraints schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2020:4.1/CDPSequenceUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A CDPSequence element has an attribute the Core Constraints schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2020:J/PackingListTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "A PackingList element (PackingListType) lacks a child element the Packing List schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2020:J/PackingListTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A PackingList element (PackingListType) has a child element the Packing List schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2020:J/PackingListTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "A PackingList element (PackingListType) has a value (a child element) that is not of the type the Packing List schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2020:J/PackingListTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A PackingList element (PackingListType) has an attribute the Packing List schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2020:J/AssetListElementMissing",
+              "defaultSeverity": "error",
+              "description": "An AssetList element lacks a child element the Packing List schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2020:J/AssetListUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An AssetList element has a child element the Packing List schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2020:J/AssetListUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An AssetList element has an attribute the Packing List schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2020:J/AssetTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "An Asset element (AssetType) lacks a child element the Packing List schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2020:J/AssetTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An Asset element (AssetType) has a child element the Packing List schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2020:J/AssetTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An Asset element (AssetType) has a value (a child element) that is not of the type the Packing List schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2020:J/AssetTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An Asset element (AssetType) has an attribute the Packing List schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2020:J/UserTextUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type UserText (AnnotationText, Creator, Issuer and others) has a child element the Packing List schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2020:J/UserTextValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type UserText (AnnotationText, Creator, Issuer and others) has a value (its text or an attribute) that is not of the type the Packing List schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2020:J/UserTextUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type UserText (AnnotationText, Creator, Issuer and others) has an attribute the Packing List schema does not declare."
             }
           ],
           "title": "2020"
@@ -5545,6 +6103,504 @@
               "code": "ST2067-3:2013:6.11.3/ResourceEditRateZero",
               "defaultSeverity": "error",
               "description": "The EditRate of a Resource is zero: a Resource Edit Unit lasts 1 / Resource Edit Rate (§6.11.3), and zero has no inverse."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/CompositionPlaylistTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "A CompositionPlaylist element (CompositionPlaylistType) lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/CompositionPlaylistTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A CompositionPlaylist element (CompositionPlaylistType) has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/CompositionPlaylistTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "A CompositionPlaylist element (CompositionPlaylistType) has a value (a child element) that is not of the type the CPL schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/CompositionPlaylistTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A CompositionPlaylist element (CompositionPlaylistType) has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/ContentVersionListElementMissing",
+              "defaultSeverity": "error",
+              "description": "A ContentVersionList element lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/ContentVersionListUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A ContentVersionList element has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/ContentVersionListUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A ContentVersionList element has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/EssenceDescriptorListElementMissing",
+              "defaultSeverity": "error",
+              "description": "An EssenceDescriptorList element lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/EssenceDescriptorListUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An EssenceDescriptorList element has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/EssenceDescriptorListUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An EssenceDescriptorList element has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/LocaleListElementMissing",
+              "defaultSeverity": "error",
+              "description": "A LocaleList element lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/LocaleListUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A LocaleList element has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/LocaleListUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A LocaleList element has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/ExtensionPropertiesElementMissing",
+              "defaultSeverity": "error",
+              "description": "An ExtensionProperties element lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/ExtensionPropertiesUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An ExtensionProperties element has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/ExtensionPropertiesUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An ExtensionProperties element has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/SegmentListElementMissing",
+              "defaultSeverity": "error",
+              "description": "A SegmentList element lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/SegmentListUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A SegmentList element has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/SegmentListUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A SegmentList element has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/CompositionTimecodeTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "A CompositionTimecode element (CompositionTimecodeType) lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/CompositionTimecodeTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A CompositionTimecode element (CompositionTimecodeType) has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/CompositionTimecodeTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "A CompositionTimecode element (CompositionTimecodeType) has a value (a child element) that is not of the type the CPL schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/CompositionTimecodeTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A CompositionTimecode element (CompositionTimecodeType) has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/ContentKindTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A ContentKind element (ContentKindType) has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/ContentKindTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A ContentKind element (ContentKindType) has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/LocaleTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A Locale element (LocaleType) has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/LocaleTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A Locale element (LocaleType) has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/LanguageListElementMissing",
+              "defaultSeverity": "error",
+              "description": "A LanguageList element lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/LanguageListUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A LanguageList element has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/LanguageListUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A LanguageList element has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/RegionListElementMissing",
+              "defaultSeverity": "error",
+              "description": "A RegionList element lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/RegionListUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A RegionList element has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/RegionListUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A RegionList element has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/ContentMaturityRatingListElementMissing",
+              "defaultSeverity": "error",
+              "description": "A ContentMaturityRatingList element lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/ContentMaturityRatingListUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A ContentMaturityRatingList element has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/ContentMaturityRatingListUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A ContentMaturityRatingList element has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/ContentMaturityRatingTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "A ContentMaturityRating element (ContentMaturityRatingType) lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/ContentMaturityRatingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A ContentMaturityRating element (ContentMaturityRatingType) has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/ContentMaturityRatingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A ContentMaturityRating element (ContentMaturityRatingType) has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/AudienceUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An Audience element has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/AudienceAttributeMissing",
+              "defaultSeverity": "error",
+              "description": "An Audience element lacks an attribute the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/AudienceUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An Audience element has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/EssenceDescriptorBaseTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "An EssenceDescriptor element (EssenceDescriptorBaseType) lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/EssenceDescriptorBaseTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An EssenceDescriptor element (EssenceDescriptorBaseType) has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/EssenceDescriptorBaseTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An EssenceDescriptor element (EssenceDescriptorBaseType) has a value (a child element) that is not of the type the CPL schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/EssenceDescriptorBaseTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An EssenceDescriptor element (EssenceDescriptorBaseType) has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/ContentVersionTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "A ContentVersion element (ContentVersionType) lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/ContentVersionTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A ContentVersion element (ContentVersionType) has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/ContentVersionTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A ContentVersion element (ContentVersionType) has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/SegmentTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "A Segment element (SegmentType) lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/SegmentTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A Segment element (SegmentType) has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/SegmentTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "A Segment element (SegmentType) has a value (a child element) that is not of the type the CPL schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/SegmentTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A Segment element (SegmentType) has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/SequenceListUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A SequenceList element has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/SequenceListUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A SequenceList element has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/SequenceTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "A MarkerSequence element (SequenceType) lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/SequenceTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A MarkerSequence element (SequenceType) has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/SequenceTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "A MarkerSequence element (SequenceType) has a value (a child element) that is not of the type the CPL schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/SequenceTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A MarkerSequence element (SequenceType) has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/ResourceListElementMissing",
+              "defaultSeverity": "error",
+              "description": "A ResourceList element lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/ResourceListUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A ResourceList element has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/ResourceListUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A ResourceList element has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/BaseResourceTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "A Resource element (BaseResourceType) lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/BaseResourceTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A Resource element (BaseResourceType) has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/BaseResourceTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "A Resource element (BaseResourceType) has a value (a child element) that is not of the type the CPL schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/BaseResourceTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A Resource element (BaseResourceType) has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/TrackFileResourceTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "An element of type TrackFileResourceType lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/TrackFileResourceTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type TrackFileResourceType has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/TrackFileResourceTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type TrackFileResourceType has a value (a child element) that is not of the type the CPL schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/TrackFileResourceTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type TrackFileResourceType has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/MarkerResourceTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "An element of type MarkerResourceType lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/MarkerResourceTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type MarkerResourceType has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/MarkerResourceTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type MarkerResourceType has a value (a child element) that is not of the type the CPL schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/MarkerResourceTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type MarkerResourceType has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/MarkerTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "A Marker element (MarkerType) lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/MarkerTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A Marker element (MarkerType) has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/MarkerTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "A Marker element (MarkerType) has a value (a child element) that is not of the type the CPL schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/MarkerTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A Marker element (MarkerType) has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/LabelUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A Label element has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/LabelUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A Label element has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/UserTextTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type UserTextType (Annotation, ContentOriginator, ContentTitle and others) has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/UserTextTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type UserTextType (Annotation, ContentOriginator, ContentTitle and others) has a value (its text or an attribute) that is not of the type the CPL schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2013:5.1/UserTextTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type UserTextType (Annotation, ContentOriginator, ContentTitle and others) has an attribute the CPL schema does not declare."
             }
           ],
           "title": "2013"
@@ -5856,6 +6912,504 @@
               "code": "ST2067-3:2016:6.11.3/ResourceEditRateZero",
               "defaultSeverity": "error",
               "description": "The EditRate of a Resource is zero: a Resource Edit Unit lasts 1 / Resource Edit Rate (§6.11.3), and zero has no inverse."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/CompositionPlaylistTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "A CompositionPlaylist element (CompositionPlaylistType) lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/CompositionPlaylistTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A CompositionPlaylist element (CompositionPlaylistType) has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/CompositionPlaylistTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "A CompositionPlaylist element (CompositionPlaylistType) has a value (a child element) that is not of the type the CPL schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/CompositionPlaylistTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A CompositionPlaylist element (CompositionPlaylistType) has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/ContentVersionListElementMissing",
+              "defaultSeverity": "error",
+              "description": "A ContentVersionList element lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/ContentVersionListUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A ContentVersionList element has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/ContentVersionListUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A ContentVersionList element has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/EssenceDescriptorListElementMissing",
+              "defaultSeverity": "error",
+              "description": "An EssenceDescriptorList element lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/EssenceDescriptorListUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An EssenceDescriptorList element has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/EssenceDescriptorListUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An EssenceDescriptorList element has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/LocaleListElementMissing",
+              "defaultSeverity": "error",
+              "description": "A LocaleList element lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/LocaleListUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A LocaleList element has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/LocaleListUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A LocaleList element has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/ExtensionPropertiesElementMissing",
+              "defaultSeverity": "error",
+              "description": "An ExtensionProperties element lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/ExtensionPropertiesUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An ExtensionProperties element has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/ExtensionPropertiesUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An ExtensionProperties element has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/SegmentListElementMissing",
+              "defaultSeverity": "error",
+              "description": "A SegmentList element lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/SegmentListUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A SegmentList element has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/SegmentListUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A SegmentList element has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/CompositionTimecodeTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "A CompositionTimecode element (CompositionTimecodeType) lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/CompositionTimecodeTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A CompositionTimecode element (CompositionTimecodeType) has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/CompositionTimecodeTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "A CompositionTimecode element (CompositionTimecodeType) has a value (a child element) that is not of the type the CPL schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/CompositionTimecodeTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A CompositionTimecode element (CompositionTimecodeType) has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/ContentKindTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A ContentKind element (ContentKindType) has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/ContentKindTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A ContentKind element (ContentKindType) has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/LocaleTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A Locale element (LocaleType) has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/LocaleTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A Locale element (LocaleType) has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/LanguageListElementMissing",
+              "defaultSeverity": "error",
+              "description": "A LanguageList element lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/LanguageListUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A LanguageList element has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/LanguageListUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A LanguageList element has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/RegionListElementMissing",
+              "defaultSeverity": "error",
+              "description": "A RegionList element lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/RegionListUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A RegionList element has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/RegionListUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A RegionList element has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/ContentMaturityRatingListElementMissing",
+              "defaultSeverity": "error",
+              "description": "A ContentMaturityRatingList element lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/ContentMaturityRatingListUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A ContentMaturityRatingList element has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/ContentMaturityRatingListUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A ContentMaturityRatingList element has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/ContentMaturityRatingTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "A ContentMaturityRating element (ContentMaturityRatingType) lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/ContentMaturityRatingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A ContentMaturityRating element (ContentMaturityRatingType) has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/ContentMaturityRatingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A ContentMaturityRating element (ContentMaturityRatingType) has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/AudienceUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An Audience element has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/AudienceAttributeMissing",
+              "defaultSeverity": "error",
+              "description": "An Audience element lacks an attribute the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/AudienceUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An Audience element has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/EssenceDescriptorBaseTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "An EssenceDescriptor element (EssenceDescriptorBaseType) lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/EssenceDescriptorBaseTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An EssenceDescriptor element (EssenceDescriptorBaseType) has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/EssenceDescriptorBaseTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An EssenceDescriptor element (EssenceDescriptorBaseType) has a value (a child element) that is not of the type the CPL schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/EssenceDescriptorBaseTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An EssenceDescriptor element (EssenceDescriptorBaseType) has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/ContentVersionTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "A ContentVersion element (ContentVersionType) lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/ContentVersionTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A ContentVersion element (ContentVersionType) has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/ContentVersionTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A ContentVersion element (ContentVersionType) has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/SegmentTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "A Segment element (SegmentType) lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/SegmentTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A Segment element (SegmentType) has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/SegmentTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "A Segment element (SegmentType) has a value (a child element) that is not of the type the CPL schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/SegmentTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A Segment element (SegmentType) has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/SequenceListUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A SequenceList element has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/SequenceListUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A SequenceList element has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/SequenceTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "A MarkerSequence element (SequenceType) lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/SequenceTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A MarkerSequence element (SequenceType) has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/SequenceTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "A MarkerSequence element (SequenceType) has a value (a child element) that is not of the type the CPL schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/SequenceTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A MarkerSequence element (SequenceType) has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/ResourceListElementMissing",
+              "defaultSeverity": "error",
+              "description": "A ResourceList element lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/ResourceListUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A ResourceList element has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/ResourceListUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A ResourceList element has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/BaseResourceTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "A Resource element (BaseResourceType) lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/BaseResourceTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A Resource element (BaseResourceType) has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/BaseResourceTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "A Resource element (BaseResourceType) has a value (a child element) that is not of the type the CPL schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/BaseResourceTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A Resource element (BaseResourceType) has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/TrackFileResourceTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "An element of type TrackFileResourceType lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/TrackFileResourceTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type TrackFileResourceType has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/TrackFileResourceTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type TrackFileResourceType has a value (a child element) that is not of the type the CPL schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/TrackFileResourceTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type TrackFileResourceType has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/MarkerResourceTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "An element of type MarkerResourceType lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/MarkerResourceTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type MarkerResourceType has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/MarkerResourceTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type MarkerResourceType has a value (a child element) that is not of the type the CPL schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/MarkerResourceTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type MarkerResourceType has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/MarkerTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "A Marker element (MarkerType) lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/MarkerTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A Marker element (MarkerType) has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/MarkerTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "A Marker element (MarkerType) has a value (a child element) that is not of the type the CPL schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/MarkerTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A Marker element (MarkerType) has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/LabelUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A Label element has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/LabelUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A Label element has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/UserTextTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type UserTextType (Annotation, ContentOriginator, ContentTitle and others) has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/UserTextTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type UserTextType (Annotation, ContentOriginator, ContentTitle and others) has a value (its text or an attribute) that is not of the type the CPL schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2016:5.1/UserTextTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type UserTextType (Annotation, ContentOriginator, ContentTitle and others) has an attribute the CPL schema does not declare."
             }
           ],
           "title": "2016"
@@ -6173,6 +7727,504 @@
               "code": "ST2067-3:2020:6.11.3/ResourceEditRateZero",
               "defaultSeverity": "error",
               "description": "The EditRate of a Resource is zero: a Resource Edit Unit lasts 1 / Resource Edit Rate (§6.11.3), and zero has no inverse."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/CompositionPlaylistTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "A CompositionPlaylist element (CompositionPlaylistType) lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/CompositionPlaylistTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A CompositionPlaylist element (CompositionPlaylistType) has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/CompositionPlaylistTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "A CompositionPlaylist element (CompositionPlaylistType) has a value (a child element) that is not of the type the CPL schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/CompositionPlaylistTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A CompositionPlaylist element (CompositionPlaylistType) has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/ContentVersionListElementMissing",
+              "defaultSeverity": "error",
+              "description": "A ContentVersionList element lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/ContentVersionListUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A ContentVersionList element has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/ContentVersionListUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A ContentVersionList element has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/EssenceDescriptorListElementMissing",
+              "defaultSeverity": "error",
+              "description": "An EssenceDescriptorList element lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/EssenceDescriptorListUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An EssenceDescriptorList element has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/EssenceDescriptorListUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An EssenceDescriptorList element has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/LocaleListElementMissing",
+              "defaultSeverity": "error",
+              "description": "A LocaleList element lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/LocaleListUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A LocaleList element has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/LocaleListUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A LocaleList element has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/ExtensionPropertiesElementMissing",
+              "defaultSeverity": "error",
+              "description": "An ExtensionProperties element lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/ExtensionPropertiesUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An ExtensionProperties element has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/ExtensionPropertiesUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An ExtensionProperties element has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/SegmentListElementMissing",
+              "defaultSeverity": "error",
+              "description": "A SegmentList element lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/SegmentListUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A SegmentList element has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/SegmentListUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A SegmentList element has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/CompositionTimecodeTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "A CompositionTimecode element (CompositionTimecodeType) lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/CompositionTimecodeTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A CompositionTimecode element (CompositionTimecodeType) has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/CompositionTimecodeTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "A CompositionTimecode element (CompositionTimecodeType) has a value (a child element) that is not of the type the CPL schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/CompositionTimecodeTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A CompositionTimecode element (CompositionTimecodeType) has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/ContentKindTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A ContentKind element (ContentKindType) has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/ContentKindTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A ContentKind element (ContentKindType) has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/LocaleTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A Locale element (LocaleType) has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/LocaleTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A Locale element (LocaleType) has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/LanguageListElementMissing",
+              "defaultSeverity": "error",
+              "description": "A LanguageList element lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/LanguageListUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A LanguageList element has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/LanguageListUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A LanguageList element has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/RegionListElementMissing",
+              "defaultSeverity": "error",
+              "description": "A RegionList element lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/RegionListUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A RegionList element has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/RegionListUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A RegionList element has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/ContentMaturityRatingListElementMissing",
+              "defaultSeverity": "error",
+              "description": "A ContentMaturityRatingList element lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/ContentMaturityRatingListUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A ContentMaturityRatingList element has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/ContentMaturityRatingListUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A ContentMaturityRatingList element has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/ContentMaturityRatingTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "A ContentMaturityRating element (ContentMaturityRatingType) lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/ContentMaturityRatingTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A ContentMaturityRating element (ContentMaturityRatingType) has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/ContentMaturityRatingTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A ContentMaturityRating element (ContentMaturityRatingType) has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/AudienceUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An Audience element has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/AudienceAttributeMissing",
+              "defaultSeverity": "error",
+              "description": "An Audience element lacks an attribute the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/AudienceUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An Audience element has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/EssenceDescriptorBaseTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "An EssenceDescriptor element (EssenceDescriptorBaseType) lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/EssenceDescriptorBaseTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An EssenceDescriptor element (EssenceDescriptorBaseType) has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/EssenceDescriptorBaseTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An EssenceDescriptor element (EssenceDescriptorBaseType) has a value (a child element) that is not of the type the CPL schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/EssenceDescriptorBaseTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An EssenceDescriptor element (EssenceDescriptorBaseType) has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/ContentVersionTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "A ContentVersion element (ContentVersionType) lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/ContentVersionTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A ContentVersion element (ContentVersionType) has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/ContentVersionTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A ContentVersion element (ContentVersionType) has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/SegmentTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "A Segment element (SegmentType) lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/SegmentTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A Segment element (SegmentType) has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/SegmentTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "A Segment element (SegmentType) has a value (a child element) that is not of the type the CPL schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/SegmentTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A Segment element (SegmentType) has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/SequenceListUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A SequenceList element has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/SequenceListUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A SequenceList element has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/SequenceTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "A MarkerSequence element (SequenceType) lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/SequenceTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A MarkerSequence element (SequenceType) has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/SequenceTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "A MarkerSequence element (SequenceType) has a value (a child element) that is not of the type the CPL schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/SequenceTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A MarkerSequence element (SequenceType) has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/ResourceListElementMissing",
+              "defaultSeverity": "error",
+              "description": "A ResourceList element lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/ResourceListUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A ResourceList element has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/ResourceListUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A ResourceList element has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/BaseResourceTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "A Resource element (BaseResourceType) lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/BaseResourceTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A Resource element (BaseResourceType) has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/BaseResourceTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "A Resource element (BaseResourceType) has a value (a child element) that is not of the type the CPL schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/BaseResourceTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A Resource element (BaseResourceType) has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/TrackFileResourceTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "An element of type TrackFileResourceType lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/TrackFileResourceTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type TrackFileResourceType has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/TrackFileResourceTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type TrackFileResourceType has a value (a child element) that is not of the type the CPL schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/TrackFileResourceTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type TrackFileResourceType has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/MarkerResourceTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "An element of type MarkerResourceType lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/MarkerResourceTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type MarkerResourceType has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/MarkerResourceTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type MarkerResourceType has a value (a child element) that is not of the type the CPL schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/MarkerResourceTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type MarkerResourceType has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/MarkerTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "A Marker element (MarkerType) lacks a child element the CPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/MarkerTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A Marker element (MarkerType) has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/MarkerTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "A Marker element (MarkerType) has a value (a child element) that is not of the type the CPL schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/MarkerTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A Marker element (MarkerType) has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/LabelUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A Label element has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/LabelUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A Label element has an attribute the CPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/UserTextTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type UserTextType (Annotation, ContentOriginator, ContentTitle and others) has a child element the CPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/UserTextTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type UserTextType (Annotation, ContentOriginator, ContentTitle and others) has a value (its text or an attribute) that is not of the type the CPL schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-3:2020:5.1/UserTextTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type UserTextType (Annotation, ContentOriginator, ContentTitle and others) has an attribute the CPL schema does not declare."
             }
           ],
           "title": "2020"
@@ -6834,6 +8886,138 @@
               "code": "ST2067-9:2018:7.3.1.1/DuplicateCplId",
               "defaultSeverity": "error",
               "description": "Duplicate CPLId within a single AssociatedCPLList (§7.3.1.1)."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-9:2018:6.2/SidecarCompositionMapTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "A SidecarCompositionMap element (SidecarCompositionMapType) lacks a child element the Sidecar Composition Map schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-9:2018:6.2/SidecarCompositionMapTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A SidecarCompositionMap element (SidecarCompositionMapType) has a child element the Sidecar Composition Map schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-9:2018:6.2/SidecarCompositionMapTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "A SidecarCompositionMap element (SidecarCompositionMapType) has a value (a child element) that is not of the type the Sidecar Composition Map schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-9:2018:6.2/SidecarCompositionMapTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A SidecarCompositionMap element (SidecarCompositionMapType) has an attribute the Sidecar Composition Map schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-9:2018:6.2/PropertiesElementMissing",
+              "defaultSeverity": "error",
+              "description": "A Properties element lacks a child element the Sidecar Composition Map schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-9:2018:6.2/PropertiesUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A Properties element has a child element the Sidecar Composition Map schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-9:2018:6.2/PropertiesValueInvalid",
+              "defaultSeverity": "error",
+              "description": "A Properties element has a value (a child element) that is not of the type the Sidecar Composition Map schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-9:2018:6.2/PropertiesUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A Properties element has an attribute the Sidecar Composition Map schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-9:2018:6.2/SidecarAssetListElementMissing",
+              "defaultSeverity": "error",
+              "description": "A SidecarAssetList element lacks a child element the Sidecar Composition Map schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-9:2018:6.2/SidecarAssetListUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A SidecarAssetList element has a child element the Sidecar Composition Map schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-9:2018:6.2/SidecarAssetListUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A SidecarAssetList element has an attribute the Sidecar Composition Map schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-9:2018:6.2/SidecarAssetTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "A SidecarAsset element (SidecarAssetType) lacks a child element the Sidecar Composition Map schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-9:2018:6.2/SidecarAssetTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A SidecarAsset element (SidecarAssetType) has a child element the Sidecar Composition Map schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-9:2018:6.2/SidecarAssetTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "A SidecarAsset element (SidecarAssetType) has a value (a child element) that is not of the type the Sidecar Composition Map schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-9:2018:6.2/SidecarAssetTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A SidecarAsset element (SidecarAssetType) has an attribute the Sidecar Composition Map schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-9:2018:6.2/AssociatedCPLListElementMissing",
+              "defaultSeverity": "error",
+              "description": "An AssociatedCPLList element lacks a child element the Sidecar Composition Map schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-9:2018:6.2/AssociatedCPLListUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An AssociatedCPLList element has a child element the Sidecar Composition Map schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-9:2018:6.2/AssociatedCPLListValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An AssociatedCPLList element has a value (a child element) that is not of the type the Sidecar Composition Map schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-9:2018:6.2/AssociatedCPLListUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An AssociatedCPLList element has an attribute the Sidecar Composition Map schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-9:2018:6.2/UserTextTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An Annotation or Issuer element (UserTextType) has a child element the Sidecar Composition Map schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-9:2018:6.2/UserTextTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An Annotation or Issuer element (UserTextType) has a value (its text or an attribute) that is not of the type the Sidecar Composition Map schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-9:2018:6.2/UserTextTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An Annotation or Issuer element (UserTextType) has an attribute the Sidecar Composition Map schema does not declare."
             }
           ],
           "title": "2018"
@@ -7782,6 +9966,18 @@
               "code": "ST2067-21:2016:C.2/MasteringDisplayPrimariesOrder",
               "defaultSeverity": "warn",
               "description": "The three mastering display primaries are not ordered largest x first, largest y second, the other third."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-21:2016:4.3/MaxCLLValueInvalid",
+              "defaultSeverity": "error",
+              "description": "A MaxCLL element has a value that is not of the type the Application #2E schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-21:2016:4.3/MaxFALLValueInvalid",
+              "defaultSeverity": "error",
+              "description": "A MaxFALL element has a value that is not of the type the Application #2E schema gives it."
             }
           ],
           "title": "2016"
@@ -8333,6 +10529,18 @@
               "code": "ST2067-21:2020:B.2/MasteringDisplayPrimariesOrder",
               "defaultSeverity": "warn",
               "description": "The three mastering display primaries are not ordered largest x first, largest y second, the other third."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-21:2020:4.4/MaxCLLValueInvalid",
+              "defaultSeverity": "error",
+              "description": "A MaxCLL element has a value that is not of the type the Application #2E schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-21:2020:4.4/MaxFALLValueInvalid",
+              "defaultSeverity": "error",
+              "description": "A MaxFALL element has a value that is not of the type the Application #2E schema gives it."
             }
           ],
           "title": "2020"
@@ -8932,6 +11140,18 @@
               "code": "ST2067-21:2023:B.2/MasteringDisplayPrimariesOrder",
               "defaultSeverity": "warn",
               "description": "The three mastering display primaries are not ordered largest x first, largest y second, the other third."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-21:2023:4.4/MaxCLLValueInvalid",
+              "defaultSeverity": "error",
+              "description": "A MaxCLL element has a value that is not of the type the Application #2E schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-21:2023:4.4/MaxFALLValueInvalid",
+              "defaultSeverity": "error",
+              "description": "A MaxFALL element has a value that is not of the type the Application #2E schema gives it."
             }
           ],
           "title": "2023"
@@ -9543,6 +11763,18 @@
               "code": "ST2067-21:2026:B.2/MasteringDisplayPrimariesOrder",
               "defaultSeverity": "warn",
               "description": "The three mastering display primaries are not ordered largest x first, largest y second, the other third."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-21:2026:5.4/MaxCLLValueInvalid",
+              "defaultSeverity": "error",
+              "description": "A MaxCLL element has a value that is not of the type the Application #2E schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-21:2026:5.4/MaxFALLValueInvalid",
+              "defaultSeverity": "error",
+              "description": "A MaxFALL element has a value that is not of the type the Application #2E schema gives it."
             }
           ],
           "title": "2026"
@@ -11263,6 +13495,162 @@
               "code": "ST2067-100:2014:B/PresetNotAlone",
               "defaultSeverity": "error",
               "description": "An Output Profile List that contains a Preset Macro shall not contain any other Macro (Annex §B)."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-100:2014:4.2/OutputProfileListTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "An OutputProfileList element (OutputProfileListType) lacks a child element the OPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-100:2014:4.2/OutputProfileListTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An OutputProfileList element (OutputProfileListType) has a child element the OPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-100:2014:4.2/OutputProfileListTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An OutputProfileList element (OutputProfileListType) has a value (a child element) that is not of the type the OPL schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-100:2014:4.2/OutputProfileListTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An OutputProfileList element (OutputProfileListType) has an attribute the OPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-100:2014:4.2/ExtensionPropertiesElementMissing",
+              "defaultSeverity": "error",
+              "description": "An ExtensionProperties element lacks a child element the OPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-100:2014:4.2/ExtensionPropertiesUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An ExtensionProperties element has a child element the OPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-100:2014:4.2/ExtensionPropertiesUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An ExtensionProperties element has an attribute the OPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-100:2014:4.2/AliasListUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An AliasList element has a child element the OPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-100:2014:4.2/AliasListUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An AliasList element has an attribute the OPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-100:2014:4.2/AliasUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An Alias element has a child element the OPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-100:2014:4.2/AliasAttributeMissing",
+              "defaultSeverity": "error",
+              "description": "An Alias element lacks an attribute the OPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-100:2014:4.2/AliasUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An Alias element has an attribute the OPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-100:2014:4.2/MacroListElementMissing",
+              "defaultSeverity": "error",
+              "description": "A MacroList element lacks a child element the OPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-100:2014:4.2/MacroListUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A MacroList element has a child element the OPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-100:2014:4.2/MacroListUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A MacroList element has an attribute the OPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-100:2014:4.2/MacroTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "A Macro element (MacroType) lacks a child element the OPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-100:2014:4.2/MacroTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A Macro element (MacroType) has a child element the OPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-100:2014:4.2/MacroTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "A Macro element (MacroType) has a value (a child element) that is not of the type the OPL schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-100:2014:4.2/MacroTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A Macro element (MacroType) has an attribute the OPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-100:2014:4.2/PresetMacroTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "An element of type PresetMacroType lacks a child element the OPL schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-100:2014:4.2/PresetMacroTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type PresetMacroType has a child element the OPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-100:2014:4.2/PresetMacroTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type PresetMacroType has a value (a child element) that is not of the type the OPL schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-100:2014:4.2/PresetMacroTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type PresetMacroType has an attribute the OPL schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-100:2014:4.2/UserTextTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An Annotation, Creator or Issuer element (UserTextType) has a child element the OPL schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-100:2014:4.2/UserTextTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An Annotation, Creator or Issuer element (UserTextType) has a value (its text or an attribute) that is not of the type the OPL schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-100:2014:4.2/UserTextTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An Annotation, Creator or Issuer element (UserTextType) has an attribute the OPL schema does not declare."
             }
           ],
           "title": "2014"

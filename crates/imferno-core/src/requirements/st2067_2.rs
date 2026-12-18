@@ -241,10 +241,10 @@ pub(crate) static ENTRIES: &[Entry] = &[
     // The annex replaces the namespace name (ST 429-8 §4.1) and the SHA-1
     // Hash (§6.3: the algorithm is the one HashAlgorithm names); the rows
     // of the annex below cover each, and the Asset schema.
-    // The named rules of the Packing List schema (catalogue/xsd_named.rs)
-    // are reported as the 2016 edition's: the 2020 edition reuses the 2016
-    // namespace and schema, so a Packing List does not tell them apart.
-    inc(&["", "K", ""], Shall, "The IMF Packing List is an ST 429-8 Packing List with this annex's changes", Spec::St429_8, &["", "2007", ""], &["4.1", "6.3"]).checked_by(&[
+    // With the named rules of the Packing List schema
+    // (catalogue/xsd_named.rs): 2016 Annex K and 2020 Annex J prescribe the
+    // same schema.
+    inc(&["", "K", "J"], Shall, "The IMF Packing List is an ST 429-8 Packing List with this annex's changes", Spec::St429_8, &["", "2007", "2007"], &["4.1", "6.3"]).checked_by(&[
         "SizeMismatch",
         "ChecksumMismatch",
         "PackingListTypeElementMissing",
@@ -258,15 +258,13 @@ pub(crate) static ENTRIES: &[Entry] = &[
         "UserTextValueInvalid",
         "UserTextUnexpectedAttribute",
     ]),
-    inc(&["", "", "J"], Shall, "The IMF Packing List is an ST 429-8 Packing List with this annex's changes", Spec::St429_8, &["", "", "2007"], &["4.1", "6.3"]).checked_by(&["SizeMismatch", "ChecksumMismatch"]),
     c(&["", "K", "J"], Shall, "The Packing List namespace is the ST 2067-2 2016 PKL namespace", &["PklUnknownNamespace"]),
-    x(&["", "K", ""], Shall, "The Asset element follows the schema of the annex table").checked_by(&[
+    x(&["", "K", "J"], Shall, "The Asset element follows the schema of the annex table").checked_by(&[
         "AssetTypeElementMissing",
         "AssetTypeUnexpectedElement",
         "AssetTypeValueInvalid",
         "AssetTypeUnexpectedAttribute",
     ]),
-    x(&["", "", "J"], Shall, "The Asset element follows the schema of the annex table"),
     c(&["", "K", "J"], Shall, "HashAlgorithm names the algorithm of the Hash value", &["ChecksumMismatch"]),
     na(&["", "K", "J"], Shall, "Implementations support the hash algorithms of the annex table", READERS),
     // IMF HTTP Map Profile (2016 Annex L; 2020 Annex K)

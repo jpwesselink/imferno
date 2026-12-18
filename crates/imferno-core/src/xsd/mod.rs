@@ -59,6 +59,7 @@ use std::path::Path;
 mod compose;
 mod named;
 pub(crate) use compose::LineIndex;
+pub use named::in_edition;
 
 use crate::catalogue::imferno::{self, ImfernoEdition};
 use crate::catalogue::xsd::{self, XsdSchema};

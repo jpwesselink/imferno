@@ -41,8 +41,9 @@ struct GenRule {
     name: String,
     description: String,
     example: String,
-    /// (source, context name) per edition label.
-    rows: BTreeMap<&'static str, &'static Source>,
+    /// Per edition label: the clause, and the source whose schema the
+    /// edition prescribes.
+    rows: BTreeMap<&'static str, (&'static str, &'static Source)>,
     context: String,
     kind: Kind,
 }
@@ -52,15 +53,26 @@ fn module(spec: &str) -> String {
     spec.to_lowercase().replace('-', "_")
 }
 
+/// `A` or `An` before `word`.
+fn article(word: &str) -> &'static str {
+    if word.starts_with(['A', 'E', 'I', 'O', 'U']) {
+        "An"
+    } else {
+        "A"
+    }
+}
+
 fn subject(ctx: &Context) -> String {
     match &ctx.ty {
-        ContextType::SimpleElement(_) => format!("A {} element", ctx.name),
-        ContextType::Complex(c) if c.name.is_none() => format!("A {} element", ctx.name),
+        ContextType::SimpleElement(_) => format!("{} {} element", article(&ctx.name), ctx.name),
+        ContextType::Complex(c) if c.name.is_none() => {
+            format!("{} {} element", article(&ctx.name), ctx.name)
+        }
         ContextType::Complex(_) => match ctx.holders.as_slice() {
             [] => format!("An element of type {}", ctx.name),
-            [one] => format!("A {one} element ({})", ctx.name),
-            [a, b] => format!("A {a} or {b} element ({})", ctx.name),
-            [a, b, c] => format!("A {a}, {b} or {c} element ({})", ctx.name),
+            [one] => format!("{} {one} element ({})", article(one), ctx.name),
+            [a, b] => format!("{} {a} or {b} element ({})", article(a), ctx.name),
+            [a, b, c] => format!("{} {a}, {b} or {c} element ({})", article(a), ctx.name),
             [a, b, c, ..] => format!("An element of type {} ({a}, {b}, {c} and others)", ctx.name),
         },
     }
@@ -179,14 +191,17 @@ fn rules() -> Vec<GenRule> {
                         out.last_mut().expect("just pushed")
                     }
                 };
-                let prev = rule.rows.insert(source.label, source);
-                assert!(
-                    prev.is_none(),
-                    "{}/{} has two schemas in edition {}",
-                    rule.spec,
-                    rule.name,
-                    source.label
-                );
+                let editions = std::iter::once((source.label, source.clause))
+                    .chain(source.also.iter().copied());
+                for (label, clause) in editions {
+                    let prev = rule.rows.insert(label, (clause, source));
+                    assert!(
+                        prev.is_none(),
+                        "{}/{} has two schemas in edition {label}",
+                        rule.spec,
+                        rule.name,
+                    );
+                }
             }
         }
     }
@@ -274,10 +289,10 @@ pub fn catalogue_text() -> String {
             writeln!(out, "        editions: &[").unwrap();
             for label in &labels {
                 match r.rows.get(label) {
-                    Some(s) => writeln!(
+                    Some((clause, _)) => writeln!(
                         out,
                         "            row(E::V{label}, {}, Severity::Error),",
-                        rust_str(s.clause)
+                        rust_str(clause)
                     )
                     .unwrap(),
                     None => writeln!(out, "            absent(E::V{label}),").unwrap(),
@@ -325,7 +340,7 @@ pub fn catalogue_text() -> String {
     );
     for s in SOURCES {
         for r in rules.iter().filter(|r| r.spec == s.spec) {
-            if r.rows.get(s.label).is_some_and(|x| x.id == s.id) {
+            if r.rows.get(s.label).is_some_and(|(_, x)| x.id == s.id) {
                 writeln!(
                     out,
                     "        (S::{}, {}, K::{}) => ValidationIssue::from_rule(\n            &{}::{},\n            {}::{},\n            message,\n        ),",

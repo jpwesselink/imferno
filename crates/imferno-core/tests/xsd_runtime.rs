@@ -826,6 +826,38 @@ fn max_cll_above_unsigned_short_fails_the_app2e_schema() {
     assert!(xsd_issues_of(&ok).is_empty(), "{:#?}", xsd_issues_of(&ok));
 }
 
+/// ST 2067-21:2016 §4.3, 2020 §4.4, 2023 §4.4 and 2026 §5.4 prescribe the
+/// same MaxCLL / MaxFALL declarations in the 2016 namespace: the schema
+/// finding is reported in the App #2E edition the CPL is validated
+/// against, with that edition's clause.
+#[test]
+fn max_cll_schema_finding_follows_the_app2e_edition() {
+    use imferno_core::catalogue::st2067_21::App2EEdition;
+    let bad = ht_cpl().replace(">0</n1:MaxCLL>", ">70000</n1:MaxCLL>");
+    let current = App2EEdition::V2023.application_identification_uri();
+    assert!(bad.contains(&format!(">{current}</ApplicationIdentification>")));
+    for (edition, code) in [
+        (App2EEdition::V2016, "ST2067-21:2016:4.3/MaxCLLValueInvalid"),
+        (App2EEdition::V2020, "ST2067-21:2020:4.4/MaxCLLValueInvalid"),
+        (App2EEdition::V2023, "ST2067-21:2023:4.4/MaxCLLValueInvalid"),
+        (App2EEdition::V2026, "ST2067-21:2026:5.4/MaxCLLValueInvalid"),
+    ] {
+        let xml = bad.replace(
+            &format!(">{current}</ApplicationIdentification>"),
+            &format!(
+                ">{}</ApplicationIdentification>",
+                edition.application_identification_uri()
+            ),
+        );
+        let found: Vec<_> = validate_cpl(&parse_cpl(&xml).unwrap())
+            .into_iter()
+            .filter(|i| i.rule.0 == "ST2067-21/MaxCLLValueInvalid")
+            .collect();
+        assert_eq!(found.len(), 1, "{edition:?}: {found:#?}");
+        assert_eq!(found[0].code, code, "{edition:?}");
+    }
+}
+
 /// W3C XML Schema 1.0 2nd ed. Part 2 §3.2.17: "Spaces are, in principle,
 /// allowed in the lexical space of anyURI" (the lexical mapping escapes
 /// them to %20); XSD 1.1 makes the lexical space any character sequence.

@@ -536,6 +536,25 @@ impl ValidationIssue {
         out
     }
 
+    /// The same finding reported in another edition (a label of its spec):
+    /// that edition's clause, code, strength and default severity from the
+    /// rule table. `None` when the rule has no row for `edition`.
+    pub(crate) fn in_other_edition(&self, edition: &str) -> Option<Self> {
+        let rule = crate::catalogue::find(&self.rule.0)?;
+        let row = rule
+            .edition_rows()
+            .into_iter()
+            .find(|r| r.edition == edition)?;
+        let clause = row.clause?;
+        let mut out = self.clone();
+        out.code = rule::display_code(self.spec, edition, &clause, rule.name());
+        out.edition = edition.to_string();
+        out.clause = clause;
+        out.strength = row.strength;
+        out.severity = row.default_severity;
+        Some(out)
+    }
+
     /// The rule's name (the part of [`Self::rule`] after the spec).
     pub fn rule_name(&self) -> &str {
         self.rule

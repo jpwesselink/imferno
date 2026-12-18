@@ -662,6 +662,22 @@ fn fire_all() -> (BTreeSet<String>, BTreeSet<String>, Vec<String>) {
                         Some(i) => {
                             ids.insert(i.rule.0.clone());
                             codes.insert(code.clone());
+                            // The later editions that prescribe the same
+                            // schema: the finding in that edition (the
+                            // package and App #2E paths are tested in
+                            // xsd_package.rs and xsd_runtime.rs).
+                            for (label, clause) in source.also {
+                                let want = format!("{}:{label}:{clause}/{name}", source.spec);
+                                match xsd::in_edition(i, label) {
+                                    Some(m) if m.code == want => {
+                                        codes.insert(want);
+                                    }
+                                    other => failures.push(format!(
+                                        "{code} in edition {label}: {:?}, expected {want}",
+                                        other.map(|m| m.code)
+                                    )),
+                                }
+                            }
                         }
                         None => failures.push(format!(
                             "{code} did not fire; findings: {:?}\n{faulty}",

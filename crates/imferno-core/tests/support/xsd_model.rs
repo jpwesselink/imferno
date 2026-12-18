@@ -468,6 +468,10 @@ pub struct Source {
     pub document: &'static str,
     /// What the schema is called in a rule description.
     pub schema: &'static str,
+    /// Later editions of the same standard that prescribe the same schema
+    /// (same namespace, same declarations), with the clause that does so
+    /// in each: `(edition label, clause)`. The rules get a row for each.
+    pub also: &'static [(&'static str, &'static str)],
 }
 
 const ST2067_3: &str = "crate::catalogue::st2067_3::St2067_3Edition";
@@ -486,6 +490,7 @@ pub const SOURCES: &[Source] = &[
         clause: "5.1",
         schema: "the CPL schema",
         document: "CPL",
+        also: &[],
     },
     Source {
         id: "Cpl2016",
@@ -498,6 +503,7 @@ pub const SOURCES: &[Source] = &[
         clause: "5.1",
         schema: "the CPL schema",
         document: "CPL",
+        also: &[],
     },
     Source {
         id: "Cpl2020",
@@ -510,6 +516,7 @@ pub const SOURCES: &[Source] = &[
         clause: "5.1",
         schema: "the CPL schema",
         document: "CPL",
+        also: &[],
     },
     Source {
         id: "Cc2013",
@@ -522,6 +529,7 @@ pub const SOURCES: &[Source] = &[
         clause: "4.1",
         schema: "the Core Constraints schema",
         document: "CPL",
+        also: &[],
     },
     Source {
         id: "Cc2016",
@@ -534,6 +542,7 @@ pub const SOURCES: &[Source] = &[
         clause: "4.1",
         schema: "the Core Constraints schema",
         document: "CPL",
+        also: &[],
     },
     Source {
         id: "Cc2020",
@@ -546,6 +555,7 @@ pub const SOURCES: &[Source] = &[
         clause: "4.1",
         schema: "the Core Constraints schema",
         document: "CPL",
+        also: &[],
     },
     Source {
         id: "App2e2016",
@@ -558,6 +568,7 @@ pub const SOURCES: &[Source] = &[
         clause: "4.3",
         schema: "the Application #2E schema",
         document: "CPL",
+        also: &[("2020", "4.4"), ("2023", "4.4"), ("2026", "5.4")],
     },
     Source {
         id: "Pkl2016",
@@ -570,6 +581,7 @@ pub const SOURCES: &[Source] = &[
         clause: "K",
         schema: "the Packing List schema",
         document: "Packing List",
+        also: &[("2020", "J")],
     },
     Source {
         id: "DciPkl2007",
@@ -582,6 +594,7 @@ pub const SOURCES: &[Source] = &[
         clause: "7",
         schema: "the Packing List schema",
         document: "Packing List",
+        also: &[],
     },
     Source {
         id: "Scm2018",
@@ -594,6 +607,7 @@ pub const SOURCES: &[Source] = &[
         clause: "6.2",
         schema: "the Sidecar Composition Map schema",
         document: "Sidecar Composition Map",
+        also: &[],
     },
     Source {
         id: "Opl2014",
@@ -606,6 +620,7 @@ pub const SOURCES: &[Source] = &[
         clause: "4.2",
         schema: "the OPL schema",
         document: "OPL",
+        also: &[],
     },
     Source {
         id: "Am2014",
@@ -618,6 +633,7 @@ pub const SOURCES: &[Source] = &[
         clause: "11",
         schema: "the Asset Map schema",
         document: "Asset Map",
+        also: &[],
     },
 ];
 

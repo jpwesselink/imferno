@@ -20,6 +20,22 @@ use crate::catalogue::xsd::XsdSchema;
 use crate::catalogue::xsd_named::{self, XsdKind, XsdSource};
 use crate::diagnostics::ValidationIssue;
 
+/// A named schema finding reported in edition `edition` (a label of the
+/// rule's spec, `"2020"`) instead of the edition of the vendored schema it
+/// was checked against. Some later editions prescribe the same schema (the
+/// ST 2067-2:2020 Annex J Packing List is the 2016 Annex K one; ST
+/// 2067-21:2020, 2023 and 2026 declare MaxCLL and MaxFALL as 2016 does),
+/// and a document does not say which of them it follows: the package's or
+/// the Application's edition does. `None` when `issue` is not a named
+/// schema rule or the rule has no row for `edition`.
+pub fn in_edition(issue: &ValidationIssue, edition: &str) -> Option<ValidationIssue> {
+    use crate::diagnostics::Category;
+    if issue.category != Category::Schema || issue.rule.0.starts_with("XSD/") {
+        return None;
+    }
+    issue.in_other_edition(edition)
+}
+
 /// The source that owns the types of `schema`, the schema of a whole
 /// document.
 pub(super) fn source_of(schema: XsdSchema) -> Option<XsdSource> {

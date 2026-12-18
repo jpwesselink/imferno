@@ -145,11 +145,11 @@ pub mod st2067_3 {
         ],
     };
 
-    /// A EssenceDescriptorList element lacks a child element the CPL schema requires.
+    /// An EssenceDescriptorList element lacks a child element the CPL schema requires.
     pub static EssenceDescriptorListElementMissing: Rule<E> = Rule {
         name: "EssenceDescriptorListElementMissing",
         category: Category::Schema,
-        description: "A EssenceDescriptorList element lacks a child element the CPL schema requires.",
+        description: "An EssenceDescriptorList element lacks a child element the CPL schema requires.",
         example: Some("<EssenceDescriptorList>…</EssenceDescriptorList>  <!-- without <EssenceDescriptor> -->"),
         editions: &[
             row(E::V2013, "5.1", Severity::Error),
@@ -158,11 +158,11 @@ pub mod st2067_3 {
         ],
     };
 
-    /// A EssenceDescriptorList element has a child element the CPL schema does not allow there.
+    /// An EssenceDescriptorList element has a child element the CPL schema does not allow there.
     pub static EssenceDescriptorListUnexpectedElement: Rule<E> = Rule {
         name: "EssenceDescriptorListUnexpectedElement",
         category: Category::Schema,
-        description: "A EssenceDescriptorList element has a child element the CPL schema does not allow there.",
+        description: "An EssenceDescriptorList element has a child element the CPL schema does not allow there.",
         example: Some("<EssenceDescriptorList><Unexpected/>…</EssenceDescriptorList>"),
         editions: &[
             row(E::V2013, "5.1", Severity::Error),
@@ -171,11 +171,11 @@ pub mod st2067_3 {
         ],
     };
 
-    /// A EssenceDescriptorList element has an attribute the CPL schema does not declare.
+    /// An EssenceDescriptorList element has an attribute the CPL schema does not declare.
     pub static EssenceDescriptorListUnexpectedAttribute: Rule<E> = Rule {
         name: "EssenceDescriptorListUnexpectedAttribute",
         category: Category::Schema,
-        description: "A EssenceDescriptorList element has an attribute the CPL schema does not declare.",
+        description: "An EssenceDescriptorList element has an attribute the CPL schema does not declare.",
         example: Some("<EssenceDescriptorList unexpected=\"1\">…</EssenceDescriptorList>"),
         editions: &[
             row(E::V2013, "5.1", Severity::Error),
@@ -223,11 +223,11 @@ pub mod st2067_3 {
         ],
     };
 
-    /// A ExtensionProperties element lacks a child element the CPL schema requires.
+    /// An ExtensionProperties element lacks a child element the CPL schema requires.
     pub static ExtensionPropertiesElementMissing: Rule<E> = Rule {
         name: "ExtensionPropertiesElementMissing",
         category: Category::Schema,
-        description: "A ExtensionProperties element lacks a child element the CPL schema requires.",
+        description: "An ExtensionProperties element lacks a child element the CPL schema requires.",
         example: Some("<ExtensionProperties>…</ExtensionProperties>  <!-- without an element of another namespace -->"),
         editions: &[
             row(E::V2013, "5.1", Severity::Error),
@@ -236,11 +236,11 @@ pub mod st2067_3 {
         ],
     };
 
-    /// A ExtensionProperties element has a child element the CPL schema does not allow there.
+    /// An ExtensionProperties element has a child element the CPL schema does not allow there.
     pub static ExtensionPropertiesUnexpectedElement: Rule<E> = Rule {
         name: "ExtensionPropertiesUnexpectedElement",
         category: Category::Schema,
-        description: "A ExtensionProperties element has a child element the CPL schema does not allow there.",
+        description: "An ExtensionProperties element has a child element the CPL schema does not allow there.",
         example: Some("<ExtensionProperties><Unexpected/>…</ExtensionProperties>"),
         editions: &[
             row(E::V2013, "5.1", Severity::Error),
@@ -249,11 +249,11 @@ pub mod st2067_3 {
         ],
     };
 
-    /// A ExtensionProperties element has an attribute the CPL schema does not declare.
+    /// An ExtensionProperties element has an attribute the CPL schema does not declare.
     pub static ExtensionPropertiesUnexpectedAttribute: Rule<E> = Rule {
         name: "ExtensionPropertiesUnexpectedAttribute",
         category: Category::Schema,
-        description: "A ExtensionProperties element has an attribute the CPL schema does not declare.",
+        description: "An ExtensionProperties element has an attribute the CPL schema does not declare.",
         example: Some("<ExtensionProperties unexpected=\"1\">…</ExtensionProperties>"),
         editions: &[
             row(E::V2013, "5.1", Severity::Error),
@@ -561,11 +561,11 @@ pub mod st2067_3 {
         ],
     };
 
-    /// A Audience element has a child element the CPL schema does not allow there.
+    /// An Audience element has a child element the CPL schema does not allow there.
     pub static AudienceUnexpectedElement: Rule<E> = Rule {
         name: "AudienceUnexpectedElement",
         category: Category::Schema,
-        description: "A Audience element has a child element the CPL schema does not allow there.",
+        description: "An Audience element has a child element the CPL schema does not allow there.",
         example: Some("<Audience><Unexpected/>…</Audience>"),
         editions: &[
             row(E::V2013, "5.1", Severity::Error),
@@ -574,11 +574,11 @@ pub mod st2067_3 {
         ],
     };
 
-    /// A Audience element lacks an attribute the CPL schema requires.
+    /// An Audience element lacks an attribute the CPL schema requires.
     pub static AudienceAttributeMissing: Rule<E> = Rule {
         name: "AudienceAttributeMissing",
         category: Category::Schema,
-        description: "A Audience element lacks an attribute the CPL schema requires.",
+        description: "An Audience element lacks an attribute the CPL schema requires.",
         example: Some("<Audience>…</Audience>  <!-- without the scope attribute -->"),
         editions: &[
             row(E::V2013, "5.1", Severity::Error),
@@ -587,11 +587,11 @@ pub mod st2067_3 {
         ],
     };
 
-    /// A Audience element has an attribute the CPL schema does not declare.
+    /// An Audience element has an attribute the CPL schema does not declare.
     pub static AudienceUnexpectedAttribute: Rule<E> = Rule {
         name: "AudienceUnexpectedAttribute",
         category: Category::Schema,
-        description: "A Audience element has an attribute the CPL schema does not declare.",
+        description: "An Audience element has an attribute the CPL schema does not declare.",
         example: Some("<Audience unexpected=\"1\">…</Audience>"),
         editions: &[
             row(E::V2013, "5.1", Severity::Error),
@@ -600,11 +600,11 @@ pub mod st2067_3 {
         ],
     };
 
-    /// A EssenceDescriptor element (EssenceDescriptorBaseType) lacks a child element the CPL schema requires.
+    /// An EssenceDescriptor element (EssenceDescriptorBaseType) lacks a child element the CPL schema requires.
     pub static EssenceDescriptorBaseTypeElementMissing: Rule<E> = Rule {
         name: "EssenceDescriptorBaseTypeElementMissing",
         category: Category::Schema,
-        description: "A EssenceDescriptor element (EssenceDescriptorBaseType) lacks a child element the CPL schema requires.",
+        description: "An EssenceDescriptor element (EssenceDescriptorBaseType) lacks a child element the CPL schema requires.",
         example: Some("<EssenceDescriptor>…</EssenceDescriptor>  <!-- without <Id> -->"),
         editions: &[
             row(E::V2013, "5.1", Severity::Error),
@@ -613,11 +613,11 @@ pub mod st2067_3 {
         ],
     };
 
-    /// A EssenceDescriptor element (EssenceDescriptorBaseType) has a child element the CPL schema does not allow there.
+    /// An EssenceDescriptor element (EssenceDescriptorBaseType) has a child element the CPL schema does not allow there.
     pub static EssenceDescriptorBaseTypeUnexpectedElement: Rule<E> = Rule {
         name: "EssenceDescriptorBaseTypeUnexpectedElement",
         category: Category::Schema,
-        description: "A EssenceDescriptor element (EssenceDescriptorBaseType) has a child element the CPL schema does not allow there.",
+        description: "An EssenceDescriptor element (EssenceDescriptorBaseType) has a child element the CPL schema does not allow there.",
         example: Some("<EssenceDescriptor><Unexpected/>…</EssenceDescriptor>"),
         editions: &[
             row(E::V2013, "5.1", Severity::Error),
@@ -626,11 +626,11 @@ pub mod st2067_3 {
         ],
     };
 
-    /// A EssenceDescriptor element (EssenceDescriptorBaseType) has a value (a child element) that is not of the type the CPL schema gives it.
+    /// An EssenceDescriptor element (EssenceDescriptorBaseType) has a value (a child element) that is not of the type the CPL schema gives it.
     pub static EssenceDescriptorBaseTypeValueInvalid: Rule<E> = Rule {
         name: "EssenceDescriptorBaseTypeValueInvalid",
         category: Category::Schema,
-        description: "A EssenceDescriptor element (EssenceDescriptorBaseType) has a value (a child element) that is not of the type the CPL schema gives it.",
+        description: "An EssenceDescriptor element (EssenceDescriptorBaseType) has a value (a child element) that is not of the type the CPL schema gives it.",
         example: Some("<EssenceDescriptor>…<Id>?!</Id>…</EssenceDescriptor>"),
         editions: &[
             row(E::V2013, "5.1", Severity::Error),
@@ -639,11 +639,11 @@ pub mod st2067_3 {
         ],
     };
 
-    /// A EssenceDescriptor element (EssenceDescriptorBaseType) has an attribute the CPL schema does not declare.
+    /// An EssenceDescriptor element (EssenceDescriptorBaseType) has an attribute the CPL schema does not declare.
     pub static EssenceDescriptorBaseTypeUnexpectedAttribute: Rule<E> = Rule {
         name: "EssenceDescriptorBaseTypeUnexpectedAttribute",
         category: Category::Schema,
-        description: "A EssenceDescriptor element (EssenceDescriptorBaseType) has an attribute the CPL schema does not declare.",
+        description: "An EssenceDescriptor element (EssenceDescriptorBaseType) has an attribute the CPL schema does not declare.",
         example: Some("<EssenceDescriptor unexpected=\"1\">…</EssenceDescriptor>"),
         editions: &[
             row(E::V2013, "5.1", Severity::Error),
@@ -1291,11 +1291,11 @@ pub mod st2067_2 {
         ],
     };
 
-    /// A ApplicationIdentification element has a value that is not of the type the Core Constraints schema gives it.
+    /// An ApplicationIdentification element has a value that is not of the type the Core Constraints schema gives it.
     pub static ApplicationIdentificationValueInvalid: Rule<E> = Rule {
         name: "ApplicationIdentificationValueInvalid",
         category: Category::Schema,
-        description: "A ApplicationIdentification element has a value that is not of the type the Core Constraints schema gives it.",
+        description: "An ApplicationIdentification element has a value that is not of the type the Core Constraints schema gives it.",
         example: Some("<ApplicationIdentification>?!</ApplicationIdentification>"),
         editions: &[
             row(E::V2013, "4.1", Severity::Error),
@@ -1365,7 +1365,7 @@ pub mod st2067_2 {
         editions: &[
             absent(E::V2013),
             row(E::V2016, "K", Severity::Error),
-            absent(E::V2020),
+            row(E::V2020, "J", Severity::Error),
         ],
     };
 
@@ -1378,7 +1378,7 @@ pub mod st2067_2 {
         editions: &[
             absent(E::V2013),
             row(E::V2016, "K", Severity::Error),
-            absent(E::V2020),
+            row(E::V2020, "J", Severity::Error),
         ],
     };
 
@@ -1391,7 +1391,7 @@ pub mod st2067_2 {
         editions: &[
             absent(E::V2013),
             row(E::V2016, "K", Severity::Error),
-            absent(E::V2020),
+            row(E::V2020, "J", Severity::Error),
         ],
     };
 
@@ -1404,98 +1404,98 @@ pub mod st2067_2 {
         editions: &[
             absent(E::V2013),
             row(E::V2016, "K", Severity::Error),
-            absent(E::V2020),
+            row(E::V2020, "J", Severity::Error),
         ],
     };
 
-    /// A AssetList element lacks a child element the Packing List schema requires.
+    /// An AssetList element lacks a child element the Packing List schema requires.
     pub static AssetListElementMissing: Rule<E> = Rule {
         name: "AssetListElementMissing",
         category: Category::Schema,
-        description: "A AssetList element lacks a child element the Packing List schema requires.",
+        description: "An AssetList element lacks a child element the Packing List schema requires.",
         example: Some("<AssetList>…</AssetList>  <!-- without <Asset> -->"),
         editions: &[
             absent(E::V2013),
             row(E::V2016, "K", Severity::Error),
-            absent(E::V2020),
+            row(E::V2020, "J", Severity::Error),
         ],
     };
 
-    /// A AssetList element has a child element the Packing List schema does not allow there.
+    /// An AssetList element has a child element the Packing List schema does not allow there.
     pub static AssetListUnexpectedElement: Rule<E> = Rule {
         name: "AssetListUnexpectedElement",
         category: Category::Schema,
-        description: "A AssetList element has a child element the Packing List schema does not allow there.",
+        description: "An AssetList element has a child element the Packing List schema does not allow there.",
         example: Some("<AssetList><Unexpected/>…</AssetList>"),
         editions: &[
             absent(E::V2013),
             row(E::V2016, "K", Severity::Error),
-            absent(E::V2020),
+            row(E::V2020, "J", Severity::Error),
         ],
     };
 
-    /// A AssetList element has an attribute the Packing List schema does not declare.
+    /// An AssetList element has an attribute the Packing List schema does not declare.
     pub static AssetListUnexpectedAttribute: Rule<E> = Rule {
         name: "AssetListUnexpectedAttribute",
         category: Category::Schema,
-        description: "A AssetList element has an attribute the Packing List schema does not declare.",
+        description: "An AssetList element has an attribute the Packing List schema does not declare.",
         example: Some("<AssetList unexpected=\"1\">…</AssetList>"),
         editions: &[
             absent(E::V2013),
             row(E::V2016, "K", Severity::Error),
-            absent(E::V2020),
+            row(E::V2020, "J", Severity::Error),
         ],
     };
 
-    /// A Asset element (AssetType) lacks a child element the Packing List schema requires.
+    /// An Asset element (AssetType) lacks a child element the Packing List schema requires.
     pub static AssetTypeElementMissing: Rule<E> = Rule {
         name: "AssetTypeElementMissing",
         category: Category::Schema,
-        description: "A Asset element (AssetType) lacks a child element the Packing List schema requires.",
+        description: "An Asset element (AssetType) lacks a child element the Packing List schema requires.",
         example: Some("<Asset>…</Asset>  <!-- without <Id> -->"),
         editions: &[
             absent(E::V2013),
             row(E::V2016, "K", Severity::Error),
-            absent(E::V2020),
+            row(E::V2020, "J", Severity::Error),
         ],
     };
 
-    /// A Asset element (AssetType) has a child element the Packing List schema does not allow there.
+    /// An Asset element (AssetType) has a child element the Packing List schema does not allow there.
     pub static AssetTypeUnexpectedElement: Rule<E> = Rule {
         name: "AssetTypeUnexpectedElement",
         category: Category::Schema,
-        description: "A Asset element (AssetType) has a child element the Packing List schema does not allow there.",
+        description: "An Asset element (AssetType) has a child element the Packing List schema does not allow there.",
         example: Some("<Asset><Unexpected/>…</Asset>"),
         editions: &[
             absent(E::V2013),
             row(E::V2016, "K", Severity::Error),
-            absent(E::V2020),
+            row(E::V2020, "J", Severity::Error),
         ],
     };
 
-    /// A Asset element (AssetType) has a value (a child element) that is not of the type the Packing List schema gives it.
+    /// An Asset element (AssetType) has a value (a child element) that is not of the type the Packing List schema gives it.
     pub static AssetTypeValueInvalid: Rule<E> = Rule {
         name: "AssetTypeValueInvalid",
         category: Category::Schema,
-        description: "A Asset element (AssetType) has a value (a child element) that is not of the type the Packing List schema gives it.",
+        description: "An Asset element (AssetType) has a value (a child element) that is not of the type the Packing List schema gives it.",
         example: Some("<Asset>…<Id>?!</Id>…</Asset>"),
         editions: &[
             absent(E::V2013),
             row(E::V2016, "K", Severity::Error),
-            absent(E::V2020),
+            row(E::V2020, "J", Severity::Error),
         ],
     };
 
-    /// A Asset element (AssetType) has an attribute the Packing List schema does not declare.
+    /// An Asset element (AssetType) has an attribute the Packing List schema does not declare.
     pub static AssetTypeUnexpectedAttribute: Rule<E> = Rule {
         name: "AssetTypeUnexpectedAttribute",
         category: Category::Schema,
-        description: "A Asset element (AssetType) has an attribute the Packing List schema does not declare.",
+        description: "An Asset element (AssetType) has an attribute the Packing List schema does not declare.",
         example: Some("<Asset unexpected=\"1\">…</Asset>"),
         editions: &[
             absent(E::V2013),
             row(E::V2016, "K", Severity::Error),
-            absent(E::V2020),
+            row(E::V2020, "J", Severity::Error),
         ],
     };
 
@@ -1508,7 +1508,7 @@ pub mod st2067_2 {
         editions: &[
             absent(E::V2013),
             row(E::V2016, "K", Severity::Error),
-            absent(E::V2020),
+            row(E::V2020, "J", Severity::Error),
         ],
     };
 
@@ -1521,7 +1521,7 @@ pub mod st2067_2 {
         editions: &[
             absent(E::V2013),
             row(E::V2016, "K", Severity::Error),
-            absent(E::V2020),
+            row(E::V2020, "J", Severity::Error),
         ],
     };
 
@@ -1534,7 +1534,7 @@ pub mod st2067_2 {
         editions: &[
             absent(E::V2013),
             row(E::V2016, "K", Severity::Error),
-            absent(E::V2020),
+            row(E::V2020, "J", Severity::Error),
         ],
     };
 
@@ -1581,9 +1581,9 @@ pub mod st2067_21 {
         editions: &[
             absent(E::V2014),
             row(E::V2016, "4.3", Severity::Error),
-            absent(E::V2020),
-            absent(E::V2023),
-            absent(E::V2026),
+            row(E::V2020, "4.4", Severity::Error),
+            row(E::V2023, "4.4", Severity::Error),
+            row(E::V2026, "5.4", Severity::Error),
         ],
     };
 
@@ -1596,9 +1596,9 @@ pub mod st2067_21 {
         editions: &[
             absent(E::V2014),
             row(E::V2016, "4.3", Severity::Error),
-            absent(E::V2020),
-            absent(E::V2023),
-            absent(E::V2026),
+            row(E::V2020, "4.4", Severity::Error),
+            row(E::V2023, "4.4", Severity::Error),
+            row(E::V2026, "5.4", Severity::Error),
         ],
     };
 
@@ -1658,77 +1658,77 @@ pub mod st429_8 {
         ],
     };
 
-    /// A AssetList element lacks a child element the Packing List schema requires.
+    /// An AssetList element lacks a child element the Packing List schema requires.
     pub static AssetListElementMissing: Rule<E> = Rule {
         name: "AssetListElementMissing",
         category: Category::Schema,
-        description: "A AssetList element lacks a child element the Packing List schema requires.",
+        description: "An AssetList element lacks a child element the Packing List schema requires.",
         example: Some("<AssetList>…</AssetList>  <!-- without <Asset> -->"),
         editions: &[
             row(E::V2007, "7", Severity::Error),
         ],
     };
 
-    /// A AssetList element has a child element the Packing List schema does not allow there.
+    /// An AssetList element has a child element the Packing List schema does not allow there.
     pub static AssetListUnexpectedElement: Rule<E> = Rule {
         name: "AssetListUnexpectedElement",
         category: Category::Schema,
-        description: "A AssetList element has a child element the Packing List schema does not allow there.",
+        description: "An AssetList element has a child element the Packing List schema does not allow there.",
         example: Some("<AssetList><Unexpected/>…</AssetList>"),
         editions: &[
             row(E::V2007, "7", Severity::Error),
         ],
     };
 
-    /// A AssetList element has an attribute the Packing List schema does not declare.
+    /// An AssetList element has an attribute the Packing List schema does not declare.
     pub static AssetListUnexpectedAttribute: Rule<E> = Rule {
         name: "AssetListUnexpectedAttribute",
         category: Category::Schema,
-        description: "A AssetList element has an attribute the Packing List schema does not declare.",
+        description: "An AssetList element has an attribute the Packing List schema does not declare.",
         example: Some("<AssetList unexpected=\"1\">…</AssetList>"),
         editions: &[
             row(E::V2007, "7", Severity::Error),
         ],
     };
 
-    /// A Asset element (AssetType) lacks a child element the Packing List schema requires.
+    /// An Asset element (AssetType) lacks a child element the Packing List schema requires.
     pub static AssetTypeElementMissing: Rule<E> = Rule {
         name: "AssetTypeElementMissing",
         category: Category::Schema,
-        description: "A Asset element (AssetType) lacks a child element the Packing List schema requires.",
+        description: "An Asset element (AssetType) lacks a child element the Packing List schema requires.",
         example: Some("<Asset>…</Asset>  <!-- without <Id> -->"),
         editions: &[
             row(E::V2007, "7", Severity::Error),
         ],
     };
 
-    /// A Asset element (AssetType) has a child element the Packing List schema does not allow there.
+    /// An Asset element (AssetType) has a child element the Packing List schema does not allow there.
     pub static AssetTypeUnexpectedElement: Rule<E> = Rule {
         name: "AssetTypeUnexpectedElement",
         category: Category::Schema,
-        description: "A Asset element (AssetType) has a child element the Packing List schema does not allow there.",
+        description: "An Asset element (AssetType) has a child element the Packing List schema does not allow there.",
         example: Some("<Asset><Unexpected/>…</Asset>"),
         editions: &[
             row(E::V2007, "7", Severity::Error),
         ],
     };
 
-    /// A Asset element (AssetType) has a value (a child element) that is not of the type the Packing List schema gives it.
+    /// An Asset element (AssetType) has a value (a child element) that is not of the type the Packing List schema gives it.
     pub static AssetTypeValueInvalid: Rule<E> = Rule {
         name: "AssetTypeValueInvalid",
         category: Category::Schema,
-        description: "A Asset element (AssetType) has a value (a child element) that is not of the type the Packing List schema gives it.",
+        description: "An Asset element (AssetType) has a value (a child element) that is not of the type the Packing List schema gives it.",
         example: Some("<Asset>…<Id>?!</Id>…</Asset>"),
         editions: &[
             row(E::V2007, "7", Severity::Error),
         ],
     };
 
-    /// A Asset element (AssetType) has an attribute the Packing List schema does not declare.
+    /// An Asset element (AssetType) has an attribute the Packing List schema does not declare.
     pub static AssetTypeUnexpectedAttribute: Rule<E> = Rule {
         name: "AssetTypeUnexpectedAttribute",
         category: Category::Schema,
-        description: "A Asset element (AssetType) has an attribute the Packing List schema does not declare.",
+        description: "An Asset element (AssetType) has an attribute the Packing List schema does not declare.",
         example: Some("<Asset unexpected=\"1\">…</Asset>"),
         editions: &[
             row(E::V2007, "7", Severity::Error),
@@ -1957,77 +1957,77 @@ pub mod st2067_9 {
         ],
     };
 
-    /// A AssociatedCPLList element lacks a child element the Sidecar Composition Map schema requires.
+    /// An AssociatedCPLList element lacks a child element the Sidecar Composition Map schema requires.
     pub static AssociatedCPLListElementMissing: Rule<E> = Rule {
         name: "AssociatedCPLListElementMissing",
         category: Category::Schema,
-        description: "A AssociatedCPLList element lacks a child element the Sidecar Composition Map schema requires.",
+        description: "An AssociatedCPLList element lacks a child element the Sidecar Composition Map schema requires.",
         example: Some("<AssociatedCPLList>…</AssociatedCPLList>  <!-- without <CPLId> -->"),
         editions: &[
             row(E::V2018, "6.2", Severity::Error),
         ],
     };
 
-    /// A AssociatedCPLList element has a child element the Sidecar Composition Map schema does not allow there.
+    /// An AssociatedCPLList element has a child element the Sidecar Composition Map schema does not allow there.
     pub static AssociatedCPLListUnexpectedElement: Rule<E> = Rule {
         name: "AssociatedCPLListUnexpectedElement",
         category: Category::Schema,
-        description: "A AssociatedCPLList element has a child element the Sidecar Composition Map schema does not allow there.",
+        description: "An AssociatedCPLList element has a child element the Sidecar Composition Map schema does not allow there.",
         example: Some("<AssociatedCPLList><Unexpected/>…</AssociatedCPLList>"),
         editions: &[
             row(E::V2018, "6.2", Severity::Error),
         ],
     };
 
-    /// A AssociatedCPLList element has a value (a child element) that is not of the type the Sidecar Composition Map schema gives it.
+    /// An AssociatedCPLList element has a value (a child element) that is not of the type the Sidecar Composition Map schema gives it.
     pub static AssociatedCPLListValueInvalid: Rule<E> = Rule {
         name: "AssociatedCPLListValueInvalid",
         category: Category::Schema,
-        description: "A AssociatedCPLList element has a value (a child element) that is not of the type the Sidecar Composition Map schema gives it.",
+        description: "An AssociatedCPLList element has a value (a child element) that is not of the type the Sidecar Composition Map schema gives it.",
         example: Some("<AssociatedCPLList>…<CPLId>?!</CPLId>…</AssociatedCPLList>"),
         editions: &[
             row(E::V2018, "6.2", Severity::Error),
         ],
     };
 
-    /// A AssociatedCPLList element has an attribute the Sidecar Composition Map schema does not declare.
+    /// An AssociatedCPLList element has an attribute the Sidecar Composition Map schema does not declare.
     pub static AssociatedCPLListUnexpectedAttribute: Rule<E> = Rule {
         name: "AssociatedCPLListUnexpectedAttribute",
         category: Category::Schema,
-        description: "A AssociatedCPLList element has an attribute the Sidecar Composition Map schema does not declare.",
+        description: "An AssociatedCPLList element has an attribute the Sidecar Composition Map schema does not declare.",
         example: Some("<AssociatedCPLList unexpected=\"1\">…</AssociatedCPLList>"),
         editions: &[
             row(E::V2018, "6.2", Severity::Error),
         ],
     };
 
-    /// A Annotation or Issuer element (UserTextType) has a child element the Sidecar Composition Map schema does not allow there.
+    /// An Annotation or Issuer element (UserTextType) has a child element the Sidecar Composition Map schema does not allow there.
     pub static UserTextTypeUnexpectedElement: Rule<E> = Rule {
         name: "UserTextTypeUnexpectedElement",
         category: Category::Schema,
-        description: "A Annotation or Issuer element (UserTextType) has a child element the Sidecar Composition Map schema does not allow there.",
+        description: "An Annotation or Issuer element (UserTextType) has a child element the Sidecar Composition Map schema does not allow there.",
         example: Some("<Annotation><Unexpected/>…</Annotation>"),
         editions: &[
             row(E::V2018, "6.2", Severity::Error),
         ],
     };
 
-    /// A Annotation or Issuer element (UserTextType) has a value (its text or an attribute) that is not of the type the Sidecar Composition Map schema gives it.
+    /// An Annotation or Issuer element (UserTextType) has a value (its text or an attribute) that is not of the type the Sidecar Composition Map schema gives it.
     pub static UserTextTypeValueInvalid: Rule<E> = Rule {
         name: "UserTextTypeValueInvalid",
         category: Category::Schema,
-        description: "A Annotation or Issuer element (UserTextType) has a value (its text or an attribute) that is not of the type the Sidecar Composition Map schema gives it.",
+        description: "An Annotation or Issuer element (UserTextType) has a value (its text or an attribute) that is not of the type the Sidecar Composition Map schema gives it.",
         example: Some("<Annotation language=\"?!\">…</Annotation>"),
         editions: &[
             row(E::V2018, "6.2", Severity::Error),
         ],
     };
 
-    /// A Annotation or Issuer element (UserTextType) has an attribute the Sidecar Composition Map schema does not declare.
+    /// An Annotation or Issuer element (UserTextType) has an attribute the Sidecar Composition Map schema does not declare.
     pub static UserTextTypeUnexpectedAttribute: Rule<E> = Rule {
         name: "UserTextTypeUnexpectedAttribute",
         category: Category::Schema,
-        description: "A Annotation or Issuer element (UserTextType) has an attribute the Sidecar Composition Map schema does not declare.",
+        description: "An Annotation or Issuer element (UserTextType) has an attribute the Sidecar Composition Map schema does not declare.",
         example: Some("<Annotation unexpected=\"1\">…</Annotation>"),
         editions: &[
             row(E::V2018, "6.2", Severity::Error),
@@ -2066,132 +2066,132 @@ pub mod st2067_100 {
     use super::*;
     use crate::catalogue::st2067_100::St2067_100Edition as E;
 
-    /// A OutputProfileList element (OutputProfileListType) lacks a child element the OPL schema requires.
+    /// An OutputProfileList element (OutputProfileListType) lacks a child element the OPL schema requires.
     pub static OutputProfileListTypeElementMissing: Rule<E> = Rule {
         name: "OutputProfileListTypeElementMissing",
         category: Category::Schema,
-        description: "A OutputProfileList element (OutputProfileListType) lacks a child element the OPL schema requires.",
+        description: "An OutputProfileList element (OutputProfileListType) lacks a child element the OPL schema requires.",
         example: Some("<OutputProfileList>…</OutputProfileList>  <!-- without <Id> -->"),
         editions: &[
             row(E::V2014, "4.2", Severity::Error),
         ],
     };
 
-    /// A OutputProfileList element (OutputProfileListType) has a child element the OPL schema does not allow there.
+    /// An OutputProfileList element (OutputProfileListType) has a child element the OPL schema does not allow there.
     pub static OutputProfileListTypeUnexpectedElement: Rule<E> = Rule {
         name: "OutputProfileListTypeUnexpectedElement",
         category: Category::Schema,
-        description: "A OutputProfileList element (OutputProfileListType) has a child element the OPL schema does not allow there.",
+        description: "An OutputProfileList element (OutputProfileListType) has a child element the OPL schema does not allow there.",
         example: Some("<OutputProfileList><Unexpected/>…</OutputProfileList>"),
         editions: &[
             row(E::V2014, "4.2", Severity::Error),
         ],
     };
 
-    /// A OutputProfileList element (OutputProfileListType) has a value (a child element) that is not of the type the OPL schema gives it.
+    /// An OutputProfileList element (OutputProfileListType) has a value (a child element) that is not of the type the OPL schema gives it.
     pub static OutputProfileListTypeValueInvalid: Rule<E> = Rule {
         name: "OutputProfileListTypeValueInvalid",
         category: Category::Schema,
-        description: "A OutputProfileList element (OutputProfileListType) has a value (a child element) that is not of the type the OPL schema gives it.",
+        description: "An OutputProfileList element (OutputProfileListType) has a value (a child element) that is not of the type the OPL schema gives it.",
         example: Some("<OutputProfileList>…<Id>?!</Id>…</OutputProfileList>"),
         editions: &[
             row(E::V2014, "4.2", Severity::Error),
         ],
     };
 
-    /// A OutputProfileList element (OutputProfileListType) has an attribute the OPL schema does not declare.
+    /// An OutputProfileList element (OutputProfileListType) has an attribute the OPL schema does not declare.
     pub static OutputProfileListTypeUnexpectedAttribute: Rule<E> = Rule {
         name: "OutputProfileListTypeUnexpectedAttribute",
         category: Category::Schema,
-        description: "A OutputProfileList element (OutputProfileListType) has an attribute the OPL schema does not declare.",
+        description: "An OutputProfileList element (OutputProfileListType) has an attribute the OPL schema does not declare.",
         example: Some("<OutputProfileList unexpected=\"1\">…</OutputProfileList>"),
         editions: &[
             row(E::V2014, "4.2", Severity::Error),
         ],
     };
 
-    /// A ExtensionProperties element lacks a child element the OPL schema requires.
+    /// An ExtensionProperties element lacks a child element the OPL schema requires.
     pub static ExtensionPropertiesElementMissing: Rule<E> = Rule {
         name: "ExtensionPropertiesElementMissing",
         category: Category::Schema,
-        description: "A ExtensionProperties element lacks a child element the OPL schema requires.",
+        description: "An ExtensionProperties element lacks a child element the OPL schema requires.",
         example: Some("<ExtensionProperties>…</ExtensionProperties>  <!-- without an element of another namespace -->"),
         editions: &[
             row(E::V2014, "4.2", Severity::Error),
         ],
     };
 
-    /// A ExtensionProperties element has a child element the OPL schema does not allow there.
+    /// An ExtensionProperties element has a child element the OPL schema does not allow there.
     pub static ExtensionPropertiesUnexpectedElement: Rule<E> = Rule {
         name: "ExtensionPropertiesUnexpectedElement",
         category: Category::Schema,
-        description: "A ExtensionProperties element has a child element the OPL schema does not allow there.",
+        description: "An ExtensionProperties element has a child element the OPL schema does not allow there.",
         example: Some("<ExtensionProperties><Unexpected/>…</ExtensionProperties>"),
         editions: &[
             row(E::V2014, "4.2", Severity::Error),
         ],
     };
 
-    /// A ExtensionProperties element has an attribute the OPL schema does not declare.
+    /// An ExtensionProperties element has an attribute the OPL schema does not declare.
     pub static ExtensionPropertiesUnexpectedAttribute: Rule<E> = Rule {
         name: "ExtensionPropertiesUnexpectedAttribute",
         category: Category::Schema,
-        description: "A ExtensionProperties element has an attribute the OPL schema does not declare.",
+        description: "An ExtensionProperties element has an attribute the OPL schema does not declare.",
         example: Some("<ExtensionProperties unexpected=\"1\">…</ExtensionProperties>"),
         editions: &[
             row(E::V2014, "4.2", Severity::Error),
         ],
     };
 
-    /// A AliasList element has a child element the OPL schema does not allow there.
+    /// An AliasList element has a child element the OPL schema does not allow there.
     pub static AliasListUnexpectedElement: Rule<E> = Rule {
         name: "AliasListUnexpectedElement",
         category: Category::Schema,
-        description: "A AliasList element has a child element the OPL schema does not allow there.",
+        description: "An AliasList element has a child element the OPL schema does not allow there.",
         example: Some("<AliasList><Unexpected/>…</AliasList>"),
         editions: &[
             row(E::V2014, "4.2", Severity::Error),
         ],
     };
 
-    /// A AliasList element has an attribute the OPL schema does not declare.
+    /// An AliasList element has an attribute the OPL schema does not declare.
     pub static AliasListUnexpectedAttribute: Rule<E> = Rule {
         name: "AliasListUnexpectedAttribute",
         category: Category::Schema,
-        description: "A AliasList element has an attribute the OPL schema does not declare.",
+        description: "An AliasList element has an attribute the OPL schema does not declare.",
         example: Some("<AliasList unexpected=\"1\">…</AliasList>"),
         editions: &[
             row(E::V2014, "4.2", Severity::Error),
         ],
     };
 
-    /// A Alias element has a child element the OPL schema does not allow there.
+    /// An Alias element has a child element the OPL schema does not allow there.
     pub static AliasUnexpectedElement: Rule<E> = Rule {
         name: "AliasUnexpectedElement",
         category: Category::Schema,
-        description: "A Alias element has a child element the OPL schema does not allow there.",
+        description: "An Alias element has a child element the OPL schema does not allow there.",
         example: Some("<Alias><Unexpected/>…</Alias>"),
         editions: &[
             row(E::V2014, "4.2", Severity::Error),
         ],
     };
 
-    /// A Alias element lacks an attribute the OPL schema requires.
+    /// An Alias element lacks an attribute the OPL schema requires.
     pub static AliasAttributeMissing: Rule<E> = Rule {
         name: "AliasAttributeMissing",
         category: Category::Schema,
-        description: "A Alias element lacks an attribute the OPL schema requires.",
+        description: "An Alias element lacks an attribute the OPL schema requires.",
         example: Some("<Alias>…</Alias>  <!-- without the handle attribute -->"),
         editions: &[
             row(E::V2014, "4.2", Severity::Error),
         ],
     };
 
-    /// A Alias element has an attribute the OPL schema does not declare.
+    /// An Alias element has an attribute the OPL schema does not declare.
     pub static AliasUnexpectedAttribute: Rule<E> = Rule {
         name: "AliasUnexpectedAttribute",
         category: Category::Schema,
-        description: "A Alias element has an attribute the OPL schema does not declare.",
+        description: "An Alias element has an attribute the OPL schema does not declare.",
         example: Some("<Alias unexpected=\"1\">…</Alias>"),
         editions: &[
             row(E::V2014, "4.2", Severity::Error),
@@ -2319,33 +2319,33 @@ pub mod st2067_100 {
         ],
     };
 
-    /// A Annotation, Creator or Issuer element (UserTextType) has a child element the OPL schema does not allow there.
+    /// An Annotation, Creator or Issuer element (UserTextType) has a child element the OPL schema does not allow there.
     pub static UserTextTypeUnexpectedElement: Rule<E> = Rule {
         name: "UserTextTypeUnexpectedElement",
         category: Category::Schema,
-        description: "A Annotation, Creator or Issuer element (UserTextType) has a child element the OPL schema does not allow there.",
+        description: "An Annotation, Creator or Issuer element (UserTextType) has a child element the OPL schema does not allow there.",
         example: Some("<Annotation><Unexpected/>…</Annotation>"),
         editions: &[
             row(E::V2014, "4.2", Severity::Error),
         ],
     };
 
-    /// A Annotation, Creator or Issuer element (UserTextType) has a value (its text or an attribute) that is not of the type the OPL schema gives it.
+    /// An Annotation, Creator or Issuer element (UserTextType) has a value (its text or an attribute) that is not of the type the OPL schema gives it.
     pub static UserTextTypeValueInvalid: Rule<E> = Rule {
         name: "UserTextTypeValueInvalid",
         category: Category::Schema,
-        description: "A Annotation, Creator or Issuer element (UserTextType) has a value (its text or an attribute) that is not of the type the OPL schema gives it.",
+        description: "An Annotation, Creator or Issuer element (UserTextType) has a value (its text or an attribute) that is not of the type the OPL schema gives it.",
         example: Some("<Annotation language=\"?!\">…</Annotation>"),
         editions: &[
             row(E::V2014, "4.2", Severity::Error),
         ],
     };
 
-    /// A Annotation, Creator or Issuer element (UserTextType) has an attribute the OPL schema does not declare.
+    /// An Annotation, Creator or Issuer element (UserTextType) has an attribute the OPL schema does not declare.
     pub static UserTextTypeUnexpectedAttribute: Rule<E> = Rule {
         name: "UserTextTypeUnexpectedAttribute",
         category: Category::Schema,
-        description: "A Annotation, Creator or Issuer element (UserTextType) has an attribute the OPL schema does not declare.",
+        description: "An Annotation, Creator or Issuer element (UserTextType) has an attribute the OPL schema does not declare.",
         example: Some("<Annotation unexpected=\"1\">…</Annotation>"),
         editions: &[
             row(E::V2014, "4.2", Severity::Error),
@@ -2388,33 +2388,33 @@ pub mod st429_9 {
     use super::*;
     use crate::catalogue::st429_9::St429_9Edition as E;
 
-    /// A AnnotationText, Creator or Issuer element (UserText) has a child element the Asset Map schema does not allow there.
+    /// An AnnotationText, Creator or Issuer element (UserText) has a child element the Asset Map schema does not allow there.
     pub static UserTextUnexpectedElement: Rule<E> = Rule {
         name: "UserTextUnexpectedElement",
         category: Category::Schema,
-        description: "A AnnotationText, Creator or Issuer element (UserText) has a child element the Asset Map schema does not allow there.",
+        description: "An AnnotationText, Creator or Issuer element (UserText) has a child element the Asset Map schema does not allow there.",
         example: Some("<AnnotationText><Unexpected/>…</AnnotationText>"),
         editions: &[
             row(E::V2014, "11", Severity::Error),
         ],
     };
 
-    /// A AnnotationText, Creator or Issuer element (UserText) has a value (its text or an attribute) that is not of the type the Asset Map schema gives it.
+    /// An AnnotationText, Creator or Issuer element (UserText) has a value (its text or an attribute) that is not of the type the Asset Map schema gives it.
     pub static UserTextValueInvalid: Rule<E> = Rule {
         name: "UserTextValueInvalid",
         category: Category::Schema,
-        description: "A AnnotationText, Creator or Issuer element (UserText) has a value (its text or an attribute) that is not of the type the Asset Map schema gives it.",
+        description: "An AnnotationText, Creator or Issuer element (UserText) has a value (its text or an attribute) that is not of the type the Asset Map schema gives it.",
         example: Some("<AnnotationText language=\"?!\">…</AnnotationText>"),
         editions: &[
             row(E::V2014, "11", Severity::Error),
         ],
     };
 
-    /// A AnnotationText, Creator or Issuer element (UserText) has an attribute the Asset Map schema does not declare.
+    /// An AnnotationText, Creator or Issuer element (UserText) has an attribute the Asset Map schema does not declare.
     pub static UserTextUnexpectedAttribute: Rule<E> = Rule {
         name: "UserTextUnexpectedAttribute",
         category: Category::Schema,
-        description: "A AnnotationText, Creator or Issuer element (UserText) has an attribute the Asset Map schema does not declare.",
+        description: "An AnnotationText, Creator or Issuer element (UserText) has an attribute the Asset Map schema does not declare.",
         example: Some("<AnnotationText unexpected=\"1\">…</AnnotationText>"),
         editions: &[
             row(E::V2014, "11", Severity::Error),
@@ -2465,44 +2465,44 @@ pub mod st429_9 {
         ],
     };
 
-    /// A Asset element (AssetType) lacks a child element the Asset Map schema requires.
+    /// An Asset element (AssetType) lacks a child element the Asset Map schema requires.
     pub static AssetTypeElementMissing: Rule<E> = Rule {
         name: "AssetTypeElementMissing",
         category: Category::Schema,
-        description: "A Asset element (AssetType) lacks a child element the Asset Map schema requires.",
+        description: "An Asset element (AssetType) lacks a child element the Asset Map schema requires.",
         example: Some("<Asset>…</Asset>  <!-- without <Id> -->"),
         editions: &[
             row(E::V2014, "11", Severity::Error),
         ],
     };
 
-    /// A Asset element (AssetType) has a child element the Asset Map schema does not allow there.
+    /// An Asset element (AssetType) has a child element the Asset Map schema does not allow there.
     pub static AssetTypeUnexpectedElement: Rule<E> = Rule {
         name: "AssetTypeUnexpectedElement",
         category: Category::Schema,
-        description: "A Asset element (AssetType) has a child element the Asset Map schema does not allow there.",
+        description: "An Asset element (AssetType) has a child element the Asset Map schema does not allow there.",
         example: Some("<Asset><Unexpected/>…</Asset>"),
         editions: &[
             row(E::V2014, "11", Severity::Error),
         ],
     };
 
-    /// A Asset element (AssetType) has a value (a child element) that is not of the type the Asset Map schema gives it.
+    /// An Asset element (AssetType) has a value (a child element) that is not of the type the Asset Map schema gives it.
     pub static AssetTypeValueInvalid: Rule<E> = Rule {
         name: "AssetTypeValueInvalid",
         category: Category::Schema,
-        description: "A Asset element (AssetType) has a value (a child element) that is not of the type the Asset Map schema gives it.",
+        description: "An Asset element (AssetType) has a value (a child element) that is not of the type the Asset Map schema gives it.",
         example: Some("<Asset>…<Id>?!</Id>…</Asset>"),
         editions: &[
             row(E::V2014, "11", Severity::Error),
         ],
     };
 
-    /// A Asset element (AssetType) has an attribute the Asset Map schema does not declare.
+    /// An Asset element (AssetType) has an attribute the Asset Map schema does not declare.
     pub static AssetTypeUnexpectedAttribute: Rule<E> = Rule {
         name: "AssetTypeUnexpectedAttribute",
         category: Category::Schema,
-        description: "A Asset element (AssetType) has an attribute the Asset Map schema does not declare.",
+        description: "An Asset element (AssetType) has an attribute the Asset Map schema does not declare.",
         example: Some("<Asset unexpected=\"1\">…</Asset>"),
         editions: &[
             row(E::V2014, "11", Severity::Error),
@@ -2542,77 +2542,77 @@ pub mod st429_9 {
         ],
     };
 
-    /// A AssetMap element (AssetMapType) lacks a child element the Asset Map schema requires.
+    /// An AssetMap element (AssetMapType) lacks a child element the Asset Map schema requires.
     pub static AssetMapTypeElementMissing: Rule<E> = Rule {
         name: "AssetMapTypeElementMissing",
         category: Category::Schema,
-        description: "A AssetMap element (AssetMapType) lacks a child element the Asset Map schema requires.",
+        description: "An AssetMap element (AssetMapType) lacks a child element the Asset Map schema requires.",
         example: Some("<AssetMap>…</AssetMap>  <!-- without <Id> -->"),
         editions: &[
             row(E::V2014, "11", Severity::Error),
         ],
     };
 
-    /// A AssetMap element (AssetMapType) has a child element the Asset Map schema does not allow there.
+    /// An AssetMap element (AssetMapType) has a child element the Asset Map schema does not allow there.
     pub static AssetMapTypeUnexpectedElement: Rule<E> = Rule {
         name: "AssetMapTypeUnexpectedElement",
         category: Category::Schema,
-        description: "A AssetMap element (AssetMapType) has a child element the Asset Map schema does not allow there.",
+        description: "An AssetMap element (AssetMapType) has a child element the Asset Map schema does not allow there.",
         example: Some("<AssetMap><Unexpected/>…</AssetMap>"),
         editions: &[
             row(E::V2014, "11", Severity::Error),
         ],
     };
 
-    /// A AssetMap element (AssetMapType) has a value (a child element) that is not of the type the Asset Map schema gives it.
+    /// An AssetMap element (AssetMapType) has a value (a child element) that is not of the type the Asset Map schema gives it.
     pub static AssetMapTypeValueInvalid: Rule<E> = Rule {
         name: "AssetMapTypeValueInvalid",
         category: Category::Schema,
-        description: "A AssetMap element (AssetMapType) has a value (a child element) that is not of the type the Asset Map schema gives it.",
+        description: "An AssetMap element (AssetMapType) has a value (a child element) that is not of the type the Asset Map schema gives it.",
         example: Some("<AssetMap>…<Id>?!</Id>…</AssetMap>"),
         editions: &[
             row(E::V2014, "11", Severity::Error),
         ],
     };
 
-    /// A AssetMap element (AssetMapType) has an attribute the Asset Map schema does not declare.
+    /// An AssetMap element (AssetMapType) has an attribute the Asset Map schema does not declare.
     pub static AssetMapTypeUnexpectedAttribute: Rule<E> = Rule {
         name: "AssetMapTypeUnexpectedAttribute",
         category: Category::Schema,
-        description: "A AssetMap element (AssetMapType) has an attribute the Asset Map schema does not declare.",
+        description: "An AssetMap element (AssetMapType) has an attribute the Asset Map schema does not declare.",
         example: Some("<AssetMap unexpected=\"1\">…</AssetMap>"),
         editions: &[
             row(E::V2014, "11", Severity::Error),
         ],
     };
 
-    /// A AssetList element lacks a child element the Asset Map schema requires.
+    /// An AssetList element lacks a child element the Asset Map schema requires.
     pub static AssetListElementMissing: Rule<E> = Rule {
         name: "AssetListElementMissing",
         category: Category::Schema,
-        description: "A AssetList element lacks a child element the Asset Map schema requires.",
+        description: "An AssetList element lacks a child element the Asset Map schema requires.",
         example: Some("<AssetList>…</AssetList>  <!-- without <Asset> -->"),
         editions: &[
             row(E::V2014, "11", Severity::Error),
         ],
     };
 
-    /// A AssetList element has a child element the Asset Map schema does not allow there.
+    /// An AssetList element has a child element the Asset Map schema does not allow there.
     pub static AssetListUnexpectedElement: Rule<E> = Rule {
         name: "AssetListUnexpectedElement",
         category: Category::Schema,
-        description: "A AssetList element has a child element the Asset Map schema does not allow there.",
+        description: "An AssetList element has a child element the Asset Map schema does not allow there.",
         example: Some("<AssetList><Unexpected/>…</AssetList>"),
         editions: &[
             row(E::V2014, "11", Severity::Error),
         ],
     };
 
-    /// A AssetList element has an attribute the Asset Map schema does not declare.
+    /// An AssetList element has an attribute the Asset Map schema does not declare.
     pub static AssetListUnexpectedAttribute: Rule<E> = Rule {
         name: "AssetListUnexpectedAttribute",
         category: Category::Schema,
-        description: "A AssetList element has an attribute the Asset Map schema does not declare.",
+        description: "An AssetList element has an attribute the Asset Map schema does not declare.",
         example: Some("<AssetList unexpected=\"1\">…</AssetList>"),
         editions: &[
             row(E::V2014, "11", Severity::Error),

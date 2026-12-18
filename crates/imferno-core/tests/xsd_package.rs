@@ -69,22 +69,73 @@ fn pkl_schema_violations_are_reported() {
         x.replace("  <Issuer>Blackmagic Design</Issuer>\n", "")
             .replace("<AssetList>", "<Bogus/>\n  <AssetList>")
     });
+    // The HT package is an ST 2067-2:2020 package (Annex J).
     let all = issues(files);
     let found = xsd(&all);
     assert!(
         found.iter().any(
-            |i| i.code == "ST2067-2:2016:K/PackingListTypeElementMissing"
+            |i| i.code == "ST2067-2:2020:J/PackingListTypeElementMissing"
                 && i.full_text().contains("Issuer")
         ),
         "missing Issuer: {found:#?}"
     );
     assert!(
         found.iter().any(
-            |i| i.code == "ST2067-2:2016:K/PackingListTypeUnexpectedElement"
+            |i| i.code == "ST2067-2:2020:J/PackingListTypeUnexpectedElement"
                 && i.full_text().contains("Bogus")
         ),
         "unknown <Bogus/>: {found:#?}"
     );
+}
+
+/// The issues of `files` validated as a package of ST 2067-2 edition `core`.
+fn issues_as(
+    files: HashMap<String, String>,
+    core: imferno_core::validation::CoreSpecTarget,
+) -> Vec<ValidationIssue> {
+    let pkg = Imferno::parse(files).expect("package parses");
+    let r = pkg.validate(&imferno_core::package::ValidationOptions {
+        core_spec: Some(core),
+        skip_disk_checks: true,
+        ..Default::default()
+    });
+    r.critical
+        .into_iter()
+        .chain(r.errors)
+        .chain(r.warnings)
+        .chain(r.info)
+        .collect()
+}
+
+/// ST 2067-2:2016 Annex K and 2020 Annex J prescribe the same Packing List
+/// schema (same namespace): a schema error of the Packing List is reported
+/// in the package's edition, with that edition's annex.
+#[test]
+fn pkl_schema_findings_follow_the_package_edition() {
+    use imferno_core::validation::CoreSpecTarget;
+    let mut files = files_of("HT/IMP");
+    edit(&mut files, "PKL_", |x| {
+        x.replace("  <Issuer>Blackmagic Design</Issuer>\n", "")
+    });
+    for (core, code) in [
+        (
+            CoreSpecTarget::St2067_2_2016,
+            "ST2067-2:2016:K/PackingListTypeElementMissing",
+        ),
+        (
+            CoreSpecTarget::St2067_2_2020,
+            "ST2067-2:2020:J/PackingListTypeElementMissing",
+        ),
+    ] {
+        let all = issues_as(files.clone(), core);
+        let found: Vec<_> = xsd(&all)
+            .into_iter()
+            .filter(|i| i.rule.0 == "ST2067-2/PackingListTypeElementMissing")
+            .collect();
+        assert_eq!(found.len(), 1, "{core:?}: {found:#?}");
+        assert_eq!(found[0].code, code, "{core:?}");
+        assert!(found[0].full_text().contains("Issuer"));
+    }
 }
 
 #[test]
@@ -275,9 +326,10 @@ fn volume_index_schema_violations_are_reported() {
     );
 }
 
-/// ST 2067-2:2016 Annex K: `HashAlgorithm` is required in every PKL Asset.
+/// ST 2067-2:2016 Annex K, 2020 Annex J: `HashAlgorithm` is required in
+/// every PKL Asset (the HT package is a 2020 package).
 #[test]
-fn pkl_2016_asset_without_hash_algorithm_is_element_missing() {
+fn pkl_asset_without_hash_algorithm_is_element_missing() {
     let mut files = files_of("HT/IMP");
     edit(&mut files, "PKL_", |x| {
         x.lines()
@@ -290,7 +342,7 @@ fn pkl_2016_asset_without_hash_algorithm_is_element_missing() {
     assert!(
         found
             .iter()
-            .any(|i| i.code == "ST2067-2:2016:K/AssetTypeElementMissing"
+            .any(|i| i.code == "ST2067-2:2020:J/AssetTypeElementMissing"
                 && i.full_text().contains("HashAlgorithm")),
         "{found:#?}"
     );

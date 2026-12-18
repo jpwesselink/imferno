@@ -3,11 +3,11 @@
     "checkedRequirements": 1303,
     "checkedRequirementsEditionExplicit": 621,
     "checkedRequirementsWithTests": 1169,
-    "rules": 952,
+    "rules": 955,
     "rulesNegativeOnly": 0,
-    "rulesWithTests": 903,
+    "rulesWithTests": 906,
     "rulesWithoutTests": 49,
-    "testFunctions": 2359
+    "testFunctions": 2361
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -58731,27 +58731,39 @@
       "clause": "4.1",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": true,
       "n": 20,
-      "reason": "not checked: the class of the set a reference names (or the kind of label a global reference holds) is not compared with what the property's type allows",
-      "rules": [],
+      "reason": "checked for the Preface's Primary Package, the one property ST 377-1 types as an In-file WeakRef (Package): the set it names is a Material or Source Package; in-file weak references of other specifications are not read",
+      "rules": [
+        "ST377-1:2011:4.1/InFileWeakReferenceTargetType"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "In-file weak references are typed",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:the_primary_package_names_a_package_of_the_file"
+      ]
     },
     {
       "clause": "4.1",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": true,
       "n": 21,
-      "reason": "not checked: no rule resolves in-file weak references (Data Definition, Codec and similar) against the sets of the file",
-      "rules": [],
+      "reason": "checked for the Preface's Primary Package, the one property ST 377-1 types as an In-file WeakRef, on the header and footer copies of the header metadata; in-file weak references of other specifications are not read",
+      "rules": [
+        "ST377-1:2011:4.1/InFileWeakReferenceTargetMissing"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "The target of every in-file weak reference is in the same file",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:the_primary_package_names_a_package_of_the_file"
+      ]
     },
     {
       "clause": "4.1",
@@ -63321,14 +63333,20 @@
       "clause": "9.3.2",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
+      "editionExplicit": true,
       "n": 4,
-      "reason": "not checked: in-file Weak References are not resolved",
-      "rules": [],
+      "reason": "checked for the Preface's Primary Package (header and footer copies): an InstanceUID no set of the header metadata has is reported; in-file weak references of other specifications are not read",
+      "rules": [
+        "ST377-1:2011:4.1/InFileWeakReferenceTargetMissing"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "An in-file Weak Reference names the InstanceUID of an MXF set",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:the_primary_package_names_a_package_of_the_file"
+      ]
     },
     {
       "clause": "9.3.2",
@@ -63604,12 +63622,13 @@
       "clause": "9.5.1",
       "document": "https://pub.smpte.org/doc/st377-1/20110607-pub/",
       "edition": "2011",
-      "editionExplicit": true,
+      "editionExplicit": false,
       "n": 2,
-      "reason": "a second Preface or Content Storage set is reported (header and footer copies); other sets no Strong Reference reaches are not looked for",
+      "reason": "a second Preface or Content Storage set is reported, and a set with an InstanceUID that no chain of Strong References from the Preface reaches (header and footer copies, each on its own); a copy with a set of a class the registers do not know is not checked for unreached sets, since that set's references are not read",
       "rules": [
         "ST377-1:2011:9.5.1/PrefaceNotRoot",
-        "ST377-1:2011:9.5.1/ContentStorageNotSingle"
+        "ST377-1:2011:9.5.1/ContentStorageNotSingle",
+        "ST377-1:2011:9.5.1/SetNotReachedFromPreface"
       ],
       "spec": "ST 377-1",
       "status": "Not covered",
@@ -63617,6 +63636,7 @@
       "summary": "The Preface strongly references every other set of the partition, directly or not",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:every_set_is_reached_from_the_preface",
         "crates/imferno-core/src/mxf/essence_component.rs:one_content_storage_referenced_by_the_preface",
         "crates/imferno-core/src/mxf/essence_component.rs:the_preface_is_the_first_and_only_root"
       ]
@@ -71870,26 +71890,34 @@
       "clause": "4.1",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": false,
       "n": 20,
-      "reason": "not checked: the class of the set a reference names (or the kind of label a global reference holds) is not compared with what the property's type allows",
-      "rules": [],
+      "reason": "checked for the Preface's Primary Package, the one property ST 377-1 types as an In-file WeakRef (Package): the set it names is a Material or Source Package; in-file weak references of other specifications are not read",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:4.1/InFileWeakReferenceTargetType"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "In-file weak references are typed",
+      "testedInEdition": false,
       "tests": []
     },
     {
       "clause": "4.1",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": false,
       "n": 21,
-      "reason": "not checked: no rule resolves in-file weak references (Data Definition, Codec and similar) against the sets of the file",
-      "rules": [],
+      "reason": "checked for the Preface's Primary Package, the one property ST 377-1 types as an In-file WeakRef, on the header and footer copies of the header metadata; in-file weak references of other specifications are not read",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:4.1/InFileWeakReferenceTargetMissing"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "The target of every in-file weak reference is in the same file",
+      "testedInEdition": false,
       "tests": []
     },
     {
@@ -76349,13 +76377,17 @@
       "clause": "9.3.2",
       "document": "https://pub.smpte.org/doc/st377-1/",
       "edition": "2011-Am1-Am2",
+      "editionExplicit": false,
       "n": 4,
-      "reason": "not checked: in-file Weak References are not resolved",
-      "rules": [],
+      "reason": "checked for the Preface's Primary Package (header and footer copies): an InstanceUID no set of the header metadata has is reported; in-file weak references of other specifications are not read",
+      "rules": [
+        "ST377-1:2011-Am1-Am2:4.1/InFileWeakReferenceTargetMissing"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "An in-file Weak Reference names the InstanceUID of an MXF set",
+      "testedInEdition": false,
       "tests": []
     },
     {
@@ -76632,17 +76664,20 @@
       "edition": "2011-Am1-Am2",
       "editionExplicit": false,
       "n": 2,
-      "reason": "a second Preface or Content Storage set is reported (header and footer copies); other sets no Strong Reference reaches are not looked for",
+      "reason": "a second Preface or Content Storage set is reported, and a set with an InstanceUID that no chain of Strong References from the Preface reaches (header and footer copies, each on its own); a copy with a set of a class the registers do not know is not checked for unreached sets, since that set's references are not read",
       "rules": [
         "ST377-1:2011-Am1-Am2:9.5.1/PrefaceNotRoot",
-        "ST377-1:2011-Am1-Am2:9.5.1/ContentStorageNotSingle"
+        "ST377-1:2011-Am1-Am2:9.5.1/ContentStorageNotSingle",
+        "ST377-1:2011-Am1-Am2:9.5.1/SetNotReachedFromPreface"
       ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "The Preface strongly references every other set of the partition, directly or not",
       "testedInEdition": false,
-      "tests": []
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:every_set_is_reached_from_the_preface"
+      ]
     },
     {
       "clause": "9.5.3",
@@ -85169,27 +85204,39 @@
       "clause": "4.1",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 20,
-      "reason": "not checked: the class of the set a reference names (or the kind of label a global reference holds) is not compared with what the property's type allows",
-      "rules": [],
+      "reason": "checked for the Preface's Primary Package, the one property ST 377-1 types as an In-file WeakRef (Package): the set it names is a Material or Source Package; in-file weak references of other specifications are not read",
+      "rules": [
+        "ST377-1:2019:4.1/InFileWeakReferenceTargetType"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "In-file weak references are typed",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:the_primary_package_names_a_package_of_the_file"
+      ]
     },
     {
       "clause": "4.1",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 21,
-      "reason": "not checked: no rule resolves in-file weak references (Data Definition, Codec and similar) against the sets of the file",
-      "rules": [],
+      "reason": "checked for the Preface's Primary Package, the one property ST 377-1 types as an In-file WeakRef, on the header and footer copies of the header metadata; in-file weak references of other specifications are not read",
+      "rules": [
+        "ST377-1:2019:4.1/InFileWeakReferenceTargetMissing"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "The target of every in-file weak reference is in the same file",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:the_primary_package_names_a_package_of_the_file"
+      ]
     },
     {
       "clause": "4.1",
@@ -89712,14 +89759,20 @@
       "clause": "9.3.2",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
+      "editionExplicit": true,
       "n": 4,
-      "reason": "not checked: in-file Weak References are not resolved",
-      "rules": [],
+      "reason": "checked for the Preface's Primary Package (header and footer copies): an InstanceUID no set of the header metadata has is reported; in-file weak references of other specifications are not read",
+      "rules": [
+        "ST377-1:2019:4.1/InFileWeakReferenceTargetMissing"
+      ],
       "spec": "ST 377-1",
       "status": "Not covered",
       "strength": "shall",
       "summary": "An in-file Weak Reference names the InstanceUID of an MXF set",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:the_primary_package_names_a_package_of_the_file"
+      ]
     },
     {
       "clause": "9.3.2",
@@ -89995,12 +90048,13 @@
       "clause": "9.5.1",
       "document": "https://pub.smpte.org/doc/st377-1/20191128-pub/",
       "edition": "2019",
-      "editionExplicit": true,
+      "editionExplicit": false,
       "n": 2,
-      "reason": "a second Preface or Content Storage set is reported (header and footer copies); other sets no Strong Reference reaches are not looked for",
+      "reason": "a second Preface or Content Storage set is reported, and a set with an InstanceUID that no chain of Strong References from the Preface reaches (header and footer copies, each on its own); a copy with a set of a class the registers do not know is not checked for unreached sets, since that set's references are not read",
       "rules": [
         "ST377-1:2019:9.5.1/PrefaceNotRoot",
-        "ST377-1:2019:9.5.1/ContentStorageNotSingle"
+        "ST377-1:2019:9.5.1/ContentStorageNotSingle",
+        "ST377-1:2019:9.5.1/SetNotReachedFromPreface"
       ],
       "spec": "ST 377-1",
       "status": "Not covered",
@@ -90008,6 +90062,7 @@
       "summary": "The Preface strongly references every other set of the partition, directly or not",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:every_set_is_reached_from_the_preface",
         "crates/imferno-core/src/mxf/essence_component.rs:one_content_storage_referenced_by_the_preface",
         "crates/imferno-core/src/mxf/essence_component.rs:the_preface_is_the_first_and_only_root"
       ]
@@ -102213,6 +102268,65 @@
         "crates/imferno-core/src/mxf/essence_component.rs:a_set_has_one_strong_reference",
         "crates/imferno-core/src/mxf/essence_component.rs:a_track_listed_twice_is_one_track",
         "crates/imferno-core/src/mxf/essence_component.rs:repeated_strong_references_stay_bounded"
+      ]
+    },
+    {
+      "id": "ST377-1/InFileWeakReferenceTargetMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:the_primary_package_names_a_package_of_the_file"
+      ]
+    },
+    {
+      "id": "ST377-1/InFileWeakReferenceTargetType",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:the_primary_package_names_a_package_of_the_file"
+      ]
+    },
+    {
+      "id": "ST377-1/SetNotReachedFromPreface",
+      "negativeTests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_chain_ending_with_one_zero_id_is_reported",
+        "crates/imferno-core/src/mxf/essence_component.rs:a_local_tag_listed_twice_is_reported",
+        "crates/imferno-core/src/mxf/essence_component.rs:a_local_tag_missing_from_the_primer_is_reported",
+        "crates/imferno-core/src/mxf/essence_component.rs:a_material_package_clip_naming_a_timecode_track_is_reported",
+        "crates/imferno-core/src/mxf/essence_component.rs:a_material_package_descriptor_is_reported",
+        "crates/imferno-core/src/mxf/essence_component.rs:a_material_package_origin_is_reported",
+        "crates/imferno-core/src/mxf/essence_component.rs:a_material_package_timecode_track_number_is_a_warning",
+        "crates/imferno-core/src/mxf/essence_component.rs:a_material_package_track_number_is_a_warning",
+        "crates/imferno-core/src/mxf/essence_component.rs:a_private_set_before_the_preface_is_passed_over",
+        "crates/imferno-core/src/mxf/essence_component.rs:a_set_has_one_strong_reference",
+        "crates/imferno-core/src/mxf/essence_component.rs:a_set_not_read_is_not_reported_missing",
+        "crates/imferno-core/src/mxf/essence_component.rs:a_source_clip_naming_a_missing_track_is_reported",
+        "crates/imferno-core/src/mxf/essence_component.rs:a_source_package_has_a_descriptor",
+        "crates/imferno-core/src/mxf/essence_component.rs:a_static_tag_mapped_to_another_item_is_reported",
+        "crates/imferno-core/src/mxf/essence_component.rs:a_static_tag_outside_table_h1_is_reported",
+        "crates/imferno-core/src/mxf/essence_component.rs:a_track_listed_twice_is_one_track",
+        "crates/imferno-core/src/mxf/essence_component.rs:a_track_with_track_id_zero_is_reported",
+        "crates/imferno-core/src/mxf/essence_component.rs:a_track_without_a_track_id_is_reported",
+        "crates/imferno-core/src/mxf/essence_component.rs:a_track_without_an_element_needs_every_element_read",
+        "crates/imferno-core/src/mxf/essence_component.rs:an_empty_primer_lists_no_tag",
+        "crates/imferno-core/src/mxf/essence_component.rs:conformant_header_sets_pass",
+        "crates/imferno-core/src/mxf/essence_component.rs:essence_elements_match_the_file_package_tracks",
+        "crates/imferno-core/src/mxf/essence_component.rs:every_track_has_a_sequence",
+        "crates/imferno-core/src/mxf/essence_component.rs:findings_other_rules_explain_are_left_out",
+        "crates/imferno-core/src/mxf/essence_component.rs:header_byte_count_starts_at_the_primer_pack",
+        "crates/imferno-core/src/mxf/essence_component.rs:local_tag_zero_is_reported",
+        "crates/imferno-core/src/mxf/essence_component.rs:malformed_primer_and_track_items_do_not_panic",
+        "crates/imferno-core/src/mxf/essence_component.rs:mono_source_track_ids_set_aside_the_source_track_id",
+        "crates/imferno-core/src/mxf/essence_component.rs:one_content_storage_referenced_by_the_preface",
+        "crates/imferno-core/src/mxf/essence_component.rs:repeated_strong_references_stay_bounded",
+        "crates/imferno-core/src/mxf/essence_component.rs:strong_references_are_not_checked_when_a_set_cannot_be_read",
+        "crates/imferno-core/src/mxf/essence_component.rs:strong_references_name_sets_of_the_file",
+        "crates/imferno-core/src/mxf/essence_component.rs:the_header_metadata_starts_with_the_primer_pack",
+        "crates/imferno-core/src/mxf/essence_component.rs:the_preface_is_the_first_and_only_root",
+        "crates/imferno-core/src/mxf/essence_component.rs:two_dynamic_tags_for_one_item_are_reported",
+        "crates/imferno-core/src/mxf/essence_component.rs:two_tracks_of_a_package_with_one_track_id_are_reported",
+        "crates/imferno-core/src/mxf/essence_component.rs:well_formed_packages_pass"
+      ],
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:every_set_is_reached_from_the_preface"
       ]
     },
     {

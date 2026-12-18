@@ -150,6 +150,24 @@
             },
             {
               "category": "Container",
+              "code": "ST377-1:2011:4.1/InFileWeakReferenceTargetMissing",
+              "defaultSeverity": "error",
+              "description": "The targets of In-File Weak References shall be contained within the same file (§4.1, In-File Weak Reference): the Preface's Primary Package, an In-file WeakRef (Package), names an InstanceUID that no header metadata set of the file has."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:4.1/InFileWeakReferenceTargetType",
+              "defaultSeverity": "error",
+              "description": "In-File Weak References shall be typed (§4.1, In-File Weak Reference): the Preface's Primary Package is an In-file WeakRef (Package), so the set it names is a Package."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:9.5.1/SetNotReachedFromPreface",
+              "defaultSeverity": "error",
+              "description": "The Preface Set shall directly or indirectly strongly reference all other Header Metadata Sets (§9.5.1): a set is not reached from the Preface by any chain of Strong References."
+            },
+            {
+              "category": "Container",
               "code": "ST377-1:2011:7.1/ThisPartitionOffset",
               "defaultSeverity": "error",
               "description": "ThisPartition shall specify the byte offset of the start of the partition relative to the start of the Header Partition; in the Header Partition it shall be zero (§7.1)."
@@ -656,6 +674,24 @@
               "code": "ST377-1:2011-Am1-Am2:4.1/StrongReferenceTargetShared",
               "defaultSeverity": "error",
               "description": "Strong References indicate a one-to-one relationship (§4.1, Strong Reference; Table 2): the referencing set owns the set it references, so no set is the target of two Strong References."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:4.1/InFileWeakReferenceTargetMissing",
+              "defaultSeverity": "error",
+              "description": "The targets of In-File Weak References shall be contained within the same file (§4.1, In-File Weak Reference): the Preface's Primary Package, an In-file WeakRef (Package), names an InstanceUID that no header metadata set of the file has."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:4.1/InFileWeakReferenceTargetType",
+              "defaultSeverity": "error",
+              "description": "In-File Weak References shall be typed (§4.1, In-File Weak Reference): the Preface's Primary Package is an In-file WeakRef (Package), so the set it names is a Package."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011-Am1-Am2:9.5.1/SetNotReachedFromPreface",
+              "defaultSeverity": "error",
+              "description": "The Preface Set shall directly or indirectly strongly reference all other Header Metadata Sets (§9.5.1): a set is not reached from the Preface by any chain of Strong References."
             },
             {
               "category": "Container",
@@ -1171,6 +1207,24 @@
               "code": "ST377-1:2019:4.1/StrongReferenceTargetShared",
               "defaultSeverity": "error",
               "description": "Strong References indicate a one-to-one relationship (§4.1, Strong Reference; Table 2): the referencing set owns the set it references, so no set is the target of two Strong References."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:4.1/InFileWeakReferenceTargetMissing",
+              "defaultSeverity": "error",
+              "description": "The targets of In-File Weak References shall be contained within the same file (§4.1, In-File Weak Reference): the Preface's Primary Package, an In-file WeakRef (Package), names an InstanceUID that no header metadata set of the file has."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:4.1/InFileWeakReferenceTargetType",
+              "defaultSeverity": "error",
+              "description": "In-File Weak References shall be typed (§4.1, In-File Weak Reference): the Preface's Primary Package is an In-file WeakRef (Package), so the set it names is a Package."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:9.5.1/SetNotReachedFromPreface",
+              "defaultSeverity": "error",
+              "description": "The Preface Set shall directly or indirectly strongly reference all other Header Metadata Sets (§9.5.1): a set is not reached from the Preface by any chain of Strong References."
             },
             {
               "category": "Container",

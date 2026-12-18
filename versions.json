@@ -121,10 +121,6 @@
     {
       "label": "#308 fix/timing-message-length",
       "path": "/pr-308/"
-    },
-    {
-      "label": "#330 feat/xsd-named-rules",
-      "path": "/pr-330/"
     }
   ],
   "latest": "/v3.0.1/"

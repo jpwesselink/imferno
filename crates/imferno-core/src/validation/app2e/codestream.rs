@@ -1469,10 +1469,11 @@ impl App2E {
             return None;
         }
         match self.edition {
+            App2EEdition::V2016 => Some(Table::V2016),
             App2EEdition::V2020 => Some(Table::V2020),
             App2EEdition::V2023 => Some(Table::V2023),
             App2EEdition::V2026 => Some(Table::V2026),
-            App2EEdition::V2014 | App2EEdition::V2016 => None,
+            App2EEdition::V2014 => None,
         }
     }
 
@@ -1530,8 +1531,11 @@ impl App2E {
         if let (Some(Coding::Part1(p)), Some(rate)) = (coding, e.edit_rate) {
             self.check_sampling_rate(e, p, cs, rate, loc, issues);
         }
+        // 2016's Amd 7 has no Table A.48: the restrictions of the Broadcast
+        // Contribution profiles are not in the texts it cites (their levels
+        // are).
         if let Some(Coding::Part1(p)) = coding {
-            for row in profile::breaches(p, cs) {
+            for row in profile::breaches_in(p, cs, table.has_bcp_restrictions()) {
                 issues.extend(
                     self.issue(
                         &st2067_21::CodestreamProfileConstraints,
@@ -1562,7 +1566,7 @@ impl App2E {
             // a codestream whose Rsiz is not a value that text reserves for
             // bit 14. 2023 and 2026: an HT-J2K codestream has Rsiz bit 14
             // and Pcap15 in the CAP marker (ITU-T T.814 A.2, A.3.1).
-            Some(LabelCoding::Ht) if table == Table::V2020 => (rsiz & 0x4000 == 0).then(|| {
+            Some(LabelCoding::Ht) if !table.cites_ht() => (rsiz & 0x4000 == 0).then(|| {
                 format!(
                     "Picture Essence Coding {label} names HT-J2K (ISO/IEC 15444-15, which {} \
                      does not cite), not a profile of {t800}; the codestream's Rsiz is \
@@ -2776,8 +2780,9 @@ mod tests {
         );
     }
 
-    /// Before 2020 the profile tables are not compared, but an HT-J2K
-    /// codestream (Rsiz bit 14) under a JPEG 2000 Part 1 label is reported:
+    /// Before 2016 (App #2E) and in ST 2067-20 the profile tables are not
+    /// compared, but an HT-J2K codestream (Rsiz bit 14) under a JPEG 2000
+    /// Part 1 label is reported:
     /// the label does not reflect the coding used (ST 2067-20:2013 and 2016
     /// §6.1.2.1.8, ST 2067-21:2016 §6.1.4; ST 2067-21:2014 has no such
     /// clause, its CPLs get the ST 2067-20:2013 rule).
@@ -2834,10 +2839,17 @@ mod tests {
                 "{ed:?} {standalone}"
             );
         }
-        // Not for a Part 1 codestream, nor for the HT-J2K label
-        // (J2KRequired reports that).
+        // ST 2067-21:2016 reads Rsiz by ISO/IEC 15444-1:2004/Amd 7 (ITU-T
+        // T.800 Amendment 7): a Part 1 codestream under a label of another
+        // profile is reported, under its own label not. The HT-J2K label
+        // over the HT-J2K codestream (an Rsiz Amd 7 reserves) is not
+        // compared (J2KRequired reports the label).
         let p1 = part1(M6S3, 1920, 1080, &[]);
-        assert!(run(App2E::new(App2EEdition::V2016), bcst, &p1).is_empty());
+        assert_eq!(
+            run(App2E::new(App2EEdition::V2016), bcst, &p1),
+            ["ST2067-21:2016:6.1.4/PictureEssenceCodingRsiz"]
+        );
+        assert!(run(App2E::new(App2EEdition::V2016), "03010212", &p1).is_empty());
         assert!(run(App2E::new(App2EEdition::V2016), "03010801", &ht_cs).is_empty());
     }
 
@@ -2878,11 +2890,15 @@ mod tests {
     #[test]
     fn editions_citing_an_absent_15444_1_text_are_not_checked() {
         use crate::validation::App2Edition;
-        // ST 2067-21:2016 (ISO/IEC 15444-1 Amd 7), ST 2067-20 (Amd 3).
+        // ST 2067-20 (ISO/IEC 15444-1 Amd 3), and ST 2067-21:2014, which
+        // has no profile table.
         let c = without_tlm(part1(0x0611, 7680, 4320, &[]));
         let label = labelled("03010211", "FullFrame");
-        assert!(codes_with(App2EEdition::V2016, label.clone(), &c).is_empty());
         assert!(codes_with(App2EEdition::V2014, label.clone(), &c).is_empty());
+        // ST 2067-21:2016 reads ISO/IEC 15444-1:2004/Amd 7 (ITU-T T.800
+        // Amendment 7): its Table 5 has no 8k column.
+        assert!(codes_with(App2EEdition::V2016, label.clone(), &c)
+            .contains(&"ST2067-21:2016:5.3/CodestreamProfileNotListed".to_string()));
         assert!(app2(App2Edition::V2013, label.clone(), &c).is_empty());
         assert!(app2(App2Edition::V2016, label, &c).is_empty());
     }
@@ -3865,15 +3881,19 @@ mod tests {
             let e = sized(Some(interlaced.clone()), &[(&c, 100), (&c, 100)], (32, 1));
             assert_eq!(codes_of(ed, &e, rule), [code]);
         }
-        // Unspecified: Mainlevel 0. Not checked without a frame rate, nor
-        // in 2016, whose profiles imferno does not have.
+        // Unspecified: Mainlevel 0. Not checked without a frame rate. 2016
+        // reads the levels of ISO/IEC 15444-1:2004/Amd 7 (ITU-T T.800
+        // Amendment 7), the same as the 2015 text's.
         let e = sized(None, &[(&ycc(0x0400), 100)], (120, 1));
         assert!(codes_of(App2EEdition::V2026, &e, rule).is_empty());
         let mut e = sized(Some(progressive.clone()), &[(&ycc(0x0411), 100)], (24, 1));
         e.edit_rate = None;
         assert!(codes_of(App2EEdition::V2020, &e, rule).is_empty());
         e.edit_rate = Some((24, 1));
-        assert!(codes_of(App2EEdition::V2016, &e, rule).is_empty());
+        assert_eq!(
+            codes_of(App2EEdition::V2016, &e, rule),
+            ["ST2067-21:2016:5.3/OperatingLevelSamplingRate"]
+        );
         // Without a FrameLayout it is not known whether a frame is one
         // codestream or two, so the rate is not checked (the descriptor
         // rules report the missing FrameLayout): 99.5 MSamples/s over
@@ -3937,12 +3957,15 @@ mod tests {
             );
             assert!(codes_of(ed, &e, rule).is_empty());
         }
-        // Sublevel 0 is unspecified; 2016 has profiles imferno lacks.
+        // Sublevel 0 is unspecified; 2016 reads the levels of Amd 7.
         let reversible = part1(0x0703, 1920, 1080, &[]);
         let e = sized(None, &[(&reversible, u32::MAX)], (24, 1));
         assert!(codes_of(App2EEdition::V2020, &e, rule).is_empty());
         let e = sized(None, &[(&c, u32::MAX)], (24, 1));
-        assert!(codes_of(App2EEdition::V2016, &e, rule).is_empty());
+        assert_eq!(
+            codes_of(App2EEdition::V2016, &e, rule),
+            ["ST2067-21:2016:5.3/OperatingLevelBitRate"]
+        );
     }
 
     #[test]

@@ -1757,22 +1757,22 @@ ST2067-21/HtParameterBBelowTable | 2020 | absent
 ST2067-21/HtParameterBBelowTable | 2023 | ST2067-21:2023:I/HtParameterBBelowTable | Warning | shall | verified
 ST2067-21/HtParameterBBelowTable | 2026 | ST2067-21:2026:H/HtParameterBBelowTable | Warning | shall | verified
 ST2067-21/CodestreamProfileNotListed | 2014 | absent
-ST2067-21/CodestreamProfileNotListed | 2016 | absent
+ST2067-21/CodestreamProfileNotListed | 2016 | ST2067-21:2016:5.3/CodestreamProfileNotListed | Warning | shall | verified
 ST2067-21/CodestreamProfileNotListed | 2020 | ST2067-21:2020:5.5.2/CodestreamProfileNotListed | Warning | shall | verified
 ST2067-21/CodestreamProfileNotListed | 2023 | ST2067-21:2023:5.5.2/CodestreamProfileNotListed | Warning | shall | verified
 ST2067-21/CodestreamProfileNotListed | 2026 | ST2067-21:2026:6.5.2/CodestreamProfileNotListed | Warning | shall | verified
 ST2067-21/CodestreamProfileConstraints | 2014 | absent
-ST2067-21/CodestreamProfileConstraints | 2016 | absent
+ST2067-21/CodestreamProfileConstraints | 2016 | ST2067-21:2016:5.3/CodestreamProfileConstraints | Error | shall | verified
 ST2067-21/CodestreamProfileConstraints | 2020 | ST2067-21:2020:5.5.2/CodestreamProfileConstraints | Error | shall | verified
 ST2067-21/CodestreamProfileConstraints | 2023 | ST2067-21:2023:5.5.2/CodestreamProfileConstraints | Error | shall | verified
 ST2067-21/CodestreamProfileConstraints | 2026 | ST2067-21:2026:6.5.2/CodestreamProfileConstraints | Error | shall | verified
 ST2067-21/OperatingLevelSamplingRate | 2014 | absent
-ST2067-21/OperatingLevelSamplingRate | 2016 | absent
+ST2067-21/OperatingLevelSamplingRate | 2016 | ST2067-21:2016:5.3/OperatingLevelSamplingRate | Error | shall | verified
 ST2067-21/OperatingLevelSamplingRate | 2020 | ST2067-21:2020:5.5.2/OperatingLevelSamplingRate | Error | shall | verified
 ST2067-21/OperatingLevelSamplingRate | 2023 | ST2067-21:2023:5.5.2/OperatingLevelSamplingRate | Error | shall | verified
 ST2067-21/OperatingLevelSamplingRate | 2026 | ST2067-21:2026:6.5.2/OperatingLevelSamplingRate | Error | shall | verified
 ST2067-21/OperatingLevelBitRate | 2014 | absent
-ST2067-21/OperatingLevelBitRate | 2016 | absent
+ST2067-21/OperatingLevelBitRate | 2016 | ST2067-21:2016:5.3/OperatingLevelBitRate | Error | shall | verified
 ST2067-21/OperatingLevelBitRate | 2020 | ST2067-21:2020:5.5.2/OperatingLevelBitRate | Error | shall | verified
 ST2067-21/OperatingLevelBitRate | 2023 | ST2067-21:2023:5.5.2/OperatingLevelBitRate | Error | shall | verified
 ST2067-21/OperatingLevelBitRate | 2026 | ST2067-21:2026:6.5.2/OperatingLevelBitRate | Error | shall | verified

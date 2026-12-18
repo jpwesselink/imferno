@@ -15,10 +15,13 @@
 //! segment (Table A.10 NOTE 1), and Rsiz 0FFFh to a profile in the PRF
 //! marker, none of which is one of these profiles. Only 2023 and 2026 cite
 //! ISO/IEC 15444-15, whose codestreams have Rsiz bit 14 and Pcap15 set in
-//! the CAP marker (ITU-T T.814 A.2, A.3.1). ST 2067-21:2016
-//! cites ISO/IEC 15444-1:2004/Amd 7 and ST 2067-20 cites ISO/IEC
-//! 15444-1:2004/Amd 3, whose texts imferno does not have: nothing here
-//! runs for those editions.
+//! the CAP marker (ITU-T T.814 A.2, A.3.1). ST 2067-21:2016 cites
+//! ISO/IEC 15444-1:2004/Amd 7, read as its twin text ITU-T T.800 (2002)
+//! Amendment 7 (10/2014): its Table A.10 rows for these profiles and its
+//! Tables A.49 to A.54 are those of the 2015 text, but it has no Table
+//! A.48 (the Broadcast Contribution restrictions, from Amd 3, which 2016
+//! does not cite). ST 2067-20 cites ISO/IEC 15444-1:2004/Amd 3, whose text
+//! imferno does not have: nothing here runs for it.
 
 use crate::mxf::j2k::{self, Codestream};
 
@@ -97,7 +100,7 @@ impl Family {
         }
     }
 
-    fn is_imf(self) -> bool {
+    pub(crate) fn is_imf(self) -> bool {
         matches!(self, Family::ImfLossy(_) | Family::ImfReversible(_))
     }
 
@@ -340,10 +343,12 @@ const IMF_8K_COLUMN: Column = Column {
     },
 };
 
-/// Which JPEG 2000 table of ST 2067-21 applies: 2020 Table 6, 2023
-/// Table 6 (adds HT-J2K), 2026 Table 5 (adds HT-J2K and the 8k column).
+/// Which JPEG 2000 table of ST 2067-21 applies: 2016 Table 5, 2020
+/// Table 6 (the same combinations), 2023 Table 6 (adds HT-J2K), 2026
+/// Table 5 (adds HT-J2K and the 8k column).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Table {
+    V2016,
     V2020,
     V2023,
     V2026,
@@ -353,13 +358,14 @@ impl Table {
     pub fn name(self) -> &'static str {
         match self {
             Table::V2020 | Table::V2023 => "Table 6",
-            Table::V2026 => "Table 5",
+            Table::V2016 | Table::V2026 => "Table 5",
         }
     }
 
     /// The ITU-T T.800 | ISO/IEC 15444-1 text the edition cites.
     pub fn t800(self) -> &'static str {
         match self {
+            Table::V2016 => "ITU-T T.800 (2002) Amd 7 (10/2014) | ISO/IEC 15444-1:2004/Amd 7:2015",
             Table::V2020 => "ITU-T T.800 (11/2015) | ISO/IEC 15444-1:2016",
             Table::V2023 | Table::V2026 => "ITU-T T.800 (06/2019) | ISO/IEC 15444-1:2019",
         }
@@ -375,7 +381,7 @@ impl Table {
     /// Table A.10 reserves.
     pub fn coding(self, rsiz: u16, pcap: Option<u32>) -> Option<Coding> {
         let ht = rsiz & 0xc000 == 0x4000 && pcap.is_some_and(|p| p & PCAP15 != 0);
-        if ht && self != Table::V2020 {
+        if ht && self.cites_ht() {
             Some(Coding::Ht)
         } else {
             Profile::from_rsiz(rsiz).map(Coding::Part1)
@@ -399,7 +405,7 @@ impl Table {
             return "a profile other than the Broadcast Contribution and IMF profiles".into();
         }
         let reserved = format!("a value that {} Table A.10 reserves", self.t800());
-        if self == Table::V2020 {
+        if !self.cites_ht() {
             return reserved;
         }
         match rsiz >> 14 {
@@ -418,11 +424,25 @@ impl Table {
         }
     }
 
+    /// Whether the edition cites ISO/IEC 15444-15 (HT-J2K) and a T.800 text
+    /// that gives Rsiz bit 14 a meaning: 2023 and 2026.
+    pub fn cites_ht(self) -> bool {
+        matches!(self, Table::V2023 | Table::V2026)
+    }
+
+    /// Whether the edition's ISO/IEC 15444-1 text has Table A.48, the
+    /// codestream restrictions of the Broadcast Contribution profiles: not
+    /// the Amd 7 of 2016, which adds the IMF profiles to a text that Amd 3
+    /// gave them (2016 does not cite Amd 3).
+    pub fn has_bcp_restrictions(self) -> bool {
+        self != Table::V2016
+    }
+
     /// Whether the table lists `coding` for an image frame of `width` by
     /// `height`.
     pub fn lists(self, coding: Coding, width: u32, height: u32) -> bool {
         let (columns, ht): (&[Column], bool) = match self {
-            Table::V2020 => (&[BCP_COLUMN, IMF_2K_COLUMN, IMF_4K_COLUMN], false),
+            Table::V2016 | Table::V2020 => (&[BCP_COLUMN, IMF_2K_COLUMN, IMF_4K_COLUMN], false),
             Table::V2023 => (&[BCP_COLUMN, IMF_2K_COLUMN, IMF_4K_COLUMN], true),
             Table::V2026 => (
                 &[BCP_COLUMN, IMF_2K_COLUMN, IMF_4K_COLUMN, IMF_8K_COLUMN],
@@ -497,7 +517,16 @@ fn sub_sampling_ok(components: &[(u8, u8, u8)], bcp: bool) -> bool {
 /// ([`Profile::max_sampling_rate`], [`Profile::max_bit_rate`]). Not
 /// checked: that every image of the codestream has the same decomposition
 /// levels.
+#[cfg(test)]
 pub fn breaches(p: Profile, cs: &Codestream) -> Vec<String> {
+    breaches_in(p, cs, true)
+}
+
+/// [`breaches`], with the Broadcast Contribution restrictions of Table A.48
+/// only when `a48`: a text without it (ISO/IEC 15444-1:2004/Amd 7, which
+/// ST 2067-21:2016 cites) gives their levels (Tables A.49, A.50) and no
+/// more.
+pub fn breaches_in(p: Profile, cs: &Codestream, a48: bool) -> Vec<String> {
     let mut out = Vec::new();
     let s = &cs.siz;
     let bcp = !p.family.is_imf();
@@ -529,6 +558,9 @@ pub fn breaches(p: Profile, cs: &Codestream) -> Vec<String> {
             }
         }
         _ => {}
+    }
+    if bcp && !a48 {
+        return out;
     }
 
     // SIZ.
@@ -1103,6 +1135,16 @@ mod tests {
         one(rows(0x0436, siz(|b| b[36] = 16)), "Bit depth");
         assert!(rows(0x0436, siz(|b| b[36] = 15)).is_empty());
         one(rows(0x0103, siz(|b| b[36] = 12)), "Bit depth");
+        // Without Table A.48 (ISO/IEC 15444-1:2004/Amd 7, ST 2067-21:2016)
+        // the Broadcast Contribution restrictions are not read; their
+        // levels are (Table A.49 has no Mainlevel 12).
+        let bcp = |rsiz: u16| Profile::from_rsiz(rsiz).unwrap();
+        let deep = imf2k(0x0103, siz(|b| b[36] = 12));
+        assert!(breaches_in(bcp(0x0103), &deep, false).is_empty());
+        assert_eq!(
+            breaches_in(bcp(0x010c), &imf2k(0x010c, |_| {}), false).len(),
+            1
+        );
         // XRsiz at bytes 37, 40, 43: the components count from one, so
         // (2, 1, 2), 4:2:2 read from zero, sub-samples Y'; all 1 passes; a
         // YRsiz of 2 does not.

@@ -229,11 +229,16 @@ fn sha1_b64(bytes: &[u8]) -> String {
     base64::engine::general_purpose::STANDARD.encode(Sha1::digest(bytes))
 }
 
-fn esc(s: &str) -> String {
+/// `s` as XML character data. A carriage return is
+/// written as a reference: a parser turns a literal one (and CR LF) into
+/// a line feed (XML 1.0 §2.11), so the value would not read back as
+/// written.
+pub(crate) fn esc(s: &str) -> String {
     s.replace('&', "&amp;")
         .replace('<', "&lt;")
         .replace('>', "&gt;")
         .replace('"', "&quot;")
+        .replace('\r', "&#xD;")
 }
 
 /// The metadictionary of the SMPTE registers imferno embeds.

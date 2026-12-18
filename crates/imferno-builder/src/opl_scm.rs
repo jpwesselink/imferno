@@ -15,7 +15,7 @@ use sha1::{Digest, Sha1};
 use uuid::Uuid;
 
 use crate::edition::Core;
-use crate::imp::Imp;
+use crate::imp::{esc, Imp};
 use crate::track_file::EssenceKind;
 use crate::xml_edit::{self, Doc};
 
@@ -110,13 +110,6 @@ pub struct ScmSpec {
 
 fn urn(u: Uuid) -> String {
     format!("urn:uuid:{u}")
-}
-
-fn esc(s: &str) -> String {
-    s.replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-        .replace('"', "&quot;")
 }
 
 /// A Type 5 UUID (RFC 4122 §4.3) of `name` in `namespace`.

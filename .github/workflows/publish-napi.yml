@@ -189,6 +189,7 @@ jobs:
           done
 
       - name: Publish platform packages
+        if: ${{ vars.NPM_PUBLISH == 'true' }}  # npm publication is off; set the repo variable NPM_PUBLISH=true to turn it on
         working-directory: ${{ env.NAPI_DIR }}
         shell: bash
         run: |
@@ -214,6 +215,7 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       - name: Publish meta-package
+        if: ${{ vars.NPM_PUBLISH == 'true' }}  # npm publication is off; set the repo variable NPM_PUBLISH=true to turn it on
         working-directory: ${{ env.NAPI_DIR }}
         run: npm publish --access public --tag ${{ needs.resolve-version.outputs.npm-tag }}
         env:

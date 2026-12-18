@@ -115,6 +115,7 @@ jobs:
           npm version --no-git-tag-version --allow-same-version "$RESOLVED_VERSION"
 
       - name: Publish to NPM
+        if: ${{ vars.NPM_PUBLISH == 'true' }}  # npm publication is off; set the repo variable NPM_PUBLISH=true to turn it on
         working-directory: crates/imferno-wasm
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

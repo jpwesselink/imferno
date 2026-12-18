@@ -130,6 +130,7 @@ jobs:
           npm version --no-git-tag-version --allow-same-version "$VERSION"
 
       - name: Publish platform package
+        if: ${{ vars.NPM_PUBLISH == 'true' }}  # npm publication is off; set the repo variable NPM_PUBLISH=true to turn it on
         working-directory: crates/imferno/npm/${{ matrix.npm_pkg }}
         run: npm publish --access public --tag ${{ needs.resolve-version.outputs.npm-tag }}
         env:
@@ -182,6 +183,7 @@ jobs:
         run: cp LICENSE THIRD-PARTY-NOTICES crates/imferno/npm/imferno/
 
       - name: Publish meta-package
+        if: ${{ vars.NPM_PUBLISH == 'true' }}  # npm publication is off; set the repo variable NPM_PUBLISH=true to turn it on
         working-directory: crates/imferno/npm/imferno
         run: npm publish --access public --tag ${{ needs.resolve-version.outputs.npm-tag }}
         env:

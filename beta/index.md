@@ -95,7 +95,7 @@ Per edition: shall and should requirements covered, of those that can be checked
 | [ST 2067-20](/imferno/beta/reference/requirements/st2067-20) | Application #2 | [2013](/imferno/beta/reference/requirements/st2067-20#2013) | 51 + 6 partly / 63+ ST 2067-2:2013 69 / 87 | — | 6 |
 | [2016](/imferno/beta/reference/requirements/st2067-20#2016) | 52 + 6 partly / 63+ ST 2067-2:2016 94 / 114 | — | 6 |
 | [ST 2067-21](/imferno/beta/reference/requirements/st2067-21) | Application #2E | [2014](/imferno/beta/reference/requirements/st2067-21#2014) | 5 / 6+ ST 2067-20:2013 50 / 62 | — | 0 |
-| [2016](/imferno/beta/reference/requirements/st2067-21#2016) | 12 + 1 partly / 17+ ST 2067-20:2016 50 / 60 | 1 / 1 | 6 |
+| [2016](/imferno/beta/reference/requirements/st2067-21#2016) | 13 + 1 partly / 17+ ST 2067-20:2016 50 / 60 | 1 / 1 | 6 |
 | [2020](/imferno/beta/reference/requirements/st2067-21#2020) | 60 + 3 partly / 67+ ST 2067-2:2020 93 / 112 | 1 / 1 | 15 |
 | [2023](/imferno/beta/reference/requirements/st2067-21#2023) | 78 + 6 partly / 88+ ST 2067-2:2020 93 / 112 | 2 / 2 | 15 |
 | [2026](/imferno/beta/reference/requirements/st2067-21#2026) | 77 + 6 partly / 87+ ST 2067-2:2020 93 / 112 | 3 / 3 | 15 |

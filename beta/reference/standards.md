@@ -31,7 +31,7 @@ as covered. n/m\* counts those no software can check from the files.
 | [ST 2067-20 Application #2](/imferno/beta/reference/requirements/st2067-20) | [2013](/imferno/beta/reference/requirements/st2067-20#2013) | 51 + 6 partly / 63+ ST 2067-2:2013 69 / 87 | — | 6 |
 | [2016](/imferno/beta/reference/requirements/st2067-20#2016) | 52 + 6 partly / 63+ ST 2067-2:2016 94 / 114 | — | 6 |
 | [ST 2067-21 Application #2E](/imferno/beta/reference/requirements/st2067-21) | [2014](/imferno/beta/reference/requirements/st2067-21#2014) | 5 / 6+ ST 2067-20:2013 50 / 62 | — | 0 |
-| [2016](/imferno/beta/reference/requirements/st2067-21#2016) | 12 + 1 partly / 17+ ST 2067-20:2016 50 / 60 | 1 / 1 | 6 |
+| [2016](/imferno/beta/reference/requirements/st2067-21#2016) | 13 + 1 partly / 17+ ST 2067-20:2016 50 / 60 | 1 / 1 | 6 |
 | [2020](/imferno/beta/reference/requirements/st2067-21#2020) | 60 + 3 partly / 67+ ST 2067-2:2020 93 / 112 | 1 / 1 | 15 |
 | [2023](/imferno/beta/reference/requirements/st2067-21#2023) | 78 + 6 partly / 88+ ST 2067-2:2020 93 / 112 | 2 / 2 | 15 |
 | [2026](/imferno/beta/reference/requirements/st2067-21#2026) | 77 + 6 partly / 87+ ST 2067-2:2020 93 / 112 | 3 / 3 | 15 |
@@ -189,7 +189,7 @@ How requirements are counted:
 | [ST 2067-20](/imferno/beta/reference/requirements/st2067-20) | 2013 | 69 | 51 | 0 | 12 | 6 | 51 of 63 | 0 of 0 |
 | [ST 2067-20](/imferno/beta/reference/requirements/st2067-20) | 2016 | 69 | 52 | 0 | 11 | 6 | 52 of 63 | 0 of 0 |
 | [ST 2067-21](/imferno/beta/reference/requirements/st2067-21) | 2014 | 6 | 5 | 0 | 1 | 0 | 5 of 6 | 0 of 0 |
-| [ST 2067-21](/imferno/beta/reference/requirements/st2067-21) | 2016 | 22 | 11 | 1 | 5 | 5 | 12 of 17 | 1 of 1 |
+| [ST 2067-21](/imferno/beta/reference/requirements/st2067-21) | 2016 | 22 | 12 | 1 | 4 | 5 | 13 of 17 | 1 of 1 |
 | [ST 2067-21](/imferno/beta/reference/requirements/st2067-21) | 2020 | 81 | 59 | 1 | 7 | 14 | 60 of 67 | 1 of 1 |
 | [ST 2067-21](/imferno/beta/reference/requirements/st2067-21) | 2023 | 102 | 77 | 1 | 10 | 14 | 78 of 88 | 2 of 2 |
 | [ST 2067-21](/imferno/beta/reference/requirements/st2067-21) | 2026 | 101 | 76 | 1 | 10 | 14 | 77 of 87 | 3 of 3 |
@@ -263,8 +263,8 @@ What is measured, and what is not:
   have at least one positive test. The other 49 are listed in
   `xtask/known-untested.txt`, which may only shrink. A rule whose tests
   are all negative counts as untested (0 such rules now).
-- **Requirements**: of the 1303 requirements checked by rules,
-  1169 have a positive test for each of their rules. A test
+- **Requirements**: of the 1304 requirements checked by rules,
+  1170 have a positive test for each of their rules. A test
   that names a rule without an edition counts for every edition of that
   rule. In 621 of them each rule's test names the edition:
   the rule's code in that edition, or its id when the rule exists in one

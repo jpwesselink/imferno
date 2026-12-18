@@ -1,8 +1,8 @@
 {
   "counts": {
-    "checkedRequirements": 1303,
+    "checkedRequirements": 1304,
     "checkedRequirementsEditionExplicit": 621,
-    "checkedRequirementsWithTests": 1169,
+    "checkedRequirementsWithTests": 1170,
     "rules": 955,
     "rulesNegativeOnly": 0,
     "rulesWithTests": 906,
@@ -22169,14 +22169,28 @@
       "clause": "5.3",
       "document": "https://pub.smpte.org/doc/st2067-21/20160518-pub/",
       "edition": "2016",
+      "editionExplicit": false,
       "n": 1,
-      "reason": "not checked: the profiles are those of ISO/IEC 15444-1:2004/Amd 7, which this edition cites; its text is in the spec texts as ITU-T T.800 (11/2015), which folds in its Amendment 7 (the IMF profiles, levels and sublevels in Tables A.51 to A.54). Checking it would take applying CodestreamProfileNotListed and CodestreamProfileConstraints, which read those tables from 2020 on, to this edition with its Table 5",
-      "rules": [],
+      "reason": "checked on the codestreams: the profiles are those of ISO/IEC 15444-1:2004/Amd 7, read as its twin text ITU-T T.800 (2002) Amendment 7 (10/2014), whose Table A.10 rows and Tables A.49 to A.54 are those of the 2015 text; it has no Table A.48, so the restrictions of the Broadcast Contribution profiles (from Amd 3, which this edition does not cite) are not checked, and the Picture Essence Coding label of the CPL's descriptor is not held to Table 5",
+      "rules": [
+        "ST2067-21:2016:5.3/CodestreamProfileNotListed",
+        "ST2067-21:2016:5.3/CodestreamProfileConstraints",
+        "ST2067-21:2016:5.3/OperatingLevelSamplingRate",
+        "ST2067-21:2016:5.3/OperatingLevelBitRate"
+      ],
       "spec": "ST 2067-21",
       "status": "Not covered",
       "strength": "shall",
       "summary": "The JPEG 2000 profile and the frame size are a combination of Table 5",
-      "tests": []
+      "testedInEdition": false,
+      "tests": [
+        "crates/imferno-core/src/validation/app2e/codestream.rs:each_frame_is_held_to_the_bit_rate_of_the_level",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:editions_citing_an_absent_15444_1_text_are_not_checked",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:rsiz_bit_14_is_ht_j2k_with_pcap15",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_descriptors_carry_the_codestream_values",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_picture_essence_coding_names_the_codestream_profile",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:the_sampling_rate_is_held_to_the_level"
+      ]
     },
     {
       "clause": "6.1.1",
@@ -22247,13 +22261,12 @@
       "edition": "2016",
       "editionExplicit": false,
       "n": 1,
-      "reason": "a JPEG 2000 label that names no profile or level is reported, and so is a JPEG 2000 Part 1 label over an HT-J2K codestream (Rsiz bit 14); whether a profile label matches the codestream's Rsiz otherwise is not checked: ISO/IEC 15444-1:2004/Amd 7, which this edition cites, is in the spec texts as ITU-T T.800 (11/2015), which folds in its Amendment 7; checking it would take applying PictureEssenceCodingRsiz, which reads the Rsiz by Table A.10 of that text from 2020 on, to this edition too",
       "rules": [
         "ST2067-21:2016:6.1.4/PictureEssenceCoding",
         "ST2067-21:2016:6.1.4/PictureEssenceCodingRsiz"
       ],
       "spec": "ST 2067-21",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "Picture Essence Coding reflects the JPEG 2000 profile and operating level used",
       "testedInEdition": true,
@@ -22998,6 +23011,7 @@
         "crates/imferno-core/src/validation/app2e/codestream.rs:a_frame_is_one_codestream",
         "crates/imferno-core/src/validation/app2e/codestream.rs:a_profile_outside_the_table_is_a_warning",
         "crates/imferno-core/src/validation/app2e/codestream.rs:each_frame_is_held_to_the_bit_rate_of_the_level",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:editions_citing_an_absent_15444_1_text_are_not_checked",
         "crates/imferno-core/src/validation/app2e/codestream.rs:markers_of_the_ht_table_are_checked",
         "crates/imferno-core/src/validation/app2e/codestream.rs:rsiz_bit_14_is_ht_j2k_with_pcap15",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_descriptors_carry_the_codestream_values",
@@ -24769,6 +24783,7 @@
       "tests": [
         "crates/imferno-core/src/validation/app2e/codestream.rs:a_profile_outside_the_table_is_a_warning",
         "crates/imferno-core/src/validation/app2e/codestream.rs:each_frame_is_held_to_the_bit_rate_of_the_level",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:editions_citing_an_absent_15444_1_text_are_not_checked",
         "crates/imferno-core/src/validation/app2e/codestream.rs:rsiz_bit_14_is_ht_j2k_with_pcap15",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_descriptors_carry_the_codestream_values",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_picture_essence_coding_names_the_codestream_profile",
@@ -27048,6 +27063,7 @@
       "tests": [
         "crates/imferno-core/src/validation/app2e/codestream.rs:a_profile_outside_the_table_is_a_warning",
         "crates/imferno-core/src/validation/app2e/codestream.rs:each_frame_is_held_to_the_bit_rate_of_the_level",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:editions_citing_an_absent_15444_1_text_are_not_checked",
         "crates/imferno-core/src/validation/app2e/codestream.rs:rsiz_bit_14_is_ht_j2k_with_pcap15",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_descriptors_carry_the_codestream_values",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_picture_essence_coding_names_the_codestream_profile",
@@ -107364,12 +107380,12 @@
       "id": "ST2067-21/CodestreamProfileNotListed",
       "negativeTests": [
         "crates/imferno-core/src/validation/app2e/codestream.rs:a_codestream_of_a_listed_profile_passes",
-        "crates/imferno-core/src/validation/app2e/codestream.rs:editions_citing_an_absent_15444_1_text_are_not_checked",
         "crates/imferno-core/src/validation/app2e/codestream.rs:rsiz_bit_14_is_a_reserved_value_in_2020"
       ],
       "tests": [
         "crates/imferno-core/src/validation/app2e/codestream.rs:a_frame_is_one_codestream",
         "crates/imferno-core/src/validation/app2e/codestream.rs:a_profile_outside_the_table_is_a_warning",
+        "crates/imferno-core/src/validation/app2e/codestream.rs:editions_citing_an_absent_15444_1_text_are_not_checked",
         "crates/imferno-core/src/validation/app2e/codestream.rs:markers_of_the_ht_table_are_checked",
         "crates/imferno-core/src/validation/app2e/codestream.rs:rsiz_bit_14_is_ht_j2k_with_pcap15",
         "crates/imferno-core/src/validation/app2e/codestream.rs:the_descriptors_carry_the_codestream_values",

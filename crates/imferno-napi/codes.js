@@ -29,6 +29,8 @@ const codes = {
     InFileWeakReferenceTargetMissing: "ST377-1/InFileWeakReferenceTargetMissing",
     InFileWeakReferenceTargetType: "ST377-1/InFileWeakReferenceTargetType",
     SetNotReachedFromPreface: "ST377-1/SetNotReachedFromPreface",
+    ItemLengthMismatch: "ST377-1/ItemLengthMismatch",
+    ArrayLengthMismatch: "ST377-1/ArrayLengthMismatch",
     ThisPartitionOffset: "ST377-1/ThisPartitionOffset",
     HeaderPreviousPartitionNotZero: "ST377-1/HeaderPreviousPartitionNotZero",
     IndexEditRateNotTrackEditRate: "ST377-1/IndexEditRateNotTrackEditRate",

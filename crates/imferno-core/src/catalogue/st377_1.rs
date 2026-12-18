@@ -192,6 +192,43 @@ pub static SetNotReachedFromPreface: Rule<E> = Rule {
     ],
 };
 
+/// An item of a header metadata set is not as long as its type (§4.4 Len, §4.2, §4.3).
+pub static ItemLengthMismatch: Rule<E> = Rule {
+    name: "ItemLengthMismatch",
+    category: Category::Container,
+    description: "An item of a header metadata set is not as long as its type: the Len column of the set tables (§4.4, \"the length of the value in bytes where known\") gives every item of a type of fixed size its length: 2 bytes for a UInt16, 8 for a Rational, 16 for a UL, 32 for a Package ID.",
+    example: Some("A Preface whose Version item (Version Type, 2 bytes) is written as 1 byte."),
+    editions: &[
+        checked(E::V2011, "4.4", Shall).interpret(ITEM_LENGTH, None),
+        checked(E::V2011Am1Am2, "4.4", Shall).interpret(ITEM_LENGTH, None),
+        checked(E::V2019, "4.4", Shall).interpret(ITEM_LENGTH, None),
+    ],
+};
+
+/// An Array or Batch item does not have the 8-byte header its length and type ask (§4.3).
+pub static ArrayLengthMismatch: Rule<E> = Rule {
+    name: "ArrayLengthMismatch",
+    category: Category::Container,
+    description: "An Array or Batch is an 8-byte header (the number of elements and the length of each, UInt32) followed by the elements, of a fixed size (§4.3): an Array or Batch item whose header gives another element length than its type's, or whose elements do not fill its length.",
+    example: Some("A Content Storage whose Packages batch says it holds 3 strong references of 16 bytes but is 40 bytes long."),
+    editions: &[
+        checked(E::V2011, "4.3", Shall).interpret(ARRAY_LENGTH, None),
+        checked(E::V2011Am1Am2, "4.3", Shall).interpret(ARRAY_LENGTH, None),
+        checked(E::V2019, "4.3", Shall).interpret(ARRAY_LENGTH, None),
+    ],
+};
+
+/// The items ItemLengthMismatch and ArrayLengthMismatch read.
+macro_rules! items_read {
+    () => {
+        "Read on the sets with 2-byte local tags and lengths of the header metadata of the header partition and, when it has one, of the footer partition (one finding when both copies have the same fault). The type of an item is the one the SMPTE registers give it. The items read are those of the set tables of the edition: items of a class of Table 17 or of a class it derives from (Interchange Object, Generic Package, Source Reference and so on), less the items the registers add to those classes that the edition's tables do not list (AAF properties, items of other specifications such as the mastering display items, and, in 2011 without its amendments, the items Amendments 1 and 2 add). Items and sets the registers do not know (dark metadata, §6.7) are not read, nor are items of the classes of other specifications."
+    };
+}
+
+const ITEM_LENGTH: &str = concat!("No sentence says the value of an item is as long as its type; the Len column and the types of §4.2 and §4.3 say it together: a UInt16 is 2 bytes, a Boolean 1, a Rational 8, a Timestamp 8, a ProductVersion 10 (five UInt16, the Release value included, which the registers base on UInt8), a UL, UUID or reference 16, a Package ID 32. Only types of a fixed size are compared; strings and other values of variable length are not. ", items_read!());
+
+const ARRAY_LENGTH: &str = concat!("The Len column gives an Array or Batch as 8+16n (StrongRef, UL) or 8+4n (UInt32, Int32). Reported when the value is shorter than the header, when the header's element length is not the size of the element type, or when 8 + count x element length is not the item's length. An empty Array or Batch (8 bytes, count 0) passes whatever element length its header gives (writers put 0 there). An array of bytes (a DataValue) has no header and is not read. ", items_read!());
+
 const NOT_REACHED: &str = "Checked on the header metadata of the header partition and, when it has one, of the footer partition, each copy on its own: starting at the Preface, the Strong References read as for StrongReferenceTargetMissing are followed, and a set with an InstanceUID that none of them reaches is reported. A copy is not checked when one of its sets is of a class the registers do not know (dark metadata, whose references are not read, so what it reaches is not known), when a set cannot be read, or when it does not have one Preface (PrefaceNotRoot).";
 
 const STRONG_REF_SHARED: &str = "§4.1 defines a Strong Reference as a one-to-one relationship in which the referencing object owns the referenced, and Table 2 lists it as One-to-One; §6.8 (informative) notes that every set is strongly referenced from the Preface. Checked on the header metadata of the header partition and of the footer partition, each copy on its own (the footer's copy repeats the header's): two Strong References in one copy, in one set or in two, that name the same InstanceUID. Read from the same Strong References as StrongReferenceTargetMissing: sets of classes the registers do not know are not read for their references. A file that breaks this is not converted to RegXML (the conversion would write the shared set once per reference).";
@@ -1125,6 +1162,8 @@ pub static ALL: &[&dyn AnyRule] = &[
     &InFileWeakReferenceTargetMissing,
     &InFileWeakReferenceTargetType,
     &SetNotReachedFromPreface,
+    &ItemLengthMismatch,
+    &ArrayLengthMismatch,
     &ThisPartitionOffset,
     &HeaderPreviousPartitionNotZero,
     &IndexEditRateNotTrackEditRate,

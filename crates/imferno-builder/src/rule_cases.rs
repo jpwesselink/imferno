@@ -1381,6 +1381,21 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
             "item-of:ContentStorage/InstanceID",
         )],
     ),
+    // The Preface's Version (Version Type, 2 bytes) is written as 1 byte.
+    m(
+        "ST377-1:2011:4.4/ItemLengthMismatch",
+        E,
+        &[("trackfile/picture/item/Preface/FormatVersion", "hex:01")],
+    ),
+    // The Preface's DM Schemes batch says it holds one UL and holds none.
+    m(
+        "ST377-1:2011:4.3/ArrayLengthMismatch",
+        E,
+        &[(
+            "trackfile/picture/item/Preface/DescriptiveSchemes",
+            "hex:0000000100000010",
+        )],
+    ),
     // A copy of the Identification set, which the Preface does not list.
     m(
         "ST377-1:2011:9.5.1/SetNotReachedFromPreface",
@@ -2191,7 +2206,7 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     m("ST2067-21:2020:6.3.1/AlphaMinRef", E, &[("trackfile/picture/item/descriptor/AlphaMinRef", "u32:1")]),
     m("ST2067-21:2020:6.3.1/ScanningDirection", E, &[("trackfile/picture/item/descriptor/ScanningDirection", "u8:1")]),
     m("ST2067-21:2020:6.3.1/Palette", E, &[("trackfile/picture/item/descriptor/Palette", "hex:00000000")]),
-    m("ST2067-21:2020:6.3.1/PaletteLayout", E, &[("trackfile/picture/item/descriptor/PaletteLayout", "hex:0000000000000000")]),
+    m("ST2067-21:2020:6.3.1/PaletteLayout", E, &[("trackfile/picture/item/descriptor/PaletteLayout", "hex:00000000000000000000000000000000")]),
     // DCI P3 primaries with the BT.709 transfer: no COLOR system.
     m("ST2067-21:2020:6.2/ColorSystem", E, &[("trackfile/picture/item/descriptor/ColorPrimaries", "hex:060e2b34040101060401010103050000")]),
     m("ST2067-21:2020:6.2.4/ColorPrimariesUnknown", E, &[("trackfile/picture/item/descriptor/ColorPrimaries", "hex:060e2b340401010604010101037f0000")]),
@@ -2684,7 +2699,7 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     on(APP2_2016_RGB, "ST2067-20:2016:6.1.2.2.1/AlphaMinRef", E, &[("trackfile/picture/item/descriptor/AlphaMinRef", "u32:1")]),
     on(APP2_2016_RGB, "ST2067-20:2016:6.1.2.2.1/ScanningDirection", E, &[("trackfile/picture/item/descriptor/ScanningDirection", "u8:1")]),
     on(APP2_2016_RGB, "ST2067-20:2016:6.1.2.2.1/Palette", E, &[("trackfile/picture/item/descriptor/Palette", "hex:00000000")]),
-    on(APP2_2016_RGB, "ST2067-20:2016:6.1.2.2.1/PaletteLayout", E, &[("trackfile/picture/item/descriptor/PaletteLayout", "hex:0000000000000000")]),
+    on(APP2_2016_RGB, "ST2067-20:2016:6.1.2.2.1/PaletteLayout", E, &[("trackfile/picture/item/descriptor/PaletteLayout", "hex:00000000000000000000000000000000")]),
     // ── ST 2067-21 (App #2E): 2020 descriptor items, 2023 and 2026 ──
     m("ST2067-21:2020:6.2.1/ImageAlignmentOffset", E, &[("trackfile/picture/item/descriptor/ImageAlignmentFactor", "u32:1")]),
     m("ST2067-21:2020:6.2.1/RequiredPictureCompression", E, &[("trackfile/picture/item/descriptor/PictureCompression", "remove")]),

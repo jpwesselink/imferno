@@ -1209,8 +1209,11 @@ impl App2E {
     ) {
         if let crate::cpl::VideoCodec::Unknown(ul) = codec {
             let ht = matches!(profile::from_label(ul), Some(profile::LabelCoding::Ht));
-            if profile::is_j2k_label(ul) && !(ht && self.j2k_table().is_none()) {
-                let Some(table) = self.j2k_table() else {
+            // The labels of the CPL's descriptor are held to the table from
+            // 2020 on; 2016 has the table for its codestreams only.
+            let table = self.j2k_table().filter(|t| *t != profile::Table::V2016);
+            if profile::is_j2k_label(ul) && !(ht && table.is_none()) {
+                let Some(table) = table else {
                     return;
                 };
                 let name = match profile::from_label(ul) {

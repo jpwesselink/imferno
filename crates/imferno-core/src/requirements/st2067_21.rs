@@ -19,9 +19,8 @@ const MASTERING: &str =
 const MAX_CLL: &str = "needs the decoded image essence, which imferno does not decode";
 const UNKNOWN: &str = "whether the value is known is not recorded in the files";
 /// ST 2067-21:2016 cites ISO/IEC 15444-1:2004/Amd 7 for its profiles.
-const PEC_AMD7: &str = "a JPEG 2000 label that names no profile or level is reported, and so is a JPEG 2000 Part 1 label over an HT-J2K codestream (Rsiz bit 14); whether a profile label matches the codestream's Rsiz otherwise is not checked: ISO/IEC 15444-1:2004/Amd 7, which this edition cites, is in the spec texts as ITU-T T.800 (11/2015), which folds in its Amendment 7; checking it would take applying PictureEssenceCodingRsiz, which reads the Rsiz by Table A.10 of that text from 2020 on, to this edition too";
 /// ST 2067-21:2016 §5.3, read as the 2020 and later tables are.
-const PROFILES_AMD7: &str = "not checked: the profiles are those of ISO/IEC 15444-1:2004/Amd 7, which this edition cites; its text is in the spec texts as ITU-T T.800 (11/2015), which folds in its Amendment 7 (the IMF profiles, levels and sublevels in Tables A.51 to A.54). Checking it would take applying CodestreamProfileNotListed and CodestreamProfileConstraints, which read those tables from 2020 on, to this edition with its Table 5";
+const PROFILES_AMD7: &str = "checked on the codestreams: the profiles are those of ISO/IEC 15444-1:2004/Amd 7, read as its twin text ITU-T T.800 (2002) Amendment 7 (10/2014), whose Table A.10 rows and Tables A.49 to A.54 are those of the 2015 text; it has no Table A.48, so the restrictions of the Broadcast Contribution profiles (from Amd 3, which this edition does not cite) are not checked, and the Picture Essence Coding label of the CPL's descriptor is not held to Table 5";
 const SCHEMA_DOC: &str = "concerns the schema document itself";
 
 pub(crate) static ENTRIES: &[Entry] = &[
@@ -37,7 +36,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     // Image essence: 2014 and 2016 list what implementations support.
     na(&["5.1", "5.1", "", "", ""], Shall, "Implementations support the image characteristics of the table", READERS),
     na(&["5.2", "5.2", "", "", ""], Shall, "Implementations support the colorimetry systems of the table", READERS),
-    nc(&["", "5.3", "", "", ""], Shall, "The JPEG 2000 profile and the frame size are a combination of Table 5", PROFILES_AMD7),
+    part(&["", "5.3", "", "", ""], Shall, "The JPEG 2000 profile and the frame size are a combination of Table 5", PROFILES_AMD7, &["CodestreamProfileNotListed", "CodestreamProfileConstraints", "OperatingLevelSamplingRate", "OperatingLevelBitRate"]),
     // Image essence from 2020 on.
     c(&["", "", "5.1", "5.1", "6.1"], Shall, "Image essence consists of image frames, each a rectangular pixel array", &["FrameNotOneCodestream"]),
     c(&["", "", "5.2", "5.2", "6.2.1"], Shall, "Each image frame fits a combination of characteristics of the image characteristics table", &["Resolution", "FrameRate", "FrameLayoutInterlaced", "StereoscopicInterlaced", "ColorSystem", "ComponentDepth", "HorizontalSubsampling", "ComponentRefValues"]),
@@ -97,7 +96,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     c(&["", "", "6.2.2", "6.2.2", "7.2.2"], Shall, "Transfer Characteristic is the label of the COLOR system used", &["TransferCharacteristicUnknown", "ColorSystem"]),
     c(&["", "", "6.2.3", "6.2.3", "7.2.3"], Shall, "Coding Equations are the label of the COLOR system used", &["CodingEquationsUnknown", "ColorSystem"]),
     c(&["", "", "6.2.4", "6.2.4", "7.2.4"], Shall, "Color Primaries are the label of the COLOR system used", &["ColorPrimariesUnknown", "ColorSystem"]),
-    part(&["", "6.1.4", "", "", ""], Shall, "Picture Essence Coding reflects the JPEG 2000 profile and operating level used", PEC_AMD7, &["PictureEssenceCoding", "PictureEssenceCodingRsiz"]),
+    c(&["", "6.1.4", "", "", ""], Shall, "Picture Essence Coding reflects the JPEG 2000 profile and operating level used", &["PictureEssenceCoding", "PictureEssenceCodingRsiz"]),
     c(&["", "", "6.2.5", "6.2.5", "7.2.5"], Shall, "Picture Essence Coding reflects the JPEG 2000 profile and operating level used (or, from 2023, is the HT-J2K label)", &["PictureEssenceCoding", "PictureEssenceCodingRsiz"]),
     na(&["", "", "6.2.6", "6.2.6", "7.2.6"], Shall, "An empty Alternative Center Cuts item is ignored", READERS),
     // Mastering Display Color Volume metadata

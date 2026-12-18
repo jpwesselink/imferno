@@ -100,7 +100,9 @@ impl fmt::Display for Category {
 /// without inspecting the code string.
 ///
 /// Derived from the rule's spec ([`Spec::source`]): `XSD` rules are
-/// `XsdLayer`, `IMFERNO` rules `EngineInternal`, SMPTE specs `ProseRule`.
+/// `XsdLayer`, `IMFERNO` rules `EngineInternal`, SMPTE specs `ProseRule`;
+/// except that a rule of category [`Category::Schema`] (the named schema
+/// rules of a SMPTE spec, reported by the XSD validator) is `XsdLayer`.
 #[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum IssueSource {
@@ -467,7 +469,13 @@ impl ValidationIssue {
         Self {
             severity: entry.default_severity,
             category: rule.category.clone(),
-            source: E::SPEC.source(),
+            // The named schema rules belong to a SMPTE spec but come from
+            // the XSD validator.
+            source: if rule.category == Category::Schema {
+                IssueSource::XsdLayer
+            } else {
+                E::SPEC.source()
+            },
             rule: rule.id(),
             spec: E::SPEC,
             edition: edition.label().to_string(),

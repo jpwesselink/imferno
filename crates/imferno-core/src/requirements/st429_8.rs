@@ -55,7 +55,68 @@ pub(crate) static ENTRIES: &[Entry] = &[
 ];
 
 /// Rules that check what the edition states without a "shall".
-pub(crate) static UNCOUNTED: &[Uncounted] = &[Uncounted {
-    rule: "SizeMismatch",
-    why: "§6.4 defines Size as the size of the asset in bytes, without a shall",
-}];
+pub(crate) static UNCOUNTED: &[Uncounted] = &[
+    Uncounted {
+        rule: "SizeMismatch",
+        why: "§6.4 defines Size as the size of the asset in bytes, without a shall",
+    },
+    Uncounted {
+        rule: "PackingListTypeElementMissing",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "PackingListTypeUnexpectedElement",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "PackingListTypeValueInvalid",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "PackingListTypeUnexpectedAttribute",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "AssetListElementMissing",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "AssetListUnexpectedElement",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "AssetListUnexpectedAttribute",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "AssetTypeElementMissing",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "AssetTypeUnexpectedElement",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "AssetTypeValueInvalid",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "AssetTypeUnexpectedAttribute",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "UserTextUnexpectedElement",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "UserTextValueInvalid",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "UserTextUnexpectedAttribute",
+        why: SCHEMA_RULE,
+    },
+];
+
+/// Why the named schema rules are not counted.
+const SCHEMA_RULE: &str = "a named rule of the Clause 7 schema; Clause 7 has no shall sentence that makes the document conform to it (the shall sentences on single elements are listed as covered by the schema)";

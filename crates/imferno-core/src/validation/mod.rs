@@ -1513,7 +1513,7 @@ fn validate_core_structure(
     // XSD-overlap structural checks (ContentTitle, TotalRunningTime,
     // SegmentList, Segment-has-sequences, EditRate, IssueDate,
     // CompositionTimecode completeness and formats, LocaleList, ResourceList)
-    // are reported by the runtime XSD layer (XSD/*). They are ST 2067-3 schema
+    // are reported by the runtime XSD layer (the named schema rules). They are ST 2067-3 schema
     // constraints; their never-emitted ST 2067-2 rules were removed in C1.
     // ───────────────────────────────────────────────────────────────────────────
 
@@ -1667,7 +1667,7 @@ fn xsd_error_offsets(cpl: &CompositionPlaylist, issues: &[ValidationIssue]) -> V
     let mut offsets: Vec<usize> = issues
         .iter()
         .filter(|i| {
-            i.code.starts_with("XSD:")
+            i.source == crate::diagnostics::IssueSource::XsdLayer
                 && matches!(
                     i.severity,
                     crate::Severity::Error | crate::Severity::Critical

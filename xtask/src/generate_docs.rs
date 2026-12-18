@@ -132,7 +132,7 @@ pub(crate) fn codes_json() -> String {
         .map(|(spec, rules)| {
             serde_json::json!({
                 "title": spec.title(),
-                "rows": spec_rows(rules),
+                "rows": spec_rows(&rules),
             })
         })
         .collect();

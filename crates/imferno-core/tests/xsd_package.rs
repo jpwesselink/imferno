@@ -6,7 +6,7 @@
 use std::collections::HashMap;
 use std::path::PathBuf;
 
-use imferno_core::diagnostics::ValidationIssue;
+use imferno_core::diagnostics::{IssueSource, ValidationIssue};
 use imferno_core::package::{read_dir, Imferno};
 
 #[path = "../src/test_timing.rs"]
@@ -52,7 +52,7 @@ fn issues(files: HashMap<String, String>) -> Vec<ValidationIssue> {
 fn xsd(issues: &[ValidationIssue]) -> Vec<&ValidationIssue> {
     issues
         .iter()
-        .filter(|i| i.code.starts_with("XSD:"))
+        .filter(|i| i.source == IssueSource::XsdLayer)
         .collect()
 }
 
@@ -72,14 +72,16 @@ fn pkl_schema_violations_are_reported() {
     let all = issues(files);
     let found = xsd(&all);
     assert!(
-        found
-            .iter()
-            .any(|i| i.code.starts_with("XSD:PKL-2016:K/") && i.full_text().contains("Issuer")),
+        found.iter().any(
+            |i| i.code == "ST2067-2:2016:K/PackingListTypeElementMissing"
+                && i.full_text().contains("Issuer")
+        ),
         "missing Issuer: {found:#?}"
     );
     assert!(
         found.iter().any(
-            |i| i.code == "XSD:PKL-2016:K/UnexpectedElement" && i.full_text().contains("Bogus")
+            |i| i.code == "ST2067-2:2016:K/PackingListTypeUnexpectedElement"
+                && i.full_text().contains("Bogus")
         ),
         "unknown <Bogus/>: {found:#?}"
     );
@@ -105,7 +107,7 @@ fn scm_schema_violations_are_reported() {
     assert!(
         !xsd(&clean)
             .iter()
-            .any(|i| i.code.starts_with("XSD:SCM-2018:6.2/")),
+            .any(|i| i.code.starts_with("ST2067-9:2018:6.2/")),
         "{:#?}",
         xsd(&clean)
     );
@@ -117,10 +119,10 @@ fn scm_schema_violations_are_reported() {
     let all = issues(files);
     let found = xsd(&all);
     assert!(
-        found
-            .iter()
-            .any(|i| i.code == "XSD:SCM-2018:6.2/UnexpectedElement"
-                && i.full_text().contains("Bogus")),
+        found.iter().any(
+            |i| i.code == "ST2067-9:2018:6.2/SidecarAssetTypeUnexpectedElement"
+                && i.full_text().contains("Bogus")
+        ),
         "{found:#?}"
     );
 }
@@ -170,7 +172,7 @@ fn opl_with_empty_macro_list_is_an_xsd_error() {
     let found = xsd(&all);
     assert_eq!(found.len(), 1, "{found:#?}");
     assert!(
-        found[0].code == "XSD:OPL-2014:4.2/ElementMissing"
+        found[0].code == "ST2067-100:2014:4.2/MacroListElementMissing"
             && found[0].full_text().contains("Macro"),
         "{found:#?}"
     );
@@ -234,12 +236,14 @@ fn asset_map_schema_violations_are_reported() {
     assert!(
         found
             .iter()
-            .any(|i| i.code.starts_with("XSD:AM-2014:11/") && i.full_text().contains("Creator")),
+            .any(|i| i.code == "ST429-9:2014:11/AssetMapTypeElementMissing"
+                && i.full_text().contains("Creator")),
         "missing Creator: {found:#?}"
     );
     assert!(
         found.iter().any(
-            |i| i.code == "XSD:AM-2014:11/UnexpectedElement" && i.full_text().contains("Bogus")
+            |i| i.code == "ST429-9:2014:11/AssetMapTypeUnexpectedElement"
+                && i.full_text().contains("Bogus")
         ),
         "{found:#?}"
     );
@@ -265,7 +269,8 @@ fn volume_index_schema_violations_are_reported() {
     assert!(
         found
             .iter()
-            .any(|i| i.code == "XSD:AM-2014:11/TypeInvalid" && i.full_text().contains("'0'")),
+            .any(|i| i.code == "ST429-9:2014:11/VolumeIndexTypeValueInvalid"
+                && i.full_text().contains("'0'")),
         "Index is xs:positiveInteger: {found:#?}"
     );
 }
@@ -285,7 +290,7 @@ fn pkl_2016_asset_without_hash_algorithm_is_element_missing() {
     assert!(
         found
             .iter()
-            .any(|i| i.code == "XSD:PKL-2016:K/ElementMissing"
+            .any(|i| i.code == "ST2067-2:2016:K/AssetTypeElementMissing"
                 && i.full_text().contains("HashAlgorithm")),
         "{found:#?}"
     );
@@ -331,7 +336,7 @@ fn misplaced_ds_signature_in_an_scm_is_reported_once() {
     let all = issues(files);
     let found: Vec<_> = xsd(&all)
         .into_iter()
-        .filter(|i| i.code.starts_with("XSD:SCM-2018:6.2/"))
+        .filter(|i| i.code.starts_with("ST2067-9:2018:6.2/"))
         .collect();
     assert!(
         found.iter().all(|i| !i.full_text().contains("allows only")),

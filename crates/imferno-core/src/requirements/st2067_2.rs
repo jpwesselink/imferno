@@ -16,7 +16,28 @@ const ANY_NUMBER: &str = "allows any number, including none; nothing to check";
 
 pub(crate) static ENTRIES: &[Entry] = &[
     // 4 Overall
-    x(&["4.1", "4.1", "4.1"], Shall, "XML elements of this standard conform to its schema"),
+    // The named schema rules of the Core Constraints schema
+    // (catalogue/xsd_named.rs); CDPSequence is not in the 2013 schema.
+    x(&["4.1", "", ""], Shall, "XML elements of this standard conform to its schema").checked_by(&[
+        "StereoImageTrackFileResourceTypeElementMissing",
+        "StereoImageTrackFileResourceTypeUnexpectedElement",
+        "StereoImageTrackFileResourceTypeValueInvalid",
+        "StereoImageTrackFileResourceTypeUnexpectedAttribute",
+        "TimedTextResourceIDValueInvalid",
+        "ApplicationIdentificationValueInvalid",
+    ]),
+    x(&["", "4.1", "4.1"], Shall, "XML elements of this standard conform to its schema").checked_by(&[
+        "StereoImageTrackFileResourceTypeElementMissing",
+        "StereoImageTrackFileResourceTypeUnexpectedElement",
+        "StereoImageTrackFileResourceTypeValueInvalid",
+        "StereoImageTrackFileResourceTypeUnexpectedAttribute",
+        "TimedTextResourceIDValueInvalid",
+        "ApplicationIdentificationValueInvalid",
+        "CDPSequenceElementMissing",
+        "CDPSequenceUnexpectedElement",
+        "CDPSequenceValueInvalid",
+        "CDPSequenceUnexpectedAttribute",
+    ]),
     na(&["4.1", "4.1", "4.1"], Shall, "The prose takes precedence over the schema", DEF),
     na(&["4.1", "4.1", "4.1"], Shall, "The schema root element is as Table 1 gives it", "concerns the schema document itself"),
     nm_part(&["4.2", "4.2", "4.2"], Shall, "UUIDs are generated as RFC 4122 specifies", "the variant and version fields of the Ids are checked (Asset Map, Packing List and CPL Ids, asset Ids, a Packing List's GroupId in 2016 and 2020, EssenceDescriptor Ids, Segment, Sequence, Track and Resource Ids, TrackFileIds, KeyIds, the TimedTextResourceID of a timed text document and the descriptor's ResourceID it equals, the MCALinkIDs of the audio labels), and the name-based Ids of timed text images and fonts against their names (5.4.5, 5.4.6); how a time-based or random UUID was made (its clock, node or random source) leaves nothing in the files that software can check", &["UuidNotRfc4122"]),
@@ -220,9 +241,32 @@ pub(crate) static ENTRIES: &[Entry] = &[
     // The annex replaces the namespace name (ST 429-8 §4.1) and the SHA-1
     // Hash (§6.3: the algorithm is the one HashAlgorithm names); the rows
     // of the annex below cover each, and the Asset schema.
-    inc(&["", "K", "J"], Shall, "The IMF Packing List is an ST 429-8 Packing List with this annex's changes", Spec::St429_8, &["", "2007", "2007"], &["4.1", "6.3"]).checked_by(&["SizeMismatch", "ChecksumMismatch"]),
+    // The named rules of the Packing List schema (catalogue/xsd_named.rs)
+    // are reported as the 2016 edition's: the 2020 edition reuses the 2016
+    // namespace and schema, so a Packing List does not tell them apart.
+    inc(&["", "K", ""], Shall, "The IMF Packing List is an ST 429-8 Packing List with this annex's changes", Spec::St429_8, &["", "2007", ""], &["4.1", "6.3"]).checked_by(&[
+        "SizeMismatch",
+        "ChecksumMismatch",
+        "PackingListTypeElementMissing",
+        "PackingListTypeUnexpectedElement",
+        "PackingListTypeValueInvalid",
+        "PackingListTypeUnexpectedAttribute",
+        "AssetListElementMissing",
+        "AssetListUnexpectedElement",
+        "AssetListUnexpectedAttribute",
+        "UserTextUnexpectedElement",
+        "UserTextValueInvalid",
+        "UserTextUnexpectedAttribute",
+    ]),
+    inc(&["", "", "J"], Shall, "The IMF Packing List is an ST 429-8 Packing List with this annex's changes", Spec::St429_8, &["", "", "2007"], &["4.1", "6.3"]).checked_by(&["SizeMismatch", "ChecksumMismatch"]),
     c(&["", "K", "J"], Shall, "The Packing List namespace is the ST 2067-2 2016 PKL namespace", &["PklUnknownNamespace"]),
-    x(&["", "K", "J"], Shall, "The Asset element follows the schema of the annex table"),
+    x(&["", "K", ""], Shall, "The Asset element follows the schema of the annex table").checked_by(&[
+        "AssetTypeElementMissing",
+        "AssetTypeUnexpectedElement",
+        "AssetTypeValueInvalid",
+        "AssetTypeUnexpectedAttribute",
+    ]),
+    x(&["", "", "J"], Shall, "The Asset element follows the schema of the annex table"),
     c(&["", "K", "J"], Shall, "HashAlgorithm names the algorithm of the Hash value", &["ChecksumMismatch"]),
     na(&["", "K", "J"], Shall, "Implementations support the hash algorithms of the annex table", READERS),
     // IMF HTTP Map Profile (2016 Annex L; 2020 Annex K)

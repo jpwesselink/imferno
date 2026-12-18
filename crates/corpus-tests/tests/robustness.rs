@@ -113,10 +113,10 @@ const EXPECTED: &[(&str, &[&str])] = &[
     ("cpl-deep-1m", &["ValidationAborted"]),
     ("cpl-32k-duplicate-resources", &["UniqueResourceId"]),
     ("assetmap-deep-10k", &["ValidationAborted"]),
-    ("cpl-huge-text", &["SchemaConstraintFailed"]),
+    ("cpl-huge-text", &["UserTextTypeUnexpectedAttribute"]),
     (
         "cpl-huge-text-128m",
-        &["SchemaConstraintFailed", "ValidationAborted"],
+        &["UserTextTypeUnexpectedAttribute", "ValidationAborted"],
     ),
     ("path-dotdot", &["PathTraversal"]),
     ("path-dotdot-deep", &["PathTraversal"]),

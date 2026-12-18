@@ -217,7 +217,7 @@ pub(super) fn split_unknown_xsi_types(
 }
 
 /// Every element of `doc` (parsed from `src`) by its line and column.
-fn element_positions(doc: &Document, src: &str) -> HashMap<(usize, usize), NodeId> {
+pub(super) fn element_positions(doc: &Document, src: &str) -> HashMap<(usize, usize), NodeId> {
     let lines = LineIndex::new(src);
     let Some(root) = doc.document_element() else {
         return HashMap::new();
@@ -299,6 +299,8 @@ pub(super) struct Foreign {
     /// ST 2067-2 sequences are `cpl:SequenceType`): validate its islands
     /// against the primary schema with these declarations merged in.
     pub merge: bool,
+    /// Owner of the types `xsd` declares (for the named schema rules).
+    pub source: Option<crate::catalogue::xsd_named::XsdSource>,
 }
 
 /// A compiled island validator and the global elements its schema declares.
@@ -330,6 +332,7 @@ pub(super) fn validate_islands(
     };
     let lines = LineIndex::new(src);
     let known = known_namespaces(prepared, foreign);
+    let instance = super::named::Instance::new(doc, src);
 
     let mut compiled: Vec<(&str, Result<IslandSchema, String>)> = Vec::new();
     let mut issues = Vec::new();
@@ -466,7 +469,21 @@ pub(super) fn validate_islands(
                     err.column = Some(column);
                 }
             }
-            let mut issue = super::translate(err, cpl_id, schema);
+            // The types of an island belong to its own schema, or to the
+            // primary one (the ST 2067-2 sequences are `cpl:SequenceType`);
+            // xmldsig islands keep the generic rules.
+            let sources: Vec<_> = foreign
+                .iter()
+                .find(|f| f.ns == island_ns)
+                .and_then(|f| f.source)
+                .into_iter()
+                .chain(
+                    (island_ns != XMLDSIG_NS)
+                        .then(|| super::named::source_of(schema))
+                        .flatten(),
+                )
+                .collect();
+            let mut issue = super::translate_in(err, cpl_id, schema, &sources, Some(&instance));
             if let Some(element) = rename {
                 issue.message = format!(
                     "{} (in <{local}>, declared as ds:{element}Type)",

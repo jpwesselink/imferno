@@ -15,6 +15,7 @@ mod standards;
 mod test_scan;
 mod testing;
 mod traceability;
+mod xsd_rules;
 
 fn main() {
     let mut args = std::env::args().skip(1);
@@ -26,6 +27,7 @@ fn main() {
         Some("generate-codes-ts") => generate_codes_ts::run(),
         Some("generate-types-ts") => generate_types_ts::run(),
         Some("generate-label-symbols") => generate_label_symbols::run(),
+        Some("generate-xsd-rules") => xsd_rules::run(),
         Some("untested") => {
             let scan = test_scan::scan();
             let known = traceability::known_untested();
@@ -74,6 +76,9 @@ fn usage() {
     );
     eprintln!(
         "  generate-label-symbols  generate the symbol to UL table of the Labels register (crates/imferno-core/src/mxf/label_symbols.rs)"
+    );
+    eprintln!(
+        "  generate-xsd-rules      generate the named schema rules from the vendored XSDs (crates/imferno-core/src/catalogue/xsd_named.rs)"
     );
     eprintln!("  untested           list the rules no test asserts on, and unknown rules in tests");
     eprintln!("  rule-status        per rule: requirement, interpretation, severity, tests, sample package or the reason it has none ([<spec>] [--json])");

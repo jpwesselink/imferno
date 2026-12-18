@@ -13,6 +13,7 @@ regex = { workspace = true }
 serde = { workspace = true }
 toml = "1"
 sha2 = { workspace = true }
+uppsala = "0.12"
 
 [dev-dependencies]
 tempfile = { workspace = true }

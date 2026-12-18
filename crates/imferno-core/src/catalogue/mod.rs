@@ -36,6 +36,8 @@ pub mod st429_9;
 pub mod st430_2;
 pub mod st436_1;
 pub mod xsd;
+#[rustfmt::skip]
+pub mod xsd_named;
 
 use crate::diagnostics::rule::{AnyRule, Edition, RuleInfo, Spec};
 
@@ -88,8 +90,26 @@ impl Edition for crate::validation::App2EEdition {
     }
 }
 
-/// The rule tables of every spec, in catalogue order.
-pub fn tables() -> [(Spec, &'static [&'static dyn AnyRule]); 29] {
+/// The rule tables of every spec, in catalogue order: the hand-written
+/// rules of a spec, then its named schema rules ([`xsd_named`]).
+pub fn tables() -> Vec<(Spec, Vec<&'static dyn AnyRule>)> {
+    let generated = xsd_named::tables();
+    hand_written()
+        .into_iter()
+        .map(|(spec, rules)| {
+            let mut all = rules.to_vec();
+            for (s, named) in &generated {
+                if *s == spec {
+                    all.extend_from_slice(named);
+                }
+            }
+            (spec, all)
+        })
+        .collect()
+}
+
+/// The hand-written rule tables of every spec, in catalogue order.
+fn hand_written() -> [(Spec, &'static [&'static dyn AnyRule]); 29] {
     [
         (Spec::St377_1, st377_1::ALL),
         (Spec::St377_4, st377_4::ALL),
@@ -125,9 +145,7 @@ pub fn tables() -> [(Spec, &'static [&'static dyn AnyRule]); 29] {
 
 /// Every rule of every spec.
 pub fn all() -> impl Iterator<Item = &'static dyn AnyRule> {
-    tables()
-        .into_iter()
-        .flat_map(|(_, rules)| rules.iter().copied())
+    tables().into_iter().flat_map(|(_, rules)| rules)
 }
 
 /// Serializable description of every rule (`listRules()`).

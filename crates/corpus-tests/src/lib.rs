@@ -93,3 +93,55 @@ pub fn fully_validated_without(report: &imferno_core::ValidationReport, names: &
     );
     recomputed.is_fully_validated
 }
+
+/// The findings of `issues` that are a generic schema rule (`XSD/*`) where
+/// a named rule of the schema's standard was expected: a schema error of a
+/// vendored schema outside its xmldsig parts. Each type of a vendored
+/// schema has a rule per kind of error (`ST2067-3/SegmentListElementMissing`);
+/// the generic rules stay for the xmldsig parts, a caller's own schema, a
+/// namespace without a schema and validation that could not run.
+pub fn generic_schema_findings<'a>(
+    issues: impl IntoIterator<Item = &'a imferno_core::ValidationIssue>,
+) -> Vec<&'a imferno_core::ValidationIssue> {
+    const GENERIC: &[&str] = &[
+        "XSD/ElementMissing",
+        "XSD/UnexpectedElement",
+        "XSD/PatternInvalid",
+        "XSD/TypeInvalid",
+        "XSD/SchemaConstraintFailed",
+    ];
+    // Elements of the xmldsig schema (W3C XML Signature) that an error
+    // in a Signer or Signature names.
+    const XMLDSIG: &[&str] = &[
+        "Signature",
+        "SignedInfo",
+        "SignatureValue",
+        "KeyInfo",
+        "KeyName",
+        "X509Data",
+        "X509IssuerSerial",
+        "X509IssuerName",
+        "X509SerialNumber",
+        "X509Certificate",
+        "Reference",
+        "DigestMethod",
+        "DigestValue",
+        "Transforms",
+        "Transform",
+        "CanonicalizationMethod",
+        "SignatureMethod",
+        "Object",
+    ];
+    issues
+        .into_iter()
+        .filter(|i| GENERIC.contains(&i.rule.0.as_str()) && i.edition != "custom")
+        .filter(|i| {
+            !i.message.contains("declared as ds:")
+                && !i
+                    .location
+                    .path
+                    .as_deref()
+                    .is_some_and(|p| XMLDSIG.contains(&p))
+        })
+        .collect()
+}

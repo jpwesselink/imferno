@@ -1167,9 +1167,10 @@ fn sequence_type_violation_reported_by_the_xsd_pass_is_not_reported_twice() {
         std::slice::from_ref(&res),
     ));
     assert!(
-        known
-            .iter()
-            .any(|i| i.code.starts_with("XSD:") && i.full_text().contains("IntrinsicDuration")),
+        known.iter().any(
+            |i| i.rule.0 == "ST2067-3/TrackFileResourceTypeElementMissing"
+                && i.full_text().contains("IntrinsicDuration")
+        ),
         "{known:#?}"
     );
     assert!(not_sequence_type(&known).is_empty(), "{known:#?}");
@@ -1271,9 +1272,10 @@ fn xsd_error_columns_are_bytes_on_multibyte_lines() {
             );
         let issues = validate(&xml);
         assert!(
-            issues
-                .iter()
-                .any(|i| i.code.starts_with("XSD:") && i.full_text().contains("IntrinsicDuration")),
+            issues.iter().any(
+                |i| i.rule.0 == "ST2067-3/TrackFileResourceTypeElementMissing"
+                    && i.full_text().contains("IntrinsicDuration")
+            ),
             "{n}: {issues:#?}"
         );
         let found = not_sequence_type(&issues);

@@ -137,7 +137,7 @@ thing and must give exactly the findings expected.
 **One fault, one rule.** 885 rule cases each start from the
 `app2e2020-base` preset and change exactly one thing. Each must raise exactly its
 rule, with its severity, and nothing else. 788 of the 1151
-checks have such a sample package (865 of the 2430 rule codes,
+checks have such a sample package (865 of the 2450 rule codes,
 counting each edition of a check separately). More are added with every
 release: first the checks on CPL, Packing List and Asset Map XML, then the
 MXF header metadata items, then the package kinds the builder cannot make yet.
@@ -157,12 +157,12 @@ The Rules section of each standard's page links the package, for example
 | [SMPTE ST 436-1 — VI Lines and Ancillary Data in MXF](/imferno/pr-330/reference/requirements/st436-1#rules) | 3 | 3 |
 | [SMPTE ST 2052-1 — Timed Text Format (SMPTE-TT)](/imferno/pr-330/reference/requirements/st2052-1#rules) | 16 | 16 |
 | [SMPTE ST 2065-5 — ACES in the MXF Generic Container](/imferno/pr-330/reference/requirements/st2065-5#rules) | 2 | 2 |
-| [SMPTE ST 2067-2 — Core Constraints](/imferno/pr-330/reference/requirements/st2067-2#rules) | 453 | 132 |
+| [SMPTE ST 2067-2 — Core Constraints](/imferno/pr-330/reference/requirements/st2067-2#rules) | 467 | 132 |
 | [SMPTE ST 2067-3 — Composition Playlist](/imferno/pr-330/reference/requirements/st2067-3#rules) | 402 | 42 |
 | [SMPTE ST 2067-5 — Essence Component](/imferno/pr-330/reference/requirements/st2067-5#rules) | 94 | 50 |
 | [SMPTE ST 2067-9 — Sidecar Composition Map](/imferno/pr-330/reference/requirements/st2067-9#rules) | 34 | 11 |
 | [SMPTE ST 2067-20 — Application #2](/imferno/pr-330/reference/requirements/st2067-20#rules) | 127 | 63 |
-| [SMPTE ST 2067-21 — Application #2E](/imferno/pr-330/reference/requirements/st2067-21#rules) | 319 | 91 |
+| [SMPTE ST 2067-21 — Application #2E](/imferno/pr-330/reference/requirements/st2067-21#rules) | 325 | 91 |
 | [SMPTE ST 2067-50 — Application #5 ACES](/imferno/pr-330/reference/requirements/st2067-50#rules) | 31 | 27 |
 | [SMPTE ST 2067-201 — IAB Level 0 Plug-in](/imferno/pr-330/reference/requirements/st2067-201#rules) | 166 | 71 |
 | [SMPTE ST 2067-202 — ISXD Plug-in](/imferno/pr-330/reference/requirements/st2067-202#rules) | 15 | 12 |
@@ -271,7 +271,7 @@ seed once the crash is fixed, so every such pull request checks it again.
 Rules are edition-exact. Each rule lists, per edition of its standard, the
 clause it comes from, or that the edition does not contain it. A finding's
 code names the edition that was applied, for example
-`ST2067-3:2016:7.2/SegmentDuration`. There are 2430 rule codes, one per
+`ST2067-3:2016:7.2/SegmentDuration`. There are 2450 rule codes, one per
 rule and edition; 1947 of them have been checked against that edition's
 text (marked `✓` in the Rules sections).
 

@@ -1019,19 +1019,33 @@ severity is the default of that edition.
 | [`ST2067-2:2016:4.1/CDPSequenceUnexpectedAttribute`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2016:4.1/CDPSequenceUnexpectedAttribute) | error |  |
 | [`ST2067-2:2020:4.1/CDPSequenceUnexpectedAttribute`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2020:4.1/CDPSequenceUnexpectedAttribute) | error |  |
 | [`ST2067-2:2016:K/PackingListTypeElementMissing`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2016:K/PackingListTypeElementMissing) | error |  |
+| [`ST2067-2:2020:J/PackingListTypeElementMissing`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2020:J/PackingListTypeElementMissing) | error |  |
 | [`ST2067-2:2016:K/PackingListTypeUnexpectedElement`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2016:K/PackingListTypeUnexpectedElement) | error |  |
+| [`ST2067-2:2020:J/PackingListTypeUnexpectedElement`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2020:J/PackingListTypeUnexpectedElement) | error |  |
 | [`ST2067-2:2016:K/PackingListTypeValueInvalid`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2016:K/PackingListTypeValueInvalid) | error |  |
+| [`ST2067-2:2020:J/PackingListTypeValueInvalid`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2020:J/PackingListTypeValueInvalid) | error |  |
 | [`ST2067-2:2016:K/PackingListTypeUnexpectedAttribute`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2016:K/PackingListTypeUnexpectedAttribute) | error |  |
+| [`ST2067-2:2020:J/PackingListTypeUnexpectedAttribute`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2020:J/PackingListTypeUnexpectedAttribute) | error |  |
 | [`ST2067-2:2016:K/AssetListElementMissing`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2016:K/AssetListElementMissing) | error |  |
+| [`ST2067-2:2020:J/AssetListElementMissing`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2020:J/AssetListElementMissing) | error |  |
 | [`ST2067-2:2016:K/AssetListUnexpectedElement`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2016:K/AssetListUnexpectedElement) | error |  |
+| [`ST2067-2:2020:J/AssetListUnexpectedElement`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2020:J/AssetListUnexpectedElement) | error |  |
 | [`ST2067-2:2016:K/AssetListUnexpectedAttribute`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2016:K/AssetListUnexpectedAttribute) | error |  |
+| [`ST2067-2:2020:J/AssetListUnexpectedAttribute`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2020:J/AssetListUnexpectedAttribute) | error |  |
 | [`ST2067-2:2016:K/AssetTypeElementMissing`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2016:K/AssetTypeElementMissing) | error |  |
+| [`ST2067-2:2020:J/AssetTypeElementMissing`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2020:J/AssetTypeElementMissing) | error |  |
 | [`ST2067-2:2016:K/AssetTypeUnexpectedElement`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2016:K/AssetTypeUnexpectedElement) | error |  |
+| [`ST2067-2:2020:J/AssetTypeUnexpectedElement`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2020:J/AssetTypeUnexpectedElement) | error |  |
 | [`ST2067-2:2016:K/AssetTypeValueInvalid`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2016:K/AssetTypeValueInvalid) | error |  |
+| [`ST2067-2:2020:J/AssetTypeValueInvalid`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2020:J/AssetTypeValueInvalid) | error |  |
 | [`ST2067-2:2016:K/AssetTypeUnexpectedAttribute`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2016:K/AssetTypeUnexpectedAttribute) | error |  |
+| [`ST2067-2:2020:J/AssetTypeUnexpectedAttribute`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2020:J/AssetTypeUnexpectedAttribute) | error |  |
 | [`ST2067-2:2016:K/UserTextUnexpectedElement`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2016:K/UserTextUnexpectedElement) | error |  |
+| [`ST2067-2:2020:J/UserTextUnexpectedElement`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2020:J/UserTextUnexpectedElement) | error |  |
 | [`ST2067-2:2016:K/UserTextValueInvalid`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2016:K/UserTextValueInvalid) | error |  |
+| [`ST2067-2:2020:J/UserTextValueInvalid`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2020:J/UserTextValueInvalid) | error |  |
 | [`ST2067-2:2016:K/UserTextUnexpectedAttribute`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2016:K/UserTextUnexpectedAttribute) | error |  |
+| [`ST2067-2:2020:J/UserTextUnexpectedAttribute`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2020:J/UserTextUnexpectedAttribute) | error |  |
 
 
 
@@ -2042,7 +2056,13 @@ severity is the default of that edition.
 | [`ST2067-21:2023:B.2/MasteringDisplayPrimariesOrder`](/imferno/pr-330/reference/requirements/st2067-21#ST2067-21:2023:B.2/MasteringDisplayPrimariesOrder) | warning |  |
 | [`ST2067-21:2026:B.2/MasteringDisplayPrimariesOrder`](/imferno/pr-330/reference/requirements/st2067-21#ST2067-21:2026:B.2/MasteringDisplayPrimariesOrder) | warning |  |
 | [`ST2067-21:2016:4.3/MaxCLLValueInvalid`](/imferno/pr-330/reference/requirements/st2067-21#ST2067-21:2016:4.3/MaxCLLValueInvalid) | error |  |
+| [`ST2067-21:2020:4.4/MaxCLLValueInvalid`](/imferno/pr-330/reference/requirements/st2067-21#ST2067-21:2020:4.4/MaxCLLValueInvalid) | error |  |
+| [`ST2067-21:2023:4.4/MaxCLLValueInvalid`](/imferno/pr-330/reference/requirements/st2067-21#ST2067-21:2023:4.4/MaxCLLValueInvalid) | error |  |
+| [`ST2067-21:2026:5.4/MaxCLLValueInvalid`](/imferno/pr-330/reference/requirements/st2067-21#ST2067-21:2026:5.4/MaxCLLValueInvalid) | error |  |
 | [`ST2067-21:2016:4.3/MaxFALLValueInvalid`](/imferno/pr-330/reference/requirements/st2067-21#ST2067-21:2016:4.3/MaxFALLValueInvalid) | error |  |
+| [`ST2067-21:2020:4.4/MaxFALLValueInvalid`](/imferno/pr-330/reference/requirements/st2067-21#ST2067-21:2020:4.4/MaxFALLValueInvalid) | error |  |
+| [`ST2067-21:2023:4.4/MaxFALLValueInvalid`](/imferno/pr-330/reference/requirements/st2067-21#ST2067-21:2023:4.4/MaxFALLValueInvalid) | error |  |
+| [`ST2067-21:2026:5.4/MaxFALLValueInvalid`](/imferno/pr-330/reference/requirements/st2067-21#ST2067-21:2026:5.4/MaxFALLValueInvalid) | error |  |
 
 
 

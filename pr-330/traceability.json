@@ -7,7 +7,7 @@
     "rulesNegativeOnly": 0,
     "rulesWithTests": 1102,
     "rulesWithoutTests": 49,
-    "testFunctions": 2372
+    "testFunctions": 2374
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -5615,7 +5615,7 @@
         "crates/imferno-core/src/package/mod.rs:test_file_validation_error_to_issue_hash_mismatch",
         "crates/imferno-core/src/package/mod.rs:test_file_validation_error_to_issue_size_mismatch",
         "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires",
-        "crates/imferno-core/tests/xsd_package.rs:pkl_schema_violations_are_reported"
+        "crates/imferno-core/tests/xsd_package.rs:pkl_schema_findings_follow_the_package_edition"
       ]
     },
     {
@@ -5655,8 +5655,7 @@
       "summary": "The Asset element follows the schema of the annex table",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires",
-        "crates/imferno-core/tests/xsd_package.rs:pkl_2016_asset_without_hash_algorithm_is_element_missing"
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
       ]
     },
     {
@@ -8899,7 +8898,17 @@
       "reason": "derived from the clauses or the standard it names: those of their requirements that are not checked cannot be checked by software",
       "rules": [
         "ST2067-2:2020:J/SizeMismatch",
-        "ST2067-2:2020:J/ChecksumMismatch"
+        "ST2067-2:2020:J/ChecksumMismatch",
+        "ST2067-2:2020:J/PackingListTypeElementMissing",
+        "ST2067-2:2020:J/PackingListTypeUnexpectedElement",
+        "ST2067-2:2020:J/PackingListTypeValueInvalid",
+        "ST2067-2:2020:J/PackingListTypeUnexpectedAttribute",
+        "ST2067-2:2020:J/AssetListElementMissing",
+        "ST2067-2:2020:J/AssetListUnexpectedElement",
+        "ST2067-2:2020:J/AssetListUnexpectedAttribute",
+        "ST2067-2:2020:J/UserTextUnexpectedElement",
+        "ST2067-2:2020:J/UserTextValueInvalid",
+        "ST2067-2:2020:J/UserTextUnexpectedAttribute"
       ],
       "spec": "ST 2067-2",
       "status": "Not machine-checkable",
@@ -8910,7 +8919,10 @@
         "crates/imferno-core/src/diagnostics/mod.rs:aggregate_collapses_repeat_codes_within_a_bucket",
         "crates/imferno-core/src/diagnostics/rules.rs:level3_name_in_any_spec",
         "crates/imferno-core/src/package/mod.rs:test_file_validation_error_to_issue_hash_mismatch",
-        "crates/imferno-core/src/package/mod.rs:test_file_validation_error_to_issue_size_mismatch"
+        "crates/imferno-core/src/package/mod.rs:test_file_validation_error_to_issue_size_mismatch",
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires",
+        "crates/imferno-core/tests/xsd_package.rs:pkl_schema_findings_follow_the_package_edition",
+        "crates/imferno-core/tests/xsd_package.rs:pkl_schema_violations_are_reported"
       ]
     },
     {
@@ -8936,13 +8948,23 @@
       "clause": "J",
       "document": "https://pub.smpte.org/doc/st2067-2/20200407-pub/",
       "edition": "2020",
+      "editionExplicit": false,
       "n": 3,
-      "rules": [],
+      "rules": [
+        "ST2067-2:2020:J/AssetTypeElementMissing",
+        "ST2067-2:2020:J/AssetTypeUnexpectedElement",
+        "ST2067-2:2020:J/AssetTypeValueInvalid",
+        "ST2067-2:2020:J/AssetTypeUnexpectedAttribute"
+      ],
       "spec": "ST 2067-2",
       "status": "Covered (schema)",
       "strength": "shall",
       "summary": "The Asset element follows the schema of the annex table",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires",
+        "crates/imferno-core/tests/xsd_package.rs:pkl_asset_without_hash_algorithm_is_element_missing"
+      ]
     },
     {
       "clause": "J",
@@ -22490,7 +22512,8 @@
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires",
-        "crates/imferno-core/tests/xsd_runtime.rs:max_cll_above_unsigned_short_fails_the_app2e_schema"
+        "crates/imferno-core/tests/xsd_runtime.rs:max_cll_above_unsigned_short_fails_the_app2e_schema",
+        "crates/imferno-core/tests/xsd_runtime.rs:max_cll_schema_finding_follows_the_app2e_edition"
       ]
     },
     {
@@ -23046,13 +23069,21 @@
       "clause": "4.4",
       "document": "https://pub.smpte.org/doc/st2067-21/20200407-pub/",
       "edition": "2020",
+      "editionExplicit": false,
       "n": 1,
-      "rules": [],
+      "rules": [
+        "ST2067-21:2020:4.4/MaxCLLValueInvalid",
+        "ST2067-21:2020:4.4/MaxFALLValueInvalid"
+      ],
       "spec": "ST 2067-21",
       "status": "Covered (schema)",
       "strength": "shall",
       "summary": "XML elements of this standard conform to its schema",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires",
+        "crates/imferno-core/tests/xsd_runtime.rs:max_cll_schema_finding_follows_the_app2e_edition"
+      ]
     },
     {
       "clause": "4.4",
@@ -24815,13 +24846,21 @@
       "clause": "4.4",
       "document": "https://pub.smpte.org/doc/st2067-21/20221124-pub/",
       "edition": "2023",
+      "editionExplicit": false,
       "n": 1,
-      "rules": [],
+      "rules": [
+        "ST2067-21:2023:4.4/MaxCLLValueInvalid",
+        "ST2067-21:2023:4.4/MaxFALLValueInvalid"
+      ],
       "spec": "ST 2067-21",
       "status": "Covered (schema)",
       "strength": "shall",
       "summary": "XML elements of this standard conform to its schema",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires",
+        "crates/imferno-core/tests/xsd_runtime.rs:max_cll_schema_finding_follows_the_app2e_edition"
+      ]
     },
     {
       "clause": "4.4",
@@ -27099,13 +27138,21 @@
       "clause": "5.4",
       "document": "https://pub.smpte.org/doc/st2067-21/20260723-pub/",
       "edition": "2026",
+      "editionExplicit": false,
       "n": 1,
-      "rules": [],
+      "rules": [
+        "ST2067-21:2026:5.4/MaxCLLValueInvalid",
+        "ST2067-21:2026:5.4/MaxFALLValueInvalid"
+      ],
       "spec": "ST 2067-21",
       "status": "Covered (schema)",
       "strength": "shall",
       "summary": "XML elements of this standard conform to its schema",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires",
+        "crates/imferno-core/tests/xsd_runtime.rs:max_cll_schema_finding_follows_the_app2e_edition"
+      ]
     },
     {
       "clause": "5.4",
@@ -105869,6 +105916,7 @@
       "negativeTests": [],
       "tests": [
         "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires",
+        "crates/imferno-core/tests/xsd_package.rs:pkl_schema_findings_follow_the_package_edition",
         "crates/imferno-core/tests/xsd_package.rs:pkl_schema_violations_are_reported"
       ]
     },
@@ -105920,7 +105968,7 @@
       "negativeTests": [],
       "tests": [
         "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires",
-        "crates/imferno-core/tests/xsd_package.rs:pkl_2016_asset_without_hash_algorithm_is_element_missing"
+        "crates/imferno-core/tests/xsd_package.rs:pkl_asset_without_hash_algorithm_is_element_missing"
       ]
     },
     {
@@ -109040,7 +109088,8 @@
       "negativeTests": [],
       "tests": [
         "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires",
-        "crates/imferno-core/tests/xsd_runtime.rs:max_cll_above_unsigned_short_fails_the_app2e_schema"
+        "crates/imferno-core/tests/xsd_runtime.rs:max_cll_above_unsigned_short_fails_the_app2e_schema",
+        "crates/imferno-core/tests/xsd_runtime.rs:max_cll_schema_finding_follows_the_app2e_edition"
       ]
     },
     {

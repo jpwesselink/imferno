@@ -1457,7 +1457,7 @@ thing and must give exactly the findings expected.
 **One fault, one rule.** 885 rule cases each start from the
 `app2e2020-base` preset and change exactly one thing. Each must raise exactly its
 rule, with its severity, and nothing else. 788 of the 1151
-checks have such a sample package (865 of the 2430 rule codes,
+checks have such a sample package (865 of the 2450 rule codes,
 counting each edition of a check separately). More are added with every
 release: first the checks on CPL, Packing List and Asset Map XML, then the
 MXF header metadata items, then the package kinds the builder cannot make yet.
@@ -1477,12 +1477,12 @@ The Rules section of each standard's page links the package, for example
 | [SMPTE ST 436-1 — VI Lines and Ancillary Data in MXF](/imferno/pr-330/reference/requirements/st436-1#rules) | 3 | 3 |
 | [SMPTE ST 2052-1 — Timed Text Format (SMPTE-TT)](/imferno/pr-330/reference/requirements/st2052-1#rules) | 16 | 16 |
 | [SMPTE ST 2065-5 — ACES in the MXF Generic Container](/imferno/pr-330/reference/requirements/st2065-5#rules) | 2 | 2 |
-| [SMPTE ST 2067-2 — Core Constraints](/imferno/pr-330/reference/requirements/st2067-2#rules) | 453 | 132 |
+| [SMPTE ST 2067-2 — Core Constraints](/imferno/pr-330/reference/requirements/st2067-2#rules) | 467 | 132 |
 | [SMPTE ST 2067-3 — Composition Playlist](/imferno/pr-330/reference/requirements/st2067-3#rules) | 402 | 42 |
 | [SMPTE ST 2067-5 — Essence Component](/imferno/pr-330/reference/requirements/st2067-5#rules) | 94 | 50 |
 | [SMPTE ST 2067-9 — Sidecar Composition Map](/imferno/pr-330/reference/requirements/st2067-9#rules) | 34 | 11 |
 | [SMPTE ST 2067-20 — Application #2](/imferno/pr-330/reference/requirements/st2067-20#rules) | 127 | 63 |
-| [SMPTE ST 2067-21 — Application #2E](/imferno/pr-330/reference/requirements/st2067-21#rules) | 319 | 91 |
+| [SMPTE ST 2067-21 — Application #2E](/imferno/pr-330/reference/requirements/st2067-21#rules) | 325 | 91 |
 | [SMPTE ST 2067-50 — Application #5 ACES](/imferno/pr-330/reference/requirements/st2067-50#rules) | 31 | 27 |
 | [SMPTE ST 2067-201 — IAB Level 0 Plug-in](/imferno/pr-330/reference/requirements/st2067-201#rules) | 166 | 71 |
 | [SMPTE ST 2067-202 — ISXD Plug-in](/imferno/pr-330/reference/requirements/st2067-202#rules) | 15 | 12 |
@@ -1591,7 +1591,7 @@ seed once the crash is fixed, so every such pull request checks it again.
 Rules are edition-exact. Each rule lists, per edition of its standard, the
 clause it comes from, or that the edition does not contain it. A finding's
 code names the edition that was applied, for example
-`ST2067-3:2016:7.2/SegmentDuration`. There are 2430 rule codes, one per
+`ST2067-3:2016:7.2/SegmentDuration`. There are 2450 rule codes, one per
 rule and edition; 1947 of them have been checked against that edition's
 text (marked `✓` in the Rules sections).
 
@@ -3333,19 +3333,33 @@ severity is the default of that edition.
 | [`ST2067-2:2016:4.1/CDPSequenceUnexpectedAttribute`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2016:4.1/CDPSequenceUnexpectedAttribute) | error |  |
 | [`ST2067-2:2020:4.1/CDPSequenceUnexpectedAttribute`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2020:4.1/CDPSequenceUnexpectedAttribute) | error |  |
 | [`ST2067-2:2016:K/PackingListTypeElementMissing`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2016:K/PackingListTypeElementMissing) | error |  |
+| [`ST2067-2:2020:J/PackingListTypeElementMissing`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2020:J/PackingListTypeElementMissing) | error |  |
 | [`ST2067-2:2016:K/PackingListTypeUnexpectedElement`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2016:K/PackingListTypeUnexpectedElement) | error |  |
+| [`ST2067-2:2020:J/PackingListTypeUnexpectedElement`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2020:J/PackingListTypeUnexpectedElement) | error |  |
 | [`ST2067-2:2016:K/PackingListTypeValueInvalid`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2016:K/PackingListTypeValueInvalid) | error |  |
+| [`ST2067-2:2020:J/PackingListTypeValueInvalid`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2020:J/PackingListTypeValueInvalid) | error |  |
 | [`ST2067-2:2016:K/PackingListTypeUnexpectedAttribute`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2016:K/PackingListTypeUnexpectedAttribute) | error |  |
+| [`ST2067-2:2020:J/PackingListTypeUnexpectedAttribute`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2020:J/PackingListTypeUnexpectedAttribute) | error |  |
 | [`ST2067-2:2016:K/AssetListElementMissing`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2016:K/AssetListElementMissing) | error |  |
+| [`ST2067-2:2020:J/AssetListElementMissing`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2020:J/AssetListElementMissing) | error |  |
 | [`ST2067-2:2016:K/AssetListUnexpectedElement`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2016:K/AssetListUnexpectedElement) | error |  |
+| [`ST2067-2:2020:J/AssetListUnexpectedElement`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2020:J/AssetListUnexpectedElement) | error |  |
 | [`ST2067-2:2016:K/AssetListUnexpectedAttribute`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2016:K/AssetListUnexpectedAttribute) | error |  |
+| [`ST2067-2:2020:J/AssetListUnexpectedAttribute`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2020:J/AssetListUnexpectedAttribute) | error |  |
 | [`ST2067-2:2016:K/AssetTypeElementMissing`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2016:K/AssetTypeElementMissing) | error |  |
+| [`ST2067-2:2020:J/AssetTypeElementMissing`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2020:J/AssetTypeElementMissing) | error |  |
 | [`ST2067-2:2016:K/AssetTypeUnexpectedElement`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2016:K/AssetTypeUnexpectedElement) | error |  |
+| [`ST2067-2:2020:J/AssetTypeUnexpectedElement`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2020:J/AssetTypeUnexpectedElement) | error |  |
 | [`ST2067-2:2016:K/AssetTypeValueInvalid`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2016:K/AssetTypeValueInvalid) | error |  |
+| [`ST2067-2:2020:J/AssetTypeValueInvalid`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2020:J/AssetTypeValueInvalid) | error |  |
 | [`ST2067-2:2016:K/AssetTypeUnexpectedAttribute`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2016:K/AssetTypeUnexpectedAttribute) | error |  |
+| [`ST2067-2:2020:J/AssetTypeUnexpectedAttribute`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2020:J/AssetTypeUnexpectedAttribute) | error |  |
 | [`ST2067-2:2016:K/UserTextUnexpectedElement`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2016:K/UserTextUnexpectedElement) | error |  |
+| [`ST2067-2:2020:J/UserTextUnexpectedElement`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2020:J/UserTextUnexpectedElement) | error |  |
 | [`ST2067-2:2016:K/UserTextValueInvalid`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2016:K/UserTextValueInvalid) | error |  |
+| [`ST2067-2:2020:J/UserTextValueInvalid`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2020:J/UserTextValueInvalid) | error |  |
 | [`ST2067-2:2016:K/UserTextUnexpectedAttribute`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2016:K/UserTextUnexpectedAttribute) | error |  |
+| [`ST2067-2:2020:J/UserTextUnexpectedAttribute`](/imferno/pr-330/reference/requirements/st2067-2#ST2067-2:2020:J/UserTextUnexpectedAttribute) | error |  |
 
 
 
@@ -4356,7 +4370,13 @@ severity is the default of that edition.
 | [`ST2067-21:2023:B.2/MasteringDisplayPrimariesOrder`](/imferno/pr-330/reference/requirements/st2067-21#ST2067-21:2023:B.2/MasteringDisplayPrimariesOrder) | warning |  |
 | [`ST2067-21:2026:B.2/MasteringDisplayPrimariesOrder`](/imferno/pr-330/reference/requirements/st2067-21#ST2067-21:2026:B.2/MasteringDisplayPrimariesOrder) | warning |  |
 | [`ST2067-21:2016:4.3/MaxCLLValueInvalid`](/imferno/pr-330/reference/requirements/st2067-21#ST2067-21:2016:4.3/MaxCLLValueInvalid) | error |  |
+| [`ST2067-21:2020:4.4/MaxCLLValueInvalid`](/imferno/pr-330/reference/requirements/st2067-21#ST2067-21:2020:4.4/MaxCLLValueInvalid) | error |  |
+| [`ST2067-21:2023:4.4/MaxCLLValueInvalid`](/imferno/pr-330/reference/requirements/st2067-21#ST2067-21:2023:4.4/MaxCLLValueInvalid) | error |  |
+| [`ST2067-21:2026:5.4/MaxCLLValueInvalid`](/imferno/pr-330/reference/requirements/st2067-21#ST2067-21:2026:5.4/MaxCLLValueInvalid) | error |  |
 | [`ST2067-21:2016:4.3/MaxFALLValueInvalid`](/imferno/pr-330/reference/requirements/st2067-21#ST2067-21:2016:4.3/MaxFALLValueInvalid) | error |  |
+| [`ST2067-21:2020:4.4/MaxFALLValueInvalid`](/imferno/pr-330/reference/requirements/st2067-21#ST2067-21:2020:4.4/MaxFALLValueInvalid) | error |  |
+| [`ST2067-21:2023:4.4/MaxFALLValueInvalid`](/imferno/pr-330/reference/requirements/st2067-21#ST2067-21:2023:4.4/MaxFALLValueInvalid) | error |  |
+| [`ST2067-21:2026:5.4/MaxFALLValueInvalid`](/imferno/pr-330/reference/requirements/st2067-21#ST2067-21:2026:5.4/MaxFALLValueInvalid) | error |  |
 
 
 
@@ -7415,11 +7435,11 @@ shall not |  | Covered | Tests: [None](#tests-per-rule) |
 | H #2
 shall |  | Covered | Tests: [3 tests](#tests-per-rule) |
 | J #1
-shall |  | Not machine-checkable (n/m*) | Tests: [4 tests, edition not named](#tests-per-rule) |
+shall |  | Not machine-checkable (n/m*) | Tests: [7 tests, edition not named](#tests-per-rule) |
 | J #2
 shall |  | Covered | Tests: [2 tests, edition not named](#tests-per-rule) |
 | J #3
-shall |  | Covered (schema) |  |
+shall |  | Covered (schema) | Tests: [2 tests, edition not named](#tests-per-rule) |
 | J #4
 shall |  | Covered | Tests: [1 test, edition not named](#tests-per-rule) |
 | K.2 #3
@@ -7716,7 +7736,7 @@ shall |  | Not machine-checkable (n/m*) | Tests: [6 tests, edition not named](#t
 | K #2
 shall |  | Covered | Tests: [2 tests, edition not named](#tests-per-rule) |
 | K #3
-shall |  | Covered (schema) | Tests: [2 tests, edition not named](#tests-per-rule) |
+shall |  | Covered (schema) | Tests: [1 test, edition not named](#tests-per-rule) |
 | K #4
 shall |  | Covered | Tests: [1 test, edition not named](#tests-per-rule) |
 | L.2 #3
@@ -8007,7 +8027,7 @@ package with exactly that fault (see
 suspected to be wrong. [Rule Codes](/imferno/pr-330/reference/codes.md) lists every code of
 every standard.
 
-Test packages: 132 of 453 rules have a test package (counted per edition).
+Test packages: 132 of 467 rules have a test package (counted per edition).
 
 ### [#](#2020-rules)2020 rules
 
@@ -8168,6 +8188,20 @@ Test packages: 132 of 453 rules have a test package (counted per edition).
 | `ST2067-2:2020:4.1/CDPSequenceUnexpectedElement` | error |  |  | — |
 | `ST2067-2:2020:4.1/CDPSequenceValueInvalid` | error |  |  | — |
 | `ST2067-2:2020:4.1/CDPSequenceUnexpectedAttribute` | error |  |  | — |
+| `ST2067-2:2020:J/PackingListTypeElementMissing` | error |  |  | — |
+| `ST2067-2:2020:J/PackingListTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-2:2020:J/PackingListTypeValueInvalid` | error |  |  | — |
+| `ST2067-2:2020:J/PackingListTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-2:2020:J/AssetListElementMissing` | error |  |  | — |
+| `ST2067-2:2020:J/AssetListUnexpectedElement` | error |  |  | — |
+| `ST2067-2:2020:J/AssetListUnexpectedAttribute` | error |  |  | — |
+| `ST2067-2:2020:J/AssetTypeElementMissing` | error |  |  | — |
+| `ST2067-2:2020:J/AssetTypeUnexpectedElement` | error |  |  | — |
+| `ST2067-2:2020:J/AssetTypeValueInvalid` | error |  |  | — |
+| `ST2067-2:2020:J/AssetTypeUnexpectedAttribute` | error |  |  | — |
+| `ST2067-2:2020:J/UserTextUnexpectedElement` | error |  |  | — |
+| `ST2067-2:2020:J/UserTextValueInvalid` | error |  |  | — |
+| `ST2067-2:2020:J/UserTextUnexpectedAttribute` | error |  |  | — |
 
 ### [#](#2016-rules)2016 rules
 
@@ -8584,7 +8618,7 @@ edition a test names is in [traceability.json](../../traceability.json).
 [`ST2067-2/AssetTypeElementMissing`](#ST2067-2/AssetTypeElementMissing): 2 tests
 
 `crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
-`crates/imferno-core/tests/xsd_package.rs:pkl_2016_asset_without_hash_algorithm_is_element_missing`
+`crates/imferno-core/tests/xsd_package.rs:pkl_asset_without_hash_algorithm_is_element_missing`
 
 [`ST2067-2/AssetTypeUnexpectedAttribute`](#ST2067-2/AssetTypeUnexpectedAttribute): 1 test
 
@@ -8866,9 +8900,10 @@ edition a test names is in [traceability.json](../../traceability.json).
 `crates/corpus-tests/tests/built_packages.rs:packing_list_group_id_is_an_rfc_4122_uuid`
 `crates/imferno-core/src/package/loading_tests.rs:pkl_group_id_is_a_warning_from_2016`
 
-[`ST2067-2/PackingListTypeElementMissing`](#ST2067-2/PackingListTypeElementMissing): 2 tests
+[`ST2067-2/PackingListTypeElementMissing`](#ST2067-2/PackingListTypeElementMissing): 3 tests
 
 `crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
+`crates/imferno-core/tests/xsd_package.rs:pkl_schema_findings_follow_the_package_edition`
 `crates/imferno-core/tests/xsd_package.rs:pkl_schema_violations_are_reported`
 
 [`ST2067-2/PackingListTypeUnexpectedAttribute`](#ST2067-2/PackingListTypeUnexpectedAttribute): 1 test
@@ -11977,7 +12012,7 @@ shall |  | Not covered |  |
 | 5.2 #1
 shall |  | Not covered |  |
 | 5.4 #1
-shall |  | Covered (schema) |  |
+shall |  | Covered (schema) | Tests: [2 tests, edition not named](#tests-per-rule) |
 | 6.1 #1
 shall |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 6.2.1 #1
@@ -12204,7 +12239,7 @@ shall |  | Not covered |  |
 | 4.2 #1
 shall |  | Not covered |  |
 | 4.4 #1
-shall |  | Covered (schema) |  |
+shall |  | Covered (schema) | Tests: [2 tests, edition not named](#tests-per-rule) |
 | 5.1 #1
 shall |  | Covered | Tests: [4 tests](#tests-per-rule) |
 | 5.2 #1
@@ -12431,7 +12466,7 @@ shall |  | Not covered |  |
 | 4.2 #1
 shall |  | Not covered |  |
 | 4.4 #1
-shall |  | Covered (schema) |  |
+shall |  | Covered (schema) | Tests: [2 tests, edition not named](#tests-per-rule) |
 | 5.1 #1
 shall |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 5.2 #1
@@ -12612,7 +12647,7 @@ Tests: 12 of 13 requirements checked by rules have a test that asserts each of t
 | 4.1 #1
 shall |  | Not covered |  |
 | 4.3 #1
-shall |  | Covered (schema) | Tests: [2 tests, edition not named](#tests-per-rule) |
+shall |  | Covered (schema) | Tests: [3 tests, edition not named](#tests-per-rule) |
 | 5.3 #1
 shall |  | Not covered | Tests: [6 tests, not for every rule](#tests-per-rule) |
 | 6.1.1 #1
@@ -12709,7 +12744,7 @@ package with exactly that fault (see
 suspected to be wrong. [Rule Codes](/imferno/pr-330/reference/codes.md) lists every code of
 every standard.
 
-Test packages: 91 of 319 rules have a test package (counted per edition).
+Test packages: 91 of 325 rules have a test package (counted per edition).
 
 ### [#](#2026-rules)2026 rules
 
@@ -12816,6 +12851,8 @@ Test packages: 91 of 319 rules have a test package (counted per edition).
 | `ST2067-21:2026:B.2/ColorPrimaryValue` ✓ | error |  |  | — |
 | `ST2067-21:2026:B.2/ThreeColorPrimariesCount` ✓ | error |  |  | — |
 | `ST2067-21:2026:B.2/MasteringDisplayPrimariesOrder` ✓ | warning |  |  | — |
+| `ST2067-21:2026:5.4/MaxCLLValueInvalid` | error |  |  | — |
+| `ST2067-21:2026:5.4/MaxFALLValueInvalid` | error |  |  | — |
 
 ### [#](#2023-rules)2023 rules
 
@@ -12920,6 +12957,8 @@ Test packages: 91 of 319 rules have a test package (counted per edition).
 | `ST2067-21:2023:B.2/ColorPrimaryValue` ✓ | error |  |  | — |
 | `ST2067-21:2023:B.2/ThreeColorPrimariesCount` ✓ | error |  |  | — |
 | `ST2067-21:2023:B.2/MasteringDisplayPrimariesOrder` ✓ | warning |  |  | — |
+| `ST2067-21:2023:4.4/MaxCLLValueInvalid` | error |  |  | — |
+| `ST2067-21:2023:4.4/MaxFALLValueInvalid` | error |  |  | — |
 
 ### [#](#2020-rules)2020 rules
 
@@ -13016,6 +13055,8 @@ Test packages: 91 of 319 rules have a test package (counted per edition).
 | `ST2067-21:2020:B.2/ColorPrimaryValue` ✓ | error |  |  | [`mutations/st2067-21-2020/color-primary-value`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-21-2020/color-primary-value.toml) |
 | `ST2067-21:2020:B.2/ThreeColorPrimariesCount` ✓ | error |  |  | — |
 | `ST2067-21:2020:B.2/MasteringDisplayPrimariesOrder` ✓ | warning |  |  | [`mutations/st2067-21-2020/mastering-display-primaries-order`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-21-2020/mastering-display-primaries-order.toml) |
+| `ST2067-21:2020:4.4/MaxCLLValueInvalid` | error |  |  | — |
+| `ST2067-21:2020:4.4/MaxFALLValueInvalid` | error |  |  | — |
 
 ### [#](#2016-rules)2016 rules
 
@@ -13360,10 +13401,11 @@ edition a test names is in [traceability.json](../../traceability.json).
 
 `crates/imferno-core/src/validation/mod.rs:max_cll_and_max_fall_are_not_repeated`
 
-[`ST2067-21/MaxCLLValueInvalid`](#ST2067-21/MaxCLLValueInvalid): 2 tests
+[`ST2067-21/MaxCLLValueInvalid`](#ST2067-21/MaxCLLValueInvalid): 3 tests
 
 `crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires`
 `crates/imferno-core/tests/xsd_runtime.rs:max_cll_above_unsigned_short_fails_the_app2e_schema`
+`crates/imferno-core/tests/xsd_runtime.rs:max_cll_schema_finding_follows_the_app2e_edition`
 
 [`ST2067-21/MaxFALLValueInvalid`](#ST2067-21/MaxFALLValueInvalid): 1 test
 
@@ -25726,7 +25768,7 @@ give the number of tests per requirement and list the tests once per rule.
 
 What is measured, and what is not:
 
-- **Tests** are the test functions of the workspace (2372 found). The
+- **Tests** are the test functions of the workspace (2374 found). The
   scan in `xtask/src/test_scan.rs` reads their source; it does not run
   them. A test refers to a rule by its id or code in a string, by its
   name in a string passed to an assertion or filter call, by a path to

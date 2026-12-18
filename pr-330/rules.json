@@ -2225,43 +2225,43 @@
               "category": "Schema",
               "code": "ST429-8:2007:7/AssetListElementMissing",
               "defaultSeverity": "error",
-              "description": "A AssetList element lacks a child element the Packing List schema requires."
+              "description": "An AssetList element lacks a child element the Packing List schema requires."
             },
             {
               "category": "Schema",
               "code": "ST429-8:2007:7/AssetListUnexpectedElement",
               "defaultSeverity": "error",
-              "description": "A AssetList element has a child element the Packing List schema does not allow there."
+              "description": "An AssetList element has a child element the Packing List schema does not allow there."
             },
             {
               "category": "Schema",
               "code": "ST429-8:2007:7/AssetListUnexpectedAttribute",
               "defaultSeverity": "error",
-              "description": "A AssetList element has an attribute the Packing List schema does not declare."
+              "description": "An AssetList element has an attribute the Packing List schema does not declare."
             },
             {
               "category": "Schema",
               "code": "ST429-8:2007:7/AssetTypeElementMissing",
               "defaultSeverity": "error",
-              "description": "A Asset element (AssetType) lacks a child element the Packing List schema requires."
+              "description": "An Asset element (AssetType) lacks a child element the Packing List schema requires."
             },
             {
               "category": "Schema",
               "code": "ST429-8:2007:7/AssetTypeUnexpectedElement",
               "defaultSeverity": "error",
-              "description": "A Asset element (AssetType) has a child element the Packing List schema does not allow there."
+              "description": "An Asset element (AssetType) has a child element the Packing List schema does not allow there."
             },
             {
               "category": "Schema",
               "code": "ST429-8:2007:7/AssetTypeValueInvalid",
               "defaultSeverity": "error",
-              "description": "A Asset element (AssetType) has a value (a child element) that is not of the type the Packing List schema gives it."
+              "description": "An Asset element (AssetType) has a value (a child element) that is not of the type the Packing List schema gives it."
             },
             {
               "category": "Schema",
               "code": "ST429-8:2007:7/AssetTypeUnexpectedAttribute",
               "defaultSeverity": "error",
-              "description": "A Asset element (AssetType) has an attribute the Packing List schema does not declare."
+              "description": "An Asset element (AssetType) has an attribute the Packing List schema does not declare."
             },
             {
               "category": "Schema",
@@ -2439,19 +2439,19 @@
               "category": "Schema",
               "code": "ST429-9:2014:11/UserTextUnexpectedElement",
               "defaultSeverity": "error",
-              "description": "A AnnotationText, Creator or Issuer element (UserText) has a child element the Asset Map schema does not allow there."
+              "description": "An AnnotationText, Creator or Issuer element (UserText) has a child element the Asset Map schema does not allow there."
             },
             {
               "category": "Schema",
               "code": "ST429-9:2014:11/UserTextValueInvalid",
               "defaultSeverity": "error",
-              "description": "A AnnotationText, Creator or Issuer element (UserText) has a value (its text or an attribute) that is not of the type the Asset Map schema gives it."
+              "description": "An AnnotationText, Creator or Issuer element (UserText) has a value (its text or an attribute) that is not of the type the Asset Map schema gives it."
             },
             {
               "category": "Schema",
               "code": "ST429-9:2014:11/UserTextUnexpectedAttribute",
               "defaultSeverity": "error",
-              "description": "A AnnotationText, Creator or Issuer element (UserText) has an attribute the Asset Map schema does not declare."
+              "description": "An AnnotationText, Creator or Issuer element (UserText) has an attribute the Asset Map schema does not declare."
             },
             {
               "category": "Schema",
@@ -2481,25 +2481,25 @@
               "category": "Schema",
               "code": "ST429-9:2014:11/AssetTypeElementMissing",
               "defaultSeverity": "error",
-              "description": "A Asset element (AssetType) lacks a child element the Asset Map schema requires."
+              "description": "An Asset element (AssetType) lacks a child element the Asset Map schema requires."
             },
             {
               "category": "Schema",
               "code": "ST429-9:2014:11/AssetTypeUnexpectedElement",
               "defaultSeverity": "error",
-              "description": "A Asset element (AssetType) has a child element the Asset Map schema does not allow there."
+              "description": "An Asset element (AssetType) has a child element the Asset Map schema does not allow there."
             },
             {
               "category": "Schema",
               "code": "ST429-9:2014:11/AssetTypeValueInvalid",
               "defaultSeverity": "error",
-              "description": "A Asset element (AssetType) has a value (a child element) that is not of the type the Asset Map schema gives it."
+              "description": "An Asset element (AssetType) has a value (a child element) that is not of the type the Asset Map schema gives it."
             },
             {
               "category": "Schema",
               "code": "ST429-9:2014:11/AssetTypeUnexpectedAttribute",
               "defaultSeverity": "error",
-              "description": "A Asset element (AssetType) has an attribute the Asset Map schema does not declare."
+              "description": "An Asset element (AssetType) has an attribute the Asset Map schema does not declare."
             },
             {
               "category": "Schema",
@@ -2523,43 +2523,43 @@
               "category": "Schema",
               "code": "ST429-9:2014:11/AssetMapTypeElementMissing",
               "defaultSeverity": "error",
-              "description": "A AssetMap element (AssetMapType) lacks a child element the Asset Map schema requires."
+              "description": "An AssetMap element (AssetMapType) lacks a child element the Asset Map schema requires."
             },
             {
               "category": "Schema",
               "code": "ST429-9:2014:11/AssetMapTypeUnexpectedElement",
               "defaultSeverity": "error",
-              "description": "A AssetMap element (AssetMapType) has a child element the Asset Map schema does not allow there."
+              "description": "An AssetMap element (AssetMapType) has a child element the Asset Map schema does not allow there."
             },
             {
               "category": "Schema",
               "code": "ST429-9:2014:11/AssetMapTypeValueInvalid",
               "defaultSeverity": "error",
-              "description": "A AssetMap element (AssetMapType) has a value (a child element) that is not of the type the Asset Map schema gives it."
+              "description": "An AssetMap element (AssetMapType) has a value (a child element) that is not of the type the Asset Map schema gives it."
             },
             {
               "category": "Schema",
               "code": "ST429-9:2014:11/AssetMapTypeUnexpectedAttribute",
               "defaultSeverity": "error",
-              "description": "A AssetMap element (AssetMapType) has an attribute the Asset Map schema does not declare."
+              "description": "An AssetMap element (AssetMapType) has an attribute the Asset Map schema does not declare."
             },
             {
               "category": "Schema",
               "code": "ST429-9:2014:11/AssetListElementMissing",
               "defaultSeverity": "error",
-              "description": "A AssetList element lacks a child element the Asset Map schema requires."
+              "description": "An AssetList element lacks a child element the Asset Map schema requires."
             },
             {
               "category": "Schema",
               "code": "ST429-9:2014:11/AssetListUnexpectedElement",
               "defaultSeverity": "error",
-              "description": "A AssetList element has a child element the Asset Map schema does not allow there."
+              "description": "An AssetList element has a child element the Asset Map schema does not allow there."
             },
             {
               "category": "Schema",
               "code": "ST429-9:2014:11/AssetListUnexpectedAttribute",
               "defaultSeverity": "error",
-              "description": "A AssetList element has an attribute the Asset Map schema does not declare."
+              "description": "An AssetList element has an attribute the Asset Map schema does not declare."
             },
             {
               "category": "Schema",
@@ -3760,7 +3760,7 @@
               "category": "Schema",
               "code": "ST2067-2:2013:4.1/ApplicationIdentificationValueInvalid",
               "defaultSeverity": "error",
-              "description": "A ApplicationIdentification element has a value that is not of the type the Core Constraints schema gives it."
+              "description": "An ApplicationIdentification element has a value that is not of the type the Core Constraints schema gives it."
             }
           ],
           "title": "2013"
@@ -4665,7 +4665,7 @@
               "category": "Schema",
               "code": "ST2067-2:2016:4.1/ApplicationIdentificationValueInvalid",
               "defaultSeverity": "error",
-              "description": "A ApplicationIdentification element has a value that is not of the type the Core Constraints schema gives it."
+              "description": "An ApplicationIdentification element has a value that is not of the type the Core Constraints schema gives it."
             },
             {
               "category": "Schema",
@@ -4719,43 +4719,43 @@
               "category": "Schema",
               "code": "ST2067-2:2016:K/AssetListElementMissing",
               "defaultSeverity": "error",
-              "description": "A AssetList element lacks a child element the Packing List schema requires."
+              "description": "An AssetList element lacks a child element the Packing List schema requires."
             },
             {
               "category": "Schema",
               "code": "ST2067-2:2016:K/AssetListUnexpectedElement",
               "defaultSeverity": "error",
-              "description": "A AssetList element has a child element the Packing List schema does not allow there."
+              "description": "An AssetList element has a child element the Packing List schema does not allow there."
             },
             {
               "category": "Schema",
               "code": "ST2067-2:2016:K/AssetListUnexpectedAttribute",
               "defaultSeverity": "error",
-              "description": "A AssetList element has an attribute the Packing List schema does not declare."
+              "description": "An AssetList element has an attribute the Packing List schema does not declare."
             },
             {
               "category": "Schema",
               "code": "ST2067-2:2016:K/AssetTypeElementMissing",
               "defaultSeverity": "error",
-              "description": "A Asset element (AssetType) lacks a child element the Packing List schema requires."
+              "description": "An Asset element (AssetType) lacks a child element the Packing List schema requires."
             },
             {
               "category": "Schema",
               "code": "ST2067-2:2016:K/AssetTypeUnexpectedElement",
               "defaultSeverity": "error",
-              "description": "A Asset element (AssetType) has a child element the Packing List schema does not allow there."
+              "description": "An Asset element (AssetType) has a child element the Packing List schema does not allow there."
             },
             {
               "category": "Schema",
               "code": "ST2067-2:2016:K/AssetTypeValueInvalid",
               "defaultSeverity": "error",
-              "description": "A Asset element (AssetType) has a value (a child element) that is not of the type the Packing List schema gives it."
+              "description": "An Asset element (AssetType) has a value (a child element) that is not of the type the Packing List schema gives it."
             },
             {
               "category": "Schema",
               "code": "ST2067-2:2016:K/AssetTypeUnexpectedAttribute",
               "defaultSeverity": "error",
-              "description": "A Asset element (AssetType) has an attribute the Packing List schema does not declare."
+              "description": "An Asset element (AssetType) has an attribute the Packing List schema does not declare."
             },
             {
               "category": "Schema",
@@ -5684,7 +5684,7 @@
               "category": "Schema",
               "code": "ST2067-2:2020:4.1/ApplicationIdentificationValueInvalid",
               "defaultSeverity": "error",
-              "description": "A ApplicationIdentification element has a value that is not of the type the Core Constraints schema gives it."
+              "description": "An ApplicationIdentification element has a value that is not of the type the Core Constraints schema gives it."
             },
             {
               "category": "Schema",
@@ -5709,6 +5709,90 @@
               "code": "ST2067-2:2020:4.1/CDPSequenceUnexpectedAttribute",
               "defaultSeverity": "error",
               "description": "A CDPSequence element has an attribute the Core Constraints schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2020:J/PackingListTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "A PackingList element (PackingListType) lacks a child element the Packing List schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2020:J/PackingListTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A PackingList element (PackingListType) has a child element the Packing List schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2020:J/PackingListTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "A PackingList element (PackingListType) has a value (a child element) that is not of the type the Packing List schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2020:J/PackingListTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A PackingList element (PackingListType) has an attribute the Packing List schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2020:J/AssetListElementMissing",
+              "defaultSeverity": "error",
+              "description": "An AssetList element lacks a child element the Packing List schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2020:J/AssetListUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An AssetList element has a child element the Packing List schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2020:J/AssetListUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An AssetList element has an attribute the Packing List schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2020:J/AssetTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "An Asset element (AssetType) lacks a child element the Packing List schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2020:J/AssetTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An Asset element (AssetType) has a child element the Packing List schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2020:J/AssetTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An Asset element (AssetType) has a value (a child element) that is not of the type the Packing List schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2020:J/AssetTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An Asset element (AssetType) has an attribute the Packing List schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2020:J/UserTextUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element of type UserText (AnnotationText, Creator, Issuer and others) has a child element the Packing List schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2020:J/UserTextValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An element of type UserText (AnnotationText, Creator, Issuer and others) has a value (its text or an attribute) that is not of the type the Packing List schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-2:2020:J/UserTextUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An element of type UserText (AnnotationText, Creator, Issuer and others) has an attribute the Packing List schema does not declare."
             }
           ],
           "title": "2020"
@@ -6066,19 +6150,19 @@
               "category": "Schema",
               "code": "ST2067-3:2013:5.1/EssenceDescriptorListElementMissing",
               "defaultSeverity": "error",
-              "description": "A EssenceDescriptorList element lacks a child element the CPL schema requires."
+              "description": "An EssenceDescriptorList element lacks a child element the CPL schema requires."
             },
             {
               "category": "Schema",
               "code": "ST2067-3:2013:5.1/EssenceDescriptorListUnexpectedElement",
               "defaultSeverity": "error",
-              "description": "A EssenceDescriptorList element has a child element the CPL schema does not allow there."
+              "description": "An EssenceDescriptorList element has a child element the CPL schema does not allow there."
             },
             {
               "category": "Schema",
               "code": "ST2067-3:2013:5.1/EssenceDescriptorListUnexpectedAttribute",
               "defaultSeverity": "error",
-              "description": "A EssenceDescriptorList element has an attribute the CPL schema does not declare."
+              "description": "An EssenceDescriptorList element has an attribute the CPL schema does not declare."
             },
             {
               "category": "Schema",
@@ -6102,19 +6186,19 @@
               "category": "Schema",
               "code": "ST2067-3:2013:5.1/ExtensionPropertiesElementMissing",
               "defaultSeverity": "error",
-              "description": "A ExtensionProperties element lacks a child element the CPL schema requires."
+              "description": "An ExtensionProperties element lacks a child element the CPL schema requires."
             },
             {
               "category": "Schema",
               "code": "ST2067-3:2013:5.1/ExtensionPropertiesUnexpectedElement",
               "defaultSeverity": "error",
-              "description": "A ExtensionProperties element has a child element the CPL schema does not allow there."
+              "description": "An ExtensionProperties element has a child element the CPL schema does not allow there."
             },
             {
               "category": "Schema",
               "code": "ST2067-3:2013:5.1/ExtensionPropertiesUnexpectedAttribute",
               "defaultSeverity": "error",
-              "description": "A ExtensionProperties element has an attribute the CPL schema does not declare."
+              "description": "An ExtensionProperties element has an attribute the CPL schema does not declare."
             },
             {
               "category": "Schema",
@@ -6258,43 +6342,43 @@
               "category": "Schema",
               "code": "ST2067-3:2013:5.1/AudienceUnexpectedElement",
               "defaultSeverity": "error",
-              "description": "A Audience element has a child element the CPL schema does not allow there."
+              "description": "An Audience element has a child element the CPL schema does not allow there."
             },
             {
               "category": "Schema",
               "code": "ST2067-3:2013:5.1/AudienceAttributeMissing",
               "defaultSeverity": "error",
-              "description": "A Audience element lacks an attribute the CPL schema requires."
+              "description": "An Audience element lacks an attribute the CPL schema requires."
             },
             {
               "category": "Schema",
               "code": "ST2067-3:2013:5.1/AudienceUnexpectedAttribute",
               "defaultSeverity": "error",
-              "description": "A Audience element has an attribute the CPL schema does not declare."
+              "description": "An Audience element has an attribute the CPL schema does not declare."
             },
             {
               "category": "Schema",
               "code": "ST2067-3:2013:5.1/EssenceDescriptorBaseTypeElementMissing",
               "defaultSeverity": "error",
-              "description": "A EssenceDescriptor element (EssenceDescriptorBaseType) lacks a child element the CPL schema requires."
+              "description": "An EssenceDescriptor element (EssenceDescriptorBaseType) lacks a child element the CPL schema requires."
             },
             {
               "category": "Schema",
               "code": "ST2067-3:2013:5.1/EssenceDescriptorBaseTypeUnexpectedElement",
               "defaultSeverity": "error",
-              "description": "A EssenceDescriptor element (EssenceDescriptorBaseType) has a child element the CPL schema does not allow there."
+              "description": "An EssenceDescriptor element (EssenceDescriptorBaseType) has a child element the CPL schema does not allow there."
             },
             {
               "category": "Schema",
               "code": "ST2067-3:2013:5.1/EssenceDescriptorBaseTypeValueInvalid",
               "defaultSeverity": "error",
-              "description": "A EssenceDescriptor element (EssenceDescriptorBaseType) has a value (a child element) that is not of the type the CPL schema gives it."
+              "description": "An EssenceDescriptor element (EssenceDescriptorBaseType) has a value (a child element) that is not of the type the CPL schema gives it."
             },
             {
               "category": "Schema",
               "code": "ST2067-3:2013:5.1/EssenceDescriptorBaseTypeUnexpectedAttribute",
               "defaultSeverity": "error",
-              "description": "A EssenceDescriptor element (EssenceDescriptorBaseType) has an attribute the CPL schema does not declare."
+              "description": "An EssenceDescriptor element (EssenceDescriptorBaseType) has an attribute the CPL schema does not declare."
             },
             {
               "category": "Schema",
@@ -6875,19 +6959,19 @@
               "category": "Schema",
               "code": "ST2067-3:2016:5.1/EssenceDescriptorListElementMissing",
               "defaultSeverity": "error",
-              "description": "A EssenceDescriptorList element lacks a child element the CPL schema requires."
+              "description": "An EssenceDescriptorList element lacks a child element the CPL schema requires."
             },
             {
               "category": "Schema",
               "code": "ST2067-3:2016:5.1/EssenceDescriptorListUnexpectedElement",
               "defaultSeverity": "error",
-              "description": "A EssenceDescriptorList element has a child element the CPL schema does not allow there."
+              "description": "An EssenceDescriptorList element has a child element the CPL schema does not allow there."
             },
             {
               "category": "Schema",
               "code": "ST2067-3:2016:5.1/EssenceDescriptorListUnexpectedAttribute",
               "defaultSeverity": "error",
-              "description": "A EssenceDescriptorList element has an attribute the CPL schema does not declare."
+              "description": "An EssenceDescriptorList element has an attribute the CPL schema does not declare."
             },
             {
               "category": "Schema",
@@ -6911,19 +6995,19 @@
               "category": "Schema",
               "code": "ST2067-3:2016:5.1/ExtensionPropertiesElementMissing",
               "defaultSeverity": "error",
-              "description": "A ExtensionProperties element lacks a child element the CPL schema requires."
+              "description": "An ExtensionProperties element lacks a child element the CPL schema requires."
             },
             {
               "category": "Schema",
               "code": "ST2067-3:2016:5.1/ExtensionPropertiesUnexpectedElement",
               "defaultSeverity": "error",
-              "description": "A ExtensionProperties element has a child element the CPL schema does not allow there."
+              "description": "An ExtensionProperties element has a child element the CPL schema does not allow there."
             },
             {
               "category": "Schema",
               "code": "ST2067-3:2016:5.1/ExtensionPropertiesUnexpectedAttribute",
               "defaultSeverity": "error",
-              "description": "A ExtensionProperties element has an attribute the CPL schema does not declare."
+              "description": "An ExtensionProperties element has an attribute the CPL schema does not declare."
             },
             {
               "category": "Schema",
@@ -7067,43 +7151,43 @@
               "category": "Schema",
               "code": "ST2067-3:2016:5.1/AudienceUnexpectedElement",
               "defaultSeverity": "error",
-              "description": "A Audience element has a child element the CPL schema does not allow there."
+              "description": "An Audience element has a child element the CPL schema does not allow there."
             },
             {
               "category": "Schema",
               "code": "ST2067-3:2016:5.1/AudienceAttributeMissing",
               "defaultSeverity": "error",
-              "description": "A Audience element lacks an attribute the CPL schema requires."
+              "description": "An Audience element lacks an attribute the CPL schema requires."
             },
             {
               "category": "Schema",
               "code": "ST2067-3:2016:5.1/AudienceUnexpectedAttribute",
               "defaultSeverity": "error",
-              "description": "A Audience element has an attribute the CPL schema does not declare."
+              "description": "An Audience element has an attribute the CPL schema does not declare."
             },
             {
               "category": "Schema",
               "code": "ST2067-3:2016:5.1/EssenceDescriptorBaseTypeElementMissing",
               "defaultSeverity": "error",
-              "description": "A EssenceDescriptor element (EssenceDescriptorBaseType) lacks a child element the CPL schema requires."
+              "description": "An EssenceDescriptor element (EssenceDescriptorBaseType) lacks a child element the CPL schema requires."
             },
             {
               "category": "Schema",
               "code": "ST2067-3:2016:5.1/EssenceDescriptorBaseTypeUnexpectedElement",
               "defaultSeverity": "error",
-              "description": "A EssenceDescriptor element (EssenceDescriptorBaseType) has a child element the CPL schema does not allow there."
+              "description": "An EssenceDescriptor element (EssenceDescriptorBaseType) has a child element the CPL schema does not allow there."
             },
             {
               "category": "Schema",
               "code": "ST2067-3:2016:5.1/EssenceDescriptorBaseTypeValueInvalid",
               "defaultSeverity": "error",
-              "description": "A EssenceDescriptor element (EssenceDescriptorBaseType) has a value (a child element) that is not of the type the CPL schema gives it."
+              "description": "An EssenceDescriptor element (EssenceDescriptorBaseType) has a value (a child element) that is not of the type the CPL schema gives it."
             },
             {
               "category": "Schema",
               "code": "ST2067-3:2016:5.1/EssenceDescriptorBaseTypeUnexpectedAttribute",
               "defaultSeverity": "error",
-              "description": "A EssenceDescriptor element (EssenceDescriptorBaseType) has an attribute the CPL schema does not declare."
+              "description": "An EssenceDescriptor element (EssenceDescriptorBaseType) has an attribute the CPL schema does not declare."
             },
             {
               "category": "Schema",
@@ -7690,19 +7774,19 @@
               "category": "Schema",
               "code": "ST2067-3:2020:5.1/EssenceDescriptorListElementMissing",
               "defaultSeverity": "error",
-              "description": "A EssenceDescriptorList element lacks a child element the CPL schema requires."
+              "description": "An EssenceDescriptorList element lacks a child element the CPL schema requires."
             },
             {
               "category": "Schema",
               "code": "ST2067-3:2020:5.1/EssenceDescriptorListUnexpectedElement",
               "defaultSeverity": "error",
-              "description": "A EssenceDescriptorList element has a child element the CPL schema does not allow there."
+              "description": "An EssenceDescriptorList element has a child element the CPL schema does not allow there."
             },
             {
               "category": "Schema",
               "code": "ST2067-3:2020:5.1/EssenceDescriptorListUnexpectedAttribute",
               "defaultSeverity": "error",
-              "description": "A EssenceDescriptorList element has an attribute the CPL schema does not declare."
+              "description": "An EssenceDescriptorList element has an attribute the CPL schema does not declare."
             },
             {
               "category": "Schema",
@@ -7726,19 +7810,19 @@
               "category": "Schema",
               "code": "ST2067-3:2020:5.1/ExtensionPropertiesElementMissing",
               "defaultSeverity": "error",
-              "description": "A ExtensionProperties element lacks a child element the CPL schema requires."
+              "description": "An ExtensionProperties element lacks a child element the CPL schema requires."
             },
             {
               "category": "Schema",
               "code": "ST2067-3:2020:5.1/ExtensionPropertiesUnexpectedElement",
               "defaultSeverity": "error",
-              "description": "A ExtensionProperties element has a child element the CPL schema does not allow there."
+              "description": "An ExtensionProperties element has a child element the CPL schema does not allow there."
             },
             {
               "category": "Schema",
               "code": "ST2067-3:2020:5.1/ExtensionPropertiesUnexpectedAttribute",
               "defaultSeverity": "error",
-              "description": "A ExtensionProperties element has an attribute the CPL schema does not declare."
+              "description": "An ExtensionProperties element has an attribute the CPL schema does not declare."
             },
             {
               "category": "Schema",
@@ -7882,43 +7966,43 @@
               "category": "Schema",
               "code": "ST2067-3:2020:5.1/AudienceUnexpectedElement",
               "defaultSeverity": "error",
-              "description": "A Audience element has a child element the CPL schema does not allow there."
+              "description": "An Audience element has a child element the CPL schema does not allow there."
             },
             {
               "category": "Schema",
               "code": "ST2067-3:2020:5.1/AudienceAttributeMissing",
               "defaultSeverity": "error",
-              "description": "A Audience element lacks an attribute the CPL schema requires."
+              "description": "An Audience element lacks an attribute the CPL schema requires."
             },
             {
               "category": "Schema",
               "code": "ST2067-3:2020:5.1/AudienceUnexpectedAttribute",
               "defaultSeverity": "error",
-              "description": "A Audience element has an attribute the CPL schema does not declare."
+              "description": "An Audience element has an attribute the CPL schema does not declare."
             },
             {
               "category": "Schema",
               "code": "ST2067-3:2020:5.1/EssenceDescriptorBaseTypeElementMissing",
               "defaultSeverity": "error",
-              "description": "A EssenceDescriptor element (EssenceDescriptorBaseType) lacks a child element the CPL schema requires."
+              "description": "An EssenceDescriptor element (EssenceDescriptorBaseType) lacks a child element the CPL schema requires."
             },
             {
               "category": "Schema",
               "code": "ST2067-3:2020:5.1/EssenceDescriptorBaseTypeUnexpectedElement",
               "defaultSeverity": "error",
-              "description": "A EssenceDescriptor element (EssenceDescriptorBaseType) has a child element the CPL schema does not allow there."
+              "description": "An EssenceDescriptor element (EssenceDescriptorBaseType) has a child element the CPL schema does not allow there."
             },
             {
               "category": "Schema",
               "code": "ST2067-3:2020:5.1/EssenceDescriptorBaseTypeValueInvalid",
               "defaultSeverity": "error",
-              "description": "A EssenceDescriptor element (EssenceDescriptorBaseType) has a value (a child element) that is not of the type the CPL schema gives it."
+              "description": "An EssenceDescriptor element (EssenceDescriptorBaseType) has a value (a child element) that is not of the type the CPL schema gives it."
             },
             {
               "category": "Schema",
               "code": "ST2067-3:2020:5.1/EssenceDescriptorBaseTypeUnexpectedAttribute",
               "defaultSeverity": "error",
-              "description": "A EssenceDescriptor element (EssenceDescriptorBaseType) has an attribute the CPL schema does not declare."
+              "description": "An EssenceDescriptor element (EssenceDescriptorBaseType) has an attribute the CPL schema does not declare."
             },
             {
               "category": "Schema",
@@ -8897,43 +8981,43 @@
               "category": "Schema",
               "code": "ST2067-9:2018:6.2/AssociatedCPLListElementMissing",
               "defaultSeverity": "error",
-              "description": "A AssociatedCPLList element lacks a child element the Sidecar Composition Map schema requires."
+              "description": "An AssociatedCPLList element lacks a child element the Sidecar Composition Map schema requires."
             },
             {
               "category": "Schema",
               "code": "ST2067-9:2018:6.2/AssociatedCPLListUnexpectedElement",
               "defaultSeverity": "error",
-              "description": "A AssociatedCPLList element has a child element the Sidecar Composition Map schema does not allow there."
+              "description": "An AssociatedCPLList element has a child element the Sidecar Composition Map schema does not allow there."
             },
             {
               "category": "Schema",
               "code": "ST2067-9:2018:6.2/AssociatedCPLListValueInvalid",
               "defaultSeverity": "error",
-              "description": "A AssociatedCPLList element has a value (a child element) that is not of the type the Sidecar Composition Map schema gives it."
+              "description": "An AssociatedCPLList element has a value (a child element) that is not of the type the Sidecar Composition Map schema gives it."
             },
             {
               "category": "Schema",
               "code": "ST2067-9:2018:6.2/AssociatedCPLListUnexpectedAttribute",
               "defaultSeverity": "error",
-              "description": "A AssociatedCPLList element has an attribute the Sidecar Composition Map schema does not declare."
+              "description": "An AssociatedCPLList element has an attribute the Sidecar Composition Map schema does not declare."
             },
             {
               "category": "Schema",
               "code": "ST2067-9:2018:6.2/UserTextTypeUnexpectedElement",
               "defaultSeverity": "error",
-              "description": "A Annotation or Issuer element (UserTextType) has a child element the Sidecar Composition Map schema does not allow there."
+              "description": "An Annotation or Issuer element (UserTextType) has a child element the Sidecar Composition Map schema does not allow there."
             },
             {
               "category": "Schema",
               "code": "ST2067-9:2018:6.2/UserTextTypeValueInvalid",
               "defaultSeverity": "error",
-              "description": "A Annotation or Issuer element (UserTextType) has a value (its text or an attribute) that is not of the type the Sidecar Composition Map schema gives it."
+              "description": "An Annotation or Issuer element (UserTextType) has a value (its text or an attribute) that is not of the type the Sidecar Composition Map schema gives it."
             },
             {
               "category": "Schema",
               "code": "ST2067-9:2018:6.2/UserTextTypeUnexpectedAttribute",
               "defaultSeverity": "error",
-              "description": "A Annotation or Issuer element (UserTextType) has an attribute the Sidecar Composition Map schema does not declare."
+              "description": "An Annotation or Issuer element (UserTextType) has an attribute the Sidecar Composition Map schema does not declare."
             }
           ],
           "title": "2018"
@@ -10445,6 +10529,18 @@
               "code": "ST2067-21:2020:B.2/MasteringDisplayPrimariesOrder",
               "defaultSeverity": "warn",
               "description": "The three mastering display primaries are not ordered largest x first, largest y second, the other third."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-21:2020:4.4/MaxCLLValueInvalid",
+              "defaultSeverity": "error",
+              "description": "A MaxCLL element has a value that is not of the type the Application #2E schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-21:2020:4.4/MaxFALLValueInvalid",
+              "defaultSeverity": "error",
+              "description": "A MaxFALL element has a value that is not of the type the Application #2E schema gives it."
             }
           ],
           "title": "2020"
@@ -11044,6 +11140,18 @@
               "code": "ST2067-21:2023:B.2/MasteringDisplayPrimariesOrder",
               "defaultSeverity": "warn",
               "description": "The three mastering display primaries are not ordered largest x first, largest y second, the other third."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-21:2023:4.4/MaxCLLValueInvalid",
+              "defaultSeverity": "error",
+              "description": "A MaxCLL element has a value that is not of the type the Application #2E schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-21:2023:4.4/MaxFALLValueInvalid",
+              "defaultSeverity": "error",
+              "description": "A MaxFALL element has a value that is not of the type the Application #2E schema gives it."
             }
           ],
           "title": "2023"
@@ -11655,6 +11763,18 @@
               "code": "ST2067-21:2026:B.2/MasteringDisplayPrimariesOrder",
               "defaultSeverity": "warn",
               "description": "The three mastering display primaries are not ordered largest x first, largest y second, the other third."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-21:2026:5.4/MaxCLLValueInvalid",
+              "defaultSeverity": "error",
+              "description": "A MaxCLL element has a value that is not of the type the Application #2E schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-21:2026:5.4/MaxFALLValueInvalid",
+              "defaultSeverity": "error",
+              "description": "A MaxFALL element has a value that is not of the type the Application #2E schema gives it."
             }
           ],
           "title": "2026"
@@ -13380,73 +13500,73 @@
               "category": "Schema",
               "code": "ST2067-100:2014:4.2/OutputProfileListTypeElementMissing",
               "defaultSeverity": "error",
-              "description": "A OutputProfileList element (OutputProfileListType) lacks a child element the OPL schema requires."
+              "description": "An OutputProfileList element (OutputProfileListType) lacks a child element the OPL schema requires."
             },
             {
               "category": "Schema",
               "code": "ST2067-100:2014:4.2/OutputProfileListTypeUnexpectedElement",
               "defaultSeverity": "error",
-              "description": "A OutputProfileList element (OutputProfileListType) has a child element the OPL schema does not allow there."
+              "description": "An OutputProfileList element (OutputProfileListType) has a child element the OPL schema does not allow there."
             },
             {
               "category": "Schema",
               "code": "ST2067-100:2014:4.2/OutputProfileListTypeValueInvalid",
               "defaultSeverity": "error",
-              "description": "A OutputProfileList element (OutputProfileListType) has a value (a child element) that is not of the type the OPL schema gives it."
+              "description": "An OutputProfileList element (OutputProfileListType) has a value (a child element) that is not of the type the OPL schema gives it."
             },
             {
               "category": "Schema",
               "code": "ST2067-100:2014:4.2/OutputProfileListTypeUnexpectedAttribute",
               "defaultSeverity": "error",
-              "description": "A OutputProfileList element (OutputProfileListType) has an attribute the OPL schema does not declare."
+              "description": "An OutputProfileList element (OutputProfileListType) has an attribute the OPL schema does not declare."
             },
             {
               "category": "Schema",
               "code": "ST2067-100:2014:4.2/ExtensionPropertiesElementMissing",
               "defaultSeverity": "error",
-              "description": "A ExtensionProperties element lacks a child element the OPL schema requires."
+              "description": "An ExtensionProperties element lacks a child element the OPL schema requires."
             },
             {
               "category": "Schema",
               "code": "ST2067-100:2014:4.2/ExtensionPropertiesUnexpectedElement",
               "defaultSeverity": "error",
-              "description": "A ExtensionProperties element has a child element the OPL schema does not allow there."
+              "description": "An ExtensionProperties element has a child element the OPL schema does not allow there."
             },
             {
               "category": "Schema",
               "code": "ST2067-100:2014:4.2/ExtensionPropertiesUnexpectedAttribute",
               "defaultSeverity": "error",
-              "description": "A ExtensionProperties element has an attribute the OPL schema does not declare."
+              "description": "An ExtensionProperties element has an attribute the OPL schema does not declare."
             },
             {
               "category": "Schema",
               "code": "ST2067-100:2014:4.2/AliasListUnexpectedElement",
               "defaultSeverity": "error",
-              "description": "A AliasList element has a child element the OPL schema does not allow there."
+              "description": "An AliasList element has a child element the OPL schema does not allow there."
             },
             {
               "category": "Schema",
               "code": "ST2067-100:2014:4.2/AliasListUnexpectedAttribute",
               "defaultSeverity": "error",
-              "description": "A AliasList element has an attribute the OPL schema does not declare."
+              "description": "An AliasList element has an attribute the OPL schema does not declare."
             },
             {
               "category": "Schema",
               "code": "ST2067-100:2014:4.2/AliasUnexpectedElement",
               "defaultSeverity": "error",
-              "description": "A Alias element has a child element the OPL schema does not allow there."
+              "description": "An Alias element has a child element the OPL schema does not allow there."
             },
             {
               "category": "Schema",
               "code": "ST2067-100:2014:4.2/AliasAttributeMissing",
               "defaultSeverity": "error",
-              "description": "A Alias element lacks an attribute the OPL schema requires."
+              "description": "An Alias element lacks an attribute the OPL schema requires."
             },
             {
               "category": "Schema",
               "code": "ST2067-100:2014:4.2/AliasUnexpectedAttribute",
               "defaultSeverity": "error",
-              "description": "A Alias element has an attribute the OPL schema does not declare."
+              "description": "An Alias element has an attribute the OPL schema does not declare."
             },
             {
               "category": "Schema",
@@ -13518,19 +13638,19 @@
               "category": "Schema",
               "code": "ST2067-100:2014:4.2/UserTextTypeUnexpectedElement",
               "defaultSeverity": "error",
-              "description": "A Annotation, Creator or Issuer element (UserTextType) has a child element the OPL schema does not allow there."
+              "description": "An Annotation, Creator or Issuer element (UserTextType) has a child element the OPL schema does not allow there."
             },
             {
               "category": "Schema",
               "code": "ST2067-100:2014:4.2/UserTextTypeValueInvalid",
               "defaultSeverity": "error",
-              "description": "A Annotation, Creator or Issuer element (UserTextType) has a value (its text or an attribute) that is not of the type the OPL schema gives it."
+              "description": "An Annotation, Creator or Issuer element (UserTextType) has a value (its text or an attribute) that is not of the type the OPL schema gives it."
             },
             {
               "category": "Schema",
               "code": "ST2067-100:2014:4.2/UserTextTypeUnexpectedAttribute",
               "defaultSeverity": "error",
-              "description": "A Annotation, Creator or Issuer element (UserTextType) has an attribute the OPL schema does not declare."
+              "description": "An Annotation, Creator or Issuer element (UserTextType) has an attribute the OPL schema does not declare."
             }
           ],
           "title": "2014"

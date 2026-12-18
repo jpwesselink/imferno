@@ -26,6 +26,9 @@ export declare const codes: {
     readonly SourcePackageDescriptorMissing: "ST377-1/SourcePackageDescriptorMissing";
     readonly StrongReferenceTargetMissing: "ST377-1/StrongReferenceTargetMissing";
     readonly StrongReferenceTargetShared: "ST377-1/StrongReferenceTargetShared";
+    readonly InFileWeakReferenceTargetMissing: "ST377-1/InFileWeakReferenceTargetMissing";
+    readonly InFileWeakReferenceTargetType: "ST377-1/InFileWeakReferenceTargetType";
+    readonly SetNotReachedFromPreface: "ST377-1/SetNotReachedFromPreface";
     readonly ThisPartitionOffset: "ST377-1/ThisPartitionOffset";
     readonly HeaderPreviousPartitionNotZero: "ST377-1/HeaderPreviousPartitionNotZero";
     readonly IndexEditRateNotTrackEditRate: "ST377-1/IndexEditRateNotTrackEditRate";

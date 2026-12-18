@@ -457,6 +457,16 @@ pub struct RuleMutation {
 /// Track File (Jpeg2000SubDescriptorMissing) and on the CPL's copy
 /// (Jpeg2000SubDescriptor).
 ///
+/// A Primary Package that names no set, or a set that is not a Package
+/// (ST 377-1 §4.1, InFileWeakReferenceTargetMissing and
+/// InFileWeakReferenceTargetType), does not name the top-level File
+/// Package either (ST 2067-5 §5.1.1, PrimaryPackageNotFilePackage).
+///
+/// Those Jpeg2000SubDescriptor cases leave the Sub Descriptor set in the
+/// Track File and take it out of the descriptor's SubDescriptors: the set
+/// is then reached from no Strong Reference of the Preface (ST 377-1
+/// §9.5.1, SetNotReachedFromPreface).
+///
 /// A Track File's Sample Rate other than its Audio Sample Rate is, under
 /// ST 2067-2:2020, SampleRateNotAudioSampleRate (§5.3.4.1 Table 4) on the
 /// Track File and on the CPL's copy of its descriptor, in place of the ST
@@ -544,6 +554,14 @@ pub struct RuleMutation {
 /// descriptor checks (RegXmlConversionFailed) and the ID check
 /// (TrackFileIdentityNotValidated) of that file.
 pub const COMPANIONS: &[(&str, &[&str])] = &[
+    (
+        "ST377-1:2011:4.1/InFileWeakReferenceTargetMissing",
+        &["ST2067-5:2020:5.1.1/PrimaryPackageNotFilePackage"],
+    ),
+    (
+        "ST377-1:2011:4.1/InFileWeakReferenceTargetType",
+        &["ST2067-5:2020:5.1.1/PrimaryPackageNotFilePackage"],
+    ),
     (
         "ST377-1:2011:4.1/StrongReferenceTargetShared",
         &[
@@ -676,7 +694,10 @@ pub const COMPANIONS: &[(&str, &[&str])] = &[
     ),
     (
         "ST2067-21:2020:6.5.1/Jpeg2000SubDescriptor",
-        &["ST2067-21:2020:6.5.1/Jpeg2000SubDescriptorMissing"],
+        &[
+            "ST2067-21:2020:6.5.1/Jpeg2000SubDescriptorMissing",
+            "ST377-1:2011:9.5.1/SetNotReachedFromPreface",
+        ],
     ),
     (
         "ST2067-20:2016:6.1.2.4.1/Jpeg2000SubDescriptorMissing",
@@ -684,7 +705,10 @@ pub const COMPANIONS: &[(&str, &[&str])] = &[
     ),
     (
         "ST2067-20:2016:6.1.2.4.1/Jpeg2000SubDescriptor",
-        &["ST2067-20:2016:6.1.2.4.1/Jpeg2000SubDescriptorMissing"],
+        &[
+            "ST2067-20:2016:6.1.2.4.1/Jpeg2000SubDescriptorMissing",
+            "ST377-1:2011:9.5.1/SetNotReachedFromPreface",
+        ],
     ),
     (
         "ST2067-20:2016:5.1.3.3/InterlacedLinesOdd",
@@ -1338,6 +1362,30 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
             "trackfile/picture/item/ContentStorage/EssenceDataObjects",
             "refs:EssenceData#0,EssenceData#0",
         )],
+    ),
+    // The Preface's Primary Package names a set the file does not have.
+    m(
+        "ST377-1:2011:4.1/InFileWeakReferenceTargetMissing",
+        E,
+        &[(
+            "trackfile/picture/item/Preface/PrimaryPackage",
+            "hex:a1a2a3a4a5a6a7a8a9aaabacadaeafb0",
+        )],
+    ),
+    // The Preface's Primary Package names the Content Storage.
+    m(
+        "ST377-1:2011:4.1/InFileWeakReferenceTargetType",
+        E,
+        &[(
+            "trackfile/picture/item/Preface/PrimaryPackage",
+            "item-of:ContentStorage/InstanceID",
+        )],
+    ),
+    // A copy of the Identification set, which the Preface does not list.
+    m(
+        "ST377-1:2011:9.5.1/SetNotReachedFromPreface",
+        E,
+        &[("trackfile/picture/copy_set", "Identification#0")],
     ),
     m(
         "ST377-1:2011:6.1.1/MissingHeaderMetadata",
@@ -2223,7 +2271,7 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     m("ST2067-5:2020:5.3/MaterialPackageSourceClipNotSingle", E, &[("trackfile/picture/copy_set", "SourceClip#0"), ("trackfile/picture/item/Sequence#0/ComponentObjects", "refs:SourceClip#0,SourceClip#1"), ("trackfile/picture/item/Sequence#0/ComponentLength", "i64:6")]),
     m("ST2067-5:2020:5.3/DurationNotAccurate", E, &[("trackfile/picture/item/SourceClip/ComponentLength", "i64:2"), ("trackfile/picture/item/Sequence/ComponentLength", "i64:2")]),
     m("ST2067-5:2020:5.3/DurationUnknown", E, &[("trackfile/picture/item/SourceClip#1/ComponentLength", "i64:-1"), ("trackfile/picture/item/Sequence#1/ComponentLength", "i64:-1")]),
-    m("ST2067-5:2020:5.3/EssenceContainerDataNotSingle", E, &[("trackfile/picture/item/ContentStorage/EssenceDataObjects", "refs:")]),
+    m("ST2067-5:2020:5.3/EssenceContainerDataNotSingle", E, &[("trackfile/picture/item/ContentStorage/EssenceDataObjects", "refs:"), ("trackfile/picture/remove_set", "EssenceData")]),
     m("ST2067-5:2020:5.3/EssenceContainerDataStreamIds", E, &[("trackfile/picture/item/EssenceData/IndexStreamID", "u32:1")]),
     // The File Package track's sequence holds timecode, not picture.
     m("ST2067-5:2020:5.1.3/EssenceTrackNotSingle", E, &[("trackfile/picture/item/Sequence#1/ComponentDataDefinition", "hex:060e2b34040101010103020101000000")]),
@@ -2820,7 +2868,7 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     on(APP2E_2020_ISXD, "ST2067-202:2023:9.3/DataEssenceCodingInvalid", E, &[("trackfile/isxd/item/descriptor/DataEssenceCoding", "hex:060e2b340401010d0403030100000000")]),
     on(APP2E_2020_ISXD, "ST2067-202:2023:9.1/EssenceContainerInvalid", E, &[("cpl/0/ContainerFormat#3", "text:urn:smpte:ul:060e2b34.0401010a.0d010301.02130101")]),
     on(APP2E_2020_ISXD, "ST2067-202:2023:7.1/ContainerConstraintsSubDescriptorMissing", E, &[
-        ("trackfile/isxd/klv/remove", "ContainerConstraintsSubDescriptor"),
+        ("trackfile/isxd/remove_set", "ContainerConstraintsSubDescriptor"),
         ("trackfile/isxd/item/descriptor/SubDescriptors", "remove"),
     ]),
     // The File Package track gives the Track Number of the new key
@@ -2865,7 +2913,7 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     // SubDescriptors, which reads the CPL's top-level descriptor, is absent.
     on(APP2E_2016_IAB, "ST2067-201:2019:5.9/DescriptorNotSingle", E, &[("trackfile/iab/multiple_descriptor", "true")]),
     on(APP2E_2020_IAB, "ST2067-201:2026:5.10.2/SubDescriptorMissing", E, &[
-        ("trackfile/iab/klv/remove", "IABSoundfieldLabelSubDescriptor"),
+        ("trackfile/iab/remove_set", "IABSoundfieldLabelSubDescriptor"),
         ("trackfile/iab/item/descriptor/SubDescriptors", "remove"),
     ]),
     on(APP2E_2020_IAB, "ST2067-201:2026:5.10.4/MCATagSymbolMissing", E, &[("trackfile/iab/item/IABSoundfieldLabelSubDescriptor/MCATagSymbol", "remove")]),
@@ -3085,7 +3133,7 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
         ("trackfile/sadm/essence_containers", "060e2b34.0401010d.0d010301.02250100"),
     ]),
     on(APP2E_2020_SADM, "ST2067-203:2023:5.1/ContainerConstraintsSubDescriptorMissing", E, &[
-        ("trackfile/sadm/klv/remove", "ContainerConstraintsSubDescriptor"),
+        ("trackfile/sadm/remove_set", "ContainerConstraintsSubDescriptor"),
         ("trackfile/sadm/item/descriptor/SubDescriptors", "refs:MGAAudioMetadataSubDescriptor#0,SADMAudioMetadataSubDescriptor#0,MGASoundfieldGroupLabelSubDescriptor#0"),
     ]),
     // A second S-ADM section, with its own S-ADM Audio Metadata
@@ -3370,7 +3418,7 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     on(APP5, "ST2067-50:2018:5.2/ScanningDirection", E, &[("trackfile/picture/item/descriptor/ScanningDirection", "u8:1")]),
     on(APP5, "ST2067-50:2018:5.2/PixelLayout", E, &[("trackfile/picture/item/descriptor/PixelLayout", "hex:52fd47fd42fd00000000000000000000")]),
     on(APP5, "ST2067-50:2018:5.2/ContainerConstraintsSubDescriptorMissing", E, &[
-        ("trackfile/picture/klv/remove", "ContainerConstraintsSubDescriptor"),
+        ("trackfile/picture/remove_set", "ContainerConstraintsSubDescriptor"),
         ("trackfile/picture/item/descriptor/SubDescriptors", "refs:ACESPictureSubDescriptor#0,TargetFrameSubDescriptor#0"),
     ]),
     // The second image Track File of the Main Image track 2048 wide.
@@ -3388,7 +3436,7 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     on(APP5, "ST2067-50:2018:8.2.5.10/TargetFrameViewingEnvironment", E, &[("trackfile/picture/item/TargetFrameSubDescriptor/TargetFrameViewingEnvironment", "hex:060e2b340401010d0410010101040000")]),
     on(APP5, "ST2067-50:2018:8.2.1/TargetFrameStreamMissing", E, &[("trackfile/picture/item/TargetFrameSubDescriptor/TargetFrameEssenceStreamID", "u32:9")]),
     on(APP5, "ST2067-50:2018:8.2.5.1/TargetFrameSubDescriptorCount", E, &[
-        ("trackfile/picture/klv/remove", "TargetFrameSubDescriptor"),
+        ("trackfile/picture/remove_set", "TargetFrameSubDescriptor"),
         ("trackfile/picture/item/descriptor/SubDescriptors", "refs:ContainerConstraintsSubDescriptor#0,ACESPictureSubDescriptor#0"),
     ]),
     on(APP5, "ST2067-50:2018:7.2/TargetFrameFileFormat", E, &[("trackfile/picture/generic_stream/0", "hex:474946383961010001000000002c00000000010001000002003b")]),

@@ -70,6 +70,15 @@ ST377-1/StrongReferenceTargetMissing | 2019 | ST377-1:2019:4.1/StrongReferenceTa
 ST377-1/StrongReferenceTargetShared | 2011 | ST377-1:2011:4.1/StrongReferenceTargetShared | Error | shall | verified
 ST377-1/StrongReferenceTargetShared | 2011-Am1-Am2 | ST377-1:2011-Am1-Am2:4.1/StrongReferenceTargetShared | Error | shall | verified
 ST377-1/StrongReferenceTargetShared | 2019 | ST377-1:2019:4.1/StrongReferenceTargetShared | Error | shall | verified
+ST377-1/InFileWeakReferenceTargetMissing | 2011 | ST377-1:2011:4.1/InFileWeakReferenceTargetMissing | Error | shall | verified
+ST377-1/InFileWeakReferenceTargetMissing | 2011-Am1-Am2 | ST377-1:2011-Am1-Am2:4.1/InFileWeakReferenceTargetMissing | Error | shall | verified
+ST377-1/InFileWeakReferenceTargetMissing | 2019 | ST377-1:2019:4.1/InFileWeakReferenceTargetMissing | Error | shall | verified
+ST377-1/InFileWeakReferenceTargetType | 2011 | ST377-1:2011:4.1/InFileWeakReferenceTargetType | Error | shall | verified
+ST377-1/InFileWeakReferenceTargetType | 2011-Am1-Am2 | ST377-1:2011-Am1-Am2:4.1/InFileWeakReferenceTargetType | Error | shall | verified
+ST377-1/InFileWeakReferenceTargetType | 2019 | ST377-1:2019:4.1/InFileWeakReferenceTargetType | Error | shall | verified
+ST377-1/SetNotReachedFromPreface | 2011 | ST377-1:2011:9.5.1/SetNotReachedFromPreface | Error | shall | verified
+ST377-1/SetNotReachedFromPreface | 2011-Am1-Am2 | ST377-1:2011-Am1-Am2:9.5.1/SetNotReachedFromPreface | Error | shall | verified
+ST377-1/SetNotReachedFromPreface | 2019 | ST377-1:2019:9.5.1/SetNotReachedFromPreface | Error | shall | verified
 ST377-1/ThisPartitionOffset | 2011 | ST377-1:2011:7.1/ThisPartitionOffset | Error | shall | verified
 ST377-1/ThisPartitionOffset | 2011-Am1-Am2 | ST377-1:2011-Am1-Am2:7.1/ThisPartitionOffset | Error | shall | verified
 ST377-1/ThisPartitionOffset | 2019 | ST377-1:2019:7.1/ThisPartitionOffset | Error | shall | verified

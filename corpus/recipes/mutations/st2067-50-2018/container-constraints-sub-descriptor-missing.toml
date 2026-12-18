@@ -22,7 +22,7 @@ app = "app5v2018"
 track_files = ["picture", "audio", "timed-text"]
 
 [[mutation]]
-target = "trackfile/picture/klv/remove"
+target = "trackfile/picture/remove_set"
 value = "ContainerConstraintsSubDescriptor"
 
 [[mutation]]

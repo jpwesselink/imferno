@@ -149,6 +149,51 @@ pub static StrongReferenceTargetShared: Rule<E> = Rule {
     ],
 };
 
+/// The Primary Package names a set the file does not have (§4.1).
+pub static InFileWeakReferenceTargetMissing: Rule<E> = Rule {
+    name: "InFileWeakReferenceTargetMissing",
+    category: Category::Container,
+    description: "The targets of In-File Weak References shall be contained within the same file (§4.1, In-File Weak Reference): the Preface's Primary Package, an In-file WeakRef (Package), names an InstanceUID that no header metadata set of the file has.",
+    example: Some("A Preface whose PrimaryPackage names an InstanceUID that no Package of the file has."),
+    editions: &[
+        checked(E::V2011, "4.1", Shall).interpret(IN_FILE_WEAK_REF, None),
+        checked(E::V2011Am1Am2, "4.1", Shall).interpret(IN_FILE_WEAK_REF, None),
+        checked(E::V2019, "4.1", Shall).interpret(IN_FILE_WEAK_REF, None),
+    ],
+};
+
+/// The Primary Package names a set that is not a Package (§4.1).
+pub static InFileWeakReferenceTargetType: Rule<E> = Rule {
+    name: "InFileWeakReferenceTargetType",
+    category: Category::Container,
+    description: "In-File Weak References shall be typed (§4.1, In-File Weak Reference): the Preface's Primary Package is an In-file WeakRef (Package), so the set it names is a Package.",
+    example: Some("A Preface whose PrimaryPackage names the InstanceUID of a Track set."),
+    editions: &[
+        checked(E::V2011, "4.1", Shall).interpret(IN_FILE_WEAK_REF_TYPE, None),
+        checked(E::V2011Am1Am2, "4.1", Shall).interpret(IN_FILE_WEAK_REF_TYPE, None),
+        checked(E::V2019, "4.1", Shall).interpret(IN_FILE_WEAK_REF_TYPE, None),
+    ],
+};
+
+const IN_FILE_WEAK_REF: &str = "Annex A.2 types the Preface's Primary Package as an In-file WeakRef (Package) whose value is the Instance UID of the Package; it is the one property of ST 377-1 typed as an In-file WeakRef. Checked on the Preface of the header metadata of the header partition and, when it has one, of the footer partition: the InstanceUID the Primary Package names is that of a set of the header metadata (of either partition). Not checked when a set of either copy cannot be read for its InstanceUID, as for StrongReferenceTargetMissing.";
+
+const IN_FILE_WEAK_REF_TYPE: &str = "Annex A.2 types the Preface's Primary Package as an In-file WeakRef (Package). Checked on the Preface of the header metadata of the header partition and, when it has one, of the footer partition: the set with the InstanceUID the Primary Package names is a Material Package or a Source Package. A Primary Package that names no set is InFileWeakReferenceTargetMissing.";
+
+/// A set of the header metadata is not reached from the Preface (§9.5.1).
+pub static SetNotReachedFromPreface: Rule<E> = Rule {
+    name: "SetNotReachedFromPreface",
+    category: Category::Container,
+    description: "The Preface Set shall directly or indirectly strongly reference all other Header Metadata Sets (§9.5.1): a set is not reached from the Preface by any chain of Strong References.",
+    example: Some("An Identification set that the Preface's Identifications batch does not list."),
+    editions: &[
+        checked(E::V2011, "9.5.1", Shall).interpret(NOT_REACHED, None),
+        checked(E::V2011Am1Am2, "9.5.1", Shall).interpret(NOT_REACHED, None),
+        checked(E::V2019, "9.5.1", Shall).interpret(NOT_REACHED, None),
+    ],
+};
+
+const NOT_REACHED: &str = "Checked on the header metadata of the header partition and, when it has one, of the footer partition, each copy on its own: starting at the Preface, the Strong References read as for StrongReferenceTargetMissing are followed, and a set with an InstanceUID that none of them reaches is reported. A copy is not checked when one of its sets is of a class the registers do not know (dark metadata, whose references are not read, so what it reaches is not known), when a set cannot be read, or when it does not have one Preface (PrefaceNotRoot).";
+
 const STRONG_REF_SHARED: &str = "§4.1 defines a Strong Reference as a one-to-one relationship in which the referencing object owns the referenced, and Table 2 lists it as One-to-One; §6.8 (informative) notes that every set is strongly referenced from the Preface. Checked on the header metadata of the header partition and of the footer partition, each copy on its own (the footer's copy repeats the header's): two Strong References in one copy, in one set or in two, that name the same InstanceUID. Read from the same Strong References as StrongReferenceTargetMissing: sets of classes the registers do not know are not read for their references. A file that breaks this is not converted to RegXML (the conversion would write the shared set once per reference).";
 
 const STRONG_REF: &str = "Checked on the header metadata of the header partition and, when it has one, of the footer partition: every property of a set whose class the registers know, typed as a Strong Reference or as a set or array of Strong References, names an InstanceUID that a set of the header metadata (of either partition) has. Sets the registers do not know (dark metadata, which §6.7 notes a decoder may not read) are not read for references, but count as targets. The InstanceUIDs of the targets are read from the raw items of every set with 2-byte local tags and lengths (local tag 3C.0A, or the tag the Primer Pack gives the InstanceUID), so a set whose local tags the Primer Pack does not list still counts. Not checked when the header metadata cannot be read, or when a set cannot be read for its InstanceUID (a set of another local set form, a set whose items run past its length before the InstanceUID, more sets than imferno reads).";
@@ -1077,6 +1122,9 @@ pub static ALL: &[&dyn AnyRule] = &[
     &SourcePackageDescriptorMissing,
     &StrongReferenceTargetMissing,
     &StrongReferenceTargetShared,
+    &InFileWeakReferenceTargetMissing,
+    &InFileWeakReferenceTargetType,
+    &SetNotReachedFromPreface,
     &ThisPartitionOffset,
     &HeaderPreviousPartitionNotZero,
     &IndexEditRateNotTrackEditRate,

@@ -1,4 +1,4 @@
-format = 9
+format = 10
 name = "in-file-weak-reference-target-type"
 case = "mutations/st377-1-2011/in-file-weak-reference-target-type"
 seed = 5

@@ -1,4 +1,4 @@
-format = 9
+format = 10
 name = "information-value-invalid"
 case = "mutations/st2052-1-2010/information-value-invalid"
 seed = 1

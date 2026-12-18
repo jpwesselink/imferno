@@ -1,4 +1,4 @@
-format = 9
+format = 10
 name = "region-outside-root-container"
 case = "mutations/imsc1-1-0/region-outside-root-container"
 seed = 2

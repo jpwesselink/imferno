@@ -1,4 +1,4 @@
-format = 9
+format = 10
 name = "mca-use-class-without-content"
 case = "mutations/st377-4-2021/mca-use-class-without-content"
 seed = 16

@@ -1,4 +1,4 @@
-format = 9
+format = 10
 name = "conditional-not-always-use"
 case = "mutations/st2067-201-2019/conditional-not-always-use"
 seed = 17

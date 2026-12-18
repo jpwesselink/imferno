@@ -1,4 +1,4 @@
-format = 9
+format = 10
 name = "codec-forbidden"
 case = "mutations/st2067-201-2026/codec-forbidden"
 seed = 16

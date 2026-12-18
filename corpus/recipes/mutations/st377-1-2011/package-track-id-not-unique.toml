@@ -1,4 +1,4 @@
-format = 9
+format = 10
 name = "package-track-id-not-unique"
 case = "mutations/st377-1-2011/package-track-id-not-unique"
 seed = 28

@@ -1,4 +1,4 @@
-format = 9
+format = 10
 name = "background-image-extension"
 case = "mutations/st2052-1-2010/background-image-extension"
 seed = 1

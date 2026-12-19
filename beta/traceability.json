@@ -7,7 +7,7 @@
     "rulesNegativeOnly": 0,
     "rulesWithTests": 1341,
     "rulesWithoutTests": 49,
-    "testFunctions": 2393
+    "testFunctions": 2394
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -39803,7 +39803,7 @@
       "edition": "2014",
       "editionExplicit": false,
       "n": 1,
-      "reason": "a FillColor whose xsi:type is a type of another specification is not checked to derive from ColorEncodingType",
+      "reason": "a FillColor whose xsi:type is a type of another specification is checked to derive from ColorEncodingType only in builds with the patched uppsala, not in the imferno-core crate from crates.io",
       "rules": [
         "ST2067-101:2014:9.1/ImageCropMacroTypeElementMissing",
         "ST2067-101:2014:9.1/ImageCropMacroTypeUnexpectedElement",
@@ -40562,7 +40562,7 @@
       "edition": "2018",
       "editionExplicit": false,
       "n": 1,
-      "reason": "a FillColor whose xsi:type is a type of another specification is not checked to derive from ColorEncodingType",
+      "reason": "a FillColor whose xsi:type is a type of another specification is checked to derive from ColorEncodingType only in builds with the patched uppsala, not in the imferno-core crate from crates.io",
       "rules": [
         "ST2067-101:2018:9.1/ImageCropMacroTypeElementMissing",
         "ST2067-101:2018:9.1/ImageCropMacroTypeUnexpectedElement",

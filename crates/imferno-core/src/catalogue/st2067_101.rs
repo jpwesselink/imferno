@@ -3,8 +3,10 @@
 //!
 //! The edition of a macro follows from its namespace: the 2014 edition uses
 //! `http://www.smpte-ra.org/schemas/2067-101/2014/…`, the 2018 edition
-//! `http://www.smpte-ra.org/ns/2067-101/2018/…`. No schema of this spec is
-//! vendored, so the structure of each macro (its Table) is checked here.
+//! `http://www.smpte-ra.org/ns/2067-101/2018/…`. The schema check validates
+//! each macro against the schema of its edition (the schema rules of this
+//! spec, in `catalogue::xsd_named`); the structure rules here check its
+//! elements as the OPL checks read them.
 //! Every row checked against the text of its edition.
 
 #![allow(non_upper_case_globals)]
@@ -23,7 +25,7 @@ crate::diagnostics::rule::editions! {
 
 type E = St2067_101Edition;
 
-const STRUCTURE: &str = "No schema of ST 2067-101 is vendored, so the elements of the Table are checked here: each required element present once, the enumerated and integer values within their types. The order of the elements is not checked.";
+const STRUCTURE: &str = "The elements of the Table as the OPL checks read them: each required element present once, the enumerated and integer values within their types; not their order. The schema check reports the same faults, and the order, as rules of the macro's schema.";
 
 /// A Pixel Decoder Macro does not follow Table 2 (§7.1).
 pub static PixelDecoderStructure: Rule<E> = Rule {

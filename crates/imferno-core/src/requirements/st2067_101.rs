@@ -2,15 +2,105 @@
 //! Definitions and Macros), editions 2014 and 2018 (clause per edition,
 //! in that order).
 //!
-//! No schema of this standard is vendored, so the structure of each macro
-//! (its Table) is checked by a rule of its own.
+//! The schema check validates each macro against the schema of its
+//! edition (its Table); the OPL checks also check its elements, with a rule
+//! of their own per macro.
 
 use super::ReqStrength::{Shall, Should};
-use super::{na, nm, nm_part, part, Entry, Uncounted};
+use super::{c, na, nm, nm_part, part, Entry, Uncounted};
 use super::{DEF, FREE_TEXT, PROCESS, SPECS};
 
-/// What the structure rules leave out.
-const STRUCTURE: &str = "the required elements and their values are checked; the order of the elements, and elements the Table does not allow, are not";
+/// The schema rules of the Pixel Decoder (Table 2) and its OPL check.
+const DECODER: &[&str] = &[
+    "PixelDecoderTypeElementMissing",
+    "PixelDecoderTypeUnexpectedElement",
+    "PixelDecoderTypeValueInvalid",
+    "PixelDecoderTypeUnexpectedAttribute",
+    "PixelDecoderInputImageSequenceElementMissing",
+    "PixelDecoderInputImageSequenceUnexpectedElement",
+    "PixelDecoderInputImageSequenceUnexpectedAttribute",
+    "PixelDecoderOutputReferenceImageSequenceUnexpectedElement",
+    "PixelDecoderOutputReferenceImageSequenceUnexpectedAttribute",
+    "PixelDecoderStructure",
+];
+/// The schema rules of the Pixel Encoder (Table 3) and its OPL check.
+const ENCODER: &[&str] = &[
+    "PixelEncoderTypeElementMissing",
+    "PixelEncoderTypeUnexpectedElement",
+    "PixelEncoderTypeValueInvalid",
+    "PixelEncoderTypeUnexpectedAttribute",
+    "PixelEncoderInputReferenceImageSequenceElementMissing",
+    "PixelEncoderInputReferenceImageSequenceUnexpectedElement",
+    "PixelEncoderInputReferenceImageSequenceUnexpectedAttribute",
+    "PixelEncoderOutputImageSequenceElementMissing",
+    "PixelEncoderOutputImageSequenceUnexpectedElement",
+    "PixelEncoderOutputImageSequenceUnexpectedAttribute",
+    "PixelEncoderStructure",
+];
+/// The schema rules of the Image Crop (Table 4, with the types of Table 5)
+/// and its OPL check.
+const CROP: &[&str] = &[
+    "ImageCropMacroTypeElementMissing",
+    "ImageCropMacroTypeUnexpectedElement",
+    "ImageCropMacroTypeValueInvalid",
+    "ImageCropMacroTypeUnexpectedAttribute",
+    "ImageCropInputImageSequenceElementMissing",
+    "ImageCropInputImageSequenceUnexpectedElement",
+    "ImageCropInputImageSequenceValueInvalid",
+    "ImageCropInputImageSequenceUnexpectedAttribute",
+    "ImageCropOutputImageSequenceElementMissing",
+    "ImageCropOutputImageSequenceUnexpectedElement",
+    "ImageCropOutputImageSequenceUnexpectedAttribute",
+    "RectanglePaddingTypeUnexpectedElement",
+    "RectanglePaddingTypeValueInvalid",
+    "RectanglePaddingTypeUnexpectedAttribute",
+    "ImageCropStructure",
+];
+/// The schema rules of the Image Scale (Table 6) of the 2014 edition and
+/// its OPL check.
+const SCALE_2014: &[&str] = &[
+    "ImageScaleMacroTypeElementMissing",
+    "ImageScaleMacroTypeUnexpectedElement",
+    "ImageScaleMacroTypeValueInvalid",
+    "ImageScaleMacroTypeUnexpectedAttribute",
+    "ImageScaleInputImageSequenceElementMissing",
+    "ImageScaleInputImageSequenceUnexpectedElement",
+    "ImageScaleInputImageSequenceUnexpectedAttribute",
+    "ImageScaleOutputImageSequenceElementMissing",
+    "ImageScaleOutputImageSequenceUnexpectedElement",
+    "ImageScaleOutputImageSequenceValueInvalid",
+    "ImageScaleOutputImageSequenceUnexpectedAttribute",
+    "ScalingAlgorithmTypeUnexpectedElement",
+    "ScalingAlgorithmTypeUnexpectedAttribute",
+    "ImageScaleStructure",
+];
+/// The schema rules of the Image Scale (Table 6) of the 2018 edition, whose
+/// input and output elements are named InputReferenceImageSequence and
+/// OutputReferenceImageSequence, and its OPL check.
+const SCALE_2018: &[&str] = &[
+    "ImageScaleMacroTypeElementMissing",
+    "ImageScaleMacroTypeUnexpectedElement",
+    "ImageScaleMacroTypeValueInvalid",
+    "ImageScaleMacroTypeUnexpectedAttribute",
+    "ScalingAlgorithmTypeUnexpectedElement",
+    "ScalingAlgorithmTypeUnexpectedAttribute",
+    "ImageScaleInputReferenceImageSequenceElementMissing",
+    "ImageScaleInputReferenceImageSequenceUnexpectedElement",
+    "ImageScaleInputReferenceImageSequenceUnexpectedAttribute",
+    "ImageScaleOutputReferenceImageSequenceElementMissing",
+    "ImageScaleOutputReferenceImageSequenceUnexpectedElement",
+    "ImageScaleOutputReferenceImageSequenceValueInvalid",
+    "ImageScaleOutputReferenceImageSequenceUnexpectedAttribute",
+    "ImageScaleStructure",
+];
+/// The schema rules of LanczosType (Table A.1) and the OPL check of the
+/// Image Scale, which reads parameterA.
+const LANCZOS: &[&str] = &[
+    "LanczosTypeUnexpectedElement",
+    "LanczosTypeValueInvalid",
+    "LanczosTypeUnexpectedAttribute",
+    "ImageScaleStructure",
+];
 /// An input Handle of an image macro.
 const INPUT_HANDLE: &str = "that the Handle is a relative path naming something in the OPL or its CPL is checked; that what it names is an image sequence (an image Virtual Track or the output of an image macro) is not";
 /// The Handle rules of ST 2067-100.
@@ -35,7 +125,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     // 6 Pixel Color Schemes
     na(&["6", "6"], Shall, "A Pixel Color Scheme specifies its URI, its mappings to and from the Reference Image and its pixel type", SPECS),
     // 7 Pixel Decoder Macro
-    part(&["7.1", "7.1"], Shall, "A Pixel Decoder Macro has the type PixelDecoderType of Table 2", STRUCTURE, &["PixelDecoderStructure"]),
+    c(&["7.1", "7.1"], Shall, "A Pixel Decoder Macro has the type PixelDecoderType of Table 2", DECODER),
     part(&["7.1.1.1", "7.1.1.1"], Shall, "The input Handle of a Pixel Decoder is a Handle that identifies the input image sequence", INPUT_HANDLE, HANDLE_RULES),
     nm(&["7.1.1.2", "7.1.1.2"], Shall, "The input Annotation of a Pixel Decoder describes the input images", FREE_TEXT),
     nm(&["7.1.2", "7.1.2"], Shall, "The output Annotation of a Pixel Decoder describes the output images", FREE_TEXT),
@@ -43,7 +133,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     na(&["7.2", "7.2"], Shall, "A Pixel Decoder maps each pixel by the Pixel Color Scheme of the input", PROCESS),
     na(&["7.3", "7.3"], Shall, "The output of a Pixel Decoder is images", OUTPUT),
     // 8 Pixel Encoder Macro
-    part(&["8.1", "8.1"], Shall, "A Pixel Encoder Macro has the type PixelEncoderType of Table 3", STRUCTURE, &["PixelEncoderStructure"]),
+    c(&["8.1", "8.1"], Shall, "A Pixel Encoder Macro has the type PixelEncoderType of Table 3", ENCODER),
     part(&["8.1.1.1", "8.1.1.1"], Shall, "The input Handle of a Pixel Encoder is a Handle that references a sequence of Reference Images", "that the Handle is a relative path naming something in the OPL or its CPL is checked; that what it names is a sequence of Reference Images (the output of a Pixel Decoder, for example) is not", HANDLE_RULES),
     nm(&["8.1.1.2", "8.1.1.2"], Shall, "The input Annotation of a Pixel Encoder describes the input images", FREE_TEXT),
     nm(&["8.1.2.1", "8.1.2.1"], Shall, "The output Annotation of a Pixel Encoder describes the output images", FREE_TEXT),
@@ -52,7 +142,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     na(&["8.2", "8.2"], Shall, "A Pixel Encoder maps each pixel by the scheme ColorEncoding names", PROCESS),
     na(&["8.3", "8.3"], Shall, "The output of a Pixel Encoder is images", OUTPUT),
     // 9 Image Crop Macro
-    part(&["9.1", "9.1"], Shall, "An Image Crop Macro has the type ImageCropMacroType of Table 4", STRUCTURE, &["ImageCropStructure"]),
+    part(&["9.1", "9.1"], Shall, "An Image Crop Macro has the type ImageCropMacroType of Table 4", "a FillColor whose xsi:type is a type of another specification is not checked to derive from ColorEncodingType", CROP),
     nm(&["9.2.1.1", "9.2.1.1"], Shall, "The input Annotation of an Image Crop describes the input images", FREE_TEXT),
     part(&["9.2.1.2", "9.2.1.2"], Shall, "The input Handle of an Image Crop is a Handle that references the input images", INPUT_HANDLE, HANDLE_RULES),
     nm(&["9.2.4.1", "9.2.4.1"], Shall, "The output Annotation of an Image Crop describes the output images", FREE_TEXT),
@@ -67,7 +157,8 @@ pub(crate) static ENTRIES: &[Entry] = &[
     na(&["9.3", "9.3"], Shall, "Other characteristics of an output image are those of its input image", PROCESS),
     na(&["9.4", "9.4"], Shall, "The output of an Image Crop is images", OUTPUT),
     // 10 Image Scale Macro
-    part(&["10.1", "10.1"], Shall, "An Image Scale Macro has the type ImageScaleMacroType of Table 6", "the required elements and their values are checked, and the Algorithm when it is Lanczos; the order of the elements, elements the Table does not allow, and algorithms of other specifications are not", &["ImageScaleStructure"]),
+    part(&["10.1", ""], Shall, "An Image Scale Macro has the type ImageScaleMacroType of Table 6", "the Algorithm is checked when it is Lanczos; one of another specification is not", SCALE_2014),
+    part(&["", "10.1"], Shall, "An Image Scale Macro has the type ImageScaleMacroType of Table 6", "the Algorithm is checked when it is Lanczos; one of another specification is not", SCALE_2018),
     part(&["10.1.1.1", "10.1.1.1"], Shall, "The input Handle of an Image Scale identifies a sequence of input reference images", "that the Handle is a relative path naming something in the OPL or its CPL is checked; that what it names is reference images (such as the output of a Pixel Decoder) is not", HANDLE_RULES),
     nm(&["10.1.1.2", "10.1.1.2"], Shall, "The input Annotation of an Image Scale describes its input (reference) images", FREE_TEXT),
     nm(&["10.1.2.1", "10.1.2.1"], Shall, "The output Annotation of an Image Scale describes its output (reference) images", FREE_TEXT),
@@ -76,7 +167,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     na(&["10.2", "10.2"], Shall, "The type of Algorithm sets the scaling algorithm", DEF),
     na(&["10.3", "10.3"], Shall, "The output of an Image Scale is images", OUTPUT),
     // Annex A Lanczos Scaling
-    part(&["A", "A"], Shall, "LanczosType is as Table A.1 defines it", "parameterA is checked to be a positive integer; attributes and children the type does not allow are not reported", &["ImageScaleStructure"]),
+    c(&["A", "A"], Shall, "LanczosType is as Table A.1 defines it", LANCZOS),
     na(&["A", "A"], Shall, "The Lanczos parameter a is the value of parameterA", DEF),
     na(&["A", "A"], Shall, "The output pixels are the Lanczos-weighted sums of the input pixels", PROCESS),
 ];

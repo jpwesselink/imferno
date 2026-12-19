@@ -7823,6 +7823,10 @@
       "base": "presets/app2e2020-opl",
       "description": "The App #2E 2020 \"app2e2020-opl\" package with one change: the InputImageSequence of Macro 1 in the Output Profile List is removed. This breaks ST 2067-101:2014 §7.1 (pixel decoder structure), reported as an error.",
       "expected": {
+        "also": [
+          "ST2067-101:2014:7.1/PixelDecoderTypeElementMissing",
+          "ST2067-101:2014:7.1/PixelDecoderTypeUnexpectedElement"
+        ],
         "code": "ST2067-101:2014:7.1/PixelDecoderStructure",
         "severity": "Error"
       },
@@ -7836,6 +7840,9 @@
       "base": "presets/app2e2020-opl",
       "description": "The App #2E 2020 \"app2e2020-opl\" package with one change: the ColorEncoding of the OutputImageSequence of Macro 4 in the Output Profile List is removed. This breaks ST 2067-101:2014 §8.1 (pixel encoder structure), reported as an error.",
       "expected": {
+        "also": [
+          "ST2067-101:2014:8.1/PixelEncoderOutputImageSequenceElementMissing"
+        ],
         "code": "ST2067-101:2014:8.1/PixelEncoderStructure",
         "severity": "Error"
       },
@@ -7849,6 +7856,9 @@
       "base": "presets/app2e2020-opl",
       "description": "The App #2E 2020 \"app2e2020-opl\" package with one change: the ReferenceRectangle of the InputImageSequence of Macro 2 in the Output Profile List is set to \"Diagonal\". This breaks ST 2067-101:2014 §9.1 (image crop structure), reported as an error.",
       "expected": {
+        "also": [
+          "ST2067-101:2014:9.1/ImageCropInputImageSequenceValueInvalid"
+        ],
         "code": "ST2067-101:2014:9.1/ImageCropStructure",
         "severity": "Error"
       },
@@ -7862,6 +7872,9 @@
       "base": "presets/app2e2020-opl",
       "description": "The App #2E 2020 \"app2e2020-opl\" package with one change: the Width of the OutputImageSequence of Macro 3 in the Output Profile List is set to \"0\". This breaks ST 2067-101:2014 §10.1 (image scale structure), reported as an error.",
       "expected": {
+        "also": [
+          "ST2067-101:2014:10.1/ImageScaleOutputImageSequenceValueInvalid"
+        ],
         "code": "ST2067-101:2014:10.1/ImageScaleStructure",
         "severity": "Error"
       },
@@ -7886,7 +7899,7 @@
     },
     {
       "base": "presets/app2e2020-opl",
-      "description": "The App #2E 2020 \"app2e2020-opl\" package with one change: the FillColor of the OutputImageSequence of Macro 2 in the Output Profile List gets the attribute xsi:type=\"cs:REC709-RGB-11-ColorEncodingType\". This breaks ST 2067-101:2014 §9.2.4.3 (fill color unknown), reported as an error.",
+      "description": "The App #2E 2020 \"app2e2020-opl\" package with these changes: the FillColor of the OutputImageSequence of Macro 2 in the Output Profile List is removed; the Padding of the OutputImageSequence of Macro 2 in the Output Profile List gets a FillColor element with the text \"0 0 0\" after it. This breaks ST 2067-101:2014 §9.2.4.3 (fill color unknown), reported as an error.",
       "expected": {
         "code": "ST2067-101:2014:9.2.4.3/FillColorUnknown",
         "severity": "Error"
@@ -7901,6 +7914,9 @@
       "base": "presets/app2e2020-opl",
       "description": "The App #2E 2020 \"app2e2020-opl\" package with one change: the FillColor of the OutputImageSequence of Macro 2 in the Output Profile List is set to \"0 0 1024\". This breaks ST 2067-102:2014 §4.2 (pixel value out of range), reported as an error.",
       "expected": {
+        "also": [
+          "ST2067-102:2014:4.1/REC709RGB10ColorEncodingTypeValueInvalid"
+        ],
         "code": "ST2067-102:2014:4.2/PixelValueOutOfRange",
         "severity": "Error"
       },
@@ -7927,6 +7943,9 @@
       "base": "presets/app2e2020-opl",
       "description": "The App #2E 2020 \"app2e2020-opl\" package with one change: the Gain of the InputEntity of OutputAudioChannel 1 of Macro 5 in the Output Profile List is set to \"99\". This breaks ST 2067-103:2021 §6.2 (audio routing structure), reported as an error.",
       "expected": {
+        "also": [
+          "ST2067-103:2021:6.2/InputEntityTypeValueInvalid"
+        ],
         "code": "ST2067-103:2021:6.2/AudioRoutingStructure",
         "severity": "Error"
       },

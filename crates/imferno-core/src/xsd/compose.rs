@@ -39,7 +39,8 @@
 //! and plug-in declarations are typed with the CPL's own types
 //! (`cpl:SequenceType`); for those islands the declarations are merged into
 //! the CPL schema and the island's namespace is mapped onto the CPL
-//! namespace.
+//! namespace. The macros of an OPL are islands of the same kind, cut out
+//! by the `macros` module.
 //!
 //! Islands are cut out as they are, with the in-scope namespace
 //! declarations added to their start tag. The island text records which of
@@ -179,7 +180,7 @@ fn rewrite_element_tag(tag: &str, ds_prefix: &str, prepared: &mut Prepared) -> S
 
 /// Split off uppsala's "xsi:type 'p:T' not found" errors whose prefix
 /// resolves to a namespace outside `known`: the instance names a type from a
-/// schema imferno does not have (e.g. the ST 2067-101 OPL macro types), so
+/// schema imferno does not have (e.g. an OPL macro of another standard), so
 /// the element was not checked, which is not the same as invalid. Returns
 /// the remaining errors and adds the skipped `{ns}T` names to `skipped`. A
 /// type in a known namespace that does not exist stays an error. `src` is
@@ -251,7 +252,7 @@ impl LineIndex {
         }
     }
 
-    fn position(&self, byte: usize) -> (usize, usize) {
+    pub(super) fn position(&self, byte: usize) -> (usize, usize) {
         let line = self.newlines.partition_point(|&nl| nl < byte);
         let start = match line {
             0 => 0,
@@ -271,7 +272,7 @@ impl LineIndex {
     }
 }
 
-fn resolve_prefix(doc: &Document, node: NodeId, prefix: &str) -> Option<String> {
+pub(super) fn resolve_prefix(doc: &Document, node: NodeId, prefix: &str) -> Option<String> {
     std::iter::once(node)
         .chain(doc.ancestors(node))
         .filter_map(|n| doc.element(n))
@@ -432,7 +433,11 @@ pub(super) fn validate_islands(
             continue;
         }
 
-        let collapse = collapse.then_some((island_ns, prepared.tns.as_str()));
+        let collapse: &[(&str, &str)] = if collapse {
+            &[(island_ns, prepared.tns.as_str())]
+        } else {
+            &[]
+        };
         let Some(island) = Island::cut(src, doc, node, rename, collapse) else {
             continue;
         };
@@ -526,16 +531,22 @@ fn island_schema(
     if !f.merge {
         return compile(f.xsd, globals);
     }
-    let merged = merge_into_primary(primary_xsd, f.xsd, f.ns, &prepared.tns)?;
+    let merged = merge_into_primary(primary_xsd, f.xsd, &[f.ns], &prepared.tns)?;
     let merged = prepare(&super::inline_dcml_types(&merged)).text;
     compile(&merged, globals)
 }
 
 fn compile(text: &str, globals: Vec<String>) -> Result<IslandSchema, String> {
+    let validator = compile_validator(text)?;
+    Ok(IslandSchema { validator, globals })
+}
+
+/// The validator of schema `text`, with imferno's settings.
+pub(super) fn compile_validator(text: &str) -> Result<uppsala::XsdValidator, String> {
     let doc = uppsala::parse(text).map_err(|e| format!("{e:?}"))?;
     let mut validator = uppsala::XsdValidator::from_schema(&doc).map_err(|e| format!("{e:?}"))?;
     super::configure(&mut validator);
-    Ok(IslandSchema { validator, globals })
+    Ok(validator)
 }
 
 /// Names of the top-level `element` declarations of a schema.
@@ -552,14 +563,15 @@ fn global_elements(xsd_text: &str) -> Result<Vec<String>, String> {
         .collect())
 }
 
-/// Append the top-level declarations of `foreign_xsd` (target namespace
-/// `foreign_ns`) to `primary_xsd` (target namespace `tns`), re-targeted to
-/// `tns`: every child keeps the foreign root's namespace bindings, with the
-/// foreign namespace rebound to `tns`. Imports and annotations are dropped.
-fn merge_into_primary(
+/// Append the top-level declarations of `foreign_xsd` to `primary_xsd`
+/// (target namespace `tns`), re-targeted to `tns`: every child keeps the
+/// foreign root's namespace bindings, with each namespace of `rebind` (the
+/// foreign target namespace, and those of other schemas merged alongside)
+/// rebound to `tns`. Imports and annotations are dropped.
+pub(super) fn merge_into_primary(
     primary_xsd: &str,
     foreign_xsd: &str,
-    foreign_ns: &str,
+    rebind: &[&str],
     tns: &str,
 ) -> Result<String, String> {
     let doc = uppsala::parse(foreign_xsd).map_err(|e| format!("{e:?}"))?;
@@ -572,7 +584,7 @@ fn merge_into_primary(
         .ok_or("schema has no root")?
         .namespace_declarations
     {
-        let uri = if uri.as_ref() == foreign_ns {
+        let uri = if rebind.contains(&uri.as_ref()) {
             tns
         } else {
             uri.as_ref()
@@ -663,7 +675,7 @@ fn collapse_namespace(text: &str, from: &str, to: &str) -> String {
     out
 }
 
-fn cpl_location(cpl_id: Option<crate::assetmap::ImfUuid>) -> Location {
+pub(super) fn cpl_location(cpl_id: Option<crate::assetmap::ImfUuid>) -> Location {
     match cpl_id {
         Some(id) => Location::new().with_cpl(id),
         None => Location::new(),
@@ -693,8 +705,8 @@ fn position_issue(
 }
 
 /// An element cut out of the instance as a standalone document.
-struct Island {
-    text: String,
+pub(super) struct Island {
+    pub(super) text: String,
     /// Where each piece of `text` comes from, in order of its start in
     /// `text`.
     pieces: Vec<(usize, Origin)>,
@@ -710,14 +722,14 @@ enum Origin {
 
 impl Island {
     /// Cut the element `node` out of `src`. With `rename`, the root becomes
-    /// the xmldsig element of that name. With `collapse = (from, to)`, every
-    /// declaration of namespace `from` is rebound to `to`.
-    fn cut(
+    /// the xmldsig element of that name. For each `(from, to)` of
+    /// `collapse`, every declaration of namespace `from` is rebound to `to`.
+    pub(super) fn cut(
         src: &str,
         doc: &Document,
         node: NodeId,
         rename: Option<&str>,
-        collapse: Option<(&str, &str)>,
+        collapse: &[(&str, &str)],
     ) -> Option<Island> {
         let range = doc.node_range(node)?;
         let text = src.get(range.clone())?;
@@ -739,10 +751,10 @@ impl Island {
                 if own.contains(&p.as_ref()) || decls.iter().any(|(q, _)| q == p.as_ref()) {
                     continue;
                 }
-                let uri = match collapse {
-                    Some((from, to)) if uri.as_ref() == from => to,
-                    _ => uri.as_ref(),
-                };
+                let uri = collapse
+                    .iter()
+                    .find(|(from, _)| uri.as_ref() == *from)
+                    .map_or(uri.as_ref(), |(_, to)| to);
                 decls.push((p.to_string(), uri.to_string()));
             }
         }
@@ -786,12 +798,19 @@ impl Island {
             (range.end, None)
         };
         let mut at = body_start;
-        if let Some((from, to)) = collapse {
-            for value in namespace_rebinds(&src[body_start..body_end], from) {
-                island.copy(src, at..body_start + value.start);
-                island.add(to, body_start + value.start);
-                at = body_start + value.end;
-            }
+        let mut rebinds: Vec<(Range<usize>, &str)> = collapse
+            .iter()
+            .flat_map(|(from, to)| {
+                namespace_rebinds(&src[body_start..body_end], from)
+                    .into_iter()
+                    .map(move |r| (r, *to))
+            })
+            .collect();
+        rebinds.sort_by_key(|(r, _)| r.start);
+        for (value, to) in rebinds {
+            island.copy(src, at..body_start + value.start);
+            island.add(to, body_start + value.start);
+            at = body_start + value.end;
         }
         island.copy(src, at..body_end);
         if let Some(close) = close {
@@ -817,7 +836,7 @@ impl Island {
     }
 
     /// The offset in the original document of byte `at` of the island.
-    fn original_offset(&self, at: usize) -> usize {
+    pub(super) fn original_offset(&self, at: usize) -> usize {
         let i = self
             .pieces
             .partition_point(|(start, _)| *start <= at)

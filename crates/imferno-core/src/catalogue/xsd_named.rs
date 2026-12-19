@@ -43,6 +43,34 @@ pub enum XsdSource {
     Sadm2023,
     /// `st2067-204a-2026-05.xsd`: ST 2067-204:2026-05 §6.3.1.
     Adm2026,
+    /// `st2067-101b-2014.xsd`: ST 2067-101:2014 §7.1.
+    PixelDecoder2014,
+    /// `st2067-101c-2014.xsd`: ST 2067-101:2014 §8.1.
+    PixelEncoder2014,
+    /// `st2067-101f-2014.xsd`: ST 2067-101:2014 §9.1.
+    Crop2014,
+    /// `st2067-101d-2014.xsd`: ST 2067-101:2014 §10.1.
+    Scale2014,
+    /// `st2067-101a-2014.xsd`: ST 2067-101:2014 §A.
+    Lanczos2014,
+    /// `st2067-101b-2018.xsd`: ST 2067-101:2018 §7.1.
+    PixelDecoder2018,
+    /// `st2067-101c-2018.xsd`: ST 2067-101:2018 §8.1.
+    PixelEncoder2018,
+    /// `st2067-101f-2018.xsd`: ST 2067-101:2018 §9.1.
+    Crop2018,
+    /// `st2067-101d-2018.xsd`: ST 2067-101:2018 §10.1.
+    Scale2018,
+    /// `st2067-101a-2018.xsd`: ST 2067-101:2018 §A.
+    Lanczos2018,
+    /// `st2067-102a-2014.xsd`: ST 2067-102:2014 §4.1.
+    Colors2014,
+    /// `st2067-102a-2017.xsd`: ST 2067-102:2017 §4.1.
+    Colors2017,
+    /// `st2067-102a-2022.xsd`: ST 2067-102:2022 §4.1.
+    Colors2022,
+    /// `st2067-103b-2014.xsd`: ST 2067-103:2014 §6.2.
+    AudioRouting2014,
 }
 
 /// The kinds of schema error a type has a rule for.
@@ -2911,6 +2939,3085 @@ pub mod st2067_204 {
     ];
 }
 
+/// Schema rules of ST 2067-101.
+pub mod st2067_101 {
+    use super::*;
+    use crate::catalogue::st2067_101::St2067_101Edition as E;
+
+    /// An element of type PixelDecoderType lacks a child element the Pixel Decoder schema requires.
+    pub static PixelDecoderTypeElementMissing: Rule<E> = Rule {
+        name: "PixelDecoderTypeElementMissing",
+        category: Category::Schema,
+        description: "An element of type PixelDecoderType lacks a child element the Pixel Decoder schema requires.",
+        example: Some("<PixelDecoderType>…</PixelDecoderType>  <!-- without <Name> -->"),
+        editions: &[
+            row(E::V2014, "7.1", Severity::Error),
+            row(E::V2018, "7.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type PixelDecoderType has a child element the Pixel Decoder schema does not allow there.
+    pub static PixelDecoderTypeUnexpectedElement: Rule<E> = Rule {
+        name: "PixelDecoderTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An element of type PixelDecoderType has a child element the Pixel Decoder schema does not allow there.",
+        example: Some("<PixelDecoderType><Unexpected/>…</PixelDecoderType>"),
+        editions: &[
+            row(E::V2014, "7.1", Severity::Error),
+            row(E::V2018, "7.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type PixelDecoderType has a value (a child element) that is not of the type the Pixel Decoder schema gives it.
+    pub static PixelDecoderTypeValueInvalid: Rule<E> = Rule {
+        name: "PixelDecoderTypeValueInvalid",
+        category: Category::Schema,
+        description: "An element of type PixelDecoderType has a value (a child element) that is not of the type the Pixel Decoder schema gives it.",
+        example: Some("<PixelDecoderType>…<Name>?!</Name>…</PixelDecoderType>"),
+        editions: &[
+            row(E::V2014, "7.1", Severity::Error),
+            row(E::V2018, "7.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type PixelDecoderType has an attribute the Pixel Decoder schema does not declare.
+    pub static PixelDecoderTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "PixelDecoderTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An element of type PixelDecoderType has an attribute the Pixel Decoder schema does not declare.",
+        example: Some("<PixelDecoderType unexpected=\"1\">…</PixelDecoderType>"),
+        editions: &[
+            row(E::V2014, "7.1", Severity::Error),
+            row(E::V2018, "7.1", Severity::Error),
+        ],
+    };
+
+    /// An InputImageSequence element lacks a child element the Pixel Decoder schema requires.
+    pub static PixelDecoderInputImageSequenceElementMissing: Rule<E> = Rule {
+        name: "PixelDecoderInputImageSequenceElementMissing",
+        category: Category::Schema,
+        description: "An InputImageSequence element lacks a child element the Pixel Decoder schema requires.",
+        example: Some("<InputImageSequence>…</InputImageSequence>  <!-- without <Handle> -->"),
+        editions: &[
+            row(E::V2014, "7.1", Severity::Error),
+            row(E::V2018, "7.1", Severity::Error),
+        ],
+    };
+
+    /// An InputImageSequence element has a child element the Pixel Decoder schema does not allow there.
+    pub static PixelDecoderInputImageSequenceUnexpectedElement: Rule<E> = Rule {
+        name: "PixelDecoderInputImageSequenceUnexpectedElement",
+        category: Category::Schema,
+        description: "An InputImageSequence element has a child element the Pixel Decoder schema does not allow there.",
+        example: Some("<InputImageSequence><Unexpected/>…</InputImageSequence>"),
+        editions: &[
+            row(E::V2014, "7.1", Severity::Error),
+            row(E::V2018, "7.1", Severity::Error),
+        ],
+    };
+
+    /// An InputImageSequence element has an attribute the Pixel Decoder schema does not declare.
+    pub static PixelDecoderInputImageSequenceUnexpectedAttribute: Rule<E> = Rule {
+        name: "PixelDecoderInputImageSequenceUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An InputImageSequence element has an attribute the Pixel Decoder schema does not declare.",
+        example: Some("<InputImageSequence unexpected=\"1\">…</InputImageSequence>"),
+        editions: &[
+            row(E::V2014, "7.1", Severity::Error),
+            row(E::V2018, "7.1", Severity::Error),
+        ],
+    };
+
+    /// An OutputReferenceImageSequence element has a child element the Pixel Decoder schema does not allow there.
+    pub static PixelDecoderOutputReferenceImageSequenceUnexpectedElement: Rule<E> = Rule {
+        name: "PixelDecoderOutputReferenceImageSequenceUnexpectedElement",
+        category: Category::Schema,
+        description: "An OutputReferenceImageSequence element has a child element the Pixel Decoder schema does not allow there.",
+        example: Some("<OutputReferenceImageSequence><Unexpected/>…</OutputReferenceImageSequence>"),
+        editions: &[
+            row(E::V2014, "7.1", Severity::Error),
+            row(E::V2018, "7.1", Severity::Error),
+        ],
+    };
+
+    /// An OutputReferenceImageSequence element has an attribute the Pixel Decoder schema does not declare.
+    pub static PixelDecoderOutputReferenceImageSequenceUnexpectedAttribute: Rule<E> = Rule {
+        name: "PixelDecoderOutputReferenceImageSequenceUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An OutputReferenceImageSequence element has an attribute the Pixel Decoder schema does not declare.",
+        example: Some("<OutputReferenceImageSequence unexpected=\"1\">…</OutputReferenceImageSequence>"),
+        editions: &[
+            row(E::V2014, "7.1", Severity::Error),
+            row(E::V2018, "7.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type PixelEncoderType lacks a child element the Pixel Encoder schema requires.
+    pub static PixelEncoderTypeElementMissing: Rule<E> = Rule {
+        name: "PixelEncoderTypeElementMissing",
+        category: Category::Schema,
+        description: "An element of type PixelEncoderType lacks a child element the Pixel Encoder schema requires.",
+        example: Some("<PixelEncoderType>…</PixelEncoderType>  <!-- without <Name> -->"),
+        editions: &[
+            row(E::V2014, "8.1", Severity::Error),
+            row(E::V2018, "8.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type PixelEncoderType has a child element the Pixel Encoder schema does not allow there.
+    pub static PixelEncoderTypeUnexpectedElement: Rule<E> = Rule {
+        name: "PixelEncoderTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An element of type PixelEncoderType has a child element the Pixel Encoder schema does not allow there.",
+        example: Some("<PixelEncoderType><Unexpected/>…</PixelEncoderType>"),
+        editions: &[
+            row(E::V2014, "8.1", Severity::Error),
+            row(E::V2018, "8.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type PixelEncoderType has a value (a child element) that is not of the type the Pixel Encoder schema gives it.
+    pub static PixelEncoderTypeValueInvalid: Rule<E> = Rule {
+        name: "PixelEncoderTypeValueInvalid",
+        category: Category::Schema,
+        description: "An element of type PixelEncoderType has a value (a child element) that is not of the type the Pixel Encoder schema gives it.",
+        example: Some("<PixelEncoderType>…<Name>?!</Name>…</PixelEncoderType>"),
+        editions: &[
+            row(E::V2014, "8.1", Severity::Error),
+            row(E::V2018, "8.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type PixelEncoderType has an attribute the Pixel Encoder schema does not declare.
+    pub static PixelEncoderTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "PixelEncoderTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An element of type PixelEncoderType has an attribute the Pixel Encoder schema does not declare.",
+        example: Some("<PixelEncoderType unexpected=\"1\">…</PixelEncoderType>"),
+        editions: &[
+            row(E::V2014, "8.1", Severity::Error),
+            row(E::V2018, "8.1", Severity::Error),
+        ],
+    };
+
+    /// An InputReferenceImageSequence element lacks a child element the Pixel Encoder schema requires.
+    pub static PixelEncoderInputReferenceImageSequenceElementMissing: Rule<E> = Rule {
+        name: "PixelEncoderInputReferenceImageSequenceElementMissing",
+        category: Category::Schema,
+        description: "An InputReferenceImageSequence element lacks a child element the Pixel Encoder schema requires.",
+        example: Some("<InputReferenceImageSequence>…</InputReferenceImageSequence>  <!-- without <Handle> -->"),
+        editions: &[
+            row(E::V2014, "8.1", Severity::Error),
+            row(E::V2018, "8.1", Severity::Error),
+        ],
+    };
+
+    /// An InputReferenceImageSequence element has a child element the Pixel Encoder schema does not allow there.
+    pub static PixelEncoderInputReferenceImageSequenceUnexpectedElement: Rule<E> = Rule {
+        name: "PixelEncoderInputReferenceImageSequenceUnexpectedElement",
+        category: Category::Schema,
+        description: "An InputReferenceImageSequence element has a child element the Pixel Encoder schema does not allow there.",
+        example: Some("<InputReferenceImageSequence><Unexpected/>…</InputReferenceImageSequence>"),
+        editions: &[
+            row(E::V2014, "8.1", Severity::Error),
+            row(E::V2018, "8.1", Severity::Error),
+        ],
+    };
+
+    /// An InputReferenceImageSequence element has an attribute the Pixel Encoder schema does not declare.
+    pub static PixelEncoderInputReferenceImageSequenceUnexpectedAttribute: Rule<E> = Rule {
+        name: "PixelEncoderInputReferenceImageSequenceUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An InputReferenceImageSequence element has an attribute the Pixel Encoder schema does not declare.",
+        example: Some("<InputReferenceImageSequence unexpected=\"1\">…</InputReferenceImageSequence>"),
+        editions: &[
+            row(E::V2014, "8.1", Severity::Error),
+            row(E::V2018, "8.1", Severity::Error),
+        ],
+    };
+
+    /// An OutputImageSequence element lacks a child element the Pixel Encoder schema requires.
+    pub static PixelEncoderOutputImageSequenceElementMissing: Rule<E> = Rule {
+        name: "PixelEncoderOutputImageSequenceElementMissing",
+        category: Category::Schema,
+        description: "An OutputImageSequence element lacks a child element the Pixel Encoder schema requires.",
+        example: Some("<OutputImageSequence>…</OutputImageSequence>  <!-- without <ColorEncoding> -->"),
+        editions: &[
+            row(E::V2014, "8.1", Severity::Error),
+            row(E::V2018, "8.1", Severity::Error),
+        ],
+    };
+
+    /// An OutputImageSequence element has a child element the Pixel Encoder schema does not allow there.
+    pub static PixelEncoderOutputImageSequenceUnexpectedElement: Rule<E> = Rule {
+        name: "PixelEncoderOutputImageSequenceUnexpectedElement",
+        category: Category::Schema,
+        description: "An OutputImageSequence element has a child element the Pixel Encoder schema does not allow there.",
+        example: Some("<OutputImageSequence><Unexpected/>…</OutputImageSequence>"),
+        editions: &[
+            row(E::V2014, "8.1", Severity::Error),
+            row(E::V2018, "8.1", Severity::Error),
+        ],
+    };
+
+    /// An OutputImageSequence element has an attribute the Pixel Encoder schema does not declare.
+    pub static PixelEncoderOutputImageSequenceUnexpectedAttribute: Rule<E> = Rule {
+        name: "PixelEncoderOutputImageSequenceUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An OutputImageSequence element has an attribute the Pixel Encoder schema does not declare.",
+        example: Some("<OutputImageSequence unexpected=\"1\">…</OutputImageSequence>"),
+        editions: &[
+            row(E::V2014, "8.1", Severity::Error),
+            row(E::V2018, "8.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type ImageCropMacroType lacks a child element the Image Crop schema requires.
+    pub static ImageCropMacroTypeElementMissing: Rule<E> = Rule {
+        name: "ImageCropMacroTypeElementMissing",
+        category: Category::Schema,
+        description: "An element of type ImageCropMacroType lacks a child element the Image Crop schema requires.",
+        example: Some("<ImageCropMacroType>…</ImageCropMacroType>  <!-- without <Name> -->"),
+        editions: &[
+            row(E::V2014, "9.1", Severity::Error),
+            row(E::V2018, "9.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type ImageCropMacroType has a child element the Image Crop schema does not allow there.
+    pub static ImageCropMacroTypeUnexpectedElement: Rule<E> = Rule {
+        name: "ImageCropMacroTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An element of type ImageCropMacroType has a child element the Image Crop schema does not allow there.",
+        example: Some("<ImageCropMacroType><Unexpected/>…</ImageCropMacroType>"),
+        editions: &[
+            row(E::V2014, "9.1", Severity::Error),
+            row(E::V2018, "9.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type ImageCropMacroType has a value (a child element) that is not of the type the Image Crop schema gives it.
+    pub static ImageCropMacroTypeValueInvalid: Rule<E> = Rule {
+        name: "ImageCropMacroTypeValueInvalid",
+        category: Category::Schema,
+        description: "An element of type ImageCropMacroType has a value (a child element) that is not of the type the Image Crop schema gives it.",
+        example: Some("<ImageCropMacroType>…<Name>?!</Name>…</ImageCropMacroType>"),
+        editions: &[
+            row(E::V2014, "9.1", Severity::Error),
+            row(E::V2018, "9.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type ImageCropMacroType has an attribute the Image Crop schema does not declare.
+    pub static ImageCropMacroTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "ImageCropMacroTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An element of type ImageCropMacroType has an attribute the Image Crop schema does not declare.",
+        example: Some("<ImageCropMacroType unexpected=\"1\">…</ImageCropMacroType>"),
+        editions: &[
+            row(E::V2014, "9.1", Severity::Error),
+            row(E::V2018, "9.1", Severity::Error),
+        ],
+    };
+
+    /// An InputImageSequence element lacks a child element the Image Crop schema requires.
+    pub static ImageCropInputImageSequenceElementMissing: Rule<E> = Rule {
+        name: "ImageCropInputImageSequenceElementMissing",
+        category: Category::Schema,
+        description: "An InputImageSequence element lacks a child element the Image Crop schema requires.",
+        example: Some("<InputImageSequence>…</InputImageSequence>  <!-- without <Handle> -->"),
+        editions: &[
+            row(E::V2014, "9.1", Severity::Error),
+            row(E::V2018, "9.1", Severity::Error),
+        ],
+    };
+
+    /// An InputImageSequence element has a child element the Image Crop schema does not allow there.
+    pub static ImageCropInputImageSequenceUnexpectedElement: Rule<E> = Rule {
+        name: "ImageCropInputImageSequenceUnexpectedElement",
+        category: Category::Schema,
+        description: "An InputImageSequence element has a child element the Image Crop schema does not allow there.",
+        example: Some("<InputImageSequence><Unexpected/>…</InputImageSequence>"),
+        editions: &[
+            row(E::V2014, "9.1", Severity::Error),
+            row(E::V2018, "9.1", Severity::Error),
+        ],
+    };
+
+    /// An InputImageSequence element has a value (a child element) that is not of the type the Image Crop schema gives it.
+    pub static ImageCropInputImageSequenceValueInvalid: Rule<E> = Rule {
+        name: "ImageCropInputImageSequenceValueInvalid",
+        category: Category::Schema,
+        description: "An InputImageSequence element has a value (a child element) that is not of the type the Image Crop schema gives it.",
+        example: Some("<InputImageSequence>…<ReferenceRectangle>?!</ReferenceRectangle>…</InputImageSequence>"),
+        editions: &[
+            row(E::V2014, "9.1", Severity::Error),
+            row(E::V2018, "9.1", Severity::Error),
+        ],
+    };
+
+    /// An InputImageSequence element has an attribute the Image Crop schema does not declare.
+    pub static ImageCropInputImageSequenceUnexpectedAttribute: Rule<E> = Rule {
+        name: "ImageCropInputImageSequenceUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An InputImageSequence element has an attribute the Image Crop schema does not declare.",
+        example: Some("<InputImageSequence unexpected=\"1\">…</InputImageSequence>"),
+        editions: &[
+            row(E::V2014, "9.1", Severity::Error),
+            row(E::V2018, "9.1", Severity::Error),
+        ],
+    };
+
+    /// An OutputImageSequence element lacks a child element the Image Crop schema requires.
+    pub static ImageCropOutputImageSequenceElementMissing: Rule<E> = Rule {
+        name: "ImageCropOutputImageSequenceElementMissing",
+        category: Category::Schema,
+        description: "An OutputImageSequence element lacks a child element the Image Crop schema requires.",
+        example: Some("<OutputImageSequence>…</OutputImageSequence>  <!-- without <Padding> -->"),
+        editions: &[
+            row(E::V2014, "9.1", Severity::Error),
+            row(E::V2018, "9.1", Severity::Error),
+        ],
+    };
+
+    /// An OutputImageSequence element has a child element the Image Crop schema does not allow there.
+    pub static ImageCropOutputImageSequenceUnexpectedElement: Rule<E> = Rule {
+        name: "ImageCropOutputImageSequenceUnexpectedElement",
+        category: Category::Schema,
+        description: "An OutputImageSequence element has a child element the Image Crop schema does not allow there.",
+        example: Some("<OutputImageSequence><Unexpected/>…</OutputImageSequence>"),
+        editions: &[
+            row(E::V2014, "9.1", Severity::Error),
+            row(E::V2018, "9.1", Severity::Error),
+        ],
+    };
+
+    /// An OutputImageSequence element has an attribute the Image Crop schema does not declare.
+    pub static ImageCropOutputImageSequenceUnexpectedAttribute: Rule<E> = Rule {
+        name: "ImageCropOutputImageSequenceUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An OutputImageSequence element has an attribute the Image Crop schema does not declare.",
+        example: Some("<OutputImageSequence unexpected=\"1\">…</OutputImageSequence>"),
+        editions: &[
+            row(E::V2014, "9.1", Severity::Error),
+            row(E::V2018, "9.1", Severity::Error),
+        ],
+    };
+
+    /// An Inset or Padding element (RectanglePaddingType) has a child element the Image Crop schema does not allow there.
+    pub static RectanglePaddingTypeUnexpectedElement: Rule<E> = Rule {
+        name: "RectanglePaddingTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An Inset or Padding element (RectanglePaddingType) has a child element the Image Crop schema does not allow there.",
+        example: Some("<Inset><Unexpected/>…</Inset>"),
+        editions: &[
+            row(E::V2014, "9.1", Severity::Error),
+            row(E::V2018, "9.1", Severity::Error),
+        ],
+    };
+
+    /// An Inset or Padding element (RectanglePaddingType) has a value (a child element) that is not of the type the Image Crop schema gives it.
+    pub static RectanglePaddingTypeValueInvalid: Rule<E> = Rule {
+        name: "RectanglePaddingTypeValueInvalid",
+        category: Category::Schema,
+        description: "An Inset or Padding element (RectanglePaddingType) has a value (a child element) that is not of the type the Image Crop schema gives it.",
+        example: Some("<Inset>…<Left>?!</Left>…</Inset>"),
+        editions: &[
+            row(E::V2014, "9.1", Severity::Error),
+            row(E::V2018, "9.1", Severity::Error),
+        ],
+    };
+
+    /// An Inset or Padding element (RectanglePaddingType) has an attribute the Image Crop schema does not declare.
+    pub static RectanglePaddingTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "RectanglePaddingTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An Inset or Padding element (RectanglePaddingType) has an attribute the Image Crop schema does not declare.",
+        example: Some("<Inset unexpected=\"1\">…</Inset>"),
+        editions: &[
+            row(E::V2014, "9.1", Severity::Error),
+            row(E::V2018, "9.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type ImageScaleMacroType lacks a child element the Image Scale schema requires.
+    pub static ImageScaleMacroTypeElementMissing: Rule<E> = Rule {
+        name: "ImageScaleMacroTypeElementMissing",
+        category: Category::Schema,
+        description: "An element of type ImageScaleMacroType lacks a child element the Image Scale schema requires.",
+        example: Some("<ImageScaleMacroType>…</ImageScaleMacroType>  <!-- without <Name> -->"),
+        editions: &[
+            row(E::V2014, "10.1", Severity::Error),
+            row(E::V2018, "10.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type ImageScaleMacroType has a child element the Image Scale schema does not allow there.
+    pub static ImageScaleMacroTypeUnexpectedElement: Rule<E> = Rule {
+        name: "ImageScaleMacroTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An element of type ImageScaleMacroType has a child element the Image Scale schema does not allow there.",
+        example: Some("<ImageScaleMacroType><Unexpected/>…</ImageScaleMacroType>"),
+        editions: &[
+            row(E::V2014, "10.1", Severity::Error),
+            row(E::V2018, "10.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type ImageScaleMacroType has a value (a child element) that is not of the type the Image Scale schema gives it.
+    pub static ImageScaleMacroTypeValueInvalid: Rule<E> = Rule {
+        name: "ImageScaleMacroTypeValueInvalid",
+        category: Category::Schema,
+        description: "An element of type ImageScaleMacroType has a value (a child element) that is not of the type the Image Scale schema gives it.",
+        example: Some("<ImageScaleMacroType>…<Name>?!</Name>…</ImageScaleMacroType>"),
+        editions: &[
+            row(E::V2014, "10.1", Severity::Error),
+            row(E::V2018, "10.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type ImageScaleMacroType has an attribute the Image Scale schema does not declare.
+    pub static ImageScaleMacroTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "ImageScaleMacroTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An element of type ImageScaleMacroType has an attribute the Image Scale schema does not declare.",
+        example: Some("<ImageScaleMacroType unexpected=\"1\">…</ImageScaleMacroType>"),
+        editions: &[
+            row(E::V2014, "10.1", Severity::Error),
+            row(E::V2018, "10.1", Severity::Error),
+        ],
+    };
+
+    /// An InputImageSequence element lacks a child element the Image Scale schema requires.
+    pub static ImageScaleInputImageSequenceElementMissing: Rule<E> = Rule {
+        name: "ImageScaleInputImageSequenceElementMissing",
+        category: Category::Schema,
+        description: "An InputImageSequence element lacks a child element the Image Scale schema requires.",
+        example: Some("<InputImageSequence>…</InputImageSequence>  <!-- without <Handle> -->"),
+        editions: &[
+            row(E::V2014, "10.1", Severity::Error),
+            absent(E::V2018),
+        ],
+    };
+
+    /// An InputImageSequence element has a child element the Image Scale schema does not allow there.
+    pub static ImageScaleInputImageSequenceUnexpectedElement: Rule<E> = Rule {
+        name: "ImageScaleInputImageSequenceUnexpectedElement",
+        category: Category::Schema,
+        description: "An InputImageSequence element has a child element the Image Scale schema does not allow there.",
+        example: Some("<InputImageSequence><Unexpected/>…</InputImageSequence>"),
+        editions: &[
+            row(E::V2014, "10.1", Severity::Error),
+            absent(E::V2018),
+        ],
+    };
+
+    /// An InputImageSequence element has an attribute the Image Scale schema does not declare.
+    pub static ImageScaleInputImageSequenceUnexpectedAttribute: Rule<E> = Rule {
+        name: "ImageScaleInputImageSequenceUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An InputImageSequence element has an attribute the Image Scale schema does not declare.",
+        example: Some("<InputImageSequence unexpected=\"1\">…</InputImageSequence>"),
+        editions: &[
+            row(E::V2014, "10.1", Severity::Error),
+            absent(E::V2018),
+        ],
+    };
+
+    /// An OutputImageSequence element lacks a child element the Image Scale schema requires.
+    pub static ImageScaleOutputImageSequenceElementMissing: Rule<E> = Rule {
+        name: "ImageScaleOutputImageSequenceElementMissing",
+        category: Category::Schema,
+        description: "An OutputImageSequence element lacks a child element the Image Scale schema requires.",
+        example: Some("<OutputImageSequence>…</OutputImageSequence>  <!-- without <Height> -->"),
+        editions: &[
+            row(E::V2014, "10.1", Severity::Error),
+            absent(E::V2018),
+        ],
+    };
+
+    /// An OutputImageSequence element has a child element the Image Scale schema does not allow there.
+    pub static ImageScaleOutputImageSequenceUnexpectedElement: Rule<E> = Rule {
+        name: "ImageScaleOutputImageSequenceUnexpectedElement",
+        category: Category::Schema,
+        description: "An OutputImageSequence element has a child element the Image Scale schema does not allow there.",
+        example: Some("<OutputImageSequence><Unexpected/>…</OutputImageSequence>"),
+        editions: &[
+            row(E::V2014, "10.1", Severity::Error),
+            absent(E::V2018),
+        ],
+    };
+
+    /// An OutputImageSequence element has a value (a child element) that is not of the type the Image Scale schema gives it.
+    pub static ImageScaleOutputImageSequenceValueInvalid: Rule<E> = Rule {
+        name: "ImageScaleOutputImageSequenceValueInvalid",
+        category: Category::Schema,
+        description: "An OutputImageSequence element has a value (a child element) that is not of the type the Image Scale schema gives it.",
+        example: Some("<OutputImageSequence>…<Height>?!</Height>…</OutputImageSequence>"),
+        editions: &[
+            row(E::V2014, "10.1", Severity::Error),
+            absent(E::V2018),
+        ],
+    };
+
+    /// An OutputImageSequence element has an attribute the Image Scale schema does not declare.
+    pub static ImageScaleOutputImageSequenceUnexpectedAttribute: Rule<E> = Rule {
+        name: "ImageScaleOutputImageSequenceUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An OutputImageSequence element has an attribute the Image Scale schema does not declare.",
+        example: Some("<OutputImageSequence unexpected=\"1\">…</OutputImageSequence>"),
+        editions: &[
+            row(E::V2014, "10.1", Severity::Error),
+            absent(E::V2018),
+        ],
+    };
+
+    /// An Algorithm element (ScalingAlgorithmType) has a child element the Image Scale schema does not allow there.
+    pub static ScalingAlgorithmTypeUnexpectedElement: Rule<E> = Rule {
+        name: "ScalingAlgorithmTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An Algorithm element (ScalingAlgorithmType) has a child element the Image Scale schema does not allow there.",
+        example: Some("<Algorithm><Unexpected/>…</Algorithm>"),
+        editions: &[
+            row(E::V2014, "10.1", Severity::Error),
+            row(E::V2018, "10.1", Severity::Error),
+        ],
+    };
+
+    /// An Algorithm element (ScalingAlgorithmType) has an attribute the Image Scale schema does not declare.
+    pub static ScalingAlgorithmTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "ScalingAlgorithmTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An Algorithm element (ScalingAlgorithmType) has an attribute the Image Scale schema does not declare.",
+        example: Some("<Algorithm unexpected=\"1\">…</Algorithm>"),
+        editions: &[
+            row(E::V2014, "10.1", Severity::Error),
+            row(E::V2018, "10.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type LanczosType has a child element the Lanczos schema does not allow there.
+    pub static LanczosTypeUnexpectedElement: Rule<E> = Rule {
+        name: "LanczosTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An element of type LanczosType has a child element the Lanczos schema does not allow there.",
+        example: Some("<LanczosType><Unexpected/>…</LanczosType>"),
+        editions: &[
+            row(E::V2014, "A", Severity::Error),
+            row(E::V2018, "A", Severity::Error),
+        ],
+    };
+
+    /// An element of type LanczosType has a value (a child element or an attribute) that is not of the type the Lanczos schema gives it.
+    pub static LanczosTypeValueInvalid: Rule<E> = Rule {
+        name: "LanczosTypeValueInvalid",
+        category: Category::Schema,
+        description: "An element of type LanczosType has a value (a child element or an attribute) that is not of the type the Lanczos schema gives it.",
+        example: Some("<LanczosType parameterA=\"?!\">…</LanczosType>"),
+        editions: &[
+            row(E::V2014, "A", Severity::Error),
+            row(E::V2018, "A", Severity::Error),
+        ],
+    };
+
+    /// An element of type LanczosType has an attribute the Lanczos schema does not declare.
+    pub static LanczosTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "LanczosTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An element of type LanczosType has an attribute the Lanczos schema does not declare.",
+        example: Some("<LanczosType unexpected=\"1\">…</LanczosType>"),
+        editions: &[
+            row(E::V2014, "A", Severity::Error),
+            row(E::V2018, "A", Severity::Error),
+        ],
+    };
+
+    /// An InputReferenceImageSequence element lacks a child element the Image Scale schema requires.
+    pub static ImageScaleInputReferenceImageSequenceElementMissing: Rule<E> = Rule {
+        name: "ImageScaleInputReferenceImageSequenceElementMissing",
+        category: Category::Schema,
+        description: "An InputReferenceImageSequence element lacks a child element the Image Scale schema requires.",
+        example: Some("<InputReferenceImageSequence>…</InputReferenceImageSequence>  <!-- without <Handle> -->"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2018, "10.1", Severity::Error),
+        ],
+    };
+
+    /// An InputReferenceImageSequence element has a child element the Image Scale schema does not allow there.
+    pub static ImageScaleInputReferenceImageSequenceUnexpectedElement: Rule<E> = Rule {
+        name: "ImageScaleInputReferenceImageSequenceUnexpectedElement",
+        category: Category::Schema,
+        description: "An InputReferenceImageSequence element has a child element the Image Scale schema does not allow there.",
+        example: Some("<InputReferenceImageSequence><Unexpected/>…</InputReferenceImageSequence>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2018, "10.1", Severity::Error),
+        ],
+    };
+
+    /// An InputReferenceImageSequence element has an attribute the Image Scale schema does not declare.
+    pub static ImageScaleInputReferenceImageSequenceUnexpectedAttribute: Rule<E> = Rule {
+        name: "ImageScaleInputReferenceImageSequenceUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An InputReferenceImageSequence element has an attribute the Image Scale schema does not declare.",
+        example: Some("<InputReferenceImageSequence unexpected=\"1\">…</InputReferenceImageSequence>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2018, "10.1", Severity::Error),
+        ],
+    };
+
+    /// An OutputReferenceImageSequence element lacks a child element the Image Scale schema requires.
+    pub static ImageScaleOutputReferenceImageSequenceElementMissing: Rule<E> = Rule {
+        name: "ImageScaleOutputReferenceImageSequenceElementMissing",
+        category: Category::Schema,
+        description: "An OutputReferenceImageSequence element lacks a child element the Image Scale schema requires.",
+        example: Some("<OutputReferenceImageSequence>…</OutputReferenceImageSequence>  <!-- without <Height> -->"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2018, "10.1", Severity::Error),
+        ],
+    };
+
+    /// An OutputReferenceImageSequence element has a child element the Image Scale schema does not allow there.
+    pub static ImageScaleOutputReferenceImageSequenceUnexpectedElement: Rule<E> = Rule {
+        name: "ImageScaleOutputReferenceImageSequenceUnexpectedElement",
+        category: Category::Schema,
+        description: "An OutputReferenceImageSequence element has a child element the Image Scale schema does not allow there.",
+        example: Some("<OutputReferenceImageSequence><Unexpected/>…</OutputReferenceImageSequence>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2018, "10.1", Severity::Error),
+        ],
+    };
+
+    /// An OutputReferenceImageSequence element has a value (a child element) that is not of the type the Image Scale schema gives it.
+    pub static ImageScaleOutputReferenceImageSequenceValueInvalid: Rule<E> = Rule {
+        name: "ImageScaleOutputReferenceImageSequenceValueInvalid",
+        category: Category::Schema,
+        description: "An OutputReferenceImageSequence element has a value (a child element) that is not of the type the Image Scale schema gives it.",
+        example: Some("<OutputReferenceImageSequence>…<Height>?!</Height>…</OutputReferenceImageSequence>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2018, "10.1", Severity::Error),
+        ],
+    };
+
+    /// An OutputReferenceImageSequence element has an attribute the Image Scale schema does not declare.
+    pub static ImageScaleOutputReferenceImageSequenceUnexpectedAttribute: Rule<E> = Rule {
+        name: "ImageScaleOutputReferenceImageSequenceUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An OutputReferenceImageSequence element has an attribute the Image Scale schema does not declare.",
+        example: Some("<OutputReferenceImageSequence unexpected=\"1\">…</OutputReferenceImageSequence>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2018, "10.1", Severity::Error),
+        ],
+    };
+
+    /// Every schema rule of this spec.
+    pub static ALL: &[&dyn AnyRule] = &[
+        &PixelDecoderTypeElementMissing,
+        &PixelDecoderTypeUnexpectedElement,
+        &PixelDecoderTypeValueInvalid,
+        &PixelDecoderTypeUnexpectedAttribute,
+        &PixelDecoderInputImageSequenceElementMissing,
+        &PixelDecoderInputImageSequenceUnexpectedElement,
+        &PixelDecoderInputImageSequenceUnexpectedAttribute,
+        &PixelDecoderOutputReferenceImageSequenceUnexpectedElement,
+        &PixelDecoderOutputReferenceImageSequenceUnexpectedAttribute,
+        &PixelEncoderTypeElementMissing,
+        &PixelEncoderTypeUnexpectedElement,
+        &PixelEncoderTypeValueInvalid,
+        &PixelEncoderTypeUnexpectedAttribute,
+        &PixelEncoderInputReferenceImageSequenceElementMissing,
+        &PixelEncoderInputReferenceImageSequenceUnexpectedElement,
+        &PixelEncoderInputReferenceImageSequenceUnexpectedAttribute,
+        &PixelEncoderOutputImageSequenceElementMissing,
+        &PixelEncoderOutputImageSequenceUnexpectedElement,
+        &PixelEncoderOutputImageSequenceUnexpectedAttribute,
+        &ImageCropMacroTypeElementMissing,
+        &ImageCropMacroTypeUnexpectedElement,
+        &ImageCropMacroTypeValueInvalid,
+        &ImageCropMacroTypeUnexpectedAttribute,
+        &ImageCropInputImageSequenceElementMissing,
+        &ImageCropInputImageSequenceUnexpectedElement,
+        &ImageCropInputImageSequenceValueInvalid,
+        &ImageCropInputImageSequenceUnexpectedAttribute,
+        &ImageCropOutputImageSequenceElementMissing,
+        &ImageCropOutputImageSequenceUnexpectedElement,
+        &ImageCropOutputImageSequenceUnexpectedAttribute,
+        &RectanglePaddingTypeUnexpectedElement,
+        &RectanglePaddingTypeValueInvalid,
+        &RectanglePaddingTypeUnexpectedAttribute,
+        &ImageScaleMacroTypeElementMissing,
+        &ImageScaleMacroTypeUnexpectedElement,
+        &ImageScaleMacroTypeValueInvalid,
+        &ImageScaleMacroTypeUnexpectedAttribute,
+        &ImageScaleInputImageSequenceElementMissing,
+        &ImageScaleInputImageSequenceUnexpectedElement,
+        &ImageScaleInputImageSequenceUnexpectedAttribute,
+        &ImageScaleOutputImageSequenceElementMissing,
+        &ImageScaleOutputImageSequenceUnexpectedElement,
+        &ImageScaleOutputImageSequenceValueInvalid,
+        &ImageScaleOutputImageSequenceUnexpectedAttribute,
+        &ScalingAlgorithmTypeUnexpectedElement,
+        &ScalingAlgorithmTypeUnexpectedAttribute,
+        &LanczosTypeUnexpectedElement,
+        &LanczosTypeValueInvalid,
+        &LanczosTypeUnexpectedAttribute,
+        &ImageScaleInputReferenceImageSequenceElementMissing,
+        &ImageScaleInputReferenceImageSequenceUnexpectedElement,
+        &ImageScaleInputReferenceImageSequenceUnexpectedAttribute,
+        &ImageScaleOutputReferenceImageSequenceElementMissing,
+        &ImageScaleOutputReferenceImageSequenceUnexpectedElement,
+        &ImageScaleOutputReferenceImageSequenceValueInvalid,
+        &ImageScaleOutputReferenceImageSequenceUnexpectedAttribute,
+    ];
+}
+
+/// Schema rules of ST 2067-102.
+pub mod st2067_102 {
+    use super::*;
+    use crate::catalogue::st2067_102::St2067_102Edition as E;
+
+    /// An element of type REC709-RGB-8-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.
+    pub static REC709RGB8ColorEncodingTypeUnexpectedElement: Rule<E> = Rule {
+        name: "REC709RGB8ColorEncodingTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An element of type REC709-RGB-8-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.",
+        example: Some("<REC709-RGB-8-ColorEncodingType><Unexpected/>…</REC709-RGB-8-ColorEncodingType>"),
+        editions: &[
+            row(E::V2014, "4.1", Severity::Error),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC709-RGB-8-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.
+    pub static REC709RGB8ColorEncodingTypeValueInvalid: Rule<E> = Rule {
+        name: "REC709RGB8ColorEncodingTypeValueInvalid",
+        category: Category::Schema,
+        description: "An element of type REC709-RGB-8-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.",
+        example: Some("<REC709-RGB-8-ColorEncodingType>?!</REC709-RGB-8-ColorEncodingType>"),
+        editions: &[
+            row(E::V2014, "4.1", Severity::Error),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC709-RGB-8-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.
+    pub static REC709RGB8ColorEncodingTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "REC709RGB8ColorEncodingTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An element of type REC709-RGB-8-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.",
+        example: Some("<REC709-RGB-8-ColorEncodingType unexpected=\"1\">…</REC709-RGB-8-ColorEncodingType>"),
+        editions: &[
+            row(E::V2014, "4.1", Severity::Error),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC709-RGB-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.
+    pub static REC709RGB10ColorEncodingTypeUnexpectedElement: Rule<E> = Rule {
+        name: "REC709RGB10ColorEncodingTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An element of type REC709-RGB-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.",
+        example: Some("<REC709-RGB-10-ColorEncodingType><Unexpected/>…</REC709-RGB-10-ColorEncodingType>"),
+        editions: &[
+            row(E::V2014, "4.1", Severity::Error),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC709-RGB-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.
+    pub static REC709RGB10ColorEncodingTypeValueInvalid: Rule<E> = Rule {
+        name: "REC709RGB10ColorEncodingTypeValueInvalid",
+        category: Category::Schema,
+        description: "An element of type REC709-RGB-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.",
+        example: Some("<REC709-RGB-10-ColorEncodingType>?!</REC709-RGB-10-ColorEncodingType>"),
+        editions: &[
+            row(E::V2014, "4.1", Severity::Error),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC709-RGB-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.
+    pub static REC709RGB10ColorEncodingTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "REC709RGB10ColorEncodingTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An element of type REC709-RGB-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.",
+        example: Some("<REC709-RGB-10-ColorEncodingType unexpected=\"1\">…</REC709-RGB-10-ColorEncodingType>"),
+        editions: &[
+            row(E::V2014, "4.1", Severity::Error),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC709-Full-RGB-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.
+    pub static REC709FullRGB10ColorEncodingTypeUnexpectedElement: Rule<E> = Rule {
+        name: "REC709FullRGB10ColorEncodingTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An element of type REC709-Full-RGB-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.",
+        example: Some("<REC709-Full-RGB-10-ColorEncodingType><Unexpected/>…</REC709-Full-RGB-10-ColorEncodingType>"),
+        editions: &[
+            row(E::V2014, "4.1", Severity::Error),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC709-Full-RGB-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.
+    pub static REC709FullRGB10ColorEncodingTypeValueInvalid: Rule<E> = Rule {
+        name: "REC709FullRGB10ColorEncodingTypeValueInvalid",
+        category: Category::Schema,
+        description: "An element of type REC709-Full-RGB-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.",
+        example: Some("<REC709-Full-RGB-10-ColorEncodingType>?!</REC709-Full-RGB-10-ColorEncodingType>"),
+        editions: &[
+            row(E::V2014, "4.1", Severity::Error),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC709-Full-RGB-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.
+    pub static REC709FullRGB10ColorEncodingTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "REC709FullRGB10ColorEncodingTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An element of type REC709-Full-RGB-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.",
+        example: Some("<REC709-Full-RGB-10-ColorEncodingType unexpected=\"1\">…</REC709-Full-RGB-10-ColorEncodingType>"),
+        editions: &[
+            row(E::V2014, "4.1", Severity::Error),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC709-YCrCb-8-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.
+    pub static REC709YCrCb8ColorEncodingTypeUnexpectedElement: Rule<E> = Rule {
+        name: "REC709YCrCb8ColorEncodingTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An element of type REC709-YCrCb-8-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.",
+        example: Some("<REC709-YCrCb-8-ColorEncodingType><Unexpected/>…</REC709-YCrCb-8-ColorEncodingType>"),
+        editions: &[
+            row(E::V2014, "4.1", Severity::Error),
+            absent(E::V2017),
+            absent(E::V2022),
+        ],
+    };
+
+    /// An element of type REC709-YCrCb-8-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.
+    pub static REC709YCrCb8ColorEncodingTypeValueInvalid: Rule<E> = Rule {
+        name: "REC709YCrCb8ColorEncodingTypeValueInvalid",
+        category: Category::Schema,
+        description: "An element of type REC709-YCrCb-8-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.",
+        example: Some("<REC709-YCrCb-8-ColorEncodingType>?!</REC709-YCrCb-8-ColorEncodingType>"),
+        editions: &[
+            row(E::V2014, "4.1", Severity::Error),
+            absent(E::V2017),
+            absent(E::V2022),
+        ],
+    };
+
+    /// An element of type REC709-YCrCb-8-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.
+    pub static REC709YCrCb8ColorEncodingTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "REC709YCrCb8ColorEncodingTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An element of type REC709-YCrCb-8-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.",
+        example: Some("<REC709-YCrCb-8-ColorEncodingType unexpected=\"1\">…</REC709-YCrCb-8-ColorEncodingType>"),
+        editions: &[
+            row(E::V2014, "4.1", Severity::Error),
+            absent(E::V2017),
+            absent(E::V2022),
+        ],
+    };
+
+    /// An element of type REC709-YCbCr-8-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.
+    pub static REC709YCbCr8ColorEncodingTypeUnexpectedElement: Rule<E> = Rule {
+        name: "REC709YCbCr8ColorEncodingTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An element of type REC709-YCbCr-8-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.",
+        example: Some("<REC709-YCbCr-8-ColorEncodingType><Unexpected/>…</REC709-YCbCr-8-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC709-YCbCr-8-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.
+    pub static REC709YCbCr8ColorEncodingTypeValueInvalid: Rule<E> = Rule {
+        name: "REC709YCbCr8ColorEncodingTypeValueInvalid",
+        category: Category::Schema,
+        description: "An element of type REC709-YCbCr-8-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.",
+        example: Some("<REC709-YCbCr-8-ColorEncodingType>?!</REC709-YCbCr-8-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC709-YCbCr-8-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.
+    pub static REC709YCbCr8ColorEncodingTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "REC709YCbCr8ColorEncodingTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An element of type REC709-YCbCr-8-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.",
+        example: Some("<REC709-YCbCr-8-ColorEncodingType unexpected=\"1\">…</REC709-YCbCr-8-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC709-YCbCr-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.
+    pub static REC709YCbCr10ColorEncodingTypeUnexpectedElement: Rule<E> = Rule {
+        name: "REC709YCbCr10ColorEncodingTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An element of type REC709-YCbCr-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.",
+        example: Some("<REC709-YCbCr-10-ColorEncodingType><Unexpected/>…</REC709-YCbCr-10-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC709-YCbCr-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.
+    pub static REC709YCbCr10ColorEncodingTypeValueInvalid: Rule<E> = Rule {
+        name: "REC709YCbCr10ColorEncodingTypeValueInvalid",
+        category: Category::Schema,
+        description: "An element of type REC709-YCbCr-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.",
+        example: Some("<REC709-YCbCr-10-ColorEncodingType>?!</REC709-YCbCr-10-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC709-YCbCr-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.
+    pub static REC709YCbCr10ColorEncodingTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "REC709YCbCr10ColorEncodingTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An element of type REC709-YCbCr-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.",
+        example: Some("<REC709-YCbCr-10-ColorEncodingType unexpected=\"1\">…</REC709-YCbCr-10-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type xvYCC-YCbCr-8-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.
+    pub static xvYCCYCbCr8ColorEncodingTypeUnexpectedElement: Rule<E> = Rule {
+        name: "xvYCCYCbCr8ColorEncodingTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An element of type xvYCC-YCbCr-8-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.",
+        example: Some("<xvYCC-YCbCr-8-ColorEncodingType><Unexpected/>…</xvYCC-YCbCr-8-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type xvYCC-YCbCr-8-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.
+    pub static xvYCCYCbCr8ColorEncodingTypeValueInvalid: Rule<E> = Rule {
+        name: "xvYCCYCbCr8ColorEncodingTypeValueInvalid",
+        category: Category::Schema,
+        description: "An element of type xvYCC-YCbCr-8-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.",
+        example: Some("<xvYCC-YCbCr-8-ColorEncodingType>?!</xvYCC-YCbCr-8-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type xvYCC-YCbCr-8-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.
+    pub static xvYCCYCbCr8ColorEncodingTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "xvYCCYCbCr8ColorEncodingTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An element of type xvYCC-YCbCr-8-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.",
+        example: Some("<xvYCC-YCbCr-8-ColorEncodingType unexpected=\"1\">…</xvYCC-YCbCr-8-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type xvYCC-YCbCr-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.
+    pub static xvYCCYCbCr10ColorEncodingTypeUnexpectedElement: Rule<E> = Rule {
+        name: "xvYCCYCbCr10ColorEncodingTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An element of type xvYCC-YCbCr-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.",
+        example: Some("<xvYCC-YCbCr-10-ColorEncodingType><Unexpected/>…</xvYCC-YCbCr-10-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type xvYCC-YCbCr-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.
+    pub static xvYCCYCbCr10ColorEncodingTypeValueInvalid: Rule<E> = Rule {
+        name: "xvYCCYCbCr10ColorEncodingTypeValueInvalid",
+        category: Category::Schema,
+        description: "An element of type xvYCC-YCbCr-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.",
+        example: Some("<xvYCC-YCbCr-10-ColorEncodingType>?!</xvYCC-YCbCr-10-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type xvYCC-YCbCr-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.
+    pub static xvYCCYCbCr10ColorEncodingTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "xvYCCYCbCr10ColorEncodingTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An element of type xvYCC-YCbCr-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.",
+        example: Some("<xvYCC-YCbCr-10-ColorEncodingType unexpected=\"1\">…</xvYCC-YCbCr-10-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC2020-YCbCr-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.
+    pub static REC2020YCbCr10ColorEncodingTypeUnexpectedElement: Rule<E> = Rule {
+        name: "REC2020YCbCr10ColorEncodingTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An element of type REC2020-YCbCr-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.",
+        example: Some("<REC2020-YCbCr-10-ColorEncodingType><Unexpected/>…</REC2020-YCbCr-10-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC2020-YCbCr-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.
+    pub static REC2020YCbCr10ColorEncodingTypeValueInvalid: Rule<E> = Rule {
+        name: "REC2020YCbCr10ColorEncodingTypeValueInvalid",
+        category: Category::Schema,
+        description: "An element of type REC2020-YCbCr-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.",
+        example: Some("<REC2020-YCbCr-10-ColorEncodingType>?!</REC2020-YCbCr-10-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC2020-YCbCr-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.
+    pub static REC2020YCbCr10ColorEncodingTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "REC2020YCbCr10ColorEncodingTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An element of type REC2020-YCbCr-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.",
+        example: Some("<REC2020-YCbCr-10-ColorEncodingType unexpected=\"1\">…</REC2020-YCbCr-10-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC2020-YCbCr-12-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.
+    pub static REC2020YCbCr12ColorEncodingTypeUnexpectedElement: Rule<E> = Rule {
+        name: "REC2020YCbCr12ColorEncodingTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An element of type REC2020-YCbCr-12-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.",
+        example: Some("<REC2020-YCbCr-12-ColorEncodingType><Unexpected/>…</REC2020-YCbCr-12-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC2020-YCbCr-12-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.
+    pub static REC2020YCbCr12ColorEncodingTypeValueInvalid: Rule<E> = Rule {
+        name: "REC2020YCbCr12ColorEncodingTypeValueInvalid",
+        category: Category::Schema,
+        description: "An element of type REC2020-YCbCr-12-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.",
+        example: Some("<REC2020-YCbCr-12-ColorEncodingType>?!</REC2020-YCbCr-12-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC2020-YCbCr-12-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.
+    pub static REC2020YCbCr12ColorEncodingTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "REC2020YCbCr12ColorEncodingTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An element of type REC2020-YCbCr-12-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.",
+        example: Some("<REC2020-YCbCr-12-ColorEncodingType unexpected=\"1\">…</REC2020-YCbCr-12-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC2020-RGB-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.
+    pub static REC2020RGB10ColorEncodingTypeUnexpectedElement: Rule<E> = Rule {
+        name: "REC2020RGB10ColorEncodingTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An element of type REC2020-RGB-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.",
+        example: Some("<REC2020-RGB-10-ColorEncodingType><Unexpected/>…</REC2020-RGB-10-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC2020-RGB-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.
+    pub static REC2020RGB10ColorEncodingTypeValueInvalid: Rule<E> = Rule {
+        name: "REC2020RGB10ColorEncodingTypeValueInvalid",
+        category: Category::Schema,
+        description: "An element of type REC2020-RGB-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.",
+        example: Some("<REC2020-RGB-10-ColorEncodingType>?!</REC2020-RGB-10-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC2020-RGB-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.
+    pub static REC2020RGB10ColorEncodingTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "REC2020RGB10ColorEncodingTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An element of type REC2020-RGB-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.",
+        example: Some("<REC2020-RGB-10-ColorEncodingType unexpected=\"1\">…</REC2020-RGB-10-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC2020-RGB-12-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.
+    pub static REC2020RGB12ColorEncodingTypeUnexpectedElement: Rule<E> = Rule {
+        name: "REC2020RGB12ColorEncodingTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An element of type REC2020-RGB-12-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.",
+        example: Some("<REC2020-RGB-12-ColorEncodingType><Unexpected/>…</REC2020-RGB-12-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC2020-RGB-12-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.
+    pub static REC2020RGB12ColorEncodingTypeValueInvalid: Rule<E> = Rule {
+        name: "REC2020RGB12ColorEncodingTypeValueInvalid",
+        category: Category::Schema,
+        description: "An element of type REC2020-RGB-12-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.",
+        example: Some("<REC2020-RGB-12-ColorEncodingType>?!</REC2020-RGB-12-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC2020-RGB-12-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.
+    pub static REC2020RGB12ColorEncodingTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "REC2020RGB12ColorEncodingTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An element of type REC2020-RGB-12-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.",
+        example: Some("<REC2020-RGB-12-ColorEncodingType unexpected=\"1\">…</REC2020-RGB-12-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC2020-Full-RGB-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.
+    pub static REC2020FullRGB10ColorEncodingTypeUnexpectedElement: Rule<E> = Rule {
+        name: "REC2020FullRGB10ColorEncodingTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An element of type REC2020-Full-RGB-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.",
+        example: Some("<REC2020-Full-RGB-10-ColorEncodingType><Unexpected/>…</REC2020-Full-RGB-10-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC2020-Full-RGB-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.
+    pub static REC2020FullRGB10ColorEncodingTypeValueInvalid: Rule<E> = Rule {
+        name: "REC2020FullRGB10ColorEncodingTypeValueInvalid",
+        category: Category::Schema,
+        description: "An element of type REC2020-Full-RGB-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.",
+        example: Some("<REC2020-Full-RGB-10-ColorEncodingType>?!</REC2020-Full-RGB-10-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC2020-Full-RGB-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.
+    pub static REC2020FullRGB10ColorEncodingTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "REC2020FullRGB10ColorEncodingTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An element of type REC2020-Full-RGB-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.",
+        example: Some("<REC2020-Full-RGB-10-ColorEncodingType unexpected=\"1\">…</REC2020-Full-RGB-10-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC2020-Full-RGB-12-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.
+    pub static REC2020FullRGB12ColorEncodingTypeUnexpectedElement: Rule<E> = Rule {
+        name: "REC2020FullRGB12ColorEncodingTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An element of type REC2020-Full-RGB-12-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.",
+        example: Some("<REC2020-Full-RGB-12-ColorEncodingType><Unexpected/>…</REC2020-Full-RGB-12-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC2020-Full-RGB-12-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.
+    pub static REC2020FullRGB12ColorEncodingTypeValueInvalid: Rule<E> = Rule {
+        name: "REC2020FullRGB12ColorEncodingTypeValueInvalid",
+        category: Category::Schema,
+        description: "An element of type REC2020-Full-RGB-12-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.",
+        example: Some("<REC2020-Full-RGB-12-ColorEncodingType>?!</REC2020-Full-RGB-12-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC2020-Full-RGB-12-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.
+    pub static REC2020FullRGB12ColorEncodingTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "REC2020FullRGB12ColorEncodingTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An element of type REC2020-Full-RGB-12-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.",
+        example: Some("<REC2020-Full-RGB-12-ColorEncodingType unexpected=\"1\">…</REC2020-Full-RGB-12-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR6-RGB-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.
+    pub static COLOR6RGB10ColorEncodingTypeUnexpectedElement: Rule<E> = Rule {
+        name: "COLOR6RGB10ColorEncodingTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An element of type COLOR6-RGB-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.",
+        example: Some("<COLOR6-RGB-10-ColorEncodingType><Unexpected/>…</COLOR6-RGB-10-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR6-RGB-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.
+    pub static COLOR6RGB10ColorEncodingTypeValueInvalid: Rule<E> = Rule {
+        name: "COLOR6RGB10ColorEncodingTypeValueInvalid",
+        category: Category::Schema,
+        description: "An element of type COLOR6-RGB-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.",
+        example: Some("<COLOR6-RGB-10-ColorEncodingType>?!</COLOR6-RGB-10-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR6-RGB-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.
+    pub static COLOR6RGB10ColorEncodingTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "COLOR6RGB10ColorEncodingTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An element of type COLOR6-RGB-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.",
+        example: Some("<COLOR6-RGB-10-ColorEncodingType unexpected=\"1\">…</COLOR6-RGB-10-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR6-Full-RGB-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.
+    pub static COLOR6FullRGB10ColorEncodingTypeUnexpectedElement: Rule<E> = Rule {
+        name: "COLOR6FullRGB10ColorEncodingTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An element of type COLOR6-Full-RGB-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.",
+        example: Some("<COLOR6-Full-RGB-10-ColorEncodingType><Unexpected/>…</COLOR6-Full-RGB-10-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR6-Full-RGB-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.
+    pub static COLOR6FullRGB10ColorEncodingTypeValueInvalid: Rule<E> = Rule {
+        name: "COLOR6FullRGB10ColorEncodingTypeValueInvalid",
+        category: Category::Schema,
+        description: "An element of type COLOR6-Full-RGB-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.",
+        example: Some("<COLOR6-Full-RGB-10-ColorEncodingType>?!</COLOR6-Full-RGB-10-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR6-Full-RGB-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.
+    pub static COLOR6FullRGB10ColorEncodingTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "COLOR6FullRGB10ColorEncodingTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An element of type COLOR6-Full-RGB-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.",
+        example: Some("<COLOR6-Full-RGB-10-ColorEncodingType unexpected=\"1\">…</COLOR6-Full-RGB-10-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR6-RGB-12-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.
+    pub static COLOR6RGB12ColorEncodingTypeUnexpectedElement: Rule<E> = Rule {
+        name: "COLOR6RGB12ColorEncodingTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An element of type COLOR6-RGB-12-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.",
+        example: Some("<COLOR6-RGB-12-ColorEncodingType><Unexpected/>…</COLOR6-RGB-12-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR6-RGB-12-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.
+    pub static COLOR6RGB12ColorEncodingTypeValueInvalid: Rule<E> = Rule {
+        name: "COLOR6RGB12ColorEncodingTypeValueInvalid",
+        category: Category::Schema,
+        description: "An element of type COLOR6-RGB-12-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.",
+        example: Some("<COLOR6-RGB-12-ColorEncodingType>?!</COLOR6-RGB-12-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR6-RGB-12-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.
+    pub static COLOR6RGB12ColorEncodingTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "COLOR6RGB12ColorEncodingTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An element of type COLOR6-RGB-12-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.",
+        example: Some("<COLOR6-RGB-12-ColorEncodingType unexpected=\"1\">…</COLOR6-RGB-12-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR6-Full-RGB-12-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.
+    pub static COLOR6FullRGB12ColorEncodingTypeUnexpectedElement: Rule<E> = Rule {
+        name: "COLOR6FullRGB12ColorEncodingTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An element of type COLOR6-Full-RGB-12-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.",
+        example: Some("<COLOR6-Full-RGB-12-ColorEncodingType><Unexpected/>…</COLOR6-Full-RGB-12-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR6-Full-RGB-12-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.
+    pub static COLOR6FullRGB12ColorEncodingTypeValueInvalid: Rule<E> = Rule {
+        name: "COLOR6FullRGB12ColorEncodingTypeValueInvalid",
+        category: Category::Schema,
+        description: "An element of type COLOR6-Full-RGB-12-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.",
+        example: Some("<COLOR6-Full-RGB-12-ColorEncodingType>?!</COLOR6-Full-RGB-12-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR6-Full-RGB-12-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.
+    pub static COLOR6FullRGB12ColorEncodingTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "COLOR6FullRGB12ColorEncodingTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An element of type COLOR6-Full-RGB-12-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.",
+        example: Some("<COLOR6-Full-RGB-12-ColorEncodingType unexpected=\"1\">…</COLOR6-Full-RGB-12-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR6-RGB-16-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.
+    pub static COLOR6RGB16ColorEncodingTypeUnexpectedElement: Rule<E> = Rule {
+        name: "COLOR6RGB16ColorEncodingTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An element of type COLOR6-RGB-16-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.",
+        example: Some("<COLOR6-RGB-16-ColorEncodingType><Unexpected/>…</COLOR6-RGB-16-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR6-RGB-16-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.
+    pub static COLOR6RGB16ColorEncodingTypeValueInvalid: Rule<E> = Rule {
+        name: "COLOR6RGB16ColorEncodingTypeValueInvalid",
+        category: Category::Schema,
+        description: "An element of type COLOR6-RGB-16-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.",
+        example: Some("<COLOR6-RGB-16-ColorEncodingType>?!</COLOR6-RGB-16-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR6-RGB-16-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.
+    pub static COLOR6RGB16ColorEncodingTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "COLOR6RGB16ColorEncodingTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An element of type COLOR6-RGB-16-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.",
+        example: Some("<COLOR6-RGB-16-ColorEncodingType unexpected=\"1\">…</COLOR6-RGB-16-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR6-Full-RGB-16-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.
+    pub static COLOR6FullRGB16ColorEncodingTypeUnexpectedElement: Rule<E> = Rule {
+        name: "COLOR6FullRGB16ColorEncodingTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An element of type COLOR6-Full-RGB-16-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.",
+        example: Some("<COLOR6-Full-RGB-16-ColorEncodingType><Unexpected/>…</COLOR6-Full-RGB-16-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR6-Full-RGB-16-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.
+    pub static COLOR6FullRGB16ColorEncodingTypeValueInvalid: Rule<E> = Rule {
+        name: "COLOR6FullRGB16ColorEncodingTypeValueInvalid",
+        category: Category::Schema,
+        description: "An element of type COLOR6-Full-RGB-16-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.",
+        example: Some("<COLOR6-Full-RGB-16-ColorEncodingType>?!</COLOR6-Full-RGB-16-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR6-Full-RGB-16-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.
+    pub static COLOR6FullRGB16ColorEncodingTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "COLOR6FullRGB16ColorEncodingTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An element of type COLOR6-Full-RGB-16-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.",
+        example: Some("<COLOR6-Full-RGB-16-ColorEncodingType unexpected=\"1\">…</COLOR6-Full-RGB-16-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR7-YCbCr-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.
+    pub static COLOR7YCbCr10ColorEncodingTypeUnexpectedElement: Rule<E> = Rule {
+        name: "COLOR7YCbCr10ColorEncodingTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An element of type COLOR7-YCbCr-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.",
+        example: Some("<COLOR7-YCbCr-10-ColorEncodingType><Unexpected/>…</COLOR7-YCbCr-10-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR7-YCbCr-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.
+    pub static COLOR7YCbCr10ColorEncodingTypeValueInvalid: Rule<E> = Rule {
+        name: "COLOR7YCbCr10ColorEncodingTypeValueInvalid",
+        category: Category::Schema,
+        description: "An element of type COLOR7-YCbCr-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.",
+        example: Some("<COLOR7-YCbCr-10-ColorEncodingType>?!</COLOR7-YCbCr-10-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR7-YCbCr-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.
+    pub static COLOR7YCbCr10ColorEncodingTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "COLOR7YCbCr10ColorEncodingTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An element of type COLOR7-YCbCr-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.",
+        example: Some("<COLOR7-YCbCr-10-ColorEncodingType unexpected=\"1\">…</COLOR7-YCbCr-10-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR7-YCbCr-12-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.
+    pub static COLOR7YCbCr12ColorEncodingTypeUnexpectedElement: Rule<E> = Rule {
+        name: "COLOR7YCbCr12ColorEncodingTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An element of type COLOR7-YCbCr-12-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.",
+        example: Some("<COLOR7-YCbCr-12-ColorEncodingType><Unexpected/>…</COLOR7-YCbCr-12-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR7-YCbCr-12-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.
+    pub static COLOR7YCbCr12ColorEncodingTypeValueInvalid: Rule<E> = Rule {
+        name: "COLOR7YCbCr12ColorEncodingTypeValueInvalid",
+        category: Category::Schema,
+        description: "An element of type COLOR7-YCbCr-12-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.",
+        example: Some("<COLOR7-YCbCr-12-ColorEncodingType>?!</COLOR7-YCbCr-12-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR7-YCbCr-12-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.
+    pub static COLOR7YCbCr12ColorEncodingTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "COLOR7YCbCr12ColorEncodingTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An element of type COLOR7-YCbCr-12-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.",
+        example: Some("<COLOR7-YCbCr-12-ColorEncodingType unexpected=\"1\">…</COLOR7-YCbCr-12-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR7-YCbCr-16-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.
+    pub static COLOR7YCbCr16ColorEncodingTypeUnexpectedElement: Rule<E> = Rule {
+        name: "COLOR7YCbCr16ColorEncodingTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An element of type COLOR7-YCbCr-16-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.",
+        example: Some("<COLOR7-YCbCr-16-ColorEncodingType><Unexpected/>…</COLOR7-YCbCr-16-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR7-YCbCr-16-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.
+    pub static COLOR7YCbCr16ColorEncodingTypeValueInvalid: Rule<E> = Rule {
+        name: "COLOR7YCbCr16ColorEncodingTypeValueInvalid",
+        category: Category::Schema,
+        description: "An element of type COLOR7-YCbCr-16-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.",
+        example: Some("<COLOR7-YCbCr-16-ColorEncodingType>?!</COLOR7-YCbCr-16-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR7-YCbCr-16-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.
+    pub static COLOR7YCbCr16ColorEncodingTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "COLOR7YCbCr16ColorEncodingTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An element of type COLOR7-YCbCr-16-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.",
+        example: Some("<COLOR7-YCbCr-16-ColorEncodingType unexpected=\"1\">…</COLOR7-YCbCr-16-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR7-RGB-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.
+    pub static COLOR7RGB10ColorEncodingTypeUnexpectedElement: Rule<E> = Rule {
+        name: "COLOR7RGB10ColorEncodingTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An element of type COLOR7-RGB-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.",
+        example: Some("<COLOR7-RGB-10-ColorEncodingType><Unexpected/>…</COLOR7-RGB-10-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR7-RGB-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.
+    pub static COLOR7RGB10ColorEncodingTypeValueInvalid: Rule<E> = Rule {
+        name: "COLOR7RGB10ColorEncodingTypeValueInvalid",
+        category: Category::Schema,
+        description: "An element of type COLOR7-RGB-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.",
+        example: Some("<COLOR7-RGB-10-ColorEncodingType>?!</COLOR7-RGB-10-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR7-RGB-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.
+    pub static COLOR7RGB10ColorEncodingTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "COLOR7RGB10ColorEncodingTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An element of type COLOR7-RGB-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.",
+        example: Some("<COLOR7-RGB-10-ColorEncodingType unexpected=\"1\">…</COLOR7-RGB-10-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR7-Full-RGB-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.
+    pub static COLOR7FullRGB10ColorEncodingTypeUnexpectedElement: Rule<E> = Rule {
+        name: "COLOR7FullRGB10ColorEncodingTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An element of type COLOR7-Full-RGB-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.",
+        example: Some("<COLOR7-Full-RGB-10-ColorEncodingType><Unexpected/>…</COLOR7-Full-RGB-10-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR7-Full-RGB-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.
+    pub static COLOR7FullRGB10ColorEncodingTypeValueInvalid: Rule<E> = Rule {
+        name: "COLOR7FullRGB10ColorEncodingTypeValueInvalid",
+        category: Category::Schema,
+        description: "An element of type COLOR7-Full-RGB-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.",
+        example: Some("<COLOR7-Full-RGB-10-ColorEncodingType>?!</COLOR7-Full-RGB-10-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR7-Full-RGB-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.
+    pub static COLOR7FullRGB10ColorEncodingTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "COLOR7FullRGB10ColorEncodingTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An element of type COLOR7-Full-RGB-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.",
+        example: Some("<COLOR7-Full-RGB-10-ColorEncodingType unexpected=\"1\">…</COLOR7-Full-RGB-10-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR7-RGB-12-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.
+    pub static COLOR7RGB12ColorEncodingTypeUnexpectedElement: Rule<E> = Rule {
+        name: "COLOR7RGB12ColorEncodingTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An element of type COLOR7-RGB-12-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.",
+        example: Some("<COLOR7-RGB-12-ColorEncodingType><Unexpected/>…</COLOR7-RGB-12-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR7-RGB-12-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.
+    pub static COLOR7RGB12ColorEncodingTypeValueInvalid: Rule<E> = Rule {
+        name: "COLOR7RGB12ColorEncodingTypeValueInvalid",
+        category: Category::Schema,
+        description: "An element of type COLOR7-RGB-12-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.",
+        example: Some("<COLOR7-RGB-12-ColorEncodingType>?!</COLOR7-RGB-12-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR7-RGB-12-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.
+    pub static COLOR7RGB12ColorEncodingTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "COLOR7RGB12ColorEncodingTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An element of type COLOR7-RGB-12-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.",
+        example: Some("<COLOR7-RGB-12-ColorEncodingType unexpected=\"1\">…</COLOR7-RGB-12-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR7-Full-RGB-12-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.
+    pub static COLOR7FullRGB12ColorEncodingTypeUnexpectedElement: Rule<E> = Rule {
+        name: "COLOR7FullRGB12ColorEncodingTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An element of type COLOR7-Full-RGB-12-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.",
+        example: Some("<COLOR7-Full-RGB-12-ColorEncodingType><Unexpected/>…</COLOR7-Full-RGB-12-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR7-Full-RGB-12-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.
+    pub static COLOR7FullRGB12ColorEncodingTypeValueInvalid: Rule<E> = Rule {
+        name: "COLOR7FullRGB12ColorEncodingTypeValueInvalid",
+        category: Category::Schema,
+        description: "An element of type COLOR7-Full-RGB-12-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.",
+        example: Some("<COLOR7-Full-RGB-12-ColorEncodingType>?!</COLOR7-Full-RGB-12-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR7-Full-RGB-12-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.
+    pub static COLOR7FullRGB12ColorEncodingTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "COLOR7FullRGB12ColorEncodingTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An element of type COLOR7-Full-RGB-12-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.",
+        example: Some("<COLOR7-Full-RGB-12-ColorEncodingType unexpected=\"1\">…</COLOR7-Full-RGB-12-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR7-RGB-16-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.
+    pub static COLOR7RGB16ColorEncodingTypeUnexpectedElement: Rule<E> = Rule {
+        name: "COLOR7RGB16ColorEncodingTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An element of type COLOR7-RGB-16-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.",
+        example: Some("<COLOR7-RGB-16-ColorEncodingType><Unexpected/>…</COLOR7-RGB-16-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR7-RGB-16-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.
+    pub static COLOR7RGB16ColorEncodingTypeValueInvalid: Rule<E> = Rule {
+        name: "COLOR7RGB16ColorEncodingTypeValueInvalid",
+        category: Category::Schema,
+        description: "An element of type COLOR7-RGB-16-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.",
+        example: Some("<COLOR7-RGB-16-ColorEncodingType>?!</COLOR7-RGB-16-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR7-RGB-16-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.
+    pub static COLOR7RGB16ColorEncodingTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "COLOR7RGB16ColorEncodingTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An element of type COLOR7-RGB-16-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.",
+        example: Some("<COLOR7-RGB-16-ColorEncodingType unexpected=\"1\">…</COLOR7-RGB-16-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR7-Full-RGB-16-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.
+    pub static COLOR7FullRGB16ColorEncodingTypeUnexpectedElement: Rule<E> = Rule {
+        name: "COLOR7FullRGB16ColorEncodingTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An element of type COLOR7-Full-RGB-16-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.",
+        example: Some("<COLOR7-Full-RGB-16-ColorEncodingType><Unexpected/>…</COLOR7-Full-RGB-16-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR7-Full-RGB-16-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.
+    pub static COLOR7FullRGB16ColorEncodingTypeValueInvalid: Rule<E> = Rule {
+        name: "COLOR7FullRGB16ColorEncodingTypeValueInvalid",
+        category: Category::Schema,
+        description: "An element of type COLOR7-Full-RGB-16-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.",
+        example: Some("<COLOR7-Full-RGB-16-ColorEncodingType>?!</COLOR7-Full-RGB-16-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR7-Full-RGB-16-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.
+    pub static COLOR7FullRGB16ColorEncodingTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "COLOR7FullRGB16ColorEncodingTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An element of type COLOR7-Full-RGB-16-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.",
+        example: Some("<COLOR7-Full-RGB-16-ColorEncodingType unexpected=\"1\">…</COLOR7-Full-RGB-16-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            row(E::V2017, "4.1", Severity::Error),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC709-YCbCr-12-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.
+    pub static REC709YCbCr12ColorEncodingTypeUnexpectedElement: Rule<E> = Rule {
+        name: "REC709YCbCr12ColorEncodingTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An element of type REC709-YCbCr-12-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.",
+        example: Some("<REC709-YCbCr-12-ColorEncodingType><Unexpected/>…</REC709-YCbCr-12-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC709-YCbCr-12-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.
+    pub static REC709YCbCr12ColorEncodingTypeValueInvalid: Rule<E> = Rule {
+        name: "REC709YCbCr12ColorEncodingTypeValueInvalid",
+        category: Category::Schema,
+        description: "An element of type REC709-YCbCr-12-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.",
+        example: Some("<REC709-YCbCr-12-ColorEncodingType>?!</REC709-YCbCr-12-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC709-YCbCr-12-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.
+    pub static REC709YCbCr12ColorEncodingTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "REC709YCbCr12ColorEncodingTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An element of type REC709-YCbCr-12-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.",
+        example: Some("<REC709-YCbCr-12-ColorEncodingType unexpected=\"1\">…</REC709-YCbCr-12-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC709-RGB-12-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.
+    pub static REC709RGB12ColorEncodingTypeUnexpectedElement: Rule<E> = Rule {
+        name: "REC709RGB12ColorEncodingTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An element of type REC709-RGB-12-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.",
+        example: Some("<REC709-RGB-12-ColorEncodingType><Unexpected/>…</REC709-RGB-12-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC709-RGB-12-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.
+    pub static REC709RGB12ColorEncodingTypeValueInvalid: Rule<E> = Rule {
+        name: "REC709RGB12ColorEncodingTypeValueInvalid",
+        category: Category::Schema,
+        description: "An element of type REC709-RGB-12-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.",
+        example: Some("<REC709-RGB-12-ColorEncodingType>?!</REC709-RGB-12-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC709-RGB-12-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.
+    pub static REC709RGB12ColorEncodingTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "REC709RGB12ColorEncodingTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An element of type REC709-RGB-12-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.",
+        example: Some("<REC709-RGB-12-ColorEncodingType unexpected=\"1\">…</REC709-RGB-12-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC709-Full-RGB-12-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.
+    pub static REC709FullRGB12ColorEncodingTypeUnexpectedElement: Rule<E> = Rule {
+        name: "REC709FullRGB12ColorEncodingTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An element of type REC709-Full-RGB-12-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.",
+        example: Some("<REC709-Full-RGB-12-ColorEncodingType><Unexpected/>…</REC709-Full-RGB-12-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC709-Full-RGB-12-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.
+    pub static REC709FullRGB12ColorEncodingTypeValueInvalid: Rule<E> = Rule {
+        name: "REC709FullRGB12ColorEncodingTypeValueInvalid",
+        category: Category::Schema,
+        description: "An element of type REC709-Full-RGB-12-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.",
+        example: Some("<REC709-Full-RGB-12-ColorEncodingType>?!</REC709-Full-RGB-12-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC709-Full-RGB-12-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.
+    pub static REC709FullRGB12ColorEncodingTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "REC709FullRGB12ColorEncodingTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An element of type REC709-Full-RGB-12-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.",
+        example: Some("<REC709-Full-RGB-12-ColorEncodingType unexpected=\"1\">…</REC709-Full-RGB-12-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC709-YCbCr-16-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.
+    pub static REC709YCbCr16ColorEncodingTypeUnexpectedElement: Rule<E> = Rule {
+        name: "REC709YCbCr16ColorEncodingTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An element of type REC709-YCbCr-16-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.",
+        example: Some("<REC709-YCbCr-16-ColorEncodingType><Unexpected/>…</REC709-YCbCr-16-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC709-YCbCr-16-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.
+    pub static REC709YCbCr16ColorEncodingTypeValueInvalid: Rule<E> = Rule {
+        name: "REC709YCbCr16ColorEncodingTypeValueInvalid",
+        category: Category::Schema,
+        description: "An element of type REC709-YCbCr-16-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.",
+        example: Some("<REC709-YCbCr-16-ColorEncodingType>?!</REC709-YCbCr-16-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC709-YCbCr-16-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.
+    pub static REC709YCbCr16ColorEncodingTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "REC709YCbCr16ColorEncodingTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An element of type REC709-YCbCr-16-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.",
+        example: Some("<REC709-YCbCr-16-ColorEncodingType unexpected=\"1\">…</REC709-YCbCr-16-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC709-RGB-16-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.
+    pub static REC709RGB16ColorEncodingTypeUnexpectedElement: Rule<E> = Rule {
+        name: "REC709RGB16ColorEncodingTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An element of type REC709-RGB-16-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.",
+        example: Some("<REC709-RGB-16-ColorEncodingType><Unexpected/>…</REC709-RGB-16-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC709-RGB-16-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.
+    pub static REC709RGB16ColorEncodingTypeValueInvalid: Rule<E> = Rule {
+        name: "REC709RGB16ColorEncodingTypeValueInvalid",
+        category: Category::Schema,
+        description: "An element of type REC709-RGB-16-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.",
+        example: Some("<REC709-RGB-16-ColorEncodingType>?!</REC709-RGB-16-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC709-RGB-16-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.
+    pub static REC709RGB16ColorEncodingTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "REC709RGB16ColorEncodingTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An element of type REC709-RGB-16-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.",
+        example: Some("<REC709-RGB-16-ColorEncodingType unexpected=\"1\">…</REC709-RGB-16-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC709-Full-RGB-16-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.
+    pub static REC709FullRGB16ColorEncodingTypeUnexpectedElement: Rule<E> = Rule {
+        name: "REC709FullRGB16ColorEncodingTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An element of type REC709-Full-RGB-16-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.",
+        example: Some("<REC709-Full-RGB-16-ColorEncodingType><Unexpected/>…</REC709-Full-RGB-16-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC709-Full-RGB-16-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.
+    pub static REC709FullRGB16ColorEncodingTypeValueInvalid: Rule<E> = Rule {
+        name: "REC709FullRGB16ColorEncodingTypeValueInvalid",
+        category: Category::Schema,
+        description: "An element of type REC709-Full-RGB-16-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.",
+        example: Some("<REC709-Full-RGB-16-ColorEncodingType>?!</REC709-Full-RGB-16-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC709-Full-RGB-16-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.
+    pub static REC709FullRGB16ColorEncodingTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "REC709FullRGB16ColorEncodingTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An element of type REC709-Full-RGB-16-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.",
+        example: Some("<REC709-Full-RGB-16-ColorEncodingType unexpected=\"1\">…</REC709-Full-RGB-16-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR8-VideoDataRange-YCbCr-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.
+    pub static COLOR8VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement: Rule<E> = Rule {
+        name: "COLOR8VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An element of type COLOR8-VideoDataRange-YCbCr-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.",
+        example: Some("<COLOR8-VideoDataRange-YCbCr-10-ColorEncodingType><Unexpected/>…</COLOR8-VideoDataRange-YCbCr-10-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR8-VideoDataRange-YCbCr-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.
+    pub static COLOR8VideoDataRangeYCbCr10ColorEncodingTypeValueInvalid: Rule<E> = Rule {
+        name: "COLOR8VideoDataRangeYCbCr10ColorEncodingTypeValueInvalid",
+        category: Category::Schema,
+        description: "An element of type COLOR8-VideoDataRange-YCbCr-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.",
+        example: Some("<COLOR8-VideoDataRange-YCbCr-10-ColorEncodingType>?!</COLOR8-VideoDataRange-YCbCr-10-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR8-VideoDataRange-YCbCr-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.
+    pub static COLOR8VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "COLOR8VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An element of type COLOR8-VideoDataRange-YCbCr-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.",
+        example: Some("<COLOR8-VideoDataRange-YCbCr-10-ColorEncodingType unexpected=\"1\">…</COLOR8-VideoDataRange-YCbCr-10-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR8-VideoDataRange-YCbCr-12-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.
+    pub static COLOR8VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedElement: Rule<E> = Rule {
+        name: "COLOR8VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An element of type COLOR8-VideoDataRange-YCbCr-12-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.",
+        example: Some("<COLOR8-VideoDataRange-YCbCr-12-ColorEncodingType><Unexpected/>…</COLOR8-VideoDataRange-YCbCr-12-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR8-VideoDataRange-YCbCr-12-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.
+    pub static COLOR8VideoDataRangeYCbCr12ColorEncodingTypeValueInvalid: Rule<E> = Rule {
+        name: "COLOR8VideoDataRangeYCbCr12ColorEncodingTypeValueInvalid",
+        category: Category::Schema,
+        description: "An element of type COLOR8-VideoDataRange-YCbCr-12-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.",
+        example: Some("<COLOR8-VideoDataRange-YCbCr-12-ColorEncodingType>?!</COLOR8-VideoDataRange-YCbCr-12-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR8-VideoDataRange-YCbCr-12-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.
+    pub static COLOR8VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "COLOR8VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An element of type COLOR8-VideoDataRange-YCbCr-12-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.",
+        example: Some("<COLOR8-VideoDataRange-YCbCr-12-ColorEncodingType unexpected=\"1\">…</COLOR8-VideoDataRange-YCbCr-12-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR8-VideoDataRange-RGB-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.
+    pub static COLOR8VideoDataRangeRGB10ColorEncodingTypeUnexpectedElement: Rule<E> = Rule {
+        name: "COLOR8VideoDataRangeRGB10ColorEncodingTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An element of type COLOR8-VideoDataRange-RGB-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.",
+        example: Some("<COLOR8-VideoDataRange-RGB-10-ColorEncodingType><Unexpected/>…</COLOR8-VideoDataRange-RGB-10-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR8-VideoDataRange-RGB-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.
+    pub static COLOR8VideoDataRangeRGB10ColorEncodingTypeValueInvalid: Rule<E> = Rule {
+        name: "COLOR8VideoDataRangeRGB10ColorEncodingTypeValueInvalid",
+        category: Category::Schema,
+        description: "An element of type COLOR8-VideoDataRange-RGB-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.",
+        example: Some("<COLOR8-VideoDataRange-RGB-10-ColorEncodingType>?!</COLOR8-VideoDataRange-RGB-10-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR8-VideoDataRange-RGB-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.
+    pub static COLOR8VideoDataRangeRGB10ColorEncodingTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "COLOR8VideoDataRangeRGB10ColorEncodingTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An element of type COLOR8-VideoDataRange-RGB-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.",
+        example: Some("<COLOR8-VideoDataRange-RGB-10-ColorEncodingType unexpected=\"1\">…</COLOR8-VideoDataRange-RGB-10-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR8-VideoDataRange-RGB-12-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.
+    pub static COLOR8VideoDataRangeRGB12ColorEncodingTypeUnexpectedElement: Rule<E> = Rule {
+        name: "COLOR8VideoDataRangeRGB12ColorEncodingTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An element of type COLOR8-VideoDataRange-RGB-12-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.",
+        example: Some("<COLOR8-VideoDataRange-RGB-12-ColorEncodingType><Unexpected/>…</COLOR8-VideoDataRange-RGB-12-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR8-VideoDataRange-RGB-12-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.
+    pub static COLOR8VideoDataRangeRGB12ColorEncodingTypeValueInvalid: Rule<E> = Rule {
+        name: "COLOR8VideoDataRangeRGB12ColorEncodingTypeValueInvalid",
+        category: Category::Schema,
+        description: "An element of type COLOR8-VideoDataRange-RGB-12-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.",
+        example: Some("<COLOR8-VideoDataRange-RGB-12-ColorEncodingType>?!</COLOR8-VideoDataRange-RGB-12-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR8-VideoDataRange-RGB-12-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.
+    pub static COLOR8VideoDataRangeRGB12ColorEncodingTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "COLOR8VideoDataRangeRGB12ColorEncodingTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An element of type COLOR8-VideoDataRange-RGB-12-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.",
+        example: Some("<COLOR8-VideoDataRange-RGB-12-ColorEncodingType unexpected=\"1\">…</COLOR8-VideoDataRange-RGB-12-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC709-VideoDataRange-YCbCr-8-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.
+    pub static REC709VideoDataRangeYCbCr8ColorEncodingTypeUnexpectedElement: Rule<E> = Rule {
+        name: "REC709VideoDataRangeYCbCr8ColorEncodingTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An element of type REC709-VideoDataRange-YCbCr-8-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.",
+        example: Some("<REC709-VideoDataRange-YCbCr-8-ColorEncodingType><Unexpected/>…</REC709-VideoDataRange-YCbCr-8-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC709-VideoDataRange-YCbCr-8-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.
+    pub static REC709VideoDataRangeYCbCr8ColorEncodingTypeValueInvalid: Rule<E> = Rule {
+        name: "REC709VideoDataRangeYCbCr8ColorEncodingTypeValueInvalid",
+        category: Category::Schema,
+        description: "An element of type REC709-VideoDataRange-YCbCr-8-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.",
+        example: Some("<REC709-VideoDataRange-YCbCr-8-ColorEncodingType>?!</REC709-VideoDataRange-YCbCr-8-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC709-VideoDataRange-YCbCr-8-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.
+    pub static REC709VideoDataRangeYCbCr8ColorEncodingTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "REC709VideoDataRangeYCbCr8ColorEncodingTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An element of type REC709-VideoDataRange-YCbCr-8-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.",
+        example: Some("<REC709-VideoDataRange-YCbCr-8-ColorEncodingType unexpected=\"1\">…</REC709-VideoDataRange-YCbCr-8-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC709-VideoDataRange-YCbCr-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.
+    pub static REC709VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement: Rule<E> = Rule {
+        name: "REC709VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An element of type REC709-VideoDataRange-YCbCr-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.",
+        example: Some("<REC709-VideoDataRange-YCbCr-10-ColorEncodingType><Unexpected/>…</REC709-VideoDataRange-YCbCr-10-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC709-VideoDataRange-YCbCr-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.
+    pub static REC709VideoDataRangeYCbCr10ColorEncodingTypeValueInvalid: Rule<E> = Rule {
+        name: "REC709VideoDataRangeYCbCr10ColorEncodingTypeValueInvalid",
+        category: Category::Schema,
+        description: "An element of type REC709-VideoDataRange-YCbCr-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.",
+        example: Some("<REC709-VideoDataRange-YCbCr-10-ColorEncodingType>?!</REC709-VideoDataRange-YCbCr-10-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC709-VideoDataRange-YCbCr-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.
+    pub static REC709VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "REC709VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An element of type REC709-VideoDataRange-YCbCr-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.",
+        example: Some("<REC709-VideoDataRange-YCbCr-10-ColorEncodingType unexpected=\"1\">…</REC709-VideoDataRange-YCbCr-10-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC709-VideoDataRange-YCbCr-12-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.
+    pub static REC709VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedElement: Rule<E> = Rule {
+        name: "REC709VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An element of type REC709-VideoDataRange-YCbCr-12-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.",
+        example: Some("<REC709-VideoDataRange-YCbCr-12-ColorEncodingType><Unexpected/>…</REC709-VideoDataRange-YCbCr-12-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC709-VideoDataRange-YCbCr-12-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.
+    pub static REC709VideoDataRangeYCbCr12ColorEncodingTypeValueInvalid: Rule<E> = Rule {
+        name: "REC709VideoDataRangeYCbCr12ColorEncodingTypeValueInvalid",
+        category: Category::Schema,
+        description: "An element of type REC709-VideoDataRange-YCbCr-12-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.",
+        example: Some("<REC709-VideoDataRange-YCbCr-12-ColorEncodingType>?!</REC709-VideoDataRange-YCbCr-12-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC709-VideoDataRange-YCbCr-12-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.
+    pub static REC709VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "REC709VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An element of type REC709-VideoDataRange-YCbCr-12-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.",
+        example: Some("<REC709-VideoDataRange-YCbCr-12-ColorEncodingType unexpected=\"1\">…</REC709-VideoDataRange-YCbCr-12-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC709-VideoDataRange-YCbCr-16-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.
+    pub static REC709VideoDataRangeYCbCr16ColorEncodingTypeUnexpectedElement: Rule<E> = Rule {
+        name: "REC709VideoDataRangeYCbCr16ColorEncodingTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An element of type REC709-VideoDataRange-YCbCr-16-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.",
+        example: Some("<REC709-VideoDataRange-YCbCr-16-ColorEncodingType><Unexpected/>…</REC709-VideoDataRange-YCbCr-16-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC709-VideoDataRange-YCbCr-16-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.
+    pub static REC709VideoDataRangeYCbCr16ColorEncodingTypeValueInvalid: Rule<E> = Rule {
+        name: "REC709VideoDataRangeYCbCr16ColorEncodingTypeValueInvalid",
+        category: Category::Schema,
+        description: "An element of type REC709-VideoDataRange-YCbCr-16-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.",
+        example: Some("<REC709-VideoDataRange-YCbCr-16-ColorEncodingType>?!</REC709-VideoDataRange-YCbCr-16-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC709-VideoDataRange-YCbCr-16-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.
+    pub static REC709VideoDataRangeYCbCr16ColorEncodingTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "REC709VideoDataRangeYCbCr16ColorEncodingTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An element of type REC709-VideoDataRange-YCbCr-16-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.",
+        example: Some("<REC709-VideoDataRange-YCbCr-16-ColorEncodingType unexpected=\"1\">…</REC709-VideoDataRange-YCbCr-16-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type xvYCC-VideoDataRange-YCbCr-8-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.
+    pub static xvYCCVideoDataRangeYCbCr8ColorEncodingTypeUnexpectedElement: Rule<E> = Rule {
+        name: "xvYCCVideoDataRangeYCbCr8ColorEncodingTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An element of type xvYCC-VideoDataRange-YCbCr-8-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.",
+        example: Some("<xvYCC-VideoDataRange-YCbCr-8-ColorEncodingType><Unexpected/>…</xvYCC-VideoDataRange-YCbCr-8-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type xvYCC-VideoDataRange-YCbCr-8-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.
+    pub static xvYCCVideoDataRangeYCbCr8ColorEncodingTypeValueInvalid: Rule<E> = Rule {
+        name: "xvYCCVideoDataRangeYCbCr8ColorEncodingTypeValueInvalid",
+        category: Category::Schema,
+        description: "An element of type xvYCC-VideoDataRange-YCbCr-8-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.",
+        example: Some("<xvYCC-VideoDataRange-YCbCr-8-ColorEncodingType>?!</xvYCC-VideoDataRange-YCbCr-8-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type xvYCC-VideoDataRange-YCbCr-8-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.
+    pub static xvYCCVideoDataRangeYCbCr8ColorEncodingTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "xvYCCVideoDataRangeYCbCr8ColorEncodingTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An element of type xvYCC-VideoDataRange-YCbCr-8-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.",
+        example: Some("<xvYCC-VideoDataRange-YCbCr-8-ColorEncodingType unexpected=\"1\">…</xvYCC-VideoDataRange-YCbCr-8-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type xvYCC-VideoDataRange-YCbCr-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.
+    pub static xvYCCVideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement: Rule<E> = Rule {
+        name: "xvYCCVideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An element of type xvYCC-VideoDataRange-YCbCr-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.",
+        example: Some("<xvYCC-VideoDataRange-YCbCr-10-ColorEncodingType><Unexpected/>…</xvYCC-VideoDataRange-YCbCr-10-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type xvYCC-VideoDataRange-YCbCr-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.
+    pub static xvYCCVideoDataRangeYCbCr10ColorEncodingTypeValueInvalid: Rule<E> = Rule {
+        name: "xvYCCVideoDataRangeYCbCr10ColorEncodingTypeValueInvalid",
+        category: Category::Schema,
+        description: "An element of type xvYCC-VideoDataRange-YCbCr-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.",
+        example: Some("<xvYCC-VideoDataRange-YCbCr-10-ColorEncodingType>?!</xvYCC-VideoDataRange-YCbCr-10-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type xvYCC-VideoDataRange-YCbCr-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.
+    pub static xvYCCVideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "xvYCCVideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An element of type xvYCC-VideoDataRange-YCbCr-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.",
+        example: Some("<xvYCC-VideoDataRange-YCbCr-10-ColorEncodingType unexpected=\"1\">…</xvYCC-VideoDataRange-YCbCr-10-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC2020-VideoDataRange-YCbCr-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.
+    pub static REC2020VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement: Rule<E> = Rule {
+        name: "REC2020VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An element of type REC2020-VideoDataRange-YCbCr-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.",
+        example: Some("<REC2020-VideoDataRange-YCbCr-10-ColorEncodingType><Unexpected/>…</REC2020-VideoDataRange-YCbCr-10-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC2020-VideoDataRange-YCbCr-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.
+    pub static REC2020VideoDataRangeYCbCr10ColorEncodingTypeValueInvalid: Rule<E> = Rule {
+        name: "REC2020VideoDataRangeYCbCr10ColorEncodingTypeValueInvalid",
+        category: Category::Schema,
+        description: "An element of type REC2020-VideoDataRange-YCbCr-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.",
+        example: Some("<REC2020-VideoDataRange-YCbCr-10-ColorEncodingType>?!</REC2020-VideoDataRange-YCbCr-10-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC2020-VideoDataRange-YCbCr-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.
+    pub static REC2020VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "REC2020VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An element of type REC2020-VideoDataRange-YCbCr-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.",
+        example: Some("<REC2020-VideoDataRange-YCbCr-10-ColorEncodingType unexpected=\"1\">…</REC2020-VideoDataRange-YCbCr-10-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC2020-VideoDataRange-YCbCr-12-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.
+    pub static REC2020VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedElement: Rule<E> = Rule {
+        name: "REC2020VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An element of type REC2020-VideoDataRange-YCbCr-12-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.",
+        example: Some("<REC2020-VideoDataRange-YCbCr-12-ColorEncodingType><Unexpected/>…</REC2020-VideoDataRange-YCbCr-12-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC2020-VideoDataRange-YCbCr-12-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.
+    pub static REC2020VideoDataRangeYCbCr12ColorEncodingTypeValueInvalid: Rule<E> = Rule {
+        name: "REC2020VideoDataRangeYCbCr12ColorEncodingTypeValueInvalid",
+        category: Category::Schema,
+        description: "An element of type REC2020-VideoDataRange-YCbCr-12-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.",
+        example: Some("<REC2020-VideoDataRange-YCbCr-12-ColorEncodingType>?!</REC2020-VideoDataRange-YCbCr-12-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type REC2020-VideoDataRange-YCbCr-12-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.
+    pub static REC2020VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "REC2020VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An element of type REC2020-VideoDataRange-YCbCr-12-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.",
+        example: Some("<REC2020-VideoDataRange-YCbCr-12-ColorEncodingType unexpected=\"1\">…</REC2020-VideoDataRange-YCbCr-12-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR7-VideoDataRange-YCbCr-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.
+    pub static COLOR7VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement: Rule<E> = Rule {
+        name: "COLOR7VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An element of type COLOR7-VideoDataRange-YCbCr-10-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.",
+        example: Some("<COLOR7-VideoDataRange-YCbCr-10-ColorEncodingType><Unexpected/>…</COLOR7-VideoDataRange-YCbCr-10-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR7-VideoDataRange-YCbCr-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.
+    pub static COLOR7VideoDataRangeYCbCr10ColorEncodingTypeValueInvalid: Rule<E> = Rule {
+        name: "COLOR7VideoDataRangeYCbCr10ColorEncodingTypeValueInvalid",
+        category: Category::Schema,
+        description: "An element of type COLOR7-VideoDataRange-YCbCr-10-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.",
+        example: Some("<COLOR7-VideoDataRange-YCbCr-10-ColorEncodingType>?!</COLOR7-VideoDataRange-YCbCr-10-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR7-VideoDataRange-YCbCr-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.
+    pub static COLOR7VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "COLOR7VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An element of type COLOR7-VideoDataRange-YCbCr-10-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.",
+        example: Some("<COLOR7-VideoDataRange-YCbCr-10-ColorEncodingType unexpected=\"1\">…</COLOR7-VideoDataRange-YCbCr-10-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR7-VideoDataRange-YCbCr-12-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.
+    pub static COLOR7VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedElement: Rule<E> = Rule {
+        name: "COLOR7VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An element of type COLOR7-VideoDataRange-YCbCr-12-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.",
+        example: Some("<COLOR7-VideoDataRange-YCbCr-12-ColorEncodingType><Unexpected/>…</COLOR7-VideoDataRange-YCbCr-12-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR7-VideoDataRange-YCbCr-12-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.
+    pub static COLOR7VideoDataRangeYCbCr12ColorEncodingTypeValueInvalid: Rule<E> = Rule {
+        name: "COLOR7VideoDataRangeYCbCr12ColorEncodingTypeValueInvalid",
+        category: Category::Schema,
+        description: "An element of type COLOR7-VideoDataRange-YCbCr-12-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.",
+        example: Some("<COLOR7-VideoDataRange-YCbCr-12-ColorEncodingType>?!</COLOR7-VideoDataRange-YCbCr-12-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR7-VideoDataRange-YCbCr-12-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.
+    pub static COLOR7VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "COLOR7VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An element of type COLOR7-VideoDataRange-YCbCr-12-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.",
+        example: Some("<COLOR7-VideoDataRange-YCbCr-12-ColorEncodingType unexpected=\"1\">…</COLOR7-VideoDataRange-YCbCr-12-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR7-VideoDataRange-YCbCr-16-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.
+    pub static COLOR7VideoDataRangeYCbCr16ColorEncodingTypeUnexpectedElement: Rule<E> = Rule {
+        name: "COLOR7VideoDataRangeYCbCr16ColorEncodingTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An element of type COLOR7-VideoDataRange-YCbCr-16-ColorEncodingType has a child element the Pixel Color Scheme schema does not allow there.",
+        example: Some("<COLOR7-VideoDataRange-YCbCr-16-ColorEncodingType><Unexpected/>…</COLOR7-VideoDataRange-YCbCr-16-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR7-VideoDataRange-YCbCr-16-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.
+    pub static COLOR7VideoDataRangeYCbCr16ColorEncodingTypeValueInvalid: Rule<E> = Rule {
+        name: "COLOR7VideoDataRangeYCbCr16ColorEncodingTypeValueInvalid",
+        category: Category::Schema,
+        description: "An element of type COLOR7-VideoDataRange-YCbCr-16-ColorEncodingType has a value (its text or an attribute) that is not of the type the Pixel Color Scheme schema gives it.",
+        example: Some("<COLOR7-VideoDataRange-YCbCr-16-ColorEncodingType>?!</COLOR7-VideoDataRange-YCbCr-16-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// An element of type COLOR7-VideoDataRange-YCbCr-16-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.
+    pub static COLOR7VideoDataRangeYCbCr16ColorEncodingTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "COLOR7VideoDataRangeYCbCr16ColorEncodingTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An element of type COLOR7-VideoDataRange-YCbCr-16-ColorEncodingType has an attribute the Pixel Color Scheme schema does not declare.",
+        example: Some("<COLOR7-VideoDataRange-YCbCr-16-ColorEncodingType unexpected=\"1\">…</COLOR7-VideoDataRange-YCbCr-16-ColorEncodingType>"),
+        editions: &[
+            absent(E::V2014),
+            absent(E::V2017),
+            row(E::V2022, "4.1", Severity::Error),
+        ],
+    };
+
+    /// Every schema rule of this spec.
+    pub static ALL: &[&dyn AnyRule] = &[
+        &REC709RGB8ColorEncodingTypeUnexpectedElement,
+        &REC709RGB8ColorEncodingTypeValueInvalid,
+        &REC709RGB8ColorEncodingTypeUnexpectedAttribute,
+        &REC709RGB10ColorEncodingTypeUnexpectedElement,
+        &REC709RGB10ColorEncodingTypeValueInvalid,
+        &REC709RGB10ColorEncodingTypeUnexpectedAttribute,
+        &REC709FullRGB10ColorEncodingTypeUnexpectedElement,
+        &REC709FullRGB10ColorEncodingTypeValueInvalid,
+        &REC709FullRGB10ColorEncodingTypeUnexpectedAttribute,
+        &REC709YCrCb8ColorEncodingTypeUnexpectedElement,
+        &REC709YCrCb8ColorEncodingTypeValueInvalid,
+        &REC709YCrCb8ColorEncodingTypeUnexpectedAttribute,
+        &REC709YCbCr8ColorEncodingTypeUnexpectedElement,
+        &REC709YCbCr8ColorEncodingTypeValueInvalid,
+        &REC709YCbCr8ColorEncodingTypeUnexpectedAttribute,
+        &REC709YCbCr10ColorEncodingTypeUnexpectedElement,
+        &REC709YCbCr10ColorEncodingTypeValueInvalid,
+        &REC709YCbCr10ColorEncodingTypeUnexpectedAttribute,
+        &xvYCCYCbCr8ColorEncodingTypeUnexpectedElement,
+        &xvYCCYCbCr8ColorEncodingTypeValueInvalid,
+        &xvYCCYCbCr8ColorEncodingTypeUnexpectedAttribute,
+        &xvYCCYCbCr10ColorEncodingTypeUnexpectedElement,
+        &xvYCCYCbCr10ColorEncodingTypeValueInvalid,
+        &xvYCCYCbCr10ColorEncodingTypeUnexpectedAttribute,
+        &REC2020YCbCr10ColorEncodingTypeUnexpectedElement,
+        &REC2020YCbCr10ColorEncodingTypeValueInvalid,
+        &REC2020YCbCr10ColorEncodingTypeUnexpectedAttribute,
+        &REC2020YCbCr12ColorEncodingTypeUnexpectedElement,
+        &REC2020YCbCr12ColorEncodingTypeValueInvalid,
+        &REC2020YCbCr12ColorEncodingTypeUnexpectedAttribute,
+        &REC2020RGB10ColorEncodingTypeUnexpectedElement,
+        &REC2020RGB10ColorEncodingTypeValueInvalid,
+        &REC2020RGB10ColorEncodingTypeUnexpectedAttribute,
+        &REC2020RGB12ColorEncodingTypeUnexpectedElement,
+        &REC2020RGB12ColorEncodingTypeValueInvalid,
+        &REC2020RGB12ColorEncodingTypeUnexpectedAttribute,
+        &REC2020FullRGB10ColorEncodingTypeUnexpectedElement,
+        &REC2020FullRGB10ColorEncodingTypeValueInvalid,
+        &REC2020FullRGB10ColorEncodingTypeUnexpectedAttribute,
+        &REC2020FullRGB12ColorEncodingTypeUnexpectedElement,
+        &REC2020FullRGB12ColorEncodingTypeValueInvalid,
+        &REC2020FullRGB12ColorEncodingTypeUnexpectedAttribute,
+        &COLOR6RGB10ColorEncodingTypeUnexpectedElement,
+        &COLOR6RGB10ColorEncodingTypeValueInvalid,
+        &COLOR6RGB10ColorEncodingTypeUnexpectedAttribute,
+        &COLOR6FullRGB10ColorEncodingTypeUnexpectedElement,
+        &COLOR6FullRGB10ColorEncodingTypeValueInvalid,
+        &COLOR6FullRGB10ColorEncodingTypeUnexpectedAttribute,
+        &COLOR6RGB12ColorEncodingTypeUnexpectedElement,
+        &COLOR6RGB12ColorEncodingTypeValueInvalid,
+        &COLOR6RGB12ColorEncodingTypeUnexpectedAttribute,
+        &COLOR6FullRGB12ColorEncodingTypeUnexpectedElement,
+        &COLOR6FullRGB12ColorEncodingTypeValueInvalid,
+        &COLOR6FullRGB12ColorEncodingTypeUnexpectedAttribute,
+        &COLOR6RGB16ColorEncodingTypeUnexpectedElement,
+        &COLOR6RGB16ColorEncodingTypeValueInvalid,
+        &COLOR6RGB16ColorEncodingTypeUnexpectedAttribute,
+        &COLOR6FullRGB16ColorEncodingTypeUnexpectedElement,
+        &COLOR6FullRGB16ColorEncodingTypeValueInvalid,
+        &COLOR6FullRGB16ColorEncodingTypeUnexpectedAttribute,
+        &COLOR7YCbCr10ColorEncodingTypeUnexpectedElement,
+        &COLOR7YCbCr10ColorEncodingTypeValueInvalid,
+        &COLOR7YCbCr10ColorEncodingTypeUnexpectedAttribute,
+        &COLOR7YCbCr12ColorEncodingTypeUnexpectedElement,
+        &COLOR7YCbCr12ColorEncodingTypeValueInvalid,
+        &COLOR7YCbCr12ColorEncodingTypeUnexpectedAttribute,
+        &COLOR7YCbCr16ColorEncodingTypeUnexpectedElement,
+        &COLOR7YCbCr16ColorEncodingTypeValueInvalid,
+        &COLOR7YCbCr16ColorEncodingTypeUnexpectedAttribute,
+        &COLOR7RGB10ColorEncodingTypeUnexpectedElement,
+        &COLOR7RGB10ColorEncodingTypeValueInvalid,
+        &COLOR7RGB10ColorEncodingTypeUnexpectedAttribute,
+        &COLOR7FullRGB10ColorEncodingTypeUnexpectedElement,
+        &COLOR7FullRGB10ColorEncodingTypeValueInvalid,
+        &COLOR7FullRGB10ColorEncodingTypeUnexpectedAttribute,
+        &COLOR7RGB12ColorEncodingTypeUnexpectedElement,
+        &COLOR7RGB12ColorEncodingTypeValueInvalid,
+        &COLOR7RGB12ColorEncodingTypeUnexpectedAttribute,
+        &COLOR7FullRGB12ColorEncodingTypeUnexpectedElement,
+        &COLOR7FullRGB12ColorEncodingTypeValueInvalid,
+        &COLOR7FullRGB12ColorEncodingTypeUnexpectedAttribute,
+        &COLOR7RGB16ColorEncodingTypeUnexpectedElement,
+        &COLOR7RGB16ColorEncodingTypeValueInvalid,
+        &COLOR7RGB16ColorEncodingTypeUnexpectedAttribute,
+        &COLOR7FullRGB16ColorEncodingTypeUnexpectedElement,
+        &COLOR7FullRGB16ColorEncodingTypeValueInvalid,
+        &COLOR7FullRGB16ColorEncodingTypeUnexpectedAttribute,
+        &REC709YCbCr12ColorEncodingTypeUnexpectedElement,
+        &REC709YCbCr12ColorEncodingTypeValueInvalid,
+        &REC709YCbCr12ColorEncodingTypeUnexpectedAttribute,
+        &REC709RGB12ColorEncodingTypeUnexpectedElement,
+        &REC709RGB12ColorEncodingTypeValueInvalid,
+        &REC709RGB12ColorEncodingTypeUnexpectedAttribute,
+        &REC709FullRGB12ColorEncodingTypeUnexpectedElement,
+        &REC709FullRGB12ColorEncodingTypeValueInvalid,
+        &REC709FullRGB12ColorEncodingTypeUnexpectedAttribute,
+        &REC709YCbCr16ColorEncodingTypeUnexpectedElement,
+        &REC709YCbCr16ColorEncodingTypeValueInvalid,
+        &REC709YCbCr16ColorEncodingTypeUnexpectedAttribute,
+        &REC709RGB16ColorEncodingTypeUnexpectedElement,
+        &REC709RGB16ColorEncodingTypeValueInvalid,
+        &REC709RGB16ColorEncodingTypeUnexpectedAttribute,
+        &REC709FullRGB16ColorEncodingTypeUnexpectedElement,
+        &REC709FullRGB16ColorEncodingTypeValueInvalid,
+        &REC709FullRGB16ColorEncodingTypeUnexpectedAttribute,
+        &COLOR8VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement,
+        &COLOR8VideoDataRangeYCbCr10ColorEncodingTypeValueInvalid,
+        &COLOR8VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute,
+        &COLOR8VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedElement,
+        &COLOR8VideoDataRangeYCbCr12ColorEncodingTypeValueInvalid,
+        &COLOR8VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedAttribute,
+        &COLOR8VideoDataRangeRGB10ColorEncodingTypeUnexpectedElement,
+        &COLOR8VideoDataRangeRGB10ColorEncodingTypeValueInvalid,
+        &COLOR8VideoDataRangeRGB10ColorEncodingTypeUnexpectedAttribute,
+        &COLOR8VideoDataRangeRGB12ColorEncodingTypeUnexpectedElement,
+        &COLOR8VideoDataRangeRGB12ColorEncodingTypeValueInvalid,
+        &COLOR8VideoDataRangeRGB12ColorEncodingTypeUnexpectedAttribute,
+        &REC709VideoDataRangeYCbCr8ColorEncodingTypeUnexpectedElement,
+        &REC709VideoDataRangeYCbCr8ColorEncodingTypeValueInvalid,
+        &REC709VideoDataRangeYCbCr8ColorEncodingTypeUnexpectedAttribute,
+        &REC709VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement,
+        &REC709VideoDataRangeYCbCr10ColorEncodingTypeValueInvalid,
+        &REC709VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute,
+        &REC709VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedElement,
+        &REC709VideoDataRangeYCbCr12ColorEncodingTypeValueInvalid,
+        &REC709VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedAttribute,
+        &REC709VideoDataRangeYCbCr16ColorEncodingTypeUnexpectedElement,
+        &REC709VideoDataRangeYCbCr16ColorEncodingTypeValueInvalid,
+        &REC709VideoDataRangeYCbCr16ColorEncodingTypeUnexpectedAttribute,
+        &xvYCCVideoDataRangeYCbCr8ColorEncodingTypeUnexpectedElement,
+        &xvYCCVideoDataRangeYCbCr8ColorEncodingTypeValueInvalid,
+        &xvYCCVideoDataRangeYCbCr8ColorEncodingTypeUnexpectedAttribute,
+        &xvYCCVideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement,
+        &xvYCCVideoDataRangeYCbCr10ColorEncodingTypeValueInvalid,
+        &xvYCCVideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute,
+        &REC2020VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement,
+        &REC2020VideoDataRangeYCbCr10ColorEncodingTypeValueInvalid,
+        &REC2020VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute,
+        &REC2020VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedElement,
+        &REC2020VideoDataRangeYCbCr12ColorEncodingTypeValueInvalid,
+        &REC2020VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedAttribute,
+        &COLOR7VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement,
+        &COLOR7VideoDataRangeYCbCr10ColorEncodingTypeValueInvalid,
+        &COLOR7VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute,
+        &COLOR7VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedElement,
+        &COLOR7VideoDataRangeYCbCr12ColorEncodingTypeValueInvalid,
+        &COLOR7VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedAttribute,
+        &COLOR7VideoDataRangeYCbCr16ColorEncodingTypeUnexpectedElement,
+        &COLOR7VideoDataRangeYCbCr16ColorEncodingTypeValueInvalid,
+        &COLOR7VideoDataRangeYCbCr16ColorEncodingTypeUnexpectedAttribute,
+    ];
+}
+
+/// Schema rules of ST 2067-103.
+pub mod st2067_103 {
+    use super::*;
+    use crate::catalogue::st2067_103::St2067_103Edition as E;
+
+    /// An element of type AudioRoutingMixingMacroType lacks a child element the Audio Routing and Mixing schema requires.
+    pub static AudioRoutingMixingMacroTypeElementMissing: Rule<E> = Rule {
+        name: "AudioRoutingMixingMacroTypeElementMissing",
+        category: Category::Schema,
+        description: "An element of type AudioRoutingMixingMacroType lacks a child element the Audio Routing and Mixing schema requires.",
+        example: Some("<AudioRoutingMixingMacroType>…</AudioRoutingMixingMacroType>  <!-- without <Name> -->"),
+        editions: &[
+            row(E::V2014, "6.2", Severity::Error),
+            row(E::V2021, "6.2", Severity::Error),
+        ],
+    };
+
+    /// An element of type AudioRoutingMixingMacroType has a child element the Audio Routing and Mixing schema does not allow there.
+    pub static AudioRoutingMixingMacroTypeUnexpectedElement: Rule<E> = Rule {
+        name: "AudioRoutingMixingMacroTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An element of type AudioRoutingMixingMacroType has a child element the Audio Routing and Mixing schema does not allow there.",
+        example: Some("<AudioRoutingMixingMacroType><Unexpected/>…</AudioRoutingMixingMacroType>"),
+        editions: &[
+            row(E::V2014, "6.2", Severity::Error),
+            row(E::V2021, "6.2", Severity::Error),
+        ],
+    };
+
+    /// An element of type AudioRoutingMixingMacroType has a value (a child element) that is not of the type the Audio Routing and Mixing schema gives it.
+    pub static AudioRoutingMixingMacroTypeValueInvalid: Rule<E> = Rule {
+        name: "AudioRoutingMixingMacroTypeValueInvalid",
+        category: Category::Schema,
+        description: "An element of type AudioRoutingMixingMacroType has a value (a child element) that is not of the type the Audio Routing and Mixing schema gives it.",
+        example: Some("<AudioRoutingMixingMacroType>…<Name>?!</Name>…</AudioRoutingMixingMacroType>"),
+        editions: &[
+            row(E::V2014, "6.2", Severity::Error),
+            row(E::V2021, "6.2", Severity::Error),
+        ],
+    };
+
+    /// An element of type AudioRoutingMixingMacroType has an attribute the Audio Routing and Mixing schema does not declare.
+    pub static AudioRoutingMixingMacroTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "AudioRoutingMixingMacroTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An element of type AudioRoutingMixingMacroType has an attribute the Audio Routing and Mixing schema does not declare.",
+        example: Some("<AudioRoutingMixingMacroType unexpected=\"1\">…</AudioRoutingMixingMacroType>"),
+        editions: &[
+            row(E::V2014, "6.2", Severity::Error),
+            row(E::V2021, "6.2", Severity::Error),
+        ],
+    };
+
+    /// An OutputEntityList element lacks a child element the Audio Routing and Mixing schema requires.
+    pub static OutputEntityListElementMissing: Rule<E> = Rule {
+        name: "OutputEntityListElementMissing",
+        category: Category::Schema,
+        description: "An OutputEntityList element lacks a child element the Audio Routing and Mixing schema requires.",
+        example: Some("<OutputEntityList>…</OutputEntityList>  <!-- without <OutputAudioChannel> -->"),
+        editions: &[
+            row(E::V2014, "6.2", Severity::Error),
+            row(E::V2021, "6.2", Severity::Error),
+        ],
+    };
+
+    /// An OutputEntityList element has a child element the Audio Routing and Mixing schema does not allow there.
+    pub static OutputEntityListUnexpectedElement: Rule<E> = Rule {
+        name: "OutputEntityListUnexpectedElement",
+        category: Category::Schema,
+        description: "An OutputEntityList element has a child element the Audio Routing and Mixing schema does not allow there.",
+        example: Some("<OutputEntityList><Unexpected/>…</OutputEntityList>"),
+        editions: &[
+            row(E::V2014, "6.2", Severity::Error),
+            row(E::V2021, "6.2", Severity::Error),
+        ],
+    };
+
+    /// An OutputEntityList element has an attribute the Audio Routing and Mixing schema does not declare.
+    pub static OutputEntityListUnexpectedAttribute: Rule<E> = Rule {
+        name: "OutputEntityListUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An OutputEntityList element has an attribute the Audio Routing and Mixing schema does not declare.",
+        example: Some("<OutputEntityList unexpected=\"1\">…</OutputEntityList>"),
+        editions: &[
+            row(E::V2014, "6.2", Severity::Error),
+            row(E::V2021, "6.2", Severity::Error),
+        ],
+    };
+
+    /// An OutputAudioChannel element (OutputAudioChannelType) lacks a child element the Audio Routing and Mixing schema requires.
+    pub static OutputAudioChannelTypeElementMissing: Rule<E> = Rule {
+        name: "OutputAudioChannelTypeElementMissing",
+        category: Category::Schema,
+        description: "An OutputAudioChannel element (OutputAudioChannelType) lacks a child element the Audio Routing and Mixing schema requires.",
+        example: Some("<OutputAudioChannel>…</OutputAudioChannel>  <!-- without <Handle> -->"),
+        editions: &[
+            row(E::V2014, "6.2", Severity::Error),
+            row(E::V2021, "6.2", Severity::Error),
+        ],
+    };
+
+    /// An OutputAudioChannel element (OutputAudioChannelType) has a child element the Audio Routing and Mixing schema does not allow there.
+    pub static OutputAudioChannelTypeUnexpectedElement: Rule<E> = Rule {
+        name: "OutputAudioChannelTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An OutputAudioChannel element (OutputAudioChannelType) has a child element the Audio Routing and Mixing schema does not allow there.",
+        example: Some("<OutputAudioChannel><Unexpected/>…</OutputAudioChannel>"),
+        editions: &[
+            row(E::V2014, "6.2", Severity::Error),
+            row(E::V2021, "6.2", Severity::Error),
+        ],
+    };
+
+    /// An OutputAudioChannel element (OutputAudioChannelType) has an attribute the Audio Routing and Mixing schema does not declare.
+    pub static OutputAudioChannelTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "OutputAudioChannelTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An OutputAudioChannel element (OutputAudioChannelType) has an attribute the Audio Routing and Mixing schema does not declare.",
+        example: Some("<OutputAudioChannel unexpected=\"1\">…</OutputAudioChannel>"),
+        editions: &[
+            row(E::V2014, "6.2", Severity::Error),
+            row(E::V2021, "6.2", Severity::Error),
+        ],
+    };
+
+    /// An InputEntityList element lacks a child element the Audio Routing and Mixing schema requires.
+    pub static InputEntityListElementMissing: Rule<E> = Rule {
+        name: "InputEntityListElementMissing",
+        category: Category::Schema,
+        description: "An InputEntityList element lacks a child element the Audio Routing and Mixing schema requires.",
+        example: Some("<InputEntityList>…</InputEntityList>  <!-- without <InputEntity> -->"),
+        editions: &[
+            row(E::V2014, "6.2", Severity::Error),
+            row(E::V2021, "6.2", Severity::Error),
+        ],
+    };
+
+    /// An InputEntityList element has a child element the Audio Routing and Mixing schema does not allow there.
+    pub static InputEntityListUnexpectedElement: Rule<E> = Rule {
+        name: "InputEntityListUnexpectedElement",
+        category: Category::Schema,
+        description: "An InputEntityList element has a child element the Audio Routing and Mixing schema does not allow there.",
+        example: Some("<InputEntityList><Unexpected/>…</InputEntityList>"),
+        editions: &[
+            row(E::V2014, "6.2", Severity::Error),
+            row(E::V2021, "6.2", Severity::Error),
+        ],
+    };
+
+    /// An InputEntityList element has an attribute the Audio Routing and Mixing schema does not declare.
+    pub static InputEntityListUnexpectedAttribute: Rule<E> = Rule {
+        name: "InputEntityListUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An InputEntityList element has an attribute the Audio Routing and Mixing schema does not declare.",
+        example: Some("<InputEntityList unexpected=\"1\">…</InputEntityList>"),
+        editions: &[
+            row(E::V2014, "6.2", Severity::Error),
+            row(E::V2021, "6.2", Severity::Error),
+        ],
+    };
+
+    /// An InputEntity element (InputEntityType) lacks a child element the Audio Routing and Mixing schema requires.
+    pub static InputEntityTypeElementMissing: Rule<E> = Rule {
+        name: "InputEntityTypeElementMissing",
+        category: Category::Schema,
+        description: "An InputEntity element (InputEntityType) lacks a child element the Audio Routing and Mixing schema requires.",
+        example: Some("<InputEntity>…</InputEntity>  <!-- without <Handle> -->"),
+        editions: &[
+            row(E::V2014, "6.2", Severity::Error),
+            row(E::V2021, "6.2", Severity::Error),
+        ],
+    };
+
+    /// An InputEntity element (InputEntityType) has a child element the Audio Routing and Mixing schema does not allow there.
+    pub static InputEntityTypeUnexpectedElement: Rule<E> = Rule {
+        name: "InputEntityTypeUnexpectedElement",
+        category: Category::Schema,
+        description: "An InputEntity element (InputEntityType) has a child element the Audio Routing and Mixing schema does not allow there.",
+        example: Some("<InputEntity><Unexpected/>…</InputEntity>"),
+        editions: &[
+            row(E::V2014, "6.2", Severity::Error),
+            row(E::V2021, "6.2", Severity::Error),
+        ],
+    };
+
+    /// An InputEntity element (InputEntityType) has a value (a child element) that is not of the type the Audio Routing and Mixing schema gives it.
+    pub static InputEntityTypeValueInvalid: Rule<E> = Rule {
+        name: "InputEntityTypeValueInvalid",
+        category: Category::Schema,
+        description: "An InputEntity element (InputEntityType) has a value (a child element) that is not of the type the Audio Routing and Mixing schema gives it.",
+        example: Some("<InputEntity>…<Gain>?!</Gain>…</InputEntity>"),
+        editions: &[
+            row(E::V2014, "6.2", Severity::Error),
+            row(E::V2021, "6.2", Severity::Error),
+        ],
+    };
+
+    /// An InputEntity element (InputEntityType) has an attribute the Audio Routing and Mixing schema does not declare.
+    pub static InputEntityTypeUnexpectedAttribute: Rule<E> = Rule {
+        name: "InputEntityTypeUnexpectedAttribute",
+        category: Category::Schema,
+        description: "An InputEntity element (InputEntityType) has an attribute the Audio Routing and Mixing schema does not declare.",
+        example: Some("<InputEntity unexpected=\"1\">…</InputEntity>"),
+        editions: &[
+            row(E::V2014, "6.2", Severity::Error),
+            row(E::V2021, "6.2", Severity::Error),
+        ],
+    };
+
+    /// Every schema rule of this spec.
+    pub static ALL: &[&dyn AnyRule] = &[
+        &AudioRoutingMixingMacroTypeElementMissing,
+        &AudioRoutingMixingMacroTypeUnexpectedElement,
+        &AudioRoutingMixingMacroTypeValueInvalid,
+        &AudioRoutingMixingMacroTypeUnexpectedAttribute,
+        &OutputEntityListElementMissing,
+        &OutputEntityListUnexpectedElement,
+        &OutputEntityListUnexpectedAttribute,
+        &OutputAudioChannelTypeElementMissing,
+        &OutputAudioChannelTypeUnexpectedElement,
+        &OutputAudioChannelTypeUnexpectedAttribute,
+        &InputEntityListElementMissing,
+        &InputEntityListUnexpectedElement,
+        &InputEntityListUnexpectedAttribute,
+        &InputEntityTypeElementMissing,
+        &InputEntityTypeUnexpectedElement,
+        &InputEntityTypeValueInvalid,
+        &InputEntityTypeUnexpectedAttribute,
+    ];
+}
+
 /// Every schema rule, per spec.
 pub fn tables() -> Vec<(crate::diagnostics::rule::Spec, &'static [&'static dyn AnyRule])> {
     use crate::diagnostics::rule::Spec;
@@ -2924,6 +6031,9 @@ pub fn tables() -> Vec<(crate::diagnostics::rule::Spec, &'static [&'static dyn A
         (Spec::St429_9, st429_9::ALL),
         (Spec::St2067_203, st2067_203::ALL),
         (Spec::St2067_204, st2067_204::ALL),
+        (Spec::St2067_101, st2067_101::ALL),
+        (Spec::St2067_102, st2067_102::ALL),
+        (Spec::St2067_103, st2067_103::ALL),
     ]
 }
 
@@ -4907,6 +8017,1796 @@ pub(crate) fn issue(
         (S::Adm2026, "ADMSoundfieldGroupSelectorType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
             &st2067_204::ADMSoundfieldGroupSelectorTypeUnexpectedAttribute,
             crate::catalogue::st2067_204::St2067_204Edition::V2026_05,
+            message,
+        ),
+        (S::PixelDecoder2014, "PixelDecoderType", K::ElementMissing) => ValidationIssue::from_rule(
+            &st2067_101::PixelDecoderTypeElementMissing,
+            crate::catalogue::st2067_101::St2067_101Edition::V2014,
+            message,
+        ),
+        (S::PixelDecoder2014, "PixelDecoderType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_101::PixelDecoderTypeUnexpectedElement,
+            crate::catalogue::st2067_101::St2067_101Edition::V2014,
+            message,
+        ),
+        (S::PixelDecoder2014, "PixelDecoderType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_101::PixelDecoderTypeValueInvalid,
+            crate::catalogue::st2067_101::St2067_101Edition::V2014,
+            message,
+        ),
+        (S::PixelDecoder2014, "PixelDecoderType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_101::PixelDecoderTypeUnexpectedAttribute,
+            crate::catalogue::st2067_101::St2067_101Edition::V2014,
+            message,
+        ),
+        (S::PixelDecoder2014, "InputImageSequence", K::ElementMissing) => ValidationIssue::from_rule(
+            &st2067_101::PixelDecoderInputImageSequenceElementMissing,
+            crate::catalogue::st2067_101::St2067_101Edition::V2014,
+            message,
+        ),
+        (S::PixelDecoder2014, "InputImageSequence", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_101::PixelDecoderInputImageSequenceUnexpectedElement,
+            crate::catalogue::st2067_101::St2067_101Edition::V2014,
+            message,
+        ),
+        (S::PixelDecoder2014, "InputImageSequence", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_101::PixelDecoderInputImageSequenceUnexpectedAttribute,
+            crate::catalogue::st2067_101::St2067_101Edition::V2014,
+            message,
+        ),
+        (S::PixelDecoder2014, "OutputReferenceImageSequence", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_101::PixelDecoderOutputReferenceImageSequenceUnexpectedElement,
+            crate::catalogue::st2067_101::St2067_101Edition::V2014,
+            message,
+        ),
+        (S::PixelDecoder2014, "OutputReferenceImageSequence", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_101::PixelDecoderOutputReferenceImageSequenceUnexpectedAttribute,
+            crate::catalogue::st2067_101::St2067_101Edition::V2014,
+            message,
+        ),
+        (S::PixelEncoder2014, "PixelEncoderType", K::ElementMissing) => ValidationIssue::from_rule(
+            &st2067_101::PixelEncoderTypeElementMissing,
+            crate::catalogue::st2067_101::St2067_101Edition::V2014,
+            message,
+        ),
+        (S::PixelEncoder2014, "PixelEncoderType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_101::PixelEncoderTypeUnexpectedElement,
+            crate::catalogue::st2067_101::St2067_101Edition::V2014,
+            message,
+        ),
+        (S::PixelEncoder2014, "PixelEncoderType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_101::PixelEncoderTypeValueInvalid,
+            crate::catalogue::st2067_101::St2067_101Edition::V2014,
+            message,
+        ),
+        (S::PixelEncoder2014, "PixelEncoderType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_101::PixelEncoderTypeUnexpectedAttribute,
+            crate::catalogue::st2067_101::St2067_101Edition::V2014,
+            message,
+        ),
+        (S::PixelEncoder2014, "InputReferenceImageSequence", K::ElementMissing) => ValidationIssue::from_rule(
+            &st2067_101::PixelEncoderInputReferenceImageSequenceElementMissing,
+            crate::catalogue::st2067_101::St2067_101Edition::V2014,
+            message,
+        ),
+        (S::PixelEncoder2014, "InputReferenceImageSequence", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_101::PixelEncoderInputReferenceImageSequenceUnexpectedElement,
+            crate::catalogue::st2067_101::St2067_101Edition::V2014,
+            message,
+        ),
+        (S::PixelEncoder2014, "InputReferenceImageSequence", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_101::PixelEncoderInputReferenceImageSequenceUnexpectedAttribute,
+            crate::catalogue::st2067_101::St2067_101Edition::V2014,
+            message,
+        ),
+        (S::PixelEncoder2014, "OutputImageSequence", K::ElementMissing) => ValidationIssue::from_rule(
+            &st2067_101::PixelEncoderOutputImageSequenceElementMissing,
+            crate::catalogue::st2067_101::St2067_101Edition::V2014,
+            message,
+        ),
+        (S::PixelEncoder2014, "OutputImageSequence", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_101::PixelEncoderOutputImageSequenceUnexpectedElement,
+            crate::catalogue::st2067_101::St2067_101Edition::V2014,
+            message,
+        ),
+        (S::PixelEncoder2014, "OutputImageSequence", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_101::PixelEncoderOutputImageSequenceUnexpectedAttribute,
+            crate::catalogue::st2067_101::St2067_101Edition::V2014,
+            message,
+        ),
+        (S::Crop2014, "ImageCropMacroType", K::ElementMissing) => ValidationIssue::from_rule(
+            &st2067_101::ImageCropMacroTypeElementMissing,
+            crate::catalogue::st2067_101::St2067_101Edition::V2014,
+            message,
+        ),
+        (S::Crop2014, "ImageCropMacroType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_101::ImageCropMacroTypeUnexpectedElement,
+            crate::catalogue::st2067_101::St2067_101Edition::V2014,
+            message,
+        ),
+        (S::Crop2014, "ImageCropMacroType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_101::ImageCropMacroTypeValueInvalid,
+            crate::catalogue::st2067_101::St2067_101Edition::V2014,
+            message,
+        ),
+        (S::Crop2014, "ImageCropMacroType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_101::ImageCropMacroTypeUnexpectedAttribute,
+            crate::catalogue::st2067_101::St2067_101Edition::V2014,
+            message,
+        ),
+        (S::Crop2014, "InputImageSequence", K::ElementMissing) => ValidationIssue::from_rule(
+            &st2067_101::ImageCropInputImageSequenceElementMissing,
+            crate::catalogue::st2067_101::St2067_101Edition::V2014,
+            message,
+        ),
+        (S::Crop2014, "InputImageSequence", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_101::ImageCropInputImageSequenceUnexpectedElement,
+            crate::catalogue::st2067_101::St2067_101Edition::V2014,
+            message,
+        ),
+        (S::Crop2014, "InputImageSequence", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_101::ImageCropInputImageSequenceValueInvalid,
+            crate::catalogue::st2067_101::St2067_101Edition::V2014,
+            message,
+        ),
+        (S::Crop2014, "InputImageSequence", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_101::ImageCropInputImageSequenceUnexpectedAttribute,
+            crate::catalogue::st2067_101::St2067_101Edition::V2014,
+            message,
+        ),
+        (S::Crop2014, "OutputImageSequence", K::ElementMissing) => ValidationIssue::from_rule(
+            &st2067_101::ImageCropOutputImageSequenceElementMissing,
+            crate::catalogue::st2067_101::St2067_101Edition::V2014,
+            message,
+        ),
+        (S::Crop2014, "OutputImageSequence", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_101::ImageCropOutputImageSequenceUnexpectedElement,
+            crate::catalogue::st2067_101::St2067_101Edition::V2014,
+            message,
+        ),
+        (S::Crop2014, "OutputImageSequence", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_101::ImageCropOutputImageSequenceUnexpectedAttribute,
+            crate::catalogue::st2067_101::St2067_101Edition::V2014,
+            message,
+        ),
+        (S::Crop2014, "RectanglePaddingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_101::RectanglePaddingTypeUnexpectedElement,
+            crate::catalogue::st2067_101::St2067_101Edition::V2014,
+            message,
+        ),
+        (S::Crop2014, "RectanglePaddingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_101::RectanglePaddingTypeValueInvalid,
+            crate::catalogue::st2067_101::St2067_101Edition::V2014,
+            message,
+        ),
+        (S::Crop2014, "RectanglePaddingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_101::RectanglePaddingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_101::St2067_101Edition::V2014,
+            message,
+        ),
+        (S::Scale2014, "ImageScaleMacroType", K::ElementMissing) => ValidationIssue::from_rule(
+            &st2067_101::ImageScaleMacroTypeElementMissing,
+            crate::catalogue::st2067_101::St2067_101Edition::V2014,
+            message,
+        ),
+        (S::Scale2014, "ImageScaleMacroType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_101::ImageScaleMacroTypeUnexpectedElement,
+            crate::catalogue::st2067_101::St2067_101Edition::V2014,
+            message,
+        ),
+        (S::Scale2014, "ImageScaleMacroType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_101::ImageScaleMacroTypeValueInvalid,
+            crate::catalogue::st2067_101::St2067_101Edition::V2014,
+            message,
+        ),
+        (S::Scale2014, "ImageScaleMacroType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_101::ImageScaleMacroTypeUnexpectedAttribute,
+            crate::catalogue::st2067_101::St2067_101Edition::V2014,
+            message,
+        ),
+        (S::Scale2014, "InputImageSequence", K::ElementMissing) => ValidationIssue::from_rule(
+            &st2067_101::ImageScaleInputImageSequenceElementMissing,
+            crate::catalogue::st2067_101::St2067_101Edition::V2014,
+            message,
+        ),
+        (S::Scale2014, "InputImageSequence", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_101::ImageScaleInputImageSequenceUnexpectedElement,
+            crate::catalogue::st2067_101::St2067_101Edition::V2014,
+            message,
+        ),
+        (S::Scale2014, "InputImageSequence", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_101::ImageScaleInputImageSequenceUnexpectedAttribute,
+            crate::catalogue::st2067_101::St2067_101Edition::V2014,
+            message,
+        ),
+        (S::Scale2014, "OutputImageSequence", K::ElementMissing) => ValidationIssue::from_rule(
+            &st2067_101::ImageScaleOutputImageSequenceElementMissing,
+            crate::catalogue::st2067_101::St2067_101Edition::V2014,
+            message,
+        ),
+        (S::Scale2014, "OutputImageSequence", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_101::ImageScaleOutputImageSequenceUnexpectedElement,
+            crate::catalogue::st2067_101::St2067_101Edition::V2014,
+            message,
+        ),
+        (S::Scale2014, "OutputImageSequence", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_101::ImageScaleOutputImageSequenceValueInvalid,
+            crate::catalogue::st2067_101::St2067_101Edition::V2014,
+            message,
+        ),
+        (S::Scale2014, "OutputImageSequence", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_101::ImageScaleOutputImageSequenceUnexpectedAttribute,
+            crate::catalogue::st2067_101::St2067_101Edition::V2014,
+            message,
+        ),
+        (S::Scale2014, "ScalingAlgorithmType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_101::ScalingAlgorithmTypeUnexpectedElement,
+            crate::catalogue::st2067_101::St2067_101Edition::V2014,
+            message,
+        ),
+        (S::Scale2014, "ScalingAlgorithmType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_101::ScalingAlgorithmTypeUnexpectedAttribute,
+            crate::catalogue::st2067_101::St2067_101Edition::V2014,
+            message,
+        ),
+        (S::Lanczos2014, "LanczosType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_101::LanczosTypeUnexpectedElement,
+            crate::catalogue::st2067_101::St2067_101Edition::V2014,
+            message,
+        ),
+        (S::Lanczos2014, "LanczosType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_101::LanczosTypeValueInvalid,
+            crate::catalogue::st2067_101::St2067_101Edition::V2014,
+            message,
+        ),
+        (S::Lanczos2014, "LanczosType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_101::LanczosTypeUnexpectedAttribute,
+            crate::catalogue::st2067_101::St2067_101Edition::V2014,
+            message,
+        ),
+        (S::PixelDecoder2018, "PixelDecoderType", K::ElementMissing) => ValidationIssue::from_rule(
+            &st2067_101::PixelDecoderTypeElementMissing,
+            crate::catalogue::st2067_101::St2067_101Edition::V2018,
+            message,
+        ),
+        (S::PixelDecoder2018, "PixelDecoderType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_101::PixelDecoderTypeUnexpectedElement,
+            crate::catalogue::st2067_101::St2067_101Edition::V2018,
+            message,
+        ),
+        (S::PixelDecoder2018, "PixelDecoderType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_101::PixelDecoderTypeValueInvalid,
+            crate::catalogue::st2067_101::St2067_101Edition::V2018,
+            message,
+        ),
+        (S::PixelDecoder2018, "PixelDecoderType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_101::PixelDecoderTypeUnexpectedAttribute,
+            crate::catalogue::st2067_101::St2067_101Edition::V2018,
+            message,
+        ),
+        (S::PixelDecoder2018, "InputImageSequence", K::ElementMissing) => ValidationIssue::from_rule(
+            &st2067_101::PixelDecoderInputImageSequenceElementMissing,
+            crate::catalogue::st2067_101::St2067_101Edition::V2018,
+            message,
+        ),
+        (S::PixelDecoder2018, "InputImageSequence", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_101::PixelDecoderInputImageSequenceUnexpectedElement,
+            crate::catalogue::st2067_101::St2067_101Edition::V2018,
+            message,
+        ),
+        (S::PixelDecoder2018, "InputImageSequence", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_101::PixelDecoderInputImageSequenceUnexpectedAttribute,
+            crate::catalogue::st2067_101::St2067_101Edition::V2018,
+            message,
+        ),
+        (S::PixelDecoder2018, "OutputReferenceImageSequence", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_101::PixelDecoderOutputReferenceImageSequenceUnexpectedElement,
+            crate::catalogue::st2067_101::St2067_101Edition::V2018,
+            message,
+        ),
+        (S::PixelDecoder2018, "OutputReferenceImageSequence", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_101::PixelDecoderOutputReferenceImageSequenceUnexpectedAttribute,
+            crate::catalogue::st2067_101::St2067_101Edition::V2018,
+            message,
+        ),
+        (S::PixelEncoder2018, "PixelEncoderType", K::ElementMissing) => ValidationIssue::from_rule(
+            &st2067_101::PixelEncoderTypeElementMissing,
+            crate::catalogue::st2067_101::St2067_101Edition::V2018,
+            message,
+        ),
+        (S::PixelEncoder2018, "PixelEncoderType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_101::PixelEncoderTypeUnexpectedElement,
+            crate::catalogue::st2067_101::St2067_101Edition::V2018,
+            message,
+        ),
+        (S::PixelEncoder2018, "PixelEncoderType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_101::PixelEncoderTypeValueInvalid,
+            crate::catalogue::st2067_101::St2067_101Edition::V2018,
+            message,
+        ),
+        (S::PixelEncoder2018, "PixelEncoderType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_101::PixelEncoderTypeUnexpectedAttribute,
+            crate::catalogue::st2067_101::St2067_101Edition::V2018,
+            message,
+        ),
+        (S::PixelEncoder2018, "InputReferenceImageSequence", K::ElementMissing) => ValidationIssue::from_rule(
+            &st2067_101::PixelEncoderInputReferenceImageSequenceElementMissing,
+            crate::catalogue::st2067_101::St2067_101Edition::V2018,
+            message,
+        ),
+        (S::PixelEncoder2018, "InputReferenceImageSequence", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_101::PixelEncoderInputReferenceImageSequenceUnexpectedElement,
+            crate::catalogue::st2067_101::St2067_101Edition::V2018,
+            message,
+        ),
+        (S::PixelEncoder2018, "InputReferenceImageSequence", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_101::PixelEncoderInputReferenceImageSequenceUnexpectedAttribute,
+            crate::catalogue::st2067_101::St2067_101Edition::V2018,
+            message,
+        ),
+        (S::PixelEncoder2018, "OutputImageSequence", K::ElementMissing) => ValidationIssue::from_rule(
+            &st2067_101::PixelEncoderOutputImageSequenceElementMissing,
+            crate::catalogue::st2067_101::St2067_101Edition::V2018,
+            message,
+        ),
+        (S::PixelEncoder2018, "OutputImageSequence", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_101::PixelEncoderOutputImageSequenceUnexpectedElement,
+            crate::catalogue::st2067_101::St2067_101Edition::V2018,
+            message,
+        ),
+        (S::PixelEncoder2018, "OutputImageSequence", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_101::PixelEncoderOutputImageSequenceUnexpectedAttribute,
+            crate::catalogue::st2067_101::St2067_101Edition::V2018,
+            message,
+        ),
+        (S::Crop2018, "ImageCropMacroType", K::ElementMissing) => ValidationIssue::from_rule(
+            &st2067_101::ImageCropMacroTypeElementMissing,
+            crate::catalogue::st2067_101::St2067_101Edition::V2018,
+            message,
+        ),
+        (S::Crop2018, "ImageCropMacroType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_101::ImageCropMacroTypeUnexpectedElement,
+            crate::catalogue::st2067_101::St2067_101Edition::V2018,
+            message,
+        ),
+        (S::Crop2018, "ImageCropMacroType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_101::ImageCropMacroTypeValueInvalid,
+            crate::catalogue::st2067_101::St2067_101Edition::V2018,
+            message,
+        ),
+        (S::Crop2018, "ImageCropMacroType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_101::ImageCropMacroTypeUnexpectedAttribute,
+            crate::catalogue::st2067_101::St2067_101Edition::V2018,
+            message,
+        ),
+        (S::Crop2018, "InputImageSequence", K::ElementMissing) => ValidationIssue::from_rule(
+            &st2067_101::ImageCropInputImageSequenceElementMissing,
+            crate::catalogue::st2067_101::St2067_101Edition::V2018,
+            message,
+        ),
+        (S::Crop2018, "InputImageSequence", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_101::ImageCropInputImageSequenceUnexpectedElement,
+            crate::catalogue::st2067_101::St2067_101Edition::V2018,
+            message,
+        ),
+        (S::Crop2018, "InputImageSequence", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_101::ImageCropInputImageSequenceValueInvalid,
+            crate::catalogue::st2067_101::St2067_101Edition::V2018,
+            message,
+        ),
+        (S::Crop2018, "InputImageSequence", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_101::ImageCropInputImageSequenceUnexpectedAttribute,
+            crate::catalogue::st2067_101::St2067_101Edition::V2018,
+            message,
+        ),
+        (S::Crop2018, "OutputImageSequence", K::ElementMissing) => ValidationIssue::from_rule(
+            &st2067_101::ImageCropOutputImageSequenceElementMissing,
+            crate::catalogue::st2067_101::St2067_101Edition::V2018,
+            message,
+        ),
+        (S::Crop2018, "OutputImageSequence", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_101::ImageCropOutputImageSequenceUnexpectedElement,
+            crate::catalogue::st2067_101::St2067_101Edition::V2018,
+            message,
+        ),
+        (S::Crop2018, "OutputImageSequence", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_101::ImageCropOutputImageSequenceUnexpectedAttribute,
+            crate::catalogue::st2067_101::St2067_101Edition::V2018,
+            message,
+        ),
+        (S::Crop2018, "RectanglePaddingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_101::RectanglePaddingTypeUnexpectedElement,
+            crate::catalogue::st2067_101::St2067_101Edition::V2018,
+            message,
+        ),
+        (S::Crop2018, "RectanglePaddingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_101::RectanglePaddingTypeValueInvalid,
+            crate::catalogue::st2067_101::St2067_101Edition::V2018,
+            message,
+        ),
+        (S::Crop2018, "RectanglePaddingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_101::RectanglePaddingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_101::St2067_101Edition::V2018,
+            message,
+        ),
+        (S::Scale2018, "ImageScaleMacroType", K::ElementMissing) => ValidationIssue::from_rule(
+            &st2067_101::ImageScaleMacroTypeElementMissing,
+            crate::catalogue::st2067_101::St2067_101Edition::V2018,
+            message,
+        ),
+        (S::Scale2018, "ImageScaleMacroType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_101::ImageScaleMacroTypeUnexpectedElement,
+            crate::catalogue::st2067_101::St2067_101Edition::V2018,
+            message,
+        ),
+        (S::Scale2018, "ImageScaleMacroType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_101::ImageScaleMacroTypeValueInvalid,
+            crate::catalogue::st2067_101::St2067_101Edition::V2018,
+            message,
+        ),
+        (S::Scale2018, "ImageScaleMacroType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_101::ImageScaleMacroTypeUnexpectedAttribute,
+            crate::catalogue::st2067_101::St2067_101Edition::V2018,
+            message,
+        ),
+        (S::Scale2018, "ScalingAlgorithmType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_101::ScalingAlgorithmTypeUnexpectedElement,
+            crate::catalogue::st2067_101::St2067_101Edition::V2018,
+            message,
+        ),
+        (S::Scale2018, "ScalingAlgorithmType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_101::ScalingAlgorithmTypeUnexpectedAttribute,
+            crate::catalogue::st2067_101::St2067_101Edition::V2018,
+            message,
+        ),
+        (S::Scale2018, "InputReferenceImageSequence", K::ElementMissing) => ValidationIssue::from_rule(
+            &st2067_101::ImageScaleInputReferenceImageSequenceElementMissing,
+            crate::catalogue::st2067_101::St2067_101Edition::V2018,
+            message,
+        ),
+        (S::Scale2018, "InputReferenceImageSequence", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_101::ImageScaleInputReferenceImageSequenceUnexpectedElement,
+            crate::catalogue::st2067_101::St2067_101Edition::V2018,
+            message,
+        ),
+        (S::Scale2018, "InputReferenceImageSequence", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_101::ImageScaleInputReferenceImageSequenceUnexpectedAttribute,
+            crate::catalogue::st2067_101::St2067_101Edition::V2018,
+            message,
+        ),
+        (S::Scale2018, "OutputReferenceImageSequence", K::ElementMissing) => ValidationIssue::from_rule(
+            &st2067_101::ImageScaleOutputReferenceImageSequenceElementMissing,
+            crate::catalogue::st2067_101::St2067_101Edition::V2018,
+            message,
+        ),
+        (S::Scale2018, "OutputReferenceImageSequence", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_101::ImageScaleOutputReferenceImageSequenceUnexpectedElement,
+            crate::catalogue::st2067_101::St2067_101Edition::V2018,
+            message,
+        ),
+        (S::Scale2018, "OutputReferenceImageSequence", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_101::ImageScaleOutputReferenceImageSequenceValueInvalid,
+            crate::catalogue::st2067_101::St2067_101Edition::V2018,
+            message,
+        ),
+        (S::Scale2018, "OutputReferenceImageSequence", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_101::ImageScaleOutputReferenceImageSequenceUnexpectedAttribute,
+            crate::catalogue::st2067_101::St2067_101Edition::V2018,
+            message,
+        ),
+        (S::Lanczos2018, "LanczosType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_101::LanczosTypeUnexpectedElement,
+            crate::catalogue::st2067_101::St2067_101Edition::V2018,
+            message,
+        ),
+        (S::Lanczos2018, "LanczosType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_101::LanczosTypeValueInvalid,
+            crate::catalogue::st2067_101::St2067_101Edition::V2018,
+            message,
+        ),
+        (S::Lanczos2018, "LanczosType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_101::LanczosTypeUnexpectedAttribute,
+            crate::catalogue::st2067_101::St2067_101Edition::V2018,
+            message,
+        ),
+        (S::Colors2014, "REC709-RGB-8-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::REC709RGB8ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2014,
+            message,
+        ),
+        (S::Colors2014, "REC709-RGB-8-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::REC709RGB8ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2014,
+            message,
+        ),
+        (S::Colors2014, "REC709-RGB-8-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::REC709RGB8ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2014,
+            message,
+        ),
+        (S::Colors2014, "REC709-RGB-10-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::REC709RGB10ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2014,
+            message,
+        ),
+        (S::Colors2014, "REC709-RGB-10-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::REC709RGB10ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2014,
+            message,
+        ),
+        (S::Colors2014, "REC709-RGB-10-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::REC709RGB10ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2014,
+            message,
+        ),
+        (S::Colors2014, "REC709-Full-RGB-10-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::REC709FullRGB10ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2014,
+            message,
+        ),
+        (S::Colors2014, "REC709-Full-RGB-10-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::REC709FullRGB10ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2014,
+            message,
+        ),
+        (S::Colors2014, "REC709-Full-RGB-10-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::REC709FullRGB10ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2014,
+            message,
+        ),
+        (S::Colors2014, "REC709-YCrCb-8-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::REC709YCrCb8ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2014,
+            message,
+        ),
+        (S::Colors2014, "REC709-YCrCb-8-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::REC709YCrCb8ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2014,
+            message,
+        ),
+        (S::Colors2014, "REC709-YCrCb-8-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::REC709YCrCb8ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2014,
+            message,
+        ),
+        (S::Colors2017, "REC709-RGB-8-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::REC709RGB8ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "REC709-RGB-8-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::REC709RGB8ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "REC709-RGB-8-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::REC709RGB8ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "REC709-RGB-10-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::REC709RGB10ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "REC709-RGB-10-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::REC709RGB10ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "REC709-RGB-10-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::REC709RGB10ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "REC709-Full-RGB-10-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::REC709FullRGB10ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "REC709-Full-RGB-10-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::REC709FullRGB10ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "REC709-Full-RGB-10-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::REC709FullRGB10ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "REC709-YCbCr-8-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::REC709YCbCr8ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "REC709-YCbCr-8-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::REC709YCbCr8ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "REC709-YCbCr-8-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::REC709YCbCr8ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "REC709-YCbCr-10-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::REC709YCbCr10ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "REC709-YCbCr-10-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::REC709YCbCr10ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "REC709-YCbCr-10-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::REC709YCbCr10ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "xvYCC-YCbCr-8-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::xvYCCYCbCr8ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "xvYCC-YCbCr-8-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::xvYCCYCbCr8ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "xvYCC-YCbCr-8-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::xvYCCYCbCr8ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "xvYCC-YCbCr-10-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::xvYCCYCbCr10ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "xvYCC-YCbCr-10-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::xvYCCYCbCr10ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "xvYCC-YCbCr-10-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::xvYCCYCbCr10ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "REC2020-YCbCr-10-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::REC2020YCbCr10ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "REC2020-YCbCr-10-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::REC2020YCbCr10ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "REC2020-YCbCr-10-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::REC2020YCbCr10ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "REC2020-YCbCr-12-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::REC2020YCbCr12ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "REC2020-YCbCr-12-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::REC2020YCbCr12ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "REC2020-YCbCr-12-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::REC2020YCbCr12ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "REC2020-RGB-10-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::REC2020RGB10ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "REC2020-RGB-10-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::REC2020RGB10ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "REC2020-RGB-10-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::REC2020RGB10ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "REC2020-RGB-12-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::REC2020RGB12ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "REC2020-RGB-12-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::REC2020RGB12ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "REC2020-RGB-12-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::REC2020RGB12ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "REC2020-Full-RGB-10-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::REC2020FullRGB10ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "REC2020-Full-RGB-10-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::REC2020FullRGB10ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "REC2020-Full-RGB-10-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::REC2020FullRGB10ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "REC2020-Full-RGB-12-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::REC2020FullRGB12ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "REC2020-Full-RGB-12-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::REC2020FullRGB12ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "REC2020-Full-RGB-12-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::REC2020FullRGB12ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "COLOR6-RGB-10-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::COLOR6RGB10ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "COLOR6-RGB-10-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::COLOR6RGB10ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "COLOR6-RGB-10-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::COLOR6RGB10ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "COLOR6-Full-RGB-10-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::COLOR6FullRGB10ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "COLOR6-Full-RGB-10-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::COLOR6FullRGB10ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "COLOR6-Full-RGB-10-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::COLOR6FullRGB10ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "COLOR6-RGB-12-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::COLOR6RGB12ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "COLOR6-RGB-12-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::COLOR6RGB12ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "COLOR6-RGB-12-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::COLOR6RGB12ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "COLOR6-Full-RGB-12-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::COLOR6FullRGB12ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "COLOR6-Full-RGB-12-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::COLOR6FullRGB12ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "COLOR6-Full-RGB-12-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::COLOR6FullRGB12ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "COLOR6-RGB-16-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::COLOR6RGB16ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "COLOR6-RGB-16-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::COLOR6RGB16ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "COLOR6-RGB-16-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::COLOR6RGB16ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "COLOR6-Full-RGB-16-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::COLOR6FullRGB16ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "COLOR6-Full-RGB-16-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::COLOR6FullRGB16ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "COLOR6-Full-RGB-16-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::COLOR6FullRGB16ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "COLOR7-YCbCr-10-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7YCbCr10ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "COLOR7-YCbCr-10-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7YCbCr10ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "COLOR7-YCbCr-10-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7YCbCr10ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "COLOR7-YCbCr-12-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7YCbCr12ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "COLOR7-YCbCr-12-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7YCbCr12ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "COLOR7-YCbCr-12-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7YCbCr12ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "COLOR7-YCbCr-16-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7YCbCr16ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "COLOR7-YCbCr-16-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7YCbCr16ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "COLOR7-YCbCr-16-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7YCbCr16ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "COLOR7-RGB-10-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7RGB10ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "COLOR7-RGB-10-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7RGB10ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "COLOR7-RGB-10-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7RGB10ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "COLOR7-Full-RGB-10-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7FullRGB10ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "COLOR7-Full-RGB-10-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7FullRGB10ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "COLOR7-Full-RGB-10-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7FullRGB10ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "COLOR7-RGB-12-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7RGB12ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "COLOR7-RGB-12-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7RGB12ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "COLOR7-RGB-12-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7RGB12ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "COLOR7-Full-RGB-12-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7FullRGB12ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "COLOR7-Full-RGB-12-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7FullRGB12ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "COLOR7-Full-RGB-12-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7FullRGB12ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "COLOR7-RGB-16-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7RGB16ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "COLOR7-RGB-16-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7RGB16ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "COLOR7-RGB-16-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7RGB16ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "COLOR7-Full-RGB-16-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7FullRGB16ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "COLOR7-Full-RGB-16-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7FullRGB16ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2017, "COLOR7-Full-RGB-16-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7FullRGB16ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2017,
+            message,
+        ),
+        (S::Colors2022, "REC709-RGB-8-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::REC709RGB8ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC709-RGB-8-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::REC709RGB8ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC709-RGB-8-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::REC709RGB8ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC709-RGB-10-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::REC709RGB10ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC709-RGB-10-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::REC709RGB10ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC709-RGB-10-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::REC709RGB10ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC709-Full-RGB-10-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::REC709FullRGB10ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC709-Full-RGB-10-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::REC709FullRGB10ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC709-Full-RGB-10-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::REC709FullRGB10ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC709-YCbCr-8-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::REC709YCbCr8ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC709-YCbCr-8-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::REC709YCbCr8ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC709-YCbCr-8-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::REC709YCbCr8ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC709-YCbCr-10-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::REC709YCbCr10ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC709-YCbCr-10-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::REC709YCbCr10ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC709-YCbCr-10-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::REC709YCbCr10ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "xvYCC-YCbCr-8-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::xvYCCYCbCr8ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "xvYCC-YCbCr-8-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::xvYCCYCbCr8ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "xvYCC-YCbCr-8-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::xvYCCYCbCr8ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "xvYCC-YCbCr-10-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::xvYCCYCbCr10ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "xvYCC-YCbCr-10-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::xvYCCYCbCr10ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "xvYCC-YCbCr-10-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::xvYCCYCbCr10ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC2020-YCbCr-10-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::REC2020YCbCr10ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC2020-YCbCr-10-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::REC2020YCbCr10ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC2020-YCbCr-10-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::REC2020YCbCr10ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC2020-YCbCr-12-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::REC2020YCbCr12ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC2020-YCbCr-12-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::REC2020YCbCr12ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC2020-YCbCr-12-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::REC2020YCbCr12ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC2020-RGB-10-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::REC2020RGB10ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC2020-RGB-10-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::REC2020RGB10ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC2020-RGB-10-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::REC2020RGB10ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC2020-RGB-12-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::REC2020RGB12ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC2020-RGB-12-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::REC2020RGB12ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC2020-RGB-12-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::REC2020RGB12ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC2020-Full-RGB-10-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::REC2020FullRGB10ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC2020-Full-RGB-10-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::REC2020FullRGB10ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC2020-Full-RGB-10-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::REC2020FullRGB10ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC2020-Full-RGB-12-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::REC2020FullRGB12ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC2020-Full-RGB-12-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::REC2020FullRGB12ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC2020-Full-RGB-12-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::REC2020FullRGB12ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR6-RGB-10-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::COLOR6RGB10ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR6-RGB-10-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::COLOR6RGB10ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR6-RGB-10-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::COLOR6RGB10ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR6-Full-RGB-10-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::COLOR6FullRGB10ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR6-Full-RGB-10-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::COLOR6FullRGB10ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR6-Full-RGB-10-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::COLOR6FullRGB10ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR6-RGB-12-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::COLOR6RGB12ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR6-RGB-12-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::COLOR6RGB12ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR6-RGB-12-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::COLOR6RGB12ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR6-Full-RGB-12-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::COLOR6FullRGB12ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR6-Full-RGB-12-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::COLOR6FullRGB12ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR6-Full-RGB-12-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::COLOR6FullRGB12ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR6-RGB-16-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::COLOR6RGB16ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR6-RGB-16-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::COLOR6RGB16ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR6-RGB-16-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::COLOR6RGB16ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR6-Full-RGB-16-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::COLOR6FullRGB16ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR6-Full-RGB-16-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::COLOR6FullRGB16ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR6-Full-RGB-16-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::COLOR6FullRGB16ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR7-YCbCr-10-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7YCbCr10ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR7-YCbCr-10-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7YCbCr10ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR7-YCbCr-10-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7YCbCr10ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR7-YCbCr-12-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7YCbCr12ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR7-YCbCr-12-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7YCbCr12ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR7-YCbCr-12-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7YCbCr12ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR7-YCbCr-16-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7YCbCr16ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR7-YCbCr-16-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7YCbCr16ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR7-YCbCr-16-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7YCbCr16ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR7-RGB-10-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7RGB10ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR7-RGB-10-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7RGB10ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR7-RGB-10-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7RGB10ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR7-Full-RGB-10-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7FullRGB10ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR7-Full-RGB-10-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7FullRGB10ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR7-Full-RGB-10-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7FullRGB10ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR7-RGB-12-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7RGB12ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR7-RGB-12-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7RGB12ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR7-RGB-12-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7RGB12ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR7-Full-RGB-12-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7FullRGB12ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR7-Full-RGB-12-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7FullRGB12ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR7-Full-RGB-12-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7FullRGB12ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR7-RGB-16-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7RGB16ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR7-RGB-16-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7RGB16ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR7-RGB-16-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7RGB16ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR7-Full-RGB-16-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7FullRGB16ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR7-Full-RGB-16-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7FullRGB16ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR7-Full-RGB-16-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7FullRGB16ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC709-YCbCr-12-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::REC709YCbCr12ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC709-YCbCr-12-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::REC709YCbCr12ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC709-YCbCr-12-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::REC709YCbCr12ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC709-RGB-12-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::REC709RGB12ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC709-RGB-12-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::REC709RGB12ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC709-RGB-12-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::REC709RGB12ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC709-Full-RGB-12-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::REC709FullRGB12ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC709-Full-RGB-12-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::REC709FullRGB12ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC709-Full-RGB-12-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::REC709FullRGB12ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC709-YCbCr-16-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::REC709YCbCr16ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC709-YCbCr-16-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::REC709YCbCr16ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC709-YCbCr-16-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::REC709YCbCr16ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC709-RGB-16-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::REC709RGB16ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC709-RGB-16-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::REC709RGB16ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC709-RGB-16-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::REC709RGB16ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC709-Full-RGB-16-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::REC709FullRGB16ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC709-Full-RGB-16-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::REC709FullRGB16ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC709-Full-RGB-16-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::REC709FullRGB16ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR8-VideoDataRange-YCbCr-10-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::COLOR8VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR8-VideoDataRange-YCbCr-10-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::COLOR8VideoDataRangeYCbCr10ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR8-VideoDataRange-YCbCr-10-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::COLOR8VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR8-VideoDataRange-YCbCr-12-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::COLOR8VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR8-VideoDataRange-YCbCr-12-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::COLOR8VideoDataRangeYCbCr12ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR8-VideoDataRange-YCbCr-12-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::COLOR8VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR8-VideoDataRange-RGB-10-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::COLOR8VideoDataRangeRGB10ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR8-VideoDataRange-RGB-10-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::COLOR8VideoDataRangeRGB10ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR8-VideoDataRange-RGB-10-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::COLOR8VideoDataRangeRGB10ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR8-VideoDataRange-RGB-12-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::COLOR8VideoDataRangeRGB12ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR8-VideoDataRange-RGB-12-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::COLOR8VideoDataRangeRGB12ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR8-VideoDataRange-RGB-12-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::COLOR8VideoDataRangeRGB12ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC709-VideoDataRange-YCbCr-8-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::REC709VideoDataRangeYCbCr8ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC709-VideoDataRange-YCbCr-8-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::REC709VideoDataRangeYCbCr8ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC709-VideoDataRange-YCbCr-8-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::REC709VideoDataRangeYCbCr8ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC709-VideoDataRange-YCbCr-10-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::REC709VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC709-VideoDataRange-YCbCr-10-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::REC709VideoDataRangeYCbCr10ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC709-VideoDataRange-YCbCr-10-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::REC709VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC709-VideoDataRange-YCbCr-12-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::REC709VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC709-VideoDataRange-YCbCr-12-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::REC709VideoDataRangeYCbCr12ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC709-VideoDataRange-YCbCr-12-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::REC709VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC709-VideoDataRange-YCbCr-16-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::REC709VideoDataRangeYCbCr16ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC709-VideoDataRange-YCbCr-16-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::REC709VideoDataRangeYCbCr16ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC709-VideoDataRange-YCbCr-16-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::REC709VideoDataRangeYCbCr16ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "xvYCC-VideoDataRange-YCbCr-8-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::xvYCCVideoDataRangeYCbCr8ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "xvYCC-VideoDataRange-YCbCr-8-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::xvYCCVideoDataRangeYCbCr8ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "xvYCC-VideoDataRange-YCbCr-8-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::xvYCCVideoDataRangeYCbCr8ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "xvYCC-VideoDataRange-YCbCr-10-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::xvYCCVideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "xvYCC-VideoDataRange-YCbCr-10-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::xvYCCVideoDataRangeYCbCr10ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "xvYCC-VideoDataRange-YCbCr-10-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::xvYCCVideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC2020-VideoDataRange-YCbCr-10-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::REC2020VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC2020-VideoDataRange-YCbCr-10-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::REC2020VideoDataRangeYCbCr10ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC2020-VideoDataRange-YCbCr-10-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::REC2020VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC2020-VideoDataRange-YCbCr-12-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::REC2020VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC2020-VideoDataRange-YCbCr-12-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::REC2020VideoDataRangeYCbCr12ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "REC2020-VideoDataRange-YCbCr-12-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::REC2020VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR7-VideoDataRange-YCbCr-10-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR7-VideoDataRange-YCbCr-10-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7VideoDataRangeYCbCr10ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR7-VideoDataRange-YCbCr-10-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR7-VideoDataRange-YCbCr-12-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR7-VideoDataRange-YCbCr-12-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7VideoDataRangeYCbCr12ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR7-VideoDataRange-YCbCr-12-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR7-VideoDataRange-YCbCr-16-ColorEncodingType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7VideoDataRangeYCbCr16ColorEncodingTypeUnexpectedElement,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR7-VideoDataRange-YCbCr-16-ColorEncodingType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7VideoDataRangeYCbCr16ColorEncodingTypeValueInvalid,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::Colors2022, "COLOR7-VideoDataRange-YCbCr-16-ColorEncodingType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_102::COLOR7VideoDataRangeYCbCr16ColorEncodingTypeUnexpectedAttribute,
+            crate::catalogue::st2067_102::St2067_102Edition::V2022,
+            message,
+        ),
+        (S::AudioRouting2014, "AudioRoutingMixingMacroType", K::ElementMissing) => ValidationIssue::from_rule(
+            &st2067_103::AudioRoutingMixingMacroTypeElementMissing,
+            crate::catalogue::st2067_103::St2067_103Edition::V2014,
+            message,
+        ),
+        (S::AudioRouting2014, "AudioRoutingMixingMacroType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_103::AudioRoutingMixingMacroTypeUnexpectedElement,
+            crate::catalogue::st2067_103::St2067_103Edition::V2014,
+            message,
+        ),
+        (S::AudioRouting2014, "AudioRoutingMixingMacroType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_103::AudioRoutingMixingMacroTypeValueInvalid,
+            crate::catalogue::st2067_103::St2067_103Edition::V2014,
+            message,
+        ),
+        (S::AudioRouting2014, "AudioRoutingMixingMacroType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_103::AudioRoutingMixingMacroTypeUnexpectedAttribute,
+            crate::catalogue::st2067_103::St2067_103Edition::V2014,
+            message,
+        ),
+        (S::AudioRouting2014, "OutputEntityList", K::ElementMissing) => ValidationIssue::from_rule(
+            &st2067_103::OutputEntityListElementMissing,
+            crate::catalogue::st2067_103::St2067_103Edition::V2014,
+            message,
+        ),
+        (S::AudioRouting2014, "OutputEntityList", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_103::OutputEntityListUnexpectedElement,
+            crate::catalogue::st2067_103::St2067_103Edition::V2014,
+            message,
+        ),
+        (S::AudioRouting2014, "OutputEntityList", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_103::OutputEntityListUnexpectedAttribute,
+            crate::catalogue::st2067_103::St2067_103Edition::V2014,
+            message,
+        ),
+        (S::AudioRouting2014, "OutputAudioChannelType", K::ElementMissing) => ValidationIssue::from_rule(
+            &st2067_103::OutputAudioChannelTypeElementMissing,
+            crate::catalogue::st2067_103::St2067_103Edition::V2014,
+            message,
+        ),
+        (S::AudioRouting2014, "OutputAudioChannelType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_103::OutputAudioChannelTypeUnexpectedElement,
+            crate::catalogue::st2067_103::St2067_103Edition::V2014,
+            message,
+        ),
+        (S::AudioRouting2014, "OutputAudioChannelType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_103::OutputAudioChannelTypeUnexpectedAttribute,
+            crate::catalogue::st2067_103::St2067_103Edition::V2014,
+            message,
+        ),
+        (S::AudioRouting2014, "InputEntityList", K::ElementMissing) => ValidationIssue::from_rule(
+            &st2067_103::InputEntityListElementMissing,
+            crate::catalogue::st2067_103::St2067_103Edition::V2014,
+            message,
+        ),
+        (S::AudioRouting2014, "InputEntityList", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_103::InputEntityListUnexpectedElement,
+            crate::catalogue::st2067_103::St2067_103Edition::V2014,
+            message,
+        ),
+        (S::AudioRouting2014, "InputEntityList", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_103::InputEntityListUnexpectedAttribute,
+            crate::catalogue::st2067_103::St2067_103Edition::V2014,
+            message,
+        ),
+        (S::AudioRouting2014, "InputEntityType", K::ElementMissing) => ValidationIssue::from_rule(
+            &st2067_103::InputEntityTypeElementMissing,
+            crate::catalogue::st2067_103::St2067_103Edition::V2014,
+            message,
+        ),
+        (S::AudioRouting2014, "InputEntityType", K::UnexpectedElement) => ValidationIssue::from_rule(
+            &st2067_103::InputEntityTypeUnexpectedElement,
+            crate::catalogue::st2067_103::St2067_103Edition::V2014,
+            message,
+        ),
+        (S::AudioRouting2014, "InputEntityType", K::ValueInvalid) => ValidationIssue::from_rule(
+            &st2067_103::InputEntityTypeValueInvalid,
+            crate::catalogue::st2067_103::St2067_103Edition::V2014,
+            message,
+        ),
+        (S::AudioRouting2014, "InputEntityType", K::UnexpectedAttribute) => ValidationIssue::from_rule(
+            &st2067_103::InputEntityTypeUnexpectedAttribute,
+            crate::catalogue::st2067_103::St2067_103Edition::V2014,
             message,
         ),
         _ => return None,

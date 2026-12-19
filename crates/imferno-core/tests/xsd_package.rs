@@ -229,12 +229,42 @@ fn opl_with_empty_macro_list_is_an_xsd_error() {
     );
 }
 
-/// The OPL macro types live in ST 2067-101/102/103 namespaces imferno has no
-/// composed schema for: those macros are reported as not validated (Info),
-/// never as "xsi:type not found" errors.
+/// The macros of the OPL (ST 2067-101:2014, ST 2067-102:2014, ST
+/// 2067-103) are validated against their schemas: the package's OPL is
+/// schema-clean.
 #[test]
-fn opl_macros_of_unvendored_namespaces_are_not_validated_not_failed() {
+fn opl_macros_are_validated_against_their_schemas() {
     let all = issues(files_of("MERIDIAN_161006"));
+    let found = xsd(&all);
+    assert!(found.is_empty(), "{found:#?}");
+}
+
+/// A fault in a macro is a rule of the macro's standard and edition.
+#[test]
+fn a_broken_opl_macro_is_a_rule_of_its_standard() {
+    let mut files = files_of("MERIDIAN_161006");
+    edit(&mut files, "OPL_", |s| {
+        s.replacen("<Height>1080</Height>", "<Height>tall</Height>", 1)
+    });
+    let all = issues(files);
+    let found = xsd(&all);
+    assert_eq!(found.len(), 1, "{found:#?}");
+    assert_eq!(
+        found[0].code,
+        "ST2067-101:2014:10.1/ImageScaleOutputImageSequenceValueInvalid"
+    );
+}
+
+/// A macro of a namespace no schema imferno has (here an edition of ST
+/// 2067-101 it does not know) is reported as not validated (Info), never as
+/// an "xsi:type not found" error.
+#[test]
+fn opl_macros_of_unknown_namespaces_are_not_validated_not_failed() {
+    let mut files = files_of("MERIDIAN_161006");
+    edit(&mut files, "OPL_", |s| {
+        s.replace("2067-101/2014/", "2067-101/2099/")
+    });
+    let all = issues(files);
     let found = xsd(&all);
     assert!(
         found.iter().all(|i| i.code == "XSD:NoSchema/NotValidated"),
@@ -243,7 +273,7 @@ fn opl_macros_of_unvendored_namespaces_are_not_validated_not_failed() {
     assert!(
         found.iter().any(|i| i
             .full_text()
-            .contains("2067-101/2014/scale-macro}ImageScaleMacroType")),
+            .contains("2067-101/2099/scale-macro}ImageScaleMacroType")),
         "{found:#?}"
     );
 }

@@ -52,6 +52,21 @@ fn meridian() -> ValidationResult {
     )
 }
 
+/// The MERIDIAN package with the macros of its OPL in namespaces of
+/// editions of ST 2067-101 and ST 2067-103 imferno does not know, so the
+/// schema check skips them.
+fn meridian_with_unknown_macros() -> ValidationResult {
+    let mut files = read_dir(test_data().join("MERIDIAN_161006")).expect("read package");
+    for (name, text) in files.iter_mut() {
+        if name.contains("OPL_") {
+            *text = text
+                .replace("2067-101/2014/", "2067-101/2099/")
+                .replace("2067-103/2014", "2067-103/2099");
+        }
+    }
+    validate_package(files, &ValidationOptions::default())
+}
+
 /// Every finding on the test packages has a message of one short sentence
 /// without `{namespace}Type` names or URIs, ending in a full stop.
 #[test]
@@ -98,7 +113,7 @@ fn every_finding_on_the_test_packages_has_a_short_plain_message() {
 /// detail lists the types with their namespaces.
 #[test]
 fn schema_not_checked_names_the_standards_and_details_the_types() {
-    let result = meridian();
+    let result = meridian_with_unknown_macros();
     let i = findings(&result)
         .into_iter()
         .find(|i| i.code == "XSD:NoSchema/NotValidated")
@@ -111,7 +126,7 @@ fn schema_not_checked_names_the_standards_and_details_the_types() {
     let detail = i.detail.as_deref().expect("detail");
     assert!(
         detail.contains(
-            "{http://www.smpte-ra.org/schemas/2067-101/2014/scale-macro}ImageScaleMacroType"
+            "{http://www.smpte-ra.org/schemas/2067-101/2099/scale-macro}ImageScaleMacroType"
         ),
         "{detail}"
     );
@@ -163,7 +178,7 @@ fn edition_conflict_splits_message_detail_and_suggestion() {
 /// SARIF: `message.text` is the sentence, the detail is a result property.
 #[test]
 fn sarif_message_is_the_sentence_and_detail_a_property() {
-    let result = meridian();
+    let result = meridian_with_unknown_macros();
     let sarif = to_sarif_json(&result.validation);
     let results = sarif["runs"][0]["results"].as_array().expect("results");
     assert!(!results.is_empty());
@@ -178,7 +193,7 @@ fn sarif_message_is_the_sentence_and_detail_a_property() {
         .expect("XSD/NotValidated result");
     assert!(not_validated["properties"]["detail"]
         .as_str()
-        .is_some_and(|d| d.contains("{http://www.smpte-ra.org/schemas/2067-103/2014}")));
+        .is_some_and(|d| d.contains("{http://www.smpte-ra.org/schemas/2067-103/2099}")));
     let rule = &sarif["runs"][0]["tool"]["driver"]["rules"]
         [not_validated["ruleIndex"].as_u64().expect("ruleIndex") as usize];
     assert!(rule["fullDescription"]["text"]

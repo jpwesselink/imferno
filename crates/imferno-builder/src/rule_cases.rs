@@ -2840,14 +2840,27 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     on(APP2E_2020_OPL, "ST2067-100:2014:8.2/HandleUnresolved", E, &[("opl/0/Handle#0", "text:macros/missing/outputs/images")]),
     on(APP2E_2020_OPL, "ST2067-100:2014:B/PresetNotAlone", E, &[("opl/0/Macro#4", "insert-after:\n    <Macro xsi:type=\"PresetMacroType\">\n      <Name>preset</Name>\n      <Preset>urn:imferno:preset:preset</Preset>\n    </Macro>")]),
     // ── ST 2067-101:2014 (image macros) ──
-    on(APP2E_2020_OPL, "ST2067-101:2014:7.1/PixelDecoderStructure", E, &[("opl/0/InputImageSequence", "remove")]),
-    on(APP2E_2020_OPL, "ST2067-101:2014:8.1/PixelEncoderStructure", E, &[("opl/0/ColorEncoding", "remove")]),
-    on(APP2E_2020_OPL, "ST2067-101:2014:9.1/ImageCropStructure", E, &[("opl/0/ReferenceRectangle", "text:Diagonal")]),
-    on(APP2E_2020_OPL, "ST2067-101:2014:10.1/ImageScaleStructure", E, &[("opl/0/Width", "text:0")]),
+    // The macro schema reports the same fault: its missing element (and,
+    // for the decoder, the element after it as unexpected) or its value.
+    on(APP2E_2020_OPL, "ST2067-101:2014:7.1/PixelDecoderStructure", E, &[("opl/0/InputImageSequence", "remove")])
+        .with(&["ST2067-101:2014:7.1/PixelDecoderTypeElementMissing", "ST2067-101:2014:7.1/PixelDecoderTypeUnexpectedElement"]),
+    on(APP2E_2020_OPL, "ST2067-101:2014:8.1/PixelEncoderStructure", E, &[("opl/0/ColorEncoding", "remove")])
+        .with(&["ST2067-101:2014:8.1/PixelEncoderOutputImageSequenceElementMissing"]),
+    on(APP2E_2020_OPL, "ST2067-101:2014:9.1/ImageCropStructure", E, &[("opl/0/ReferenceRectangle", "text:Diagonal")])
+        .with(&["ST2067-101:2014:9.1/ImageCropInputImageSequenceValueInvalid"]),
+    on(APP2E_2020_OPL, "ST2067-101:2014:10.1/ImageScaleStructure", E, &[("opl/0/Width", "text:0")])
+        .with(&["ST2067-101:2014:10.1/ImageScaleOutputImageSequenceValueInvalid"]),
     on(APP2E_2020_OPL, "ST2067-101:2014:8.1.2.2/ColorEncodingUnknown", E, &[("opl/0/ColorEncoding", "text:http://www.smpte-ra.org/schemas/2067-102/2014#REC709-RGB-11")]),
-    on(APP2E_2020_OPL, "ST2067-101:2014:9.2.4.3/FillColorUnknown", E, &[("opl/0/FillColor", "attr:xsi:type=cs:REC709-RGB-11-ColorEncodingType")]),
+    // A FillColor without an xsi:type names no scheme. (A type the
+    // ST 2067-102 schema does not declare would be a schema error too.)
+    on(APP2E_2020_OPL, "ST2067-101:2014:9.2.4.3/FillColorUnknown", E, &[
+        ("opl/0/FillColor", "remove"),
+        ("opl/0/Padding", "insert-after:\n        <crop:FillColor>0 0 0</crop:FillColor>"),
+    ]),
     // ── ST 2067-102 (pixel color schemes) ──
-    on(APP2E_2020_OPL, "ST2067-102:2014:4.2/PixelValueOutOfRange", E, &[("opl/0/FillColor", "text:0 0 1024")]),
+    // The schema of the scheme reports the value too.
+    on(APP2E_2020_OPL, "ST2067-102:2014:4.2/PixelValueOutOfRange", E, &[("opl/0/FillColor", "text:0 0 1024")])
+        .with(&["ST2067-102:2014:4.1/REC709RGB10ColorEncodingTypeValueInvalid"]),
     // The crop follows ST 2067-101:2018, so its FillColor type of the 2017
     // namespace is one of ST 2067-102:2022, where xvYCC is deprecated.
     on(APP2E_2020_OPL, "ST2067-102:2022:10/DeprecatedColorScheme", W, &[
@@ -2857,7 +2870,8 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     ]),
     // ── ST 2067-103:2021 (audio routing; the MCA Tag Symbol Handles leave the
     // edition open, and the newest is applied) ──
-    on(APP2E_2020_OPL, "ST2067-103:2021:6.2/AudioRoutingStructure", E, &[("opl/0/Gain", "text:99")]),
+    on(APP2E_2020_OPL, "ST2067-103:2021:6.2/AudioRoutingStructure", E, &[("opl/0/Gain", "text:99")])
+        .with(&["ST2067-103:2021:6.2/InputEntityTypeValueInvalid"]),
     on(APP2E_2020_OPL, "ST2067-103:2021:6.2.1/DuplicateOutputChannelHandle", E, &[("opl/0/OutputAudioChannel", "duplicate")]),
     on(APP2E_2020_OPL, "ST2067-103:2021:6.3.3/DuplicateInputEntityHandle", E, &[("opl/0/InputEntity", "duplicate")]),
     // ── ST 2067-9:2018 (Sidecar Composition Map) ──

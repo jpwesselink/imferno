@@ -171,6 +171,227 @@
         "member": "st2067-100a-2014.xsd"
       }
     },
+    "st2067-101a-2014.xsd": {
+      "spec": "ST 2067-101",
+      "edition": "2014",
+      "title": "OPL Lanczos scaling (Annex A)",
+      "namespace": "http://www.smpte-ra.org/schemas/2067-101/2014/lanczos",
+      "prose_url": "https://pub.smpte.org/doc/st2067-101/20141212-pub/st2067-101-2014.pdf",
+      "catalogue_files": [],
+      "element": {
+        "zip": "st2067-101/20141212-pub/st2067-101-20141212-pub.zip",
+        "inner": "st2067-101-2014.zip",
+        "member": "st2067-101a-2014.xsd"
+      }
+    },
+    "st2067-101b-2014.xsd": {
+      "spec": "ST 2067-101",
+      "edition": "2014",
+      "title": "OPL Pixel Decoder Macro",
+      "namespace": " http://www.smpte-ra.org/schemas/2067-101/2014/pixel-decoder",
+      "prose_url": "https://pub.smpte.org/doc/st2067-101/20141212-pub/st2067-101-2014.pdf",
+      "catalogue_files": [],
+      "element": {
+        "zip": "st2067-101/20141212-pub/st2067-101-20141212-pub.zip",
+        "inner": "st2067-101-2014.zip",
+        "member": "st2067-101b-2014.xsd"
+      }
+    },
+    "st2067-101c-2014.xsd": {
+      "spec": "ST 2067-101",
+      "edition": "2014",
+      "title": "OPL Pixel Encoder Macro",
+      "namespace": "http://www.smpte-ra.org/schemas/2067-101/2014/pixel-encoder",
+      "prose_url": "https://pub.smpte.org/doc/st2067-101/20141212-pub/st2067-101-2014.pdf",
+      "catalogue_files": [],
+      "element": {
+        "zip": "st2067-101/20141212-pub/st2067-101-20141212-pub.zip",
+        "inner": "st2067-101-2014.zip",
+        "member": "st2067-101c-2014.xsd"
+      }
+    },
+    "st2067-101d-2014.xsd": {
+      "spec": "ST 2067-101",
+      "edition": "2014",
+      "title": "OPL Image Scale Macro",
+      "namespace": "http://www.smpte-ra.org/schemas/2067-101/2014/scale-macro",
+      "prose_url": "https://pub.smpte.org/doc/st2067-101/20141212-pub/st2067-101-2014.pdf",
+      "catalogue_files": [],
+      "element": {
+        "zip": "st2067-101/20141212-pub/st2067-101-20141212-pub.zip",
+        "inner": "st2067-101-2014.zip",
+        "member": "st2067-101d-2014.xsd"
+      }
+    },
+    "st2067-101e-2014.xsd": {
+      "spec": "ST 2067-101",
+      "edition": "2014",
+      "title": "OPL ColorEncodingType",
+      "namespace": "http://www.smpte-ra.org/schemas/2067-101/2014/color-schemes",
+      "prose_url": "https://pub.smpte.org/doc/st2067-101/20141212-pub/st2067-101-2014.pdf",
+      "catalogue_files": [],
+      "element": {
+        "zip": "st2067-101/20141212-pub/st2067-101-20141212-pub.zip",
+        "inner": "st2067-101-2014.zip",
+        "member": "st2067-101e-2014.xsd"
+      }
+    },
+    "st2067-101f-2014.xsd": {
+      "spec": "ST 2067-101",
+      "edition": "2014",
+      "title": "OPL Image Crop Macro",
+      "namespace": "http://www.smpte-ra.org/schemas/2067-101/2014/crop-macro",
+      "prose_url": "https://pub.smpte.org/doc/st2067-101/20141212-pub/st2067-101-2014.pdf",
+      "catalogue_files": [],
+      "element": {
+        "zip": "st2067-101/20141212-pub/st2067-101-20141212-pub.zip",
+        "inner": "st2067-101-2014.zip",
+        "member": "st2067-101f-2014.xsd"
+      }
+    },
+    "st2067-101a-2018.xsd": {
+      "spec": "ST 2067-101",
+      "edition": "2018",
+      "title": "OPL Lanczos scaling (Annex A)",
+      "namespace": "http://www.smpte-ra.org/ns/2067-101/2018/lanczos",
+      "prose_url": "https://pub.smpte.org/doc/st2067-101/20180222-pub/st2067-101-2018.pdf",
+      "catalogue_files": [],
+      "element": {
+        "zip": "st2067-101/20180222-pub/st2067-101-20180222-pub.zip",
+        "inner": "st2067-101-2018.zip",
+        "member": "st2067-101a-2018.xsd"
+      }
+    },
+    "st2067-101b-2018.xsd": {
+      "spec": "ST 2067-101",
+      "edition": "2018",
+      "title": "OPL Pixel Decoder Macro",
+      "namespace": "http://www.smpte-ra.org/ns/2067-101/2018/pixel-decoder",
+      "prose_url": "https://pub.smpte.org/doc/st2067-101/20180222-pub/st2067-101-2018.pdf",
+      "catalogue_files": [],
+      "element": {
+        "zip": "st2067-101/20180222-pub/st2067-101-20180222-pub.zip",
+        "inner": "st2067-101-2018.zip",
+        "member": "st2067-101b-2018.xsd"
+      }
+    },
+    "st2067-101c-2018.xsd": {
+      "spec": "ST 2067-101",
+      "edition": "2018",
+      "title": "OPL Pixel Encoder Macro",
+      "namespace": "http://www.smpte-ra.org/ns/2067-101/2018/pixel-encoder",
+      "prose_url": "https://pub.smpte.org/doc/st2067-101/20180222-pub/st2067-101-2018.pdf",
+      "catalogue_files": [],
+      "element": {
+        "zip": "st2067-101/20180222-pub/st2067-101-20180222-pub.zip",
+        "inner": "st2067-101-2018.zip",
+        "member": "st2067-101c-2018.xsd"
+      }
+    },
+    "st2067-101d-2018.xsd": {
+      "spec": "ST 2067-101",
+      "edition": "2018",
+      "title": "OPL Image Scale Macro",
+      "namespace": "http://www.smpte-ra.org/ns/2067-101/2018/scale-macro",
+      "prose_url": "https://pub.smpte.org/doc/st2067-101/20180222-pub/st2067-101-2018.pdf",
+      "catalogue_files": [],
+      "element": {
+        "zip": "st2067-101/20180222-pub/st2067-101-20180222-pub.zip",
+        "inner": "st2067-101-2018.zip",
+        "member": "st2067-101d-2018.xsd"
+      }
+    },
+    "st2067-101e-2018.xsd": {
+      "spec": "ST 2067-101",
+      "edition": "2018",
+      "title": "OPL ColorEncodingType",
+      "namespace": "http://www.smpte-ra.org/ns/2067-101/2018/color-schemes",
+      "prose_url": "https://pub.smpte.org/doc/st2067-101/20180222-pub/st2067-101-2018.pdf",
+      "catalogue_files": [],
+      "element": {
+        "zip": "st2067-101/20180222-pub/st2067-101-20180222-pub.zip",
+        "inner": "st2067-101-2018.zip",
+        "member": "st2067-101e-2018.xsd"
+      }
+    },
+    "st2067-101f-2018.xsd": {
+      "spec": "ST 2067-101",
+      "edition": "2018",
+      "title": "OPL Image Crop Macro",
+      "namespace": "http://www.smpte-ra.org/ns/2067-101/2018/crop-macro",
+      "prose_url": "https://pub.smpte.org/doc/st2067-101/20180222-pub/st2067-101-2018.pdf",
+      "catalogue_files": [],
+      "element": {
+        "zip": "st2067-101/20180222-pub/st2067-101-20180222-pub.zip",
+        "inner": "st2067-101-2018.zip",
+        "member": "st2067-101f-2018.xsd"
+      }
+    },
+    "st2067-102a-2014.xsd": {
+      "spec": "ST 2067-102",
+      "edition": "2014",
+      "title": "OPL Common Image Pixel Color Schemes",
+      "namespace": "http://www.smpte-ra.org/schemas/2067-102/2014",
+      "prose_url": "https://pub.smpte.org/doc/st2067-102/20141212-pub/st2067-102-2014.pdf",
+      "catalogue_files": [],
+      "element": {
+        "zip": "st2067-102/20141212-pub/st2067-102-20141212-pub.zip",
+        "inner": "st2067-102-2014.zip",
+        "member": "st2067-102a-2014.xsd"
+      }
+    },
+    "st2067-102a-2017.xsd": {
+      "spec": "ST 2067-102",
+      "edition": "2017",
+      "title": "OPL Common Image Pixel Color Schemes",
+      "namespace": "http://www.smpte-ra.org/schemas/2067-102/2017",
+      "prose_url": "https://pub.smpte.org/doc/st2067-102/20170830-pub/st2067-102-2017.pdf",
+      "catalogue_files": [],
+      "element": {
+        "zip": "st2067-102/20170830-pub/st2067-102-20170830-pub.zip",
+        "inner": "st2067-102-2017.zip",
+        "member": "st2067-102a-2017.xsd"
+      }
+    },
+    "st2067-102a-2022.xsd": {
+      "spec": "ST 2067-102",
+      "edition": "2022",
+      "title": "OPL Common Image Pixel Color Schemes",
+      "namespace": "http://www.smpte-ra.org/schemas/2067-102/2017",
+      "prose_url": "https://pub.smpte.org/doc/st2067-102/20220404-pub/st2067-102-2022.pdf",
+      "catalogue_files": [],
+      "element": {
+        "zip": "st2067-102/20220404-pub/st2067-102-20220404-pub.zip",
+        "inner": "st2067-102a-2022.zip",
+        "member": "st2067-102a-2022.xsd"
+      }
+    },
+    "st2067-103b-2014.xsd": {
+      "spec": "ST 2067-103",
+      "edition": "2014",
+      "title": "OPL",
+      "namespace": "http://www.smpte-ra.org/schemas/2067-103/2014",
+      "prose_url": "https://pub.smpte.org/doc/st2067-103/20141212-pub/st2067-103-2014.pdf",
+      "catalogue_files": [],
+      "element": {
+        "zip": "st2067-103/20141212-pub/st2067-103-20141212-pub.zip",
+        "inner": "st2067-103-2014.zip",
+        "member": "st2067-103b-2014.xsd"
+      }
+    },
+    "st2067-103b-2021.xsd": {
+      "spec": "ST 2067-103",
+      "edition": "2021",
+      "title": "OPL Common Audio Definitions and Macros",
+      "namespace": "http://www.smpte-ra.org/schemas/2067-103/2014",
+      "prose_url": "https://pub.smpte.org/doc/st2067-103/20201109-pub/st2067-103-2021.pdf",
+      "catalogue_files": [],
+      "element": {
+        "zip": "st2067-103/20201109-pub/st2067-103-20201109-pub.zip",
+        "inner": "st2067-103-2021.zip",
+        "member": "st2067-103b-2021.xsd"
+      }
+    },
     "st2067-202a-2023.xsd": {
       "spec": "ST 2067-202",
       "edition": "2023",
@@ -221,34 +442,6 @@
         "zip": "st433/20111205-am1-pub/st433-20111205-am1-pub.zip",
         "inner": "st0433-Am1-2011.zip",
         "member": "st433b-2008-am1-2011.xsd"
-      }
-    },
-    "st2067-102a-2014.xsd": {
-      "spec": "ST 2067-102",
-      "edition": "2014",
-      "title": "OPL Common Macros",
-      "namespace": "http://www.smpte-ra.org/schemas/2067-102/2014",
-      "prose_url": "https://pub.smpte.org/doc/st2067-102/20141212-pub/st2067-102-2014.pdf",
-      "catalogue_files": [],
-      "location": "external",
-      "element": {
-        "zip": "st2067-102/20141212-pub/st2067-102-20141212-pub.zip",
-        "inner": "st2067-102-2014.zip",
-        "member": "st2067-102a-2014.xsd"
-      }
-    },
-    "st2067-103b-2014.xsd": {
-      "spec": "ST 2067-103",
-      "edition": "2014",
-      "title": "OPL",
-      "namespace": "http://www.smpte-ra.org/schemas/2067-103/2014",
-      "prose_url": "https://pub.smpte.org/doc/st2067-103/20141212-pub/st2067-103-2014.pdf",
-      "catalogue_files": [],
-      "location": "external",
-      "element": {
-        "zip": "st2067-103/20141212-pub/st2067-103-20141212-pub.zip",
-        "inner": "st2067-103-2014.zip",
-        "member": "st2067-103b-2014.xsd"
       }
     },
     "SMPTE-429-8-PKL-2007.xsd": {

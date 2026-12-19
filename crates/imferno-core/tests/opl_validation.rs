@@ -30,6 +30,7 @@ fn opl(aliases: &str, macros: &str) -> String {
   xmlns:ism14="http://www.smpte-ra.org/schemas/2067-101/2014/scale-macro"
   xmlns:lanc14="http://www.smpte-ra.org/schemas/2067-101/2014/lanczos"
   xmlns:pdec14="http://www.smpte-ra.org/schemas/2067-101/2014/pixel-decoder"
+  xmlns:pdec18="http://www.smpte-ra.org/ns/2067-101/2018/pixel-decoder"
   xmlns:penc14="http://www.smpte-ra.org/schemas/2067-101/2014/pixel-encoder"
   xmlns:crop14="http://www.smpte-ra.org/schemas/2067-101/2014/crop-macro"
   xmlns:crop18="http://www.smpte-ra.org/ns/2067-101/2018/crop-macro"
@@ -532,6 +533,8 @@ fn pixel_decoder_needs_a_handle() {
   <pdec14:InputImageSequence/><pdec14:OutputReferenceImageSequence/></Macro>"#,
     );
     assert!(has(&run(&xml), "ST2067-101:2014:7.1/PixelDecoderStructure"));
+    let xml = xml.replace("pdec14:", "pdec18:");
+    assert!(has(&run(&xml), "ST2067-101:2018:7.1/PixelDecoderStructure"));
 }
 
 // ── ST 2067-102 ─────────────────────────────────────────────────────────────

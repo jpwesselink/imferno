@@ -678,4 +678,608 @@ pub(crate) static ENTRIES: &[Entry] = &[
     ),
 ];
 
-pub(crate) static UNCOUNTED: &[Uncounted] = &[];
+/// The schema rules of the Pixel Color Schemes.
+const SCHEMA_RULE: &str = "a named rule of the schema of the Pixel Color Schemes; each scheme clause gives its pixel type without a sentence that makes a document conform to the schema (the value range of the pixel types is counted under 4.2)";
+
+pub(crate) static UNCOUNTED: &[Uncounted] = &[
+    Uncounted {
+        rule: "REC709RGB8ColorEncodingTypeUnexpectedElement",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC709RGB8ColorEncodingTypeValueInvalid",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC709RGB8ColorEncodingTypeUnexpectedAttribute",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC709RGB10ColorEncodingTypeUnexpectedElement",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC709RGB10ColorEncodingTypeValueInvalid",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC709RGB10ColorEncodingTypeUnexpectedAttribute",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC709FullRGB10ColorEncodingTypeUnexpectedElement",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC709FullRGB10ColorEncodingTypeValueInvalid",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC709FullRGB10ColorEncodingTypeUnexpectedAttribute",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC709YCrCb8ColorEncodingTypeUnexpectedElement",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC709YCrCb8ColorEncodingTypeValueInvalid",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC709YCrCb8ColorEncodingTypeUnexpectedAttribute",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC709YCbCr8ColorEncodingTypeUnexpectedElement",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC709YCbCr8ColorEncodingTypeValueInvalid",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC709YCbCr8ColorEncodingTypeUnexpectedAttribute",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC709YCbCr10ColorEncodingTypeUnexpectedElement",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC709YCbCr10ColorEncodingTypeValueInvalid",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC709YCbCr10ColorEncodingTypeUnexpectedAttribute",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "xvYCCYCbCr8ColorEncodingTypeUnexpectedElement",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "xvYCCYCbCr8ColorEncodingTypeValueInvalid",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "xvYCCYCbCr8ColorEncodingTypeUnexpectedAttribute",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "xvYCCYCbCr10ColorEncodingTypeUnexpectedElement",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "xvYCCYCbCr10ColorEncodingTypeValueInvalid",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "xvYCCYCbCr10ColorEncodingTypeUnexpectedAttribute",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC2020YCbCr10ColorEncodingTypeUnexpectedElement",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC2020YCbCr10ColorEncodingTypeValueInvalid",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC2020YCbCr10ColorEncodingTypeUnexpectedAttribute",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC2020YCbCr12ColorEncodingTypeUnexpectedElement",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC2020YCbCr12ColorEncodingTypeValueInvalid",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC2020YCbCr12ColorEncodingTypeUnexpectedAttribute",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC2020RGB10ColorEncodingTypeUnexpectedElement",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC2020RGB10ColorEncodingTypeValueInvalid",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC2020RGB10ColorEncodingTypeUnexpectedAttribute",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC2020RGB12ColorEncodingTypeUnexpectedElement",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC2020RGB12ColorEncodingTypeValueInvalid",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC2020RGB12ColorEncodingTypeUnexpectedAttribute",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC2020FullRGB10ColorEncodingTypeUnexpectedElement",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC2020FullRGB10ColorEncodingTypeValueInvalid",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC2020FullRGB10ColorEncodingTypeUnexpectedAttribute",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC2020FullRGB12ColorEncodingTypeUnexpectedElement",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC2020FullRGB12ColorEncodingTypeValueInvalid",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC2020FullRGB12ColorEncodingTypeUnexpectedAttribute",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR6RGB10ColorEncodingTypeUnexpectedElement",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR6RGB10ColorEncodingTypeValueInvalid",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR6RGB10ColorEncodingTypeUnexpectedAttribute",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR6FullRGB10ColorEncodingTypeUnexpectedElement",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR6FullRGB10ColorEncodingTypeValueInvalid",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR6FullRGB10ColorEncodingTypeUnexpectedAttribute",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR6RGB12ColorEncodingTypeUnexpectedElement",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR6RGB12ColorEncodingTypeValueInvalid",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR6RGB12ColorEncodingTypeUnexpectedAttribute",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR6FullRGB12ColorEncodingTypeUnexpectedElement",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR6FullRGB12ColorEncodingTypeValueInvalid",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR6FullRGB12ColorEncodingTypeUnexpectedAttribute",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR6RGB16ColorEncodingTypeUnexpectedElement",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR6RGB16ColorEncodingTypeValueInvalid",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR6RGB16ColorEncodingTypeUnexpectedAttribute",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR6FullRGB16ColorEncodingTypeUnexpectedElement",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR6FullRGB16ColorEncodingTypeValueInvalid",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR6FullRGB16ColorEncodingTypeUnexpectedAttribute",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR7YCbCr10ColorEncodingTypeUnexpectedElement",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR7YCbCr10ColorEncodingTypeValueInvalid",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR7YCbCr10ColorEncodingTypeUnexpectedAttribute",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR7YCbCr12ColorEncodingTypeUnexpectedElement",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR7YCbCr12ColorEncodingTypeValueInvalid",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR7YCbCr12ColorEncodingTypeUnexpectedAttribute",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR7YCbCr16ColorEncodingTypeUnexpectedElement",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR7YCbCr16ColorEncodingTypeValueInvalid",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR7YCbCr16ColorEncodingTypeUnexpectedAttribute",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR7RGB10ColorEncodingTypeUnexpectedElement",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR7RGB10ColorEncodingTypeValueInvalid",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR7RGB10ColorEncodingTypeUnexpectedAttribute",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR7FullRGB10ColorEncodingTypeUnexpectedElement",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR7FullRGB10ColorEncodingTypeValueInvalid",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR7FullRGB10ColorEncodingTypeUnexpectedAttribute",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR7RGB12ColorEncodingTypeUnexpectedElement",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR7RGB12ColorEncodingTypeValueInvalid",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR7RGB12ColorEncodingTypeUnexpectedAttribute",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR7FullRGB12ColorEncodingTypeUnexpectedElement",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR7FullRGB12ColorEncodingTypeValueInvalid",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR7FullRGB12ColorEncodingTypeUnexpectedAttribute",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR7RGB16ColorEncodingTypeUnexpectedElement",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR7RGB16ColorEncodingTypeValueInvalid",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR7RGB16ColorEncodingTypeUnexpectedAttribute",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR7FullRGB16ColorEncodingTypeUnexpectedElement",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR7FullRGB16ColorEncodingTypeValueInvalid",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR7FullRGB16ColorEncodingTypeUnexpectedAttribute",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC709YCbCr12ColorEncodingTypeUnexpectedElement",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC709YCbCr12ColorEncodingTypeValueInvalid",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC709YCbCr12ColorEncodingTypeUnexpectedAttribute",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC709RGB12ColorEncodingTypeUnexpectedElement",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC709RGB12ColorEncodingTypeValueInvalid",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC709RGB12ColorEncodingTypeUnexpectedAttribute",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC709FullRGB12ColorEncodingTypeUnexpectedElement",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC709FullRGB12ColorEncodingTypeValueInvalid",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC709FullRGB12ColorEncodingTypeUnexpectedAttribute",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC709YCbCr16ColorEncodingTypeUnexpectedElement",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC709YCbCr16ColorEncodingTypeValueInvalid",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC709YCbCr16ColorEncodingTypeUnexpectedAttribute",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC709RGB16ColorEncodingTypeUnexpectedElement",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC709RGB16ColorEncodingTypeValueInvalid",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC709RGB16ColorEncodingTypeUnexpectedAttribute",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC709FullRGB16ColorEncodingTypeUnexpectedElement",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC709FullRGB16ColorEncodingTypeValueInvalid",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC709FullRGB16ColorEncodingTypeUnexpectedAttribute",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR8VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR8VideoDataRangeYCbCr10ColorEncodingTypeValueInvalid",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR8VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR8VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedElement",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR8VideoDataRangeYCbCr12ColorEncodingTypeValueInvalid",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR8VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedAttribute",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR8VideoDataRangeRGB10ColorEncodingTypeUnexpectedElement",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR8VideoDataRangeRGB10ColorEncodingTypeValueInvalid",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR8VideoDataRangeRGB10ColorEncodingTypeUnexpectedAttribute",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR8VideoDataRangeRGB12ColorEncodingTypeUnexpectedElement",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR8VideoDataRangeRGB12ColorEncodingTypeValueInvalid",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR8VideoDataRangeRGB12ColorEncodingTypeUnexpectedAttribute",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC709VideoDataRangeYCbCr8ColorEncodingTypeUnexpectedElement",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC709VideoDataRangeYCbCr8ColorEncodingTypeValueInvalid",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC709VideoDataRangeYCbCr8ColorEncodingTypeUnexpectedAttribute",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC709VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC709VideoDataRangeYCbCr10ColorEncodingTypeValueInvalid",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC709VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC709VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedElement",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC709VideoDataRangeYCbCr12ColorEncodingTypeValueInvalid",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC709VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedAttribute",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC709VideoDataRangeYCbCr16ColorEncodingTypeUnexpectedElement",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC709VideoDataRangeYCbCr16ColorEncodingTypeValueInvalid",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC709VideoDataRangeYCbCr16ColorEncodingTypeUnexpectedAttribute",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "xvYCCVideoDataRangeYCbCr8ColorEncodingTypeUnexpectedElement",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "xvYCCVideoDataRangeYCbCr8ColorEncodingTypeValueInvalid",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "xvYCCVideoDataRangeYCbCr8ColorEncodingTypeUnexpectedAttribute",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "xvYCCVideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "xvYCCVideoDataRangeYCbCr10ColorEncodingTypeValueInvalid",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "xvYCCVideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC2020VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC2020VideoDataRangeYCbCr10ColorEncodingTypeValueInvalid",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC2020VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC2020VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedElement",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC2020VideoDataRangeYCbCr12ColorEncodingTypeValueInvalid",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "REC2020VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedAttribute",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR7VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedElement",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR7VideoDataRangeYCbCr10ColorEncodingTypeValueInvalid",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR7VideoDataRangeYCbCr10ColorEncodingTypeUnexpectedAttribute",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR7VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedElement",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR7VideoDataRangeYCbCr12ColorEncodingTypeValueInvalid",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR7VideoDataRangeYCbCr12ColorEncodingTypeUnexpectedAttribute",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR7VideoDataRangeYCbCr16ColorEncodingTypeUnexpectedElement",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR7VideoDataRangeYCbCr16ColorEncodingTypeValueInvalid",
+        why: SCHEMA_RULE,
+    },
+    Uncounted {
+        rule: "COLOR7VideoDataRangeYCbCr16ColorEncodingTypeUnexpectedAttribute",
+        why: SCHEMA_RULE,
+    },
+];

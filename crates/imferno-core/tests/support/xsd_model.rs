@@ -87,6 +87,11 @@ pub struct Complex {
     pub is_abstract: bool,
     /// The complex type it extends (`xs:complexContent/xs:extension`).
     pub base: Option<QName>,
+    /// The complex type it restricts (`xs:simpleContent/xs:restriction`),
+    /// for the types derived from that one. Its content is its own.
+    pub restricts: Option<QName>,
+    /// It extends `xs:anyType`: any element, attribute and text is allowed.
+    pub open: bool,
     /// Its own content (without the base's).
     pub content: Content,
     /// Its own attributes (without the base's).
@@ -172,6 +177,8 @@ struct Reader<'d, 'a> {
     tns: String,
     /// Namespace bindings of the schema root.
     prefixes: Vec<(String, String)>,
+    /// The global element declarations, by name (for `ref`).
+    globals: Vec<(String, uppsala::NodeId)>,
 }
 
 impl Reader<'_, '_> {
@@ -227,11 +234,19 @@ impl Reader<'_, '_> {
         let (min, max) = self.occurs(node);
         if let Some(r) = self.attr(node, "ref") {
             let q = self.qname(&r);
-            assert_ne!(
-                q.ns, self.tns,
-                "element ref inside a schema is not modelled"
-            );
-            return Particle::Any { other: true, min };
+            if q.ns != self.tns {
+                return Particle::Any { other: true, min };
+            }
+            // A global element of the same schema, with the ref's occurs.
+            let (_, global) = self
+                .globals
+                .iter()
+                .find(|(n, _)| *n == q.name)
+                .unwrap_or_else(|| panic!("global element {} not found", q.name));
+            return match self.element(*global) {
+                Particle::Element(e) => Particle::Element(Element { min, max, ..e }),
+                Particle::Any { .. } => panic!("a ref to a ref is not modelled"),
+            };
         }
         let name = self.attr(node, "name").expect("element name");
         let ty = match self.attr(node, "type") {
@@ -263,6 +278,8 @@ impl Reader<'_, '_> {
             ns: self.tns.clone(),
             is_abstract,
             base: None,
+            restricts: None,
+            open: false,
             content: Content::Elements(Vec::new()),
             attributes: Vec::new(),
         };
@@ -273,10 +290,35 @@ impl Reader<'_, '_> {
                 "complexContent" | "simpleContent" => {
                     let (ext, ext_kind) =
                         self.children(child).into_iter().next().expect("derivation");
-                    assert_eq!(ext_kind, "extension", "only extension is modelled");
                     let base = self.qname(&self.attr(ext, "base").expect("base"));
+                    if ext_kind == "restriction" {
+                        // A simple-content restriction whose own simple type
+                        // gives the text (ST 2067-102 color encodings).
+                        assert_eq!(
+                            kind, "simpleContent",
+                            "only simple-content restriction is modelled"
+                        );
+                        let kids = self.children(ext);
+                        assert!(
+                            matches!(kids.as_slice(), [(_, k)] if k == "simpleType"),
+                            "a simple-content restriction other than by a simple type is not modelled"
+                        );
+                        out.restricts = Some(base);
+                        out.content = Content::Simple(TypeRef::Simple(Box::new(
+                            self.simple(kids[0].0, None),
+                        )));
+                        continue;
+                    }
+                    assert_eq!(ext_kind, "extension", "only extension is modelled");
                     if kind == "simpleContent" {
                         out.content = Content::Simple(TypeRef::Named(base));
+                    } else if base.ns == XS {
+                        assert_eq!(
+                            base.name, "anyType",
+                            "extension of xs:{} is not modelled",
+                            base.name
+                        );
+                        out.open = true;
                     } else {
                         out.base = Some(base);
                     }
@@ -355,8 +397,13 @@ impl Reader<'_, '_> {
         };
         match kind.as_str() {
             "list" => {
-                let item =
-                    TypeRef::Named(self.qname(&self.attr(child, "itemType").expect("itemType")));
+                let item = match self.attr(child, "itemType") {
+                    Some(t) => TypeRef::Named(self.qname(&t)),
+                    None => {
+                        let (c, _) = self.children(child).into_iter().next().expect("item type");
+                        TypeRef::Simple(Box::new(self.simple(c, None)))
+                    }
+                };
                 out.base = SimpleBase::List(item);
             }
             "restriction" => {
@@ -375,6 +422,12 @@ impl Reader<'_, '_> {
                         "enumeration" => out.enumerations.push(value()),
                         "minLength" => out.min_length = Some(value().parse().expect("minLength")),
                         "length" => out.length = Some(value().parse().expect("length")),
+                        // Bounds of a number: the base type already rejects
+                        // a text that is not a number, and the values the
+                        // model makes (0, 1) are within every bound used.
+                        "minInclusive" | "maxInclusive" | "fractionDigits" => {
+                            let _ = value();
+                        }
                         other => panic!("facet {other} is not modelled"),
                     }
                 }
@@ -391,19 +444,33 @@ pub fn parse(text: &str) -> Schema {
     let doc = uppsala::parse(text).expect("schema parses");
     let root = doc.document_element().expect("schema root");
     let elem = doc.element(root).expect("schema root element");
+    // The ST 2067-101:2014 pixel-decoder element declares its namespace
+    // with a space in front (as Table 2 of the standard prints it);
+    // documents, and imferno, use it without.
     let prefixes = elem
         .namespace_declarations
         .iter()
-        .map(|(p, ns)| (p.to_string(), ns.to_string()))
+        .map(|(p, ns)| (p.to_string(), ns.trim().to_string()))
         .collect();
     let tns = elem
         .get_attribute("targetNamespace")
         .unwrap_or("")
+        .trim()
         .to_string();
+    let globals = doc
+        .children_iter(root)
+        .filter_map(|n| {
+            let e = doc.element(n)?;
+            (e.name.namespace_uri.as_deref() == Some(XS) && e.name.local_name == "element")
+                .then(|| Some((e.get_attribute("name")?.to_string(), n)))
+                .flatten()
+        })
+        .collect();
     let r = Reader {
         doc: &doc,
         tns: tns.clone(),
         prefixes,
+        globals,
     };
     let mut schema = Schema {
         tns,
@@ -485,10 +552,33 @@ pub struct Source {
     /// file of that element: `(edition label, clause, file)`. The rules get
     /// a row for each; `tests/xsd_editions.rs` holds each file to `file`.
     pub also: &'static [(&'static str, &'static str, &'static str)],
+    /// Put before the name of an anonymous type in its rule's name, where
+    /// schemas of one standard and edition declare anonymous types of the
+    /// same element name (each ST 2067-101 macro has an
+    /// `InputImageSequence`): `ImageCrop` gives
+    /// `ImageCropInputImageSequenceElementMissing`.
+    pub anonymous: &'static str,
+}
+
+/// The name of the rule of `kind` errors of context `ctx` of `source`.
+pub fn rule_name(source: &Source, ctx: &Context, kind: Kind) -> String {
+    let anonymous = matches!(&ctx.ty, ContextType::Complex(c) if c.name.is_none());
+    let prefix = if anonymous { source.anonymous } else { "" };
+    // A rule name is a plain identifier: the ST 2067-102 type names have
+    // hyphens (`REC709-RGB-8-ColorEncodingType`), which are left out.
+    let name: String = ctx
+        .name
+        .chars()
+        .filter(char::is_ascii_alphanumeric)
+        .collect();
+    format!("{prefix}{name}{}", kind.name())
 }
 
 const ST2067_3: &str = "crate::catalogue::st2067_3::St2067_3Edition";
 const ST2067_2: &str = "crate::catalogue::st2067_2::St2067_2Edition";
+const ST2067_101: &str = "crate::catalogue::st2067_101::St2067_101Edition";
+const ST2067_102: &str = "crate::catalogue::st2067_102::St2067_102Edition";
+const ST2067_103: &str = "crate::catalogue::st2067_103::St2067_103Edition";
 
 /// Every source, in catalogue order.
 pub const SOURCES: &[Source] = &[
@@ -504,6 +594,7 @@ pub const SOURCES: &[Source] = &[
         schema: "the CPL schema",
         document: "CPL",
         also: &[],
+        anonymous: "",
     },
     Source {
         id: "Cpl2016",
@@ -517,6 +608,7 @@ pub const SOURCES: &[Source] = &[
         schema: "the CPL schema",
         document: "CPL",
         also: &[],
+        anonymous: "",
     },
     Source {
         id: "Cpl2020",
@@ -530,6 +622,7 @@ pub const SOURCES: &[Source] = &[
         schema: "the CPL schema",
         document: "CPL",
         also: &[],
+        anonymous: "",
     },
     Source {
         id: "Cc2013",
@@ -543,6 +636,7 @@ pub const SOURCES: &[Source] = &[
         schema: "the Core Constraints schema",
         document: "CPL",
         also: &[],
+        anonymous: "",
     },
     Source {
         id: "Cc2016",
@@ -556,6 +650,7 @@ pub const SOURCES: &[Source] = &[
         schema: "the Core Constraints schema",
         document: "CPL",
         also: &[],
+        anonymous: "",
     },
     Source {
         id: "Cc2020",
@@ -569,6 +664,7 @@ pub const SOURCES: &[Source] = &[
         schema: "the Core Constraints schema",
         document: "CPL",
         also: &[],
+        anonymous: "",
     },
     Source {
         id: "App2e2016",
@@ -588,6 +684,7 @@ pub const SOURCES: &[Source] = &[
             ("2023", "4.4", "st2067-21a-2023.xsd"),
             ("2026", "5.4", "st2067-21a-2023.xsd"),
         ],
+        anonymous: "",
     },
     Source {
         id: "Pkl2016",
@@ -601,6 +698,7 @@ pub const SOURCES: &[Source] = &[
         schema: "the Packing List schema",
         document: "Packing List",
         also: &[("2020", "J", "st2067-2b-2020.xsd")],
+        anonymous: "",
     },
     Source {
         id: "DciPkl2007",
@@ -614,6 +712,7 @@ pub const SOURCES: &[Source] = &[
         schema: "the Packing List schema",
         document: "Packing List",
         also: &[],
+        anonymous: "",
     },
     Source {
         id: "Scm2018",
@@ -627,6 +726,7 @@ pub const SOURCES: &[Source] = &[
         schema: "the Sidecar Composition Map schema",
         document: "Sidecar Composition Map",
         also: &[],
+        anonymous: "",
     },
     Source {
         id: "Opl2014",
@@ -640,6 +740,7 @@ pub const SOURCES: &[Source] = &[
         schema: "the OPL schema",
         document: "OPL",
         also: &[],
+        anonymous: "",
     },
     Source {
         id: "Am2014",
@@ -653,6 +754,7 @@ pub const SOURCES: &[Source] = &[
         schema: "the Asset Map schema",
         document: "Asset Map",
         also: &[],
+        anonymous: "",
     },
     Source {
         id: "Isxd2023",
@@ -666,6 +768,7 @@ pub const SOURCES: &[Source] = &[
         schema: "the ISXD schema",
         document: "CPL",
         also: &[],
+        anonymous: "",
     },
     Source {
         id: "Sadm2023",
@@ -679,6 +782,7 @@ pub const SOURCES: &[Source] = &[
         schema: "the MGA S-ADM schema",
         document: "CPL",
         also: &[],
+        anonymous: "",
     },
     Source {
         id: "Adm2026",
@@ -692,6 +796,203 @@ pub const SOURCES: &[Source] = &[
         schema: "the ADM Audio schema",
         document: "CPL",
         also: &[],
+        anonymous: "",
+    },
+    Source {
+        id: "PixelDecoder2014",
+        file: "st2067-101b-2014.xsd",
+        imports: &["st2067-100a-2014.xsd"],
+        spec: "ST2067-101",
+        edition_type: ST2067_101,
+        edition: "V2014",
+        label: "2014",
+        clause: "7.1",
+        schema: "the Pixel Decoder schema",
+        document: "OPL",
+        also: &[],
+        anonymous: "PixelDecoder",
+    },
+    Source {
+        id: "PixelEncoder2014",
+        file: "st2067-101c-2014.xsd",
+        imports: &["st2067-100a-2014.xsd"],
+        spec: "ST2067-101",
+        edition_type: ST2067_101,
+        edition: "V2014",
+        label: "2014",
+        clause: "8.1",
+        schema: "the Pixel Encoder schema",
+        document: "OPL",
+        also: &[],
+        anonymous: "PixelEncoder",
+    },
+    Source {
+        id: "Crop2014",
+        file: "st2067-101f-2014.xsd",
+        imports: &["st2067-100a-2014.xsd", "st2067-101e-2014.xsd"],
+        spec: "ST2067-101",
+        edition_type: ST2067_101,
+        edition: "V2014",
+        label: "2014",
+        clause: "9.1",
+        schema: "the Image Crop schema",
+        document: "OPL",
+        also: &[],
+        anonymous: "ImageCrop",
+    },
+    Source {
+        id: "Scale2014",
+        file: "st2067-101d-2014.xsd",
+        imports: &["st2067-100a-2014.xsd"],
+        spec: "ST2067-101",
+        edition_type: ST2067_101,
+        edition: "V2014",
+        label: "2014",
+        clause: "10.1",
+        schema: "the Image Scale schema",
+        document: "OPL",
+        also: &[],
+        anonymous: "ImageScale",
+    },
+    Source {
+        id: "Lanczos2014",
+        file: "st2067-101a-2014.xsd",
+        imports: &["st2067-101d-2014.xsd", "st2067-100a-2014.xsd"],
+        spec: "ST2067-101",
+        edition_type: ST2067_101,
+        edition: "V2014",
+        label: "2014",
+        clause: "A",
+        schema: "the Lanczos schema",
+        document: "OPL",
+        also: &[],
+        anonymous: "",
+    },
+    Source {
+        id: "PixelDecoder2018",
+        file: "st2067-101b-2018.xsd",
+        imports: &["st2067-100a-2014.xsd"],
+        spec: "ST2067-101",
+        edition_type: ST2067_101,
+        edition: "V2018",
+        label: "2018",
+        clause: "7.1",
+        schema: "the Pixel Decoder schema",
+        document: "OPL",
+        also: &[],
+        anonymous: "PixelDecoder",
+    },
+    Source {
+        id: "PixelEncoder2018",
+        file: "st2067-101c-2018.xsd",
+        imports: &["st2067-100a-2014.xsd"],
+        spec: "ST2067-101",
+        edition_type: ST2067_101,
+        edition: "V2018",
+        label: "2018",
+        clause: "8.1",
+        schema: "the Pixel Encoder schema",
+        document: "OPL",
+        also: &[],
+        anonymous: "PixelEncoder",
+    },
+    Source {
+        id: "Crop2018",
+        file: "st2067-101f-2018.xsd",
+        imports: &["st2067-100a-2014.xsd", "st2067-101e-2018.xsd"],
+        spec: "ST2067-101",
+        edition_type: ST2067_101,
+        edition: "V2018",
+        label: "2018",
+        clause: "9.1",
+        schema: "the Image Crop schema",
+        document: "OPL",
+        also: &[],
+        anonymous: "ImageCrop",
+    },
+    Source {
+        id: "Scale2018",
+        file: "st2067-101d-2018.xsd",
+        imports: &["st2067-100a-2014.xsd"],
+        spec: "ST2067-101",
+        edition_type: ST2067_101,
+        edition: "V2018",
+        label: "2018",
+        clause: "10.1",
+        schema: "the Image Scale schema",
+        document: "OPL",
+        also: &[],
+        anonymous: "ImageScale",
+    },
+    Source {
+        id: "Lanczos2018",
+        file: "st2067-101a-2018.xsd",
+        imports: &["st2067-101d-2018.xsd", "st2067-100a-2014.xsd"],
+        spec: "ST2067-101",
+        edition_type: ST2067_101,
+        edition: "V2018",
+        label: "2018",
+        clause: "A",
+        schema: "the Lanczos schema",
+        document: "OPL",
+        also: &[],
+        anonymous: "",
+    },
+    Source {
+        id: "Colors2014",
+        file: "st2067-102a-2014.xsd",
+        imports: &["st2067-101e-2014.xsd"],
+        spec: "ST2067-102",
+        edition_type: ST2067_102,
+        edition: "V2014",
+        label: "2014",
+        clause: "4.1",
+        schema: "the Pixel Color Scheme schema",
+        document: "OPL",
+        also: &[],
+        anonymous: "",
+    },
+    Source {
+        id: "Colors2017",
+        file: "st2067-102a-2017.xsd",
+        imports: &["st2067-101e-2014.xsd"],
+        spec: "ST2067-102",
+        edition_type: ST2067_102,
+        edition: "V2017",
+        label: "2017",
+        clause: "4.1",
+        schema: "the Pixel Color Scheme schema",
+        document: "OPL",
+        also: &[],
+        anonymous: "",
+    },
+    Source {
+        id: "Colors2022",
+        file: "st2067-102a-2022.xsd",
+        imports: &["st2067-101e-2018.xsd"],
+        spec: "ST2067-102",
+        edition_type: ST2067_102,
+        edition: "V2022",
+        label: "2022",
+        clause: "4.1",
+        schema: "the Pixel Color Scheme schema",
+        document: "OPL",
+        also: &[],
+        anonymous: "",
+    },
+    Source {
+        id: "AudioRouting2014",
+        file: "st2067-103b-2014.xsd",
+        imports: &["st2067-100a-2014.xsd"],
+        spec: "ST2067-103",
+        edition_type: ST2067_103,
+        edition: "V2014",
+        label: "2014",
+        clause: "6.2",
+        schema: "the Audio Routing and Mixing schema",
+        document: "OPL",
+        also: &[("2021", "6.2", "st2067-103b-2021.xsd")],
+        anonymous: "",
     },
 ];
 
@@ -724,7 +1025,7 @@ impl Set {
     /// not, with their names.
     pub fn derived(&self, q: &QName) -> Vec<(QName, &Complex)> {
         fn extends(set: &Set, c: &Complex, q: &QName) -> bool {
-            match &c.base {
+            match c.base.as_ref().or(c.restricts.as_ref()) {
                 Some(b) if b == q => true,
                 Some(b) => set.complex(b).is_some_and(|base| extends(set, base, q)),
                 None => false,
@@ -833,9 +1134,20 @@ impl Set {
         }
         // Global elements of a simple type: validated on their own when they
         // sit in another schema's wildcard (an island), with no type around
-        // them.
+        // them. One the schema's own types refer to (`ref`, the ImageScale
+        // BoundaryCondition) is a child of such a type, whose rule a bad
+        // value of it is.
+        let mut referenced = Vec::new();
+        for c in &self.own.complex {
+            walk_complex(c, &mut |e: &Element| referenced.push(e.name.clone()));
+        }
         for e in &self.own.elements {
-            if is_simple(self, &e.ty) {
+            walk_element(e, &mut |e: &Element| referenced.push(e.name.clone()));
+        }
+        for e in &self.own.elements {
+            let refs = referenced.iter().filter(|n| **n == e.name).count();
+            // The global declaration itself is walked once.
+            if is_simple(self, &e.ty) && refs <= 1 {
                 add_unique(
                     &mut out,
                     Context {
@@ -901,6 +1213,10 @@ impl Set {
             }
             ContextType::Complex(c) => c,
         };
+        // Any content is allowed: no error belongs to it.
+        if c.open {
+            return Vec::new();
+        }
         let particles = self.particles(c);
         let attributes = self.attributes(c);
         let mut kinds = Vec::new();
@@ -1123,6 +1439,7 @@ fn builtin_value(name: &str) -> &'static str {
         "boolean" => "true",
         "dateTime" => "2020-01-01T00:00:00Z",
         "positiveInteger" | "unsignedShort" | "unsignedInt" | "long" | "int" | "integer" => "1",
+        "decimal" => "0",
         "nonNegativeInteger" => "0",
         "language" => "en",
         "base64Binary" => "AAAA",

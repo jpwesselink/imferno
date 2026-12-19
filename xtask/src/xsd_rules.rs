@@ -20,7 +20,8 @@ use std::path::{Path, PathBuf};
 mod xsd_model;
 
 use xsd_model::{
-    can_be_invalid, is_simple, Context, ContextType, Kind, Particle, Set, Source, SOURCES,
+    can_be_invalid, is_simple, rule_name, Context, ContextType, Kind, Particle, Set, Source,
+    SOURCES,
 };
 
 const OUTPUT: &str = "crates/imferno-core/src/catalogue/xsd_named.rs";
@@ -172,7 +173,7 @@ fn rules() -> Vec<GenRule> {
         let set = Set::load(&root, source);
         for ctx in set.contexts() {
             for kind in set.kinds(&ctx) {
-                let name = format!("{}{}", ctx.name, kind.name());
+                let name = rule_name(source, &ctx, kind);
                 let at = out
                     .iter()
                     .position(|r| r.spec == source.spec && r.name == name);

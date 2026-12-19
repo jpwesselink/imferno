@@ -13138,7 +13138,7 @@
               "category": "Audio",
               "code": "ST2067-203:2023:6.3.2/SequenceResourceNotTrackFile",
               "defaultSeverity": "error",
-              "description": "Each MGASADMSignalSequence element shall contain one or more Resource elements of type TrackFileResourceType, each referencing an MGA S-ADM Track File (§6.3.2): a Resource has no TrackFileId or no SourceEncoding, both required by TrackFileResourceType."
+              "description": "Each MGASADMSignalSequence element shall contain one or more Resource elements of type TrackFileResourceType, each referencing an MGA S-ADM Track File (§6.3.2): a Resource is of another type of the CPL namespace."
             },
             {
               "category": "Audio",
@@ -13163,12 +13163,6 @@
               "code": "ST2067-203:2023:6.3.4.3/VirtualTrackParameterSetOrphaned",
               "defaultSeverity": "error",
               "description": "The TrackId of an MGASADMVirtualTrackParameterSet shall be the TrackId of the MGA S-ADM Virtual Track it describes (§6.3.4.3): no MGASADMSignalSequence in the Composition has that TrackId."
-            },
-            {
-              "category": "Audio",
-              "code": "ST2067-203:2023:6.3.4.1/VirtualTrackParameterSetInvalid",
-              "defaultSeverity": "error",
-              "description": "An MGASADMVirtualTrackParameterSet element shall be as defined in Table 6 (§6.3.4.1), and each MGASADMSoundfieldGroupSelector as defined in Table 7 (Subclause 6.3.5.1): Id, TrackId and MGASADMOperationalMode exactly once and in that order, Id, TrackId and ResourceId of type dcml:UUIDType, at least one MGASoundfieldGroupLinkID (dcml:UUIDType) per MGASADMSoundfieldGroupSelector."
             },
             {
               "category": "Audio",
@@ -13361,6 +13355,54 @@
               "code": "ST2067-203:2023:7.2.2/OperationalModeALabelItems",
               "defaultSeverity": "error",
               "description": "In an MGA S-ADM Track File of an MGA S-ADM Virtual Track in Operational Mode A, ADMAudioProgrammeID shall be present in each MGA Soundfield Group Label SubDescriptor, and ADMAudioContentID and ADMAudioObjectID shall not be present (§7.2.2 Table 8)."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-203:2023:6.3.1/MGASADMVirtualTrackParameterSetElementMissing",
+              "defaultSeverity": "error",
+              "description": "A MGASADMVirtualTrackParameterSet element lacks a child element the MGA S-ADM schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-203:2023:6.3.1/MGASADMVirtualTrackParameterSetUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A MGASADMVirtualTrackParameterSet element has a child element the MGA S-ADM schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-203:2023:6.3.1/MGASADMVirtualTrackParameterSetValueInvalid",
+              "defaultSeverity": "error",
+              "description": "A MGASADMVirtualTrackParameterSet element has a value (a child element) that is not of the type the MGA S-ADM schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-203:2023:6.3.1/MGASADMVirtualTrackParameterSetUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A MGASADMVirtualTrackParameterSet element has an attribute the MGA S-ADM schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-203:2023:6.3.1/MGASADMSoundfieldGroupSelectorTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "A MGASADMSoundfieldGroupSelector element (MGASADMSoundfieldGroupSelectorType) lacks a child element the MGA S-ADM schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-203:2023:6.3.1/MGASADMSoundfieldGroupSelectorTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "A MGASADMSoundfieldGroupSelector element (MGASADMSoundfieldGroupSelectorType) has a child element the MGA S-ADM schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-203:2023:6.3.1/MGASADMSoundfieldGroupSelectorTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "A MGASADMSoundfieldGroupSelector element (MGASADMSoundfieldGroupSelectorType) has a value (a child element) that is not of the type the MGA S-ADM schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-203:2023:6.3.1/MGASADMSoundfieldGroupSelectorTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "A MGASADMSoundfieldGroupSelector element (MGASADMSoundfieldGroupSelectorType) has an attribute the MGA S-ADM schema does not declare."
             }
           ],
           "title": "2023"
@@ -13376,7 +13418,7 @@
               "category": "Audio",
               "code": "ST2067-204:2026-05:6.3.2/SequenceResourceNotTrackFile",
               "defaultSeverity": "error",
-              "description": "Each ADMAudioSequence element shall contain one or more Resource elements of type TrackFileResourceType, each referencing an ADM Audio Track File (§6.3.2): a Resource has no TrackFileId or no SourceEncoding, both required by TrackFileResourceType."
+              "description": "Each ADMAudioSequence element shall contain one or more Resource elements of type TrackFileResourceType, each referencing an ADM Audio Track File (§6.3.2): a Resource is of another type of the CPL namespace."
             },
             {
               "category": "Audio",
@@ -13401,12 +13443,6 @@
               "code": "ST2067-204:2026-05:6.3.4.3/VirtualTrackParameterSetOrphaned",
               "defaultSeverity": "error",
               "description": "The TrackId of an ADMAudioVirtualTrackParameterSet shall be the TrackId of the ADM Audio Virtual Track it describes (§6.3.4.3): no ADMAudioSequence in the Composition has that TrackId."
-            },
-            {
-              "category": "Audio",
-              "code": "ST2067-204:2026-05:6.3.4.1/VirtualTrackParameterSetInvalid",
-              "defaultSeverity": "error",
-              "description": "An ADMAudioVirtualTrackParameterSet element shall be as defined in Table 5 (§6.3.4.1), and each ADMSoundfieldGroupSelector as defined in Table 6 (Subclause 6.3.5.1): Id, TrackId and ADMOperationalMode exactly once and in that order, Id, TrackId and ResourceId of type dcml:UUIDType, at least one ADMSoundfieldGroupLinkID (dcml:UUIDType) per ADMSoundfieldGroupSelector."
             },
             {
               "category": "Audio",
@@ -13473,6 +13509,54 @@
               "code": "ST2067-204:2026-05:6.3.3/AudioSampleRateNotHomogeneous",
               "defaultSeverity": "error",
               "description": "Within a given ADM Audio Virtual Track, the audio sampling rate of the ADM Audio Track Files shall remain constant (§6.3.3): Track Files referenced by the Virtual Track have different AudioSampleRate values."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-204:2026-05:6.3.1/ADMAudioVirtualTrackParameterSetElementMissing",
+              "defaultSeverity": "error",
+              "description": "An ADMAudioVirtualTrackParameterSet element lacks a child element the ADM Audio schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-204:2026-05:6.3.1/ADMAudioVirtualTrackParameterSetUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An ADMAudioVirtualTrackParameterSet element has a child element the ADM Audio schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-204:2026-05:6.3.1/ADMAudioVirtualTrackParameterSetValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An ADMAudioVirtualTrackParameterSet element has a value (a child element) that is not of the type the ADM Audio schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-204:2026-05:6.3.1/ADMAudioVirtualTrackParameterSetUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An ADMAudioVirtualTrackParameterSet element has an attribute the ADM Audio schema does not declare."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-204:2026-05:6.3.1/ADMSoundfieldGroupSelectorTypeElementMissing",
+              "defaultSeverity": "error",
+              "description": "An ADMSoundfieldGroupSelector element (ADMSoundfieldGroupSelectorType) lacks a child element the ADM Audio schema requires."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-204:2026-05:6.3.1/ADMSoundfieldGroupSelectorTypeUnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An ADMSoundfieldGroupSelector element (ADMSoundfieldGroupSelectorType) has a child element the ADM Audio schema does not allow there."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-204:2026-05:6.3.1/ADMSoundfieldGroupSelectorTypeValueInvalid",
+              "defaultSeverity": "error",
+              "description": "An ADMSoundfieldGroupSelector element (ADMSoundfieldGroupSelectorType) has a value (a child element) that is not of the type the ADM Audio schema gives it."
+            },
+            {
+              "category": "Schema",
+              "code": "ST2067-204:2026-05:6.3.1/ADMSoundfieldGroupSelectorTypeUnexpectedAttribute",
+              "defaultSeverity": "error",
+              "description": "An ADMSoundfieldGroupSelector element (ADMSoundfieldGroupSelectorType) has an attribute the ADM Audio schema does not declare."
             }
           ],
           "title": "2026-05"

@@ -3,11 +3,11 @@
     "checkedRequirements": 1304,
     "checkedRequirementsEditionExplicit": 621,
     "checkedRequirementsWithTests": 1170,
-    "rules": 1153,
+    "rules": 1167,
     "rulesNegativeOnly": 0,
-    "rulesWithTests": 1104,
+    "rulesWithTests": 1118,
     "rulesWithoutTests": 49,
-    "testFunctions": 2382
+    "testFunctions": 2384
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -9317,12 +9317,15 @@
       "testedInEdition": true,
       "tests": [
         "crates/corpus-tests/tests/cpl_unparseable.rs:cpl_with_malformed_id_fails_the_package",
+        "crates/corpus-tests/tests/extension_sequences.rs:unreadable_sadm_sequence_keeps_its_references_at_package_level",
         "crates/imferno-core/src/validation/mod.rs:core_flags_empty_content_version_list",
         "crates/imferno-core/src/validation/mod.rs:core_flags_empty_essence_descriptor_list",
         "crates/imferno-core/src/validation/mod.rs:core_rejects_missing_source_encoding",
         "crates/imferno-core/src/validation/mod.rs:core_rejects_missing_track_file_id",
         "crates/imferno-core/src/validation/mod.rs:core_rejects_zero_repeat_count",
         "crates/imferno-core/src/validation/mod.rs:empty_resource_list_is_flagged_in_2013_and_2016",
+        "crates/imferno-core/src/validation/sequence_coverage_tests.rs:extension_sequence_with_malformed_resource_id_is_reported_not_dropped",
+        "crates/imferno-core/src/validation/sequence_coverage_tests.rs:extension_sequence_without_intrinsic_duration_is_reported_not_dropped",
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:sequence_type_violation_reported_by_the_xsd_pass_is_not_reported_twice",
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:xsd_error_columns_are_bytes_on_multibyte_lines",
         "crates/imferno-core/src/xsd/mod.rs:an_edit_rate_with_a_zero_denominator_breaks_the_schema",
@@ -10327,9 +10330,6 @@
       "summary": "Each element of SequenceList derives from SequenceType",
       "testedInEdition": true,
       "tests": [
-        "crates/corpus-tests/tests/extension_sequences.rs:unreadable_sadm_sequence_keeps_its_references_at_package_level",
-        "crates/imferno-core/src/validation/sequence_coverage_tests.rs:extension_sequence_with_malformed_resource_id_is_reported_not_dropped",
-        "crates/imferno-core/src/validation/sequence_coverage_tests.rs:extension_sequence_without_intrinsic_duration_is_reported_not_dropped",
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:missing_or_malformed_sequence_type_content_is_reported",
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:sequence_list_child_without_sequence_type_content_is_reported",
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:sequence_type_violation_reported_by_the_xsd_pass_is_not_reported_twice",
@@ -10404,9 +10404,6 @@
       "summary": "Extension Sequences derive from SequenceType",
       "testedInEdition": true,
       "tests": [
-        "crates/corpus-tests/tests/extension_sequences.rs:unreadable_sadm_sequence_keeps_its_references_at_package_level",
-        "crates/imferno-core/src/validation/sequence_coverage_tests.rs:extension_sequence_with_malformed_resource_id_is_reported_not_dropped",
-        "crates/imferno-core/src/validation/sequence_coverage_tests.rs:extension_sequence_without_intrinsic_duration_is_reported_not_dropped",
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:missing_or_malformed_sequence_type_content_is_reported",
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:sequence_list_child_without_sequence_type_content_is_reported",
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:sequence_type_violation_reported_by_the_xsd_pass_is_not_reported_twice",
@@ -11467,12 +11464,16 @@
       "tests": [
         "crates/corpus-tests/tests/cpl_unparseable.rs:cpl_with_malformed_id_fails_the_package",
         "crates/corpus-tests/tests/cpl_unparseable.rs:cpl_with_negative_intrinsic_duration_fails_the_package",
+        "crates/corpus-tests/tests/extension_sequences.rs:unreadable_sadm_sequence_keeps_its_references_at_package_level",
         "crates/imferno-core/src/validation/mod.rs:core_flags_empty_content_version_list",
         "crates/imferno-core/src/validation/mod.rs:core_flags_empty_essence_descriptor_list",
         "crates/imferno-core/src/validation/mod.rs:core_rejects_missing_source_encoding",
         "crates/imferno-core/src/validation/mod.rs:core_rejects_missing_track_file_id",
         "crates/imferno-core/src/validation/mod.rs:core_rejects_zero_repeat_count",
         "crates/imferno-core/src/validation/mod.rs:empty_resource_list_is_flagged_in_2013_and_2016",
+        "crates/imferno-core/src/validation/sadm_tests.rs:resource_without_track_file_id_is_a_schema_error",
+        "crates/imferno-core/src/validation/sequence_coverage_tests.rs:extension_sequence_with_malformed_resource_id_is_reported_not_dropped",
+        "crates/imferno-core/src/validation/sequence_coverage_tests.rs:extension_sequence_without_intrinsic_duration_is_reported_not_dropped",
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:sequence_type_violation_reported_by_the_xsd_pass_is_not_reported_twice",
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:xsd_error_columns_are_bytes_on_multibyte_lines",
         "crates/imferno-core/src/xsd/mod.rs:an_edit_rate_with_a_zero_denominator_breaks_the_schema",
@@ -12474,9 +12475,6 @@
       "summary": "Each element of SequenceList derives from SequenceType",
       "testedInEdition": true,
       "tests": [
-        "crates/corpus-tests/tests/extension_sequences.rs:unreadable_sadm_sequence_keeps_its_references_at_package_level",
-        "crates/imferno-core/src/validation/sequence_coverage_tests.rs:extension_sequence_with_malformed_resource_id_is_reported_not_dropped",
-        "crates/imferno-core/src/validation/sequence_coverage_tests.rs:extension_sequence_without_intrinsic_duration_is_reported_not_dropped",
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:missing_or_malformed_sequence_type_content_is_reported",
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:sequence_list_child_without_sequence_type_content_is_reported",
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:sequence_type_violation_reported_by_the_xsd_pass_is_not_reported_twice",
@@ -12551,9 +12549,6 @@
       "summary": "Extension Sequences derive from SequenceType",
       "testedInEdition": true,
       "tests": [
-        "crates/corpus-tests/tests/extension_sequences.rs:unreadable_sadm_sequence_keeps_its_references_at_package_level",
-        "crates/imferno-core/src/validation/sequence_coverage_tests.rs:extension_sequence_with_malformed_resource_id_is_reported_not_dropped",
-        "crates/imferno-core/src/validation/sequence_coverage_tests.rs:extension_sequence_without_intrinsic_duration_is_reported_not_dropped",
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:missing_or_malformed_sequence_type_content_is_reported",
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:sequence_list_child_without_sequence_type_content_is_reported",
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:sequence_type_violation_reported_by_the_xsd_pass_is_not_reported_twice",
@@ -13636,11 +13631,15 @@
       "testedInEdition": false,
       "tests": [
         "crates/corpus-tests/tests/cpl_unparseable.rs:cpl_with_malformed_id_fails_the_package",
+        "crates/corpus-tests/tests/extension_sequences.rs:unreadable_sadm_sequence_keeps_its_references_at_package_level",
         "crates/imferno-core/src/validation/mod.rs:core_flags_empty_content_version_list",
         "crates/imferno-core/src/validation/mod.rs:core_flags_empty_essence_descriptor_list",
         "crates/imferno-core/src/validation/mod.rs:core_rejects_missing_source_encoding",
         "crates/imferno-core/src/validation/mod.rs:core_rejects_missing_track_file_id",
         "crates/imferno-core/src/validation/mod.rs:core_rejects_zero_repeat_count",
+        "crates/imferno-core/src/validation/sadm_tests.rs:resource_without_track_file_id_is_a_schema_error",
+        "crates/imferno-core/src/validation/sequence_coverage_tests.rs:extension_sequence_with_malformed_resource_id_is_reported_not_dropped",
+        "crates/imferno-core/src/validation/sequence_coverage_tests.rs:extension_sequence_without_intrinsic_duration_is_reported_not_dropped",
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:sequence_type_violation_reported_by_the_xsd_pass_is_not_reported_twice",
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:xsd_error_columns_are_bytes_on_multibyte_lines",
         "crates/imferno-core/src/xsd/mod.rs:an_edit_rate_with_a_zero_denominator_breaks_the_schema",
@@ -14643,9 +14642,6 @@
       "summary": "Each element of SequenceList derives from SequenceType",
       "testedInEdition": true,
       "tests": [
-        "crates/corpus-tests/tests/extension_sequences.rs:unreadable_sadm_sequence_keeps_its_references_at_package_level",
-        "crates/imferno-core/src/validation/sequence_coverage_tests.rs:extension_sequence_with_malformed_resource_id_is_reported_not_dropped",
-        "crates/imferno-core/src/validation/sequence_coverage_tests.rs:extension_sequence_without_intrinsic_duration_is_reported_not_dropped",
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:missing_or_malformed_sequence_type_content_is_reported",
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:sequence_list_child_without_sequence_type_content_is_reported",
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:sequence_type_violation_reported_by_the_xsd_pass_is_not_reported_twice",
@@ -14720,9 +14716,6 @@
       "summary": "Extension Sequences derive from SequenceType",
       "testedInEdition": true,
       "tests": [
-        "crates/corpus-tests/tests/extension_sequences.rs:unreadable_sadm_sequence_keeps_its_references_at_package_level",
-        "crates/imferno-core/src/validation/sequence_coverage_tests.rs:extension_sequence_with_malformed_resource_id_is_reported_not_dropped",
-        "crates/imferno-core/src/validation/sequence_coverage_tests.rs:extension_sequence_without_intrinsic_duration_is_reported_not_dropped",
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:missing_or_malformed_sequence_type_content_is_reported",
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:sequence_list_child_without_sequence_type_content_is_reported",
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:sequence_type_violation_reported_by_the_xsd_pass_is_not_reported_twice",
@@ -34959,12 +34952,18 @@
       "edition": "2023",
       "editionExplicit": true,
       "n": 2,
-      "reason": "the structure of MGASADMVirtualTrackParameterSet and its selectors is checked; imferno runs no XML Schema for this namespace",
       "rules": [
-        "ST2067-203:2023:6.3.4.1/VirtualTrackParameterSetInvalid"
+        "ST2067-203:2023:6.3.1/MGASADMVirtualTrackParameterSetElementMissing",
+        "ST2067-203:2023:6.3.1/MGASADMVirtualTrackParameterSetUnexpectedElement",
+        "ST2067-203:2023:6.3.1/MGASADMVirtualTrackParameterSetValueInvalid",
+        "ST2067-203:2023:6.3.1/MGASADMVirtualTrackParameterSetUnexpectedAttribute",
+        "ST2067-203:2023:6.3.1/MGASADMSoundfieldGroupSelectorTypeElementMissing",
+        "ST2067-203:2023:6.3.1/MGASADMSoundfieldGroupSelectorTypeUnexpectedElement",
+        "ST2067-203:2023:6.3.1/MGASADMSoundfieldGroupSelectorTypeValueInvalid",
+        "ST2067-203:2023:6.3.1/MGASADMSoundfieldGroupSelectorTypeUnexpectedAttribute"
       ],
       "spec": "ST 2067-203",
-      "status": "Not covered",
+      "status": "Covered (schema)",
       "strength": "shall",
       "summary": "The XML elements of this standard conform to its schema",
       "testedInEdition": true,
@@ -34974,7 +34973,8 @@
         "crates/imferno-core/src/validation/sadm_tests.rs:invalid_second_set_for_a_virtual_track_is_a_duplicate",
         "crates/imferno-core/src/validation/sadm_tests.rs:parameter_set_with_bare_uuid_is_invalid",
         "crates/imferno-core/src/validation/sadm_tests.rs:parameter_set_without_track_id_is_invalid",
-        "crates/imferno-core/src/validation/sadm_tests.rs:selector_without_link_id_is_invalid"
+        "crates/imferno-core/src/validation/sadm_tests.rs:selector_without_link_id_is_invalid",
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
       ]
     },
     {
@@ -35046,7 +35046,7 @@
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/mxf/sadm_track_file_tests.rs:a_wave_file_is_not_mga_and_adm_rules_apply",
-        "crates/imferno-core/src/validation/sadm_tests.rs:resource_without_track_file_id_is_reported"
+        "crates/imferno-core/src/validation/sadm_tests.rs:resource_of_another_type_is_reported"
       ]
     },
     {
@@ -35135,7 +35135,10 @@
       "editionExplicit": true,
       "n": 2,
       "rules": [
-        "ST2067-203:2023:6.3.4.1/VirtualTrackParameterSetInvalid"
+        "ST2067-203:2023:6.3.1/MGASADMVirtualTrackParameterSetElementMissing",
+        "ST2067-203:2023:6.3.1/MGASADMVirtualTrackParameterSetUnexpectedElement",
+        "ST2067-203:2023:6.3.1/MGASADMVirtualTrackParameterSetValueInvalid",
+        "ST2067-203:2023:6.3.1/MGASADMVirtualTrackParameterSetUnexpectedAttribute"
       ],
       "spec": "ST 2067-203",
       "status": "Covered",
@@ -35144,11 +35147,10 @@
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/validation/sadm_tests.rs:bad_id_with_a_good_track_id_is_only_invalid",
-        "crates/imferno-core/src/validation/sadm_tests.rs:bad_link_id_with_a_good_track_id_is_only_invalid",
         "crates/imferno-core/src/validation/sadm_tests.rs:invalid_second_set_for_a_virtual_track_is_a_duplicate",
         "crates/imferno-core/src/validation/sadm_tests.rs:parameter_set_with_bare_uuid_is_invalid",
         "crates/imferno-core/src/validation/sadm_tests.rs:parameter_set_without_track_id_is_invalid",
-        "crates/imferno-core/src/validation/sadm_tests.rs:selector_without_link_id_is_invalid"
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
       ]
     },
     {
@@ -35245,7 +35247,10 @@
       "editionExplicit": true,
       "n": 1,
       "rules": [
-        "ST2067-203:2023:6.3.4.1/VirtualTrackParameterSetInvalid"
+        "ST2067-203:2023:6.3.1/MGASADMSoundfieldGroupSelectorTypeElementMissing",
+        "ST2067-203:2023:6.3.1/MGASADMSoundfieldGroupSelectorTypeUnexpectedElement",
+        "ST2067-203:2023:6.3.1/MGASADMSoundfieldGroupSelectorTypeValueInvalid",
+        "ST2067-203:2023:6.3.1/MGASADMSoundfieldGroupSelectorTypeUnexpectedAttribute"
       ],
       "spec": "ST 2067-203",
       "status": "Covered",
@@ -35253,12 +35258,9 @@
       "summary": "MGASADMSoundfieldGroupSelector is of MGASADMSoundfieldGroupSelectorType",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/validation/sadm_tests.rs:bad_id_with_a_good_track_id_is_only_invalid",
         "crates/imferno-core/src/validation/sadm_tests.rs:bad_link_id_with_a_good_track_id_is_only_invalid",
-        "crates/imferno-core/src/validation/sadm_tests.rs:invalid_second_set_for_a_virtual_track_is_a_duplicate",
-        "crates/imferno-core/src/validation/sadm_tests.rs:parameter_set_with_bare_uuid_is_invalid",
-        "crates/imferno-core/src/validation/sadm_tests.rs:parameter_set_without_track_id_is_invalid",
-        "crates/imferno-core/src/validation/sadm_tests.rs:selector_without_link_id_is_invalid"
+        "crates/imferno-core/src/validation/sadm_tests.rs:selector_without_link_id_is_invalid",
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
       ]
     },
     {
@@ -35364,7 +35366,10 @@
       "editionExplicit": true,
       "n": 1,
       "rules": [
-        "ST2067-203:2023:6.3.4.1/VirtualTrackParameterSetInvalid"
+        "ST2067-203:2023:6.3.1/MGASADMSoundfieldGroupSelectorTypeElementMissing",
+        "ST2067-203:2023:6.3.1/MGASADMSoundfieldGroupSelectorTypeUnexpectedElement",
+        "ST2067-203:2023:6.3.1/MGASADMSoundfieldGroupSelectorTypeValueInvalid",
+        "ST2067-203:2023:6.3.1/MGASADMSoundfieldGroupSelectorTypeUnexpectedAttribute"
       ],
       "spec": "ST 2067-203",
       "status": "Covered",
@@ -35372,12 +35377,9 @@
       "summary": "MGASADMSoundfieldGroupSelectorType is as Table 7 defines it",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/validation/sadm_tests.rs:bad_id_with_a_good_track_id_is_only_invalid",
         "crates/imferno-core/src/validation/sadm_tests.rs:bad_link_id_with_a_good_track_id_is_only_invalid",
-        "crates/imferno-core/src/validation/sadm_tests.rs:invalid_second_set_for_a_virtual_track_is_a_duplicate",
-        "crates/imferno-core/src/validation/sadm_tests.rs:parameter_set_with_bare_uuid_is_invalid",
-        "crates/imferno-core/src/validation/sadm_tests.rs:parameter_set_without_track_id_is_invalid",
-        "crates/imferno-core/src/validation/sadm_tests.rs:selector_without_link_id_is_invalid"
+        "crates/imferno-core/src/validation/sadm_tests.rs:selector_without_link_id_is_invalid",
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
       ]
     },
     {
@@ -35925,17 +35927,24 @@
       "edition": "2026-05",
       "editionExplicit": true,
       "n": 2,
-      "reason": "the structure of ADMAudioVirtualTrackParameterSet and its selectors is checked; imferno runs no XML Schema for this namespace",
       "rules": [
-        "ST2067-204:2026-05:6.3.4.1/VirtualTrackParameterSetInvalid"
+        "ST2067-204:2026-05:6.3.1/ADMAudioVirtualTrackParameterSetElementMissing",
+        "ST2067-204:2026-05:6.3.1/ADMAudioVirtualTrackParameterSetUnexpectedElement",
+        "ST2067-204:2026-05:6.3.1/ADMAudioVirtualTrackParameterSetValueInvalid",
+        "ST2067-204:2026-05:6.3.1/ADMAudioVirtualTrackParameterSetUnexpectedAttribute",
+        "ST2067-204:2026-05:6.3.1/ADMSoundfieldGroupSelectorTypeElementMissing",
+        "ST2067-204:2026-05:6.3.1/ADMSoundfieldGroupSelectorTypeUnexpectedElement",
+        "ST2067-204:2026-05:6.3.1/ADMSoundfieldGroupSelectorTypeValueInvalid",
+        "ST2067-204:2026-05:6.3.1/ADMSoundfieldGroupSelectorTypeUnexpectedAttribute"
       ],
       "spec": "ST 2067-204",
-      "status": "Not covered",
+      "status": "Covered (schema)",
       "strength": "shall",
       "summary": "The XML elements of this standard conform to its schema",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/validation/sadm_tests.rs:adm_parameter_set_and_selector_rules_are_reported"
+        "crates/imferno-core/src/validation/sadm_tests.rs:adm_parameter_set_and_selector_rules_are_reported",
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
       ]
     },
     {
@@ -36007,7 +36016,7 @@
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/mxf/sadm_track_file_tests.rs:a_wave_file_is_not_mga_and_adm_rules_apply",
-        "crates/imferno-core/src/validation/sadm_tests.rs:adm_resource_without_source_encoding_is_reported"
+        "crates/imferno-core/src/validation/sadm_tests.rs:adm_resource_of_another_type_is_reported"
       ]
     },
     {
@@ -36072,7 +36081,10 @@
       "editionExplicit": true,
       "n": 2,
       "rules": [
-        "ST2067-204:2026-05:6.3.4.1/VirtualTrackParameterSetInvalid"
+        "ST2067-204:2026-05:6.3.1/ADMAudioVirtualTrackParameterSetElementMissing",
+        "ST2067-204:2026-05:6.3.1/ADMAudioVirtualTrackParameterSetUnexpectedElement",
+        "ST2067-204:2026-05:6.3.1/ADMAudioVirtualTrackParameterSetValueInvalid",
+        "ST2067-204:2026-05:6.3.1/ADMAudioVirtualTrackParameterSetUnexpectedAttribute"
       ],
       "spec": "ST 2067-204",
       "status": "Covered",
@@ -36080,7 +36092,8 @@
       "summary": "ADMAudioVirtualTrackParameterSet is as Table 5 defines it",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/validation/sadm_tests.rs:adm_parameter_set_and_selector_rules_are_reported"
+        "crates/imferno-core/src/validation/sadm_tests.rs:adm_parameter_set_and_selector_rules_are_reported",
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
       ]
     },
     {
@@ -36179,7 +36192,10 @@
       "editionExplicit": true,
       "n": 1,
       "rules": [
-        "ST2067-204:2026-05:6.3.4.1/VirtualTrackParameterSetInvalid"
+        "ST2067-204:2026-05:6.3.1/ADMSoundfieldGroupSelectorTypeElementMissing",
+        "ST2067-204:2026-05:6.3.1/ADMSoundfieldGroupSelectorTypeUnexpectedElement",
+        "ST2067-204:2026-05:6.3.1/ADMSoundfieldGroupSelectorTypeValueInvalid",
+        "ST2067-204:2026-05:6.3.1/ADMSoundfieldGroupSelectorTypeUnexpectedAttribute"
       ],
       "spec": "ST 2067-204",
       "status": "Covered",
@@ -36187,7 +36203,7 @@
       "summary": "ADMSoundfieldGroupSelector is of ADMSoundfieldGroupSelectorType",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/validation/sadm_tests.rs:adm_parameter_set_and_selector_rules_are_reported"
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
       ]
     },
     {
@@ -36290,7 +36306,10 @@
       "editionExplicit": true,
       "n": 1,
       "rules": [
-        "ST2067-204:2026-05:6.3.4.1/VirtualTrackParameterSetInvalid"
+        "ST2067-204:2026-05:6.3.1/ADMSoundfieldGroupSelectorTypeElementMissing",
+        "ST2067-204:2026-05:6.3.1/ADMSoundfieldGroupSelectorTypeUnexpectedElement",
+        "ST2067-204:2026-05:6.3.1/ADMSoundfieldGroupSelectorTypeValueInvalid",
+        "ST2067-204:2026-05:6.3.1/ADMSoundfieldGroupSelectorTypeUnexpectedAttribute"
       ],
       "spec": "ST 2067-204",
       "status": "Covered",
@@ -36298,7 +36317,7 @@
       "summary": "ADMSoundfieldGroupSelectorType is as Table 6 defines it",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/validation/sadm_tests.rs:adm_parameter_set_and_selector_rules_are_reported"
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
       ]
     },
     {
@@ -106338,14 +106357,13 @@
       "negativeTests": [
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:derived_resource_with_foreign_elements_is_sequence_type",
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:derived_sequence_with_foreign_track_id_is_sequence_type",
+        "crates/imferno-core/src/validation/sequence_coverage_tests.rs:extension_sequence_with_malformed_resource_id_is_reported_not_dropped",
+        "crates/imferno-core/src/validation/sequence_coverage_tests.rs:extension_sequence_without_intrinsic_duration_is_reported_not_dropped",
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:hyphenated_prefixes_are_resolved_by_namespace",
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:intrinsic_duration_beyond_u64_is_sequence_type",
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:unrecoverable_reference_is_explained_in_the_dangling_message"
       ],
       "tests": [
-        "crates/corpus-tests/tests/extension_sequences.rs:unreadable_sadm_sequence_keeps_its_references_at_package_level",
-        "crates/imferno-core/src/validation/sequence_coverage_tests.rs:extension_sequence_with_malformed_resource_id_is_reported_not_dropped",
-        "crates/imferno-core/src/validation/sequence_coverage_tests.rs:extension_sequence_without_intrinsic_duration_is_reported_not_dropped",
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:missing_or_malformed_sequence_type_content_is_reported",
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:sequence_list_child_without_sequence_type_content_is_reported",
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:sequence_type_violation_reported_by_the_xsd_pass_is_not_reported_twice",
@@ -107056,6 +107074,9 @@
       "id": "ST2067-3/TrackFileResourceTypeElementMissing",
       "negativeTests": [],
       "tests": [
+        "crates/corpus-tests/tests/extension_sequences.rs:unreadable_sadm_sequence_keeps_its_references_at_package_level",
+        "crates/imferno-core/src/validation/sadm_tests.rs:resource_without_track_file_id_is_a_schema_error",
+        "crates/imferno-core/src/validation/sequence_coverage_tests.rs:extension_sequence_without_intrinsic_duration_is_reported_not_dropped",
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:sequence_type_violation_reported_by_the_xsd_pass_is_not_reported_twice",
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:xsd_error_columns_are_bytes_on_multibyte_lines",
         "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires",
@@ -107076,6 +107097,7 @@
       "negativeTests": [],
       "tests": [
         "crates/corpus-tests/tests/cpl_unparseable.rs:cpl_with_negative_intrinsic_duration_fails_the_package",
+        "crates/imferno-core/src/validation/sequence_coverage_tests.rs:extension_sequence_with_malformed_resource_id_is_reported_not_dropped",
         "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
       ]
     },
@@ -109950,9 +109972,11 @@
     },
     {
       "id": "ST2067-203/SequenceResourceNotTrackFile",
-      "negativeTests": [],
+      "negativeTests": [
+        "crates/imferno-core/src/validation/sadm_tests.rs:resource_without_track_file_id_is_a_schema_error"
+      ],
       "tests": [
-        "crates/imferno-core/src/validation/sadm_tests.rs:resource_without_track_file_id_is_reported"
+        "crates/imferno-core/src/validation/sadm_tests.rs:resource_of_another_type_is_reported"
       ]
     },
     {
@@ -109988,18 +110012,6 @@
       "tests": [
         "crates/imferno-core/src/validation/sadm_tests.rs:parameter_set_without_any_sequence_is_reported",
         "crates/imferno-core/src/validation/sadm_tests.rs:wrong_track_id_is_reported"
-      ]
-    },
-    {
-      "id": "ST2067-203/VirtualTrackParameterSetInvalid",
-      "negativeTests": [],
-      "tests": [
-        "crates/imferno-core/src/validation/sadm_tests.rs:bad_id_with_a_good_track_id_is_only_invalid",
-        "crates/imferno-core/src/validation/sadm_tests.rs:bad_link_id_with_a_good_track_id_is_only_invalid",
-        "crates/imferno-core/src/validation/sadm_tests.rs:invalid_second_set_for_a_virtual_track_is_a_duplicate",
-        "crates/imferno-core/src/validation/sadm_tests.rs:parameter_set_with_bare_uuid_is_invalid",
-        "crates/imferno-core/src/validation/sadm_tests.rs:parameter_set_without_track_id_is_invalid",
-        "crates/imferno-core/src/validation/sadm_tests.rs:selector_without_link_id_is_invalid"
       ]
     },
     {
@@ -110228,10 +110240,73 @@
       ]
     },
     {
+      "id": "ST2067-203/MGASADMVirtualTrackParameterSetElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/validation/sadm_tests.rs:parameter_set_without_track_id_is_invalid",
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-203/MGASADMVirtualTrackParameterSetUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/validation/sadm_tests.rs:parameter_set_without_track_id_is_invalid",
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-203/MGASADMVirtualTrackParameterSetValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/validation/sadm_tests.rs:bad_id_with_a_good_track_id_is_only_invalid",
+        "crates/imferno-core/src/validation/sadm_tests.rs:invalid_second_set_for_a_virtual_track_is_a_duplicate",
+        "crates/imferno-core/src/validation/sadm_tests.rs:parameter_set_with_bare_uuid_is_invalid",
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-203/MGASADMVirtualTrackParameterSetUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-203/MGASADMSoundfieldGroupSelectorTypeElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/validation/sadm_tests.rs:selector_without_link_id_is_invalid",
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-203/MGASADMSoundfieldGroupSelectorTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-203/MGASADMSoundfieldGroupSelectorTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/validation/sadm_tests.rs:bad_link_id_with_a_good_track_id_is_only_invalid",
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-203/MGASADMSoundfieldGroupSelectorTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
       "id": "ST2067-204/SequenceResourceNotTrackFile",
       "negativeTests": [],
       "tests": [
-        "crates/imferno-core/src/validation/sadm_tests.rs:adm_resource_without_source_encoding_is_reported"
+        "crates/imferno-core/src/validation/sadm_tests.rs:adm_resource_of_another_type_is_reported"
       ]
     },
     {
@@ -110257,13 +110332,6 @@
     },
     {
       "id": "ST2067-204/VirtualTrackParameterSetOrphaned",
-      "negativeTests": [],
-      "tests": [
-        "crates/imferno-core/src/validation/sadm_tests.rs:adm_parameter_set_and_selector_rules_are_reported"
-      ]
-    },
-    {
-      "id": "ST2067-204/VirtualTrackParameterSetInvalid",
       "negativeTests": [],
       "tests": [
         "crates/imferno-core/src/validation/sadm_tests.rs:adm_parameter_set_and_selector_rules_are_reported"
@@ -110339,6 +110407,63 @@
       "id": "ST2067-204/AudioSampleRateNotHomogeneous",
       "negativeTests": [],
       "tests": []
+    },
+    {
+      "id": "ST2067-204/ADMAudioVirtualTrackParameterSetElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-204/ADMAudioVirtualTrackParameterSetUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-204/ADMAudioVirtualTrackParameterSetValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/validation/sadm_tests.rs:adm_parameter_set_and_selector_rules_are_reported",
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-204/ADMAudioVirtualTrackParameterSetUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-204/ADMSoundfieldGroupSelectorTypeElementMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-204/ADMSoundfieldGroupSelectorTypeUnexpectedElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-204/ADMSoundfieldGroupSelectorTypeValueInvalid",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
+    },
+    {
+      "id": "ST2067-204/ADMSoundfieldGroupSelectorTypeUnexpectedAttribute",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/tests/xsd_named_rules.rs:every_named_schema_rule_fires"
+      ]
     },
     {
       "id": "ST2067-100/DuplicateAlias",

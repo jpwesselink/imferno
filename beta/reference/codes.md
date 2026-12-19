@@ -2314,7 +2314,6 @@ severity is the default of that edition.
 | [`ST2067-203:2023:6.3.4.1/VirtualTrackParameterSetDuplicate`](/imferno/beta/reference/requirements/st2067-203#ST2067-203:2023:6.3.4.1/VirtualTrackParameterSetDuplicate) | error |  |
 | [`ST2067-203:2023:6.3.4.2/VirtualTrackParameterSetIdDuplicate`](/imferno/beta/reference/requirements/st2067-203#ST2067-203:2023:6.3.4.2/VirtualTrackParameterSetIdDuplicate) | error |  |
 | [`ST2067-203:2023:6.3.4.3/VirtualTrackParameterSetOrphaned`](/imferno/beta/reference/requirements/st2067-203#ST2067-203:2023:6.3.4.3/VirtualTrackParameterSetOrphaned) | error |  |
-| [`ST2067-203:2023:6.3.4.1/VirtualTrackParameterSetInvalid`](/imferno/beta/reference/requirements/st2067-203#ST2067-203:2023:6.3.4.1/VirtualTrackParameterSetInvalid) | error |  |
 | [`ST2067-203:2023:6.3.4.4/OperationalModeUnknown`](/imferno/beta/reference/requirements/st2067-203#ST2067-203:2023:6.3.4.4/OperationalModeUnknown) | error |  |
 | [`ST2067-203:2023:7.1/OperationalModeNotRecognized`](/imferno/beta/reference/requirements/st2067-203#ST2067-203:2023:7.1/OperationalModeNotRecognized) | warning |  |
 | [`ST2067-203:2023:6.3.4.5/SoundfieldGroupSelectorDuplicate`](/imferno/beta/reference/requirements/st2067-203#ST2067-203:2023:6.3.4.5/SoundfieldGroupSelectorDuplicate) | error |  |
@@ -2347,6 +2346,14 @@ severity is the default of that edition.
 | [`ST2067-203:2023:6.3.3/AudioSampleRateNotHomogeneous`](/imferno/beta/reference/requirements/st2067-203#ST2067-203:2023:6.3.3/AudioSampleRateNotHomogeneous) | error |  |
 | [`ST2067-203:2023:6.3.5.3/SoundfieldGroupLinkIdNotInTrackFile`](/imferno/beta/reference/requirements/st2067-203#ST2067-203:2023:6.3.5.3/SoundfieldGroupLinkIdNotInTrackFile) | error |  |
 | [`ST2067-203:2023:7.2.2/OperationalModeALabelItems`](/imferno/beta/reference/requirements/st2067-203#ST2067-203:2023:7.2.2/OperationalModeALabelItems) | error |  |
+| [`ST2067-203:2023:6.3.1/MGASADMVirtualTrackParameterSetElementMissing`](/imferno/beta/reference/requirements/st2067-203#ST2067-203:2023:6.3.1/MGASADMVirtualTrackParameterSetElementMissing) | error |  |
+| [`ST2067-203:2023:6.3.1/MGASADMVirtualTrackParameterSetUnexpectedElement`](/imferno/beta/reference/requirements/st2067-203#ST2067-203:2023:6.3.1/MGASADMVirtualTrackParameterSetUnexpectedElement) | error |  |
+| [`ST2067-203:2023:6.3.1/MGASADMVirtualTrackParameterSetValueInvalid`](/imferno/beta/reference/requirements/st2067-203#ST2067-203:2023:6.3.1/MGASADMVirtualTrackParameterSetValueInvalid) | error |  |
+| [`ST2067-203:2023:6.3.1/MGASADMVirtualTrackParameterSetUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-203#ST2067-203:2023:6.3.1/MGASADMVirtualTrackParameterSetUnexpectedAttribute) | error |  |
+| [`ST2067-203:2023:6.3.1/MGASADMSoundfieldGroupSelectorTypeElementMissing`](/imferno/beta/reference/requirements/st2067-203#ST2067-203:2023:6.3.1/MGASADMSoundfieldGroupSelectorTypeElementMissing) | error |  |
+| [`ST2067-203:2023:6.3.1/MGASADMSoundfieldGroupSelectorTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-203#ST2067-203:2023:6.3.1/MGASADMSoundfieldGroupSelectorTypeUnexpectedElement) | error |  |
+| [`ST2067-203:2023:6.3.1/MGASADMSoundfieldGroupSelectorTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-203#ST2067-203:2023:6.3.1/MGASADMSoundfieldGroupSelectorTypeValueInvalid) | error |  |
+| [`ST2067-203:2023:6.3.1/MGASADMSoundfieldGroupSelectorTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-203#ST2067-203:2023:6.3.1/MGASADMSoundfieldGroupSelectorTypeUnexpectedAttribute) | error |  |
 
 
 
@@ -2359,7 +2366,6 @@ severity is the default of that edition.
 | [`ST2067-204:2026-05:6.3.4.1/VirtualTrackParameterSetDuplicate`](/imferno/beta/reference/requirements/st2067-204#ST2067-204:2026-05:6.3.4.1/VirtualTrackParameterSetDuplicate) | error |  |
 | [`ST2067-204:2026-05:6.3.4.2/VirtualTrackParameterSetIdDuplicate`](/imferno/beta/reference/requirements/st2067-204#ST2067-204:2026-05:6.3.4.2/VirtualTrackParameterSetIdDuplicate) | error |  |
 | [`ST2067-204:2026-05:6.3.4.3/VirtualTrackParameterSetOrphaned`](/imferno/beta/reference/requirements/st2067-204#ST2067-204:2026-05:6.3.4.3/VirtualTrackParameterSetOrphaned) | error |  |
-| [`ST2067-204:2026-05:6.3.4.1/VirtualTrackParameterSetInvalid`](/imferno/beta/reference/requirements/st2067-204#ST2067-204:2026-05:6.3.4.1/VirtualTrackParameterSetInvalid) | error |  |
 | [`ST2067-204:2026-05:6.3.4.4/OperationalModeUnknown`](/imferno/beta/reference/requirements/st2067-204#ST2067-204:2026-05:6.3.4.4/OperationalModeUnknown) | error |  |
 | [`ST2067-204:2026-05:7.1/OperationalModeNotRecognized`](/imferno/beta/reference/requirements/st2067-204#ST2067-204:2026-05:7.1/OperationalModeNotRecognized) | warning |  |
 | [`ST2067-204:2026-05:6.3.4.5/SoundfieldGroupSelectorDuplicate`](/imferno/beta/reference/requirements/st2067-204#ST2067-204:2026-05:6.3.4.5/SoundfieldGroupSelectorDuplicate) | error |  |
@@ -2371,6 +2377,14 @@ severity is the default of that edition.
 | [`ST2067-204:2026-05:5.4.1/ForbiddenMCASubDescriptor`](/imferno/beta/reference/requirements/st2067-204#ST2067-204:2026-05:5.4.1/ForbiddenMCASubDescriptor) | error |  |
 | [`ST2067-204:2026-05:6.3.2/ResourceEditRateNotTrackFile`](/imferno/beta/reference/requirements/st2067-204#ST2067-204:2026-05:6.3.2/ResourceEditRateNotTrackFile) | error |  |
 | [`ST2067-204:2026-05:6.3.3/AudioSampleRateNotHomogeneous`](/imferno/beta/reference/requirements/st2067-204#ST2067-204:2026-05:6.3.3/AudioSampleRateNotHomogeneous) | error |  |
+| [`ST2067-204:2026-05:6.3.1/ADMAudioVirtualTrackParameterSetElementMissing`](/imferno/beta/reference/requirements/st2067-204#ST2067-204:2026-05:6.3.1/ADMAudioVirtualTrackParameterSetElementMissing) | error |  |
+| [`ST2067-204:2026-05:6.3.1/ADMAudioVirtualTrackParameterSetUnexpectedElement`](/imferno/beta/reference/requirements/st2067-204#ST2067-204:2026-05:6.3.1/ADMAudioVirtualTrackParameterSetUnexpectedElement) | error |  |
+| [`ST2067-204:2026-05:6.3.1/ADMAudioVirtualTrackParameterSetValueInvalid`](/imferno/beta/reference/requirements/st2067-204#ST2067-204:2026-05:6.3.1/ADMAudioVirtualTrackParameterSetValueInvalid) | error |  |
+| [`ST2067-204:2026-05:6.3.1/ADMAudioVirtualTrackParameterSetUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-204#ST2067-204:2026-05:6.3.1/ADMAudioVirtualTrackParameterSetUnexpectedAttribute) | error |  |
+| [`ST2067-204:2026-05:6.3.1/ADMSoundfieldGroupSelectorTypeElementMissing`](/imferno/beta/reference/requirements/st2067-204#ST2067-204:2026-05:6.3.1/ADMSoundfieldGroupSelectorTypeElementMissing) | error |  |
+| [`ST2067-204:2026-05:6.3.1/ADMSoundfieldGroupSelectorTypeUnexpectedElement`](/imferno/beta/reference/requirements/st2067-204#ST2067-204:2026-05:6.3.1/ADMSoundfieldGroupSelectorTypeUnexpectedElement) | error |  |
+| [`ST2067-204:2026-05:6.3.1/ADMSoundfieldGroupSelectorTypeValueInvalid`](/imferno/beta/reference/requirements/st2067-204#ST2067-204:2026-05:6.3.1/ADMSoundfieldGroupSelectorTypeValueInvalid) | error |  |
+| [`ST2067-204:2026-05:6.3.1/ADMSoundfieldGroupSelectorTypeUnexpectedAttribute`](/imferno/beta/reference/requirements/st2067-204#ST2067-204:2026-05:6.3.1/ADMSoundfieldGroupSelectorTypeUnexpectedAttribute) | error |  |
 
 
 

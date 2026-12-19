@@ -40,8 +40,8 @@ as covered. n/m\* counts those no software can check from the files.
 | [2021](/imferno/beta/reference/requirements/st2067-201#2021) | 35 + 1 partly / 36 | 6 / 6 | 3 |
 | [2026](/imferno/beta/reference/requirements/st2067-201#2026) | 40 + 1 partly / 41 | 8 / 8 | 3 |
 | [ST 2067-202 ISXD](/imferno/beta/reference/requirements/st2067-202) | [2023](/imferno/beta/reference/requirements/st2067-202#2023) | 14 + 7 partly / 31 | — | 0 |
-| [ST 2067-203 S-ADM](/imferno/beta/reference/requirements/st2067-203) | [2023](/imferno/beta/reference/requirements/st2067-203#2023) | 31 + 11 partly / 54 | 6 + 1 partly / 8 | 2 |
-| [ST 2067-204 ADM](/imferno/beta/reference/requirements/st2067-204) | [2026-05](/imferno/beta/reference/requirements/st2067-204#2026-05) | 16 + 4 partly / 39 | 0 / 6 | 2 |
+| [ST 2067-203 S-ADM](/imferno/beta/reference/requirements/st2067-203) | [2023](/imferno/beta/reference/requirements/st2067-203#2023) | 32 + 10 partly / 54 | 6 + 1 partly / 8 | 2 |
+| [ST 2067-204 ADM](/imferno/beta/reference/requirements/st2067-204) | [2026-05](/imferno/beta/reference/requirements/st2067-204#2026-05) | 17 + 3 partly / 39 | 0 / 6 | 2 |
 | [ST 2067-100 Output Profile List](/imferno/beta/reference/requirements/st2067-100) | [2014](/imferno/beta/reference/requirements/st2067-100#2014) | 10 + 5 partly / 24 | — | 9 |
 | [ST 2067-101 OPL Image Macros](/imferno/beta/reference/requirements/st2067-101) | [2014](/imferno/beta/reference/requirements/st2067-101#2014) | 0 + 9 partly / 9 | — | 10 |
 | [2018](/imferno/beta/reference/requirements/st2067-101#2018) | 0 + 9 partly / 9 | — | 10 |
@@ -199,8 +199,8 @@ How requirements are counted:
 | [ST 2067-201](/imferno/beta/reference/requirements/st2067-201) | 2021 | 39 | 35 | 0 | 1 | 3 | 35 of 36 | 6 of 6 |
 | [ST 2067-201](/imferno/beta/reference/requirements/st2067-201) | 2026 | 44 | 40 | 0 | 1 | 3 | 40 of 41 | 8 of 8 |
 | [ST 2067-202](/imferno/beta/reference/requirements/st2067-202) | 2023 | 31 | 14 | 0 | 17 | 0 | 14 of 31 | 0 of 0 |
-| [ST 2067-203](/imferno/beta/reference/requirements/st2067-203) | 2023 | 56 | 31 | 0 | 23 | 2 | 31 of 54 | 6 of 8 |
-| [ST 2067-204](/imferno/beta/reference/requirements/st2067-204) | 2026-05 | 41 | 16 | 0 | 23 | 2 | 16 of 39 | 0 of 6 |
+| [ST 2067-203](/imferno/beta/reference/requirements/st2067-203) | 2023 | 56 | 31 | 1 | 22 | 2 | 32 of 54 | 6 of 8 |
+| [ST 2067-204](/imferno/beta/reference/requirements/st2067-204) | 2026-05 | 41 | 16 | 1 | 22 | 2 | 17 of 39 | 0 of 6 |
 | [ST 2067-50](/imferno/beta/reference/requirements/st2067-50) | 2018 | 54 | 30 | 0 | 17 | 7 | 30 of 47 | 0 of 0 |
 | [ST 2065-5](/imferno/beta/reference/requirements/st2065-5) | 2016 | 45 | 31 | 0 | 14 | 0 | 31 of 45 | 0 of 0 |
 | [ST 2067-100](/imferno/beta/reference/requirements/st2067-100) | 2014 | 33 | 6 | 4 | 14 | 9 | 10 of 24 | 0 of 0 |
@@ -244,7 +244,7 @@ give the number of tests per requirement and list the tests once per rule.
 
 What is measured, and what is not:
 
-- **Tests** are the test functions of the workspace (2382 found). The
+- **Tests** are the test functions of the workspace (2384 found). The
   scan in `xtask/src/test_scan.rs` reads their source; it does not run
   them. A test refers to a rule by its id or code in a string, by its
   name in a string passed to an assertion or filter call, by a path to
@@ -259,7 +259,7 @@ What is measured, and what is not:
 - **Helpers.** A reference inside a helper function counts for the tests
   that call that helper, and takes the sense of the call: a helper
   called inside `assert!(!..)` gives a negative test.
-- **Rules** are the checks in the rule catalogue: 1153 in all. 1104
+- **Rules** are the checks in the rule catalogue: 1167 in all. 1118
   have at least one positive test. The other 49 are listed in
   `xtask/known-untested.txt`, which may only shrink. A rule whose tests
   are all negative counts as untested (0 such rules now).
